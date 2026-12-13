@@ -111,6 +111,11 @@ def route(job: dict) -> dict:
 
 @DBOS.step(retries_allowed=True, max_attempts=3)
 def execute(job: dict, r: dict) -> dict:
+    return execute_once(job, r)
+
+
+def execute_once(job: dict, r: dict, *, open_request=urllib.request.urlopen) -> dict:
+    """Shared step body. A fenced caller can own retries and restrict the transport."""
     with _enter("execute", job["work_id"]):
         t0 = time.time()
         if r["kind"] == "stub":
@@ -124,12 +129,15 @@ def execute(job: dict, r: dict) -> dict:
                 {"role": "user", "content": job["question"]}]}).encode()
             req = urllib.request.Request(r["url"].rstrip("/") + "/chat/completions", data=body, headers={
                 "Content-Type": "application/json", "Authorization": f"Bearer {os.environ.get('HIVE_LANE_KEY', 'none')}"})
-            with urllib.request.urlopen(req, timeout=300) as resp:
+            with open_request(req, timeout=300) as resp:
                 data = json.load(resp)
                 h = {k.lower(): v for k, v in resp.getheaders()}
             text = data["choices"][0]["message"]["content"] or ""
             u = data.get("usage") or {}
-            usage = {"input_tokens": u.get("prompt_tokens"), "output_tokens": u.get("completion_tokens")}
+            usage = {"input_tokens": u.get("prompt_tokens"), "output_tokens": u.get("completion_tokens"),
+                     "cached_input_tokens": (u.get("prompt_tokens_details") or {}).get("cached_tokens"),
+                     "reasoning_output_tokens": (u.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+                     "total_tokens": u.get("total_tokens")}
             r = {**r, "response_model_alias": data.get("model"),
                  "served_by": h.get("x-litellm-model-name"), "served_by_api_base": h.get("x-litellm-model-api-base"),
                  "served_by_deployment": h.get("x-litellm-model-id"),

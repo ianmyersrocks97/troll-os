@@ -1,0 +1,21 @@
+{
+  "revision": "Ian-20261213-HX-NEXT",
+  "authority_sha256": "b991f572e573b3fe4f14ff55640e3341c5eb4ce6b41c547f468465a0f8c13378",
+  "supersedes_sha256": "afeffbd5db1d14a07bbf0f5debcf235b0253f0b9c70ae31acb538f73e53905e7",
+  "scope": "HX-NEXT continuation only",
+  "max_total_tokens": null,
+  "checkpoint_seconds": 14400,
+  "paid_usd_max": 0,
+  "max_attempts": 3,
+  "max_alternates": 2,
+  "task_renewal": "authorized nonincremental only",
+  "preserve": [
+    "REC-02",
+    "REC-05",
+    "HI-03",
+    "S0-08 live smoke",
+    "S0-09",
+    "VERIFY holdouts",
+    "production"
+  ]
+}
