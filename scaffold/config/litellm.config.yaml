@@ -1,50 +1,38 @@
-# S0-03 LiteLLM gateway config (Slice 0: local only, no database, no paid providers).
-# UNTESTED in the planning sandbox: S0-03 must start the proxy with this file and record
-# `GET /health` + one completion per model in its receipt before anything depends on it.
+# S0-03 LiteLLM gateway config. Native Windows, hash-pinned runtime (owner-approved fallback
+# D17(a)(2)), bound to 127.0.0.1 by scaffold/gateway/launch_gateway.py. No database, no paid
+# or key-bearing providers: three local routes only. A local gateway master key is generated
+# per-workstation, lives only in Windows Credential Manager, and is handed to the process
+# through its environment; it is never written to this file.
 #
-# Supply-chain rules (see AGENTS.md "Pins"): run the image pinned BY DIGEST, never a tag.
-# LiteLLM releases 1.82.7, 1.82.8 (Mar 24 2026) and 1.107.0 plus the latest/main-latest/
-# main-stable Docker tags (Oct 21 2026) shipped credential stealers. S0-02 picks the pin.
-#
-# Host name: host.containers.internal is Podman's name for the host; Docker Desktop uses
-# host.docker.internal. On Windows+WSL2, LM Studio must listen beyond 127.0.0.1 (or use WSL
-# mirrored networking) for the container to reach it; S0-03 records which one it used.
-#
-# Why no paid providers here: virtual keys and budgets need Postgres; without a database a
-# max_budget is NOT enforced. In Slice 0 "$0 paid" is guaranteed structurally: no paid
-# credential exists in this file or in the container's environment. D16 adds paid lanes later,
-# together with Postgres and a budget-exceeded test.
+# api_key values below are placeholders that the local servers ignore, not credentials.
+# `model` must be the backend's own id so responses identify the serving backend.
 
 model_list:
-  # Frozen incumbent: LM Studio's OpenAI-compatible server, unchanged. Replace the id with the
-  # exact model key S0-01 recorded (e.g. from `lms ls`). Host port is LM Studio's default 1234.
+  # Frozen incumbent: LM Studio, unchanged (key openai/gpt-oss-20b, saved context 8192).
   - model_name: incumbent
     litellm_params:
-      model: openai/REPLACE_WITH_LMSTUDIO_MODEL_ID
-      api_base: http://host.containers.internal:1234/v1
+      model: openai/openai/gpt-oss-20b
+      api_base: http://127.0.0.1:1234/v1
       api_key: lm-studio
       timeout: 600
 
-  # Second local route: llama-swap -> llama-server (see llama-swap.yaml). Distinct runtime,
-  # distinct model, so a failure of the incumbent does not take this route down with it.
+  # Second local route: llama-swap -> llama-server b12977 -> Nanbeige4.3-3B Q4_K_M.
   - model_name: local-second
     litellm_params:
       model: openai/nanbeige4.3-3b
-      api_base: http://host.containers.internal:8080/v1
+      api_base: http://127.0.0.1:8080/v1
       api_key: none
       timeout: 600
 
-  # What HIVE code calls. Today it is the incumbent; the fallback below provides the reroute.
+  # What HIVE code calls: the incumbent, with the fallback below (proven in S0-05, not here).
   - model_name: hive-default
     litellm_params:
-      model: openai/REPLACE_WITH_LMSTUDIO_MODEL_ID
-      api_base: http://host.containers.internal:1234/v1
+      model: openai/openai/gpt-oss-20b
+      api_base: http://127.0.0.1:1234/v1
       api_key: lm-studio
       timeout: 600
 
 router_settings:
-  # If hive-default errors or times out, retry on the second local route. A receipt only
-  # counts as a reroute PASS if the response's `model` field shows local-second served it.
   fallbacks:
     - hive-default: ["local-second"]
   num_retries: 1
@@ -52,14 +40,14 @@ router_settings:
   cooldown_time: 30
 
 litellm_settings:
-  drop_params: true          # small local servers reject unknown OpenAI params
+  drop_params: true
   request_timeout: 600
   telemetry: false
-  # Lane attribution without a DB: callers send metadata {"lane": "...", "work_id": "..."}.
-  # Logging goes to Langfuse once S0-07 runs it on the dev workstation:
-  # success_callback: ["langfuse"]
-  # failure_callback: ["langfuse"]
+  set_verbose: false
+  # Built-in OpenTelemetry callback -> parent collector on 127.0.0.1:4318 (endpoint and
+  # attribution come from the launcher environment). No prompt or completion capture.
+  callbacks: ["otel"]
+  turn_off_message_logging: true
 
 general_settings:
-  master_key: os.environ/LITELLM_MASTER_KEY   # local only; never committed; never in prompts
-  # database_url: os.environ/DATABASE_URL     # added with D16 (paid lanes), not before
+  master_key: os.environ/LITELLM_MASTER_KEY
