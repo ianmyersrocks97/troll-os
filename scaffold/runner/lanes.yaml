@@ -1,0 +1,39 @@
+# S0-08 lane -> executor commands. {prompt_file} and {worktree} are filled by run_workorder.py.
+# Class A = subscription coding-agent CLIs (their own auth; governed by wall clock + attempts;
+# usage via their OpenTelemetry export). Class B = HIVE runtime calls through LiteLLM.
+# Verify every flag against the pinned CLI version in S0-02; flags below are starting points.
+# Builder and verifier must be different families (checked by the runner).
+
+executors:
+  claude:
+    family: anthropic
+    class: A
+    cmd: ["claude", "-p", "--output-format", "json"]
+    stdin: true            # prompt file is piped to stdin
+  codex:
+    family: openai
+    class: A
+    cmd: ["codex", "exec", "--cd", "{worktree}", "-"]
+    stdin: true
+  grok:
+    family: xai
+    class: A
+    cmd: ["REPLACE_WITH_GROK_CLI", "{prompt_file}"]
+  local-bulk:
+    family: local
+    class: B
+    cmd: ["python", "-m", "hive_local_agent", "--gateway", "http://localhost:4000/v1", "--prompt", "{prompt_file}"]
+
+lanes:
+  AUDIT:       {builder: claude, verifier: codex}
+  RESEARCH:    {builder: claude, verifier: codex}
+  OPTIMIZE:    {builder: codex,  verifier: claude}
+  EXPAND:      {builder: grok,   verifier: codex}
+  CONSOLIDATE: {builder: claude, verifier: grok}
+  BUILD:       {builder: claude, verifier: codex}   # alternate per work order: odd=claude, even=codex
+  VERIFY:      {builder: codex,  verifier: claude}
+
+limits:
+  wall_clock_max_min: 90
+  attempts_max: 3
+  unchanged_failures_max: 2

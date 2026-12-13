@@ -1,0 +1,42 @@
+# S0-03 llama-swap config: the second local route and later local challengers.
+# UNTESTED in the planning sandbox: S0-03 validates it by starting llama-swap and loading
+# each model once; record load time, VRAM peak (nvidia-smi) and a completion in the receipt.
+#
+# Paths: put GGUF files under the model cache root chosen in S0-01 (storage budget: <=350 GB
+# of GGUF in total). Pin every file by SHA-256 in pins.yaml (S0-02) before first load.
+# Windows host: use the CUDA build of llama-server and Windows paths (D:/models/...).
+
+healthCheckTimeout: 180
+logLevel: info
+
+models:
+  nanbeige4.3-3b:
+    # ~2.6 GiB Q4_K_M weights. Small enough to sit beside OBS; KV cache sized by -c.
+    cmd: >
+      llama-server --port ${PORT}
+      -m REPLACE_MODEL_ROOT/nanbeige4.3-3b/Nanbeige4.3-3B-Q4_K_M.gguf
+      -ngl 99 -c 32768 --jinja --no-webui
+    ttl: 900              # unload after 15 idle minutes
+    aliases: [local-second]
+
+  qwen4-35b-a3b:
+    # Offloaded coordinator arm (challenger, not default). MoE experts on CPU to fit 16 GiB.
+    # Confirm the exact offload flag for the pinned llama.cpp build (e.g. --n-cpu-moe / -ot).
+    cmd: >
+      llama-server --port ${PORT}
+      -m REPLACE_MODEL_ROOT/qwen4-35b-a3b/REPLACE_QUANT.gguf
+      -ngl 99 --n-cpu-moe REPLACE_N -c 32768 --jinja --no-webui
+    ttl: 300
+
+groups:
+  # Only one heavy model on the GPU at a time; loading one evicts the others in the group.
+  heavy:
+    swap: true
+    exclusive: true
+    members: [qwen4-35b-a3b]
+  # The small route is never evicted by the heavy group, so the reroute target stays warm.
+  small:
+    swap: false
+    exclusive: false
+    persistent: true
+    members: [nanbeige4.3-3b]

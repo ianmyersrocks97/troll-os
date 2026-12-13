@@ -1,0 +1,43 @@
+# ACQUISITIONS: adopt-vs-build table (v2, 2026-12-12)
+
+Check here before writing any component. Every row's **pin** is `NOT_PINNED` until S0-02 writes `pins.yaml`; nothing is installed from this table directly. Licences are as published; re-check them at the pinned version (R09). Changes from the Review's §4 are marked **v2**.
+
+## Spine
+| Need (IDs) | Adopt | Licence | Pin | First test | v2 notes |
+|---|---|---|---|---|---|
+| Model gateway, fallback, lane tagging (R02, A05, HIVE-412/513, ALT:HIVE-517/518) | **LiteLLM proxy** | MIT core | digest only | S0-03 health + S0-05 injected fault | **v2:** two malicious releases in 2026 → digest pin, rootless read-only container, no secrets, break-glass path. Budgets need Postgres (D16). |
+| Model residency / TTL (O06–O07, HIVE-417/525) | **llama-swap** (alt: llama-server router mode) | MIT | release + SHA-256 | load/unload timings, `ttl`, groups | Windows CUDA build on the host |
+| Inference runtimes (HIVE-401–416) | **llama.cpp**; LM Studio = frozen host incumbent; **Magnitude** challenger; vLLM only for NVFP4/batching tests | MIT / closed / Apache-2.0 / Apache-2.0 | release + SHA-256 | same Inspect suites per arm | **v2:** LM Studio is closed, so it stays host-only, never in the image |
+| Verifier spine, holdouts (W03, HIVE-561–566, ALT:HIVE-508/509/575/576) | **Inspect AI** | MIT | version + hashes | `scaffold/evals/hive_sql/test_harness.py` (PASS in sandbox) | **v2:** canary strings in holdouts |
+| Durable jobs (W05, HIVE-510/531/535/536/225) | **DBOS Transact** | MIT | version + hashes | `scaffold/durable/test_crash_resume.sh` (PASS in sandbox) | SQLite now; the shared Postgres later |
+| Usage ledger (O15, HIVE-526/527) | **OpenTelemetry Collector** (file exporter) ← LiteLLM `otel` callback + CLIs' OTel export | Apache-2.0 | digest | S0-07 recompute test | **v2:** replaces Langfuse as the Slice 0 ledger; Langfuse optional later on the dev box |
+| Traces UI (T80, T87) | **Langfuse** (dev workstation only) | MIT core | digest | ingest the same OTLP | needs Postgres + ClickHouse + Redis + object storage |
+| Work-order runner (06 §3) | **`scaffold/runner/run_workorder.py`** (git worktrees + headless CLIs) | ours | – | dry-run PASS; S0-08 real runs | **v2:** Vibe Kanban becomes an optional viewer (its company shut down Apr 2026; now community OSS) |
+| Process/resource leases (A06, R10, W06, HIVE-522) | systemd-run scopes, Windows Job Objects, nvidia-ml-py, obs-websocket | OS / BSD-3 / GPL-2.0 | version | grandchild cleanup; OBS frame-drop delta | obs-websocket needs D17(d) |
+| Sandboxing tools/MCP (A07–A08, HIVE-541–550, ALT:HIVE-545) | **ToolHive** + Anthropic **`srt`** | Apache-2.0 / Apache-2.0 | digest / version | path-traversal + egress-denial fixtures (W04) | `srt` Windows support is alpha |
+| Policy evaluation (W04) | **Cedar** | Apache-2.0 | version | grant allow/deny fixtures | HIVE keeps grant records |
+| Supply chain (R09, W10, HIVE-548/549/166) | cosign, Syft, **Grype/OSV-Scanner**, ScanCode/REUSE, uv `--require-hashes`, HF pinned revisions, OpenSSF model-signing | mostly Apache-2.0/MIT | version + hashes | S0-02 tamper fixtures | **v2:** Trivy only if digest-pinned (its Action was the Mar 2026 entry point); replaces the Audit's BIP340 idea (X29) |
+| Model admission (X27) | **`tools/admit_model.py`** (S0-02): GGUF/safetensors only, hash, licence, size | ours | – | S0-02 negatives | **v2:** new; runs before any benchmark |
+| GUI apps / CLI toolchains (D08, E03) | Flatpak + distrobox | LGPL / GPL | commit | `flatpak update --commit=<old>` rollback | |
+| OS image, signed updates, rollback (W14, W20, E12) | **ublue image-template (bootc)** on `base-main` + nvidia-open akmods stage; bootc-image-builder | Apache-2.0 (verify) | every `FROM` by digest | S0-09 VM boot + rollback | **v2:** template PR #143 adds NVIDIA to any base, instead of `FROM *-nvidia`; confirm at pin time |
+| Paired devices (A10, R08, W19) | Tailscale or Headscale; DBOS queues or Ray; llama.cpp RPC | BSD-3 / BSD-3 / Apache-2.0 / MIT | version | PC-pair test | skip exo for NVIDIA PCs |
+| Agent rules | AGENTS.md (+ `CLAUDE.md` → `@AGENTS.md`) | open | – | – | |
+| Skills / recipes / packs (T28, E23, HIVE-425/593, ALT:HIVE-528) | **Agent Skills `SKILL.md`** + `hive.capability.yaml` sidecar | Apache-2.0 spec | spec version | validate with skills-ref | **v2:** `metadata` is string→string, so the capability record goes in the sidecar |
+
+## Capability engines (unchanged from Review §4.2 except where marked)
+| Need | Adopt | Notes |
+|---|---|---|
+| Character engine (W13) | Open-LLM-VTuber + sherpa-onnx, faster-whisper, Silero VAD, Kokoro/Piper | avatars per D15 (VRM/Inochi2D default) |
+| Voice/persona model | Nemotron 3.5 Bolt E2B/E4B | OpenMDW 1.1 in the licence matrix |
+| Docs → Markdown | Docling or MarkItDown; Pandoc; LibreOffice headless; OCRmyPDF | |
+| Diagrams (HIVE-626) | Kroki | |
+| CAD / geometry (W12) | build123d (+ MCP wrapper), manifold3d, trimesh; Sculta for fast meshes | Sculta is polyhedral, not B-rep; GPL |
+| Video / audio | FFmpeg, MLT/melt, OpenTimelineIO, PySceneDetect; Ardour, Demucs, pyloudnorm | |
+| Game dev | Godot 4 headless export (Jolt built in ≥4.4), GdUnit4/GUT, Phaser | X18/X19/X22 |
+| Android | Gradle CLI, ADB, scrcpy, Maestro | Endless Corgi APK test (W22) |
+| Prompt/recipe optimisation | DSPy `GEPA`; Optuna; pyribs | |
+| Memory | SQLite FTS5 + sqlite-vec in the canonical Store | Graphiti only if a graph DB is accepted |
+| Outbound MCP | FastMCP / MCP Python SDK | |
+| Object detection (HIVE-468) | **v2:** YOLOX or RT-DETR from Apache-2.0 upstream via ONNX Runtime | Ultralytics is AGPL → D13 |
+| LoRA / steering (W25, ALT:HIVE-558/559) | Unsloth, PEFT/TRL; llama.cpp `--lora` and control vectors | **v2:** locally built vectors only; research lane; promotion receipt before default |
+| Desktop/browser automation | Playwright; AT-SPI + ydotool (Linux, needs W04 grant); pywinauto (Windows host) | |
