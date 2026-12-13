@@ -1,0 +1,18 @@
+# Owner-created execution artifacts stay local.
+baselines/
+runtime/
+evidence/
+receipts/
+ledger/
+proposals/
+__pycache__/
+*.pyc
+.venv*/
+*.gguf
+*.safetensors
+*.qcow2
+*.vhdx
+*.env
+.env*
+*.pem
+*.key

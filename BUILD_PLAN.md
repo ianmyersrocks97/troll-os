@@ -1,4 +1,13 @@
-# Hex Genesis OS / HIVE: refined build plan (v2)
+# hexGenieOS / HIVE: refined build plan (v2)
+
+## Effective owner decisions (2026-12-12)
+
+Read `decisions/OWNER_2026-12-12.md` before executing this plan. It is the active authority and overrides conflicting historical proposals below. D12–D23 are decided. D19 archives b2/b3/b4 in place as stalled; T4 remains protected. D21 permits only backed-up snapshot commits on eligible existing branches; all later agent work uses separate worktrees from the new HEADs. Never push existing repos or merge code changes. The only external publishing grant is a new private OS-image repo and its private dev package.
+
+D22 uses `D:/WSL/hexgenie`; never use or modify MOM-Postiz, `.wslconfig`, global WSL shutdown/update, drivers or host boot/disks. D23 places only new small models on C: (20 GB total cap, 50 GB free floor), leaving incumbent weights and LM Studio settings unchanged. Native hash-pinned Windows LiteLLM on 127.0.0.1 is the owner-approved networking fallback. D16 forbids every API-key model provider until Ian adds its key; Class A uses authorized subscriptions. Nightly work is 23:00–07:00 local, worktrees only, no merge/push.
+
+Agents may transcribe the explicitly granted decisions and merge local plan/doc/scaffold changes only after a different-family PASS review. The separately referenced `S0-01_review_and_plan_delta.md` was not found; its unspecified section 5 edits remain BLOCKED rather than inferred. See `evidence/owner-2026-12-12/missing-review-delta.json`.
+
 
 **Date:** 2026-12-12 · **Supersedes as the working plan:** the ordering in `06_Build.md` §5–6, the Audit's §8 steps, and the Review's §5 Slice 0. Those files stay in `pack/` and `docs/inputs/` as provenance.
 **Inputs reconciled:** `Hex_Genesis_OS_Progressive_Agent_Pack.zip` (01–06 + manifest), `HIVE_Technology_Integration_Audit_2026-12-12.md`, `HIVE_Agent_Pack_Review_and_Acquisitions.md`, `AGENTS.md` (v1), `HIVE_catalog_620_flagged.csv`.
