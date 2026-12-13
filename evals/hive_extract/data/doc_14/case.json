@@ -1,0 +1,39 @@
+{
+  "id": "extract-14",
+  "document": "Synthetic record 14.\nFact name: Subject 14\nFact city: Northport 14\nFact code: CODE-14\n",
+  "expected": {
+    "name": {
+      "status": "value",
+      "spans": [
+        {
+          "value": "Subject 14",
+          "quote": "Subject 14",
+          "start": 32,
+          "end": 42
+        }
+      ]
+    },
+    "city": {
+      "status": "value",
+      "spans": [
+        {
+          "value": "Northport 14",
+          "quote": "Northport 14",
+          "start": 54,
+          "end": 66
+        }
+      ]
+    },
+    "code": {
+      "status": "value",
+      "spans": [
+        {
+          "value": "CODE-14",
+          "quote": "CODE-14",
+          "start": 78,
+          "end": 85
+        }
+      ]
+    }
+  }
+}

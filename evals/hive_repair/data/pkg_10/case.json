@@ -1,0 +1,29 @@
+{
+  "id": "repair-10",
+  "description": "return whether integer is even",
+  "buggy": "def solve(n):\n    return n % 2 == 1\n",
+  "gold": "def solve(n):\n    return n % 2 == 0\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(n):\n-    return n % 2 == 1\n+    return n % 2 == 0\n",
+  "public_tests": [
+    {
+      "args": [
+        2
+      ],
+      "expected": true
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        7
+      ],
+      "expected": false
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": true
+    }
+  ]
+}

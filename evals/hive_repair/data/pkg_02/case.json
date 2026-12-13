@@ -1,0 +1,32 @@
+{
+  "id": "repair-02",
+  "description": "multiply two integers",
+  "buggy": "def solve(a,b):\n    return a+b\n",
+  "gold": "def solve(a,b):\n    return a*b\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(a,b):\n-    return a+b\n+    return a*b\n",
+  "public_tests": [
+    {
+      "args": [
+        2,
+        3
+      ],
+      "expected": 6
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        7,
+        4
+      ],
+      "expected": 28
+    },
+    {
+      "args": [
+        -5,
+        9
+      ],
+      "expected": -45
+    }
+  ]
+}

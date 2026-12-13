@@ -1,0 +1,44 @@
+{
+  "id": "repair-08",
+  "description": "return number of matching values",
+  "buggy": "def solve(xs,v):\n    return sum(x != v for x in xs)\n",
+  "gold": "def solve(xs,v):\n    return sum(x == v for x in xs)\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(xs,v):\n-    return sum(x != v for x in xs)\n+    return sum(x == v for x in xs)\n",
+  "public_tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          1
+        ],
+        1
+      ],
+      "expected": 2
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        [
+          7,
+          7,
+          8,
+          7
+        ],
+        7
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        [
+          0,
+          1
+        ],
+        9
+      ],
+      "expected": 0
+    }
+  ]
+}

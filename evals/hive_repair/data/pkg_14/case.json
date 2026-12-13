@@ -1,0 +1,29 @@
+{
+  "id": "repair-14",
+  "description": "count lowercase vowels",
+  "buggy": "def solve(s):\n    return sum(ch in \"aeiou\" for ch in s[:1])\n",
+  "gold": "def solve(s):\n    return sum(ch in \"aeiou\" for ch in s)\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(s):\n-    return sum(ch in \"aeiou\" for ch in s[:1])\n+    return sum(ch in \"aeiou\" for ch in s)\n",
+  "public_tests": [
+    {
+      "args": [
+        "oat"
+      ],
+      "expected": 2
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        "queue"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        "sky"
+      ],
+      "expected": 0
+    }
+  ]
+}

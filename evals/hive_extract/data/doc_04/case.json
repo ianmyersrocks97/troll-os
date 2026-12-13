@@ -1,0 +1,45 @@
+{
+  "id": "extract-04",
+  "document": "Synthetic record 4.\nFact name: Subject 04\nFact city: Eastport 04\nFact city: Westport 04\nFact code: CODE-04\n",
+  "expected": {
+    "name": {
+      "status": "value",
+      "spans": [
+        {
+          "value": "Subject 04",
+          "quote": "Subject 04",
+          "start": 31,
+          "end": 41
+        }
+      ]
+    },
+    "city": {
+      "status": "conflict",
+      "spans": [
+        {
+          "value": "Eastport 04",
+          "quote": "Eastport 04",
+          "start": 53,
+          "end": 64
+        },
+        {
+          "value": "Westport 04",
+          "quote": "Westport 04",
+          "start": 76,
+          "end": 87
+        }
+      ]
+    },
+    "code": {
+      "status": "value",
+      "spans": [
+        {
+          "value": "CODE-04",
+          "quote": "CODE-04",
+          "start": 99,
+          "end": 106
+        }
+      ]
+    }
+  }
+}

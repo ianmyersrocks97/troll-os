@@ -1,0 +1,29 @@
+{
+  "id": "repair-03",
+  "description": "return absolute value",
+  "buggy": "def solve(n):\n    return -n\n",
+  "gold": "def solve(n):\n    return abs(n)\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(n):\n-    return -n\n+    return abs(n)\n",
+  "public_tests": [
+    {
+      "args": [
+        3
+      ],
+      "expected": 3
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        -7
+      ],
+      "expected": 7
+    },
+    {
+      "args": [
+        8
+      ],
+      "expected": 8
+    }
+  ]
+}

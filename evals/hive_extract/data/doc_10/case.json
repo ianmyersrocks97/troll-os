@@ -1,0 +1,45 @@
+{
+  "id": "extract-10",
+  "document": "Synthetic record 10.\nFact name: Subject 10\nFact city: Eastport 10\nFact city: Westport 10\nFact code: CODE-10\n",
+  "expected": {
+    "name": {
+      "status": "value",
+      "spans": [
+        {
+          "value": "Subject 10",
+          "quote": "Subject 10",
+          "start": 32,
+          "end": 42
+        }
+      ]
+    },
+    "city": {
+      "status": "conflict",
+      "spans": [
+        {
+          "value": "Eastport 10",
+          "quote": "Eastport 10",
+          "start": 54,
+          "end": 65
+        },
+        {
+          "value": "Westport 10",
+          "quote": "Westport 10",
+          "start": 77,
+          "end": 88
+        }
+      ]
+    },
+    "code": {
+      "status": "value",
+      "spans": [
+        {
+          "value": "CODE-10",
+          "quote": "CODE-10",
+          "start": 100,
+          "end": 107
+        }
+      ]
+    }
+  }
+}

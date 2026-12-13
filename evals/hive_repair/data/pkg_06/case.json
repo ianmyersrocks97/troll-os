@@ -1,0 +1,47 @@
+{
+  "id": "repair-06",
+  "description": "return reversed list",
+  "buggy": "def solve(xs):\n    return xs[1:]\n",
+  "gold": "def solve(xs):\n    return xs[::-1]\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(xs):\n-    return xs[1:]\n+    return xs[::-1]\n",
+  "public_tests": [
+    {
+      "args": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": [
+        3,
+        2,
+        1
+      ]
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        [
+          7,
+          9
+        ]
+      ],
+      "expected": [
+        9,
+        7
+      ]
+    },
+    {
+      "args": [
+        [
+          0
+        ]
+      ],
+      "expected": [
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "repair-12",
+  "description": "strip and lowercase a label",
+  "buggy": "def solve(s):\n    return s.lower()\n",
+  "gold": "def solve(s):\n    return s.strip().lower()\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(s):\n-    return s.lower()\n+    return s.strip().lower()\n",
+  "public_tests": [
+    {
+      "args": [
+        " Hi "
+      ],
+      "expected": "hi"
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        "  TEST"
+      ],
+      "expected": "test"
+    },
+    {
+      "args": [
+        "x  "
+      ],
+      "expected": "x"
+    }
+  ]
+}

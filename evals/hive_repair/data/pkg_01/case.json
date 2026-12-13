@@ -1,0 +1,32 @@
+{
+  "id": "repair-01",
+  "description": "add two integers",
+  "buggy": "def solve(a,b):\n    return a-b\n",
+  "gold": "def solve(a,b):\n    return a+b\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(a,b):\n-    return a-b\n+    return a+b\n",
+  "public_tests": [
+    {
+      "args": [
+        2,
+        3
+      ],
+      "expected": 5
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        7,
+        4
+      ],
+      "expected": 11
+    },
+    {
+      "args": [
+        -5,
+        9
+      ],
+      "expected": 4
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "id": "repair-04",
+  "description": "return largest value",
+  "buggy": "def solve(xs):\n    return min(xs)\n",
+  "gold": "def solve(xs):\n    return max(xs)\n",
+  "gold_patch": "--- a/module.py\n+++ b/module.py\n@@ -1,2 +1,2 @@\n def solve(xs):\n-    return min(xs)\n+    return max(xs)\n",
+  "public_tests": [
+    {
+      "args": [
+        [
+          2,
+          7,
+          1
+        ]
+      ],
+      "expected": 7
+    }
+  ],
+  "hidden_tests": [
+    {
+      "args": [
+        [
+          -4,
+          -1,
+          -9
+        ]
+      ],
+      "expected": -1
+    },
+    {
+      "args": [
+        [
+          0,
+          8
+        ]
+      ],
+      "expected": 8
+    }
+  ]
+}
