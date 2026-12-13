@@ -1,38 +1,72 @@
-# S0-08 lane -> executor commands. {prompt_file} and {worktree} are filled by run_workorder.py.
-# Class A = subscription coding-agent CLIs (their own auth; governed by wall clock + attempts;
-# usage via their OpenTelemetry export). Class B = HIVE runtime calls through LiteLLM.
-# Verify every flag against the pinned CLI version in S0-02; flags below are starting points.
-# Builder and verifier must be different families (checked by the runner).
-
 executors:
   claude:
     family: anthropic
     class: A
-    cmd: ["claude", "-p", "--output-format", "json"]
-    stdin: true            # prompt file is piped to stdin
+    stdin: true
+    sha256: e6652f9170a07df45f1db3e0520f1df0f7b385181ff74f70f49398a67b5fd320
+    cmd:
+    - C:/Users/ianmy/.local/bin/claude.exe
+    - -p
+    - --output-format
+    - json
+    - --safe-mode
+    - --restricted
+    - --strict-mcp-config
+    - --tools
+    - Read,Edit,Write
+    - --allowedTools
+    - Read,Edit,Write
+    - --permission-mode
+    - acceptEdits
+    - --no-session-persistence
+    - --model
+    - sonnet
   codex:
     family: openai
     class: A
-    cmd: ["codex", "exec", "--cd", "{worktree}", "-"]
     stdin: true
+    sha256: 52f75c649bebb8001102a1dd129c1ea6d02b0940321e6d7e82ee0526753bd58a
+    cmd:
+    - C:/Users/ianmy/AppData/Roaming/npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe
+    - --no-daemon
+    - exec
+    - --approve-for-me
+    - --json
+    - --ignore-user-config
+    - --ephemeral
+    - --cd
+    - '{worktree}'
+    - --model
+    - gpt-6.1-sol
+    - -c
+    - model_reasoning_effort="low"
+    - -c
+    - project_doc_max_bytes=0
+    - '-'
   grok:
     family: xai
     class: A
-    cmd: ["REPLACE_WITH_GROK_CLI", "{prompt_file}"]
-  local-bulk:
-    family: local
-    class: B
-    cmd: ["python", "-m", "hive_local_agent", "--gateway", "http://localhost:4000/v1", "--prompt", "{prompt_file}"]
-
+    stdin: true
+    enabled: false
+    cmd: []
+    reason: Installed but subscription auth and safe noninteractive flags not independently
+      verified; optional executor stays disabled.
 lanes:
-  AUDIT:       {builder: claude, verifier: codex}
-  RESEARCH:    {builder: claude, verifier: codex}
-  OPTIMIZE:    {builder: codex,  verifier: claude}
-  EXPAND:      {builder: grok,   verifier: codex}
-  CONSOLIDATE: {builder: claude, verifier: grok}
-  BUILD:       {builder: claude, verifier: codex}   # alternate per work order: odd=claude, even=codex
-  VERIFY:      {builder: codex,  verifier: claude}
-
+  AUDIT:
+    builder: claude
+    verifier: codex
+  RESEARCH:
+    builder: claude
+    verifier: codex
+  OPTIMIZE:
+    builder: codex
+    verifier: claude
+  BUILD:
+    builder: claude
+    verifier: codex
+  VERIFY:
+    builder: codex
+    verifier: claude
 limits:
   wall_clock_max_min: 90
   attempts_max: 3

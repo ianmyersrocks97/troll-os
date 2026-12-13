@@ -53,10 +53,7 @@ def chat(url, model, key, prompt="Reply with the single word: ready", max_tokens
             "served_headers": out["headers"]}
 
 
-def host_env():
-    """Host tools (nvidia-smi, lms) need the normal profile; keys stripped, ELECTRON_RUN_AS_NODE absent."""
-    import os
-    return {k: v for k, v in os.environ.items() if not k.upper().endswith("_API_KEY") and k != "ELECTRON_RUN_AS_NODE"}
+host_env = telemetry.os_environment  # also used by measure_load_vram
 
 
 def obs_stats():

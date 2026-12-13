@@ -87,7 +87,8 @@ def stop(only=None):
         ctypes.windll.kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n))
         if Path(buf.value).resolve() == Path(rec["exe"]).resolve():
             # venv python.exe is a shim that spawns the real interpreter: end the whole tree, by PID only
-            subprocess.run(["taskkill", "/PID", str(rec["pid"]), "/T", "/F"], capture_output=True)
+            subprocess.run(["taskkill", "/PID", str(rec["pid"]), "/T", "/F"],
+                           capture_output=True, env=gwenv.telemetry.os_environment())
             print(name, "stopped", rec["pid"])
         else:
             print(name, "pid reused by", buf.value, "- not touched")
