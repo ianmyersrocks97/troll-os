@@ -1,0 +1,9 @@
+# Native Windows fallback, plus Slice 0 verifier/durable/ledger dependencies.
+litellm[proxy]==1.113.3
+inspect-ai==0.3.297
+dbos==3.7.0
+PyYAML==6.0.4
+opentelemetry-sdk==1.45.2
+opentelemetry-exporter-otlp-proto-http==1.45.2
+nvidia-ml-py
+obsws-python

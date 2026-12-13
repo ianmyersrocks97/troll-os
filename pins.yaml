@@ -1,0 +1,3832 @@
+{
+  "schema_version": 1,
+  "work_id": "HX-S0-02",
+  "checked_at": "2026-12-13T00:04:59.158404+00:00",
+  "disposition": "ADOPT: upstream tools; NEW: standard-library model admission because no listed upstream tool enforces this project pin and storage contract",
+  "tools": {
+    "uv": {
+      "version": "0.13.15",
+      "source_url": "https://github.com/astral-sh/uv/releases/tag/0.13.15",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "acd56d3aa1f34368c52f7f5d3230abdf3e17f43247c396c0096821f5219b5c6c",
+      "license": "Apache-2.0 OR MIT",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "GitHub official release asset digest; downloaded bytes must match before execution",
+      "evidence": "evidence/s0-02/upstream/uv-release.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "uv",
+            "ecosystem": "crates.io"
+          },
+          "version": "0.13.15"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/upstream/uv-license.json",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15"
+    },
+    "llama-swap": {
+      "version": "282",
+      "source_url": "https://github.com/mostlygeek/llama-swap/releases/tag/v282",
+      "url": "https://github.com/mostlygeek/llama-swap/releases/download/v282/llama-swap_282_windows_amd64.zip",
+      "sha256": "d5d2eea487f06311119a2add87243cb5d2e309ae0ecf199813d6cdaa76f26ef4",
+      "license": "MIT",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "GitHub official release asset digest; downloaded bytes must match before execution",
+      "evidence": "evidence/s0-02/upstream/llama-swap-release.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "github.com/mostlygeek/llama-swap",
+            "ecosystem": "Go"
+          },
+          "version": "v282"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/upstream/llama-swap-license.json",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\llama-swap\\282"
+    },
+    "cosign": {
+      "version": "3.1.6",
+      "source_url": "https://github.com/sigstore/cosign/releases/tag/v3.1.6",
+      "url": "https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-windows-amd64.exe",
+      "sha256": "0a5abb35f16b18266d6f3991cb69f8933c4449c1eafb475ae57bde554b273ddf",
+      "license": "Apache-2.0",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "GitHub official release asset digest; downloaded bytes must match before execution",
+      "evidence": "evidence/s0-02/upstream/cosign-release.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "github.com/sigstore/cosign/v3",
+            "ecosystem": "Go"
+          },
+          "version": "v3.1.6"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/upstream/cosign-license.json",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\cosign\\3.1.6"
+    },
+    "syft": {
+      "version": "1.57.2",
+      "source_url": "https://github.com/anchore/syft/releases/tag/v1.57.2",
+      "url": "https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_windows_amd64.zip",
+      "sha256": "0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a",
+      "license": "Apache-2.0",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "GitHub official release asset digest; downloaded bytes must match before execution",
+      "evidence": "evidence/s0-02/upstream/syft-release.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "github.com/anchore/syft",
+            "ecosystem": "Go"
+          },
+          "version": "v1.57.2"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/upstream/syft-license.json",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\syft\\1.57.2"
+    },
+    "grype": {
+      "version": "0.122.1",
+      "source_url": "https://github.com/anchore/grype/releases/tag/v0.122.1",
+      "url": "https://github.com/anchore/grype/releases/download/v0.122.1/grype_0.122.1_windows_amd64.zip",
+      "sha256": "24e19d6378782d2da343b80c632e342bcdd3bd1bf44e415a0ff81cf85ce1043a",
+      "license": "Apache-2.0",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "GitHub official release asset digest; downloaded bytes must match before execution",
+      "evidence": "evidence/s0-02/upstream/grype-release.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "github.com/anchore/grype",
+            "ecosystem": "Go"
+          },
+          "version": "v0.122.1"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/upstream/grype-license.json",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\grype\\0.122.1"
+    },
+    "otel-collector": {
+      "version": "0.167.0",
+      "source_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.167.0",
+      "url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.167.0/otelcol-contrib_0.167.0_windows_amd64.tar.gz",
+      "sha256": "ef35fd842f49c3627c3b252a4ff59842114753160fd97fdac877b3dc218dd51a",
+      "license": "Apache-2.0",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "GitHub official release asset digest; downloaded bytes must match before execution",
+      "evidence": "evidence/s0-02/upstream/otel-release.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "github.com/open-telemetry/opentelemetry-collector-releases",
+            "ecosystem": "Go"
+          },
+          "version": "v0.167.0"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/upstream/otel-license.json",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\otel-collector\\0.167.0"
+    },
+    "toolhive": {
+      "version": "0.79.1",
+      "source_url": "https://github.com/stacklok/toolhive/releases/tag/v0.79.1",
+      "url": "https://github.com/stacklok/toolhive/releases/download/v0.79.1/toolhive_0.79.1_windows_amd64.zip",
+      "sha256": "9c3f656aec6c5eece01a8380fa0859db5fc8c43d817f44a48940219dcb80e9be",
+      "license": "Apache-2.0",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "GitHub official release asset digest; downloaded bytes must match before execution",
+      "evidence": "evidence/s0-02/upstream/toolhive-release.json",
+      "status": "PINNED_NOT_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "github.com/stacklok/toolhive",
+            "ecosystem": "Go"
+          },
+          "version": "v0.79.1"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/upstream/toolhive-license.json"
+    },
+    "litellm": {
+      "version": "1.113.3",
+      "source_url": "https://pypi.org/project/litellm/1.113.3/",
+      "artifacts": [
+        {
+          "filename": "litellm-1.113.3-cp310-abi3-macosx_10_12_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/56/78/5afdbe5f13611013c46b6cba44992c2458c375b3fb37231d0b5c0494085a/litellm-1.113.3-cp310-abi3-macosx_10_12_x86_64.whl",
+          "sha256": "23d1a690ffc746e2cec61e20a1ca793214118e905ee1a5b48e5791149c3c440d"
+        },
+        {
+          "filename": "litellm-1.113.3-cp310-abi3-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/ed/48/32ffefc585ebf29d40cc952d8a36b865b4a0fe17861cc3acb5cb414ecfba/litellm-1.113.3-cp310-abi3-macosx_11_0_arm64.whl",
+          "sha256": "fc2556c3b0cdd523ca39cc841e5a9b96f3c35adef599ebbafde313790d3b2cbc"
+        },
+        {
+          "filename": "litellm-1.113.3-cp310-abi3-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/ad/f7/7607638598cf3f3c856e7349173a19bc2fc1299f7f94928ef6eaac3c737a/litellm-1.113.3-cp310-abi3-manylinux_2_28_aarch64.whl",
+          "sha256": "35754924d582dce64016dc9f0ffd94878c138d654df9938f28f6bc2873b29833"
+        },
+        {
+          "filename": "litellm-1.113.3-cp310-abi3-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/97/8e/fb6c512fdc9e9e9182b447c365a959a73a27663eca51f0b0ad84be48f0ad/litellm-1.113.3-cp310-abi3-manylinux_2_28_x86_64.whl",
+          "sha256": "d554afede6feb4f43b200633f78e2bcf913368efad782621cc5ce0437e8d3811"
+        },
+        {
+          "filename": "litellm-1.113.3-cp310-abi3-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/59/87/9ffe8971a48a13761a1a65dc9affbfc39316425922781ef053a246047a79/litellm-1.113.3-cp310-abi3-musllinux_1_2_aarch64.whl",
+          "sha256": "08536c4986db0460543294982c654a75ccbc6e2476e6bc998d200428b78ff658"
+        },
+        {
+          "filename": "litellm-1.113.3-cp310-abi3-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/16/cd/3e7c3a4e235f4f2042e363bfcdb469d15c473a1f2c310e9434d2ee4ff456/litellm-1.113.3-cp310-abi3-musllinux_1_2_x86_64.whl",
+          "sha256": "ba451f45a16bf308b9b9eaccbcaf0831948937894db49a01c995ebd708ea25ee"
+        },
+        {
+          "filename": "litellm-1.113.3-cp310-abi3-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/dd/1b/ad9770d5a82f7a6d3e9cae0c336a11bca2a2c598b1219820bb0bbeaa735c/litellm-1.113.3-cp310-abi3-win_amd64.whl",
+          "sha256": "8b979c682d0c37c182319098cb56d1107061b05d87ab877be74d225dbc92975f"
+        },
+        {
+          "filename": "litellm-1.113.3.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/e1/39/d296472790c92f161bc44b7fa79aa7d2834ceac381123200f742e3a0dfbf/litellm-1.113.3.tar.gz",
+          "sha256": "29a9f75659982a354b18bed92f54f993074853fb275f9629a9de2b8e23fe1266"
+        }
+      ],
+      "license": "MIT",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "Official PyPI JSON SHA-256; transitive requirements.lock uses --require-hashes",
+      "evidence": "evidence/s0-02/upstream/litellm-pypi.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "litellm",
+            "ecosystem": "PyPI"
+          },
+          "version": "1.113.3"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json"
+    },
+    "inspect-ai": {
+      "version": "0.3.297",
+      "source_url": "https://pypi.org/project/inspect-ai/0.3.297/",
+      "artifacts": [
+        {
+          "filename": "inspect_ai-0.3.297-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/db/b2/3a9c47275350cf78cfc0d32e5a4e07ac5e4003c0c4833834eef5acf9f1ca/inspect_ai-0.3.297-py3-none-any.whl",
+          "sha256": "5e6b961defa1fd7e757586eea37e913017a511cbf25abf3642e185a729ee7896"
+        },
+        {
+          "filename": "inspect_ai-0.3.297.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/28/5d/73e4c23b1efce67d13610d0e67c719b66bcc6fc75313ade6ea87a44015f7/inspect_ai-0.3.297.tar.gz",
+          "sha256": "a5a27dfc67c63462f0cce7bdff00dc61a9c31e8f8380c3eb868c79eb941c05a3"
+        }
+      ],
+      "license": "MIT License",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "Official PyPI JSON SHA-256; transitive requirements.lock uses --require-hashes",
+      "evidence": "evidence/s0-02/upstream/inspect-ai-pypi.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "inspect-ai",
+            "ecosystem": "PyPI"
+          },
+          "version": "0.3.297"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json"
+    },
+    "dbos": {
+      "version": "3.7.0",
+      "source_url": "https://pypi.org/project/dbos/3.7.0/",
+      "artifacts": [
+        {
+          "filename": "dbos-3.7.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/ec/aa/681b5f50fcf585fc7bae023608e322db3ba5c8457a51debff4b35ace9f2a/dbos-3.7.0-py3-none-any.whl",
+          "sha256": "8b49380a5f281176338ca249732e09e0373d60ec064db3a9113d161fe798d341"
+        },
+        {
+          "filename": "dbos-3.7.0.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/a1/a6/292c1267509b0aeb1f4ad0116d7e74cabffe13e0ee11164d8ff8d1494d55/dbos-3.7.0.tar.gz",
+          "sha256": "275fbb9c20b265c024d4f3f7963785a505f8179c0f39e77aff65e0838527c2dd"
+        }
+      ],
+      "license": "MIT",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "Official PyPI JSON SHA-256; transitive requirements.lock uses --require-hashes",
+      "evidence": "evidence/s0-02/upstream/dbos-pypi.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "dbos",
+            "ecosystem": "PyPI"
+          },
+          "version": "3.7.0"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json"
+    },
+    "PyYAML": {
+      "version": "6.0.4",
+      "source_url": "https://pypi.org/project/PyYAML/6.0.4/",
+      "artifacts": [
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/b4/d6/10c1227ed099bde0d79f826e919495100a6f6052a1f38090181cbf83f863/pyyaml-6.0.4-cp310-cp310-macosx_10_15_x86_64.whl",
+          "sha256": "78be5a1b05a5d1fd46d0290393e5deeb581fa617585462c1b84f7c6b0cb1e489"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/87/dd/56bd01e126bec3c669ab1203d3b62337de98419bd776fcea6118a19c0321/pyyaml-6.0.4-cp310-cp310-macosx_11_0_arm64.whl",
+          "sha256": "e39017e1cef43d03b2ba427f60213e4b36dbc6fb092235fa3de3a510ce064d3c"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/c9/10/05ad3d0fce05c0c4838c0f7770e92ce44762684b9b40274d34d08d70385b/pyyaml-6.0.4-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "54c23934cf166bb2090d73d82b1388aadb1cead5e73885223dcfa4a459a22d43"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/3f/4f/b908ce0fbb258a168245c1f45fc5f049a2d900daed8ca685466d125d83cb/pyyaml-6.0.4-cp310-cp310-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "d58fe9fa2056fed24f055b74d5dc808fa1f5d084c22e4118f0a08253fe677ffd"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/e8/d8/4e4b17fa9eafeaf6402e8f2ec46e76fd64930cf02be909a67310b222f217/pyyaml-6.0.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "88a089e6424a8a256321270620d5a4328ad5227fb2061b07d33f596894336914"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/f5/73/fbb7833d3f0219ee437a347710e5fae2116fb5addaabb4c7e01dd528f4bd/pyyaml-6.0.4-cp310-cp310-musllinux_1_2_aarch64.whl",
+          "sha256": "52460c6dd874b22d49fda228fac59da74d7a7b06175ffcc80bfa3ba5389d7f73"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/cb/5e/f37cf6924d5cf5d9804edb438f12876c5aceae0c51f7786afea2bfce0559/pyyaml-6.0.4-cp310-cp310-musllinux_1_2_x86_64.whl",
+          "sha256": "c24097c0462f66358c99dc83d3e1850e005f6293cfa1df1edb243428da1668bf"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/3d/99/bb13a9895b5392149f784901221f96b0a0b0527b46afe09fb88e64722233/pyyaml-6.0.4-cp310-cp310-win32.whl",
+          "sha256": "34edca7ab64b705ee7c80bf3f9ac609240677db11e83d9317191f483a4b5a433"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp310-cp310-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/57/73/825597bf3616276767117c6fdc13572231e0b5123d91a493080330362f80/pyyaml-6.0.4-cp310-cp310-win_amd64.whl",
+          "sha256": "5246a0feaaac497b09c9462aa926280ae02fc8791b0099c0a925ebd7c7f249a6"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/e1/ba/fb2aad330bc4f31041f989630ceae5f32e307d3ba9819573d35b71e078fa/pyyaml-6.0.4-cp311-cp311-macosx_10_15_x86_64.whl",
+          "sha256": "180ac792c958c2173f6e4467c55ae5f73ab1a9a624ee29fc7095c56d5e3a4055"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/16/da/1b8397614250ec63bb7ef1cbb0aa5878367ff729ef35a4abf2accbf48a18/pyyaml-6.0.4-cp311-cp311-macosx_11_0_arm64.whl",
+          "sha256": "730788375056c43d3ac15bd894c9cd2fb7a931a38b302f408620c64b3ef176ed"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/fa/88/d99fc8f2cfb33ab7786fb3f6da90eddc1ed9709196bffcb4a487d7f53844/pyyaml-6.0.4-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "71bb5b87465d88d1dfc577115af6d435bff9b26f2512936f610c26aa55966028"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/d7/7f/500e5ec119990d1784c72b64197cee8a4f2982f6bc76c572af7f8df02385/pyyaml-6.0.4-cp311-cp311-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "b9fe0b8c65a1611053eb7fcaa7c022f655b7eebeb0ea034572615453cae6b843"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/9d/3e/c1c307b6c03e4ea7d86f166f14920ead07aecc35e88d873814d12aa2da66/pyyaml-6.0.4-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "622aa875fa6533f25fedcffe23079357d65a690d462200afed5d8e9d0e01ebee"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/03/49/dc931722d7de757596c1c3b944287e4f7d3f419655cd8f5fae382c6179e6/pyyaml-6.0.4-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "sha256": "49e38a95e24738908ea852e61df0abc58d1e4d4f974ccdb2386eaee412bedc67"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/bf/8b/2b7ad9af1c6c5b147c3c860a31586737034a83693d7ae86f854036c6aeb4/pyyaml-6.0.4-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "sha256": "4d3bbc5e8a84a5a6775adecac786f489510a7159b1c343d6f31426d888cfdd6e"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/8c/d8/ebdc04bbf7c00a3c78ea577322239534556418a958d2242af8c0c6ef9093/pyyaml-6.0.4-cp311-cp311-win32.whl",
+          "sha256": "c0d68d972f6f6417b4e85e9522f3d57bb4fbc924379766ccd87254a31009c1cd"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp311-cp311-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/7f/c6/ffe94f3159f3543b1ea1702519e1e0a74a67f3a255c286c1f00d51780b82/pyyaml-6.0.4-cp311-cp311-win_amd64.whl",
+          "sha256": "0db75f402e99c25239003a499c214a61947b4ef5312af34711d4c63e5c179318"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/86/df/5aec8a8c65e4c11fab31b55d53029d8013e5ccfcf409c20f8175e3e267c7/pyyaml-6.0.4-cp312-cp312-macosx_10_15_x86_64.whl",
+          "sha256": "1088ad740f50c13178dad16fbc2fa1f634c791d42c7009fdb390e38e5b90b788"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/c7/30/efaabf2d135d11f32cbd4752f3b7df0d592894ee3ca252bbba013a7d5891/pyyaml-6.0.4-cp312-cp312-macosx_11_0_arm64.whl",
+          "sha256": "4d30c2f186612bd2f9f07c08a4c96721af59cfc8da3ec7cb27dfa2834e8bb019"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/af/fb/d5ff6957db5c843151ff13196277bb8e20b2d5db2e2db3e8d051038d888b/pyyaml-6.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "45e37dd647db9d67b757444c74060c064ace5fdaa08f42bf4fda3812275d423e"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/c4/de/569b907a281bbc49b934bcdad881486b7a476b011cf733f936ca85a8b37d/pyyaml-6.0.4-cp312-cp312-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "9e7ec9dc75cadd392fd687cc9b8ccf7dd59ada0a991e0d14ae0fad9ecdba00c3"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/94/80/1d27f7084b983b7cfd1fb35e65a38276d9eddfdcdabc0922bb26cf9521bc/pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "93bfb2459195406a518e2f487a9bbf01df240175f31e06f5a252ac6734c7bbf0"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/53/37/9b49dff68570bedf27a05ff447e9a281d75bbdfa4d08dc1ee100a844c612/pyyaml-6.0.4-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "sha256": "84e97378010f3da8daf673b82d39ed638098d236a1b760d61c0c1348a642bd70"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/05/bb/f7df529541b98113bea84129a78f93c3889acb08385ca25f9786823dce67/pyyaml-6.0.4-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "sha256": "f5c410f9e2ffc9286279a46f2e8c107edaf3b1123510af59c828a9c15b23c9db"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/44/00/fc5d40087cc55bf3d7bb5ef55cc3e6513e6946afe33a188680fe1d846eb0/pyyaml-6.0.4-cp312-cp312-win32.whl",
+          "sha256": "60e9da2772e259307650e03c24f50e3bc2d9fa5ed1ba44c47582e13b0e7708d1"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/a3/95/307a6ceafbad9a08300743d19329c31726224e583e05c4fe5358522ba283/pyyaml-6.0.4-cp312-cp312-win_amd64.whl",
+          "sha256": "131d11bd9b60d705a6388366d77ed67850995a4d2be85fe149785a257c17e531"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp312-cp312-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/62/81/15c300b14cca818cb9ee27d8cb61cc124229d04f4f7f7bc4e3fca8e2e8d8/pyyaml-6.0.4-cp312-cp312-win_arm64.whl",
+          "sha256": "69380d4bae12aab2a2c9532deff6a2841bc9fda47c333691bd2368b696301768"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/95/22/b445c43210fe7f466fcf5a38bcbe850fd3db31b85594db22b5a43e63c482/pyyaml-6.0.4-cp313-cp313-macosx_10_15_x86_64.whl",
+          "sha256": "61eef2f08e977b725f37a8d1663f5a222c6f09207ac0794030d5fca062e7c96e"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/1f/c3/1536ad41fd962d3915f3f8252ecc7f91192ab15c3120ba72ff45e76b7077/pyyaml-6.0.4-cp313-cp313-macosx_11_0_arm64.whl",
+          "sha256": "9d4211f080920629a90c9e31c51e326fb70cfae38f18d4128b9913c23642bace"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/40/fd/c5297cc6370e4ab63d0c44d2e63510cc53354f5e8e74bcff047e2a384698/pyyaml-6.0.4-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "41b4669c3a8fd5750e594dff59d3e62d40e321fec467b50449603710ed0a68f3"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/0c/2e/20385f63727a6c08df1adad34a88bde90e2bcc1146d1c8588a83190d53b8/pyyaml-6.0.4-cp313-cp313-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "efe68ed09903cca9ab4117c2b9ea6ee8d369818808945bb5a7fa8009b5630b45"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/70/f2/f280d52f22f6d9853517d02495c02fbf4c80214fae8ca498efa8605013da/pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "50588147ab2c6a59b5f990a4905db80899a6c2bd197e046a6201f1e67587e794"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/2a/ee/5f7142110583686e94ab4492e3724ed0869cd9fe26ba8293ec25a47ee223/pyyaml-6.0.4-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "sha256": "4d1e8d6e345b4b4424a05a11e699e999e65a88f422f73636f8a0b354bf219ffa"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/4f/ab/1fd22df5305561cbefb85363182a0af5e81d219e8b8b8dfd73f20eb70859/pyyaml-6.0.4-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "sha256": "a56491babf0d976625807953bd192dd9de973fccb3270e77b1a795b152a26175"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/c1/5a/6b53e1711a78fcc14619a341618c36b862ad8c634e7bc43ae18e6a7376b2/pyyaml-6.0.4-cp313-cp313-win32.whl",
+          "sha256": "1631d566655f3af7d6c4a4485267830f6b680d3dc9704b659b3c3f4541b5a3fe"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/bd/09/e785d2a9d64de2449cc3aecaa03f1c34670d7a688dc00da7246a858b7e8f/pyyaml-6.0.4-cp313-cp313-win_amd64.whl",
+          "sha256": "0a3a351f04dc124f9357512bdb80ac37cd1750cf1371da33e7cbb96d80ac865f"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp313-cp313-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/94/44/0ed649c2c1cc37b342042c3a4609247b74201c23a6f7f01f5dd222eae2bd/pyyaml-6.0.4-cp313-cp313-win_arm64.whl",
+          "sha256": "f617e4e5c619fef5284335b24e3af3a77ce08dc5c389ff4b25033bb2749032b7"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/70/90/a2d37db959cb771389bb6171eff83905776e5aead12a985a5118a587d6eb/pyyaml-6.0.4-cp314-cp314-macosx_10_15_x86_64.whl",
+          "sha256": "4a329472db6c8858ebd94f2214a54c8bff8f035a6cc7af1ab39cc1b33a5f0e56"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/71/40/de4380acb2bcc733f502a7c8562b08f741890741dcaa8a7f018c87acc060/pyyaml-6.0.4-cp314-cp314-macosx_11_0_arm64.whl",
+          "sha256": "7335809813ec838d9cd334b1744cda33deb141c9ef23a9c0df371c37980d3851"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/7f/a1/88baf9d84981ea723fc1dd5cb534548caebff3071939f899509ab7c62d2f/pyyaml-6.0.4-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "ed9b957abb12f6ffcd92d5db32fa3ffd4e4a8423d80ddd51b4efa63b42f6a76b"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/b8/d4/ce94fe5b0e3cc04834d4a30237c1b5388a13ff5a383b919e857898834857/pyyaml-6.0.4-cp314-cp314-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "b525488d5addf5d59ff4610cd8b1deab9dc97fe0fb3fb74533d7f65e9792bd92"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/ef/1b/54ce11b40c8fa1883f14eef46525c3c329509dcc268164074fbe60add8ed/pyyaml-6.0.4-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "c604dc2613c417130479cdd6e55c2faa691b6365aa82b3dafddfcecc2eaf1ac7"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/8a/d2/6202ffb5d61667c993211a9231836b5d9be5e34165efd1714ac68ea76029/pyyaml-6.0.4-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "sha256": "f1a4a85b419f5cb6470dd4be5f766bc59532f11b9c22c076b58a0348f05dca5f"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/d4/39/d62587fae4a9a32197ea43182c38f221f3f173a09c6f4380254533bdd89e/pyyaml-6.0.4-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "sha256": "132c3c7c37a8e6f334921b05cfea5d26e241d792dcbb4db0462129d25ca53b43"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/83/f0/e48b8e9736380a039a17506200c4c3080ef181ee86b0e8e2cd6c345ae78a/pyyaml-6.0.4-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "sha256": "1db4d51d3c2c9545dd44c614febc4594240754f74b30d8e501415b118347f0d1"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/98/ba/682030d1e08f2e4bbd57f164b9085d37560386cf54f6299825e754b32d1a/pyyaml-6.0.4-cp314-cp314t-macosx_11_0_arm64.whl",
+          "sha256": "93da48af92c84c4236578e330a514ca324362c0bb62894d8d2343363ed57ff03"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/e9/2b/4b29107aae981b4d4575945a73d6c73ebd407d27934dcf35a7daa8fbeb43/pyyaml-6.0.4-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "3c7129bcee5c88c1450802cc6a95b690ee7c51bfcc7a9b60bbd9549a7a4fcbe6"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/12/d4/2b05dddc8f59c3762e67c8d5ac01c1759767ee6ea4aba183a01950644668/pyyaml-6.0.4-cp314-cp314t-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "2018fda285d1289527a389e1b4ace1e2d3af410930f949136b55ecb0747744d1"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/3e/2a/ce3e0ff674c67b9e1706912aae61063581b3dba22142e60ccdaa64b25c75/pyyaml-6.0.4-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "15c52bb238a15bb4fd7e6342a5ac71d594507667c7fe0e5a5abbc0f6875d1e91"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/7e/ad/701d83221865b2512067a9ab2b8e062145af2d362cc2451e72c146ef34cf/pyyaml-6.0.4-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "sha256": "ab874ebcc5c12c31c859a9e9fe159d688df1f7a099818ef8a35906264a8f5d6b"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/61/d1/d88b389313be382ddabd1bca86dbf5da31ac02ecbf29c893588aafb6e11f/pyyaml-6.0.4-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "sha256": "62c5b5669b05dabf991a705f3a3601f57b65e95121a1d3e3a4ae4446c8632865"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/1a/a6/c25ff1b5ebc8bfb11a783a5fde40435f0459629af6f56f9487479bca9766/pyyaml-6.0.4-cp314-cp314t-win_amd64.whl",
+          "sha256": "609e8efaffa5662da16b7d53eef76fc4eedbbe56fce5829b67ba808a6e35d399"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314t-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/08/ad/25d2ac566f0e2f4eb822c9c5e8d9a053406cbfff142273a072b194856823/pyyaml-6.0.4-cp314-cp314t-win_arm64.whl",
+          "sha256": "a266cf55ee5cf63c1803432a61c6386e750e0012ca49d12d26ccb0ffd80b343a"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/b4/b5/e5cf6ca786f8a5b9bd91e01fe8f2113300bc5628fcfdd3ca02d271970824/pyyaml-6.0.4-cp314-cp314-win_amd64.whl",
+          "sha256": "1d2f08c122727c86f8303bb1dd45159ca1de1f2d68798e671ec46974e321008e"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp314-cp314-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/75/9c/d78ce9adda3f7db933f73bb2b17ede76f5786fff747a2b73f6e8a6b7bab5/pyyaml-6.0.4-cp314-cp314-win_arm64.whl",
+          "sha256": "33506a2620f0e7c49858f09cb44e99f144878d03af3d9c10aa136e9a1d103bcd"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/e5/29/fb680bd299c2c6e004c1cc1914f8bad276c6014fe8debd5d6d61ea4c4ff4/pyyaml-6.0.4-cp315-cp315-macosx_10_15_x86_64.whl",
+          "sha256": "12a155bc41509d71a2eb73e2191d9e400c1345ea99ac3d9946c31f40a4c840f8"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/af/6c/2ffdab56d7afeb039d957479a305516ddbaa08d0162d1e9165fb928e3aeb/pyyaml-6.0.4-cp315-cp315-macosx_11_0_arm64.whl",
+          "sha256": "070c22b6f490d6cc30912be9fb9ab1af9c752769b39b53616f6510c3f038ee6a"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/b3/07/3a20ed31a60084206ac20449583b0d1a42116b3c530d6857918e4ddbe4b6/pyyaml-6.0.4-cp315-cp315-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "872d2a592289061c1b987e335b3568a2616b474be02bd0608d8f551a385441cd"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/26/5b/3dd56027457b96e7e5ea2f4f5976e530d699884b4fd4e360e99e57fa6cca/pyyaml-6.0.4-cp315-cp315-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "914b19e17814315fbcca52031bf79b68237f3d87a948c584a667b18b468e4df7"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/b0/51/096a5495b33ff2da32f0c84f5bf8e042cf76f72641cba06ee9618ad01f4d/pyyaml-6.0.4-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "c57e40928738c4a202852759f9e1ee2c7063429a9469ee1ac15651bbf7d69963"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/da/75/b4e86b5a27fcb9a9cf88e3b81d1b0c12cae2734311e508af18b93ff56286/pyyaml-6.0.4-cp315-cp315-musllinux_1_2_aarch64.whl",
+          "sha256": "8e0cd755ce5e9009fd95f9c553e5942478feb8f7dffa19435641fcdc3c20e8ca"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/2c/00/2a2cdad68237bcd416bd01688ecfb0e3fa1e68a841b74193db97ffd1c716/pyyaml-6.0.4-cp315-cp315-musllinux_1_2_x86_64.whl",
+          "sha256": "2c11be5ab4d9f603a598b5ce93a2064ae38087bdf1b384c5397170054cda4e36"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/fa/ea/48e62a25084fc4b317f8bcc5c9823ddaaa73a0c7769ca451dda6919ff491/pyyaml-6.0.4-cp315-cp315t-macosx_10_15_x86_64.whl",
+          "sha256": "c680622f85979f2ff59b4ae44c1ecb5566b2f0f0ffe5d0dc8b4bb6a0e916dabb"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/49/dd/8c4df6becc936125261607073fbcd55e1d902a8d53ae4e4893d53b9df0ef/pyyaml-6.0.4-cp315-cp315t-macosx_11_0_arm64.whl",
+          "sha256": "18ea9bda247857fc0de05181675dc116b54c1b04ca3db71de5d2108c882823b7"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/d0/63/b60236ef09cbab7c5ce174aff59d49a3425b9a8e9bbe4690bd3b9b7d4fba/pyyaml-6.0.4-cp315-cp315t-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "6ac167ebebc0c387290406a337b9b5c8c343fa5f7928d5941e45a94b8ba3aa39"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/f6/3b/4b14f064ae5d6f69638a86bb7bf1a46d02bb4de083798e693a4a83b1418a/pyyaml-6.0.4-cp315-cp315t-manylinux2014_s390x.manylinux_2_17_s390x.manylinux_2_28_s390x.whl",
+          "sha256": "4a2a8f27d24d4cdc05aa11df5f4c08e13f30d9e6674809b6a5ddcfcba49a653a"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/01/36/4e0b01e380bf3695d34a4bf6b9272c529f4c8d3195c733687d64fb9f8f06/pyyaml-6.0.4-cp315-cp315t-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "e956541cc7a3fff2bb5b17aeb6c5bb42c86c8e6dafb5ebdd41a05e72e702076b"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/6d/a8/2784a29e687fa7a5882d47c925a98d1dbdd60ead521be14a9342c6a74ff9/pyyaml-6.0.4-cp315-cp315t-musllinux_1_2_aarch64.whl",
+          "sha256": "8708f6ab9c2581ffa05f66dae3206bb0385949650537d7295fc7ab0d6454dd70"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/bb/85/62d54e223b4bc89ff85f087a5ce2648e5d929d3214d64613dbae17d5e045/pyyaml-6.0.4-cp315-cp315t-musllinux_1_2_x86_64.whl",
+          "sha256": "a65339c24f2fb8d4419e06ceec1bda98bdcff727b3b533a81d5af6bb2dd34520"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/eb/40/6bd9090368664be984a83fd7fe64f8e044b067a52449679c309706e3199d/pyyaml-6.0.4-cp315-cp315t-win_amd64.whl",
+          "sha256": "a3cc63af3d639d1609143711837b926183418260aae89ed95193c07b25b99d33"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315t-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/0d/22/468d36762a0c650cf2295052998eb1d419053335ea9ff48a043f5ae4d578/pyyaml-6.0.4-cp315-cp315t-win_arm64.whl",
+          "sha256": "d276f23e2371deb5ee68dd252cc9c2402b806b54d8d2cc7efbb6c34c3a78d886"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/a8/15/39efefc88dd6fbc3be23cef08a819f5e8bf9a6c0bcf003fc09d38dd0010e/pyyaml-6.0.4-cp315-cp315-win_amd64.whl",
+          "sha256": "67da066ca12eb60114ea87f2ecbcca622fff0c205c743cc900437127564fabf6"
+        },
+        {
+          "filename": "pyyaml-6.0.4-cp315-cp315-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/40/1d/fddc53420d9c12e7d27c36a59fabf186ba1f6117314da4927dc40b2da19b/pyyaml-6.0.4-cp315-cp315-win_arm64.whl",
+          "sha256": "573debb9fe3075423d4f823795a678580e597218c25baef178d532b124a25a25"
+        },
+        {
+          "filename": "pyyaml-6.0.4.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/76/b8/c0b780928e2fb1c87e9e375818c6f121da2398b071012d1747be300b83f4/pyyaml-6.0.4.tar.gz",
+          "sha256": "e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873bb4b1e42422de0a1a"
+        }
+      ],
+      "license": "MIT",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "Official PyPI JSON SHA-256; transitive requirements.lock uses --require-hashes",
+      "evidence": "evidence/s0-02/upstream/pyyaml-pypi.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "PyYAML",
+            "ecosystem": "PyPI"
+          },
+          "version": "6.0.4"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json"
+    },
+    "srt": {
+      "version": "0.0.83",
+      "source_url": {
+        "url": "git+https://github.com/anthropics/sandbox-runtime.git",
+        "type": "git"
+      },
+      "url": "https://registry.npmjs.org/@anthropic-ai/sandbox-runtime/-/sandbox-runtime-0.0.83.tgz",
+      "integrity": "sha512-yEusORnVJrNseF/9fvjVYyk6tr79/aFbIB3T/X8p2puLZdaaiGNeYN50v0CE+1DT70v7XuzKOAnTivh1f5cksA==",
+      "license": "Apache-2.0",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "verification": "npm official SHA512 SRI matched downloaded tarball; SHA256 recorded before any install",
+      "status": "PINNED_NOT_INSTALLED",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "@anthropic-ai/sandbox-runtime",
+            "ecosystem": "npm"
+          },
+          "version": "0.0.83"
+        },
+        "ids": [],
+        "status": "NO_MATCH",
+        "evidence": "evidence/s0-02/upstream/advisories.json"
+      },
+      "sha256": "1be860bd2617d21bf67585dd10f92f781b2af5f5f27299f49badf63fe9848c85",
+      "evidence": "evidence/s0-02/srt-integrity.json"
+    },
+    "d22-ubuntu-wsl": {
+      "version": "24.04.5",
+      "url": "https://releases.ubuntu.com/noble/ubuntu-24.04.5-wsl-amd64.wsl",
+      "sha256": "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e",
+      "size_bytes": 388975696,
+      "license": "Ubuntu package licenses; rootfs not redistribution-approved",
+      "source_url": "https://releases.ubuntu.com/noble/",
+      "verification": "Parent verified official SHA256SUMS GPG fingerprint843938DF228D22F7B3742BC0D94AA3F0EFE21092",
+      "evidence": [
+        "evidence/d22-wsl/rootfs-pin.json",
+        "evidence/d22-wsl/verification.json"
+      ],
+      "status": "PINNED_PARENT_OWNS_IMPORT",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00"
+    },
+    "obs-incumbent": {
+      "version": "32.2.2",
+      "source": "existing",
+      "sha256": "e79066670cd8e8b95662f4cd417c4fa6f5b0c77e856a7b41c7de0e00059ba6f2",
+      "license": "GPL-2.0-or-later",
+      "verification": "Parent hash of existing obs64.exe; full portable-copy manifest pending",
+      "status": "PINNED_PARENT_OWNS_ADOPTION",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00"
+    },
+    "llama.cpp": {
+      "version": "b12977",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-cuda-13.5-x64.zip",
+      "sha256": "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e",
+      "license": "MIT",
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12977",
+      "verification": "GitHub official release asset digest; latest semantic release v1.1.1 points to b12977",
+      "evidence": "evidence/s0-02/upstream/llama-cpp-b12977.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/upstream/llama.cpp-license.json",
+      "revision": "1579b02545274244eb159d204218d8dfab37baf0",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "commit": "1579b02545274244eb159d204218d8dfab37baf0"
+        },
+        "ids": [],
+        "evidence": "evidence/s0-02/upstream/llama-cpp-osv.json",
+        "status": "NO_MATCH"
+      },
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\llama.cpp\\b12977",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00"
+    },
+    "llama.cpp-cudart": {
+      "version": "b12977",
+      "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/cudart-llama-bin-win-cuda-13.5-x64.zip",
+      "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+      "license": "NVIDIA CUDA runtime EULA (host-only; no license sign-off)",
+      "source_url": "https://github.com/ggml-org/llama.cpp/releases/tag/b12977",
+      "verification": "GitHub official release asset digest; latest semantic release v1.1.1 points to b12977",
+      "evidence": "evidence/s0-02/upstream/llama-cpp-b12977.json",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\llama.cpp-cudart\\b12977",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00"
+    },
+    "agent-client-protocol": {
+      "version": "1.1.0",
+      "source_url": "https://pypi.org/project/agent-client-protocol/1.1.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "UNKNOWN (distribution metadata lacks SPDX/license; no redistribution cleared)",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "aiobotocore": {
+      "version": "3.10.0",
+      "source_url": "https://pypi.org/project/aiobotocore/3.10.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "aiohappyeyeballs": {
+      "version": "2.7.1",
+      "source_url": "https://pypi.org/project/aiohappyeyeballs/2.7.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "PSF-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "aiohttp": {
+      "version": "3.14.5",
+      "source_url": "https://pypi.org/project/aiohttp/3.14.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0 AND MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "aioitertools": {
+      "version": "0.13.0",
+      "source_url": "https://pypi.org/project/aioitertools/0.13.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "aiosignal": {
+      "version": "1.4.0",
+      "source_url": "https://pypi.org/project/aiosignal/1.4.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache 2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "alembic": {
+      "version": "1.20.1",
+      "source_url": "https://pypi.org/project/alembic/1.20.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "annotated-doc": {
+      "version": "0.0.7",
+      "source_url": "https://pypi.org/project/annotated-doc/0.0.7/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "annotated-types": {
+      "version": "0.8.0",
+      "source_url": "https://pypi.org/project/annotated-types/0.8.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "anyio": {
+      "version": "4.16.0",
+      "source_url": "https://pypi.org/project/anyio/4.16.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "apscheduler": {
+      "version": "3.11.3",
+      "source_url": "https://pypi.org/project/apscheduler/3.11.3/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "asgiref": {
+      "version": "3.13.0",
+      "source_url": "https://pypi.org/project/asgiref/3.13.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "attrs": {
+      "version": "26.1.0",
+      "source_url": "https://pypi.org/project/attrs/26.1.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "azure-core": {
+      "version": "1.41.0",
+      "source_url": "https://pypi.org/project/azure-core/1.41.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "azure-identity": {
+      "version": "1.27.1",
+      "source_url": "https://pypi.org/project/azure-identity/1.27.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "azure-storage-blob": {
+      "version": "12.31.1",
+      "source_url": "https://pypi.org/project/azure-storage-blob/12.31.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "backoff": {
+      "version": "2.2.1",
+      "source_url": "https://pypi.org/project/backoff/2.2.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "backports-zstd": {
+      "version": "1.8.1",
+      "source_url": "https://pypi.org/project/backports-zstd/1.8.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "see installed dist-info METADATA and generated Python SBOM",
+      "status": "PINNED_LOCK_DEPENDENCY",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00"
+    },
+    "beautifulsoup4": {
+      "version": "4.15.0",
+      "source_url": "https://pypi.org/project/beautifulsoup4/4.15.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "boto3": {
+      "version": "1.43.117",
+      "source_url": "https://pypi.org/project/boto3/1.43.117/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "botocore": {
+      "version": "1.43.117",
+      "source_url": "https://pypi.org/project/botocore/1.43.117/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "casbin": {
+      "version": "1.43.0",
+      "source_url": "https://pypi.org/project/casbin/1.43.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache 2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "certifi": {
+      "version": "2026.11.20",
+      "source_url": "https://pypi.org/project/certifi/2026.11.20/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MPL-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "cffi": {
+      "version": "2.1.1",
+      "source_url": "https://pypi.org/project/cffi/2.1.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT-0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "charset-normalizer": {
+      "version": "3.5.3",
+      "source_url": "https://pypi.org/project/charset-normalizer/3.5.3/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "click": {
+      "version": "8.5.1",
+      "source_url": "https://pypi.org/project/click/8.5.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "colorama": {
+      "version": "0.4.6",
+      "source_url": "https://pypi.org/project/colorama/0.4.6/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: BSD License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "croniter": {
+      "version": "7.0.0",
+      "source_url": "https://pypi.org/project/croniter/7.0.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "cryptography": {
+      "version": "50.0.2",
+      "source_url": "https://pypi.org/project/cryptography/50.0.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "debugpy": {
+      "version": "1.8.22",
+      "source_url": "https://pypi.org/project/debugpy/1.8.22/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "dnspython": {
+      "version": "2.9.2",
+      "source_url": "https://pypi.org/project/dnspython/2.9.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "ISC",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "docstring-parser": {
+      "version": "0.18.0",
+      "source_url": "https://pypi.org/project/docstring-parser/0.18.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "email-validator": {
+      "version": "2.4.0",
+      "source_url": "https://pypi.org/project/email-validator/2.4.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Unlicense",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "expression": {
+      "version": "5.8.0",
+      "source_url": "https://pypi.org/project/expression/5.8.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "fastapi": {
+      "version": "0.168.0",
+      "source_url": "https://pypi.org/project/fastapi/0.168.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "fastapi-sso": {
+      "version": "0.23.0",
+      "source_url": "https://pypi.org/project/fastapi-sso/0.23.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "fastuuid": {
+      "version": "0.14.0",
+      "source_url": "https://pypi.org/project/fastuuid/0.14.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: BSD License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "filelock": {
+      "version": "4.5.2",
+      "source_url": "https://pypi.org/project/filelock/4.5.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "frozenlist": {
+      "version": "1.8.0",
+      "source_url": "https://pypi.org/project/frozenlist/1.8.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "fsspec": {
+      "version": "2026.6.0",
+      "source_url": "https://pypi.org/project/fsspec/2026.6.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "googleapis-common-protos": {
+      "version": "1.76.0",
+      "source_url": "https://pypi.org/project/googleapis-common-protos/1.76.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "granian": {
+      "version": "2.8.10",
+      "source_url": "https://pypi.org/project/granian/2.8.10/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "greenlet": {
+      "version": "3.5.6",
+      "source_url": "https://pypi.org/project/greenlet/3.5.6/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT AND PSF-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "grpcio": {
+      "version": "1.86.0",
+      "source_url": "https://pypi.org/project/grpcio/1.86.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "gunicorn": {
+      "version": "23.0.0",
+      "source_url": "https://pypi.org/project/gunicorn/23.0.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "h11": {
+      "version": "0.16.0",
+      "source_url": "https://pypi.org/project/h11/0.16.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "h2": {
+      "version": "4.4.1",
+      "source_url": "https://pypi.org/project/h2/4.4.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "hf-xet": {
+      "version": "1.8.2",
+      "source_url": "https://pypi.org/project/hf-xet/1.8.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "hiredis": {
+      "version": "3.5.0",
+      "source_url": "https://pypi.org/project/hiredis/3.5.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "hpack": {
+      "version": "4.2.0",
+      "source_url": "https://pypi.org/project/hpack/4.2.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "httpcore": {
+      "version": "1.0.9",
+      "source_url": "https://pypi.org/project/httpcore/1.0.9/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "httpcore2": {
+      "version": "2.18.1",
+      "source_url": "https://pypi.org/project/httpcore2/2.18.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "httpx": {
+      "version": "0.29.0",
+      "source_url": "https://pypi.org/project/httpx/0.29.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "httpx2": {
+      "version": "2.18.1",
+      "source_url": "https://pypi.org/project/httpx2/2.18.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "huggingface-hub": {
+      "version": "2.7.0",
+      "source_url": "https://pypi.org/project/huggingface-hub/2.7.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "hyperframe": {
+      "version": "6.1.0",
+      "source_url": "https://pypi.org/project/hyperframe/6.1.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "The MIT License (MIT)\n\nCopyright (c) 2014 Cory Benfield\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "idna": {
+      "version": "3.22",
+      "source_url": "https://pypi.org/project/idna/3.22/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "ijson": {
+      "version": "3.6.0",
+      "source_url": "https://pypi.org/project/ijson/3.6.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause AND ISC",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "importlib-metadata": {
+      "version": "8.9.0",
+      "source_url": "https://pypi.org/project/importlib-metadata/8.9.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "inquirerpy": {
+      "version": "0.3.4",
+      "source_url": "https://pypi.org/project/inquirerpy/0.3.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "isodate": {
+      "version": "0.7.2",
+      "source_url": "https://pypi.org/project/isodate/0.7.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Copyright (c) 2021, Hugo van Kemenade and contributors\nCopyright (c) 2009-2018, Gerhard Weis and contributors\nCopyright (c) 2009, Gerhard Weis\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n    * Redistributions of source code must retain the above copyright\n      notice, this list of conditions and the following disclaimer.\n    * Redistributions in binary form must reproduce the above copyright\n      notice, this list of conditions and the following disclaimer in the\n      documentation and/or other materials provided with the distribution.\n    * Neither the name of the <organization> nor the\n      names of its contributors may be used to endorse or promote products\n      derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY\nDIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND\nON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.\n",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jinja2": {
+      "version": "3.1.6",
+      "source_url": "https://pypi.org/project/jinja2/3.1.6/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: BSD License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jiter": {
+      "version": "0.19.0",
+      "source_url": "https://pypi.org/project/jiter/0.19.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jmespath": {
+      "version": "1.1.0",
+      "source_url": "https://pypi.org/project/jmespath/1.1.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jsonlines": {
+      "version": "4.0.0",
+      "source_url": "https://pypi.org/project/jsonlines/4.0.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jsonpatch": {
+      "version": "1.48",
+      "source_url": "https://pypi.org/project/jsonpatch/1.48/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jsonpath-ng": {
+      "version": "1.17.0",
+      "source_url": "https://pypi.org/project/jsonpath-ng/1.17.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jsonpointer": {
+      "version": "3.12",
+      "source_url": "https://pypi.org/project/jsonpointer/3.12/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jsonref": {
+      "version": "1.1.0",
+      "source_url": "https://pypi.org/project/jsonref/1.1.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jsonschema": {
+      "version": "4.26.0",
+      "source_url": "https://pypi.org/project/jsonschema/4.26.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "jsonschema-specifications": {
+      "version": "2025.9.1",
+      "source_url": "https://pypi.org/project/jsonschema-specifications/2025.9.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "ldap3": {
+      "version": "2.9.1",
+      "source_url": "https://pypi.org/project/ldap3/2.9.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "LGPL v3",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "linkify-it-py": {
+      "version": "2.2.0",
+      "source_url": "https://pypi.org/project/linkify-it-py/2.2.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "litellm-enterprise": {
+      "version": "0.1.92",
+      "source_url": "https://pypi.org/project/litellm-enterprise/0.1.92/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "LicenseRef-Proprietary",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "litellm-proxy": {
+      "version": "1.113.3",
+      "source_url": "https://pypi.org/project/litellm-proxy/1.113.3/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "litellm-proxy-extras": {
+      "version": "0.4.123.post1",
+      "source_url": "https://pypi.org/project/litellm-proxy-extras/0.4.123.post1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "mako": {
+      "version": "1.4.3",
+      "source_url": "https://pypi.org/project/mako/1.4.3/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "markdown-it-py": {
+      "version": "4.3.0",
+      "source_url": "https://pypi.org/project/markdown-it-py/4.3.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: MIT License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "markupsafe": {
+      "version": "3.0.4",
+      "source_url": "https://pypi.org/project/markupsafe/3.0.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "mcp": {
+      "version": "2.3.0",
+      "source_url": "https://pypi.org/project/mcp/2.3.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "mcp-types": {
+      "version": "2.3.0",
+      "source_url": "https://pypi.org/project/mcp-types/2.3.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "mdit-py-plugins": {
+      "version": "0.7.0",
+      "source_url": "https://pypi.org/project/mdit-py-plugins/0.7.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: MIT License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "mdurl": {
+      "version": "0.1.2",
+      "source_url": "https://pypi.org/project/mdurl/0.1.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: MIT License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "meteorjson": {
+      "version": "3.13.0",
+      "source_url": "https://pypi.org/project/meteorjson/3.13.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MPL-2.0 AND (Apache-2.0 OR MIT)",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "mmh3": {
+      "version": "5.3.2",
+      "source_url": "https://pypi.org/project/mmh3/5.3.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT License\n\nCopyright (c) 2011-2026 Hajime Senuma\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "msal": {
+      "version": "1.40.0",
+      "source_url": "https://pypi.org/project/msal/1.40.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "msal-extensions": {
+      "version": "1.3.1",
+      "source_url": "https://pypi.org/project/msal-extensions/1.3.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "multidict": {
+      "version": "7.2.1",
+      "source_url": "https://pypi.org/project/multidict/7.2.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "nest-asyncio2": {
+      "version": "1.7.4",
+      "source_url": "https://pypi.org/project/nest-asyncio2/1.7.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "numpy": {
+      "version": "2.4.6",
+      "source_url": "https://pypi.org/project/numpy/2.4.6/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "nvidia-ml-py": {
+      "version": "13.620.70",
+      "source_url": "https://pypi.org/project/nvidia-ml-py/13.620.70/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "oauthlib": {
+      "version": "4.0.1",
+      "source_url": "https://pypi.org/project/oauthlib/4.0.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "obsws-python": {
+      "version": "1.8.1",
+      "source_url": "https://pypi.org/project/obsws-python/1.8.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "GPL-3.0-only",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "openai": {
+      "version": "3.68.0",
+      "source_url": "https://pypi.org/project/openai/3.68.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-api": {
+      "version": "1.45.2",
+      "source_url": "https://pypi.org/project/opentelemetry-api/1.45.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-exporter-http-transport": {
+      "version": "0.66b2",
+      "source_url": "https://pypi.org/project/opentelemetry-exporter-http-transport/0.66b2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-exporter-otlp": {
+      "version": "1.45.2",
+      "source_url": "https://pypi.org/project/opentelemetry-exporter-otlp/1.45.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-exporter-otlp-common": {
+      "version": "0.66b2",
+      "source_url": "https://pypi.org/project/opentelemetry-exporter-otlp-common/0.66b2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-exporter-otlp-proto-common": {
+      "version": "1.45.2",
+      "source_url": "https://pypi.org/project/opentelemetry-exporter-otlp-proto-common/1.45.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-exporter-otlp-proto-grpc": {
+      "version": "1.45.2",
+      "source_url": "https://pypi.org/project/opentelemetry-exporter-otlp-proto-grpc/1.45.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-exporter-otlp-proto-http": {
+      "version": "1.45.2",
+      "source_url": "https://pypi.org/project/opentelemetry-exporter-otlp-proto-http/1.45.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-instrumentation": {
+      "version": "0.66b2",
+      "source_url": "https://pypi.org/project/opentelemetry-instrumentation/0.66b2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-instrumentation-asgi": {
+      "version": "0.66b2",
+      "source_url": "https://pypi.org/project/opentelemetry-instrumentation-asgi/0.66b2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-instrumentation-fastapi": {
+      "version": "0.66b2",
+      "source_url": "https://pypi.org/project/opentelemetry-instrumentation-fastapi/0.66b2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-proto": {
+      "version": "1.45.2",
+      "source_url": "https://pypi.org/project/opentelemetry-proto/1.45.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-sdk": {
+      "version": "1.45.2",
+      "source_url": "https://pypi.org/project/opentelemetry-sdk/1.45.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-semantic-conventions": {
+      "version": "0.66b2",
+      "source_url": "https://pypi.org/project/opentelemetry-semantic-conventions/0.66b2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "opentelemetry-util-http": {
+      "version": "0.66b2",
+      "source_url": "https://pypi.org/project/opentelemetry-util-http/0.66b2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "packaging": {
+      "version": "26.4",
+      "source_url": "https://pypi.org/project/packaging/26.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0 OR BSD-2-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pathlib-abc": {
+      "version": "0.5.2",
+      "source_url": "https://pypi.org/project/pathlib-abc/0.5.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "1. This LICENSE AGREEMENT is between the Python Software Foundation\n(\"PSF\"), and the Individual or Organization (\"Licensee\") accessing and\notherwise using this software (\"Python\") in source or binary form and\nits associated documentation.\n\n2. Subject to the terms and conditions of this License Agreement, PSF hereby\ngrants Licensee a nonexclusive, royalty-free, world-wide license to reproduce,\nanalyze, test, perform and/or display publicly, prepare derivative works,\ndistribute, and otherwise use Python alone or in any derivative version,\nprovided, however, that PSF's License Agreement and PSF's notice of copyright,\ni.e., \"Copyright (c) 2001-2024 Python Software Foundation; All Rights Reserved\"\nare retained in Python alone or in any derivative version prepared by Licensee.\n\n3. In the event Licensee prepares a derivative work that is based on\nor incorporates Python or any part thereof, and wants to make\nthe derivative work available to others as provided herein, then\nLicensee hereby agrees to include in any such work a brief summary of\nthe changes made to Python.\n\n4. PSF is making Python available to Licensee on an \"AS IS\"\nbasis.  PSF MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR\nIMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PSF MAKES NO AND\nDISCLAIMS ANY REPRESENTATION OR WARRANTY OF MERCHANTABILITY OR FITNESS\nFOR ANY PARTICULAR PURPOSE OR THAT THE USE OF PYTHON WILL NOT\nINFRINGE ANY THIRD PARTY RIGHTS.\n\n5. PSF SHALL NOT BE LIABLE TO LICENSEE OR ANY OTHER USERS OF PYTHON\nFOR ANY INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES OR LOSS AS\nA RESULT OF MODIFYING, DISTRIBUTING, OR OTHERWISE USING PYTHON,\nOR ANY DERIVATIVE THEREOF, EVEN IF ADVISED OF THE POSSIBILITY THEREOF.\n\n6. This License Agreement will automatically terminate upon a material\nbreach of its terms and conditions.\n\n7. Nothing in this License Agreement shall be deemed to create any\nrelationship of agency, partnership, or joint venture between PSF and\nLicensee.  This License Agreement does not grant permission to use PSF\ntrademarks or trade name in a trademark sense to endorse or promote\nproducts or services of Licensee, or any third party.\n\n8. By copying, installing or otherwise using Python, Licensee\nagrees to be bound by the terms and conditions of this License\nAgreement.\n",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pfzy": {
+      "version": "0.3.4",
+      "source_url": "https://pypi.org/project/pfzy/0.3.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "platformdirs": {
+      "version": "4.14.10",
+      "source_url": "https://pypi.org/project/platformdirs/4.14.10/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "polars": {
+      "version": "1.44.2",
+      "source_url": "https://pypi.org/project/polars/1.44.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Copyright (c) 2025 Ritchie Vink\nCopyright (c) 2024 (Some portions) NVIDIA CORPORATION & AFFILIATES. All rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "polars-runtime-32": {
+      "version": "1.44.2",
+      "source_url": "https://pypi.org/project/polars-runtime-32/1.44.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "prompt-toolkit": {
+      "version": "3.0.53",
+      "source_url": "https://pypi.org/project/prompt-toolkit/3.0.53/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: BSD License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "propcache": {
+      "version": "0.5.4",
+      "source_url": "https://pypi.org/project/propcache/0.5.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "protobuf": {
+      "version": "7.37.0",
+      "source_url": "https://pypi.org/project/protobuf/7.37.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "psutil": {
+      "version": "7.2.2",
+      "source_url": "https://pypi.org/project/psutil/7.2.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "psycopg": {
+      "version": "3.3.10",
+      "source_url": "https://pypi.org/project/psycopg/3.3.10/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "LGPL-3.0-only",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "psycopg-binary": {
+      "version": "3.3.10",
+      "source_url": "https://pypi.org/project/psycopg-binary/3.3.10/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "LGPL-3.0-only",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pyasn1": {
+      "version": "0.6.5",
+      "source_url": "https://pypi.org/project/pyasn1/0.6.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-2-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pycparser": {
+      "version": "3.12",
+      "source_url": "https://pypi.org/project/pycparser/3.12/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pydantic": {
+      "version": "2.14.4",
+      "source_url": "https://pypi.org/project/pydantic/2.14.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pydantic-core": {
+      "version": "2.50.5",
+      "source_url": "https://pypi.org/project/pydantic-core/2.50.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pydantic-settings": {
+      "version": "2.16.4",
+      "source_url": "https://pypi.org/project/pydantic-settings/2.16.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pygments": {
+      "version": "2.21.0",
+      "source_url": "https://pypi.org/project/pygments/2.21.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-2-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pyjwt": {
+      "version": "2.15.1",
+      "source_url": "https://pypi.org/project/pyjwt/2.15.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pynacl": {
+      "version": "1.6.2",
+      "source_url": "https://pypi.org/project/pynacl/1.6.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "python-dateutil": {
+      "version": "2.9.0.post0",
+      "source_url": "https://pypi.org/project/python-dateutil/2.9.0.post0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Dual License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "python-dotenv": {
+      "version": "1.2.4",
+      "source_url": "https://pypi.org/project/python-dotenv/1.2.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "python-multipart": {
+      "version": "0.0.34",
+      "source_url": "https://pypi.org/project/python-multipart/0.0.34/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "pywin32": {
+      "version": "312",
+      "source_url": "https://pypi.org/project/pywin32/312/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "PSF",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "redis": {
+      "version": "8.2.0",
+      "source_url": "https://pypi.org/project/redis/8.2.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "referencing": {
+      "version": "0.37.0",
+      "source_url": "https://pypi.org/project/referencing/0.37.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "regex": {
+      "version": "2026.12.10",
+      "source_url": "https://pypi.org/project/regex/2026.12.10/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0 AND CNRI-Python",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "requests": {
+      "version": "2.34.2",
+      "source_url": "https://pypi.org/project/requests/2.34.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "restrictedpython": {
+      "version": "8.5",
+      "source_url": "https://pypi.org/project/restrictedpython/8.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "ZPL-2.1",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "rich": {
+      "version": "13.9.4",
+      "source_url": "https://pypi.org/project/rich/13.9.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "rpds-py": {
+      "version": "2026.9.1",
+      "source_url": "https://pypi.org/project/rpds-py/2026.9.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "rq": {
+      "version": "2.12.0",
+      "source_url": "https://pypi.org/project/rq/2.12.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-2-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "s3fs": {
+      "version": "2026.6.0",
+      "source_url": "https://pypi.org/project/s3fs/2026.6.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "s3transfer": {
+      "version": "0.19.3",
+      "source_url": "https://pypi.org/project/s3transfer/0.19.3/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache License 2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "semver": {
+      "version": "3.2.1",
+      "source_url": "https://pypi.org/project/semver/3.2.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "shortuuid": {
+      "version": "1.0.13",
+      "source_url": "https://pypi.org/project/shortuuid/1.0.13/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "simpleeval": {
+      "version": "1.0.8",
+      "source_url": "https://pypi.org/project/simpleeval/1.0.8/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "six": {
+      "version": "1.17.0",
+      "source_url": "https://pypi.org/project/six/1.17.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "sniffio": {
+      "version": "1.3.1",
+      "source_url": "https://pypi.org/project/sniffio/1.3.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT OR Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "soundfile": {
+      "version": "0.14.0",
+      "source_url": "https://pypi.org/project/soundfile/0.14.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD 3-Clause License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "soupsieve": {
+      "version": "4.1.5",
+      "source_url": "https://pypi.org/project/soupsieve/4.1.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "sqlalchemy": {
+      "version": "2.0.59",
+      "source_url": "https://pypi.org/project/sqlalchemy/2.0.59/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "sse-starlette": {
+      "version": "3.7.2",
+      "source_url": "https://pypi.org/project/sse-starlette/3.7.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "starlette": {
+      "version": "1.10.0",
+      "source_url": "https://pypi.org/project/starlette/1.10.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tenacity": {
+      "version": "9.2.1",
+      "source_url": "https://pypi.org/project/tenacity/9.2.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "textual": {
+      "version": "6.2.1",
+      "source_url": "https://pypi.org/project/textual/6.2.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tiktoken": {
+      "version": "0.14.0",
+      "source_url": "https://pypi.org/project/tiktoken/0.14.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT License\n\nCopyright (c) 2022 OpenAI, Shantanu Jain\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tokenizers": {
+      "version": "0.23.3",
+      "source_url": "https://pypi.org/project/tokenizers/0.23.3/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: Apache Software License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tomlkit": {
+      "version": "0.15.3",
+      "source_url": "https://pypi.org/project/tomlkit/0.15.3/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tqdm": {
+      "version": "4.70.1",
+      "source_url": "https://pypi.org/project/tqdm/4.70.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MPL-2.0 AND MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "truststore": {
+      "version": "0.10.5",
+      "source_url": "https://pypi.org/project/truststore/0.10.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "typing-extensions": {
+      "version": "4.16.0",
+      "source_url": "https://pypi.org/project/typing-extensions/4.16.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "PSF-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "typing-inspection": {
+      "version": "0.4.5",
+      "source_url": "https://pypi.org/project/typing-inspection/0.4.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tzdata": {
+      "version": "2026.6",
+      "source_url": "https://pypi.org/project/tzdata/2026.6/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tzlocal": {
+      "version": "5.4.5",
+      "source_url": "https://pypi.org/project/tzlocal/5.4.5/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "universal-pathlib": {
+      "version": "0.3.11",
+      "source_url": "https://pypi.org/project/universal-pathlib/0.3.11/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "urllib3": {
+      "version": "2.8.0",
+      "source_url": "https://pypi.org/project/urllib3/2.8.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "uvicorn": {
+      "version": "0.56.0",
+      "source_url": "https://pypi.org/project/uvicorn/0.56.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "wcwidth": {
+      "version": "0.9.6",
+      "source_url": "https://pypi.org/project/wcwidth/0.9.6/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "License :: OSI Approved :: MIT License",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "websocket-client": {
+      "version": "1.9.2",
+      "source_url": "https://pypi.org/project/websocket-client/1.9.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "websockets": {
+      "version": "15.0.1",
+      "source_url": "https://pypi.org/project/websockets/15.0.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "wrapt": {
+      "version": "2.5.2",
+      "source_url": "https://pypi.org/project/wrapt/2.5.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-2-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "yarl": {
+      "version": "1.25.1",
+      "source_url": "https://pypi.org/project/yarl/1.25.1/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "Apache-2.0",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "zipfile-zstd": {
+      "version": "0.0.4",
+      "source_url": "https://pypi.org/project/zipfile-zstd/0.0.4/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "UNKNOWN",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "zipp": {
+      "version": "4.1.2",
+      "source_url": "https://pypi.org/project/zipp/4.1.2/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "zstandard": {
+      "version": "0.26.0",
+      "source_url": "https://pypi.org/project/zstandard/0.26.0/",
+      "sha256_manifest": "requirements.lock",
+      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
+      "license": "BSD-3-Clause",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/querybatch",
+        "evidence": "evidence/s0-02/lock-osv.json",
+        "status": "NO_MATCH"
+      }
+    },
+    "tiktoken-o200k-base": {
+      "version": "tiktoken-pinned-o200k-base",
+      "url": "https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken",
+      "sha256": "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d",
+      "license": "MIT (tiktoken encoding artifact; upstream package)",
+      "source_url": "https://github.com/openai/tiktoken",
+      "verification": "Expected SHA-256 embedded in hash-pinned installed tiktoken/openai_public.py",
+      "source_file_sha256": "c1e4c453c2fcf8102342c2fc3771aa647f22012ce05cb9751d2bc55830738088",
+      "status": "HASH_VERIFIED"
+    },
+    "python-repair-image": {
+      "version": "3.11.18-slim-trixie",
+      "image": "docker.io/library/python@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34",
+      "digest": "sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34",
+      "source_url": "https://hub.docker.com/_/python",
+      "license": "Python-2.0 plus Debian package licenses",
+      "verification": "SHA256 over official Docker Registry OCI index matches Docker-Content-Digest",
+      "evidence": "evidence/s0-02/upstream/python-repair-manifest.json",
+      "status": "ADMITTED",
+      "scan": {
+        "severity_counts": {
+          "High": 107,
+          "Medium": 105,
+          "Negligible": 62,
+          "Low": 21
+        },
+        "critical_ids": [],
+        "evidence": "evidence/s0-02/python-repair-trixie-grype.json"
+      }
+    },
+    "python-incumbent": {
+      "version": "3.11.9",
+      "path": "C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe",
+      "sha256": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec",
+      "license": "Python-2.0",
+      "source": "existing",
+      "verification": "Read-only hash of existing interpreter; new runtime venv references this interpreter",
+      "checked_at": "2026-12-13T00:17:25.785776+00:00",
+      "status": "ADOPTED_EXISTING"
+    }
+  },
+  "models": {
+    "nanbeige": {
+      "path": "C:/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf",
+      "filename": "Nanbeige4.3-3B-Q4_K_M.gguf",
+      "source": "huggingface",
+      "repository": "Nanbeige/Nanbeige4.3-3B-GGUF",
+      "revision": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+      "url": "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/fe50591c889c2beeb957f0bc39a9bec23783846f/Nanbeige4.3-3B-Q4_K_M.gguf",
+      "sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+      "size_bytes": 2793675360,
+      "license": "apache-2.0",
+      "checked_at": "2026-12-13T00:04:59.158404+00:00",
+      "status": "ADMITTED",
+      "evidence": "evidence/s0-02/upstream/nanbeige-hf.json"
+    },
+    "incumbent": {
+      "path": "D:\\LMStudio\\models\\lmstudio-community\\gpt-oss-20b-GGUF\\gpt-oss-20b-MXFP4.gguf",
+      "filename": "gpt-oss-20b-MXFP4.gguf",
+      "size_bytes": 12109565632,
+      "sha256": "65d06d31a3977d553cb3af137b5c26b5f1e9297a6aaa29ae7caa98788cde53ab",
+      "source": "huggingface",
+      "repository": "lmstudio-community/gpt-oss-20b-GGUF",
+      "revision": "21f8a86825e36be34d24601e6d5ab45e2d366f4b",
+      "license": "apache-2.0",
+      "url": "https://huggingface.co/lmstudio-community/gpt-oss-20b-GGUF/resolve/21f8a86825e36be34d24601e6d5ab45e2d366f4b/gpt-oss-20b-MXFP4.gguf",
+      "selected_by": "S0-01 latest successful lastLoadedTimestamp1796782640703; coordinator worker evidence",
+      "official_hf_sha256": "65d06d31a3977d553cb3af137b5c26b5f1e9297a6aaa29ae7caa98788cde53ab",
+      "upstream_hash_matches": true,
+      "magic": "GGUF",
+      "checked_at": "2026-12-13T00:10:05.575169+00:00",
+      "evidence": "evidence/s0-02/upstream/incumbent-hf.json",
+      "status": "ADMITTED"
+    }
+  },
+  "storage_budget": "docs/STORAGE_BUDGET.md",
+  "gateway": {
+    "version": "1.113.3",
+    "image": "ghcr.io/berriai/litellm@sha256:64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb",
+    "source_release_tag": "v1.113.3",
+    "digest": "sha256:64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb",
+    "source_url": "https://github.com/BerriAI/litellm/releases/tag/v1.113.3",
+    "license": "MIT core; enterprise directory separately licensed (host runtime only, inventory is not legal sign-off)",
+    "status": "ADMITTED",
+    "verification": "SHA-256 over raw GHCR OCI manifest bytes equals Docker-Content-Digest header",
+    "evidence": "evidence/s0-02/upstream/litellm-manifest.json",
+    "advisories": {
+      "source": "https://api.osv.dev/v1/query",
+      "query": {
+        "package": {
+          "name": "litellm",
+          "ecosystem": "PyPI"
+        },
+        "version": "1.113.3"
+      },
+      "ids": [],
+      "status": "NO_MATCH",
+      "evidence": "evidence/s0-02/upstream/advisories.json"
+    },
+    "signature": {
+      "status": "VERIFIED",
+      "identity": "https://github.com/BerriAI/project-releaser/.github/workflows/release.yml@refs/heads/main",
+      "issuer": "https://token.actions.githubusercontent.com",
+      "evidence": "evidence/s0-02/litellm-cosign.txt"
+    },
+    "scan": {
+      "scanner": "grype0.122.1",
+      "sbom": "syft1.57.2",
+      "severity_counts": {
+        "Medium": 17,
+        "Low": 27,
+        "Negligible": 1
+      },
+      "critical_ids": [],
+      "evidence": "evidence/s0-02/litellm-grype.json",
+      "database": {
+        "status": {
+          "schemaVersion": "v6.1.10",
+          "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-12T00:24:11Z_1797056579.tar.zst?checksum=sha256%3A2d4bbda8d937495a62940a73ccc7a7f960424fa2067ca081289f533424c5fddf",
+          "built": "2026-12-12T06:22:59Z",
+          "path": "D:\\Plans\\hexGenieOS\\runtime\\grype-db\\6\\vulnerability.db",
+          "valid": true
+        },
+        "providers": {
+          "alma": {
+            "captured": "2026-12-12T00:24:31Z",
+            "input": "xxh64:85585deffbf1c71a"
+          },
+          "alpine": {
+            "captured": "2026-12-12T00:24:25Z",
+            "input": "xxh64:29cfe2a6c5a1b3f9"
+          },
+          "amazon": {
+            "captured": "2026-12-12T00:24:24Z",
+            "input": "xxh64:78af729616b7f56a"
+          },
+          "arch": {
+            "captured": "2026-12-12T00:24:25Z",
+            "input": "xxh64:9ad633a444e38e10"
+          },
+          "bitnami": {
+            "captured": "2026-12-12T00:24:29Z",
+            "input": "xxh64:a48753067b9bfeec"
+          },
+          "chainguard": {
+            "captured": "2026-12-12T00:24:30Z",
+            "input": "xxh64:93aef9cb3ebe1800"
+          },
+          "chainguard-libraries": {
+            "captured": "2026-12-12T00:24:26Z",
+            "input": "xxh64:edb5148daf319e40"
+          },
+          "debian": {
+            "captured": "2026-12-12T00:24:24Z",
+            "input": "xxh64:20936e9097e3670f"
+          },
+          "dhi": {
+            "captured": "2026-12-12T00:24:40Z",
+            "input": "xxh64:d8e2cb8ac84c9801"
+          },
+          "echo": {
+            "captured": "2026-12-12T00:24:17Z",
+            "input": "xxh64:49d641395177af96"
+          },
+          "eol": {
+            "captured": "2026-12-12T00:24:11Z",
+            "input": "xxh64:7368595022958f3c"
+          },
+          "epss": {
+            "captured": "2026-12-12T00:24:28Z",
+            "input": "xxh64:73948de2785e12af"
+          },
+          "fedora": {
+            "captured": "2026-12-12T00:24:31Z",
+            "input": "xxh64:c3835807fcd16e9d"
+          },
+          "github": {
+            "captured": "2026-12-12T00:24:39Z",
+            "input": "xxh64:17fbda7a48d41f57"
+          },
+          "govulndb": {
+            "captured": "2026-12-12T00:24:14Z",
+            "input": "xxh64:d98d11f30c817315"
+          },
+          "hummingbird": {
+            "captured": "2026-12-12T00:27:53Z",
+            "input": "xxh64:23d836ee2459bb93"
+          },
+          "kev": {
+            "captured": "2026-12-12T00:24:23Z",
+            "input": "xxh64:e8ddc2564eef92f7"
+          },
+          "mariner": {
+            "captured": "2026-12-12T00:24:20Z",
+            "input": "xxh64:985d043a6c74d100"
+          },
+          "minimos": {
+            "captured": "2026-12-12T00:24:33Z",
+            "input": "xxh64:e04c1dbc4f48da74"
+          },
+          "nvd": {
+            "captured": "2026-12-12T00:25:30Z",
+            "input": "xxh64:d6d7fc90dd8ac066"
+          },
+          "oracle": {
+            "captured": "2026-12-12T00:24:23Z",
+            "input": "xxh64:24f9c6d843598b01"
+          },
+          "photon": {
+            "captured": "2026-12-12T00:24:21Z",
+            "input": "xxh64:b37d7ae5f3adac2e"
+          },
+          "rhel": {
+            "captured": "2026-12-12T02:04:15Z",
+            "input": "xxh64:96bfc02c9c3f86e5"
+          },
+          "secureos": {
+            "captured": "2026-12-12T00:24:18Z",
+            "input": "xxh64:2cd19f0f2dc1371b"
+          },
+          "sles": {
+            "captured": "2026-12-12T00:26:48Z",
+            "input": "xxh64:0b7236d53e1b2fb1"
+          },
+          "ubuntu": {
+            "captured": "2026-12-12T00:25:38Z",
+            "input": "xxh64:8be0ea035c1272d8"
+          },
+          "wolfi": {
+            "captured": "2026-12-12T00:24:22Z",
+            "input": "xxh64:8065f2aa69700891"
+          }
+        }
+      }
+    }
+  },
+  "python_lock": {
+    "path": "requirements.lock",
+    "sha256": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+    "package_count": 178,
+    "verification": "uv pip compile --generate-hashes; install --require-hashes; exact resolved OSV batch query",
+    "advisories": [],
+    "evidence": "evidence/s0-02/lock-osv.json"
+  }
+}
