@@ -1,0 +1,979 @@
+{
+  "utc": "2026-12-13T23:45:47+00:00",
+  "scope": "Manifest snapshots from 24 indexed targets, including supplements. Static matches only. No inferred runtime path or exploitability. Frozen stores and installed copies are outside patch scope.",
+  "advisories": {
+    "GHSA-ghv9-86vm-4v8m": {
+      "fix": [
+        "6.0.7",
+        "7.1.0"
+      ],
+      "affected": "<6.0.7 or >=7.0.0 <7.1.0",
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-ghv9-86vm-4v8m"
+    },
+    "GHSA-w3gc-668g-rf8f": {
+      "fix": [
+        "6.0.8",
+        "7.1.1"
+      ],
+      "affected": "<6.0.8 or >=7.0.0 <7.1.1",
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f"
+    },
+    "GHSA-m6qr-m48x-3xhh": {
+      "fix": [
+        "6.0.7",
+        "7.1.0"
+      ],
+      "affected": "6.0.6 or >=7.0.4 <7.1.0",
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-m6qr-m48x-3xhh"
+    }
+  },
+  "source_checked": "2026-12-13",
+  "manifest_count": 773,
+  "lock_named_inputs": 96,
+  "matched_files": 17,
+  "matched_targets": [
+    "01",
+    "04",
+    "06",
+    "07",
+    "09",
+    "10",
+    "11",
+    "16",
+    "17",
+    "24"
+  ],
+  "inputs": [
+    {
+      "target": "01",
+      "project": "Raven",
+      "commit": "40e6276f587dbfc399724e481a32998c5287c450",
+      "path": "ui-tui/package-lock.json",
+      "sha256": "febdd572fd7d1379f74014080630596b85ce327cba190a39b9462966a41d04d0",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 2610,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/eslint",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "01",
+      "project": "Raven",
+      "commit": "40e6276f587dbfc399724e481a32998c5287c450",
+      "path": "ui-web/package-lock.json",
+      "sha256": "8edea59ad28d0d0b6b0779ac0d683d0c00192508153a51e44173a5a8bf5fffe4",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 2046,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/eslint",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "02",
+      "project": "Ruflo",
+      "commit": "c509778f9c44eae601d848232682de4aa850a4b1",
+      "path": "package-lock.json",
+      "sha256": "23d29c474a1a51c6e481cb2f08d288c7d9c782fdcb9871790858b58681ffd213",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.1.2",
+          "line": 4358,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "node_modules/@modelcontextprotocol/client",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            },
+            {
+              "parent": "node_modules/@modelcontextprotocol/sdk",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            },
+            {
+              "parent": "node_modules/cross-env",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/execa",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "04",
+      "project": "Omnigent",
+      "commit": "19841e21189790ff0b3608f6c4d9d3366e3be7ee",
+      "path": "pnpm-lock.yaml",
+      "sha256": "fe9be5c4d79f8bdce0c3a81466391111ddcadc16bee7a5b57a7ca3d1c3c331c7",
+      "versions": {
+        "7.0.6": {
+          "version": "7.0.6",
+          "line": 5609,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "@earendil-works/pi-coding-agent@1.3.0(@aws-sdk/credential-provider-node@3.972.84)(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7)",
+              "line": 10932
+            },
+            {
+              "parent": "@earendil-works/pi-mcp@1.3.0",
+              "line": 10960
+            },
+            {
+              "parent": "@malept/cross-spawn-promise@2.0.0",
+              "line": 11712
+            },
+            {
+              "parent": "@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@3.25.76)",
+              "line": 11772
+            },
+            {
+              "parent": "@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7)",
+              "line": 11794
+            },
+            {
+              "parent": "builder-util@26.15.3(supports-color@10.2.2)",
+              "line": 15327
+            },
+            {
+              "parent": "execa@5.1.1",
+              "line": 16258
+            },
+            {
+              "parent": "execa@9.6.1",
+              "line": 16271
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "04",
+      "project": "Omnigent",
+      "commit": "19841e21189790ff0b3608f6c4d9d3366e3be7ee",
+      "path": ".github/actions/setup-harness-cli/locks/pi/package-lock.json",
+      "sha256": "4faa28f9a8f4a3f6b977cb324feb8d2f40aa20689ed9b332d59c573054d0b955",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 830,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@earendil-works/pi-coding-agent",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            },
+            {
+              "parent": "node_modules/@earendil-works/pi-mcp",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "06",
+      "project": "Paperclip",
+      "commit": "89c6e38ad182962d6deb99f58580b822131316f2",
+      "path": "pnpm-lock.yaml",
+      "sha256": "d44e2238d0db22352b3fc884c409a47cd769b83ecec2ac5288ac1bc9ddea5eb3",
+      "versions": {
+        "7.0.6": {
+          "version": "7.0.6",
+          "line": 6568,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "@modelcontextprotocol/sdk@1.31.0(zod@4.6.7)",
+              "line": 11919
+            },
+            {
+              "parent": "cross-env@10.1.0",
+              "line": 14861
+            },
+            {
+              "parent": "execa@5.1.1",
+              "line": 15405
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "06",
+      "project": "Paperclip",
+      "commit": "89c6e38ad182962d6deb99f58580b822131316f2",
+      "path": "packages/paperclip-runner/scripts/pi-distribution/package-lock.json",
+      "sha256": "8b15894900c75d08ab6609beb2168f26eb7eec3cbd90c1f77a535797f0a146fa",
+      "versions": {
+        "node_modules/@earendil-works/pi-coding-agent/node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 1274,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@earendil-works/pi-coding-agent",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            },
+            {
+              "parent": "node_modules/@earendil-works/pi-coding-agent/node_modules/@earendil-works/pi-mcp",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "07",
+      "project": "DeerFlow",
+      "commit": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+      "path": "frontend/pnpm-lock.yaml",
+      "sha256": "9be09570336b0a30b33fcce301341d31564292d2892fd5f3b81f18486914527d",
+      "versions": {
+        "7.0.6": {
+          "version": "7.0.6",
+          "line": 3158,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "eslint@9.39.2(jiti@2.6.1)",
+              "line": 9530
+            },
+            {
+              "parent": "execa@8.0.1",
+              "line": 9622
+            },
+            {
+              "parent": "execa@9.6.1",
+              "line": 9635
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "08",
+      "project": "Hermes Agent",
+      "commit": "0d1146454c1f98757ec420f14ab480c29dc8367e",
+      "path": "pnpm-lock.yaml",
+      "sha256": "aa0fd73c48e1ab865cf558de9e75d54db37b5bfd53f145a9d2f225be6293feff",
+      "versions": {
+        "7.1.2": {
+          "version": "7.1.2",
+          "line": 3761,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "@malept/cross-spawn-promise@1.1.1",
+              "line": 7642
+            },
+            {
+              "parent": "@malept/cross-spawn-promise@2.0.0",
+              "line": 7646
+            },
+            {
+              "parent": "builder-util@27.0.0-alpha.6(supports-color@10.2.2)",
+              "line": 9554
+            },
+            {
+              "parent": "cross-env@10.1.0",
+              "line": 9742
+            },
+            {
+              "parent": "eslint@10.12.0(jiti@2.7.0)(supports-color@10.2.2)",
+              "line": 10241
+            },
+            {
+              "parent": "foreground-child@3.3.1",
+              "line": 10358
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "09",
+      "project": "Gas City",
+      "commit": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+      "path": "contrib/mayor-chat/package-lock.json",
+      "sha256": "08cd81f6faea34b0ac5c19a171f579823f24241347b59524ea79f286b729f558",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 761,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@modelcontextprotocol/sdk",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "09",
+      "project": "Gas City",
+      "commit": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+      "path": "contrib/openclaw-bridge/package-lock.json",
+      "sha256": "1c923cecca78340fb48af93709062109110d8ec3a4db03eeb0ebedb7547d511f",
+      "versions": {
+        "node_modules/openclaw/node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 920,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/openclaw",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            },
+            {
+              "parent": "node_modules/openclaw/node_modules/@modelcontextprotocol/sdk",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "09",
+      "project": "Gas City",
+      "commit": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+      "path": "internal/api/dashboardspa/web/package-lock.json",
+      "sha256": "779a7e8c49c2c9f464d08e2dc085b7f164da48e52d2852986bfe9ac7e2df2369",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 3250,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@hey-api/shared",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            },
+            {
+              "parent": "node_modules/eslint",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "10",
+      "project": "OpenClaw",
+      "commit": "0f68edcaed4adacaf1ce2df4d887bf603949b664",
+      "path": "pnpm-lock.yaml",
+      "sha256": "903e999b2ab5a5e16ec8db8420f353805090cb8521c7539a75dc04bff86f4e8c",
+      "versions": {
+        "7.1.2": {
+          "version": "7.1.2",
+          "line": 7788,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "@agentclientprotocol/codex-acp@2.3.0",
+              "line": 11244
+            },
+            {
+              "parent": "@modelcontextprotocol/client@2.4.0",
+              "line": 13227
+            },
+            {
+              "parent": "@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7)",
+              "line": 13260
+            },
+            {
+              "parent": "eslint@10.14.0(jiti@2.7.0)(supports-color@10.2.2)",
+              "line": 16091
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "10",
+      "project": "OpenClaw",
+      "commit": "0f68edcaed4adacaf1ce2df4d887bf603949b664",
+      "path": ".github/release/vercel-cli/package-lock.json",
+      "sha256": "ac82763ed604f8afc420856f2145cb773ec51de8fabd7b8a7abd39690161aaea",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 3177,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@vercel/backends/node_modules/execa",
+              "scope": "dependencies",
+              "request": "^7.0.0"
+            },
+            {
+              "parent": "node_modules/execa",
+              "scope": "dependencies",
+              "request": "^7.0.3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "11",
+      "project": "Kiro Crew",
+      "commit": "744a5d68bf75f8a4e5f2ab7f3f7e2b6fc5a035b9",
+      "path": "site/package-lock.json",
+      "sha256": "256700e2c7bb0be68827d0d60f9b7c2886a88710d59c933116e2a6ccc19b455e",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 1895,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/eslint",
+              "scope": "dependencies",
+              "request": "^7.0.2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "11",
+      "project": "Kiro Crew",
+      "commit": "744a5d68bf75f8a4e5f2ab7f3f7e2b6fc5a035b9",
+      "path": "website/package-lock.json",
+      "sha256": "759a426b5466fbcab3640e37ee240b10a9660bf2841f2b78c3ad9544a1e9f7cb",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.1.2",
+          "line": 10793,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "node_modules/cross-env",
+              "scope": "dependencies",
+              "request": "^7.0.1"
+            },
+            {
+              "parent": "node_modules/eslint",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/execa",
+              "scope": "dependencies",
+              "request": "^7.0.0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "11",
+      "project": "Kiro Crew",
+      "commit": "744a5d68bf75f8a4e5f2ab7f3f7e2b6fc5a035b9",
+      "path": "test/real_adapters/package-lock.json",
+      "sha256": "c66ab8b4c79b42e21321d68c05ff7111ddc0072dede4d2c7ad56a062ca1e3aa0",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 11915,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@agentclientprotocol/codex-acp",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/@earendil-works/pi-coding-agent",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            },
+            {
+              "parent": "node_modules/@earendil-works/pi-mcp",
+              "scope": "dependencies",
+              "request": "7.0.6"
+            },
+            {
+              "parent": "node_modules/@modelcontextprotocol/client",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            },
+            {
+              "parent": "node_modules/@modelcontextprotocol/sdk",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            },
+            {
+              "parent": "node_modules/@strands-agents/cli",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/pi-acp",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "11",
+      "project": "Kiro Crew",
+      "commit": "744a5d68bf75f8a4e5f2ab7f3f7e2b6fc5a035b9",
+      "path": "website/electron/package-lock.json",
+      "sha256": "636f41ec3d1e8ab68143f18c6c936126dc0718c2cbd89775d099141160a9ac7c",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 1238,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@malept/cross-spawn-promise",
+              "scope": "dependencies",
+              "request": "^7.0.1"
+            },
+            {
+              "parent": "node_modules/builder-util",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "13",
+      "project": "Microsoft Agent Framework",
+      "commit": "5aac71c017b46647006afc475825accb54694523",
+      "path": "python/packages/devui/frontend/package-lock.json",
+      "sha256": "2810b02f3d191fbba455175842881cea714c1a7461b2f824386868e9ebe67260",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.1.2",
+          "line": 2652,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "node_modules/eslint",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "13",
+      "project": "Microsoft Agent Framework",
+      "commit": "5aac71c017b46647006afc475825accb54694523",
+      "path": "python/packages/devui/frontend/yarn.lock",
+      "sha256": "6f91d4d64dd9770195adffb2d353f11d24cc63989ab228856903f508a793b438",
+      "versions": {
+        "cross-spawn@^7.0.6:": {
+          "version": "7.1.2",
+          "line": 1221,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "eslint@^10.16.0:",
+              "line": 1398
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "14",
+      "project": "LangGraph",
+      "commit": "288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db",
+      "path": "libs/cli/js-examples/yarn.lock",
+      "sha256": "d098c6fbc9f2b603235205fa4337545581e4a959816242f4c10f975ab08ca665",
+      "versions": {
+        "cross-spawn@^7.0.3, cross-spawn@^7.0.6:": {
+          "version": "7.1.2",
+          "line": 1993,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "eslint@^10.16.0:",
+              "line": 2489
+            },
+            {
+              "parent": "execa@^5.1.1:",
+              "line": 2571
+            },
+            {
+              "parent": "foreground-child@^3.1.0:",
+              "line": 2705
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "14",
+      "project": "LangGraph",
+      "commit": "288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db",
+      "path": "libs/cli/js-monorepo-example/yarn.lock",
+      "sha256": "4a30c60ecb72ae970c31574e47b94a5358e876f13ec5813a0a91b0a861309b75",
+      "versions": {
+        "cross-spawn@^7.0.6:": {
+          "version": "7.1.2",
+          "line": 654,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "eslint@^10.16.0:",
+              "line": 950
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "16",
+      "project": "Letta Code",
+      "commit": "17026e2fb2f4b04127477230577a0d5ad11e155d",
+      "path": "bun.lock",
+      "sha256": "3d23a0b6ae85705a5389653091848008d042174c43c0017308836d1455c60893",
+      "versions": {
+        "7.0.6": {
+          "version": "7.0.6",
+          "line": 500,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": ". (workspace root)",
+              "line": 20
+            },
+            {
+              "parent": "@modelcontextprotocol/client",
+              "line": 224
+            },
+            {
+              "parent": "@modelcontextprotocol/sdk",
+              "line": 228
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "17",
+      "project": "OpenHands",
+      "commit": "720355c9b4bab9f5b9ffad5f133d886819f193c8",
+      "path": "package-lock.json",
+      "sha256": "578fb9f3de2a8ec935cd2d67421bbea3ef88edd22ad2e93b6fffb2ba07271c3d",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 9130,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@malept/cross-spawn-promise",
+              "scope": "dependencies",
+              "request": "^7.0.1"
+            },
+            {
+              "parent": "node_modules/builder-util",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/cross-env",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/eslint",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/execa",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "22",
+      "project": "MetaHarness",
+      "commit": "5706d0c757431a85214670d20873d70eb3c2cbab",
+      "path": "package-lock.json",
+      "sha256": "c71d3d155cd9ee16302321ad00762eb19f48256ef1bd205e618b2709d85986cb",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.1.2",
+          "line": 4097,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "node_modules/@modelcontextprotocol/sdk",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "23",
+      "project": "Temporal Agent Kit",
+      "commit": "51121b2f8559ffff89a6f57826f4799aafec2644",
+      "path": "typescript/pnpm-lock.yaml",
+      "sha256": "00d5fb28de60e0fd20e9565f0916f89a003264c129e22cb2ee78250dbc810b05",
+      "versions": {
+        "7.1.2": {
+          "version": "7.1.2",
+          "line": 2335,
+          "advisories": [],
+          "parents": [
+            {
+              "parent": "@modelcontextprotocol/client@2.4.0",
+              "line": 4439
+            },
+            {
+              "parent": "@modelcontextprotocol/sdk@1.32.1(supports-color@8.1.1)(zod@4.6.7)",
+              "line": 4463
+            }
+          ]
+        }
+      }
+    },
+    {
+      "target": "24",
+      "project": "Gas Town",
+      "commit": "319d33a91b2deca59bba6dd26be6b9daf8eaacf6",
+      "path": "gt-model-eval/package-lock.json",
+      "sha256": "cf97912df96a02c94085688f535cb35210b5c10491c5fe20f0a58af18d2004c8",
+      "versions": {
+        "node_modules/cross-spawn": {
+          "version": "7.0.6",
+          "line": 6875,
+          "advisories": [
+            "GHSA-w3gc-668g-rf8f",
+            "GHSA-ghv9-86vm-4v8m",
+            "GHSA-m6qr-m48x-3xhh"
+          ],
+          "parents": [
+            {
+              "parent": "node_modules/@modelcontextprotocol/sdk",
+              "scope": "dependencies",
+              "request": "^7.0.5"
+            },
+            {
+              "parent": "node_modules/@posthog/core",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/execa",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            },
+            {
+              "parent": "node_modules/foreground-child",
+              "scope": "dependencies",
+              "request": "^7.0.6"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "unresolved": [],
+  "continuation": "53da4830952cfd524cfb67676c2d6f83445a96e2",
+  "tracked_js_locks": [],
+  "patches": [],
+  "hook_names": [
+    {
+      "target": "06",
+      "manifest": "package.json",
+      "lifecycle": [
+        "postinstall"
+      ]
+    },
+    {
+      "target": "06",
+      "manifest": "server/package.json",
+      "lifecycle": [
+        "postinstall"
+      ]
+    },
+    {
+      "target": "06",
+      "manifest": "packages/paperclip-runner/package.json",
+      "lifecycle": [
+        "postinstall"
+      ]
+    },
+    {
+      "target": "08",
+      "manifest": "package.json",
+      "lifecycle": [
+        "postinstall",
+        "preinstall",
+        "prepare"
+      ]
+    },
+    {
+      "target": "08",
+      "manifest": "plugins/platforms/photon/sidecar/package.json",
+      "lifecycle": [
+        "postinstall"
+      ]
+    },
+    {
+      "target": "10",
+      "manifest": "package.json",
+      "lifecycle": [
+        "postinstall",
+        "preinstall",
+        "prepare"
+      ]
+    },
+    {
+      "target": "11",
+      "manifest": "website/package.json",
+      "lifecycle": [
+        "postinstall"
+      ]
+    },
+    {
+      "target": "11",
+      "manifest": "website/electron/package.json",
+      "lifecycle": [
+        "postinstall"
+      ]
+    },
+    {
+      "target": "16",
+      "manifest": "package.json",
+      "lifecycle": [
+        "postinstall",
+        "prepare"
+      ]
+    },
+    {
+      "target": "17",
+      "manifest": "package.json",
+      "lifecycle": [
+        "postinstall",
+        "prepare"
+      ]
+    },
+    {
+      "target": "24",
+      "manifest": "npm-package/package.json",
+      "lifecycle": [
+        "postinstall"
+      ]
+    }
+  ],
+  "retained_versions": "Minimum combined fixes are 6.0.8 on 6.x and 7.1.1 on 7.x. Assess compatibility and re-lock only in an authorized candidate worktree. No npm installation or hook execution."
+}

@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-13T23:52:54+00:00",
+  "scope": "New builder checkouts only. Host read-only reviews remain separate.",
+  "failure_class": "isolation failure",
+  "head": "53da4830952cfd524cfb67676c2d6f83445a96e2",
+  "target": "hx/next03-20261213",
+  "registered_parent": "D:\\",
+  "authorized_worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "tasks_root": "D:\\hive-work\\hexgenie-tasks",
+  "worktrees": [
+    "D:/Plans/hexGenieOS",
+    "D:/hive-work/hexgenie-continuation-20261212/admission",
+    "D:/hive-work/hexgenie-continuation-20261212/durable",
+    "D:/hive-work/hexgenie-continuation-20261212/environment",
+    "D:/hive-work/hexgenie-continuation-20261212/plan",
+    "D:/hive-work/hx-resume-20261213/harness",
+    "D:/hive-work/hx-resume-20261213/integration",
+    "D:/hive-work/hx-resume-20261213/repairs"
+  ],
+  "eligible_existing": [],
+  "evidence": "T3 project read for this session, project list, delegate_task contract and Git linked worktree inventory read at continuation root. No Git query at the drive root.",
+  "host": "The required worktree isolation option prepares a checkout from the parent commit. No per-child destination, branch or base is offered. A drive-root checkout is prohibited. Separate shell creation of a child checkout is barred by the host. The registered owner checkout is protected and points to a different commit.",
+  "hive_native": {
+    "path": "scaffold/runner/run_workorder.py",
+    "sha256": "e16a7c208eb38fae9f4652ed052ebaed2eab9f588dcdfa31d06b76b9969b90a3",
+    "lines": {
+      "131": "if out==repo or repo in out.parents:raise ValueError('receipts must be outside main checkout')",
+      "134": "run_id=uuid.uuid4().hex;wt=repo.parent/'hive-worktrees'/f'{wid}-{run_id[:12]}';branch=f'wo/{wid}-{run_id[:12]}'",
+      "144": "if not ex.get('test_only') and digest(ex['cmd'][0])!=ex['sha256']:raise ValueError('CLI binary hash differs from supplemental pin')"
+    },
+    "observed": "Existing runner places worktrees and receipts outside the permitted layout and refuses both current binary hashes. No live smoke or repin."
+  },
+  "paths_not_used": [
+    "drive-root Git",
+    "shared builder checkout",
+    "protected owner checkout",
+    "manual shell checkout",
+    "off-root runtime or receipt store"
+  ],
+  "resolution": "Use a host that supports task worktrees at the specified location from the continuation revision. Run only from the verified continuation. Keep all protected assets and review gates unchanged.",
+  "runner": "Owner-started only. Not launched."
+}

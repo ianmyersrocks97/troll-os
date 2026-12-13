@@ -1,0 +1,95 @@
+{
+  "utc": "2026-12-13T23:56:14+00:00",
+  "scope": "Temporary synthetic metadata and in-memory revision stubs. No real work order, approval or verdict written. Synthetic gate only, no positive integration claim.",
+  "sha256": "17924cfaecb205b5afd0b80cb2ac872e54899d3e4d237fca2d07300f43320772",
+  "checks": [
+    {
+      "control": "missing review",
+      "diagnostic": "Missing or unsafe evidence review.md",
+      "expected": "Missing or unsafe evidence review.md"
+    },
+    {
+      "control": "same family",
+      "diagnostic": "Missing independent family",
+      "expected": "Missing independent family"
+    },
+    {
+      "control": "changed review",
+      "diagnostic": "Missing or altered review.md",
+      "expected": "Missing or altered review.md"
+    },
+    {
+      "control": "changed integration",
+      "diagnostic": "Missing or altered integration.json",
+      "expected": "Missing or altered integration.json"
+    },
+    {
+      "control": "changed criterion file",
+      "diagnostic": "Criterion evidence changed",
+      "expected": "Criterion evidence changed"
+    },
+    {
+      "control": "changed post-merge test",
+      "diagnostic": "test log changed",
+      "expected": "test log changed"
+    },
+    {
+      "control": "packet cannot suppress runtime tests",
+      "diagnostic": "'fallback'",
+      "expected": "fallback"
+    },
+    {
+      "control": "evidence traversal",
+      "diagnostic": "Missing or unsafe evidence ../../unknown",
+      "expected": "Missing or unsafe evidence"
+    },
+    {
+      "control": "false waiting",
+      "diagnostic": "No unfinished dependency",
+      "expected": "No unfinished dependency"
+    },
+    {
+      "control": "circular empty queue proof",
+      "diagnostic": "Dependency cycle A",
+      "expected": "Dependency cycle"
+    },
+    {
+      "control": "open task terminal proof",
+      "diagnostic": "Open work OPEN",
+      "expected": "Open work"
+    },
+    {
+      "control": "altered criteria",
+      "diagnostic": "Work order criteria mismatch",
+      "expected": "Work order criteria mismatch"
+    },
+    {
+      "control": "different merge parent",
+      "diagnostic": "Wrong merge parents",
+      "expected": "Wrong merge parents"
+    },
+    {
+      "control": "other branch rerun",
+      "diagnostic": "Missing continuation rerun",
+      "expected": "Missing continuation rerun"
+    },
+    {
+      "control": "rejected review",
+      "diagnostic": "Review is not ACCEPT",
+      "expected": "Review is not ACCEPT"
+    },
+    {
+      "control": "fresh protection drift",
+      "diagnostic": "Protected-state drift",
+      "expected": "Protected-state drift"
+    },
+    {
+      "control": "positive synthetic gate only",
+      "diagnostic": "Full synthetic non-runtime metadata accepted. No actual verdict or integration."
+    },
+    {
+      "control": "seven linked worktrees",
+      "diagnostic": "Expected continuation fast-forward recognized on all seven. Unrelated ref and protected checkout HEAD changes refused on each."
+    }
+  ]
+}

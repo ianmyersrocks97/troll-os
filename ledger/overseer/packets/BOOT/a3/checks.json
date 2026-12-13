@@ -1,0 +1,250 @@
+{
+  "utc": "2026-12-13T23:56:21+00:00",
+  "scope": "Local overseer bootstrap only. Negative checks expect refusal. Runner syntax only.",
+  "checks": [
+    {
+      "label": "summary",
+      "diagnostic": null,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "summary"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "87554db374a53870e6fc653976956bdda85496403b0c5ba4ec0b38580df93ca5"
+    },
+    {
+      "label": "ready",
+      "diagnostic": null,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "ready"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f"
+    },
+    {
+      "label": "show-A-01",
+      "diagnostic": null,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "show",
+        "A-01"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "cfc32d8020cb41c01fb111d2ce68c74ef1cafff3580330e3ee20afa3aef16a42"
+    },
+    {
+      "label": "show-A-02",
+      "diagnostic": null,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "show",
+        "A-02"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "338ff98dbdc887827e83e98468d4f5ed5cb00fe1ec592c7fbad2ba56b795ef7e"
+    },
+    {
+      "label": "show-HI-00",
+      "diagnostic": null,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "show",
+        "HI-00"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "1f28c92410418f3197d3c5b1b4644bb29bc0fa5f9dee89e83153c114ab7c1f28"
+    },
+    {
+      "label": "show-S0-04",
+      "diagnostic": null,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "show",
+        "S0-04"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "1367d0445320b930136840636944a20ed75cc784bacf54b4e2df9b4cb7b89999"
+    },
+    {
+      "label": "show-HI-09",
+      "diagnostic": null,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "show",
+        "HI-09"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "4e9614cfe4d02f186578574f8e0a90857fbf941e629dbf79782cccd34f9ff776"
+    },
+    {
+      "label": "incomplete",
+      "diagnostic": "Not integrated",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "gatecheck",
+        "A-01"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "e65ec728b029a76cd6057066c9d5d77b3962566eac9895191e405d7eba42864b"
+    },
+    {
+      "label": "premature",
+      "diagnostic": "Only a verified integration",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "set",
+        "A-01",
+        "DONE"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "0ca606e188830bc749ffbc394c6c0ae6ce18025cc86c9076e7773f1670b84e8a"
+    },
+    {
+      "label": "dependency",
+      "diagnostic": "Dependencies unfinished",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "set",
+        "W00",
+        "READY"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "6e3d3858b806e137d032e3f2231d815fc64f22fdaedf6708c64fa1eb00d053b0"
+    },
+    {
+      "label": "no-worker",
+      "diagnostic": "Dispatch disabled",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "set",
+        "A-01",
+        "DISPATCHED"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "2c3bb65682409a7a7f2568a6c4c59d46fbd83ec1b8ba94edaaba06d655487bd6"
+    },
+    {
+      "label": "wait-vs-record",
+      "diagnostic": "Missing record required",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "set",
+        "A-01",
+        "BLOCKED_DEP",
+        "--blocker",
+        "waiting"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "3313c374024bee6ba3558342b0fdc590c8eb77d0a72c8410ec05d1426915e9d2"
+    },
+    {
+      "label": "no-reason",
+      "diagnostic": "Missing blocker",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "set",
+        "A-01",
+        "BLOCKED_OWNER"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "3c15bd76df82edc26a46112bb57f3d8ad3ed17ebe81fe8edded23c0d37b79d80"
+    },
+    {
+      "label": "false-wait",
+      "diagnostic": "No unfinished dependency",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "set",
+        "A-01",
+        "WAITING"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "130bcb399df0e99c34b39e9d4d8fc263a63fb02cb95b5e08dd982a63ddffe41d"
+    },
+    {
+      "label": "early-completion",
+      "diagnostic": "Unfinished tasks",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "D:\\hive-work\\hx-resume-20261213\\integration\\tools\\overseer\\queue.py",
+        "mode",
+        "COMPLETE"
+      ],
+      "exit": 1,
+      "expected": 1,
+      "sha256": "6b3b70702ea969c94dc828aae2fdab040535d0f11ee22e29f70901db32f46dbd"
+    },
+    {
+      "label": "parse",
+      "diagnostic": "parsed only",
+      "command": [
+        "powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$tokens=$null;$errors=$null;[void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'tools/overseer/run_overseer.ps1'),[ref]$tokens,[ref]$errors);if($errors.Count){$errors;exit 1};Write-Output 'parsed only'"
+      ],
+      "exit": 0,
+      "expected": 0,
+      "sha256": "fc5c631dd2bebc19275d27ed339d9bd3458dcc054fdd1e74a5acc69a63c4a522"
+    }
+  ],
+  "inputs": [
+    {
+      "path": "tools/overseer/queue.py",
+      "sha256": "17924cfaecb205b5afd0b80cb2ac872e54899d3e4d237fca2d07300f43320772",
+      "lines": 298
+    },
+    {
+      "path": "tools/overseer/run_overseer.ps1",
+      "sha256": "4d31ef9368029231bf8de9c7f793c6fc8792fbdb73d77388875c9c9e76faed90",
+      "lines": 55
+    }
+  ],
+  "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
+  "diff": "1487946bffe8519e0847f0698ec502240c7d87b0c8973ceaeef8889ad4270028"
+}

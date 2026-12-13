@@ -1,0 +1,44 @@
+**ACCEPT** (conditional: fix H1?H3 before the first `set ? DISPATCHED`)
+
+family=claude model=claude-sonnet-5-5
+
+Scope: I read only the files you listed. I ran nothing and have no `QUEUE.json`, `sources.json`, baseline or `RESUME_PROMPT.md`. Line numbers are file lines. For `queue.py`, file line = diff line ? 6. For the `.ps1`, file line = diff line ? 268.
+
+**1. WAITING semantics: pass.**
+- `unblock` (queue.py:186-200) sets WAITING when deps are unfinished and READY when they are all DONE.
+- It reserves BLOCKED_DEP for missing or unknown records (:172-173, :192-194).
+- The `A-01 BLOCKED_DEP --blocker waiting` refusal in checks.json is on point.
+- Weakness: `set X WAITING` has no dependency check, and `mode COMPLETE` and `mode BLOCKED` check only `not rank() and not running` (:219-220). That allows COMPLETE while WAITING, FAILED or STALE tasks remain, and BLOCKED without the ?9 empty-queue proof (H3).
+
+**2. Gate evidence and family independence: logic present, trust root weak.**
+- The gate (:111-141) refuses on missing or empty evidence and on a symlink or absolute-path escape.
+- It requires a 40-hex commit that is an ancestor of HEAD, a merge whose second parent is the built commit, and before/after checks at the right revisions.
+- It requires the same command, a different log, exit 0 and a log sha256 match.
+- The review receipt must start with ACCEPT, contain `family=<rf>` and the built SHA, and the builder/reviewer pair must be cross-family (:125-128).
+- Everything else fails closed (`PENDING`, exit 1).
+- **H1:** `criteria.json`, `integration.json` and `review.md` sit in the packet directory that builders and reviewers write to. A builder could forge an ACCEPT receipt or the check logs. `spec['runtime']` also comes from `criteria.json` (:130), so a builder can switch off the fallback and duplicate-effect checks. Fix: take `runtime` only from the queue, and record the sha256 of `review.md` and `integration.json` in the queue when the overseer sets REVIEWED or INTEGRATED, then compare it in `gate`.
+- **H4:** The negative checks only show exit 1, not why. `incomplete` fails at "Not integrated", so no negative test reaches the same-family, missing-review or forged-log paths. Add tests that assert the message text.
+
+**3. Protected state and integration safeguards: mostly good.**
+- `git()` refuses a drive-root repo and the `.git` check stops a walk-up (:29-35).
+- It uses `--no-optional-locks`, never runs a full status, and reads `D:/.git` as files (:36-52).
+- The baseline sha256 values are pinned (:81). The validator is hash-pinned and run with `-IB`.
+- DISPATCHED enforces an `id-a<n>` path under the tasks root, the git toplevel and a `hive/` branch (:176-180).
+- **H2:** `mode ACTIVE` reads the existing `protected-exit.json` without re-running `protect()` or checking its age (:218). DISPATCHED checks only `q['execution']=='ACTIVE'`. Drift after that file was written does not block dispatch. Fix: have DISPATCHED run `protect()`, or require a fresh receipt.
+- Nothing checks `touches[]` overlap or the concurrency caps in ?6.
+- Directory mtimes are a weak protected-path signal (:87-91).
+- Any stale `.tmp` file makes `write` raise (`'x'` mode, :25), which blocks the ledger until someone deletes it.
+
+**4. Runner: pass, with caveats.**
+- It is foreground only. It has no scheduling, service or ports.
+- The root is hard-pinned, with a `.git` leaf check and a branch check (.ps1:6-9, 27-28).
+- It uses the absolute Codex vendor binary, `--sandbox workspace-write`, `--ephemeral`, `--cd` and `--add-dir` for the tasks root only (:12-19). It has no bypass flags.
+- It checks STOP at the top of each session and every 60 seconds during cooldown (:26, :48).
+- Exit parsing is strict and anchored, and three misses stop the run (:22, :33-36).
+- `resume_after=none` on COOLDOWN throws at :46. That stops the run, so it is safe but untidy.
+- `--no-daemon` and `$Matches` after `-notmatch` were parse-checked only, not run.
+- The git common dir is not granted (?11), so overseer commits may be blocked inside the sandbox.
+- Nothing prevents two runners from running at once.
+
+**Other:**
+- **H5:** the file is named `queue.py`. Without `-I`, the lazy `concurrent.futures` import (:84) picks up this file instead of the stdlib `queue` and crashes `protect`, `gatecheck` and `mode ACTIVE`. Pin `-IB` in HANDOFF and `RESUME_PROMPT.md`, or rename the file.

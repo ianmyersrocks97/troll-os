@@ -1,0 +1,80 @@
+# HexGenieOS local continuation
+
+Updated 2026-12-13T23:57:55+00:00 on hx/next03-20261213. Reviewed base 53da483. The owner exception covers the existing host mode and project folder only.
+
+[Handoff](../ledger/overseer/HANDOFF.md) | [Queue summary](../ledger/overseer/summary.json) | [Owner decisions and blockers](../ledger/overseer/OWNER_QUEUE.md) | [Previous campaign](../../receipts/BUILD_CONTINUATION_2026-12-13.md) | [Run log](../ledger/overseer/RUNLOG.jsonl)
+
+## HX-NEXT-06 and the remaining gates
+
+HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 remains open. No product change was integrated. The evidence below is from read-only preflight and the existing protocol suite. No worktree branch or worker result is implied. [Isolation evidence](../ledger/overseer/isolation.json) explains why no builder could start. The W graph and S0/HI dispositions remain in the [queue](../ledger/overseer/QUEUE.json).
+
+Queue totals are 0 new completions, 0 ready, 61 waiting, 10 blocked and 0 running.
+
+- [A-01](../ledger/overseer/packets/A-01/a1/static-closure.json) 41 declared direct names, 125 names in the marker union. Thirteen critical scanner matches in that union can overlap. Python 3.12 or newer is required. The admitted Windows runtime and restricted DBOS environment do not establish a compatible Raven closure.
+- [A-02](../ledger/overseer/packets/A-02/a1/windows-advisories.json) 17 lockfiles across ten targets have cross-spawn 7.0.6. The Ruflo snapshot has 7.1.2. No tracked JS lock in the continuation worktree. Never modify acquisition stores or incumbent dependencies.
+- [HI-00](../ledger/overseer/packets/HI-00/a1/current-owners.json) All 22 original inputs matched. Three file hashes differ in the continuation checkout. All 24 target references map to incumbent symbols or the existing Ruflo metadata. VANTA binding remains unresolved.
+- [S0-04](../ledger/overseer/packets/S0-04/a1/engine-gates.json) All 14 local synthetic transport checks succeeded. No tested real-engine lease or independent hidden suite acceptance. The presence of the Docker client is insufficient.
+- [HI-09](../ledger/overseer/packets/HI-09/a1/challengers.json) All 24 source receipt pins matched. The 23 object stores are isolated. Ruflo is already installed. Agent Zero and Hermes Agent have unresolved upstream licence labels. The matrix is static evidence. No pilot was admitted or executed.
+
+### Raven
+
+Of 241 scanner matches, 102 came from direct dependencies and 64 from the transitive dependency union. Another 69 corresponded to other locked Python packages and six fell outside that lock. The 13 critical matches in the core union include aliases. This is a conservative union across markers and platform variants. It does not establish runtime reachability. No candidate code or lifecycle hook ran.
+
+### Windows dependency evidence
+
+The [batch-file advisory](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-ghv9-86vm-4v8m) and the [argument advisory](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-m6qr-m48x-3xhh) were followed by the [command-name advisory](https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f). The combined minimum fixes are 6.0.8 on 6.x and 7.1.1 on 7.x. Verify compatibility at admission. Evidence is limited to the 773 supplied manifest snapshots. The following exact files pin 7.0.6.
+
+| Candidate | Lockfile | Immediate parent packages |
+|---|---|---|
+| Raven | ui-tui/package-lock.json | eslint |
+| Raven | ui-web/package-lock.json | eslint |
+| Omnigent | pnpm-lock.yaml | @earendil-works/pi-coding-agent@1.3.0(@aws-sdk/credential-provider-node@3.972.84)(@modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7))(@smithy/signature-v4@5.7.4)(supports-color@10.2.2)(ws@8.22.0)(zod@4.6.7), @earendil-works/pi-mcp@1.3.0, @malept/cross-spawn-promise@2.0.0, @modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@3.25.76), @modelcontextprotocol/sdk@1.32.1(supports-color@10.2.2)(zod@4.6.7), builder-util@26.15.3(supports-color@10.2.2), execa@5.1.1, execa@9.6.1 |
+| Omnigent | .github/actions/setup-harness-cli/locks/pi/package-lock.json | @earendil-works/pi-coding-agent, @earendil-works/pi-mcp |
+| Paperclip | pnpm-lock.yaml | @modelcontextprotocol/sdk@1.31.0(zod@4.6.7), cross-env@10.1.0, execa@5.1.1 |
+| Paperclip | packages/paperclip-runner/scripts/pi-distribution/package-lock.json | @earendil-works/pi-coding-agent, @earendil-works/pi-coding-agent/node_modules/@earendil-works/pi-mcp |
+| DeerFlow | frontend/pnpm-lock.yaml | eslint@9.39.2(jiti@2.6.1), execa@8.0.1, execa@9.6.1 |
+| Gas City | contrib/mayor-chat/package-lock.json | @modelcontextprotocol/sdk |
+| Gas City | contrib/openclaw-bridge/package-lock.json | openclaw, openclaw/node_modules/@modelcontextprotocol/sdk |
+| Gas City | internal/api/dashboardspa/web/package-lock.json | @hey-api/shared, eslint |
+| OpenClaw | .github/release/vercel-cli/package-lock.json | @vercel/backends/node_modules/execa, execa |
+| Kiro Crew | site/package-lock.json | eslint |
+| Kiro Crew | test/real_adapters/package-lock.json | @agentclientprotocol/codex-acp, @earendil-works/pi-coding-agent, @earendil-works/pi-mcp, @modelcontextprotocol/client, @modelcontextprotocol/sdk, @strands-agents/cli, pi-acp |
+| Kiro Crew | website/electron/package-lock.json | @malept/cross-spawn-promise, builder-util |
+| Letta Code | bun.lock | . (workspace root), @modelcontextprotocol/client, @modelcontextprotocol/sdk |
+| OpenHands | package-lock.json | @malept/cross-spawn-promise, builder-util, cross-env, eslint, execa |
+| Gas Town | gt-model-eval/package-lock.json | @modelcontextprotocol/sdk, @posthog/core, execa, foreground-child |
+
+## Target register
+
+All 24 pins match their acquisition receipts. All 23 stored Git revisions resolve. Ruflo is an existing installation. Labels are licence leads only. The [owner spans](../ledger/overseer/packets/HI-00/a1/current-owners.json) and [per-target gate evidence](../ledger/overseer/packets/HI-09/a1/challengers.json) retain source paths, full pins, ownership, admissions, rollback and test limits. No new adapter, runtime invocation or fallback test was accepted.
+
+| Target | Pin | Lane | Licence lead | Disposition | Reason |
+|---|---|---|---|---|---|
+| [Raven](../../acquisition/reports/01.md) | 40e6276f587d | HI-06 | Apache-2.0 | BLOCKED | HI-06 bounded planning requires a distinct gap after HI-02. No admitted Python 3.12 wheel set. |
+| [Ruflo](../../acquisition/reports/02.md) | c509778f9c44 | HI-03 | MIT | BLOCKED | HI-03 exhausted containment checks. No retry or live memory access. |
+| [Aden Hive](../../acquisition/reports/03.md) | 5ce5c5c218c9 | HI-06 | Apache-2.0 | BLOCKED | HI-06 awaits bounded planning comparison. Keep existing Store and DBOS job control. |
+| [Omnigent](../../acquisition/reports/04.md) | 19841e211897 | HI-01 | Apache-2.0 | BLOCKED | HI-01 requires the runner comparison and normalized cancellation. Keep the direct path. |
+| [LongHorizon-Harness](../../acquisition/reports/05.md) | fb7e1b677d85 | HI-02 | MIT | BLOCKED | HI-02 checkpoint comparison needs S0-04. DBOS retains durable state. |
+| [Paperclip](../../acquisition/reports/06.md) | 89c6e38ad182 | HI-07 | MIT | DEFERRED | HI-07 needs missing read-only UI evidence before considering a second service. |
+| [DeerFlow](../../acquisition/reports/07.md) | 58fc5bd5b8e6 | HI-05 | MIT | BLOCKED | HI-05 needs isolated research artifacts and S0-04. |
+| [Hermes Agent](../../acquisition/reports/08.md) | 0d1146454c1f | HI-05 | NOASSERTION | BLOCKED | HI-05 needs terms resolution, S0-04 and a distinct capability. |
+| [Gas City](../../acquisition/reports/09.md) | bdce367a8a79 | HI-04 | MIT | BLOCKED | HI-04 needs S0-04 and independent review in disposable worktrees. |
+| [OpenClaw](../../acquisition/reports/10.md) | 0f68edcaed4a | HI-09 | MIT | DEFERRED | No demonstrated channel gap in the existing gateway. Keep external connectors disabled. |
+| [Kiro Crew](../../acquisition/reports/11.md) | 744a5d68bf75 | HI-09 | Apache-2.0 | DEFERRED | Compare only if the existing DBOS resume path lacks a measured workspace feature. No second ACP bridge. |
+| [Agent Zero](../../acquisition/reports/12.md) | 2b0b3a416d80 | HI-09 | NOASSERTION | DEFERRED | Unresolved licence and no admitted browser or shell containment. No arbitrary terminal. |
+| [Microsoft Agent Framework](../../acquisition/reports/13.md) | 5aac71c017b4 | HI-09 | MIT | DEFERRED | No missing typed handoff demonstrated beyond the work-order contract. |
+| [LangGraph](../../acquisition/reports/14.md) | 288f4046d72b | HI-09 | MIT | DEFERRED | Existing DBOS owns restart and cancellation. Require a demonstrated inner graph gap. |
+| [Letta](../../acquisition/reports/15.md) | 1131535716e8 | HI-09 | Apache-2.0 | DEFERRED | Ruflo owns retrieval. No unserved memory requirement or authority for a second store. |
+| [Letta Code](../../acquisition/reports/16.md) | 17026e2fb2f4 | HI-09 | Apache-2.0 | DEFERRED | Preserve incumbent runner and retrieval. No distinct session gap shown. |
+| [OpenHands](../../acquisition/reports/17.md) | 720355c9b4ba | HI-05 | MIT | BLOCKED | HI-05 needs an isolated repair artifact with verified sandbox ownership. |
+| [Google ADK](../../acquisition/reports/18.md) | cac3311a4e3c | HI-09 | Apache-2.0 | DEFERRED | Existing contracts already cover task definitions. Require a distinct composition gap. |
+| [OpenAI Agents SDK](../../acquisition/reports/19.md) | 3da5edaaaf56 | HI-09 | MIT | DEFERRED | Existing capability and dispatch contracts cover tool handoff. No cloud activation. |
+| [CrewAI](../../acquisition/reports/20.md) | a9ede40f0bf3 | HI-09 | MIT | DEFERRED | W11 defines recipe acceptance. No verified additional role requirement. |
+| [Google Harness²](../../acquisition/reports/21.md) | 686881751887 | HI-08 | Apache-2.0 | DEFERRED | HI-08 offline evaluation waits on W11 and W25. |
+| [MetaHarness](../../acquisition/reports/22.md) | 5706d0c75743 | HI-08 | MIT | DEFERRED | HI-08 requires W11 and W25 before recipe generation. |
+| [Temporal Agent Kit](../../acquisition/reports/23.md) | 51121b2f8559 | HI-09 | MIT | DEFERRED | Keep DBOS for recovery. No additional durable coordinator or measured callback gap. |
+| [Gas Town](../../acquisition/reports/24.md) | 319d33a91b2d | HI-09 | MIT | ARCHIVE | Source order designates archive only. Gas City is the active comparison candidate. |
+
+## Verification
+
+The [protocol log](../ledger/overseer/packets/S0-04/a1/protocol.log) covers 14 successful synthetic tests. The real engine, held-out scoring, live CLI smoke, signing, VM rollback and physical boot remain gated. [Tool checks](../ledger/overseer/packets/BOOT/a2/checks.json) include expected refusals. [Negative controls](../ledger/overseer/packets/BOOT/a2/negatives.json) used synthetic temporary inputs. The runner was syntax-checked only. Unknown limits and measurements remain unknown.

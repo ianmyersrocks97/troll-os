@@ -1,0 +1,19 @@
+{
+  "states": {
+    "BLOCKED_HARD": 7,
+    "WAITING": 61,
+    "BLOCKED_OWNER": 2,
+    "BLOCKED_DEP": 1
+  },
+  "total": 71,
+  "ready": 0,
+  "done": 0,
+  "waiting": 61,
+  "running": 0,
+  "parked": 0,
+  "blocked": 10,
+  "next_ready": [],
+  "queue_sha256": "a3c528508aaa29c340ad153b507949fa7ac0bb6589491d6614447ae7611e9452",
+  "mode": "BLOCKED",
+  "reason": "I-02 prevents isolated task worktrees. Other lanes have recorded holds."
+}

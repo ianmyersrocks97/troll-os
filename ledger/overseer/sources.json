@@ -1,0 +1,161 @@
+{
+  "utc": "2026-12-13T22:05:03+00:00",
+  "source_sha256": {
+    "D:/hive-work/hx-resume-20261213/evidence/checkpoint.json": "5a2326f00942cd60567f0359de21e2dc8ec41b75e8e05003ff8766c9612cc9dd",
+    "D:/hive-work/hx-resume-20261213/receipts/BUILD_CONTINUATION_2026-12-13.md": "0d3f787ea6c6085fd1553bf043aea0e5d9ec9daa7bb5f0824ef164fa7188eb99",
+    "D:/hive-work/hx-resume-20261213/evidence/integration/independent.json": "469bb275273defb11416e028e3257365bba1e12b28036349c18f5c68dc4e8dd9",
+    "D:/hive-work/hx-resume-20261213/evidence/manifest.json": "26d80689e1898ef525d19c21c90f62032d38d396a05e8de2dc752432302ebec3",
+    "D:/hive-work/hx-resume-20261213/acquisition/index.json": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md": "8039438ed0b59d5f52c4d23afc6589b33e630a496660c2287397a7f0636b0b8f",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_PLAN_DELTA.md": "17431eabbe4a1409006160555de9cab8c30b0fa46df1d4035cbdee17a9f7c5e3",
+    "C:/Users/ianmy/.t3/userdata/attachments/0bfc53c1-f9d0-4e63-b3b2-14abbcb8de21-7700d706-4627-4c41-9a82-e2bc307e8447-md.md": "b991f572e573b3fe4f14ff55640e3341c5eb4ce6b41c547f468465a0f8c13378",
+    "C:/Users/ianmy/.t3/userdata/attachments/3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip": "f07bda3de5d5127cb33a9d15a49e2439631d832912fe57699902c0fb45e7de55",
+    "C:/Users/ianmy/.t3/userdata/attachments/f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md": "46580e94baf860d1a53293ec3ff8ecc019c5b5d31f9f3e930431899cc08c2b33",
+    "C:/Users/ianmy/.t3/userdata/attachments/f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md": "39dbc9dca08ef8aaf3c321ced8b11dec49543df0ba012ff1cb237806fe0de811",
+    "D:/hive-work/hx-resume-20261213/integration/decisions/OWNER_2026-12-12.md": "43b52da1807bd761f32a681b2b009d03f4aa85f2bc2b2f2a816a92007cf935cd",
+    "D:/hive-work/hx-resume-20261213/integration/AGENTS.md": "808de1c057d45c0c49daf13a633404f8514b46b5b6556c18fb95fd3856d4b16b",
+    "D:/hive-work/hx-resume-20261213/integration/BUILD_PLAN.md": "674a563b7de505e385fcabf988fac43ecc4606233fa50399f6fa5a9d563a3409",
+    "D:/hive-work/hx-resume-20261213/integration/pins.yaml": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+    "C:/Users/ianmy/.t3/userdata/attachments/6a3cdebd-2836-4ff6-a3a5-4b762b229e05-bf085868-81a3-4a7f-83e8-2812a047e132-md.md": "701389a51094950492cafa173348c52e27400b1b555b5bf6ebbdfc406168d979",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-01.json": "a4cda58b034ae530bc6090507b66b9d52ffd587ed234fa67649113ed23f6228d",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-01.continuation.json": "f999fbf49f4f2b1653c05089c1b9411d44ca68cd16e3dfbd362fac3424bf0b24",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-01.md": "d2c06c9a9328e4eec50dba1e794230588a29d3419aff574043a2dd7b7c139380",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-02.json": "f654ac25e50d9b2bf76d302cf266f8668e76d2900356219545b61decbcad7c73",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-02.continuation.json": "6d58a1e8ee265ad88f3e169370d38df6c443c026f92e5c7c760cf16172a6dcb5",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-02.md": "8407bf36f61b57a1f16a86c5d303e2c35f83a1f44b52e4c6b5e35264b884a68d",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-03.json": "554139a9372ce829d555223b2d932244d121f34bdee7fb6798eb55f37375d53a",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-03.continuation.json": "3a98cab10bed3af946a320c56ae323170b216dccda9ebd47ff7cacbd012e311f",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-03.md": "8ea41b00bda1b55673f71fae564e165753a2d9aaa3184c579ae715e67630289c",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-04.json": "87937e35a9ddcbdc20a955046a00d035614a68c5deaadf51c6bfa17a4de228ad",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json": "657cc2db977379369214942955e62f9f6673f0cae57acc09a0fcd2e642eb1077",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-04.md": "ffbbb348a18cd7b77d2a4e238c36d818d9dac8bbc4d3eb4ffca5342b3b00b82d",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-05.json": "4777ea7ed07e87a8a56babea75ef0071b8578a0193465805b36bdb16b19aea79",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json": "dc010317cb18247f1c832b6afb3bd1b32c75437bdc210f16ea29c195c78dcca4",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-05.md": "766433fc8fb29fa5d341b47ff051d7393a3fac3cca3f62387aaaf89af6ea6174",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-06.json": "d1e6ba389b72fed70c2b582bb41da3b2b0c2b51c3a50f7425cc276e4f1e766e0",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-06.continuation.json": "0dd44d59d1f092e5fb519fe52073ce765a9fe126273e6f3463d38177e7b9749d",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-06.md": "3bcc42a7ebde8ae39ec5b71b41ef4cc5372a5c3deda4fc8a4bd3a90f439d28ac",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-07.json": "a9cc28e5796b6871e3e634f4813ae6a117126b75ef80ea2a3be705e6b33f46ac",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json": "8ee57162ac944ca716e37cb73427ea25d61baa2d437aa27cf234db8fbb58535f",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-07.md": "f9e0f63d0304a775e3bab12d4c8ff7b6d2e3b5fd28141de4387f3617284481ea",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-08.json": "8d8956c77c86d030f0b5533659bcb6b8f02eb9b03d678e9732842cb44ff13d10",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-08.continuation.json": "466cd56cf303e9dfec8772e0d28bed29748aee86da6baa8e06fa13fb29c776b7",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-08.md": "b1bac2668f4f2fd564d07dc066220bcea94d8c9bcc22511bbe6cb10708723430",
+    "D:/Plans/hexGenieOS/receipts/HX-S0-09.json": "3797828bbf2912ac108412b0125d39d02c6a887b0bc47a2b63ec32f7112380b3",
+    "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json": "dbfade258dfc1dd945648fdc0bcee3f08cf29b6cde23b6a0f72cd796f068a73f",
+    "D:/hive-work/hx-resume-20261213/integration/workorders/S0-09.md": "1c7fe06db7a78e524118c01bbdcb0b79cbed11fed9ed5ed365e1b1d1ef15fba5",
+    "D:/Plans/hexGenieOS/evidence/s0-06-final-parent-review-20261213/verdict.json": "0e03701b21938b0ed0fcd3db57f170013d53a27dc4437cb01356b5b440da24bf"
+  },
+  "pack_member": "06_Build.md section 5",
+  "history": {
+    "S0-01": {
+      "status": "PASS",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-01.json",
+      "prior_continuation": "PASS",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-01.continuation.json"
+    },
+    "S0-02": {
+      "status": "PASS",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-02.json",
+      "prior_continuation": "PASS",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-02.continuation.json"
+    },
+    "S0-03": {
+      "status": "PASS",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-03.json",
+      "prior_continuation": "PASS",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-03.continuation.json"
+    },
+    "S0-04": {
+      "status": "BLOCKED",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-04.json",
+      "prior_continuation": "BLOCKED",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json"
+    },
+    "S0-05": {
+      "status": "BLOCKED",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-05.json",
+      "prior_continuation": "BLOCKED",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json"
+    },
+    "S0-06": {
+      "status": "PASS",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-06.json",
+      "prior_continuation": "BLOCKED",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-06.continuation.json",
+      "parent_reconciliation": "D:/Plans/hexGenieOS/evidence/s0-06-final-parent-review-20261213/verdict.json"
+    },
+    "S0-07": {
+      "status": "BLOCKED",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-07.json",
+      "prior_continuation": "BLOCKED",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json"
+    },
+    "S0-08": {
+      "status": "BLOCKED",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-08.json",
+      "prior_continuation": "BLOCKED",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-08.continuation.json"
+    },
+    "S0-09": {
+      "status": "BLOCKED",
+      "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-09.json",
+      "prior_continuation": "BLOCKED",
+      "scope": "D:/hive-work/hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json"
+    },
+    "HX-NEXT-01": {
+      "status": "DONE",
+      "receipt": "D:\\hive-work\\hx-resume-20261213\\evidence\\start.json",
+      "source": "D:/hive-work/hx-resume-20261213/evidence/checkpoint.json"
+    },
+    "HX-NEXT-02": {
+      "status": "DONE",
+      "receipt": "D:\\hive-work\\hx-resume-20261213\\evidence\\REC-03\\receipt.json",
+      "source": "D:/hive-work/hx-resume-20261213/evidence/checkpoint.json"
+    },
+    "HX-NEXT-03": {
+      "status": "DONE",
+      "receipt": "D:\\hive-work\\hx-resume-20261213\\evidence\\REC-04\\integration.json",
+      "source": "D:/hive-work/hx-resume-20261213/evidence/checkpoint.json"
+    },
+    "HX-NEXT-04": {
+      "status": "DONE",
+      "receipt": "D:\\hive-work\\hx-resume-20261213\\evidence\\harness\\integration.json",
+      "source": "D:/hive-work/hx-resume-20261213/evidence/checkpoint.json"
+    },
+    "HX-NEXT-05": {
+      "status": "DONE",
+      "receipt": "D:\\hive-work\\hx-resume-20261213\\evidence\\integration\\commands.jsonl",
+      "source": "D:/hive-work/hx-resume-20261213/evidence/checkpoint.json"
+    }
+  },
+  "advisories": {
+    "GHSA-ghv9-86vm-4v8m": {
+      "fix": [
+        "6.0.7",
+        "7.1.0"
+      ],
+      "affected": "<6.0.7 or >=7.0.0 <7.1.0",
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-ghv9-86vm-4v8m"
+    },
+    "GHSA-w3gc-668g-rf8f": {
+      "fix": [
+        "6.0.8",
+        "7.1.1"
+      ],
+      "affected": "<6.0.8 or >=7.0.0 <7.1.1",
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f"
+    },
+    "GHSA-m6qr-m48x-3xhh": {
+      "fix": [
+        "6.0.7",
+        "7.1.0"
+      ],
+      "affected": "6.0.6 or >=7.0.4 <7.1.0",
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-m6qr-m48x-3xhh"
+    }
+  },
+  "applicability": "Mapping to exact dependency paths pending. No npm lock among tracked continuation files. No patch or install.",
+  "historical_orders": "Do not dispatch these again. The parent reviewed the final S0-06 installer after the earlier continuation receipt. Only the five remaining S0 work orders enter the queue."
+}

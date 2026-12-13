@@ -1,0 +1,62 @@
+{
+  "utc": "2026-12-13T23:52:08+00:00",
+  "scope": "Temporary synthetic metadata and in-memory revision stubs. No real work order, approval or verdict written. No positive integration claim.",
+  "sha256": "c0456a5d5b161534ebc9ad27dbfb654542ae613ec3d1a2767aca05cd013a5434",
+  "checks": [
+    {
+      "control": "missing review",
+      "diagnostic": "Missing or unsafe evidence review.md",
+      "expected": "Missing or unsafe evidence review.md"
+    },
+    {
+      "control": "same family",
+      "diagnostic": "Missing independent family",
+      "expected": "Missing independent family"
+    },
+    {
+      "control": "changed review",
+      "diagnostic": "Missing or altered review.md",
+      "expected": "Missing or altered review.md"
+    },
+    {
+      "control": "changed integration",
+      "diagnostic": "Missing or altered integration.json",
+      "expected": "Missing or altered integration.json"
+    },
+    {
+      "control": "changed criterion file",
+      "diagnostic": "Criterion evidence changed",
+      "expected": "Criterion evidence changed"
+    },
+    {
+      "control": "changed post-merge test",
+      "diagnostic": "test log changed",
+      "expected": "test log changed"
+    },
+    {
+      "control": "packet cannot suppress runtime tests",
+      "diagnostic": "'fallback'",
+      "expected": "fallback"
+    },
+    {
+      "control": "evidence traversal",
+      "diagnostic": "Missing or unsafe evidence ../../unknown",
+      "expected": "Missing or unsafe evidence"
+    },
+    {
+      "control": "false waiting",
+      "diagnostic": "No unfinished dependency",
+      "expected": "No unfinished dependency"
+    },
+    {
+      "control": "circular empty queue proof",
+      "diagnostic": "Dependency cycle A",
+      "expected": "Dependency cycle"
+    },
+    {
+      "control": "open task terminal proof",
+      "diagnostic": "Open work A-01",
+      "expected": "Open work"
+    }
+  ]
+}

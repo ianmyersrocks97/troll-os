@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-12-13T23:50:02+00:00",
+  "data": {
+    "claude": {
+      "path": "C:\\Users\\ianmy\\.local\\bin\\claude.exe",
+      "current_hash": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a",
+      "hive_expected_hash": "e6652f9170a07df45f1db3e0520f1df0f7b385181ff74f70f49398a67b5fd320",
+      "admitted_for_hive_live": false,
+      "version": "2.1.346",
+      "status": "First-party Claude Max",
+      "noninteractive": "claude -p --safe-mode --restricted --strict-mcp-config --tools Read --permission-mode default --no-session-persistence --model sonnet --output-format json",
+      "rate_limit": "unknown"
+    },
+    "codex": {
+      "path": "C:\\Users\\ianmy\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\bin\\codex.exe",
+      "current_hash": "a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b",
+      "hive_expected_hash": "52f75c649bebb8001102a1dd129c1ea6d02b0940321e6d7e82ee0526753bd58a",
+      "admitted_for_hive_live": false,
+      "version": "0.177.4",
+      "status": "Logged in using ChatGPT",
+      "noninteractive": "codex --no-daemon exec --sandbox workspace-write --ephemeral --cd <worktree> --output-last-message <packet> <prompt>",
+      "rate_limit": "unknown"
+    },
+    "local": {
+      "incumbent": "openai/gpt-oss-20b",
+      "context": 8192,
+      "endpoint": "http://127.0.0.1:4000/health/liveliness",
+      "health": 200,
+      "route": "LiteLLM only",
+      "gpu_free_mib": 335,
+      "headroom_min_mib": 2048,
+      "generated_inference": false,
+      "rate_limit": "not measured"
+    }
+  },
+  "noninteractive_flags": "Verified with --help. No inference or live smoke via the pinned HIVE runner.",
+  "actual_usage": "Separate host Claude review. No pinned CLI changes."
+}

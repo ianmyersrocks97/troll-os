@@ -1,0 +1,5735 @@
+{
+  "utc": "2026-12-13T23:45:12+00:00",
+  "status": "BLOCKED",
+  "failure_class": "unsafe installation",
+  "source_receipt": "3f74788387cdb56c02a3c8174f3251b08856f1e1f3178fda93c2c1f500318c2b",
+  "pin": "40e6276f587dbfc399724e481a32998c5287c450",
+  "terms": [
+    {
+      "path": "LICENSE",
+      "git_blob": "33068551c97e6ca2cce7c1e85ee63d97de1e9e1a",
+      "bytes": 10172,
+      "sha256": "548514ced381fbde2164196f44680dbd27593e23e0773fba12b42bddb1ce6437",
+      "markers": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "path": "plugins-dist/ppt-engine/raven_ppt/services/assets/fonts/LICENSE-DejaVu.txt",
+      "git_blob": "b3d93a1235a82213fbc451853317c40e62ed9272",
+      "bytes": 3859,
+      "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
+      "markers": [
+        "MIT",
+        "GPL"
+      ]
+    },
+    {
+      "path": "schemas/agent-plugins/1.0.0/NOTICE.md",
+      "git_blob": "58f34c00ca4c518cb415cc42ff9dc906c0b79f29",
+      "bytes": 664,
+      "sha256": "83f9ac65fc88478cfc0a9b8220faf7fc6ce3ea8fe027be281ab33934812e2f2c",
+      "markers": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "path": "skills/git-story-film/engine/LICENSE.hand-drawn-canvas-animation",
+      "git_blob": "32185dc84ad81e4606f8ad873a81dff3a3aeedd6",
+      "bytes": 1070,
+      "sha256": "828a9526a04041530b420d5fcd84cbfff0faefd0b35aac4f3fed846c0954ebd5",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "source_signature": "commit signature present, not authenticated",
+  "requires_python": ">=3.12",
+  "build_system": {
+    "requires": [
+      "hatchling"
+    ],
+    "build-backend": "hatchling.build"
+  },
+  "project_version": "0.2.9",
+  "direct_declarations": [
+    "typer>=0.20.0,<1.0.0",
+    "litellm>=1.82.1,<2.0.0",
+    "pydantic>=2.12.0,<3.0.0",
+    "pydantic-settings>=2.14.2,<3.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "loguru>=0.7.3,<1.0.0",
+    "rich>=14.0.0,<15.0.0",
+    "croniter>=6.0.0,<7.0.0",
+    "pyyaml>=6.0",
+    "prompt-toolkit>=3.0.0",
+    "json-repair>=0.30.0",
+    "tiktoken>=0.7.0,<1.0.0",
+    "questionary>=2.0.0,<3.0.0",
+    "watchfiles>=0.21,<2.0",
+    "tomli-w>=1.2.0",
+    "idna>=3.4,<4.0.0",
+    "portalocker>=3.2.0",
+    "mcp>=2.3.0,<3.0.0",
+    "orjson>=3.11.6,<4.0",
+    "numpy>=2.0,<3.0",
+    "pillow>=10.0.0",
+    "qrcode[pil]>=8.0",
+    "lancedb>=0.33,<1.0",
+    "ripgrep-bin>=15.2.0,<16.0.0",
+    "aiohttp>=3.13.4",
+    "click>=8.1",
+    "pyarrow>=17",
+    "onnxruntime>=1.20,<2",
+    "opencv-python-headless>=4.10,<5",
+    "shapely>=2.0,<3",
+    "pyclipper>=1.3,<2",
+    "a2a-sdk>=1.1.2",
+    "protobuf>=5.29.5,<7",
+    "lxml>=5.0,<7",
+    "truststore>=0.10.1,<1.0.0",
+    "pdfplumber>=0.11.4,<0.11.10",
+    "pdfminer-six>=20250416",
+    "pyflakes>=3.2,<4",
+    "openai>=2.20.0,<3.0.0",
+    "zstandard>=0.25.0",
+    "httpx2>=2.10.0,<3.0.0"
+  ],
+  "missing_lock_declarations": [],
+  "additional": [],
+  "optional_groups": [
+    "channel-telegram",
+    "channel-slack",
+    "channel-discord",
+    "channel-whatsapp",
+    "channel-matrix",
+    "channel-feishu",
+    "channel-wecom",
+    "channel-mochat",
+    "channel-qq",
+    "channel-dingtalk",
+    "channel-email",
+    "channel-weixin",
+    "channels",
+    "tools",
+    "sandbox",
+    "browser",
+    "dev",
+    "eval",
+    "segmenter"
+  ],
+  "packages_in_lock": 275,
+  "core_union_names": 125,
+  "unresolved": [],
+  "no_hashed_wheels": [],
+  "isolation": {
+    "toolhive": {
+      "status": "PINNED_NOT_INSTALLED",
+      "version": "0.79.1"
+    },
+    "srt": {
+      "status": "PINNED_NOT_INSTALLED",
+      "version": "0.0.83"
+    }
+  },
+  "lock_sha256": "3c36fe1a221ce3f3f73798802f8f527a47afd6b97b04dbd696ddcb34b4337286",
+  "pyproject_sha256": "a153ea84e4cf9b6cdaa3912f2559ec0c37250e46000e15462ac0c3c9b8fc1392",
+  "counts": {
+    "direct": {
+      "Critical": 11,
+      "High": 61,
+      "Medium": 29,
+      "Low": 1
+    },
+    "outside_uv": {
+      "High": 1,
+      "Medium": 5
+    },
+    "other_locked": {
+      "Critical": 1,
+      "High": 34,
+      "Medium": 31,
+      "Low": 3
+    },
+    "transitive": {
+      "High": 14,
+      "Medium": 23,
+      "Critical": 2,
+      "Low": 25
+    }
+  },
+  "closure": [
+    {
+      "package": "a2a-sdk",
+      "version": "1.1.4",
+      "path": [
+        "raven",
+        "a2a-sdk"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:a77d7234d25e4b480626c09580c8cf4967d6beb0433ae139ac0eb15055fef128"
+    },
+    {
+      "package": "aiohappyeyeballs",
+      "version": "2.6.1",
+      "path": [
+        "raven",
+        "aiohttp",
+        "aiohappyeyeballs"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:c3f9d0113123803ccadfdf3f0faa505bc78e6a72d1cc4806cbd719826e943558"
+    },
+    {
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "wheel_count": 82,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:9491196535a88924a60afd5b5f434b5b203b6cc616250878dbdb223a8f7844bc"
+    },
+    {
+      "package": "aiologic",
+      "version": "0.17.1",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "culsans",
+        "aiologic"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:2e1b93b9e88ced318c2a63ad7b382688f40cbfe40e3d42258d49dc9c5aea179d"
+    },
+    {
+      "package": "aiosignal",
+      "version": "1.4.0",
+      "path": [
+        "raven",
+        "aiohttp",
+        "aiosignal"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:f47eecd9468083c2029cc99945502cb7708b082c232f9aca65da147157b251c7"
+    },
+    {
+      "package": "annotated-doc",
+      "version": "0.0.4",
+      "path": [
+        "raven",
+        "typer",
+        "annotated-doc"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:fbcda96e87e9c92ad167c2e53839e57503ecfda18804ea28102353485033faa4"
+    },
+    {
+      "package": "annotated-types",
+      "version": "0.7.0",
+      "path": [
+        "raven",
+        "pydantic",
+        "annotated-types"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:aff07c09a53a08bc8cfccb9c85b05f1aa9a2a6f23728d790723543408344ce89"
+    },
+    {
+      "package": "anyio",
+      "version": "4.13.0",
+      "path": [
+        "raven",
+        "httpx",
+        "anyio"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:334b70e641fd2221c1505b3890c69882fe4a2df910cba14d97019b90b24439dc"
+    },
+    {
+      "package": "attrs",
+      "version": "26.1.0",
+      "path": [
+        "raven",
+        "aiohttp",
+        "attrs"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32"
+    },
+    {
+      "package": "boto3",
+      "version": "1.43.123",
+      "path": [
+        "raven",
+        "litellm",
+        "boto3"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:055fabb990c5d2f31fce4ca569255bd640cdd11a3ca68c9ecad35f4f8a5b83b5"
+    },
+    {
+      "package": "botocore",
+      "version": "1.43.123",
+      "path": [
+        "raven",
+        "litellm",
+        "boto3",
+        "botocore"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:80948cb9b1cdf1a1a25809089a42e3a1bc4af0258d198222db6e97dcc660dd0c"
+    },
+    {
+      "package": "certifi",
+      "version": "2026.10.23",
+      "path": [
+        "raven",
+        "httpx",
+        "certifi"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:a9895e6e2758b371e0545e321a3a8fd1fcfd9829ada8824a936dfb16aaaf36cd"
+    },
+    {
+      "package": "cffi",
+      "version": "2.0.0",
+      "path": [
+        "raven",
+        "pdfminer-six",
+        "cryptography",
+        "cffi"
+      ],
+      "wheel_count": 46,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:44d1b5909021139fe36001ae048dbdde8214afa20200eda0f64c068cac5d5529"
+    },
+    {
+      "package": "charset-normalizer",
+      "version": "3.4.7",
+      "path": [
+        "raven",
+        "pdfminer-six",
+        "charset-normalizer"
+      ],
+      "wheel_count": 65,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:ae89db9e5f98a11a4bf50407d4363e7b09b31e55bc117b4f7d80aab97ba009e5"
+    },
+    {
+      "package": "click",
+      "version": "8.1.8",
+      "path": [
+        "raven",
+        "click"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:ed53c9d8990d83c2a27deae68e4ee337473f6330c040a31d4225c9574d16096a"
+    },
+    {
+      "package": "colorama",
+      "version": "0.4.6",
+      "path": [
+        "raven",
+        "click",
+        "colorama"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44"
+    },
+    {
+      "package": "croniter",
+      "version": "6.2.2",
+      "path": [
+        "raven",
+        "croniter"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:ba60832a5ec8e12e51b8691c3309a113d1cf6526bdf1a48150ce8ec7a532d0ab"
+    },
+    {
+      "package": "cryptography",
+      "version": "50.0.1",
+      "path": [
+        "raven",
+        "pdfminer-six",
+        "cryptography"
+      ],
+      "wheel_count": 39,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:5dd9bda1c12b4162f6ff568eeb5e0ff956c28d14406e875cfe8a63a2d414ff20"
+    },
+    {
+      "package": "culsans",
+      "version": "0.11.0",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "culsans"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:0b43d0d05dce6106293d114c86e3fb4bfc63088cfe8ff08ed3fe36891447fe33"
+    },
+    {
+      "package": "deprecation",
+      "version": "2.1.0",
+      "path": [
+        "raven",
+        "lancedb",
+        "deprecation"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:72b3bde64e5d778694b0cf68178aed03d15e15477116add3fb773e581f9518ff"
+    },
+    {
+      "package": "distro",
+      "version": "1.9.0",
+      "path": [
+        "raven",
+        "openai",
+        "distro"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed"
+    },
+    {
+      "package": "fastuuid",
+      "version": "0.14.0",
+      "path": [
+        "raven",
+        "litellm",
+        "fastuuid"
+      ],
+      "wheel_count": 33,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:178947fc2f995b38497a74172adee64fdeb8b7ec18f2a5934d037641ba265d26"
+    },
+    {
+      "package": "filelock",
+      "version": "3.29.0",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:69974355e960702e789734cb4871f884ea6fe50bd8404051a3530bc07809cf90"
+    },
+    {
+      "package": "flatbuffers",
+      "version": "25.12.19",
+      "path": [
+        "raven",
+        "onnxruntime",
+        "flatbuffers"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": null
+    },
+    {
+      "package": "frozenlist",
+      "version": "1.8.0",
+      "path": [
+        "raven",
+        "aiohttp",
+        "frozenlist"
+      ],
+      "wheel_count": 81,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:3ede829ed8d842f6cd48fc7081d7a41001a56f1f38603f9d49bf3020d59a31ad"
+    },
+    {
+      "package": "fsspec",
+      "version": "2026.3.0",
+      "path": [
+        "raven",
+        "litellm",
+        "huggingface-hub",
+        "fsspec"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:1ee6a0e28677557f8c2f994e3eea77db6392b4de9cd1f5d7a9e87a0ae9d01b41"
+    },
+    {
+      "package": "google-api-core",
+      "version": "2.38.0",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:31e326eafa31b34f1db7a715f50f61dbca7e6e37277762f252ed90e6ce94c246"
+    },
+    {
+      "package": "google-auth",
+      "version": "2.58.0",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "google-auth"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:55e30cf15e737de92c5323d78cda8a83fcd57e7ffbaf900c4600039fd60a80fd"
+    },
+    {
+      "package": "googleapis-common-protos",
+      "version": "1.75.3",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "googleapis-common-protos"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:57c435ac2c68b108999b6db075d9053e4d7a936ba57b4a3d45667b1346f1738a"
+    },
+    {
+      "package": "h11",
+      "version": "0.16.0",
+      "path": [
+        "raven",
+        "httpx",
+        "httpcore",
+        "h11"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:4e35b956cf45792e4caa5885e69fba00bdbc6ffafbfa020300e549b208ee5ff1"
+    },
+    {
+      "package": "h2",
+      "version": "4.4.1",
+      "path": [
+        "raven",
+        "litellm",
+        "httpx",
+        "h2"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:4e866ffb1a869ae14dd9b5e6beb5c24a13da0495ad72b65925ded182521c1516"
+    },
+    {
+      "package": "hf-xet",
+      "version": "1.4.3",
+      "path": [
+        "raven",
+        "litellm",
+        "huggingface-hub",
+        "hf-xet"
+      ],
+      "wheel_count": 24,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:8ddedb73c8c08928c793df2f3401ec26f95be7f7e516a7bee2fbb546f6676113"
+    },
+    {
+      "package": "hpack",
+      "version": "4.2.0",
+      "path": [
+        "raven",
+        "litellm",
+        "httpx",
+        "h2",
+        "hpack"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:0895cfa3b5531fc65fe439c05eb65144f123bf7a394fcaa56aa423548d8e45c0"
+    },
+    {
+      "package": "httpcore",
+      "version": "1.0.9",
+      "path": [
+        "raven",
+        "httpx",
+        "httpcore"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:6e34463af53fd2ab5d807f399a9b45ea31c3dfa2276f15a2c3f00afff6e176e8"
+    },
+    {
+      "package": "httpcore2",
+      "version": "2.16.0",
+      "path": [
+        "raven",
+        "httpx2",
+        "httpcore2"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:c72cd0413563b17e1cd8354677dff887466f8ec2551679759e93126534428643"
+    },
+    {
+      "package": "httpx",
+      "version": "0.28.1",
+      "path": [
+        "raven",
+        "httpx"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:75e98c5f16b0f35b567856f597f06ff2270a374470a5c2392242528e3e3e42fc"
+    },
+    {
+      "package": "httpx2",
+      "version": "2.16.0",
+      "path": [
+        "raven",
+        "httpx2"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:0d54c98128e8f2ff7fbbde0fca8c359e5f032edeaaaac443cdb7f31f685bcd7f"
+    },
+    {
+      "package": "httpx2-jsfetch",
+      "version": "1.0",
+      "path": [
+        "raven",
+        "httpx2",
+        "httpx2-jsfetch"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:70a0e3eabfef7cce5ad9c629f7d01ca05e418f586646f4ddf14782e4c1454c60"
+    },
+    {
+      "package": "huggingface-hub",
+      "version": "1.11.0",
+      "path": [
+        "raven",
+        "litellm",
+        "huggingface-hub"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:15fb3713c7f9cdff7b808a94fd91664f661ab142796bb48c9cd9493e8d166278"
+    },
+    {
+      "package": "hyperframe",
+      "version": "6.1.0",
+      "path": [
+        "raven",
+        "litellm",
+        "httpx",
+        "h2",
+        "hyperframe"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:f630908a00854a7adeabd6382b43923a4c4cd4b821fcb527e6ab9e15382a3b08"
+    },
+    {
+      "package": "idna",
+      "version": "3.20",
+      "path": [
+        "raven",
+        "idna"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:a7db850025b95ded1eae8a46181a1a6c56c92c96f0e2b005d9ff8dc0210cab44"
+    },
+    {
+      "package": "importlib-metadata",
+      "version": "8.5.0",
+      "path": [
+        "raven",
+        "litellm",
+        "importlib-metadata"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:71522656f0abace1d072b9e5481a48f07c138e00f079c38c8f883823f9c26bd7"
+    },
+    {
+      "package": "jinja2",
+      "version": "3.1.6",
+      "path": [
+        "raven",
+        "litellm",
+        "jinja2"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d"
+    },
+    {
+      "package": "jiter",
+      "version": "0.14.0",
+      "path": [
+        "raven",
+        "openai",
+        "jiter"
+      ],
+      "wheel_count": 64,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:e8a39e66dac7153cf3f964a12aad515afa8d74938ec5cc0018adcdae5367c79e"
+    },
+    {
+      "package": "jmespath",
+      "version": "1.1.0",
+      "path": [
+        "raven",
+        "litellm",
+        "boto3",
+        "jmespath"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:472c87d80f36026ae83c6ddd0f1d05d4e510134ed462851fd5f754c8c3cbb88d"
+    },
+    {
+      "package": "json-repair",
+      "version": "0.63.4",
+      "path": [
+        "raven",
+        "json-repair"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:77aa642193d62b02b889e8ce0df33898d3ea87282f0b9d8653f8ce8772c642b4"
+    },
+    {
+      "package": "json-rpc",
+      "version": "1.15.0",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "json-rpc"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:e6441d56c1dcd54241c937d0a2dcd193bdf0bdc539b5316524713f554b7f85b9"
+    },
+    {
+      "package": "jsonschema",
+      "version": "4.23.0",
+      "path": [
+        "raven",
+        "litellm",
+        "jsonschema"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:d71497fef26351a33265337fa77ffeb82423f3ea21283cd9467bb03999266bc4"
+    },
+    {
+      "package": "jsonschema-specifications",
+      "version": "2025.9.1",
+      "path": [
+        "raven",
+        "litellm",
+        "jsonschema",
+        "jsonschema-specifications"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d"
+    },
+    {
+      "package": "lance-namespace",
+      "version": "0.8.6",
+      "path": [
+        "raven",
+        "lancedb",
+        "lance-namespace"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:18232e721c8188145f4ec9389cc2dfbeeabf54a619d94885ea1b3375bee9f4af"
+    },
+    {
+      "package": "lance-namespace-urllib3-client",
+      "version": "0.8.6",
+      "path": [
+        "raven",
+        "lancedb",
+        "lance-namespace",
+        "lance-namespace-urllib3-client"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:b6fb1d306e74a7576e5309919020be744527de484a63dbf5eed10f8b368548df"
+    },
+    {
+      "package": "lancedb",
+      "version": "0.34.0",
+      "path": [
+        "raven",
+        "lancedb"
+      ],
+      "wheel_count": 4,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": null
+    },
+    {
+      "package": "litellm",
+      "version": "1.108.0",
+      "path": [
+        "raven",
+        "litellm"
+      ],
+      "wheel_count": 7,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:531b2088cd9b0e95518b450ed8fd7fac4cdd81529af7930a0b5180e67d2b0c04"
+    },
+    {
+      "package": "loguru",
+      "version": "0.7.3",
+      "path": [
+        "raven",
+        "loguru"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:19480589e77d47b8d85b2c827ad95d49bf31b0dcde16593892eb51dd18706eb6"
+    },
+    {
+      "package": "lxml",
+      "version": "6.1.0",
+      "path": [
+        "raven",
+        "lxml"
+      ],
+      "wheel_count": 72,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:bfd57d8008c4965709a919c3e9a98f76c2c7cb319086b3d26858250620023b13"
+    },
+    {
+      "package": "markdown-it-py",
+      "version": "4.0.0",
+      "path": [
+        "raven",
+        "rich",
+        "markdown-it-py"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:cb0a2b4aa34f932c007117b194e945bd74e0ec24133ceb5bac59009cda1cb9f3"
+    },
+    {
+      "package": "markupsafe",
+      "version": "3.0.3",
+      "path": [
+        "raven",
+        "litellm",
+        "jinja2",
+        "markupsafe"
+      ],
+      "wheel_count": 55,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:722695808f4b6457b320fdc131280796bdceb04ab50fe1795cd540799ebe1698"
+    },
+    {
+      "package": "mcp",
+      "version": "2.3.0",
+      "path": [
+        "raven",
+        "mcp"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:8b147a50441cf059dc88c684e0aeed3687f0aa0f39c6cde7b90330effd2b34d8"
+    },
+    {
+      "package": "mcp-types",
+      "version": "2.3.0",
+      "path": [
+        "raven",
+        "mcp",
+        "mcp-types"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:d1e46549edb35ee19a94940fcee6d1addd7e589ab7ea92dda83f5d84781fc362"
+    },
+    {
+      "package": "mdurl",
+      "version": "0.1.2",
+      "path": [
+        "raven",
+        "rich",
+        "markdown-it-py",
+        "mdurl"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:bb413d29f5eea38f31dd4754dd7377d4465116fb207585f97bf925588687c1ba"
+    },
+    {
+      "package": "multidict",
+      "version": "6.7.1",
+      "path": [
+        "raven",
+        "aiohttp",
+        "multidict"
+      ],
+      "wheel_count": 91,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:ec6652a1bee61c53a3e5776b6049172c53b6aaba34f18c9ad04f82712bac623d"
+    },
+    {
+      "package": "numpy",
+      "version": "2.4.4",
+      "path": [
+        "raven",
+        "numpy"
+      ],
+      "wheel_count": 53,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:2d390634c5182175533585cc89f3608a4682ccb173cc9bb940b2881c8d6f8fa0"
+    },
+    {
+      "package": "onnxruntime",
+      "version": "1.30.0",
+      "path": [
+        "raven",
+        "onnxruntime"
+      ],
+      "wheel_count": 19,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": null
+    },
+    {
+      "package": "openai",
+      "version": "2.24.0",
+      "path": [
+        "raven",
+        "openai"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:1e5769f540dbd01cb33bc4716a23e67b9d695161a734aff9c5f925e2bf99a673"
+    },
+    {
+      "package": "opencv-python-headless",
+      "version": "4.14.0.94",
+      "path": [
+        "raven",
+        "opencv-python-headless"
+      ],
+      "wheel_count": 8,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:4afa2ea1214453648be88259f035712454faa9039b686de7753569ba8eec1577"
+    },
+    {
+      "package": "opentelemetry-api",
+      "version": "1.44.0",
+      "path": [
+        "raven",
+        "mcp",
+        "opentelemetry-api"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:67647e5e9566edcf421166fdf022b3537f818635daa852b289e34604dc6fb33a"
+    },
+    {
+      "package": "orjson",
+      "version": "3.11.9",
+      "path": [
+        "raven",
+        "orjson"
+      ],
+      "wheel_count": 45,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:4fef17e1f8722c11587a6ef18e35902450221da0028e65dbaaa543619e68e48f"
+    },
+    {
+      "package": "packaging",
+      "version": "26.1",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "packaging"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:f042152b681c4bfac5cae2742a55e103d27ab2ec0f3d88037136b6bfe7c9c5de"
+    },
+    {
+      "package": "pdfminer-six",
+      "version": "20251230",
+      "path": [
+        "raven",
+        "pdfminer-six"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:e8f68a14c57e00c2d7276d26519ea64be1b48f91db1cdc776faa80528ca06c1e"
+    },
+    {
+      "package": "pdfplumber",
+      "version": "0.11.9",
+      "path": [
+        "raven",
+        "pdfplumber"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:481224b678b2bbdbf376e2c39bf914144eef7c3d301b4a28eebf0f7f6109d6dc"
+    },
+    {
+      "package": "pillow",
+      "version": "12.3.0",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "wheel_count": 63,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:3b8182a766685eaa002637e28b4ec8d6b18819a0c71f579bf0dbaa5830297cce"
+    },
+    {
+      "package": "portalocker",
+      "version": "3.2.0",
+      "path": [
+        "raven",
+        "portalocker"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:1f3002956a54a8c3730586c5c77bf18fae4149e07eaf1c29fc3faf4d5a3f89ac"
+    },
+    {
+      "package": "prompt-toolkit",
+      "version": "3.0.52",
+      "path": [
+        "raven",
+        "prompt-toolkit"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:28cde192929c8e7321de85de1ddbe736f1375148b02f2e17edd840042b1be855"
+    },
+    {
+      "package": "propcache",
+      "version": "0.4.1",
+      "path": [
+        "raven",
+        "aiohttp",
+        "propcache"
+      ],
+      "wheel_count": 76,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:f48107a8c637e80362555f37ecf49abe20370e557cc4ab374f04ec4423c97c3d"
+    },
+    {
+      "package": "proto-plus",
+      "version": "1.28.4",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "proto-plus"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:5ff7ecad828e032a491fcb86947801768e32237f99dd049b649965b892ae9a63"
+    },
+    {
+      "package": "protobuf",
+      "version": "6.33.6",
+      "path": [
+        "raven",
+        "protobuf"
+      ],
+      "wheel_count": 7,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:a6768d25248312c297558af96a9f9c929e8c4cee0659cb07e780731095f38135"
+    },
+    {
+      "package": "pyarrow",
+      "version": "25.0.1",
+      "path": [
+        "raven",
+        "pyarrow"
+      ],
+      "wheel_count": 28,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:9150a83248bfed9813ea3c3af74c3856c1984d444aa28e58bf7733b9750ddf6a"
+    },
+    {
+      "package": "pyasn1",
+      "version": "0.6.4",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "google-auth",
+        "pyasn1-modules",
+        "pyasn1"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:9c447d8431c947fe4c8febc4ed9e760bc29011a5b01e5c74b67025bd9fb8ce81"
+    },
+    {
+      "package": "pyasn1-modules",
+      "version": "0.4.2",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "google-auth",
+        "pyasn1-modules"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:677091de870a80aae844b1ca6134f54652fa2c8c5a52aa396440ac3106e941e6"
+    },
+    {
+      "package": "pyclipper",
+      "version": "1.4.0",
+      "path": [
+        "raven",
+        "pyclipper"
+      ],
+      "wheel_count": 22,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:9882bd889f27da78add4dd6f881d25697efc740bf840274e749988d25496c8e1"
+    },
+    {
+      "package": "pycparser",
+      "version": "3.0",
+      "path": [
+        "raven",
+        "pdfminer-six",
+        "cryptography",
+        "cffi",
+        "pycparser"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:600f49d217304a5902ac3c37e1281c9fe94e4d0489de643a9504c5cdfdfc6b29"
+    },
+    {
+      "package": "pydantic",
+      "version": "2.12.5",
+      "path": [
+        "raven",
+        "pydantic"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:4d351024c75c0f085a9febbb665ce8c0c6ec5d30e903bdb6394b7ede26aebb49"
+    },
+    {
+      "package": "pydantic-core",
+      "version": "2.41.5",
+      "path": [
+        "raven",
+        "pydantic",
+        "pydantic-core"
+      ],
+      "wheel_count": 60,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:08daa51ea16ad373ffd5e7606252cc32f07bc72b28284b6bc9c6df804816476e"
+    },
+    {
+      "package": "pydantic-settings",
+      "version": "2.14.2",
+      "path": [
+        "raven",
+        "pydantic-settings"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:c19dd64b19097f1de80184f0cc7b0272a13ae6e170cbf240a3e27e381ed14a5f"
+    },
+    {
+      "package": "pyflakes",
+      "version": "3.4.0",
+      "path": [
+        "raven",
+        "pyflakes"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:b24f96fafb7d2ab0ec5075b7350b3d2d2218eab42003821c06344973d3ea2f58"
+    },
+    {
+      "package": "pygments",
+      "version": "2.20.0",
+      "path": [
+        "raven",
+        "rich",
+        "pygments"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:6757cd03768053ff99f3039c1a36d6c0aa0b263438fcab17520b30a303a82b5f"
+    },
+    {
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:41571c89ca91598c79e8ef18a2d07367d4810fbbd6f637794879baf1b7703423"
+    },
+    {
+      "package": "pypdfium2",
+      "version": "4.30.0",
+      "path": [
+        "raven",
+        "pdfplumber",
+        "pypdfium2"
+      ],
+      "wheel_count": 12,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:48b5b7e5566665bc1015b9d69c1ebabe21f6aee468b509531c3c8318eeee2e16"
+    },
+    {
+      "package": "python-dateutil",
+      "version": "2.9.0.post0",
+      "path": [
+        "raven",
+        "croniter",
+        "python-dateutil"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3"
+    },
+    {
+      "package": "python-dotenv",
+      "version": "1.2.2",
+      "path": [
+        "raven",
+        "litellm",
+        "python-dotenv"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:2c371a91fbd7ba082c2c1dc1f8bf89ca22564a087c2c287cd9b662adde799cf3"
+    },
+    {
+      "package": "python-multipart",
+      "version": "0.0.31",
+      "path": [
+        "raven",
+        "mcp",
+        "python-multipart"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:fc631183bb13e56db3158a4909908dfb2e23565286744e798241e63750e5d680"
+    },
+    {
+      "package": "pywin32",
+      "version": "311",
+      "path": [
+        "raven",
+        "mcp",
+        "pywin32"
+      ],
+      "wheel_count": 9,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": null
+    },
+    {
+      "package": "pyyaml",
+      "version": "6.0.3",
+      "path": [
+        "raven",
+        "pyyaml"
+      ],
+      "wheel_count": 38,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f"
+    },
+    {
+      "package": "qrcode",
+      "version": "8.2",
+      "path": [
+        "raven",
+        "qrcode"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:35c3f2a4172b33136ab9f6b3ef1c00260dd2f66f858f24d88418a015f446506c"
+    },
+    {
+      "package": "questionary",
+      "version": "2.1.1",
+      "path": [
+        "raven",
+        "questionary"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:3d7e980292bb0107abaa79c68dd3eee3c561b83a0f89ae482860b181c8bd412d"
+    },
+    {
+      "package": "referencing",
+      "version": "0.37.0",
+      "path": [
+        "raven",
+        "litellm",
+        "jsonschema",
+        "referencing"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8"
+    },
+    {
+      "package": "regex",
+      "version": "2026.4.4",
+      "path": [
+        "raven",
+        "tiktoken",
+        "regex"
+      ],
+      "wheel_count": 80,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:e08270659717f6973523ce3afbafa53515c4dc5dcad637dc215b6fd50f689423"
+    },
+    {
+      "package": "requests",
+      "version": "2.33.1",
+      "path": [
+        "raven",
+        "tiktoken",
+        "requests"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:18817f8c57c6263968bc123d237e3b8b08ac046f5456bd1e307ee8f4250d3517"
+    },
+    {
+      "package": "rich",
+      "version": "14.3.4",
+      "path": [
+        "raven",
+        "rich"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:817e02727f2b25b40ef56f5aa2217f400c8489f79ca8f46ea2b70dd5e14558a9"
+    },
+    {
+      "package": "ripgrep-bin",
+      "version": "15.2.0",
+      "path": [
+        "raven",
+        "ripgrep-bin"
+      ],
+      "wheel_count": 7,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:692e26e280c68cbbbb4efe7d1e2e37ffa74a5cef50c8910eac053da1b309d414"
+    },
+    {
+      "package": "rpds-py",
+      "version": "0.30.0",
+      "path": [
+        "raven",
+        "litellm",
+        "jsonschema",
+        "rpds-py"
+      ],
+      "wheel_count": 73,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:dd8ff7cf90014af0c0f787eea34794ebf6415242ee1d6fa91eaba725cc441e84"
+    },
+    {
+      "package": "s3transfer",
+      "version": "0.19.3",
+      "path": [
+        "raven",
+        "litellm",
+        "boto3",
+        "s3transfer"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:8326acc3d056d7f7b8a37110c7d2aea41f67e83f6ae79cd3b5fbcca34c726406"
+    },
+    {
+      "package": "shapely",
+      "version": "2.1.2",
+      "path": [
+        "raven",
+        "shapely"
+      ],
+      "wheel_count": 40,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:2ed4ecb28320a433db18a5bf029986aa8afcfd740745e78847e330d5d94922a9"
+    },
+    {
+      "package": "shellingham",
+      "version": "1.5.4",
+      "path": [
+        "raven",
+        "typer",
+        "shellingham"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:8dbca0739d487e5bd35ab3ca4b36e11c4078f3a234bfce294b0a0291363404de"
+    },
+    {
+      "package": "six",
+      "version": "1.17.0",
+      "path": [
+        "raven",
+        "croniter",
+        "python-dateutil",
+        "six"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:ff70335d468e7eb6ec65b95b99d3a2836546063f63acc5171de367e834932a81"
+    },
+    {
+      "package": "sniffio",
+      "version": "1.3.1",
+      "path": [
+        "raven",
+        "openai",
+        "sniffio"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:f4324edc670a0f49750a81b895f35c3adb843cca46f0530f79fc1babb23789dc"
+    },
+    {
+      "package": "sse-starlette",
+      "version": "3.4.1",
+      "path": [
+        "raven",
+        "mcp",
+        "sse-starlette"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:f780bebcf6c8997fe514e3bd8e8c648d8284976b391c8bed0bcb1f611632b555"
+    },
+    {
+      "package": "starlette",
+      "version": "1.3.1",
+      "path": [
+        "raven",
+        "mcp",
+        "starlette"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:05d0213193f2fbaae60e2ecb593b4add4262ad4e46536b54abe36f11a71724e0"
+    },
+    {
+      "package": "tiktoken",
+      "version": "0.12.0",
+      "path": [
+        "raven",
+        "tiktoken"
+      ],
+      "wheel_count": 35,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:b18ba7ee2b093863978fcb14f74b3707cdc8d4d4d3836853ce7ec60772139931"
+    },
+    {
+      "package": "tokenizers",
+      "version": "0.22.2",
+      "path": [
+        "raven",
+        "litellm",
+        "tokenizers"
+      ],
+      "wheel_count": 15,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:473b83b915e547aa366d1eee11806deaf419e17be16310ac0a14077f1e28f917"
+    },
+    {
+      "package": "tomli-w",
+      "version": "1.2.0",
+      "path": [
+        "raven",
+        "tomli-w"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:2dd14fac5a47c27be9cd4c976af5a12d87fb1f0b4512f81d69cce3b35ae25021"
+    },
+    {
+      "package": "tqdm",
+      "version": "4.67.3",
+      "path": [
+        "raven",
+        "lancedb",
+        "tqdm"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:7d825f03f89244ef73f1d4ce193cb1774a8179fd96f31d7e1dcde62092b960bb"
+    },
+    {
+      "package": "truststore",
+      "version": "0.10.4",
+      "path": [
+        "raven",
+        "truststore"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:9d91bd436463ad5e4ee4aba766628dd6cd7010cf3e2461756b3303710eebc301"
+    },
+    {
+      "package": "typer",
+      "version": "0.23.1",
+      "path": [
+        "raven",
+        "typer"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:2070374e4d31c83e7b61362fd859aa683576432fd5b026b060ad6b4cd3b86134"
+    },
+    {
+      "package": "typing-extensions",
+      "version": "4.15.0",
+      "path": [
+        "raven",
+        "aiohttp",
+        "typing-extensions"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:0cea48d173cc12fa28ecabc3b837ea3cf6f38c6d1136f85cbaaf598984861466"
+    },
+    {
+      "package": "typing-inspection",
+      "version": "0.4.2",
+      "path": [
+        "raven",
+        "mcp",
+        "typing-inspection"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:ba561c48a67c5958007083d386c3295464928b01faa735ab8547c5692e87f464"
+    },
+    {
+      "package": "urllib3",
+      "version": "2.7.0",
+      "path": [
+        "raven",
+        "tiktoken",
+        "requests",
+        "urllib3"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:231e0ec3b63ceb14667c67be60f2f2c40a518cb38b03af60abc813da26505f4c"
+    },
+    {
+      "package": "uvicorn",
+      "version": "0.46.0",
+      "path": [
+        "raven",
+        "mcp",
+        "uvicorn"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:fb9da0926999cc6cb22dc7cd71a94a632f078e6ae47ff683c5c420750fb7413d"
+    },
+    {
+      "package": "watchfiles",
+      "version": "1.2.0",
+      "path": [
+        "raven",
+        "watchfiles"
+      ],
+      "wheel_count": 75,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:c995fba777f1ea992f090f9236e9284cf7a5d1a0130dd5a3d82c598cacd76838"
+    },
+    {
+      "package": "wcwidth",
+      "version": "0.6.0",
+      "path": [
+        "raven",
+        "prompt-toolkit",
+        "wcwidth"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:cdc4e4262d6ef9a1a57e018384cbeb1208d8abbc64176027e2c2455c81313159"
+    },
+    {
+      "package": "win32-setctime",
+      "version": "1.2.0",
+      "path": [
+        "raven",
+        "loguru",
+        "win32-setctime"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:ae1fdf948f5640aae05c511ade119313fb6a30d7eabe25fef9764dca5873c4c0"
+    },
+    {
+      "package": "wrapt",
+      "version": "2.4.1",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "culsans",
+        "aiologic",
+        "wrapt"
+      ],
+      "wheel_count": 67,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:fd6390aab9e8aa40c52eff3c180f098e8d9f5894b1fd4c4fd2c207067b33ed16"
+    },
+    {
+      "package": "yarl",
+      "version": "1.23.0",
+      "path": [
+        "raven",
+        "aiohttp",
+        "yarl"
+      ],
+      "wheel_count": 91,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:53b1ea6ca88ebd4420379c330aea57e258408dd0df9af0992e5de2078dc9f5d5"
+    },
+    {
+      "package": "zipp",
+      "version": "3.23.1",
+      "path": [
+        "raven",
+        "litellm",
+        "importlib-metadata",
+        "zipp"
+      ],
+      "wheel_count": 1,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:32120e378d32cd9714ad503c1d024619063ec28aad2248dc6672ad13edfa5110"
+    },
+    {
+      "package": "zstandard",
+      "version": "0.25.0",
+      "path": [
+        "raven",
+        "zstandard"
+      ],
+      "wheel_count": 49,
+      "wheel_hashes": true,
+      "registry": "https://pypi.org/simple",
+      "sdist_sha256": "sha256:7713e1179d162cf5c7906da876ec2ccb9c3a9dcbdffef0cc7f70c3667a205f0b"
+    }
+  ],
+  "advisories": [
+    {
+      "id": "CVE-2026-112403",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-8g5g-8vmr-9782",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112900",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-w889-685w-c8fh",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112393",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-332p-7hrc-92wf",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "severity": "High",
+      "package": "ws",
+      "version": "8.21.0",
+      "scope": "outside_uv",
+      "path": null,
+      "locations": [
+        "/17f29b073143/package-lock.json"
+      ],
+      "fix": [
+        "8.23.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96639",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-v9pv-5gc8-w2m6",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-x8q7-6c7m-52gw",
+      "severity": "Critical",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112398",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-5x8w-8jj5-q52h",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-24c4-3p7v-29cm",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-xgw8-8ccx-rmqh",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112902",
+      "severity": "Critical",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-jm3w-gw2p-xjfj",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-pw86-h8fm-j323",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-h4cc-hm5h-fmm9",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-xvh5-g6gv-559v",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-5rmc-48h2-hvcm",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112396",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-c6hw-5grf-ff96",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112404",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-7mwm-ghpf-9vrm",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-p4wg-p73j-c528",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-65qm-jvmh-6pqg",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-jg86-v3jv-hrpm",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112401",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-mrfp-p49p-3hf2",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-22hg-r758-rrw9",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-qg35-44qx-7vrr",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-j4m9-6w36-pw47",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-f2g6-542v-9j58",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-5xm2-6676-qcp9",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96640",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112402",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112895",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112400",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112894",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-28qf-cpwq-vmc2",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112390",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112893",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112406",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112399",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112394",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-3rp8-rxj8-mvjw",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-mmhr-3c5m-f64f",
+      "severity": "High",
+      "package": "soupsieve",
+      "version": "2.9",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-r53h-rw34-8h97",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-v8f3-6phw-6mh9",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-89p3-fcch-88ph",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-58r4-6rv3-gfh8",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-cp9v-662q-vvx9",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-6655-6qjp-jx7x",
+      "severity": "High",
+      "package": "soupsieve",
+      "version": "2.9",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.0.2"
+      ]
+    },
+    {
+      "id": "GHSA-rh8m-wqhc-qmrf",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-8fx7-8jr8-84rv",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112391",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-27h8-gf7j-v5hc",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112397",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112405",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-32p6-cwhc-8r78",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-mm57-4v3p-rchx",
+      "severity": "High",
+      "package": "pyasn1",
+      "version": "0.6.4",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "google-auth",
+        "pyasn1-modules",
+        "pyasn1"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "0.6.5"
+      ]
+    },
+    {
+      "id": "GHSA-9m75-vc3g-4x39",
+      "severity": "High",
+      "package": "pyasn1",
+      "version": "0.6.4",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "google-auth",
+        "pyasn1-modules",
+        "pyasn1"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "0.6.5"
+      ]
+    },
+    {
+      "id": "GHSA-2qm8-x737-gmw5",
+      "severity": "High",
+      "package": "pyasn1",
+      "version": "0.6.4",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "google-auth",
+        "pyasn1-modules",
+        "pyasn1"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "0.6.5"
+      ]
+    },
+    {
+      "id": "GHSA-fm9c-5rcf-2q5p",
+      "severity": "High",
+      "package": "pyasn1",
+      "version": "0.6.4",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "a2a-sdk",
+        "google-api-core",
+        "google-auth",
+        "pyasn1-modules",
+        "pyasn1"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "0.6.5"
+      ]
+    },
+    {
+      "id": "GHSA-gg2r-wvfm-q9rx",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-j586-36cw-2gc2",
+      "severity": "High",
+      "package": "msgpack",
+      "version": "1.2.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "1.2.3"
+      ]
+    },
+    {
+      "id": "GHSA-8846-p9w9-5frf",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112392",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112891",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-j8g8-j4j7-8j54",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-2g87-pp6c-29x5",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-128066",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112892",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112901",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-9xw5-w5jj-pvcg",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-q45j-58j2-45rg",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96778",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-27vj-qcqg-25rc",
+      "severity": "High",
+      "package": "fsspec",
+      "version": "2026.3.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "huggingface-hub",
+        "fsspec"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2026.6.0"
+      ]
+    },
+    {
+      "id": "GHSA-pchr-8j38-3x4p",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-74r2-7ff9-mjj2",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112395",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-128067",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-xcvg-w56q-r89m",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-4rr5-89j8-mwwm",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-g7cr-3p24-7wf7",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-5wr8-gcqf-gqf3",
+      "severity": "High",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112896",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-vxq7-64xx-v4gw",
+      "severity": "High",
+      "package": "urllib3",
+      "version": "2.7.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "tiktoken",
+        "requests",
+        "urllib3"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.8.0"
+      ]
+    },
+    {
+      "id": "GHSA-4558-3h8r-v8xp",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-254f-3936-288h",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96644",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-fc9g-5qg7-mf45",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-83vg-56qc-22m7",
+      "severity": "High",
+      "package": "gitpython",
+      "version": "3.1.62",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-xgh8-jp6q-p5x8",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-9v9v-9qvf-h2hj",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-w6j9-cwv2-h6wq",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-c3jg-qh8m-j3h2",
+      "severity": "High",
+      "package": "cairosvg",
+      "version": "2.9.0",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.9.1"
+      ]
+    },
+    {
+      "id": "GHSA-xcq7-p3pf-p88h",
+      "severity": "Medium",
+      "package": "opentelemetry-api",
+      "version": "1.44.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "opentelemetry-api"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "1.45.1"
+      ]
+    },
+    {
+      "id": "GHSA-vx6w-vv9f-6gvg",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-112897",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-462x-pgg6-55fp",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-gpwc-27cw-rh9r",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-5pv8-vvhc-h7jv",
+      "severity": "Medium",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-5vjq-rrrf-7h2q",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-3j72-p6qg-6xp7",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-mf5v-w3w3-f6cg",
+      "severity": "Medium",
+      "package": "opentelemetry-api",
+      "version": "1.44.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "opentelemetry-api"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "1.45.2"
+      ]
+    },
+    {
+      "id": "GHSA-3h95-x772-4765",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-cj8f-5fp3-6m88",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-f2h2-f4fc-p978",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-rfgq-q3w2-pmv2",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-g4qv-2jxx-769h",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-g842-9rc4-69pw",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-8mgp-746c-j5xp",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "CVE-2026-112899",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-4j63-6c4x-wfg4",
+      "severity": "Medium",
+      "package": "soupsieve",
+      "version": "2.9",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.10.0"
+      ]
+    },
+    {
+      "id": "GHSA-ffr9-mgrr-wcvr",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-82r6-8w77-94w6",
+      "severity": "Critical",
+      "package": "anyio",
+      "version": "4.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "httpx",
+        "anyio"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.14.2"
+      ]
+    },
+    {
+      "id": "GHSA-7g44-g9rc-x53w",
+      "severity": "Medium",
+      "package": "soupsieve",
+      "version": "2.9",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.0.2"
+      ]
+    },
+    {
+      "id": "CVE-2026-112898",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-6cjc-53gc-5rqm",
+      "severity": "Medium",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-63wh-5r5m-wxr7",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-xfcv-m889-fmqg",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-q4c8-9gwf-255x",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-w3pv-xfw4-ghr7",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-wqgw-9xfh-qf2g",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-ffc3-869f-jxw9",
+      "severity": "Critical",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-vfhw-gfwp-vxfj",
+      "severity": "Medium",
+      "package": "lxml-html-clean",
+      "version": "0.4.4",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "0.4.7"
+      ]
+    },
+    {
+      "id": "GHSA-4jhm-jv67-739f",
+      "severity": "High",
+      "package": "lxml-html-clean",
+      "version": "0.4.4",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "0.4.5"
+      ]
+    },
+    {
+      "id": "CVE-2026-96642",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-5gvf-7wqf-r4cv",
+      "severity": "Medium",
+      "package": "lxml-html-clean",
+      "version": "0.4.4",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "0.4.7"
+      ]
+    },
+    {
+      "id": "GHSA-54p9-h82j-f925",
+      "severity": "Medium",
+      "package": "multidict",
+      "version": "6.7.1",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "aiohttp",
+        "multidict"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "6.9.1"
+      ]
+    },
+    {
+      "id": "GHSA-pcm8-fqjx-rvx8",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-9ffx-rrgx-mhgx",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-654x-cwwv-5j9c",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-8rjx-v5ww-45pp",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.2"
+      ]
+    },
+    {
+      "id": "GHSA-2gx3-rcp4-g85q",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96643",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96637",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-114501",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-59f9-gqg8-mqpj",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-vxj4-q4g9-crj7",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.7"
+      ]
+    },
+    {
+      "id": "CVE-2026-96636",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96638",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "CVE-2026-96641",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-24rc-8hj2-v98c",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-4rm8-3hmm-39fg",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-p8hx-v2p6-rp84",
+      "severity": "Medium",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-w674-vqhw-g3pg",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-5639-2j2p-m4mx",
+      "severity": "Medium",
+      "package": "mako",
+      "version": "1.3.12",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "1.4.2"
+      ]
+    },
+    {
+      "id": "GHSA-pqxq-w44r-73xw",
+      "severity": "Medium",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-c978-59m8-c77v",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-c947-3pg5-gm8q",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.2"
+      ]
+    },
+    {
+      "id": "GHSA-8j4c-6x6g-rq3j",
+      "severity": "Medium",
+      "package": "music-metadata",
+      "version": "11.13.0",
+      "scope": "outside_uv",
+      "path": null,
+      "locations": [
+        "/17f29b073143/package-lock.json"
+      ],
+      "fix": [
+        "11.15.0"
+      ]
+    },
+    {
+      "id": "GHSA-c59x-vh6j-3w8v",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-8988-9cw3-xx77",
+      "severity": "High",
+      "package": "urllib3",
+      "version": "2.7.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "tiktoken",
+        "requests",
+        "urllib3"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.8.0"
+      ]
+    },
+    {
+      "id": "GHSA-42vr-xj54-vc7v",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.15.0"
+      ]
+    },
+    {
+      "id": "GHSA-f94x-6692-553q",
+      "severity": "Medium",
+      "package": "music-metadata",
+      "version": "11.13.0",
+      "scope": "outside_uv",
+      "path": null,
+      "locations": [
+        "/17f29b073143/package-lock.json"
+      ],
+      "fix": [
+        "11.16.0"
+      ]
+    },
+    {
+      "id": "GHSA-8wjv-2p76-3863",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-gh4c-6fx4-qh6g",
+      "severity": "Medium",
+      "package": "urllib3",
+      "version": "2.7.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "tiktoken",
+        "requests",
+        "urllib3"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.8.0"
+      ]
+    },
+    {
+      "id": "GHSA-7mxv-7h3q-9324",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-94p9-xgh2-xp45",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.7.12"
+      ]
+    },
+    {
+      "id": "GHSA-fg9w-wfp5-j933",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-394h-qwmc-48pf",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-6w3r-xr62-4xcp",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-9j54-fg26-wv3r",
+      "severity": "High",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-cc5r-64rf-75hg",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-wr3g-j6qj-xpgh",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-p4g4-x82p-q773",
+      "severity": "High",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-f9xw-jh8m-3mwq",
+      "severity": "Medium",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-x78j-v8h9-3j2q",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.7.12"
+      ]
+    },
+    {
+      "id": "GHSA-gvp8-978c-rx2q",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": []
+    },
+    {
+      "id": "GHSA-r6x4-923q-g947",
+      "severity": "High",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-c7vg-7rqj-fjhq",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-69hj-f68j-2879",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-w2cx-738m-mc7w",
+      "severity": "High",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-cx2x-xp53-fq3w",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-j8f7-rjxc-mr56",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.0.9"
+      ]
+    },
+    {
+      "id": "GHSA-cwqr-hh33-gh44",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-p58f-9548-mpm2",
+      "severity": "High",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.7.13"
+      ]
+    },
+    {
+      "id": "GHSA-53pg-5qp8-mhvr",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-5gfj-9q3v-qfp3",
+      "severity": "Medium",
+      "package": "music-metadata",
+      "version": "11.13.0",
+      "scope": "outside_uv",
+      "path": null,
+      "locations": [
+        "/17f29b073143/package-lock.json"
+      ],
+      "fix": [
+        "11.16.0"
+      ]
+    },
+    {
+      "id": "GHSA-9v7f-9g4p-ffgj",
+      "severity": "High",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-g58v-j9g9-5gfg",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-xmfg-f9cm-w86q",
+      "severity": "Medium",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-hxm8-2xgr-2p9m",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-jjpr-9cvf-cq55",
+      "severity": "Medium",
+      "package": "music-metadata",
+      "version": "11.13.0",
+      "scope": "outside_uv",
+      "path": null,
+      "locations": [
+        "/17f29b073143/package-lock.json"
+      ],
+      "fix": [
+        "11.16.0"
+      ]
+    },
+    {
+      "id": "GHSA-53v6-4h7p-p4gj",
+      "severity": "Medium",
+      "package": "music-metadata",
+      "version": "11.13.0",
+      "scope": "outside_uv",
+      "path": null,
+      "locations": [
+        "/17f29b073143/package-lock.json"
+      ],
+      "fix": [
+        "11.16.0"
+      ]
+    },
+    {
+      "id": "GHSA-v4x8-3wr5-3wq8",
+      "severity": "High",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-494j-54xm-rwp3",
+      "severity": "Medium",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-fmp2-7mgr-gp5h",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-8mx5-7m5m-r77g",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-jwrc-g2q2-pq5p",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-qhq2-c99f-cqjv",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-43mp-35q3-x3fq",
+      "severity": "Medium",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-x33g-cr3x-6449",
+      "severity": "Medium",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.15.0"
+      ]
+    },
+    {
+      "id": "GHSA-22wc-j8c9-7gxg",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-558c-9hv2-4prj",
+      "severity": "Medium",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-cw65-gx24-rc82",
+      "severity": "Medium",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-hhxq-47xx-j5xx",
+      "severity": "Medium",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-5p39-cfhj-2xmp",
+      "severity": "Medium",
+      "package": "anyio",
+      "version": "4.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "httpx",
+        "anyio"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.14.2"
+      ]
+    },
+    {
+      "id": "GHSA-5qxg-3g64-7g62",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-f65c-c2qh-wf3m",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-j77v-qg7h-37qr",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-fq56-3cx3-fjxp",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-fc2g-4w5p-6whm",
+      "severity": "Medium",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-9h9j-4vrj-gf7g",
+      "severity": "Medium",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.7.11"
+      ]
+    },
+    {
+      "id": "GHSA-gqj6-5294-r46r",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-hjx8-83j4-9x3q",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-q5j8-xrw5-8mhf",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-rfpc-qcw5-3pc4",
+      "severity": "Medium",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-57mc-wxv7-332q",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-jcqr-c9r9-vgjh",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-qg3h-xpfc-449f",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-8gxc-gmm5-cjc4",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-v72p-9mx4-gh3c",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-vggp-mrgc-7g8j",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-gx76-c99x-2c96",
+      "severity": "Low",
+      "package": "aiohttp",
+      "version": "3.14.3",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "aiohttp"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.14.4"
+      ]
+    },
+    {
+      "id": "GHSA-qmx5-4p3x-wvqf",
+      "severity": "Low",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-7mx6-8qvh-pvc4",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-8f2v-28m2-26xx",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-6hxh-7x44-pwfg",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-fff3-xpx8-wvvv",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-h4mc-mqxc-5vrm",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-cx28-75q4-x26q",
+      "severity": "Low",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-494p-63j8-28p3",
+      "severity": "Low",
+      "package": "virtualenv",
+      "version": "21.5.1",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "21.14.9"
+      ]
+    },
+    {
+      "id": "GHSA-9vhv-jxww-xfm5",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-f37p-fqrx-f498",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-6w8w-m5rc-xhvp",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-jw9g-h6rh-jp8v",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-386w-3w6q-9c53",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.12"
+      ]
+    },
+    {
+      "id": "GHSA-x3f4-g3q6-f985",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.3.0"
+      ]
+    },
+    {
+      "id": "GHSA-567q-5qvw-pf92",
+      "severity": "Low",
+      "package": "filelock",
+      "version": "3.29.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "litellm",
+        "filelock"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "4.2.1"
+      ]
+    },
+    {
+      "id": "GHSA-23mf-xhv8-69c2",
+      "severity": "High",
+      "package": "gitpython",
+      "version": "3.1.62",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.2.0"
+      ]
+    },
+    {
+      "id": "GHSA-f9j4-qggq-h239",
+      "severity": "High",
+      "package": "gitpython",
+      "version": "3.1.62",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.2.0"
+      ]
+    },
+    {
+      "id": "GHSA-m64x-33q8-m5h7",
+      "severity": "High",
+      "package": "gitpython",
+      "version": "3.1.62",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.2.0"
+      ]
+    },
+    {
+      "id": "GHSA-w8jc-g24h-crhw",
+      "severity": "High",
+      "package": "gitpython",
+      "version": "3.1.62",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.2.0"
+      ]
+    },
+    {
+      "id": "GHSA-j456-xh4h-cpf2",
+      "severity": "High",
+      "package": "nltk",
+      "version": "3.10.3",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.10.4"
+      ]
+    },
+    {
+      "id": "GHSA-78g4-xqwv-q3g8",
+      "severity": "High",
+      "package": "pillow",
+      "version": "12.3.0",
+      "scope": "direct",
+      "path": [
+        "raven",
+        "pillow"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "13.0.0"
+      ]
+    },
+    {
+      "id": "GHSA-pxh4-856f-4h89",
+      "severity": "High",
+      "package": "pyjwt",
+      "version": "2.13.0",
+      "scope": "transitive",
+      "path": [
+        "raven",
+        "mcp",
+        "pyjwt"
+      ],
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "2.14.0"
+      ]
+    },
+    {
+      "id": "GHSA-fx3j-rwgx-fr94",
+      "severity": "Medium",
+      "package": "gitpython",
+      "version": "3.1.62",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.2.0"
+      ]
+    },
+    {
+      "id": "GHSA-gq48-pqfc-9p58",
+      "severity": "Medium",
+      "package": "gitpython",
+      "version": "3.1.62",
+      "scope": "other_locked",
+      "path": null,
+      "locations": [
+        "/e3b0c44298fc/uv.lock"
+      ],
+      "fix": [
+        "3.2.0"
+      ]
+    }
+  ],
+  "advisory_bytes": "684a6273f9f5fb58a3cf28ddab3d866b230ec2902761abf30a70e56f13cbb80e",
+  "scope": "Conservative union over markers and locked variants. Paths are representative, not proof of runtime reachability. Advisory counts can overlap. No plugin installation, source build, licence approval or source execution.",
+  "next_action": "Resolve a hash-locked Python 3.12 wheel-only environment and component terms before an isolated HI-06 comparison. No S0-02 runtime admission or sandbox available. Keep DBOS and the incumbent runner."
+}

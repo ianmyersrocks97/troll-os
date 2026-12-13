@@ -1,0 +1,2731 @@
+{
+  "version": 1,
+  "updated": "2026-12-13T23:57:54+00:00",
+  "execution": "BLOCKED",
+  "incident": "I-01",
+  "source": "sources.json",
+  "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
+  "prior_ledger_sha256": "5a2326f00942cd60567f0359de21e2dc8ec41b75e8e05003ff8766c9612cc9dd",
+  "prior_ledger": "../evidence/checkpoint.json",
+  "tasks": [
+    {
+      "id": "A-01",
+      "source": "A",
+      "title": "Raven core dependency and isolation triage",
+      "deps": [
+        "HX-NEXT-05"
+      ],
+      "touches": [
+        "acquisition/review/01",
+        "Raven admission"
+      ],
+      "rank": 1,
+      "state": "BLOCKED_HARD",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\0bfc53c1-f9d0-4e63-b3b2-14abbcb8de21-7700d706-4627-4c41-9a82-e2bc307e8447-md.md",
+        "../acquisition/reports/01.md",
+        "../acquisition/review/01/scan.json",
+        "ledger/overseer/sources.json",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/A-01/a1/static-closure.json"
+      ],
+      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/A-01-a1 from the continuation base. No implementation attempt charged.",
+      "updated": "2026-12-13T23:54:34+00:00",
+      "criteria": "Separate optional plugins from the 41 direct dependencies. Check Python 3.12, lock coverage, terms and isolation without executing the source.",
+      "waiting_on": [],
+      "failure_class": "isolation failure"
+    },
+    {
+      "id": "A-02",
+      "source": "A",
+      "title": "Map Windows cross-spawn advisories to exact dependency paths",
+      "deps": [
+        "HX-NEXT-05"
+      ],
+      "touches": [
+        "cross-spawn lock graph"
+      ],
+      "rank": 2,
+      "state": "BLOCKED_HARD",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "ledger/overseer/sources.json",
+        "../acquisition/index.json",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/A-02/a1/windows-advisories.json"
+      ],
+      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/A-02-a1 from the continuation base. No implementation attempt charged.",
+      "updated": "2026-12-13T23:54:34+00:00",
+      "criteria": "Section 8.1 item 3. Verify affected paths against the three upstream advisories. Preserve frozen source and installed copies. Patch only proven affected authorized task worktrees and retest.",
+      "waiting_on": [],
+      "failure_class": "isolation failure"
+    },
+    {
+      "id": "HX-NEXT-06",
+      "source": "A",
+      "title": "Runtime admission and development integration",
+      "deps": [
+        "HX-NEXT-05",
+        "A-01",
+        "A-02"
+      ],
+      "touches": [
+        "acquisition",
+        "candidate admission"
+      ],
+      "rank": 3,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../evidence/checkpoint.json",
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\0bfc53c1-f9d0-4e63-b3b2-14abbcb8de21-7700d706-4627-4c41-9a82-e2bc307e8447-md.md",
+        "../receipts/BUILD_CONTINUATION_2026-12-13.md",
+        "../acquisition/RESULTS.md",
+        "../acquisition/index.json",
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependencies": [
+        "HX-NEXT-05"
+      ],
+      "gates": {
+        "dependency closure, provenance, licences, lifecycle hooks": "unsafe installation",
+        "filesystem, process, network and routing boundaries": "isolation failure",
+        "candidate-specific functional comparison, recovery and fallback": "missing dependency",
+        "independent acceptance before integration": "missing review"
+      },
+      "criteria": "Process the 24 authorized source rows. Separate runtime admission and integration gates.",
+      "waiting_on": [
+        "A-01",
+        "A-02"
+      ],
+      "gate_note": "Runtime and integration require admission and isolation evidence. See per-source receipts."
+    },
+    {
+      "id": "S0-04",
+      "source": "S0",
+      "title": "Inspect AI suites: hive_sql (HIVE-156), hive_repair (HIVE-173), hive_extract (HIVE-429)",
+      "deps": [
+        "S0-01"
+      ],
+      "touches": [
+        "scaffold/repair"
+      ],
+      "rank": 24,
+      "state": "BLOCKED_HARD",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "workorders/S0-04.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-04.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/S0-04/a1/engine-gates.json"
+      ],
+      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/S0-04-a1 from the continuation base. No implementation attempt charged.",
+      "updated": "2026-12-13T23:54:39+00:00",
+      "remaining": "Verify REC-01 lease, remote termination and real engine acceptance. Do not attach an engine without admission.",
+      "waiting_on": [],
+      "failure_class": "isolation failure"
+    },
+    {
+      "id": "S0-05",
+      "source": "S0",
+      "title": "Second route proven by an injected failure (L12 receipt)",
+      "deps": [
+        "S0-03",
+        "S0-04"
+      ],
+      "touches": [
+        "evals"
+      ],
+      "rank": 25,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "workorders/S0-05.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-05.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "remaining": "Fresh eligible SQL, extraction, repair and fault evidence.",
+      "waiting_on": [
+        "S0-04"
+      ],
+      "gate_note": "S0-04 real repair acceptance and VERIFY replacement of two exposed SQL rows required."
+    },
+    {
+      "id": "S0-07",
+      "source": "S0",
+      "title": "Usage ledger for both executor classes (unknown stays null)",
+      "deps": [
+        "S0-03"
+      ],
+      "touches": [
+        "tools/ledger_rollup.py"
+      ],
+      "rank": 27,
+      "state": "BLOCKED_OWNER",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": "REC-05 held. Prospective Class A retention and mixed-class/replay defects unresolved. Historical data lost.",
+      "updated": "2026-12-13T22:05:03+00:00",
+      "remaining": "Separate class records and detect conflicting replays. Keep historical gaps explicit."
+    },
+    {
+      "id": "S0-08",
+      "source": "S0",
+      "title": "Work-order runner (worktrees, builder \u2260 verifier family, receipts) + nightly mode",
+      "deps": [
+        "S0-02"
+      ],
+      "touches": [
+        "scaffold/runner"
+      ],
+      "rank": 28,
+      "state": "BLOCKED_OWNER",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "workorders/S0-08.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-08.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-08.continuation.json",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": "Three live attempts exhausted. Requires renewed smoke authority, runner pin resolution and corrected usage evidence.",
+      "updated": "2026-12-13T22:05:03+00:00",
+      "remaining": "No live enqueue until the held lane is released."
+    },
+    {
+      "id": "S0-09",
+      "source": "S0",
+      "title": "OS image spike: bootc + nvidia-open, signed, booted in a VM, rollback proven",
+      "deps": [
+        "S0-01"
+      ],
+      "touches": [
+        "os-image"
+      ],
+      "rank": 29,
+      "state": "BLOCKED_DEP",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "workorders/S0-09.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-09.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": "Unresolved ddtrace-internal 0.1.0 provenance, exact digest, full SBOM, private signing, VM and rollback evidence outstanding.",
+      "updated": "2026-12-13T23:34:34+00:00",
+      "remaining": "Keep release, image and physical boot gates separate.",
+      "missing_record": "Trusted origin and licence record for ddtrace-internal 0.1.0, or admitted replacement. Preserve all image and release gates."
+    },
+    {
+      "id": "W00",
+      "source": "W00",
+      "title": "Live baseline",
+      "deps": [
+        "S0-01",
+        "S0-02",
+        "S0-03",
+        "S0-04",
+        "S0-05",
+        "S0-06",
+        "S0-07",
+        "S0-08",
+        "S0-09"
+      ],
+      "touches": [
+        "Live baseline"
+      ],
+      "rank": 50,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "../../hexgenie-continuation-20261212/receipts/W00.continuation.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "none",
+      "criteria": "hashed inventory, evidence map, protected roots, baseline tests and exact blockers. No destructive mutation.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "S0-04",
+        "S0-05",
+        "S0-07",
+        "S0-08",
+        "S0-09"
+      ],
+      "gate_note": "Slice 0 exit outstanding per W00 receipt"
+    },
+    {
+      "id": "W01",
+      "source": "W01",
+      "title": "Existing ownership map",
+      "deps": [
+        "W00"
+      ],
+      "touches": [
+        "Existing ownership map"
+      ],
+      "rank": 51,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W00",
+      "criteria": "actual source symbols and owners, REUSE/EXTEND/NEW disposition; no duplicates.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W00"
+      ],
+      "gate_note": "Requires W00"
+    },
+    {
+      "id": "W02",
+      "source": "W02",
+      "title": "Catalog migration",
+      "deps": [
+        "W01"
+      ],
+      "touches": [
+        "Catalog migration"
+      ],
+      "rank": 52,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W01",
+      "criteria": "dry-run migration report, source hashes, alias/track links, forward/reverse parity, preserved evidence hashes, rollback rehearsal; production activation separately scoped.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W01"
+      ],
+      "gate_note": "Requires W01"
+    },
+    {
+      "id": "W03",
+      "source": "W03",
+      "title": "Verifier spine",
+      "deps": [
+        "W01"
+      ],
+      "touches": [
+        "Verifier spine"
+      ],
+      "rank": 53,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W01",
+      "criteria": "positive/negative/invalid fixtures, producer cannot access gold or modify verifier, actual wrong result rejected.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W01"
+      ],
+      "gate_note": "Requires W01"
+    },
+    {
+      "id": "W04",
+      "source": "W04",
+      "title": "Authority and data boundaries",
+      "deps": [
+        "W01"
+      ],
+      "touches": [
+        "Authority and data boundaries"
+      ],
+      "rank": 54,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W01",
+      "criteria": "path traversal/symlink and unauthorized effect denied; no credential in prompts/logs; routine approved staged work proceeds.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W01"
+      ],
+      "gate_note": "Requires W01"
+    },
+    {
+      "id": "W05",
+      "source": "W05",
+      "title": "Durable execution",
+      "deps": [
+        "W01"
+      ],
+      "touches": [
+        "Durable execution"
+      ],
+      "rank": 55,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W01",
+      "criteria": "restart and cancel with owned grandchildren cleaned, unrelated process unaffected, uncertain external effect not duplicated.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W01"
+      ],
+      "gate_note": "Requires W01"
+    },
+    {
+      "id": "W06",
+      "source": "W06",
+      "title": "Resource/context governor",
+      "deps": [
+        "W01",
+        "W05"
+      ],
+      "touches": [
+        "Resource/context governor"
+      ],
+      "rank": 56,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W01,W05",
+      "criteria": "admitted mixed workload within measured bounds, pause/yield, child budget exhaustion handled, accurate usage counters or explicit unknown.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W01",
+        "W05"
+      ],
+      "gate_note": "Requires W01,W05"
+    },
+    {
+      "id": "W07",
+      "source": "W07",
+      "title": "Local model profiles and second route",
+      "deps": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "touches": [
+        "Local model profiles and second route"
+      ],
+      "rank": 57,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W03,W04,W06",
+      "criteria": "exact runtime/quant/thinking/model manifest, real completion and recoverable injected fault with genuine alternative; no fallback if absent.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "gate_note": "Requires W03,W04,W06"
+    },
+    {
+      "id": "W08",
+      "source": "W08",
+      "title": "Core native primitives",
+      "deps": [
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "touches": [
+        "Core native primitives"
+      ],
+      "rank": 58,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W02,W03,W04,W05",
+      "criteria": "typed file/hash/archive/read-only SQL/data/PDF/media/Git/build/test/system probes; independent positive and negative fixtures; no arbitrary shell or deletion.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "gate_note": "Requires W02,W03,W04,W05"
+    },
+    {
+      "id": "W09",
+      "source": "W09",
+      "title": "Three checked task families",
+      "deps": [
+        "W07",
+        "W08"
+      ],
+      "touches": [
+        "Three checked task families"
+      ],
+      "rank": 59,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W07,W08",
+      "criteria": "actual read-only SQL equality; before/after failing/pass regression; extracted facts + source span accuracy; dev and sealed held-out evidence separated.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W07",
+        "W08"
+      ],
+      "gate_note": "Requires W07,W08"
+    },
+    {
+      "id": "W10",
+      "source": "W10",
+      "title": "Provisioner",
+      "deps": [
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "touches": [
+        "Provisioner"
+      ],
+      "rank": 60,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W03,W04,W05,W06",
+      "criteria": "allowed dependency staged then used in real task, wrong digest/tampered package rejected, failed installation clean rollback; offline path where supported.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "gate_note": "Requires W03,W04,W05,W06"
+    },
+    {
+      "id": "W11",
+      "source": "W11",
+      "title": "Reusable recipe transfer",
+      "deps": [
+        "W08",
+        "W09",
+        "W10"
+      ],
+      "touches": [
+        "Reusable recipe transfer"
+      ],
+      "rank": 61,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W08,W09,W10",
+      "criteria": "original successful task and independent changed-input task without engine fork or copied answer.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W08",
+        "W09",
+        "W10"
+      ],
+      "gate_note": "Requires W08,W09,W10"
+    },
+    {
+      "id": "W12",
+      "source": "W12",
+      "title": "Lightweight-engine trials",
+      "deps": [
+        "W08",
+        "W10"
+      ],
+      "touches": [
+        "Lightweight-engine trials"
+      ],
+      "rank": 62,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W08,W10",
+      "criteria": "differential correctness, dependency closure, cold/warm time, reviewability, fallback retained; don't replace full Blender from small demo.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W08",
+        "W10"
+      ],
+      "gate_note": "Requires W08,W10"
+    },
+    {
+      "id": "W13",
+      "source": "W13",
+      "title": "Character Engine",
+      "deps": [
+        "W08",
+        "W10",
+        "W11"
+      ],
+      "touches": [
+        "Character Engine"
+      ],
+      "rank": 63,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W08,W10,W11",
+      "criteria": "3 configurations + second audio workflow without source fork; interruption/latency/sync/consent; isolated recording, no live broadcast.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W08",
+        "W10",
+        "W11"
+      ],
+      "gate_note": "Requires W08,W10,W11"
+    },
+    {
+      "id": "W14",
+      "source": "W14",
+      "title": "OS-base comparison",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "touches": [
+        "OS-base comparison"
+      ],
+      "rank": 64,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W00,W01; early staging allowed",
+      "criteria": "two comparable disposable artifacts where feasible; same task, boot/hardware/recovery evidence, select one production chain by measured fit; no live disk writes.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W00",
+        "W01"
+      ],
+      "gate_note": "Requires W00,W01; early staging allowed"
+    },
+    {
+      "id": "W15",
+      "source": "W15",
+      "title": "Neutral workspace + Pantheon",
+      "deps": [
+        "W01",
+        "W04",
+        "W05"
+      ],
+      "touches": [
+        "Neutral workspace + Pantheon"
+      ],
+      "rank": 65,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W01,W04,W05 (prototype in parallel)",
+      "criteria": "consistent state and authority across themes; accessibility and ordinary-user first task.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W01",
+        "W04",
+        "W05"
+      ],
+      "gate_note": "Requires W01,W04,W05 (prototype in parallel)"
+    },
+    {
+      "id": "W16",
+      "source": "W16",
+      "title": "Contained preview",
+      "deps": [
+        "W01",
+        "W04",
+        "W05",
+        "W15"
+      ],
+      "touches": [
+        "Contained preview"
+      ],
+      "rank": 66,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W01,W04,W05,W15",
+      "criteria": "start/install, complete/save/restart, containment denial and independent test.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W01",
+        "W04",
+        "W05",
+        "W15"
+      ],
+      "gate_note": "Requires W01,W04,W05,W15"
+    },
+    {
+      "id": "W17",
+      "source": "W17",
+      "title": "Host-integrated preview",
+      "deps": [
+        "W04",
+        "W05",
+        "W15"
+      ],
+      "touches": [
+        "Host-integrated preview"
+      ],
+      "rank": 67,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W04,W05,W15",
+      "criteria": "actual authorized host task, out-of-scope denial, cleanup/revocation, no secret leakage.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W04",
+        "W05",
+        "W15"
+      ],
+      "gate_note": "Requires W04,W05,W15"
+    },
+    {
+      "id": "W18",
+      "source": "W18",
+      "title": "Cloud-oriented profile",
+      "deps": [
+        "W04",
+        "W06",
+        "W07",
+        "W15"
+      ],
+      "touches": [
+        "Cloud-oriented profile"
+      ],
+      "rank": 68,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W04,W06,W07,W15",
+      "criteria": "authorized test only; default off locally, provider enable/disable, explicit data/cost, no paid use without grant; unsupported states honest.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W04",
+        "W06",
+        "W07",
+        "W15"
+      ],
+      "gate_note": "Requires W04,W06,W07,W15"
+    },
+    {
+      "id": "W19",
+      "source": "W19",
+      "title": "Private paired-device worker",
+      "deps": [
+        "W04",
+        "W05",
+        "W06",
+        "W08"
+      ],
+      "touches": [
+        "Private paired-device worker"
+      ],
+      "rank": 69,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W04,W05,W06,W08",
+      "criteria": "discovery/pair/advertise/real job/verify, cancellation, revoke, disconnect/reconnect and stale duplicate commit rejection; measure direct/relay overhead.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W04",
+        "W05",
+        "W06",
+        "W08"
+      ],
+      "gate_note": "Requires W04,W05,W06,W08"
+    },
+    {
+      "id": "W20",
+      "source": "W20",
+      "title": "OS release packaging",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "touches": [
+        "OS release packaging"
+      ],
+      "rank": 70,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W10,W14,W15; incorporate W19/W18 where supported",
+      "criteria": "bootable VM + authorized physical hardware, local offline task, persistence and recovery where claimed; signed hash and supported matrix.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "gate_note": "Requires W10,W14,W15; incorporate W19/W18 where supported"
+    },
+    {
+      "id": "W21",
+      "source": "W21",
+      "title": "MOM website staging",
+      "deps": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "touches": [
+        "MOM website staging"
+      ],
+      "rank": 71,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W00,W01,W02; parallel from start",
+      "criteria": "staged site tests, all legacy regression routes and download hash checks, accurate preview/roadmap labels, no deployment without authority.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "gate_note": "Requires W00,W01,W02; parallel from start"
+    },
+    {
+      "id": "W22",
+      "source": "W22",
+      "title": "Real integrated campaigns",
+      "deps": [
+        "W09",
+        "W11",
+        "W15",
+        "W19"
+      ],
+      "touches": [
+        "Real integrated campaigns"
+      ],
+      "rank": 72,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W09,W11,W15,W19; W12/W13 for chosen examples",
+      "criteria": "artifact opens/runs/plays, independent transfer, source/receipt, actual APK source/sign/ADB where applicable; no live activation.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W09",
+        "W11",
+        "W15",
+        "W19"
+      ],
+      "gate_note": "Requires W09,W11,W15,W19; W12/W13 for chosen examples"
+    },
+    {
+      "id": "W23",
+      "source": "W23",
+      "title": "Integrated release candidate",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "touches": [
+        "Integrated release candidate"
+      ],
+      "rank": 73,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W16\u2013W22 + relevant W03\u2013W06 gates",
+      "criteria": "PASS/FAIL/BLOCKED/NOT_RUN by gate, exact commit/artifact hashes and limitations; no untested public claim.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "gate_note": "Requires W16\u2013W22 + relevant W03\u2013W06 gates"
+    },
+    {
+      "id": "W24",
+      "source": "W24",
+      "title": "Combined public launch",
+      "deps": [
+        "W23"
+      ],
+      "touches": [
+        "Combined public launch"
+      ],
+      "rank": 74,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W23 + actual authorization",
+      "criteria": "verify exact published artifact versions, support and preserved routes; if not authorized remain staged.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W23"
+      ],
+      "gate_note": "Requires W23 + actual authorization"
+    },
+    {
+      "id": "W25",
+      "source": "W25",
+      "title": "Controlled learning lane",
+      "deps": [
+        "W03",
+        "W06",
+        "W09",
+        "W11"
+      ],
+      "touches": [
+        "Controlled learning lane"
+      ],
+      "rank": 75,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W03,W06,W09,W11; parallel safe shadow only",
+      "criteria": "independently evaluated deltas, regression/cost and rollback, no weight or default promotion without policy.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W03",
+        "W06",
+        "W09",
+        "W11"
+      ],
+      "gate_note": "Requires W03,W06,W09,W11; parallel safe shadow only"
+    },
+    {
+      "id": "W26",
+      "source": "W26",
+      "title": "Community and dreaming",
+      "deps": [
+        "W23",
+        "W24"
+      ],
+      "touches": [
+        "Community and dreaming"
+      ],
+      "rank": 76,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W23/W24 as applicable + scoped gates",
+      "criteria": "import/export and hostile package tests, preemption, no automatic public/financial activation.",
+      "record": "06_Build.md section 5",
+      "conditions": "W26 W23/W24 conditional on scope. See verbatim dependency.",
+      "waiting_on": [
+        "W23",
+        "W24"
+      ],
+      "gate_note": "Requires W23/W24 as applicable + scoped gates"
+    },
+    {
+      "id": "W27",
+      "source": "W27",
+      "title": "Wider devices/public compute/economy",
+      "deps": [
+        "W19",
+        "W26"
+      ],
+      "touches": [
+        "Wider devices/public compute/economy"
+      ],
+      "rank": 77,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "canonical_dependency": "W19,W26 + separate security/economic/owner decisions",
+      "criteria": "measured benefits/abuse/security tests, no live token issuance, payments, mining or market without distinct authorization/review.",
+      "record": "06_Build.md section 5",
+      "conditions": null,
+      "waiting_on": [
+        "W19",
+        "W26"
+      ],
+      "gate_note": "Requires W19,W26 + separate security/economic/owner decisions"
+    },
+    {
+      "id": "HI-00",
+      "source": "HI-00",
+      "title": "Capability ownership and overlap audit",
+      "deps": [
+        "S0-01"
+      ],
+      "touches": [
+        "Capability ownership and overlap audit"
+      ],
+      "rank": 10,
+      "state": "BLOCKED_HARD",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/HI-00/a1/current-owners.json"
+      ],
+      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/HI-00-a1 from the continuation base. No implementation attempt charged.",
+      "updated": "2026-12-13T23:54:35+00:00",
+      "criteria": "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.",
+      "canonical_dependency": "S0-01 evidence or read-only discovery",
+      "waiting_on": [],
+      "failure_class": "isolation failure"
+    },
+    {
+      "id": "HI-01",
+      "source": "HI-01",
+      "title": "Adapter contract + Omnigent vs thin direct runner",
+      "deps": [
+        "HI-00",
+        "S0-02"
+      ],
+      "touches": [
+        "Adapter contract + Omnigent vs thin direct runner"
+      ],
+      "rank": 31,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "Two fake adapters, normalized events, cancellation/permission/identity checks. If no usable boundary, keep thin runner, no forced Omnigent.",
+      "canonical_dependency": "HI-00, S0-02, existing runner fixture",
+      "waiting_on": [
+        "HI-00"
+      ],
+      "gate_note": "HI-00 reconciliation and a verified runner fixture required."
+    },
+    {
+      "id": "HI-02",
+      "source": "HI-02",
+      "title": "LongHorizon loop",
+      "deps": [
+        "HI-00",
+        "S0-02",
+        "S0-04",
+        "S0-03"
+      ],
+      "touches": [
+        "LongHorizon loop"
+      ],
+      "rank": 32,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "Synthetic multi-step job, context refresh, injected crash and independent audit. Show accepted checkpoint survives; compare with current runner and DBOS.",
+      "canonical_dependency": "HI-00, S0-02, S0-04; S0-03 for local real-model path",
+      "waiting_on": [
+        "HI-00",
+        "S0-04"
+      ],
+      "gate_note": "HI-00 and S0-04 real engine acceptance required."
+    },
+    {
+      "id": "HI-03",
+      "source": "HI-03",
+      "title": "Existing Ruflo reuse",
+      "deps": [
+        "HI-00",
+        "S0-02"
+      ],
+      "touches": [
+        "Existing Ruflo reuse"
+      ],
+      "rank": 33,
+      "state": "BLOCKED_HARD",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json"
+      ],
+      "blocker": "Three isolation variants exhausted. Configuration access denied. No relaxed containment.",
+      "updated": "2026-12-13T22:05:03+00:00",
+      "criteria": "Relevant retrieval and scoped write fixture; verify production data not changed; no EverOS/Letta unless explicit unmet gap.",
+      "canonical_dependency": "HI-00, S0-02 for new adapter code/deps"
+    },
+    {
+      "id": "HI-04",
+      "source": "HI-04",
+      "title": "Gas City formula",
+      "deps": [
+        "S0-02",
+        "S0-04"
+      ],
+      "touches": [
+        "Gas City formula"
+      ],
+      "rank": 34,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "Disposable repo, parallel tasks with disjoint worktrees and independent review, no merge/push. Export repeatable recipe.",
+      "canonical_dependency": "HI-01 or existing runner, S0-02, S0-04",
+      "waiting_on": [
+        "S0-04"
+      ],
+      "gate_note": "S0-04 required for the existing runner path."
+    },
+    {
+      "id": "HI-05",
+      "source": "HI-05",
+      "title": "Specialist worker",
+      "deps": [
+        "S0-02",
+        "S0-04",
+        "S0-03"
+      ],
+      "touches": [
+        "Specialist worker"
+      ],
+      "rank": 35,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "One of DeerFlow/Hermes/OpenHands depending on task gap. Local-only research or repair fixture. Add next worker only if distinct value.",
+      "canonical_dependency": "HI-01 or existing runner, S0-02, S0-04; S0-03 for real local inference",
+      "waiting_on": [
+        "S0-04"
+      ],
+      "gate_note": "S0-04 and an admitted specialist required."
+    },
+    {
+      "id": "HI-06",
+      "source": "HI-06",
+      "title": "Raven/Aden workflow challenger",
+      "deps": [
+        "HI-02",
+        "S0-02"
+      ],
+      "touches": [
+        "Raven/Aden workflow challenger"
+      ],
+      "rank": 36,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "Compare bounded planner/delegation feature against baseline; no second state authority. If no improvement, archive/reference.",
+      "canonical_dependency": "HI-02, S0-02",
+      "waiting_on": [
+        "HI-02"
+      ],
+      "gate_note": "HI-02 comparison and a distinct gap required."
+    },
+    {
+      "id": "HI-07",
+      "source": "HI-07",
+      "title": "Paperclip UI projection",
+      "deps": [
+        "HI-00",
+        "S0-02"
+      ],
+      "touches": [
+        "Paperclip UI projection"
+      ],
+      "rank": 37,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "Synthetic task/usage view with external actions disabled. Skip if current Pantheon view meets requirement or service cost disproportionate.",
+      "canonical_dependency": "HI-00, S0-02",
+      "waiting_on": [
+        "HI-00"
+      ],
+      "gate_note": "HI-00 and a demonstrated Pantheon gap required."
+    },
+    {
+      "id": "HI-08",
+      "source": "HI-08",
+      "title": "MetaHarness, Raven Evolver, Harness\u00b2",
+      "deps": [
+        "W11",
+        "W25",
+        "S0-02"
+      ],
+      "touches": [
+        "MetaHarness, Raven Evolver, Harness\u00b2"
+      ],
+      "rank": 38,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "Static generation/offline candidate improvements evaluated against held-out tasks; no automatic execution of generated commands or production self-modification.",
+      "canonical_dependency": "W11/W25 scope and S0-02 admission",
+      "waiting_on": [
+        "W11",
+        "W25"
+      ],
+      "gate_note": "W11/W25 offline evaluation scope required."
+    },
+    {
+      "id": "HI-09",
+      "source": "HI-09",
+      "title": "Remaining challengers and archive",
+      "deps": [],
+      "touches": [
+        "Remaining challengers and archive"
+      ],
+      "rank": 39,
+      "state": "BLOCKED_HARD",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/HI-09/a1/challengers.json"
+      ],
+      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/HI-09-a1 from the continuation base. No implementation attempt charged.",
+      "updated": "2026-12-13T23:54:40+00:00",
+      "criteria": "Source/recipe only unless a measured unmet capability triggers an isolated runtime pilot.",
+      "canonical_dependency": "Any necessary admissions",
+      "scope": "Static gap and recipe assessment only, subject to admission before runtime.",
+      "gate_note": "No verified gap or admissions for runtime challengers. Keep Gas Town archived.",
+      "waiting_on": [],
+      "failure_class": "isolation failure"
+    },
+    {
+      "id": "HI-10",
+      "source": "HI-10",
+      "title": "Independent decision + plan delta",
+      "deps": [],
+      "touches": [
+        "Independent decision + plan delta"
+      ],
+      "rank": 40,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "criteria": "Different-family PASS review; propose exact adopt/reuse/wrap/keep/defer changes; no production merges.",
+      "canonical_dependency": "Completed pilot receipts",
+      "waiting_on": [
+        "Completed pilot receipts"
+      ],
+      "receipt_condition": "Review completed pilot receipts as they become available from HI-01 through HI-09. No obligation to complete optional pilots.",
+      "gate_note": "Needs completed pilot receipts and different-family acceptance."
+    },
+    {
+      "id": "TGT-01",
+      "source": "TGT-01",
+      "title": "Raven",
+      "deps": [
+        "HI-06"
+      ],
+      "touches": [
+        "Raven"
+      ],
+      "rank": 101,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/01.json",
+        "../acquisition/reports/01.md",
+        "../acquisition/recipes/01.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/01/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "Needs A-01. Python 3.12+ requirement, no admitted closure, neither pinned isolation tool installed.",
+      "current_owner": "work_orders.py / run_job, scaffold/durable/hive_pipeline.py / pipeline, side_tasks.py / advise",
+      "source_pin": "40e6276f587dbfc399724e481a32998c5287c450",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 100780624,
+      "advisory_matches": 241,
+      "fit": "Bounded DAG planner, Evolver, evidence-based context improvement",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-06",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-06"
+      ],
+      "gate_note": "Needs A-01. Python 3.12+ requirement, no admitted closure, neither pinned isolation tool installed."
+    },
+    {
+      "id": "TGT-02",
+      "source": "TGT-02",
+      "title": "Ruflo",
+      "deps": [
+        "HI-03"
+      ],
+      "touches": [
+        "Ruflo"
+      ],
+      "rank": 102,
+      "state": "BLOCKED_HARD",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/02.json",
+        "../acquisition/reports/02.md",
+        "../acquisition/recipes/02.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/02-supplement/scan.json"
+      ],
+      "blocker": "Keep the installed copy and defer the HI-03 pilot. All three prior attempts are exhausted.",
+      "updated": "2026-12-13T22:05:03+00:00",
+      "disposition": "BLOCKED",
+      "justification": "Keep the installed copy and defer the HI-03 pilot. All three prior attempts are exhausted.",
+      "current_owner": "Ruflo 3.87.0 / getEntry, side_tasks.py / advise",
+      "source_pin": "c509778f9c44eae601d848232682de4aa850a4b1",
+      "source_status": "REUSE_INSTALLED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 0,
+      "advisory_matches": 0,
+      "fit": "Existing memory/swarm access, relevant retrieval, skills",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-03",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates"
+    },
+    {
+      "id": "TGT-03",
+      "source": "TGT-03",
+      "title": "Aden Hive",
+      "deps": [
+        "HI-06"
+      ],
+      "touches": [
+        "Aden Hive"
+      ],
+      "rank": 103,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/03.json",
+        "../acquisition/reports/03.md",
+        "../acquisition/recipes/03.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/03/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The PATH command belongs to hive-local 0.1.0 and is not evidence of Aden Hive.",
+      "current_owner": "work_orders.py / run_job, scaffold/durable/hive_pipeline.py / pipeline",
+      "source_pin": "5ce5c5c218c97bd21f38f1d5baddf7ef009a3661",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 36088616,
+      "advisory_matches": 913,
+      "fit": "Delegation, park/resume, coordination",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-06",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-06"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The PATH command belongs to hive-local 0.1.0 and is not evidence of Aden Hive."
+    },
+    {
+      "id": "TGT-04",
+      "source": "TGT-04",
+      "title": "Omnigent",
+      "deps": [
+        "HI-01"
+      ],
+      "touches": [
+        "Omnigent"
+      ],
+      "rank": 104,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/04.json",
+        "../acquisition/reports/04.md",
+        "../acquisition/recipes/04.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/04/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, m2_model.py / source_call",
+      "source_pin": "19841e21189790ff0b3608f6c4d9d3366e3be7ee",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 61098966,
+      "advisory_matches": 73,
+      "fit": "Interchangeable harness/session adapters, normalized execution events",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-01",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-01"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-05",
+      "source": "TGT-05",
+      "title": "LongHorizon-Harness",
+      "deps": [
+        "HI-02"
+      ],
+      "touches": [
+        "LongHorizon-Harness"
+      ],
+      "rank": 105,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/05.json",
+        "../acquisition/reports/05.md",
+        "../acquisition/recipes/05.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/05/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, scaffold/durable/hive_pipeline.py / pipeline",
+      "source_pin": "fb7e1b677d85b8dd7a03368f6c7d976c1d0c54bd",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 100348139,
+      "advisory_matches": 504,
+      "fit": "Fresh-context plan/execute/audit rounds, inner checkpoints",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-02",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-02"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-06",
+      "source": "TGT-06",
+      "title": "Paperclip",
+      "deps": [
+        "HI-07"
+      ],
+      "touches": [
+        "Paperclip"
+      ],
+      "rank": 106,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/06.json",
+        "../acquisition/reports/06.md",
+        "../acquisition/recipes/06.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/06/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "pantheon_runtime.py / execution_binding, storage.py / Store",
+      "source_pin": "89c6e38ad182962d6deb99f58580b822131316f2",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 73646620,
+      "advisory_matches": 233,
+      "fit": "Workforce/task/cost projection",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-07",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-07"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-07",
+      "source": "TGT-07",
+      "title": "DeerFlow",
+      "deps": [
+        "HI-05"
+      ],
+      "touches": [
+        "DeerFlow"
+      ],
+      "rank": 107,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/07.json",
+        "../acquisition/reports/07.md",
+        "../acquisition/recipes/07.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/07/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The previous DeerFlow checkout remains untouched.",
+      "current_owner": "capability_registry.py / eligible_discovered, scaffold/runner/run_workorder.py / run_order",
+      "source_pin": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 33340166,
+      "advisory_matches": 138,
+      "fit": "Local research and artifact worker",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-05",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-05"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The previous DeerFlow checkout remains untouched."
+    },
+    {
+      "id": "TGT-08",
+      "source": "TGT-08",
+      "title": "Hermes Agent",
+      "deps": [
+        "HI-05"
+      ],
+      "touches": [
+        "Hermes Agent"
+      ],
+      "rank": 108,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/08.json",
+        "../acquisition/reports/08.md",
+        "../acquisition/recipes/08.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/08/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, m2_model.py / source_call",
+      "source_pin": "0d1146454c1f98757ec420f14ab480c29dc8367e",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "NOASSERTION",
+      "source_bytes": 128810051,
+      "advisory_matches": 81,
+      "fit": "Specialist sessions, reusable actions/skills",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-05",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-05"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-09",
+      "source": "TGT-09",
+      "title": "Gas City",
+      "deps": [
+        "HI-04"
+      ],
+      "touches": [
+        "Gas City"
+      ],
+      "rank": 109,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/09.json",
+        "../acquisition/reports/09.md",
+        "../acquisition/recipes/09.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/09/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, work_orders.py / run_job",
+      "source_pin": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 25145991,
+      "advisory_matches": 238,
+      "fit": "Repeatable parallel coding formulas and review flow",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-04",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-04"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-10",
+      "source": "TGT-10",
+      "title": "OpenClaw",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "OpenClaw"
+      ],
+      "rank": 110,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/10-tree.json",
+        "../acquisition/reports/10.md",
+        "../acquisition/recipes/10.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/10/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "pantheon_runtime.py / execution_binding, scaffold/gateway/launch_gateway.py / start_gateway",
+      "source_pin": "0f68edcaed4adacaf1ce2df4d887bf603949b664",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 240572907,
+      "advisory_matches": 76,
+      "fit": "Optional gateway/channel interface",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-11",
+      "source": "TGT-11",
+      "title": "Kiro Crew",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Kiro Crew"
+      ],
+      "rank": 111,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/11.json",
+        "../acquisition/reports/11.md",
+        "../acquisition/recipes/11.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/11/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, scaffold/durable/hive_pipeline.py / pipeline",
+      "source_pin": "744a5d68bf75f8a4e5f2ab7f3f7e2b6fc5a035b9",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 175347472,
+      "advisory_matches": 7,
+      "fit": "Long-running workspace/checkpoint and ACP patterns",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-12",
+      "source": "TGT-12",
+      "title": "Agent Zero",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Agent Zero"
+      ],
+      "rank": 112,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/12.json",
+        "../acquisition/reports/12.md",
+        "../acquisition/recipes/12.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/12/scan.json",
+        "../acquisition/review/12-supplement/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "capability_registry.py / eligible_discovered, scaffold/runner/run_workorder.py / run_order",
+      "source_pin": "2b0b3a416d80638379dc575798a4174ab4d3e1d9",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "NOASSERTION",
+      "source_bytes": 30458369,
+      "advisory_matches": 179,
+      "fit": "Scoped browser/terminal worker",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-13",
+      "source": "TGT-13",
+      "title": "Microsoft Agent Framework",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Microsoft Agent Framework"
+      ],
+      "rank": 113,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/13.json",
+        "../acquisition/reports/13.md",
+        "../acquisition/recipes/13.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/13/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "work_orders.py / run_job, capcontract.py / validate",
+      "source_pin": "5aac71c017b46647006afc475825accb54694523",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 17715750,
+      "advisory_matches": 31,
+      "fit": "Typed workflow and handoffs",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-14",
+      "source": "TGT-14",
+      "title": "LangGraph",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "LangGraph"
+      ],
+      "rank": 114,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/14.json",
+        "../acquisition/reports/14.md",
+        "../acquisition/recipes/14.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/14/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/durable/hive_pipeline.py / pipeline, work_orders.py / run_job",
+      "source_pin": "288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 3978981,
+      "advisory_matches": 18,
+      "fit": "Scoped resumable graph",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-15",
+      "source": "TGT-15",
+      "title": "Letta",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Letta"
+      ],
+      "rank": 115,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/15.json",
+        "../acquisition/reports/15.md",
+        "../acquisition/recipes/15.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/15/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "Ruflo 3.87.0 / getEntry, storage.py / Store",
+      "source_pin": "1131535716e8a31c9a437f8695e25ac98f203a24",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 8539025,
+      "advisory_matches": 544,
+      "fit": "Persistent agent context/memory",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-16",
+      "source": "TGT-16",
+      "title": "Letta Code",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Letta Code"
+      ],
+      "rank": 116,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/16.json",
+        "../acquisition/reports/16.md",
+        "../acquisition/recipes/16.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/16/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, Ruflo 3.87.0 / getEntry",
+      "source_pin": "17026e2fb2f4b04127477230577a0d5ad11e155d",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 41895873,
+      "advisory_matches": 66,
+      "fit": "Persistent coding sessions",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-17",
+      "source": "TGT-17",
+      "title": "OpenHands",
+      "deps": [
+        "HI-05"
+      ],
+      "touches": [
+        "OpenHands"
+      ],
+      "rank": 117,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/17.json",
+        "../acquisition/reports/17.md",
+        "../acquisition/recipes/17.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/17/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "BLOCKED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, capability_registry.py / eligible_discovered",
+      "source_pin": "720355c9b4bab9f5b9ffad5f133d886819f193c8",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 13066849,
+      "advisory_matches": 4,
+      "fit": "Sandboxed coding/repair/artifact worker",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-05",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-05"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-18",
+      "source": "TGT-18",
+      "title": "Google ADK",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Google ADK"
+      ],
+      "rank": 118,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/18.json",
+        "../acquisition/reports/18.md",
+        "../acquisition/recipes/18.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/18/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "capcontract.py / validate, capability_registry.py / eligible_discovered",
+      "source_pin": "cac3311a4e3c4f7f496092a90d82aca65905cd07",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 14349837,
+      "advisory_matches": 0,
+      "fit": "Agent/tool composition and task definitions",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-19",
+      "source": "TGT-19",
+      "title": "OpenAI Agents SDK",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "OpenAI Agents SDK"
+      ],
+      "rank": 119,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/19.json",
+        "../acquisition/reports/19.md",
+        "../acquisition/recipes/19.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/19/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "capcontract.py / validate, m2_model.py / source_call",
+      "source_pin": "3da5edaaaf56f0725f5f7f9eb8a87ccd9b99766f",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 8274129,
+      "advisory_matches": 62,
+      "fit": "Tool interfaces, sessions, handoffs",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-20",
+      "source": "TGT-20",
+      "title": "CrewAI",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "CrewAI"
+      ],
+      "rank": 120,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/20.json",
+        "../acquisition/reports/20.md",
+        "../acquisition/recipes/20.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/20/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "work_orders.py / run_job, scaffold/runner/run_workorder.py / run_order",
+      "source_pin": "a9ede40f0bf3a2be53fb946dee2a100f8e9e0340",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 114577326,
+      "advisory_matches": 136,
+      "fit": "Reusable role/crew recipes",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-21",
+      "source": "TGT-21",
+      "title": "Google Harness\u00b2",
+      "deps": [
+        "HI-08"
+      ],
+      "touches": [
+        "Google Harness\u00b2"
+      ],
+      "rank": 121,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/21.json",
+        "../acquisition/reports/21.md",
+        "../acquisition/recipes/21.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/21/scan.json",
+        "../acquisition/review/21-supplement/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "capability_registry.py / eligible_discovered, work_orders.py / run_job",
+      "source_pin": "6868817518876de8fd170c6a8354daca273b6191",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "Apache-2.0",
+      "source_bytes": 7161441,
+      "advisory_matches": 2,
+      "fit": "Contrastive harness improvement",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-08",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-08"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-22",
+      "source": "TGT-22",
+      "title": "MetaHarness",
+      "deps": [
+        "HI-08"
+      ],
+      "touches": [
+        "MetaHarness"
+      ],
+      "rank": 122,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/22.json",
+        "../acquisition/reports/22.md",
+        "../acquisition/recipes/22.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/22/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "capability_registry.py / eligible_discovered, capcontract.py / validate",
+      "source_pin": "5706d0c757431a85214670d20873d70eb3c2cbab",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 16003954,
+      "advisory_matches": 0,
+      "fit": "Generated specialist harnesses and reusable skill bundles",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-08",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-08"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-23",
+      "source": "TGT-23",
+      "title": "Temporal Agent Kit",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Temporal Agent Kit"
+      ],
+      "rank": 123,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/23.json",
+        "../acquisition/reports/23.md",
+        "../acquisition/recipes/23.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/23/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "DEFERRED",
+      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "current_owner": "scaffold/durable/hive_pipeline.py / pipeline, work_orders.py / run_job",
+      "source_pin": "51121b2f8559ffff89a6f57826f4799aafec2644",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 4527390,
+      "advisory_matches": 20,
+      "fit": "Recovery, retry, callback and approval patterns",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+    },
+    {
+      "id": "TGT-24",
+      "source": "TGT-24",
+      "title": "Gas Town",
+      "deps": [
+        "HI-09"
+      ],
+      "touches": [
+        "Gas Town"
+      ],
+      "rank": 124,
+      "state": "WAITING",
+      "attempt": 0,
+      "builder_family": null,
+      "reviewer_family": null,
+      "worktree": null,
+      "branch": null,
+      "evidence": [
+        "../acquisition/receipts/24.json",
+        "../acquisition/reports/24.md",
+        "../acquisition/recipes/24.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../acquisition/review/24/scan.json"
+      ],
+      "blocker": null,
+      "updated": "2026-12-13T23:34:34+00:00",
+      "disposition": "ARCHIVE",
+      "justification": "Source order specifies archive only. No runtime launch.",
+      "current_owner": "scaffold/runner/run_workorder.py / run_order, work_orders.py / run_job",
+      "source_pin": "319d33a91b2deca59bba6dd26be6b9daf8eaacf6",
+      "source_status": "SOURCE_ACQUIRED",
+      "admission": "No new runtime admission",
+      "canonical_acquisition": "DONE",
+      "license_lead": "MIT",
+      "source_bytes": 5303040,
+      "advisory_matches": 58,
+      "fit": "Historical coding-factory patterns",
+      "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "lane": "HI-09",
+      "adapter": null,
+      "comparison": "NOT_RUN for new candidates",
+      "waiting_on": [
+        "HI-09"
+      ],
+      "scope": "HI-09 archive record only. Preserve existing Gas Town archive and receipt. No acquisition or runtime.",
+      "gate_note": "Source order specifies archive only. No runtime launch."
+    }
+  ],
+  "reason": "I-02 prevents isolated task worktrees. Other lanes have recorded holds.",
+  "directive_sha256": "23f48ee81e83b686efee2bfcf5711bae7461b1ce3dcd7f9264950c322e6c2641"
+}

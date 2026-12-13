@@ -1,0 +1,11 @@
+{
+  "utc": "2026-12-13T23:40:33+00:00",
+  "id": "I-01",
+  "status": "RESOLVED_FOR_RUN",
+  "scope": "D:\\hive-work\\hx-resume-20261213\\integration\\decisions\\OWNER_2026-12-13_full_access.md",
+  "sha256": "4c98b64dd6a8ad8e9a2ad6a1fc6343652fdff80dc57a1e8c351d71c84a96c43f",
+  "project_root": "D:/",
+  "runtimeMode": "full-access",
+  "approved_by_owner": true,
+  "other_limits": "unchanged"
+}

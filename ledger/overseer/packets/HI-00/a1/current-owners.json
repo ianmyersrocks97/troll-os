@@ -1,0 +1,354 @@
+{
+  "utc": "2026-12-13T23:47:05+00:00",
+  "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
+  "input_sha256": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+  "files": {
+    "C:/hive-work/cmp/src/hive/storage.py": {
+      "current": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
+      "prior": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/src/hive/capability_registry.py": {
+      "current": "4ab487522a7bc6fd6679b23bc8ed99cd0d86334ad7eefdb61389be28f0f16214",
+      "prior": "4ab487522a7bc6fd6679b23bc8ed99cd0d86334ad7eefdb61389be28f0f16214",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/src/hive/capcontract.py": {
+      "current": "6e71fa7af3ec852748fdaa8350248fdcf766f7764b24b6d6badc988e9695aa3c",
+      "prior": "6e71fa7af3ec852748fdaa8350248fdcf766f7764b24b6d6badc988e9695aa3c",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/schemas/capability-contract-v2.json": {
+      "current": "9656b9e35ed634f4b720917bf7d0c67489466a9f53f4c291606998035a038e05",
+      "prior": "9656b9e35ed634f4b720917bf7d0c67489466a9f53f4c291606998035a038e05",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/configs/capability_revocations.json": {
+      "current": "e41140abeed79435f9ac0be55a7bc8f26510acd44ad2ad4929b42120228123c0",
+      "prior": "e41140abeed79435f9ac0be55a7bc8f26510acd44ad2ad4929b42120228123c0",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/src/hive/work_orders.py": {
+      "current": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0",
+      "prior": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/schemas/structured-task-v1.json": {
+      "current": "564b7518b3c27bfe751c795f0a01adce10d9c1cf13ec4a578919a413e552c033",
+      "prior": "564b7518b3c27bfe751c795f0a01adce10d9c1cf13ec4a578919a413e552c033",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/src/hive/pantheon_runtime.py": {
+      "current": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782",
+      "prior": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782",
+      "original_matches": true
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/runner/run_workorder.py": {
+      "current": "e16a7c208eb38fae9f4652ed052ebaed2eab9f588dcdfa31d06b76b9969b90a3",
+      "prior": "0a3e345c383c9d0fd9ee66a4f128b6d1033cb1dc29c933445551a408b26871e5",
+      "original_matches": true,
+      "head_blob": "e16a7c208eb38fae9f4652ed052ebaed2eab9f588dcdfa31d06b76b9969b90a3"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/hive_pipeline.py": {
+      "current": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab",
+      "prior": "385905d4c0e87aaeb0ac07ced5be3271d07e7899d391a58e00a1a7083b0fc5b8",
+      "original_matches": true,
+      "head_blob": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/executor_boundary.py": {
+      "current": "72f562f8c202b9f8be17e341cf2de136e60e1ab36612c4dda655b38900867b6e",
+      "prior": "72f562f8c202b9f8be17e341cf2de136e60e1ab36612c4dda655b38900867b6e",
+      "original_matches": true,
+      "head_blob": "72f562f8c202b9f8be17e341cf2de136e60e1ab36612c4dda655b38900867b6e"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/executor_bridge.py": {
+      "current": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+      "prior": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+      "original_matches": true,
+      "head_blob": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/executor_dependencies.json": {
+      "current": "80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce",
+      "prior": "80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce",
+      "original_matches": true,
+      "head_blob": "80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/gateway/launch_gateway.py": {
+      "current": "e1fa150089e03f5169e775a5c869daed7aede24a40b990172f01333a04e5ee76",
+      "prior": "e4f474f608d06fb422e637071f11775292395a2aba0a04f64b9163c7760838f8",
+      "original_matches": true,
+      "head_blob": "e1fa150089e03f5169e775a5c869daed7aede24a40b990172f01333a04e5ee76"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/config/litellm.config.yaml": {
+      "current": "5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583",
+      "prior": "5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583",
+      "original_matches": true,
+      "head_blob": "5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/config/llama-swap.yaml": {
+      "current": "15d622d606f25222468ab65581b82d3c249cf4c21608cd64579e45277ac69339",
+      "prior": "15d622d606f25222468ab65581b82d3c249cf4c21608cd64579e45277ac69339",
+      "original_matches": true,
+      "head_blob": "15d622d606f25222468ab65581b82d3c249cf4c21608cd64579e45277ac69339"
+    },
+    "D:/hive-work/hx-resume-20261213/integration/pins.yaml": {
+      "current": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+      "prior": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+      "original_matches": true,
+      "head_blob": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef"
+    },
+    "C:/hive-work/cmp/src/hive/m2_model.py": {
+      "current": "31198845aefc4cd7102e4aa000df2441c1c41ca3c2320fe45d4b9991a8240dba",
+      "prior": "31198845aefc4cd7102e4aa000df2441c1c41ca3c2320fe45d4b9991a8240dba",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/src/hive/decision_gateway.py": {
+      "current": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339",
+      "prior": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/src/hive/side_tasks.py": {
+      "current": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30",
+      "prior": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30",
+      "original_matches": true
+    },
+    "D:/Repos/laya/laya/router.py": {
+      "current": "4a7277e08d5612b8b796466924dda7bd9eada43096e572128a23f85676a9df31",
+      "prior": "4a7277e08d5612b8b796466924dda7bd9eada43096e572128a23f85676a9df31",
+      "original_matches": true
+    },
+    "C:/hive-work/cmp/src/hive/pantheon_policy.py": {
+      "current": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba",
+      "prior": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba",
+      "original_matches": true
+    },
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/runner/continuation.py": {
+      "current": "c663b7a8c373e92759fffc75e401ce85ec8933b308d0f6fde1c897928149643b",
+      "prior": null,
+      "original_matches": null,
+      "head_blob": "c663b7a8c373e92759fffc75e401ce85ec8933b308d0f6fde1c897928149643b"
+    }
+  },
+  "reconciled_inputs": 22,
+  "source_drift": [],
+  "continuation_differences": [
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/runner/run_workorder.py",
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/hive_pipeline.py",
+    "D:/hive-work/hx-resume-20261213/integration/scaffold/gateway/launch_gateway.py"
+  ],
+  "capability_sources": {
+    "Ruflo 3.87.0 / getEntry": {
+      "receipt": "D:\\hive-work\\hexgenie-continuation-20261212\\evidence\\resume-2043\\hi-03\\incumbent.json",
+      "state": "Installed metadata only. HI-03 fixture failed. No new calls."
+    },
+    "capability_registry.py / eligible_discovered": {
+      "path": "C:/hive-work/cmp/src/hive/capability_registry.py",
+      "line": 250,
+      "end": 270,
+      "sha256": "4ab487522a7bc6fd6679b23bc8ed99cd0d86334ad7eefdb61389be28f0f16214"
+    },
+    "capcontract.py / validate": {
+      "path": "C:/hive-work/cmp/src/hive/capcontract.py",
+      "line": 136,
+      "end": 166,
+      "sha256": "6e71fa7af3ec852748fdaa8350248fdcf766f7764b24b6d6badc988e9695aa3c"
+    },
+    "continuation.py / Driver": {
+      "path": "D:/hive-work/hx-resume-20261213/integration/scaffold/runner/continuation.py",
+      "line": 186,
+      "end": 435,
+      "sha256": "c663b7a8c373e92759fffc75e401ce85ec8933b308d0f6fde1c897928149643b"
+    },
+    "continuation.py / review_gate": {
+      "path": "D:/hive-work/hx-resume-20261213/integration/scaffold/runner/continuation.py",
+      "line": 118,
+      "end": 147,
+      "sha256": "c663b7a8c373e92759fffc75e401ce85ec8933b308d0f6fde1c897928149643b"
+    },
+    "decision_gateway.py / DecisionGateway": {
+      "path": "C:/hive-work/cmp/src/hive/decision_gateway.py",
+      "line": 140,
+      "end": 299,
+      "sha256": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339"
+    },
+    "hive_pipeline.py / execute_once": {
+      "path": "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/hive_pipeline.py",
+      "line": 117,
+      "end": 147,
+      "sha256": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab"
+    },
+    "hive_pipeline.py / store_receipt": {
+      "path": "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/hive_pipeline.py",
+      "line": 158,
+      "end": 188,
+      "sha256": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab"
+    },
+    "m2_model.py / source_call": {
+      "path": "C:/hive-work/cmp/src/hive/m2_model.py",
+      "line": 986,
+      "end": 1141,
+      "sha256": "31198845aefc4cd7102e4aa000df2441c1c41ca3c2320fe45d4b9991a8240dba"
+    },
+    "pantheon_runtime.py / execution_binding": {
+      "path": "C:/hive-work/cmp/src/hive/pantheon_runtime.py",
+      "line": 505,
+      "end": 546,
+      "sha256": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782"
+    },
+    "router.py / Router": {
+      "path": "D:/Repos/laya/laya/router.py",
+      "line": 546,
+      "end": 1895,
+      "sha256": "4a7277e08d5612b8b796466924dda7bd9eada43096e572128a23f85676a9df31"
+    },
+    "scaffold/durable/hive_pipeline.py / pipeline": {
+      "path": "D:/hive-work/hx-resume-20261213/integration/scaffold/durable/hive_pipeline.py",
+      "line": 192,
+      "end": 197,
+      "sha256": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab"
+    },
+    "scaffold/gateway/launch_gateway.py / start_gateway": {
+      "path": "D:/hive-work/hx-resume-20261213/integration/scaffold/gateway/launch_gateway.py",
+      "line": 68,
+      "end": 75,
+      "sha256": "e1fa150089e03f5169e775a5c869daed7aede24a40b990172f01333a04e5ee76"
+    },
+    "scaffold/runner/run_workorder.py / run_order": {
+      "path": "D:/hive-work/hx-resume-20261213/integration/scaffold/runner/run_workorder.py",
+      "line": 123,
+      "end": 209,
+      "sha256": "e16a7c208eb38fae9f4652ed052ebaed2eab9f588dcdfa31d06b76b9969b90a3"
+    },
+    "side_tasks.py / advise": {
+      "path": "C:/hive-work/cmp/src/hive/side_tasks.py",
+      "line": 400,
+      "end": 408,
+      "sha256": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30"
+    },
+    "storage.py / Store": {
+      "path": "C:/hive-work/cmp/src/hive/storage.py",
+      "line": 74,
+      "end": 277,
+      "sha256": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92"
+    },
+    "work_orders.py / run_job": {
+      "path": "C:/hive-work/cmp/src/hive/work_orders.py",
+      "line": 774,
+      "end": 1165,
+      "sha256": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0"
+    }
+  },
+  "incumbent_matches": {
+    "D:\\Caches\\npm\\_npx\\2ed56890c96f58f7\\node_modules\\ruflo\\package.json": true,
+    "D:\\Caches\\npm\\_npx\\2ed56890c96f58f7\\node_modules\\ruflo\\bin\\ruflo.js": true,
+    "D:\\Caches\\npm\\_npx\\2ed56890c96f58f7\\node_modules\\@claude-flow\\cli\\package.json": true,
+    "D:\\Caches\\npm\\_npx\\2ed56890c96f58f7\\node_modules\\@claude-flow\\cli\\dist\\src\\mcp-tools\\memory-tools.js": true,
+    "D:\\Caches\\npm\\_npx\\2ed56890c96f58f7\\node_modules\\@claude-flow\\cli\\dist\\src\\memory\\memory-initializer.js": true,
+    "D:\\Caches\\npm\\_npx\\2ed56890c96f58f7\\node_modules\\@claude-flow\\cli\\dist\\src\\memory\\memory-root.js": true,
+    "D:\\Caches\\npm\\_npx\\2ed56890c96f58f7\\node_modules\\.package-lock.json": true,
+    "C:\\Program Files\\nodejs\\node.exe": true
+  },
+  "owner_map": {
+    "01": [
+      "work_orders.py / run_job",
+      "scaffold/durable/hive_pipeline.py / pipeline",
+      "side_tasks.py / advise"
+    ],
+    "02": [
+      "Ruflo 3.87.0 / getEntry",
+      "side_tasks.py / advise"
+    ],
+    "03": [
+      "work_orders.py / run_job",
+      "scaffold/durable/hive_pipeline.py / pipeline"
+    ],
+    "04": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "m2_model.py / source_call"
+    ],
+    "05": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "scaffold/durable/hive_pipeline.py / pipeline"
+    ],
+    "06": [
+      "pantheon_runtime.py / execution_binding",
+      "storage.py / Store"
+    ],
+    "07": [
+      "capability_registry.py / eligible_discovered",
+      "scaffold/runner/run_workorder.py / run_order"
+    ],
+    "08": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "m2_model.py / source_call"
+    ],
+    "09": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "work_orders.py / run_job"
+    ],
+    "10": [
+      "pantheon_runtime.py / execution_binding",
+      "scaffold/gateway/launch_gateway.py / start_gateway"
+    ],
+    "11": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "scaffold/durable/hive_pipeline.py / pipeline"
+    ],
+    "12": [
+      "capability_registry.py / eligible_discovered",
+      "scaffold/runner/run_workorder.py / run_order"
+    ],
+    "13": [
+      "work_orders.py / run_job",
+      "capcontract.py / validate"
+    ],
+    "14": [
+      "scaffold/durable/hive_pipeline.py / pipeline",
+      "work_orders.py / run_job"
+    ],
+    "15": [
+      "Ruflo 3.87.0 / getEntry",
+      "storage.py / Store"
+    ],
+    "16": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "Ruflo 3.87.0 / getEntry"
+    ],
+    "17": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "capability_registry.py / eligible_discovered"
+    ],
+    "18": [
+      "capcontract.py / validate",
+      "capability_registry.py / eligible_discovered"
+    ],
+    "19": [
+      "capcontract.py / validate",
+      "m2_model.py / source_call"
+    ],
+    "20": [
+      "work_orders.py / run_job",
+      "scaffold/runner/run_workorder.py / run_order"
+    ],
+    "21": [
+      "capability_registry.py / eligible_discovered",
+      "work_orders.py / run_job"
+    ],
+    "22": [
+      "capability_registry.py / eligible_discovered",
+      "capcontract.py / validate"
+    ],
+    "23": [
+      "scaffold/durable/hive_pipeline.py / pipeline",
+      "work_orders.py / run_job"
+    ],
+    "24": [
+      "scaffold/runner/run_workorder.py / run_order",
+      "work_orders.py / run_job"
+    ]
+  },
+  "unresolved": [
+    "VANTA binding"
+  ],
+  "scope": "Read-only symbol and interface reconciliation. Line ranges define incumbent owners to preserve. No claim that code is redundant or removable without a paired comparison. No new IDs. No new runtime."
+}
