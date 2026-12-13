@@ -12,6 +12,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -37,6 +38,7 @@ class Env:
     def __init__(self, root: Path, wheels: dict):
         """wheels: {filename: (name, version, bytes)}"""
         self.root = root
+        self.expected = {name for name, _, _ in wheels.values()}
         self.blobs = {BASE + fn: data for fn, (_, _, data) in wheels.items()}
         lines = []
         for fn, (name, ver, data) in wheels.items():
@@ -50,7 +52,12 @@ class Env:
         self.fetch = lambda url: self.blobs[url]
 
     def run(self, venv_name="venv", plan=None, fetch=None):
-        return L.install(plan or self.plan, self.lock, self.root / venv_name, self.cache, fetch or self.fetch)
+        return L.install(plan or self.plan, self.lock, self.root / venv_name, self.cache, fetch or self.fetch,
+                         expected_packages=self.expected)
+
+    def verify(self, plan=None, *, cache=None, venv=None):
+        return L.verify_existing(plan or self.plan, venv or self.root / "venv", cache or self.cache,
+                                 lock=self.lock, expected_packages=self.expected)
 
 
 def refused(fn, needle):
@@ -74,15 +81,45 @@ def main():
     # positive control
     e = fresh("pos")
     m = e.run()
-    results["positive_install_and_verify"] = m["files_verified"] == 4 and L.verify_existing(e.plan, e.root / "venv", e.cache)["files"] == 4
-    site = next((e.root / "venv").glob("[Ll]ib/**/site-packages")) if list((e.root / "venv").glob("[Ll]ib/**/site-packages")) else None
+    results["positive_install_and_verify"] = m["files_verified"] == 4 and e.verify()["files"] == 4
+    results["verify_empty_plan_absent_venv_refused"] = refused(
+        lambda: L.verify_existing({"packages": []}, e.root / "absent", e.cache), "nonempty")
+    results["verify_incomplete_closure_refused"] = refused(
+        lambda: e.verify(dict(e.plan, packages=e.plan["packages"][:1])), "expected package set")
+    results["verify_wrong_lock_refused"] = refused(lambda: e.verify(dict(e.plan, lock_sha256="0" * 64)), "lock_sha256")
+    results["verify_missing_venv_refused"] = refused(lambda: e.verify(venv=e.root / "absent"), "virtual environment")
+    fake = e.root / "directory-only"
+    (fake / "Lib/site-packages").mkdir(parents=True)
+    results["verify_directory_only_refused"] = refused(lambda: e.verify(venv=fake), "virtual environment")
+    partial = e.root / "incomplete-venv"
+    exe = partial / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    exe.parent.mkdir(parents=True)
+    exe.touch()
+    (partial / "pyvenv.cfg").touch()
+    results["verify_missing_site_refused"] = refused(lambda: e.verify(venv=partial), "site-packages")
+    missing = e.root / "missing-cache"
+    results["verify_missing_cache_read_only"] = refused(lambda: e.verify(cache=missing), "cache directory missing") and not missing.exists()
+    missing.mkdir()
+    results["verify_missing_cached_wheel_refused"] = refused(lambda: e.verify(cache=missing), "cached wheel missing")
+    victim = missing / e.plan["packages"][0]["filename"]
+    victim.write_bytes(b"tampered")
+    results["verify_digest_control_refused"] = refused(lambda: e.verify(cache=missing), "hash mismatch") and victim.read_bytes() == b"tampered"
+    text = fresh("text-only", {"fixture-0.0-py3-none-any.whl": ("fixture", "0.0", make_wheel({"sample.txt": "text"}))})
+    text.cache.mkdir()
+    p = text.plan["packages"][0]
+    (text.cache / p["filename"]).write_bytes(text.fetch(p["url"]))
+    (fake / "Lib/site-packages/sample.txt").write_bytes(b"text")
+    results["verify_unlisted_text_refused"] = refused(
+        lambda: e.verify(dict(e.plan, packages=[p]), cache=text.cache, venv=fake), "not in the lock")
+    results["verify_text_without_metadata_refused"] = refused(
+        lambda: text.verify(venv=e.root / "venv"), "missing distribution metadata")
     # bytes changed after install -> verify refuses
     target = next(Path(e.root / "venv").rglob("alpha/__init__.py"))
     target.write_bytes(b"x=666\n")
-    results["tampered_installed_file_detected"] = refused(lambda: L.verify_existing(e.plan, e.root / "venv", e.cache), "differs")
+    results["tampered_installed_file_detected"] = refused(e.verify, "differs")
     target.write_bytes(b"x=1\n")
     (target.parent.parent / "stray.py").write_text("evil")
-    results["extra_file_detected"] = refused(lambda: L.verify_existing(e.plan, e.root / "venv", e.cache), "unexpected files")
+    results["extra_file_detected"] = refused(e.verify, "unexpected files")
 
     # parent's probe: traversal filename with an allowed lock hash must not delete outside the cache
     e = fresh("trav")
@@ -108,18 +145,46 @@ def main():
     results["cached_mismatch_refused"] = refused(lambda: e.run(), "left untouched")
     results["cached_mismatch_not_deleted"] = victim.read_bytes() == b"not the wheel"
 
+    # An interrupted or concurrent writer owns pre-existing .part files.
+    e = fresh("partcollision")
+    e.cache.mkdir()
+    part = e.cache / "alpha-1.0-py3-none-any.whl.part"
+    part.write_bytes(b"other writer data")
+    results["preexisting_part_refused"] = refused(lambda: e.run(), "pre-existing temp file")
+    results["preexisting_part_not_deleted"] = part.read_bytes() == b"other writer data" and not (e.root / "venv").exists()
+
+    e = fresh("link_unavailable")
+    with patch.object(os, "link", side_effect=PermissionError("hardlinks unavailable")):
+        results["unsupported_hardlink_refused"] = refused(lambda: e.run(), "create-only hardlink failed")
+    results["unsupported_hardlink_no_install"] = not any(e.cache.iterdir()) and not (e.root / "venv").exists()
+
+    e = fresh("part_race")
+    def race_part(url):
+        (e.cache / "alpha-1.0-py3-none-any.whl.part").write_bytes(b"concurrent temp")
+        return e.fetch(url)
+    results["concurrent_part_refused"] = refused(lambda: e.run(fetch=race_part), "temp path appeared")
+    results["concurrent_part_preserved"] = (e.cache / "alpha-1.0-py3-none-any.whl.part").read_bytes() == b"concurrent temp"
+
+    e = fresh("dest_race")
+    def race_dest(url):
+        (e.cache / "alpha-1.0-py3-none-any.whl").write_bytes(b"concurrent cached file")
+        return e.fetch(url)
+    results["concurrent_cache_refused"] = refused(lambda: e.run(fetch=race_dest), "cache destination appeared")
+    results["concurrent_cache_preserved"] = (e.cache / "alpha-1.0-py3-none-any.whl").read_bytes() == b"concurrent cached file"
+    results["concurrent_cache_no_venv"] = not (e.root / "venv").exists()
+
+    e = fresh("cache_reuse")
+    e.run("first")
+    def must_not_fetch(url):
+        raise AssertionError("valid cache should avoid download")
+    second = e.run("second", fetch=must_not_fetch)
+    results["repeat_install_reuses_verified_cache"] = second["files_verified"] == 4
+    results["existing_install_refused_without_overwrite"] = refused(lambda: e.run("second"), "already exists")
+
     # download that does not match: only own .part deleted, nothing cached
     e = fresh("dl")
     results["download_mismatch_refused"] = refused(lambda: e.run(fetch=lambda url: b"tampered"), "SHA-256 mismatch")
     results["download_mismatch_leaves_no_files"] = not any(e.cache.iterdir()) and not (e.root / "venv").exists()
-
-    # a pre-existing temp file (ownership unproven) is refused and left untouched, never deleted
-    e = fresh("partcollide")
-    e.cache.mkdir()
-    stranger = e.cache / "alpha-1.0-py3-none-any.whl.part"
-    stranger.write_bytes(b"someone else's file")
-    results["preexisting_part_refused"] = refused(lambda: e.run(), "pre-existing temp file")
-    results["preexisting_part_not_deleted"] = stranger.read_bytes() == b"someone else's file" and not (e.root / "venv").exists()
 
     # plan integrity
     e = fresh("plan")

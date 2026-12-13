@@ -1,0 +1,11 @@
+# Preserve reviewed lock bytes and POSIX scripts in Windows worktrees.
+/requirements.lock text eol=lf
+/scaffold/durable/*.sh text eol=lf
+/scaffold/durable/receipt_effect.py text eol=lf
+/scaffold/durable/run_real_route.py text eol=lf
+/.gitattributes text eol=lf
+/docs/W05_GAPS.md text eol=lf
+/docs/WSL_RECOVERY_CONTINUATION.md text eol=lf
+/scaffold/durable/linux_wheel_install.py text eol=lf
+/scaffold/durable/linux_wheel_plan.py text eol=lf
+/scaffold/durable/test_wheel_installer.py text eol=lf
