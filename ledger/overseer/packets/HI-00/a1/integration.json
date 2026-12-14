@@ -1,0 +1,103 @@
+{
+  "id": "HI-00",
+  "built_commit": "017f2f1b9e4a44d6ca01d916a04d8abe18193a1e",
+  "commit": "df9afe47ba575876a749a02039b2a1b8dac1aad6",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_owners.py",
+        "test"
+      ],
+      "revision": "017f2f1b9e4a44d6ca01d916a04d8abe18193a1e",
+      "branch": "hive/HI-00-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "2c19cdcf3f152dee2bb7d535b1821e252d6a72c3096d083a394c1c1446ae8920",
+      "seconds": 0.48
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_owners.py",
+        "contract"
+      ],
+      "revision": "017f2f1b9e4a44d6ca01d916a04d8abe18193a1e",
+      "branch": "hive/HI-00-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "fdc82c7ba7a8859c66870374b3b2f47f8a143f1bdd8916f199d74c4cc7dd1ddf",
+      "seconds": 0.45
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_owners.py",
+        "security"
+      ],
+      "revision": "017f2f1b9e4a44d6ca01d916a04d8abe18193a1e",
+      "branch": "hive/HI-00-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "667836718f20c4b789774f18dc355cb6d0025cc9e49abe71a44102035eded74a",
+      "seconds": 0.45
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_owners.py",
+        "test"
+      ],
+      "revision": "df9afe47ba575876a749a02039b2a1b8dac1aad6",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "2c19cdcf3f152dee2bb7d535b1821e252d6a72c3096d083a394c1c1446ae8920",
+      "seconds": 0.47
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_owners.py",
+        "contract"
+      ],
+      "revision": "df9afe47ba575876a749a02039b2a1b8dac1aad6",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "fdc82c7ba7a8859c66870374b3b2f47f8a143f1bdd8916f199d74c4cc7dd1ddf",
+      "seconds": 0.48
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_owners.py",
+        "security"
+      ],
+      "revision": "df9afe47ba575876a749a02039b2a1b8dac1aad6",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "667836718f20c4b789774f18dc355cb6d0025cc9e49abe71a44102035eded74a",
+      "seconds": 0.45
+    }
+  },
+  "evidence": {
+    "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.": "after-test.log",
+    "Reconcile all 24 target receipts to owners and capability IDs. Preserve canonical registry, ownership, loopback and hold limits.": "after-contract.log",
+    "Use repeatable, fail-closed offline verification; keep unknown ownership explicit.": "after-security.log"
+  },
+  "hashes": {
+    "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.": "2c19cdcf3f152dee2bb7d535b1821e252d6a72c3096d083a394c1c1446ae8920",
+    "Reconcile all 24 target receipts to owners and capability IDs. Preserve canonical registry, ownership, loopback and hold limits.": "fdc82c7ba7a8859c66870374b3b2f47f8a143f1bdd8916f199d74c4cc7dd1ddf",
+    "Use repeatable, fail-closed offline verification; keep unknown ownership explicit.": "667836718f20c4b789774f18dc355cb6d0025cc9e49abe71a44102035eded74a"
+  }
+}

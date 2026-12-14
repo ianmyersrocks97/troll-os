@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:11:39+00:00",
+  "updated": "2026-12-14T01:12:26+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1312,7 +1312,7 @@
         "Capability ownership and overlap audit"
       ],
       "rank": 10,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -1327,10 +1327,11 @@
         "ledger/overseer/OVERSEER.md",
         "ledger/overseer/packets/HI-00/a1/result.md",
         "ledger/overseer/packets/HI-00/a1/before.json",
-        "ledger/overseer/packets/HI-00/a1/review.md"
+        "ledger/overseer/packets/HI-00/a1/review.md",
+        "ledger/overseer/packets/HI-00/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:11:39+00:00",
+      "updated": "2026-12-14T01:12:12+00:00",
       "criteria": "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.",
       "canonical_dependency": "S0-01 evidence or read-only discovery",
       "waiting_on": [],
@@ -1341,7 +1342,9 @@
       ],
       "runtime": false,
       "built_commit": "017f2f1b9e4a44d6ca01d916a04d8abe18193a1e",
-      "review.md_sha256": "421d28d91344195e7d32f6957f41b0d6339d78853e39d1071eff4de4dc8cf24f"
+      "review.md_sha256": "421d28d91344195e7d32f6957f41b0d6339d78853e39d1071eff4de4dc8cf24f",
+      "integration.json_sha256": "f9934abf1ca582705112bb919b53a8587090e06502923f61efe4e3600e9dc20a",
+      "protected.json_sha256": "c3dbffecd9a6b4541462f7c4f01993b4b9a0a2172c8973192767b6109100bf19"
     },
     {
       "id": "HI-01",
@@ -1355,25 +1358,29 @@
         "Adapter contract + Omnigent vs thin direct runner"
       ],
       "rank": 31,
-      "state": "WAITING",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/HI-01-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T01:12:26+00:00",
       "criteria": "Two fake adapters, normalized events, cancellation/permission/identity checks. If no usable boundary, keep thin runner, no forced Omnigent.",
       "canonical_dependency": "HI-00, S0-02, existing runner fixture",
-      "waiting_on": [
-        "HI-00"
+      "waiting_on": [],
+      "gate_note": "HI-00 reconciliation and a verified runner fixture required.",
+      "acceptance": [
+        "Exercise two fake adapters and the same runner boundary with real bounded local process events, cancellation and measurable teardown. No live CLI smoke or unadmitted executor.",
+        "Connect a thin common harness on the existing runner preserving normalization, identity, permissions, existing guards and review authority. Keep the direct path when Omnigent is unavailable.",
+        "Validate rejection paths, fallback and no duplicate effects or receipts under failures, timeouts and cancellation."
       ],
-      "gate_note": "HI-00 reconciliation and a verified runner fixture required."
+      "runtime": true
     },
     {
       "id": "HI-02",
@@ -1405,7 +1412,6 @@
       "criteria": "Synthetic multi-step job, context refresh, injected crash and independent audit. Show accepted checkpoint survives; compare with current runner and DBOS.",
       "canonical_dependency": "HI-00, S0-02, S0-04; S0-03 for local real-model path",
       "waiting_on": [
-        "HI-00",
         "S0-04"
       ],
       "gate_note": "HI-00 and S0-04 real engine acceptance required."
@@ -1548,7 +1554,7 @@
         "Paperclip UI projection"
       ],
       "rank": 37,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1560,12 +1566,10 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T01:12:13+00:00",
       "criteria": "Synthetic task/usage view with external actions disabled. Skip if current Pantheon view meets requirement or service cost disproportionate.",
       "canonical_dependency": "HI-00, S0-02",
-      "waiting_on": [
-        "HI-00"
-      ],
+      "waiting_on": [],
       "gate_note": "HI-00 and a demonstrated Pantheon gap required."
     },
     {

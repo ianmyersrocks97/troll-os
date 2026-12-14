@@ -1,0 +1,9 @@
+{
+  "id": "HI-01",
+  "criteria": [
+    "Exercise two fake adapters and the same runner boundary with real bounded local process events, cancellation and measurable teardown. No live CLI smoke or unadmitted executor.",
+    "Connect a thin common harness on the existing runner preserving normalization, identity, permissions, existing guards and review authority. Keep the direct path when Omnigent is unavailable.",
+    "Validate rejection paths, fallback and no duplicate effects or receipts under failures, timeouts and cancellation."
+  ],
+  "runtime": true
+}
