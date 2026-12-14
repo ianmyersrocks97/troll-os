@@ -1,0 +1,24 @@
+{
+  "utc": "2026-12-14T19:52:12+00:00",
+  "commit": "8634cab80d287aefcd3442d46d36fdfa9e67917d",
+  "receipt_effect_sha256": "3711d8cf1512ad5ddd8256f8556fb64997c1847c2b4ae2e40f80e421e3f8dc0d",
+  "scope": "Coordinator contract reproduction with created synthetic files in an isolated new packet directory only. No production or prior receipt touched.",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import json,pathlib,sys,secrets\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nd=root/'ledger/overseer/packets/W05/a1'/('s9-control-'+secrets.token_hex(8))\nassert d.resolve()==d\nd.mkdir()\nsys.path.insert(0,str(root/'scaffold/durable'))\nimport receipt_effect as r\ngood=dict(work_id='first',input_digest='a'*64,status='NOT_RUN',routes_used=[{'kind':'stub'}],verdict={},usage={})\ndef invoke(f):\n try:return f()\n except Exception as e:return type(e).__name__\nforeign=d/'existing.json'\nassert r.write_once(foreign,good)=='created'\noriginal=foreign.read_bytes()\nother=invoke(lambda:r.write_once(foreign,dict(good,work_id='second')))\nbad=d/'bad.json'\nnew=invoke(lambda:r.write_once(bad,dict(good,status='INVALID')))\nstatus=invoke(lambda:r.validate_text(json.dumps(dict(good,status=[])))[0])\ndupes=invoke(lambda:r.validate_text('{\"status\":\"FAIL\",'+json.dumps(good)[1:])[0])\ntorn=d/'torn.json'\ntorn.write_bytes(original[:len(original)//2])\noutcome=invoke(lambda:r.write_once(torn,good))\nexpected=(other=='Conflict' and foreign.read_bytes()==original and not bad.exists() and status is False and dupes is False and outcome=='reconciled_partial' and torn.read_bytes()==original)\nprint(json.dumps(dict(isolated=d.name,foreign_action=other,foreign_preserved=foreign.read_bytes()==original,invalid_action=new,invalid_stored=bad.exists(),status_list=status,duplicate_accepted=dupes,torn=outcome,expected=expected)))\nassert expected\n"
+  ],
+  "exit": 1,
+  "results": {
+    "isolated": "s9-control-026155d70e7e6a7b",
+    "foreign_action": "reconciled_partial",
+    "foreign_preserved": false,
+    "invalid_action": "created",
+    "invalid_stored": true,
+    "status_list": "TypeError",
+    "duplicate_accepted": true,
+    "torn": "reconciled_partial",
+    "expected": false
+  }
+}

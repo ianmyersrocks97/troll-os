@@ -1,0 +1,57 @@
+{
+  "utc": "2026-12-14T19:53:39+00:00",
+  "head": "8634cab80d287aefcd3442d46d36fdfa9e67917d",
+  "python": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+  "interpreter_sha256": "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
+  "lock_sha256": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+  "wheel_metadata": 178,
+  "executor_pins": 112,
+  "records": {
+    "dbos-3.7.0.dist-info": {
+      "record_hash": "b2fc37450caa94753fe4a8553ad3c9a7deaab497249451095f5243e647769b3b",
+      "matching": 63
+    },
+    "psutil-7.2.2.dist-info": {
+      "record_hash": "0d4c336a396000d4cae7c9225ae020e4ec471be9873d2e3b92fb516fc9d6fff4",
+      "matching": 17
+    },
+    "pyyaml-6.0.4.dist-info": {
+      "record_hash": "92e62b968e39b0a53d69933ffc234208f2e69a8bc3a2c0032efbd0175edaba18",
+      "matching": 25
+    },
+    "sqlalchemy-2.0.59.dist-info": {
+      "record_hash": "8539ac3971f02088fcba3d288c1ebe4bd1699b77b327b34f599b247b8dd7debd",
+      "matching": 277
+    },
+    "alembic-1.20.1.dist-info": {
+      "record_hash": "958bd6e3a1b1c6856013c0bd52deabb51c3636623a7052ee0337522a5abcf421",
+      "matching": 105
+    },
+    "pydantic-2.14.4.dist-info": {
+      "record_hash": "2895cd5a7abc4cef227f8f4b4a0463638f3b38933070dd22f965d95f14ad2d8b",
+      "matching": 113
+    },
+    "pydantic_core-2.50.5.dist-info": {
+      "record_hash": "e65190896a4a20a30080f75f3034535e96c0dc3e34a9951af831ac599e4290c3",
+      "matching": 12
+    },
+    "protobuf-7.37.0.dist-info": {
+      "record_hash": "8ef4217b478eef3c3dbecdc354dc0a10e31a2afaaa8904e5ea50ea20414fbdc4",
+      "matching": 65
+    },
+    "greenlet-3.5.6.dist-info": {
+      "record_hash": "8ee93be994a719f2d8456a2ee427aacac09ca8af082575a911b2193195e2ac0c",
+      "matching": 100
+    },
+    "requests-2.34.2.dist-info": {
+      "record_hash": "fc8c5216d0e865d815bd04cc240b5adc5d56f6c3dbe9aef3b4ea3b83d735bdfe",
+      "matching": 27
+    },
+    "opentelemetry_api-1.45.2.dist-info": {
+      "record_hash": "6adca085a9757e269d4763e8b900935c14a7ba328a6f9c031bdbae0d1845c6d0",
+      "matching": 48
+    }
+  },
+  "verifier": "fcf95a0cffd974a0680f3697a06dc885ee5ad4e366b29a54d74eb296175a1546",
+  "scope": "Existing S0-02 fixed environment. Installed metadata and local RECORD checks supplement historical hash-locked wheel verification, not independent upstream provenance. No execution in this preflight."
+}
