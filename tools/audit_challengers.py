@@ -1,6 +1,7 @@
 """Offline decision evidence. A single ID emits the exact static target object on stdout.
 
 The default aggregate is HI-09 only. "all" reconstructs 24 unsigned rows.
+"filed" also checks the actual receipts and their static review evidence.
 Candidate measurements are absent. The gates below are proposed comparisons only.
 """
 import hashlib
@@ -9,6 +10,7 @@ import os
 from pathlib import Path
 import stat
 import sys
+from types import SimpleNamespace
 
 ROOT = Path("D:/hive-work/hx-resume-20261213/integration")
 ACQ = ROOT.parent / "acquisition"
@@ -18,6 +20,7 @@ REGISTER = "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97"
 INDEX = "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25"
 HX = PACKETS / "HX-NEXT-06/a1"
 COVERAGE = "d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252"
+FILED = "4ff795b7ac576a2555a101920e6fadb0fdf571470f73e59334389221a3079788"
 IDS = [f"{n:02}" for n in range(1, 25)]
 UNFILED = {"01", "02", "03", "05", "07", "08", "09", "17", "21", "22"}  # at preflight
 INTEGRATIONS = {
@@ -96,12 +99,17 @@ def parse(text):
     return json.loads(text, object_pairs_hook=unique)
 
 
-def read(path):
+def checked_stat(path):
     # Filenames are constructed locally. Reject links, junctions and non-files before opening.
     for part in (*reversed(path.parents), path):
         info = part.lstat()
         linked = getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
         require(not stat.S_ISLNK(info.st_mode) and not linked, f"linked path: {part}")
+    return info
+
+
+def read(path):
+    info = checked_stat(path)
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= 1_000_000, path)
     with path.open("rb") as stream:
         require(os.path.samestat(info, os.fstat(stream.fileno())), f"changed file: {path}")
@@ -288,6 +296,8 @@ def decision(k, data, evidence):
             and src["pin"] == ix["commit"] == r["pin"] == a["commit"] == c["source"]
             and src["source_status"] == ix["status"] == r["source_status"]
             and src["ref"] == ix["ref"] == c["ref"] and ix["bytes"] == r["hardware_bytes"]
+            and src["url"] == src["upstream"] + ".git"
+            and f"Source transfer used {ix['bytes']:,} bytes" in summary
             and link == f"[{r['name']}]({src['upstream']})" and owner.split(", ") == r["owner"] == a["owner"]
             and keep == "KEEP_INCUMBENT" and use.startswith(r["fit"] + ". ")
             and ix["fit"] == r["fit"] and r["fit"] in summary and r["fit"] in recipe
@@ -298,7 +308,8 @@ def decision(k, data, evidence):
                 and not {"commit", "source_path", "tree_sha256", "terms", "license_status"} & src.keys(),
                 "installed reference only")
     else:
-        require(src["commit"] == src["pin"] and src["source_status"] == "SOURCE_ACQUIRED"
+        require(src["fsck"] == "PASS" and src["commit"] == src["pin"]
+                and src["source_status"] == "SOURCE_ACQUIRED"
                 and src["source_path"] == r["local_source"] == str(ACQ / "sources" / k)
                 and src["bytes"] == ix["bytes"] and src["license_status"] == a["terms_status"]
                 and src["tree_sha256"],
@@ -306,7 +317,7 @@ def decision(k, data, evidence):
     require(a["terms_status"] == "REVIEW_REQUIRED"
             and src["license_lead"] == a["source_terms"] and src["api_license"] == a["api_terms"]
             and c["terms"] == [a["source_terms"], a["api_terms"]]
-            and a["terms"] == r["license_lead"] == ix["license_lead"]
+            and a["terms"] == a["api_terms"] == r["license_lead"] == ix["license_lead"]
             and [t["path"] for t in src.get("terms", [])] == r["term_files"]
             and len(r["term_files"]) == ix["license_files"] and len(ix["scans"]) == c["scans"]
             and ix["matches"] == a["matches"] == r["advisory_matches"] == c["advisory_matches"],
@@ -335,8 +346,11 @@ def decision(k, data, evidence):
 
 
 def verify(text, expected):
+    verify_object(parse(text), expected)
+
+
+def verify_object(actual, expected):
     # Canonical JSON distinguishes false from 0 and integers from floats.
-    actual = parse(text)
     require(json.dumps(actual, sort_keys=True, allow_nan=False) == json.dumps(expected, sort_keys=True),
             f"{expected['id']} target mismatch")
 
@@ -362,6 +376,79 @@ def check_all(rows, data, coverage):
             and sum(r["advisory_matches"] for r in rows) == coverage["matches"] == 3624, "aggregate totals")
 
 
+def roster(names):
+    # Exact spelling even on Windows. Stop on the first extra or duplicate entry.
+    missing = {f"TGT-{k}.json" for k in IDS}
+    for name in names:
+        require(name in missing, "unexpected target entry")
+        missing.remove(name)
+    require(not missing, "missing target")
+
+
+def stdout_digest(value):
+    # Preflight captured compact Windows stdout, including the final CRLF.
+    raw = (json.dumps(value, separators=(",", ":")) + "\r\n").encode()
+    return hashlib.sha256(raw).hexdigest()
+
+
+def storage(index):
+    require([ix["id"] for ix in index] == IDS, "source count or order")
+    require(all(type(ix[field]) is int for ix in index
+                for field in ("bytes", "manifest_count", "license_files")),
+            "source metadata type")
+    stores = [ix for ix in index if ix["status"] == "SOURCE_ACQUIRED"]
+    size = sum(ix["bytes"] for ix in stores)
+    require(len(stores) == 23 and size == 1_261_031_516
+            and index[1]["status"] == "REUSE_INSTALLED" and index[1]["bytes"] == 0,
+            "source storage")
+    require(sum(ix["manifest_count"] for ix in index) == 770
+            and sum(ix["license_files"] for ix in index) == 381, "source metadata")
+    return dict(sources=len(index), object_stores=len(stores), source_bytes=size)
+
+
+def check_filed(rows, data, security):
+    directory = ROOT / "receipts/targets"
+    info = checked_stat(directory)
+    require(stat.S_ISDIR(info.st_mode), "target directory")
+    with os.scandir(directory) as entries:
+        roster(entry.name for entry in entries)
+    snapshot = pinned({}, HX / "s9-decisions.json", FILED)
+    records = snapshot["records"]
+    require([d["id"] for d in records] == IDS and stdout_digest(rows) == snapshot["a05"], "review coverage")
+    index = [data[k][1] for k in IDS]
+    totals = storage(index)
+    outcomes = []
+    for row, d in zip(rows, records):
+        k = row["id"]
+        path = target(k, d["receipt"])
+        task = f"TGT-{k}"
+        attempt = 2 if k == "10" else 1
+        packet = PACKETS / task / f"a{attempt}"
+        require(d["task"] == task and d["attempt"] == attempt
+                and d["packet"] == (packet / "integration.json").relative_to(ROOT).as_posix()
+                and d["review"] == (packet / "review.md").relative_to(ROOT).as_posix()
+                and d["disposition"] == row["disposition"] and d["reason"] == row["reason"],
+                f"{k} decision linkage")
+        review = pinned({}, packet / "review.md", d["review_sha256"])
+        checks = pinned({}, packet / "integration.json", d["evidence_sha256"])
+        require(review.startswith("ACCEPT\n") and d["built"] in review and checks["id"] == task
+                and checks["built_commit"] == d["built"] and checks["commit"] == d["merged"]
+                and all(checks["after"][m]["exit"] == 0 for m in ("test", "contract", "security")),
+                f"{k} static review")
+        verify_object(pinned({}, path, d["receipt_sha256"]), row)
+        require(row["eligible"] is False and row["runtime"] == "NOT_RUN"
+                and row["tested_fallback"] is False and row["incumbent_decision"] == "KEEP_INCUMBENT",
+                f"{k} activation")
+        outcomes.append(dict(id=k, receipt=d["receipt"], pin=row["pin"], disposition=row["disposition"],
+                             admission=row["admission"], development_integration="WITHHELD",
+                             incumbent_decision=row["incumbent_decision"], runtime=row["runtime"]))
+    require(os.path.samestat(info, checked_stat(directory)), "changed target directory")
+    if security:
+        filed_controls(index)
+    return dict(**totals, filed=len(outcomes), counts=snapshot["counts"], eligible=0,
+                integrated_dev=0, activated=0, decisions=outcomes)
+
+
 def reject(fn, *args):
     try:
         fn(*args)
@@ -370,11 +457,29 @@ def reject(fn, *args):
     raise ValueError(f"accepted invalid {fn.__name__} input")
 
 
+def filed_controls(index):
+    names = [f"TGT-{k}.json" for k in IDS]
+    for bad in (names[1:], [names[1], *names[1:]], [*names, "TGT-25.json"],
+                ["tgt-01.json", *names[1:]], ["../TGT-01.json", *names[1:]]):
+        reject(roster, bad)
+    reject(storage, index[1:])
+    reject(storage, [index[0], dict(index[1], bytes=False), *index[2:]])
+    first = index[0]
+    for change in (dict(status="REUSE_INSTALLED"), dict(bytes=first["bytes"] + 1),
+                   dict(license_files=first["license_files"] + 1), dict(manifest_count=0)):
+        reject(storage, [dict(first, **change), *index[1:]])
+    for mode, links, attrs in ((stat.S_IFLNK, 1, 0), (stat.S_IFREG, 2, 0),
+                               (stat.S_IFDIR, 1, stat.FILE_ATTRIBUTE_REPARSE_POINT)):
+        info = SimpleNamespace(st_mode=mode, st_nlink=links, st_file_attributes=attrs)
+        reject(read, SimpleNamespace(parents=(), lstat=lambda: info))
+
+
 def controls(row, data):
     k = row["id"]
     r, ix, *rest = data
     for changed in (dict(r, pin="0" * 40), dict(r, owner=[]), dict(r, rollback="activate"),
                     dict(r, license_lead="cleared"), dict(r, scan_files=0),
+                    dict(r, hardware_bytes=r["hardware_bytes"] + 1), dict(r, source_status="ADMITTED"),
                     dict(r, disposition="DEFERRED" if k == "24" else "ARCHIVE")):
         reject(decision, k, (changed, ix, *rest), {})
     scan, *tail = ix["scans"]
@@ -399,13 +504,14 @@ def controls(row, data):
 def main(args):
     require(Path.cwd() == ROOT and Path(__file__) == ROOT / "tools/audit_challengers.py", "checkout")
     require(1 <= len(args) <= 3 and args[0] in ("test", "contract", "security")
-            and (len(args) == 1 or args[1] in GATE or args[1:] == ["all"]),
-            "expected test|contract|security [all|ID [target]]")
+            and (len(args) == 1 or args[1] in GATE or args[1:] in (["all"], ["filed"])),
+            "expected test|contract|security [all|filed|ID [target]]")
     path = target(args[1], args[2]) if len(args) == 3 else None
     evidence = {}
     data, coverage, extra = register(evidence)
     legacy = len(args) == 1
-    aggregate = args[1:] == ["all"]
+    filed = args[1:] == ["filed"]
+    aggregate = filed or args[1:] == ["all"]
     if legacy:
         ids = [k for k in data if data[k][0]["lane"] == "HI-09"]
     else:
@@ -414,9 +520,7 @@ def main(args):
     for k in ids:
         row = decision(k, data[k], evidence | extra if k in UNFILED else evidence.copy())
         if k not in UNFILED:
-            # Preflight captured compact Windows stdout, including the final CRLF.
-            raw = (json.dumps(row, separators=(",", ":")) + "\r\n").encode()
-            require(hashlib.sha256(raw).hexdigest() == coverage["contract"][k]["stdout_sha256"],
+            require(stdout_digest(row) == coverage["contract"][k]["stdout_sha256"],
                     f"{k} historical contract drift")
         verify(read(path).decode("utf-8-sig") if path else json.dumps(row), row)
         if args[0] == "security":
@@ -428,6 +532,8 @@ def main(args):
             reject(check_all, result[1:], data, coverage)
             reject(check_all, [result[1], *result[1:]], data, coverage)
             reject(check_all, [dict(result[1], id="01"), *result[1:]], data, coverage)
+    if filed:
+        result = check_filed(result, data, args[0] == "security")
     if legacy and args[0] != "contract":
         fields = ("id", "name", "disposition", "eligible", "reason", "gate")
         result = [{name: row[name] for name in fields} for row in result]
