@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T22:43:19+00:00",
+  "updated": "2026-12-14T22:52:32+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -113,10 +113,10 @@
         "candidate admission"
       ],
       "rank": 3,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/HX-NEXT-06-a1",
       "evidence": [
@@ -131,10 +131,12 @@
         "ledger/overseer/packets/A-03/a1/integration.json",
         "reports/RUFLO_OUTPUTS.md",
         "ledger/overseer/packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json",
-        "ledger/overseer/packets/HX-NEXT-06/a1/criteria.json"
+        "ledger/overseer/packets/HX-NEXT-06/a1/criteria.json",
+        "ledger/overseer/packets/HX-NEXT-06/a1/integration.json",
+        "ledger/overseer/packets/HX-NEXT-06/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T22:43:19+00:00",
+      "updated": "2026-12-14T22:52:32+00:00",
       "canonical_dependencies": [
         "HX-NEXT-05"
       ],
@@ -160,7 +162,11 @@
         "Decide admission and development integration separately for every row at this revision. Explain fit, exact comparison, known blockers and rollback. Keep every incumbent unless evidence passes all gates. Preserve prior history, record zero eligible and no new activation or runtime proof where none exists.",
         "Give deterministic aggregate positive and negative checks for filed artifacts and their evidence. Refuse missing, duplicate, substituted or unsafe inputs, metadata drift and unauthorized runtime elevation. Preserve individual checks, old all-mode and HI-09 contracts, security controls and original receipts."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "4124fe913f37e72e948029ddae45ac4f6e940fde",
+      "review.md_sha256": "9376b4d0622e26d06a1da060fffb3318ed8b1bbe54532ef0da8c6f7ecaa12458",
+      "integration.json_sha256": "c4ad8ab9d83d5cbd6b30464551beb4642aef7017c532b040b9ac56a81cc82f3d",
+      "protected.json_sha256": "56aa3ee9d96b3e642d926527b61afc66836a05e6c62d6e0e1ada440bfd3f7f76"
     },
     {
       "id": "S0-04",

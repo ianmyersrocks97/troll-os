@@ -1,0 +1,132 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "filed"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "b36d7a4354460d608ff801d1df02a7251967dc3a5f266344e2d10560f7090f77",
+    "seconds": 0.281
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "filed"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "b36d7a4354460d608ff801d1df02a7251967dc3a5f266344e2d10560f7090f77",
+    "seconds": 0.235
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "filed"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "b36d7a4354460d608ff801d1df02a7251967dc3a5f266344e2d10560f7090f77",
+    "seconds": 0.718
+  },
+  "parity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport subprocess,json,hashlib,sys\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=Path('ledger/overseer')\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef digest(b):return hashlib.sha256(b).hexdigest()\ndef invoke(args,expected):\n assert not (L/'STOP').exists()\n r=subprocess.run([sys.executable,'-IB','tools/audit_challengers.py',*args],capture_output=True,timeout=25)\n assert r.returncode==0 and not r.stderr and digest(r.stdout)==expected,(args,r.returncode,digest(r.stdout))\n return json.loads(r.stdout)\ntarget=invoke(['contract','all'],'ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91')\nhistory=invoke(['contract'],'621f045d01576c9217fc9eac21525673ef24e7cdb56120ae514448425fe2cb55')\nassert len(target)==24 and len(history)==12\nevidence=[]\ndef canon(obj):\n return json.dumps(obj,sort_keys=True,allow_nan=False)\nfor n,row in enumerate(target,1):\n k=f'{n:02d}'\n tag='TGT-'+k\n path='receipts/targets/'+tag+'.json'\n p=L/'packets'/tag/('a2' if k=='10' else 'a1')\n assert row['id']==k and canon(row)==canon(json.loads(Path(path).read_bytes()))\n data=json.loads((p/'integration.json').read_bytes())\n c=data['after']['contract']\n log=(p/'after-contract.log').read_bytes()\n assert c['exit']==0 and c['sha256']==digest(log) and canon(json.loads(log))==canon(row)\n result=invoke(['contract',k,path],c['sha256'])\n assert canon(row)==canon(result)\n evidence.append([k,c['sha256'],data['commit'],row['disposition']])\nprint(json.dumps(dict(legacy=len(history),all=len(target),unchanged=evidence,candidate_execution='NOT_RUN')))"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-parity.log",
+    "sha256": "0bff51fabe32e0bfd0ff79c054fcfa57dd39050544b38b999973e0694734b758",
+    "seconds": 1.86
+  },
+  "strict": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "all"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-strict.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.593
+  },
+  "legacy": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-legacy.log",
+    "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+    "seconds": 0.329
+  },
+  "queue": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_target_disposition.py",
+      "test"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-queue.log",
+    "sha256": "a9a6351007a8af73f394ee4f121bd0455844c67de47b441e2a9228ff5dc58557",
+    "seconds": 0.14
+  },
+  "locks": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "contract"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-locks.log",
+    "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a",
+    "seconds": 0.688
+  },
+  "tamper": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import json, runpy,sys,hashlib,collections\nfrom pathlib import Path\nfrom unittest.mock import patch\nr=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==r and not (r/'ledger/overseer/STOP').exists()\nm=runpy.run_path('tools/audit_challengers.py')\nread=m['read']\nenv=m['check_filed'].__globals__\nevidence={}\ndata,coverage,extra=m['register'](evidence)\nrows=[m['decision'](k,data[k],evidence | extra if k in m['UNFILED'] else evidence.copy()) for k in m['IDS']]\nm['check_all'](rows,data,coverage)\ncache={}\ndef initial(f):\n assert f not in cache\n cache[f]=read(f)\n return cache[f]\nwith patch.dict(env,read=initial):\n result=m['check_filed'](rows,data,False)\nassert len(cache)==73 and len(result['decisions'])==24\nassert result['eligible']==result['activated']==result['integrated_dev']==0\nassert result['counts']==dict(BLOCKED=9,DEFERRED=14,ARCHIVE=1)\ngroups=collections.Counter()\nfor f,b in cache.items():\n def override(path):\n  return cache[path]+(b' ' if path==f else b'')\n with patch.dict(env,read=override):\n  try:m['check_filed'](rows,data,False)\n  except ValueError as error:\n   assert 'changed evidence:' in str(error) and str(f) in str(error)\n   groups['decision' if f.parent.name=='targets' else f.name]+=1\n  else:raise AssertionError('unrecognized change')\nassert all(read(f)==b for f,b in cache.items())\nprint(json.dumps(dict(application='filed',scope='Trailing byte appended in memory after pinned file read, one input at a time. Original files unchanged.',refused=groups,total=sum(groups.values()),runtime='NOT_RUN')))"
+    ],
+    "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-tamper.log",
+    "sha256": "c8f4d86fce38e886dc24c5c0382d951a6db1acf14e42d1404ca2c64429def198",
+    "seconds": 0.515
+  }
+}

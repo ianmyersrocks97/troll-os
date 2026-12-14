@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:43:19+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:52:32+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation ea5bac6bcb1da522793256ee2a39f8c60da10d36. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:43:19+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4c7872e4273765fab03c50cc53494698549a54f9. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:52:32+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-57 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+58 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared HX-NEXT-06 a1. Serial builder on hive/HX-NEXT-06-a1. See [HX-NEXT-06 brief](packets/HX-NEXT-06/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. HX-NEXT-06 integrated at 4c7872e4273765fab03c50cc53494698549a54f9. [Sixth order decision](../../reports/HARNESS_ADMISSION.md) for all [24 reviewed records](packets/HX-NEXT-06/a1/s9-decisions.json). Fourteen deferred, nine blocked for execution and Gas Town archived. All existing owners retained. Zero new runtime admissions or activations. The filed checker refused all 73 altered inputs. Local static decision only. No candidate run or tested rollback. [Review follow-up](packets/HX-NEXT-06/a1/s9-review-followup.json) verifies both checkpoints, Git history and supporting hashes separately. See [integration](packets/HX-NEXT-06/a1/integration.json).
 
 ## Session 9
 

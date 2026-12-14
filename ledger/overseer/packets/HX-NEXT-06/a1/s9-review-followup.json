@@ -1,0 +1,45 @@
+{
+  "utc": "2026-12-14T22:51:57+00:00",
+  "revision": "4c7872e4273765fab03c50cc53494698549a54f9",
+  "snapshot_base": "ea5bac6bcb1da522793256ee2a39f8c60da10d36",
+  "report_base": "e31b623d92b11869e297188a008dd5150dc13b68",
+  "report_base_parent": "ea5bac6bcb1da522793256ee2a39f8c60da10d36",
+  "changed_between": [
+    "ledger/overseer/HANDOFF.md",
+    "ledger/overseer/QUEUE.json",
+    "ledger/overseer/packets/HX-NEXT-06/a1/brief.md",
+    "ledger/overseer/packets/HX-NEXT-06/a1/criteria.json",
+    "ledger/overseer/packets/HX-NEXT-06/a1/s9-decisions.json",
+    "ledger/overseer/summary.json"
+  ],
+  "coordinator_checks": "Rechecked review identity and different families, both Git parents, ancestry, full decisions and before/after contract and receipt identity for all 24 after this merge. The report base directly follows the snapshot base with only the six ledger files listed. Supplemental hashes here are coordinator evidence, separate from the checker.",
+  "linked_evidence": {
+    "admission.json": {
+      "sha256": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+      "git_sha256": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+      "canonical_matches": true
+    },
+    "s9-manifest-reconciliation.json": {
+      "sha256": "de6f7acbc7477a867220a893628068807b404f0298cf285d5edcb926f9c34dd2",
+      "git_sha256": "de6f7acbc7477a867220a893628068807b404f0298cf285d5edcb926f9c34dd2",
+      "canonical_matches": true
+    },
+    "s9-optional-peers.json": {
+      "sha256": "ed8d144c933912dac60957703d13cacb00893f0120d4adc7050a0ac7503c22d9",
+      "git_sha256": "ed8d144c933912dac60957703d13cacb00893f0120d4adc7050a0ac7503c22d9",
+      "canonical_matches": true
+    },
+    "s9-attribution.json": {
+      "sha256": "52e37e59b75e1e4bc4e6d9fbd7a4ba2b7b5dc96828b4e5892896df9ec55f09d3",
+      "git_sha256": "52e37e59b75e1e4bc4e6d9fbd7a4ba2b7b5dc96828b4e5892896df9ec55f09d3",
+      "canonical_matches": true
+    },
+    "s9-decisions.json": {
+      "sha256": "4ff795b7ac576a2555a101920e6fadb0fdf571470f73e59334389221a3079788",
+      "git_sha256": "4ff795b7ac576a2555a101920e6fadb0fdf571470f73e59334389221a3079788",
+      "canonical_matches": true
+    }
+  },
+  "withheld": "Fixed offline decision for this snapshot. Each of the 24 source records has no new runtime admission, no eligibility and an archive, deferred or blocked disposition. This does not detect changes to deployed runtimes or make future decisions.",
+  "limits": "The 73 byte-level controls run through the separate command recorded in before.json and after.json. Prior no-retry language for TGT-02 is historical and does not change current authorization."
+}
