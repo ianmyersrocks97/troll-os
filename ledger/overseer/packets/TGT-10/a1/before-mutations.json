@@ -1,0 +1,18 @@
+{
+  "id": "TGT-10",
+  "revision": "f3b7bc0717dcbc25ce048f7610380c1f9bedf9a4",
+  "command": "audit_challengers.verify and controls, in-memory changes to canonical row",
+  "validator_sha256": "3687c6561108e9b30ec8d44b5b03f879bd9fdb5381aa7f66634e941c813834d9",
+  "blob_sha256": "1f0ffd46cf40c8df230ae4e4cf6bb907219abde63a541ef9abf5bd76d067a49b",
+  "valid_row": true,
+  "refused": {
+    "identity": "10 target mismatch",
+    "source": "10 target mismatch",
+    "terms": "10 target mismatch",
+    "admission": "10 target mismatch",
+    "owner": "10 target mismatch",
+    "evidence": "10 target mismatch",
+    "decision": "10 target mismatch",
+    "rollback": "10 target mismatch"
+  }
+}

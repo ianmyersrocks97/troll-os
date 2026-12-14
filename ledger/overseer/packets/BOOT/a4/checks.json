@@ -1,0 +1,17 @@
+{
+  "original": "ba9d3c3ebb541fe5f84261dce5e687d3354a81a22e7e2411facb95b2ba9d10e9",
+  "diff": "05648bb45803b03cdb8ee8dfde622f950e7035d4f2f712b638490da9e62cef6e",
+  "candidate": "69d514d4a0f018051e78f3076559ca4a6a3b0cca09119d114bf7fddfb22aef3a",
+  "method": "Synthetic exercise of proposed reference filter on supplied ref lists. No actual Git edits.",
+  "cases": {
+    "unchanged": [
+      "owner\tbase"
+    ],
+    "other": [
+      "owner\tbase",
+      "hive/UNKNOWN-a1\tbad"
+    ],
+    "moved": "Retired attempt changed",
+    "missing": "Retired attempt changed"
+  }
+}

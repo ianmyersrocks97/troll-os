@@ -69,7 +69,9 @@ def compare(pair):
                 require(Path(git(p,'rev-parse','--path-format=absolute','--git-common-dir'))==OWNER/'.git','Common directory changed')
                 expected = dict(row.split('\t') for row in v['branches'])
                 allowed = {j['branch'] for j in items.values() if j.get('branch')==f"hive/{j['id']}-a{j['attempt']}" and j['attempt']>0}
-                refs = [s for s in refs if s.split('\t')[0] in expected or s.split('\t')[0] not in allowed]
+                retired = {f"hive/{j['id']}-a{n}\t{sha1}" for j in items.values() for n,sha1 in j.get('retired_attempts',{}).items() if 0<int(n)<j['attempt']}
+                require(retired.issubset(refs),'Retired attempt changed')
+                refs = [s for s in refs if s.split('\t')[0] in expected or (s not in retired and s.split('\t')[0] not in allowed)]
                 base = expected[BRANCH]
                 require(git(ROOT,'merge-base',base,'HEAD')==base,'Continuation history changed')
                 refs = [BRANCH+'\t'+base if s==BRANCH+'\t'+HEAD else s for s in refs]
@@ -191,6 +193,9 @@ def change(t,state,reason=None,**extra):
         require(not (extra['builder_family'].startswith('local:') and any(r['builder_family'].startswith('local:') for r in active)),'GPU busy')
         require(type(extra.get('runtime')) is bool and extra.get('acceptance'),'Missing scope')
         require(all(k not in t or t[k]==extra[k] for k in ('acceptance','runtime')),'Scope changed across attempts')
+        if t.get('branch') and t['attempt']!=extra['attempt']:
+            require(extra['attempt']==t['attempt']+1 and t['branch']==f"hive/{t['id']}-a{t['attempt']}" and t.get('built_commit')==git(ROOT,'rev-parse','--verify',t['branch']),'Prior attempt changed')
+            t.setdefault('retired_attempts',{})[str(t['attempt'])]=t['built_commit']
         name=t['id']+'-a'+str(extra['attempt'])
         wt=Path(extra['worktree'])
         require(extra['branch']=='hive/'+name and wt==wt.resolve() and wt in (ROOT,TASKS/name),'Task isolation')
