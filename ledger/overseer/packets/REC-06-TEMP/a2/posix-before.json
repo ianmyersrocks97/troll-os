@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-14T05:02:07+00:00",
+  "built_commit": "51315de5066b664b5ce5dd24986527eb26dc2da0",
+  "scope": "Exact LF git blobs staged in the packet. Unprivileged existing hexgenie distro, UID 1000. Synthetic tools, no engine or image.",
+  "sha256": {
+    "os-image/scripts/image_gates.sh": "ab382e4e7ee71ab49b346288aa9a98fb5072e92cc3893c4ffe078c1956f15953",
+    "os-image/tests/test_image_gate_temp.py": "9ff4116610c41848db35ebd87293f535ad5574676af29febce5399665ba5cbf0"
+  },
+  "command": [
+    "C:/Windows/System32/wsl.exe",
+    "-d",
+    "hexgenie",
+    "-u",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/REC-06-TEMP/a2/posix-source",
+    "--exec",
+    "/usr/bin/env",
+    "-i",
+    "PATH=/usr/bin:/bin",
+    "HOME=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/REC-06-TEMP/a2/posix-source",
+    "TMPDIR=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/REC-06-TEMP/a2/posix-source",
+    "/usr/bin/python3",
+    "-IB",
+    "os-image/tests/test_image_gate_temp.py"
+  ],
+  "exit": 1,
+  "log": "posix-before.log",
+  "log_sha256": "32f1148c64e730d056a010a84bbbe1b619f9d15a4317259f0d58d68de05fa056"
+}

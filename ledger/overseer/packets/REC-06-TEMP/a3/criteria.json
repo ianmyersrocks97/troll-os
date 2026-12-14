@@ -1,0 +1,9 @@
+{
+  "id": "REC-06-TEMP",
+  "criteria": [
+    "Extend the frozen image gate to isolate scratch and export storage per invocation. Never reuse or recursively remove an existing evidence directory, caller temp tree or other invocation. Clean owned scratch on success and error.",
+    "Retain all three independent SBOM licence checks, hard failure precedence, unknown-licence refusal and secret scan. Fail closed on container creation, export or scanner failure. Preserve caller exit and output contracts without publishing.",
+    "Exercise the actual Bash script in a disposable fixture with fake tools only, including existing sentinel files, repeated/parallel invocations, injected failures, malformed release IDs and cleanup. No external effects or changes to the historical image."
+  ],
+  "runtime": false
+}
