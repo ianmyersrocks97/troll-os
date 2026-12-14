@@ -1,0 +1,98 @@
+{
+  "utc": "2026-12-14T20:34:48+00:00",
+  "base": "cbf5b81b67b31e3b994eb01eb2347a2b9f96ab23",
+  "scope": "Windows whole host snapshot, no owned work attributed. D17(d) existing authenticated portable OBS GetStats only. Helper redirects stats artifacts inside packet. SHA checked before use. No app configuration, model, stream, controller or service changes. Metadata count 178, selected RECORD file coverage below. No credential data recorded.",
+  "helper_sha": "44cf3aac87a60faeae3eb8828307551f9c1930fdbb05e04caf34e60fe554f61a",
+  "obs_sha": "e79066670cd8e8b95662f4cd417c4fa6f5b0c77e856a7b41c7de0e00059ba6f2",
+  "records": {
+    "nvidia-ml-py": {
+      "version": "13.620.70",
+      "license": "BSD",
+      "record": "1cbe2f7c6b3a659c2dce91979883f4273d989defbfe9bc4489ce06af5374ba24",
+      "files_checked": 7
+    },
+    "websocket-client": {
+      "version": "1.9.2",
+      "license": "Apache-2.0",
+      "record": "229f4d8b0015b39f4bf7bc878aec31832d7154c7106614de9b0c34792524feec",
+      "files_checked": 45
+    },
+    "psutil": {
+      "version": "7.2.2",
+      "license": "BSD-3-Clause",
+      "record": "0d4c336a396000d4cae7c9225ae020e4ec471be9873d2e3b92fb516fc9d6fff4",
+      "files_checked": 17
+    }
+  },
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import hashlib,os,json,pathlib,time,subprocess as sp,sys,secrets\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert root==Path.cwd().resolve()\nL=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\npre=json.loads((L/'packets/W05/a1/s9-dbos-preflight.json').read_bytes())\npy=Path(pre['python'])\nassert py.resolve()==py and sha(py)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert sha(root/'requirements.lock')==pre['lock_sha256']\nassert all(sha(py.parents[1]/'Lib/site-packages'/d/'RECORD')==v['record_hash'] for d,v in pre['records'].items())\nassert sha(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not (L/'STOP').exists()\np=L/'packets/W06/a1'\nhere=p/('measure-'+secrets.token_hex(6))\nassert here.resolve()==here\nhere.mkdir()\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\nenv.update({k:str(here) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\nenv.update(PATH=str(py.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\nassert 'HIVE_GATEWAY_URL' not in env and 'HIVE_LANE_KEY' not in env\nr=sp.run([str(py),'-IB','-c',\"import os,sys,io,json,time,hashlib,importlib.util,contextlib\\nfrom pathlib import Path\\nhere=Path.cwd()\\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\\npacket=base/'ledger/overseer/packets/W06/a1'\\nassert here.parent==packet and here.name.startswith('measure-') and here.resolve()==here and not (base/'ledger/overseer/STOP').exists()\\ndef guard(event,args):\\n if event=='socket.connect' and args[1]!=('127.0.0.1',4456):raise PermissionError('scope')\\n if event=='socket.getaddrinfo' and args[0]!='127.0.0.1':raise PermissionError('address')\\n if event=='open' and args[2]&(os.O_WRONLY|os.O_RDWR|os.O_APPEND|os.O_CREAT|os.O_TRUNC) and not Path(args[0]).resolve().is_relative_to(here):raise PermissionError('scope')\\n if event in ['subprocess.Popen','os.system','os.remove','os.rename','socket.bind','os.chmod']:raise PermissionError('out of scope')\\nsys.addaudithook(guard)\\nimport psutil,pynvml as nv\\nhelper=Path('D:/Plans/hexGenieOS/ops/obs_stats_portable.py')\\napp=Path('D:/Plans/hexGenieOS/runtime/obs-portable/bin/64bit/obs64.exe')\\ndef verify():\\n owners={c.pid for c in psutil.net_connections(kind='tcp') if c.status=='LISTEN' and c.laddr.port==4456}\\n assert len(owners)==1 and None not in owners\\n obs=psutil.Process(next(iter(owners)))\\n assert Path(obs.exe()).resolve()==app and hashlib.sha256(app.read_bytes()).hexdigest()=='e79066670cd8e8b95662f4cd417c4fa6f5b0c77e856a7b41c7de0e00059ba6f2'\\n return obs.create_time()\\ndef snap():\\n try:\\n  if verify()!=pid_start:raise ValueError('replaced')\\n  buf=io.StringIO()\\n  with contextlib.redirect_stdout(buf):\\n   o.stats()\\n  payload=json.loads(buf.getvalue())\\n  assert payload['request']=='GetStats' and verify()==pid_start\\n  return {k:payload['response'].get(k) for k in ('activeFps','outputSkippedFrames','renderSkippedFrames','outputTotalFrames','renderTotalFrames','averageFrameRenderTime','cpuUsage')}\\n except Exception as e:return dict(data=None,reason=type(e).__name__)\\ndef sample():\\n assert not (base/'ledger/overseer/STOP').exists()\\n t=time.time()\\n m=psutil.virtual_memory()\\n row=dict(t=t,cpu_pct=psutil.cpu_percent(interval=.25),ram_free=m.available,disk_free=psutil.disk_usage(str(base)).free)\\n try:\\n  handle=nv.nvmlDeviceGetHandleByIndex(0)\\n  info=nv.nvmlDeviceGetMemoryInfo(handle)\\n  row.update(gpu_pct=nv.nvmlDeviceGetUtilizationRates(handle).gpu,vram_free=info.free,vram_used=info.used,temp_c=nv.nvmlDeviceGetTemperature(handle,nv.NVML_TEMPERATURE_GPU))\\n except Exception as ex:row.update(gpu=None,reason=type(ex).__name__)\\n return row\\nassert hashlib.sha256(helper.read_bytes()).hexdigest()=='44cf3aac87a60faeae3eb8828307551f9c1930fdbb05e04caf34e60fe554f61a'\\noriginal=helper.parents[1]/'evidence/obs-stats'\\nassert original.is_dir() and original.resolve()==original\\npid_start=verify()\\nspec=importlib.util.spec_from_file_location('portable_stats',helper)\\no=importlib.util.module_from_spec(spec)\\nspec.loader.exec_module(o)\\no.OUT=here\\nassert o.PORT==4456\\nnv.nvmlInit()\\ntry:\\n obs_a=snap()\\n series=[]\\n for n in range(4):\\n  series.append(sample())\\n  if n!=3:time.sleep(.75)\\n obs_b=snap()\\n print(json.dumps(dict(start_stats=obs_a,samples=series,finish_stats=obs_b,helper_outputs=len(list(here.glob('stats-*.json'))))))\\nfinally:nv.nvmlShutdown()\"],cwd=here,env=env,timeout=48,capture_output=True)\nprint(here.name)\nprint(r.stdout.decode() if r.returncode==0 else r.stderr.decode().splitlines()[-1].split(':')[0])\nsys.exit(r.returncode)"
+  ],
+  "exit": 0,
+  "directory": "measure-8843740204ff",
+  "result": {
+    "start_stats": {
+      "activeFps": 60.0000024000001,
+      "outputSkippedFrames": 0,
+      "renderSkippedFrames": 58,
+      "outputTotalFrames": 0,
+      "renderTotalFrames": 9557061,
+      "averageFrameRenderTime": 0.102549,
+      "cpuUsage": 0.485166840384683
+    },
+    "samples": [
+      {
+        "t": 1797280485.1137018,
+        "cpu_pct": 6.9,
+        "ram_free": 33214140416,
+        "disk_free": 358349414400,
+        "gpu_pct": 0,
+        "vram_free": 288071680,
+        "vram_used": 16806862848,
+        "temp_c": 42
+      },
+      {
+        "t": 1797280486.1264782,
+        "cpu_pct": 4.5,
+        "ram_free": 33214775296,
+        "disk_free": 358349414400,
+        "gpu_pct": 0,
+        "vram_free": 288071680,
+        "vram_used": 16806862848,
+        "temp_c": 42
+      },
+      {
+        "t": 1797280487.1274369,
+        "cpu_pct": 1.2,
+        "ram_free": 33212375040,
+        "disk_free": 358349414400,
+        "gpu_pct": 0,
+        "vram_free": 288071680,
+        "vram_used": 16806862848,
+        "temp_c": 42
+      },
+      {
+        "t": 1797280488.1286852,
+        "cpu_pct": 1.6,
+        "ram_free": 33224380416,
+        "disk_free": 358349414400,
+        "gpu_pct": 0,
+        "vram_free": 288071680,
+        "vram_used": 16806862848,
+        "temp_c": 42
+      }
+    ],
+    "finish_stats": {
+      "activeFps": 60.0000024000001,
+      "outputSkippedFrames": 0,
+      "renderSkippedFrames": 58,
+      "outputTotalFrames": 0,
+      "renderTotalFrames": 9557259,
+      "averageFrameRenderTime": 0.069288,
+      "cpuUsage": 0.3260323880299216
+    },
+    "helper_outputs": 2
+  }
+}
