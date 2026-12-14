@@ -1,13 +1,15 @@
 """S0-08 isolated worktrees, fresh verdicts and finite nightly queue. Never merges."""
 from __future__ import annotations
-import argparse,datetime as dt,hashlib,json,math,os,re,stat,subprocess,sys,time,uuid
+import argparse,datetime as dt,hashlib,io,json,math,os,re,stat,subprocess,sys,time,uuid
 sys.dont_write_bytecode=True
 from pathlib import Path
 import yaml
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[1]
-sys.path.insert(0,str(ROOT/'tools'));import telemetry
+sys.path.insert(0,str(ROOT/'tools'));import telemetry,ledger_rollup
 from processes import owned_run
 from harness_adapter import direct_step
+
+FRESH_VERDICT = 'fresh explicit verifier verdict'
 
 def git(repo,*args):
     env=telemetry.os_environment()
@@ -108,7 +110,7 @@ def validate_verdict(path,wid,run_id,verifier_started):
         v=json.loads(p.read_text(encoding='utf-8'),object_pairs_hook=unique)
         if set(v)!={'work_id','run_id','status','evidence'} or v['work_id']!=wid or v['run_id']!=run_id or v['status'] not in ('PASS','FAIL'):raise ValueError('wrong identity/schema/status')
         if not isinstance(v['evidence'],list) or not v['evidence'] or any(not isinstance(x,str) or not 0<len(x)<=500 for x in v['evidence']):raise ValueError('bounded evidence required')
-        return v['status'],'fresh explicit verifier verdict'
+        return v['status'],FRESH_VERDICT
     except (ValueError,TypeError,KeyError):return 'FAIL','malformed verifier verdict'
 def load_config(path,lane,builder=None,verifier=None,allow_test=False):
     cfg=yaml.safe_load(Path(path).read_text(encoding='utf-8'))
@@ -122,6 +124,167 @@ def load_config(path,lane,builder=None,verifier=None,allow_test=False):
         if ex.get('test_only') and not allow_test:raise ValueError('test executor refused')
         if not ex.get('stdin') or not isinstance(ex.get('cmd'),list):raise ValueError('stdin JSON CLI required')
     return cfg,pair,b,v
+
+
+class _DailyLedger:
+    # Give both read-only rollups the same bounded snapshot, never a child path.
+    def __init__(self, data):
+        self.data = data
+
+    def open(self, *, encoding):
+        return io.TextIOWrapper(io.BytesIO(self.data), encoding=encoding)
+
+
+def _ledger_files():
+    if protected_path(ROOT, 'ledger/otel'):
+        raise ValueError('unsafe ledger directory')
+    files = {}
+    with os.scandir(ROOT / 'ledger/otel') as entries:
+        for i, entry in enumerate(entries):
+            if i >= 256:
+                raise ValueError('ledger directory exceeds limit')
+            if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}\.jsonl', entry.name):
+                continue
+            path = Path(entry.path)
+            dt.date.fromisoformat(path.stem)
+            info = path.lstat()
+            if protected_path(ROOT, path.relative_to(ROOT)) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError('unsafe ledger file')
+            files[path] = info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+    return files
+
+
+def _ledger_snapshot():
+    files = _ledger_files()
+    if sum(meta[2] for meta in files.values()) > 32 * 1024 * 1024:
+        raise ValueError('ledger exceeds snapshot limit')
+    days = []
+    for path, (device, inode, size, _) in files.items():
+        with path.open('rb') as stream:
+            info = os.fstat(stream.fileno())
+            if (info.st_dev, info.st_ino) != (device, inode) or info.st_nlink != 1:
+                raise ValueError('replaced ledger')
+            data = stream.read(size + 1)
+        if len(data) != size:
+            raise ValueError('changing ledger')
+        days.append(_DailyLedger(data))
+    if files != _ledger_files():
+        raise ValueError('changing ledger')
+    return days
+
+
+def _unique_object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError('ambiguous ledger object')
+    return obj
+
+
+def _check_measurements(days, wid, runs):
+    # Rollup deliberately skips unsupported individual events. A skipped usage
+    # event for this attempt would make even a nonempty role total incomplete.
+    signals = (('resourceSpans', 'scopeSpans', 'spans'), ('resourceLogs', 'scopeLogs', 'logRecords'))
+    for day in days:
+        with day.open(encoding='utf-8') as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                obj = json.loads(line, object_pairs_hook=_unique_object)
+                if not isinstance(obj, dict) or not obj.keys() & {'resourceLogs', 'resourceSpans', 'resourceMetrics'}:
+                    raise ValueError('unsupported ledger envelope')
+                for resources, scopes, records in signals:
+                    for resource in ledger_rollup.objects(obj.get(resources, [])):
+                        base = ledger_rollup.attrs(resource.get('resource', {}).get('attributes', []))
+                        for scope in ledger_rollup.objects(resource.get(scopes, [])):
+                            for record in ledger_rollup.objects(scope.get(records, [])):
+                                _check_event(base, record, records == 'spans', wid, runs)
+
+
+def _check_event(base, record, span, wid, runs):
+    event = ledger_rollup.attrs(record.get('attributes', []))
+    if base is None or event is None:
+        raise ValueError('malformed ledger attributes')
+    attrs = base | event
+    if attrs.get('event.name') != 'api_request' and not any('token' in key for key in attrs):
+        return
+    def tags(*names):
+        return {row[key] for row in (base, event) for key in names if key in row}
+    run = tags('hive.run_id', 'litellm.metadata.run_id')
+    work = tags('work_id', 'metadata.work_id', 'litellm.metadata.work_id')
+    classes = tags('executor.class')
+    if classes == {'B'} or (not run & runs and wid not in work):
+        return
+    if run and not run & runs and all(map(ledger_rollup.identifier, run)):
+        return
+    if work and wid not in work and all(map(ledger_rollup.identifier, work)):
+        return
+    if classes != {'A'} or len(run) != 1 or work != {wid} or not run <= runs:
+        raise ValueError('ambiguous usage tags')
+    if span:
+        identity = (ledger_rollup.identifier(record.get('traceId')), ledger_rollup.identifier(record.get('spanId')))
+        counts = (attrs.get('gen_ai.usage.input_tokens'), attrs.get('gen_ai.usage.output_tokens'))
+    elif attrs.get('event.name') == 'api_request':
+        sequence = attrs.get('event.sequence')
+        identity = (ledger_rollup.identifier(attrs.get('session.id')),
+                    ledger_rollup.identifier(sequence) or ledger_rollup.timestamp(sequence),
+                    ledger_rollup.timestamp(record.get('timeUnixNano')))
+        counts = (attrs.get('input_tokens'), attrs.get('output_tokens'),
+                  attrs.get('cache_read_tokens', 0), attrs.get('cache_creation_tokens', 0))
+    else:
+        raise ValueError('unsupported usage event')
+    if None in identity or not all(ledger_rollup.nonnegative(n) and n < 2**63 and int(n) == n for n in counts):
+        raise ValueError('incomplete usage event')
+
+
+def _attempt_tokens(wid, attempt, steps, complete):
+    fields = ('input_tokens', 'output_tokens')
+    unknown = dict.fromkeys(fields)
+    roles = ('builder', 'verifier')
+    if not complete or len(steps) != len(roles):
+        return unknown, 'Incomplete builder or verifier execution.'
+    runs = [f'{attempt}-{role}' for role in roles]
+    try:
+        for role, run, step in zip(roles, runs, steps):
+            last = step['events'][-1]
+            if (step['role'] != role or step['class'] != 'A' or step['exit_code'] != 0 or step['stop_reason']
+                    or last['event'] != 'finish' or last['state'] != 'WAITING_VERIFICATION'
+                    or last['role'] != role or last['attempt_id'] != attempt
+                    or last['run_id'] != run or last['work_id'] != wid):
+                return unknown, 'Incomplete or inconsistent Class A step identity.'
+        days = _ledger_snapshot()
+        if not days:
+            return unknown, 'Sanitized S0-07 ledger unavailable.'
+        _check_measurements(days, wid, set(runs))
+        seen = set()
+        totals = dict.fromkeys(fields, 0)
+        for role, run in zip(roles, runs):
+            report = ledger_rollup.rollup(wid, days, 'A', run_id=run)
+            calls = report['calls']
+            if not calls:
+                return unknown, f'No measured S0-07 events for {role}.'
+            if report['work_id'] != wid or report['scope'] != 'run:' + run or report['executor_class'] != 'A':
+                raise ValueError('inconsistent rollup scope')
+            for call in calls:
+                key = tuple(call['identity'])
+                if not key or None in key or key in seen or call['run_id'] != run:
+                    raise ValueError('inconsistent operation identity')
+                seen.add(key)
+            for field in fields:
+                count = report['usage'][field]
+                if (type(count) is not int or any(type(c[field]) is not int or c[field] < 0 for c in calls)
+                        or sum(c[field] for c in calls) != count):
+                    raise ValueError('inconsistent token counts')
+                totals[field] += count
+        return totals, None
+    except ledger_rollup.ReplayConflict:
+        return unknown, 'Conflicting S0-07 usage replay.'
+    except FileNotFoundError:
+        return unknown, 'Sanitized S0-07 ledger unavailable.'
+    except Exception:
+        # Accounting is evidence only. Never replace the verdict or expose raw errors.
+        return unknown, 'Invalid, unsafe or incomplete S0-07 usage evidence.'
+
+
 def run_order(repo,workorder,lane='BUILD',lanes=HERE/'lanes.yaml',receipts=ROOT/'receipts',dry_run=False,
               builder=None,verifier=None,seconds=None,guard=lambda:None,allow_test=False,
               queue_night=None,expected_head=None):
@@ -168,6 +331,7 @@ def run_order(repo,workorder,lane='BUILD',lanes=HERE/'lanes.yaml',receipts=ROOT/
         errors.append({'stage':stage,'error':type(exc).__name__})
         reason=stage+' failed: '+type(exc).__name__
     finally:
+        complete = reason == FRESH_VERDICT
         if before is not None:
             try:
                 after=snapshot(repo)
@@ -193,15 +357,17 @@ def run_order(repo,workorder,lane='BUILD',lanes=HERE/'lanes.yaml',receipts=ROOT/
             if status=='PASS':status,reason='FAIL','worktree unavailable'
         if before is None:
             unknowns.append({'field':'source_commit','reason':'No baseline snapshot.'})
-        for name in ('input_tokens','output_tokens'):
-            unknowns.append({'field':'usage.'+name,'reason':'Read sanitized S0-07 ledger; not inferred from text.'})
+        tokens, missing = _attempt_tokens(wid, run_id, steps, complete)
+        if missing:
+            unknowns.extend({'field':'usage.'+name,'reason':missing} for name in tokens)
         unknowns.append({'field':'usage.paid_usd','reason':'subscription (not metered per call)'})
         unknowns.extend({'field':f'steps.{i}.stop_reason','reason':'Child exited naturally; no stop trigger.'}
                         for i,step in enumerate(steps) if step['stop_reason'] is None)
         record=dict(plan,status=status,status_reason=reason,source_commit=before and before['head'],steps=steps,
                     main_preservation={'status':preservation,'before':before,'after':after},
                     changed_paths=changed,verdict_path=str(verdict),errors=errors,unknowns=unknowns,
-                    usage={'input_tokens':None,'output_tokens':None,'paid_usd':None,
+                    token_source='S0-07 Class A ledger by builder and verifier run ID',
+                    usage={**tokens,'paid_usd':None,
                            'wall_minutes':round((time.monotonic()-started)/60,3)},
                     written_at=dt.datetime.now(dt.timezone.utc).isoformat())
         try:
