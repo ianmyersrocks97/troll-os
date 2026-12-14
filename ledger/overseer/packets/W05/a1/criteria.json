@@ -1,0 +1,9 @@
+{
+  "id": "W05",
+  "criteria": [
+    "Restart and cancel with owned grandchildren cleaned, unrelated process unaffected, uncertain external effect not duplicated.",
+    "Use the existing DBOS workflow, real HIVE checkpoint boundary and process owner together. Prove stable work identity, exclusive live attempt, dead-driver recovery, preserved step history, one durable receipt and no effect replay when the worker is interrupted after publication but before DBOS records success.",
+    "Demonstrate the scoped Windows path with actual subprocesses, a real DBOS store, a public read-only SQL fixture and a separate unrelated process. Reject incompatible retry inputs. Keep stub inference NOT_RUN, test normal operation and cancellation, and leave live jobs, model routing, existing scorers, registry, other repos and protected data untouched."
+  ],
+  "runtime": true
+}

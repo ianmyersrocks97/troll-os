@@ -1,14 +1,16 @@
-# Overseer handoff | 2026-12-14T20:09:07+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T20:09:21+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3b7f94fac0e037a74a08b2287929e246251d2780. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:09:07+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 212460b4866b3beff42233c8210b9847495adcf3. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:09:21+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-37 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+37 DONE, 1 in progress, 46 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W05-RECEIPT integrated at 3b7f94fac0e037a74a08b2287929e246251d2780. [Durable receipts](../docs/RECEIPT_RECONCILIATION.md) now preserve another job's valid receipt and reject malformed writes before publication. A matching partial prefix is retained as evidence during recovery. Competing writers produced a single receipt, and unrelated files survived. The Windows DBOS tests verified both interruption cases, detected duplicate and missing effects, and passed the nine continuation tests. A quarantine collision requires inspection. This is a local single-driver guarantee. No live model or external effects. See [integration](packets/W05-RECEIPT/a1/integration.json).
+Prepared W05 a1. Serial builder on hive/W05-a1. See [W05 brief](packets/W05/a1/brief.md). Confirm branch and packet before resuming.
 
-Session 9 gatechecked [REC-05-SENDER](packets/REC-05-SENDER/a1/integration.json) at 54c7c64. Pinned collector, both synthetic role orders, 40 input and 16 output. No live clients. The [W05 probe](packets/W05/a1/s9-write-once.json) found incorrect receipt reconciliation.
+Session 9 gatechecked [W05-RECEIPT](packets/W05-RECEIPT/a1/integration.json) at 3b7f94f. Single-driver file effect refuses wrong work IDs, malformed writes and quarantine collisions. Windows DBOS recovery and Linux synthetic receipt controls on DrvFS.
+
+Session 9 gatechecked [REC-05-SENDER](packets/REC-05-SENDER/a1/integration.json) at 54c7c64. Pinned collector, both synthetic role orders, 40 input and 16 output. Total through confirmation varied from 1.968 to 4.516 seconds in these four probes. No live clients. The [W05 probe](packets/W05/a1/s9-write-once.json) found incorrect receipt reconciliation.
 
 Session 9 gatechecked [REC-01-PEER](packets/REC-01-PEER/a1/integration.json) at fb8b384. Eight Linux peer checks, 14 Linux protocol checks and 33 Windows tests passed with synthetic peers. Still no dedicated engine or VERIFY boundary. [All 24 acquisition receipts](packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json) and 770 recorded manifest blobs matched. See [image evidence](packets/S0-09/a1/s9-gates.json) before OS work.
 

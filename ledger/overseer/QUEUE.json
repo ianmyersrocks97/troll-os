@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T20:09:07+00:00",
+  "updated": "2026-12-14T20:09:21+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -641,15 +641,17 @@
         "W01"
       ],
       "touches": [
-        "Durable execution"
+        "scaffold/durable/owned_pipeline.py",
+        "scaffold/durable/test_owned_pipeline.py",
+        "docs/W05_GAPS.md"
       ],
       "rank": 55,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W05-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
@@ -658,10 +660,11 @@
         "ledger/overseer/packets/W05/a1/s9-dbos-preflight.json",
         "ledger/overseer/packets/W05/a1/s9-matrix-preflight.json",
         "ledger/overseer/packets/W05-RECEIPT/a1/integration.json",
-        "docs/RECEIPT_RECONCILIATION.md"
+        "docs/RECEIPT_RECONCILIATION.md",
+        "ledger/overseer/packets/W05/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T20:06:30+00:00",
+      "updated": "2026-12-14T20:09:21+00:00",
       "canonical_dependency": "W01",
       "criteria": "restart and cancel with owned grandchildren cleaned, unrelated process unaffected, uncertain external effect not duplicated.",
       "record": "06_Build.md section 5",
@@ -677,7 +680,13 @@
         "gate_note": "Requires W01",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Restart and cancel with owned grandchildren cleaned, unrelated process unaffected, uncertain external effect not duplicated.",
+        "Use the existing DBOS workflow, real HIVE checkpoint boundary and process owner together. Prove stable work identity, exclusive live attempt, dead-driver recovery, preserved step history, one durable receipt and no effect replay when the worker is interrupted after publication but before DBOS records success.",
+        "Demonstrate the scoped Windows path with actual subprocesses, a real DBOS store, a public read-only SQL fixture and a separate unrelated process. Reject incompatible retry inputs. Keep stub inference NOT_RUN, test normal operation and cancellation, and leave live jobs, model routing, existing scorers, registry, other repos and protected data untouched."
+      ],
+      "runtime": true
     },
     {
       "id": "W06",
