@@ -1,0 +1,9 @@
+{
+  "id": "HI-10",
+  "criteria": [
+    "Reconcile a completed local pilot to the existing 24-target evidence and HI-00 through HI-10, explicitly separating tested incumbent paths, blocked candidates and unrun comparisons.",
+    "Propose exact adopt, reuse, wrap, keep and defer decisions with file and symbol anchors and rollback. Preserve original gates and omit duplicate work only with evidence.",
+    "Verify the proposed change offline and reject unsupported adoption, spurious performance claims or production modifications. Require different-family review."
+  ],
+  "runtime": false
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:24:14+00:00",
+  "updated": "2026-12-14T01:30:35+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1639,7 +1639,7 @@
         "Remaining challengers and archive"
       ],
       "rank": 39,
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -1651,10 +1651,12 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "ledger/overseer/isolation.json",
         "ledger/overseer/packets/HI-09/a1/challengers.json",
-        "ledger/overseer/OVERSEER.md"
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/HI-09/a1/result.md",
+        "ledger/overseer/packets/HI-09/a1/before.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:24:14+00:00",
+      "updated": "2026-12-14T01:29:55+00:00",
       "criteria": "Source/recipe only unless a measured unmet capability triggers an isolated runtime pilot.",
       "canonical_dependency": "Any necessary admissions",
       "scope": "Static gap and recipe assessment only, subject to admission before runtime.",
@@ -1665,7 +1667,8 @@
         "Reconcile all remaining manifest entries to specific gaps, prior evidence and existing owners. Archive only Gas Town and do not launch candidates.",
         "Validate the register and its negative cases without installing or activating anything."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "5ff1de9fe1a991858e7a5567cb10b3213112131d"
     },
     {
       "id": "HI-10",
@@ -1676,24 +1679,30 @@
         "Independent decision + plan delta"
       ],
       "rank": 40,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/HI-10-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:23:11+00:00",
+      "updated": "2026-12-14T01:30:35+00:00",
       "criteria": "Different-family PASS review; propose exact adopt/reuse/wrap/keep/defer changes; no production merges.",
       "canonical_dependency": "Completed pilot receipts",
       "waiting_on": [],
       "receipt_condition": "Review completed pilot receipts as they become available from HI-01 through HI-09. No obligation to complete optional pilots.",
-      "gate_note": "Needs completed pilot receipts and different-family acceptance."
+      "gate_note": "Needs completed pilot receipts and different-family acceptance.",
+      "acceptance": [
+        "Reconcile a completed local pilot to the existing 24-target evidence and HI-00 through HI-10, explicitly separating tested incumbent paths, blocked candidates and unrun comparisons.",
+        "Propose exact adopt, reuse, wrap, keep and defer decisions with file and symbol anchors and rollback. Preserve original gates and omit duplicate work only with evidence.",
+        "Verify the proposed change offline and reject unsupported adoption, spurious performance claims or production modifications. Require different-family review."
+      ],
+      "runtime": false
     },
     {
       "id": "TGT-01",

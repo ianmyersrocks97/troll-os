@@ -5,22 +5,22 @@
     "WAITING": 55,
     "BLOCKED_DEP": 1,
     "BLOCKED_HARD": 2,
+    "VERIFIED": 1,
     "DISPATCHED": 1,
-    "READY": 3
+    "READY": 2
   },
   "total": 72,
-  "ready": 3,
+  "ready": 2,
   "done": 6,
   "waiting": 55,
-  "running": 1,
+  "running": 2,
   "parked": 0,
   "blocked": 7,
   "next_ready": [
-    "HI-10",
     "TGT-04",
     "TGT-06"
   ],
-  "queue_sha256": "f64a242727d8bfb69f538da4f8ad36d554e9531772dc0da8ea85550928606964",
+  "queue_sha256": "6dd6ebe57135e7318b1325ce2a30e7bcdcbb9dbe5b8cceeff963750171f636be",
   "mode": "ACTIVE",
   "reason": null
 }
