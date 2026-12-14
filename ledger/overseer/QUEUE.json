@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T03:30:27+00:00",
+  "updated": "2026-12-14T03:30:37+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3080,6 +3080,47 @@
       "review.md_sha256": "3fe409d4ec275232b1fea1f9fed245e629f60d752912f1a868526f63c639bb42",
       "integration.json_sha256": "7e5e8a157e4441d11e4b4d1c19898754fb3f166a1fabb19985cbca0da8b293e8",
       "protected.json_sha256": "abe11094a5a7fa0765098f7835f92336c77654423fe03ae132c9af13a7d3334c"
+    },
+    {
+      "id": "REC-05-RECEIPT",
+      "title": "Populate work-order receipts from sanitized per-role measurements",
+      "touches": [
+        "scaffold/runner/run_workorder.py",
+        "scaffold/runner/test_usage_receipts.py"
+      ],
+      "criteria": [
+        "Use the corrected ledger_rollup in the existing runner to populate measured Class A input and output usage for a complete builder and verifier attempt, using the exact work ID and both run IDs. No cost estimate, no Class B contamination and no duplicate counts.",
+        "Never publish a partial total as complete. Missing, malformed, inconsistent or unsupported evidence must yield null counters and explicit safe reasons. Preserve subscription paid_usd null with reason, measured wall time, raw record privacy and the original verdict and stop logic.",
+        "Use controlled offline tests at the actual receipt boundary covering real serialization and readback, failed or cancelled attempts, duplicate exports, mismatched IDs, no ledger, conflicting replays, privacy and unchanged behavior with existing runner checks. No live provider invocation or edits to existing tests."
+      ],
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T03:30:37+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Use the corrected ledger_rollup in the existing runner to populate measured Class A input and output usage for a complete builder and verifier attempt, using the exact work ID and both run IDs. No cost estimate, no Class B contamination and no duplicate counts.",
+        "Never publish a partial total as complete. Missing, malformed, inconsistent or unsupported evidence must yield null counters and explicit safe reasons. Preserve subscription paid_usd null with reason, measured wall time, raw record privacy and the original verdict and stop logic.",
+        "Use controlled offline tests at the actual receipt boundary covering real serialization and readback, failed or cancelled attempts, duplicate exports, mismatched IDs, no ledger, conflicting replays, privacy and unchanged behavior with existing runner checks. No live provider invocation or edits to existing tests."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json.",

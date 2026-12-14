@@ -4,17 +4,18 @@
     "BLOCKED_OWNER": 4,
     "WAITING": 43,
     "BLOCKED_DEP": 1,
-    "BLOCKED_HARD": 2
+    "BLOCKED_HARD": 2,
+    "DISPATCHED": 1
   },
-  "total": 73,
+  "total": 74,
   "ready": 0,
   "done": 23,
   "waiting": 43,
-  "running": 0,
+  "running": 1,
   "parked": 0,
   "blocked": 7,
   "next_ready": [],
-  "queue_sha256": "62e032de92b5e255d9010e8923c58bf544fb01cad6a674dd2c7da7cb1ac88e72",
+  "queue_sha256": "ea3a47d445afcad0b97194e3cca010428e7c317072f0aabb565b0466a9dfea0b",
   "mode": "ACTIVE",
   "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json."
 }

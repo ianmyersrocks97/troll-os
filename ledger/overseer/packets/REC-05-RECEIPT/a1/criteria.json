@@ -1,0 +1,9 @@
+{
+  "id": "REC-05-RECEIPT",
+  "criteria": [
+    "Use the corrected ledger_rollup in the existing runner to populate measured Class A input and output usage for a complete builder and verifier attempt, using the exact work ID and both run IDs. No cost estimate, no Class B contamination and no duplicate counts.",
+    "Never publish a partial total as complete. Missing, malformed, inconsistent or unsupported evidence must yield null counters and explicit safe reasons. Preserve subscription paid_usd null with reason, measured wall time, raw record privacy and the original verdict and stop logic.",
+    "Use controlled offline tests at the actual receipt boundary covering real serialization and readback, failed or cancelled attempts, duplicate exports, mismatched IDs, no ledger, conflicting replays, privacy and unchanged behavior with existing runner checks. No live provider invocation or edits to existing tests."
+  ],
+  "runtime": false
+}
