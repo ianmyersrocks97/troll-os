@@ -13,8 +13,8 @@ PRODUCTION_UNCHANGED. [Previous results](../../../hexgenie-continuation-20261212
 | HI-06 | WAITING | Waiting for HI-02 |
 | HI-07 | [DONE](../ledger/overseer/packets/HI-07/a1/integration.json) | [Paperclip UI projection](../ledger/overseer/packets/HI-07/a1/result.md) ? [Review](../ledger/overseer/packets/HI-07/a1/review.md) |
 | HI-08 | WAITING | Waiting for W11, W25 |
-| HI-09 | VERIFIED | Remaining challengers and archive |
-| HI-10 | READY | Independent decision + plan delta |
+| HI-09 | [DONE](../ledger/overseer/packets/HI-09/a1/integration.json) | [Remaining challengers and archive](../ledger/overseer/packets/HI-09/a1/result.md) ? [Review](../ledger/overseer/packets/HI-09/a1/review.md) |
+| HI-10 | [DONE](../ledger/overseer/packets/HI-10/a1/integration.json) | [Independent decision + plan delta](../ledger/overseer/packets/HI-10/a1/result.md) ? [Review](../ledger/overseer/packets/HI-10/a1/review.md) |
 
 ## Incumbent execution
 

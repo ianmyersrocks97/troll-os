@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:16:39+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-14T02:17:40+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -2946,7 +2946,7 @@
         "Gas Town"
       ],
       "rank": 124,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -2960,10 +2960,11 @@
         "../acquisition/review/24/scan.json",
         "ledger/overseer/packets/TGT-24/a1/result.md",
         "ledger/overseer/packets/TGT-24/a1/before.json",
-        "ledger/overseer/packets/TGT-24/a1/review.md"
+        "ledger/overseer/packets/TGT-24/a1/review.md",
+        "ledger/overseer/packets/TGT-24/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:16:39+00:00",
+      "updated": "2026-12-14T02:17:17+00:00",
       "disposition": "ARCHIVE",
       "justification": "Source order specifies archive only. No runtime launch.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, work_orders.py / run_job",
@@ -2989,7 +2990,9 @@
       ],
       "runtime": false,
       "built_commit": "9e971507eebdaa5f083ccf8893d88a84a575c8b9",
-      "review.md_sha256": "38e0a413dc0d20004e26f61088e4d28089c23afc2f58af9dd2d4b56c12dd58dc"
+      "review.md_sha256": "38e0a413dc0d20004e26f61088e4d28089c23afc2f58af9dd2d4b56c12dd58dc",
+      "integration.json_sha256": "f7bcfaa2b34576a5867e6202190deb26dcbc5444a7faab1cc158f23982cfe31a",
+      "protected.json_sha256": "567ffc0812639362a833c65efcfa42745be565b9a442fba9d8bf91bc8fd8170c"
     },
     {
       "id": "CLI-REPIN",
@@ -3029,6 +3032,6 @@
       "protected.json_sha256": "2ee7698c1a26a4cc7287d123dbbf90ab6a08162f8e1ff4c2704f1ae24977923b"
     }
   ],
-  "reason": null,
+  "reason": "Section 9. Every unfinished dependency chain ends at a concrete blocker. See HANDOFF.md and OWNER_QUEUE.md.",
   "directive_sha256": "61f526311ec22abb50ebbe4f18e0040640dc0c010649819eeef8787b14f709b8"
 }

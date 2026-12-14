@@ -4,9 +4,15 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 [Handoff](../ledger/overseer/HANDOFF.md) | [Queue summary](../ledger/overseer/summary.json) | [Owner decisions and blockers](../ledger/overseer/OWNER_QUEUE.md) | [Previous campaign](../../receipts/BUILD_CONTINUATION_2026-12-13.md) | [Run log](../ledger/overseer/RUNLOG.jsonl)
 
+## Interactive run outcome
+
+Section 9 stopped this run with 22 tasks complete, 43 waiting on dependencies and 7 blocked. No task was ready or running. The [handoff](../ledger/overseer/HANDOFF.md) maps all waiting chains to their blockers. The two release pins changed locally after checksum verification. The [direct runner pilot](../ledger/overseer/packets/HI-01/a1/pilot.json) tested bounded local Python tasks with simulated Git and configuration. The candidate decisions did not install or launch new runtimes. Nothing was pushed or deployed.
+
+The final check linked all 22 local merges to independent reviews, exact builder parents, protected-state receipts and 138 logged command results. The 14 target records rejected all 115 individual evidence-hash changes. The owner inventory identified one change since HI-00, the runner. Its three current files match the independently reviewed HI-01 revision ba8d6b7e7f916c301e4aea85c58014efa8d7cd83. All 11 [runner tests](../ledger/overseer/packets/HI-01/a1/final-runner.log) succeeded again. Raw logs remain in the continuation checkout. The VANTA location is still unconfirmed.
+
 ## HX-NEXT-06 and the remaining gates
 
-HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 remains open. The coordinator uses serial task branches under section 6. The [current queue](../ledger/overseer/summary.json) records live totals and the [ledger](../ledger/overseer/QUEUE.json) records dependencies. Preflight findings below do not grant runtime access.
+HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 remains blocked on runtime admission. The coordinator uses serial task branches under section 6. The [current queue](../ledger/overseer/summary.json) records live totals and the [ledger](../ledger/overseer/QUEUE.json) records dependencies. Preflight findings below do not grant runtime access.
 
 ### Reviewed local integrations
 
@@ -59,6 +65,8 @@ The [runtime gate](../ledger/overseer/packets/HX-NEXT-06/a1/admission.json) reco
 - **TGT-20** CrewAI. Merge 864b3742aa1c635bbc9990caff38249762e432e3. [Result](../ledger/overseer/packets/TGT-20/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-20/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-20/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-20/a1/protected.json)
 
 - **TGT-23** Temporal Agent Kit. Merge f3b5566538046212b320bf498c971c70e53e78ce. [Result](../ledger/overseer/packets/TGT-23/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-23/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-23/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-23/a1/protected.json)
+
+- **TGT-24** Gas Town. Merge 6df8d22b62f94faf818c3c1c7d49dd39f2ada93e. [Result](../ledger/overseer/packets/TGT-24/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-24/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-24/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-24/a1/protected.json)
 
 ### Preflight
 
@@ -126,6 +134,29 @@ All 24 pins match their acquisition receipts. All 23 stored Git revisions resolv
 | [MetaHarness](../../acquisition/reports/22.md) | 5706d0c75743 | HI-08 | MIT | DEFERRED | HI-08 requires W11 and W25 before recipe generation. |
 | [Temporal Agent Kit](../../acquisition/reports/23.md) | 51121b2f8559 | HI-09 | MIT | DEFERRED | Keep DBOS for recovery. No additional durable coordinator or measured callback gap. |
 | [Gas Town](../../acquisition/reports/24.md) | 319d33a91b2d | HI-09 | MIT | ARCHIVE | Source order designates archive only. Gas City is the active comparison candidate. |
+
+## Final disposition receipts
+
+[Ownership map](../reports/HARNESS_OWNERSHIP_MAP.md) | [Integration results](../reports/HARNESS_INTEGRATION_RESULTS.md) | [Reviewed proposal](../reports/HARNESS_PLAN_DELTA.md)
+
+The 14 records below cover dependency-ready decisions. A completed record establishes the decision only. Other targets retain their earlier source evidence and wait for the named capability or remain blocked. No acquired runtime was activated.
+
+| Record | Build order | Candidate | Evidence |
+|---|---|---|---|
+| [TGT-04 Omnigent](targets/TGT-04.json) | S0-08/W07/W08 | BLOCKED | [Review](../ledger/overseer/packets/TGT-04/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-04/a1/integration.json) |
+| [TGT-06 Paperclip](targets/TGT-06.json) | W06/W15 | DEFERRED | [Review](../ledger/overseer/packets/TGT-06/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-06/a1/integration.json) |
+| [TGT-10 OpenClaw](targets/TGT-10.json) | W08/W15/W19 | DEFERRED | [Review](../ledger/overseer/packets/TGT-10/a2/review.md) ? [Checks](../ledger/overseer/packets/TGT-10/a2/integration.json) |
+| [TGT-11 Kiro Crew](targets/TGT-11.json) | S0-08/W05 | DEFERRED | [Review](../ledger/overseer/packets/TGT-11/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-11/a1/integration.json) |
+| [TGT-12 Agent Zero](targets/TGT-12.json) | W08/W09/W16/W17 | DEFERRED | [Review](../ledger/overseer/packets/TGT-12/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-12/a1/integration.json) |
+| [TGT-13 Microsoft Agent Framework](targets/TGT-13.json) | W05/W08 | DEFERRED | [Review](../ledger/overseer/packets/TGT-13/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-13/a1/integration.json) |
+| [TGT-14 LangGraph](targets/TGT-14.json) | S0-06/W05 | DEFERRED | [Review](../ledger/overseer/packets/TGT-14/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-14/a1/integration.json) |
+| [TGT-15 Letta](targets/TGT-15.json) | W01/W11/W25 | DEFERRED | [Review](../ledger/overseer/packets/TGT-15/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-15/a1/integration.json) |
+| [TGT-16 Letta Code](targets/TGT-16.json) | W08/W11/W22 | DEFERRED | [Review](../ledger/overseer/packets/TGT-16/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-16/a1/integration.json) |
+| [TGT-18 Google ADK](targets/TGT-18.json) | W08/W11 | DEFERRED | [Review](../ledger/overseer/packets/TGT-18/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-18/a1/integration.json) |
+| [TGT-19 OpenAI Agents SDK](targets/TGT-19.json) | W08/W11 | DEFERRED | [Review](../ledger/overseer/packets/TGT-19/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-19/a1/integration.json) |
+| [TGT-20 CrewAI](targets/TGT-20.json) | W08/W11 | DEFERRED | [Review](../ledger/overseer/packets/TGT-20/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-20/a1/integration.json) |
+| [TGT-23 Temporal Agent Kit](targets/TGT-23.json) | W05 | DEFERRED | [Review](../ledger/overseer/packets/TGT-23/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-23/a1/integration.json) |
+| [TGT-24 Gas Town](targets/TGT-24.json) | W11/W22 | ARCHIVE | [Review](../ledger/overseer/packets/TGT-24/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-24/a1/integration.json) |
 
 ## Verification
 

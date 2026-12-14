@@ -1,21 +1,20 @@
 {
   "states": {
-    "DONE": 21,
+    "DONE": 22,
     "BLOCKED_OWNER": 4,
     "WAITING": 43,
     "BLOCKED_DEP": 1,
-    "BLOCKED_HARD": 2,
-    "REVIEWED": 1
+    "BLOCKED_HARD": 2
   },
   "total": 72,
   "ready": 0,
-  "done": 21,
+  "done": 22,
   "waiting": 43,
-  "running": 1,
+  "running": 0,
   "parked": 0,
   "blocked": 7,
   "next_ready": [],
-  "queue_sha256": "0e088eec34873c07d4948913dd93cc9670050b6f69180bc0d59355d73d944ba2",
-  "mode": "ACTIVE",
-  "reason": null
+  "queue_sha256": "908f39cc010f9a75658d82ffd22d1065a194b72c35178acdb9c1b3076809030a",
+  "mode": "BLOCKED",
+  "reason": "Section 9. Every unfinished dependency chain ends at a concrete blocker. See HANDOFF.md and OWNER_QUEUE.md."
 }
