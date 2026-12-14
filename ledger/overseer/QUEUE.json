@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T21:44:24+00:00",
+  "updated": "2026-12-14T21:52:04+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4437,7 +4437,7 @@
       "criteria": "Keep all existing queue protections. For each new offline target completion only, bind the exact approved candidate receipt, justification and explicit evidence path into the existing task row as it transitions through the normal DONE gate. No arbitrary metadata fields, runtime elevation, scheduler hold, or change to already completed tasks. Prove with isolated fixtures that an independently accepted static decision from this target and approved integration is correctly recorded, including a previously released null disposition. Both gatecheck and completion must fail closed on wrong evidence. Preserve all existing non-target, historical and runtime gates. Exercise ID and contract mismatch, wrong file or revision, missing justification, duplicate keys, changed content, approval or runtime escalation and unsafe paths. No real ledger, state, Git, subprocess, private or protected writes by tests, no real queue read, and no bypass of any start, protection or review checks.",
       "source": "A",
       "parent": "HX-NEXT-06",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "HX-NEXT-05",
         "A-01",
@@ -4445,10 +4445,10 @@
       ],
       "rank": 3,
       "attempt": 1,
-      "updated": "2026-12-14T21:44:24+00:00",
+      "updated": "2026-12-14T21:52:04+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/A-06-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -4463,7 +4463,9 @@
         "ledger/overseer/packets/A-03/a1/integration.json",
         "reports/RUFLO_OUTPUTS.md",
         "ledger/overseer/packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json",
-        "ledger/overseer/packets/A-06/a1/criteria.json"
+        "ledger/overseer/packets/A-06/a1/criteria.json",
+        "ledger/overseer/packets/A-06/a1/integration.json",
+        "ledger/overseer/packets/A-06/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -4471,7 +4473,11 @@
         "Prove with isolated fixtures that an independently accepted static decision from this target and approved integration is correctly recorded, including a previously released null disposition. Both gatecheck and completion must fail closed on wrong evidence. Preserve all existing non-target, historical and runtime gates.",
         "Exercise ID and contract mismatch, wrong file or revision, missing justification, duplicate keys, changed content, approval or runtime escalation and unsafe paths. No real ledger, state, Git, subprocess, private or protected writes by tests, no real queue read, and no bypass of any start, protection or review checks."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "review.md_sha256": "46bb64aaca9be0275467bd68c61e4dc7c7dd2144f1db480ae30175155ab80f82",
+      "integration.json_sha256": "1c861e14979d10745c4b6b851ec767275044394ef51a6332b942bdbb4f2f211b",
+      "protected.json_sha256": "dc9afe08c46ec922aa99bf749f12422a2a942755c315a02903330fbfb4048939"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

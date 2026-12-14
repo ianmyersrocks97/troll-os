@@ -1,0 +1,189 @@
+{
+  "id": "A-06",
+  "built_commit": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+  "commit": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_target_disposition.py",
+        "test"
+      ],
+      "revision": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "branch": "hive/A-06-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "542bab5fa5706cbd01869142ea8199ca8e09523777930f6e7b3259901189f9ee",
+      "seconds": 0.109
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_target_disposition.py",
+        "contract"
+      ],
+      "revision": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "branch": "hive/A-06-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "e2a60667c7a891f193654627413df48a714a1b4c9bfcea59da213365a57d5b86",
+      "seconds": 0.188
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_target_disposition.py",
+        "security"
+      ],
+      "revision": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "branch": "hive/A-06-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "495d9be60dedb57cd7efce0cf839ae5f49a4b0af992d8f2516752aeea155492a",
+      "seconds": 0.203
+    },
+    "prior-14": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test"
+      ],
+      "revision": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "branch": "hive/A-06-a1",
+      "exit": 0,
+      "log": "before-prior-14.log",
+      "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+      "seconds": 0.078
+    },
+    "prior-all": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test",
+        "all"
+      ],
+      "revision": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "branch": "hive/A-06-a1",
+      "exit": 0,
+      "log": "before-prior-all.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.094
+    },
+    "original-receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport ast,hashlib,json,subprocess,stat,re,os,sys,copy\nROOT=Path('D:/hive-work/hx-resume-20261213/integration')\nLED=ROOT/'ledger/overseer'\nassert Path.cwd().resolve()==ROOT and not (LED/'STOP').exists()\nassert Path(subprocess.check_output(['git','--no-optional-locks','rev-parse','--show-toplevel'],encoding='utf8').strip())==ROOT\nsource=ROOT/'tools/overseer/queue.py'\nrequired={'require','packet','git','target_json','target_file','target_decision'}\nfunctions=[node for node in ast.parse(source.read_text(encoding='utf8')).body if isinstance(node,ast.FunctionDef) and node.name in required]\nassert {node.name for node in functions}==required\nexec(compile(ast.Module(body=functions,type_ignores=[]),str(source),'exec'))\nold=LED/'packets/HX-NEXT-06/a1/s9-target-coverage.json'\nassert hashlib.sha256(old.read_bytes()).hexdigest()=='d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252'\nseen={}\nfor key,record in json.loads(old.read_bytes())['source_checks'].items():\n if record['target_sha256'] is None:continue\n assert re.fullmatch('[0-9]{2}',key)\n t=dict(id='TGT-'+key,attempt=2 if key=='10' else 1,evidence=[])\n p=packet(t)\n info=json.loads((p/'integration.json').read_bytes())\n expected='receipts/targets/'+t['id']+'.json'\n assert info['id']==t['id'] and hashlib.sha256((ROOT/expected).read_bytes()).hexdigest()==record['target_sha256']\n row=json.loads((ROOT/expected).read_bytes())\n val=target_decision(t,info)\n assert val==dict(disposition=record['state_at_inventory'],justification=row['reason'],evidence=[expected]) and t['evidence']==[]\n t['evidence'].append(expected)\n assert target_decision(t,info)==val\n unsafe=copy.deepcopy(info)\n unsafe['after']['contract']['command'][-1]='receipts/targets/TGT-00.json'\n try:target_decision(t,unsafe)\n except ValueError:pass\n else:raise AssertionError('path substitution')\n seen[key]=val['disposition']\nassert len(seen)==14\nprint(json.dumps(dict(scope='Read-only projections of original logs and git blobs. No queue access or transition.',targets=seen,duplicate_paths=0,path_refusals=14)))"
+      ],
+      "revision": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "branch": "hive/A-06-a1",
+      "exit": 0,
+      "log": "before-original-receipts.log",
+      "sha256": "94f0ae95a848a9bd0cdf14b6159e14eb1b331cee38028baaa754409e4ee90b57",
+      "seconds": 3.015
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_target_disposition.py",
+        "test"
+      ],
+      "revision": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "542bab5fa5706cbd01869142ea8199ca8e09523777930f6e7b3259901189f9ee",
+      "seconds": 0.125
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_target_disposition.py",
+        "contract"
+      ],
+      "revision": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "0046ebaa215922e719f81815d832abf5f556428cdbd064bc9c76512eaf39f50a",
+      "seconds": 0.187
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_target_disposition.py",
+        "security"
+      ],
+      "revision": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "6c7a3432927a30a59596b1be9d4fb9a63af20e1fd2f7da88b1abac1226c340ca",
+      "seconds": 0.188
+    },
+    "prior-14": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test"
+      ],
+      "revision": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-14.log",
+      "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+      "seconds": 0.078
+    },
+    "prior-all": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test",
+        "all"
+      ],
+      "revision": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-all.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.343
+    },
+    "original-receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport ast,hashlib,json,subprocess,stat,re,os,sys,copy\nROOT=Path('D:/hive-work/hx-resume-20261213/integration')\nLED=ROOT/'ledger/overseer'\nassert Path.cwd().resolve()==ROOT and not (LED/'STOP').exists()\nassert Path(subprocess.check_output(['git','--no-optional-locks','rev-parse','--show-toplevel'],encoding='utf8').strip())==ROOT\nsource=ROOT/'tools/overseer/queue.py'\nrequired={'require','packet','git','target_json','target_file','target_decision'}\nfunctions=[node for node in ast.parse(source.read_text(encoding='utf8')).body if isinstance(node,ast.FunctionDef) and node.name in required]\nassert {node.name for node in functions}==required\nexec(compile(ast.Module(body=functions,type_ignores=[]),str(source),'exec'))\nold=LED/'packets/HX-NEXT-06/a1/s9-target-coverage.json'\nassert hashlib.sha256(old.read_bytes()).hexdigest()=='d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252'\nseen={}\nfor key,record in json.loads(old.read_bytes())['source_checks'].items():\n if record['target_sha256'] is None:continue\n assert re.fullmatch('[0-9]{2}',key)\n t=dict(id='TGT-'+key,attempt=2 if key=='10' else 1,evidence=[])\n p=packet(t)\n info=json.loads((p/'integration.json').read_bytes())\n expected='receipts/targets/'+t['id']+'.json'\n assert info['id']==t['id'] and hashlib.sha256((ROOT/expected).read_bytes()).hexdigest()==record['target_sha256']\n row=json.loads((ROOT/expected).read_bytes())\n val=target_decision(t,info)\n assert val==dict(disposition=record['state_at_inventory'],justification=row['reason'],evidence=[expected]) and t['evidence']==[]\n t['evidence'].append(expected)\n assert target_decision(t,info)==val\n unsafe=copy.deepcopy(info)\n unsafe['after']['contract']['command'][-1]='receipts/targets/TGT-00.json'\n try:target_decision(t,unsafe)\n except ValueError:pass\n else:raise AssertionError('path substitution')\n seen[key]=val['disposition']\nassert len(seen)==14\nprint(json.dumps(dict(scope='Read-only projections of original logs and git blobs. No queue access or transition.',targets=seen,duplicate_paths=0,path_refusals=14)))"
+      ],
+      "revision": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-original-receipts.log",
+      "sha256": "94f0ae95a848a9bd0cdf14b6159e14eb1b331cee38028baaa754409e4ee90b57",
+      "seconds": 3.063
+    }
+  },
+  "evidence": {
+    "Keep all existing queue protections. For each new offline target completion only, bind the exact approved candidate receipt, justification and explicit evidence path into the existing task row as it transitions through the normal DONE gate. No arbitrary metadata fields, runtime elevation, scheduler hold, or change to already completed tasks.": "after-test.log",
+    "Prove with isolated fixtures that an independently accepted static decision from this target and approved integration is correctly recorded, including a previously released null disposition. Both gatecheck and completion must fail closed on wrong evidence. Preserve all existing non-target, historical and runtime gates.": "after-contract.log",
+    "Exercise ID and contract mismatch, wrong file or revision, missing justification, duplicate keys, changed content, approval or runtime escalation and unsafe paths. No real ledger, state, Git, subprocess, private or protected writes by tests, no real queue read, and no bypass of any start, protection or review checks.": "after-security.log"
+  },
+  "hashes": {
+    "Keep all existing queue protections. For each new offline target completion only, bind the exact approved candidate receipt, justification and explicit evidence path into the existing task row as it transitions through the normal DONE gate. No arbitrary metadata fields, runtime elevation, scheduler hold, or change to already completed tasks.": "542bab5fa5706cbd01869142ea8199ca8e09523777930f6e7b3259901189f9ee",
+    "Prove with isolated fixtures that an independently accepted static decision from this target and approved integration is correctly recorded, including a previously released null disposition. Both gatecheck and completion must fail closed on wrong evidence. Preserve all existing non-target, historical and runtime gates.": "0046ebaa215922e719f81815d832abf5f556428cdbd064bc9c76512eaf39f50a",
+    "Exercise ID and contract mismatch, wrong file or revision, missing justification, duplicate keys, changed content, approval or runtime escalation and unsafe paths. No real ledger, state, Git, subprocess, private or protected writes by tests, no real queue read, and no bypass of any start, protection or review checks.": "6c7a3432927a30a59596b1be9d4fb9a63af20e1fd2f7da88b1abac1226c340ca"
+  }
+}

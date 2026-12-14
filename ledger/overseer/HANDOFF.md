@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-14T21:44:24+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:52:04+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation e7715ef53805da1bdb79eedc395df1021614bdb4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:44:24+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 19c0c5062b29b682e708bed87de12cfacc0ac41a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:52:04+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-45 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+46 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared A-06 a1. Serial builder on hive/A-06-a1. See [A-06 brief](packets/A-06/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. A-06 integrated at 19c0c5062b29b682e708bed87de12cfacc0ac41a. New offline target decisions now bind to the two original contract logs, working file and both Git versions. The helper records only the reviewed disposition, justification and evidence. Ten isolated tests and read-only comparisons against the 14 earlier receipts passed. No historical target changes. The independent reviewer relied on exit metadata and the diff. [W03 direct Inspect checks](packets/W03/a1/s9-inspect-pair.json) rejected incorrect and malformed answers on both routes with fixed completions. No live evaluation. See [integration](packets/A-06/a1/integration.json).
 
 ## Session 9
 
+- [A-06](packets/A-06/a1/integration.json) 19c0c50 binds reviewed offline dispositions only on completion. Keep the exact command and after-contract.log. [Inspect pair](packets/W03/a1/s9-inspect-pair.json) on fixed completions scored two right and rejected four, no inference.
 - [A-05](packets/A-05/a1/integration.json) 23bf39d covers 24 acquisition rows, 26 scans and 52 scanner outputs. Ten individual decisions remain to be filed. [W08 file checks](packets/W08/a1/s9-file-scope.json) used the W04 gateway.
 - [W03-HOST](packets/W03-HOST/a1/integration.json) at 3aa71d2. Fixed Linux producer, synthetic only. [Matched opens](packets/W03-HOST/a1/extra-sentinels.json) refused only after the restriction. [Source coverage](packets/HX-NEXT-06/a1/s9-target-coverage.json) 24 rows and 26 scans, 14 prior individual target records.
 - [HI-02-BASE](packets/HI-02-BASE/a1/integration.json) 1bd7216. The accepted prefix survived a worker crash, one file and zero repeated accepted steps. Supervisor alive. [Distinct trials](packets/HI-02-BASE/a1/observations.json). [W10 reference](packets/W10/a1/s9-syft-reference.json) verified the installed tool only.
