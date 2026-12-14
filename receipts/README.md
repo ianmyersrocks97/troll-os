@@ -30,6 +30,8 @@ The [runtime gate](../ledger/overseer/packets/HX-NEXT-06/a1/admission.json) reco
 
 - **HI-07** Paperclip UI projection. Merge c0abfc077ca55b1f34d40f53b36f6807aa1a072b. [Result](../ledger/overseer/packets/HI-07/a1/result.md) | [Independent review](../ledger/overseer/packets/HI-07/a1/review.md) | [Verification](../ledger/overseer/packets/HI-07/a1/integration.json) | [Protection](../ledger/overseer/packets/HI-07/a1/protected.json)
 
+- **HI-09** Remaining challengers and archive. Merge 243bdd218ca4e75183b5178f1af45df1ccf9b9cc. [Result](../ledger/overseer/packets/HI-09/a1/result.md) | [Independent review](../ledger/overseer/packets/HI-09/a1/review.md) | [Verification](../ledger/overseer/packets/HI-09/a1/integration.json) | [Protection](../ledger/overseer/packets/HI-09/a1/protected.json)
+
 ### Preflight
 
 - [A-01](../ledger/overseer/packets/A-01/a1/static-closure.json) 41 declared direct names, 125 names in the marker union. Thirteen critical scanner matches in that union can overlap. Python 3.12 or newer is required. The admitted Windows runtime and restricted DBOS environment do not establish a compatible Raven closure.

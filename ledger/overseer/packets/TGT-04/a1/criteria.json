@@ -1,0 +1,9 @@
+{
+  "id": "TGT-04",
+  "criteria": [
+    "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.",
+    "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
+    "Reject unsupported admission, wrong identity or altered evidence under the offline check."
+  ],
+  "runtime": false
+}
