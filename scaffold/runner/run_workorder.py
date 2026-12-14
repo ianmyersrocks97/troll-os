@@ -7,6 +7,7 @@ import yaml
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[1]
 sys.path.insert(0,str(ROOT/'tools'));import telemetry
 from processes import owned_run
+from harness_adapter import direct_step
 
 def git(repo,*args):
     env=telemetry.os_environment()
@@ -116,6 +117,7 @@ def load_config(path,lane,builder=None,verifier=None,allow_test=False):
     b,v=(cfg['executors'][pair[k]] for k in ('builder','verifier'))
     if b['family']==v['family']:raise ValueError('builder and verifier must differ in family')
     for ex in (b,v):
+        if not isinstance(ex.get('family'),str) or not ex['family'].strip():raise ValueError('executor family required')
         if ex.get('class')!='A' or not ex.get('enabled',True):raise ValueError('executor not admitted/enabled Class A')
         if ex.get('test_only') and not allow_test:raise ValueError('test executor refused')
         if not ex.get('stdin') or not isinstance(ex.get('cmd'),list):raise ValueError('stdin JSON CLI required')
@@ -237,8 +239,10 @@ def execute(repo,wo,wid,wt,branch,before,verdict,run_id,lane,b,v,guard,started,d
         argv=[x.format(worktree=str(wt)) for x in ex['cmd']]
         if ex['family']=='openai' and not ex.get('test_only'):argv[-1:-1]=telemetry.codex_config_args(wid,lane,run_id+'-'+role)
         began=time.time_ns()
-        result=owned_run(argv,str(wt),child_env(wid,lane,run_id+'-'+role),prompt,out/'raw'/f'{wid}-{run_id}-{role}.jsonl',out/'raw'/f'{wid}-{run_id}-{role}.stderr',remaining,guard)
-        steps.append({'role':role,'family':ex['family'],'class':'A',**result})
+        result,events=direct_step(owned_run,work_id=wid,attempt_id=run_id,role=role,executor=ex,
+                                  lane=lane,argv=argv,cwd=wt,environment=child_env(wid,lane,run_id+'-'+role),
+                                  prompt=prompt,raw=out/'raw',seconds=remaining,guard=guard)
+        steps.append({'role':role,'family':ex['family'],'class':'A',**result,'events':events})
         if result['stop_reason'] or result['exit_code']!=0:status='BLOCKED' if result['stop_reason'] else 'FAIL';reason=result['stop_reason'] or 'CLI nonzero exit';break
         if any(quota_message(tail_text(result[k]['path'])) for k in ('stdout','stderr')):status='BLOCKED';reason='QUOTA';break
         if role=='verifier':status,reason=validate_verdict(verdict,wid,run_id,began)
