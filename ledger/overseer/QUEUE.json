@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T19:35:24+00:00",
+  "updated": "2026-12-14T19:43:09+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -125,10 +125,12 @@
         "../acquisition/index.json",
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md",
         "ledger/overseer/packets/HX-NEXT-06/a1/admission.json",
-        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json"
+        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json",
+        "ledger/overseer/packets/A-03/a1/integration.json",
+        "reports/RUFLO_OUTPUTS.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T06:18:09+00:00",
+      "updated": "2026-12-14T19:42:41+00:00",
       "canonical_dependencies": [
         "HX-NEXT-05"
       ],
@@ -176,10 +178,11 @@
         "ledger/overseer/packets/S0-04/a1/engine-gates.json",
         "ledger/overseer/OVERSEER.md",
         "ledger/overseer/packets/S0-04/a1/lease-audit.json",
-        "ledger/overseer/packets/S0-04/a1/s8-cleanup-preflight.json"
+        "ledger/overseer/packets/S0-04/a1/s8-cleanup-preflight.json",
+        "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T06:18:11+00:00",
+      "updated": "2026-12-14T19:41:29+00:00",
       "remaining": "Verify REC-01 lease, remote termination and real engine acceptance. Do not attach an engine without admission.",
       "waiting_on": [],
       "prior_hold": {
@@ -1799,10 +1802,12 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json",
         "ledger/overseer/resume-I-03.json",
-        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json"
+        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json",
+        "ledger/overseer/packets/A-03/a1/integration.json",
+        "reports/RUFLO_OUTPUTS.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T06:18:10+00:00",
+      "updated": "2026-12-14T19:42:41+00:00",
       "criteria": "Relevant retrieval and scoped write fixture; verify production data not changed; no EverOS/Letta unless explicit unmet gap.",
       "canonical_dependency": "HI-00, S0-02 for new adapter code/deps",
       "prior_hold": {
@@ -2187,10 +2192,12 @@
         "../acquisition/recipes/02.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/02-supplement/scan.json",
-        "ledger/overseer/resume-I-03.json"
+        "ledger/overseer/resume-I-03.json",
+        "ledger/overseer/packets/A-03/a1/integration.json",
+        "reports/RUFLO_OUTPUTS.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T19:42:42+00:00",
       "disposition": null,
       "justification": "Keep the installed copy and defer the HI-03 pilot. All three prior attempts are exhausted.",
       "current_owner": "Ruflo 3.87.0 / getEntry, side_tasks.py / advise",
@@ -3928,7 +3935,7 @@
       "criteria": "Account for all four additional native modules and all five distinct lock paths without declared terms in the 3.88.0 reconciliation. Tie each to exact package identity, file hash or inspected terms evidence and its provenance limits. Provide a deterministic, read-only static check with reproducible evidence and negative controls rejecting incomplete or changed inputs. Separate bundled and standalone packages, local prebuild matches and unverified local builds. Do not infer permission from parent metadata. Keep runtime NOT_RUN and admission withheld. No executing or installing packages, network calls, changes to protected assets, or legal conclusions.",
       "source": "A",
       "parent": "HX-NEXT-06",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "HX-NEXT-05",
         "A-01",
@@ -3936,10 +3943,10 @@
       ],
       "rank": 3,
       "attempt": 1,
-      "updated": "2026-12-14T19:35:24+00:00",
+      "updated": "2026-12-14T19:43:09+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/A-03-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -3951,7 +3958,9 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md",
         "ledger/overseer/packets/HX-NEXT-06/a1/admission.json",
         "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json",
-        "ledger/overseer/packets/A-03/a1/criteria.json"
+        "ledger/overseer/packets/A-03/a1/criteria.json",
+        "ledger/overseer/packets/A-03/a1/integration.json",
+        "ledger/overseer/packets/A-03/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3959,7 +3968,11 @@
         "Provide a deterministic, read-only static check with reproducible evidence and negative controls rejecting incomplete or changed inputs. Separate bundled and standalone packages, local prebuild matches and unverified local builds. Do not infer permission from parent metadata.",
         "Keep runtime NOT_RUN and admission withheld. No executing or installing packages, network calls, changes to protected assets, or legal conclusions."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "c18bcb4bbfe410a1b01895f3672bc106076f5f3d",
+      "review.md_sha256": "81ac37e3beebcc53f17216f6ba4c5d8c79ff18c0a01fa4fea8395f1dd191e214",
+      "integration.json_sha256": "c576941952bfe2668a27727af100fd39c01742c06ec83fb325d3e41f65dad7eb",
+      "protected.json_sha256": "81a15f173ef77899441199a9bd9a8594b7a288a42e604c58386c9ca6842fcbff"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

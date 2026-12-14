@@ -1,0 +1,100 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_outputs.py",
+      "test"
+    ],
+    "revision": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "8d4e00111838f072b3432afd05ee1cbdb07dd0e4e7d4a71436d7282e2cdd739a",
+    "seconds": 0.109
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_outputs.py",
+      "contract"
+    ],
+    "revision": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "dd99422daa2e652b1c0e3b5d609cc8c6f21cead627dd084675113ddf7a6af126",
+    "seconds": 0.11
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_outputs.py",
+      "security"
+    ],
+    "revision": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "d1adf45c8eeb1459cccb4df726124f9081b306d11b1e8bb1e910dcbcc57f8027",
+    "seconds": 0.125
+  },
+  "integrity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib,json,pathlib,subprocess,sys\nfrom pathlib import Path\nref=json.loads(Path(\"ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json\").read_bytes())\nd=Path(\"D:/Caches/npm/_npx/2ed56890c96f58f7\")\ndef digest(p):\n assert p.resolve()==p and p.is_file()\n return hashlib.sha256(p.read_bytes()).hexdigest()\nx=json.loads(subprocess.check_output([sys.executable,\"-IB\",\"tools/audit_ruflo_outputs.py\",\"contract\"],timeout=10))\nassert x[\"runtime\"]==\"NOT_RUN\" and x[\"admission\"]==\"WITHHELD\"\nassert x[\"lock_sha256\"]==ref[\"lock_sha256\"]==digest(d/\"node_modules/.package-lock.json\")\nrecords=x[\"records\"]\nassert len(records)==9\nassert {r[\"key\"] for r in records if r.get(\"terms\")==\"unresolved\"}==set(ref[\"no_terms\"])\nassert {(r[\"key\"],r[\"file\"],r[\"sha256\"]) for r in records if \"file\" in r}=={(r[\"key\"],r[\"file\"],r[\"sha256\"]) for r in ref[\"native\"]}\nfor r in records:\n p=d/r[\"key\"]\n assert digest(p/\"package.json\")==r[\"manifest_sha256\"]\n assert r[\"inBundle\"]==(r[\"key\"] in ref[\"bundled\"])\n if \"file\" in r:\n  assert digest(p/r[\"file\"])==r[\"sha256\"]\n  assert digest(p/r[\"license_file\"])==r[\"license_sha256\"]\n  assert (r[\"origin\"]==\"local cache match only\")== (r[\"sha256\"]==ref[\"local_prebuild\"][\"matches\"])\n else:\n  assert digest(p/\"README.md\")==r[\"readme_sha256\"]\n  assert (p/\"README.md\").read_bytes().splitlines()[r[\"line\"]-1]==b\"MIT\"\n  assert not any(f.name.lower().startswith((\"licen\",\"copying\",\"notice\")) for f in p.iterdir())\nprint(\"All nine distinct records match local file bytes and source paths. Five README labels, no standalone notices. Four binaries. Runtime NOT_RUN.\")"
+    ],
+    "revision": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-integrity.log",
+    "sha256": "d6f8368a2fb43c4cae199df086b39ed45e9d0a42dfca30988be6a12afc321ef8",
+    "seconds": 0.172
+  },
+  "a02-test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "test"
+    ],
+    "revision": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-a02-test.log",
+    "sha256": "a040f87b6b5e8234b83f31a460a51fc832cf6edcaf99a055dd39d3e2ed796e20",
+    "seconds": 0.687
+  },
+  "a02-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "contract"
+    ],
+    "revision": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-a02-contract.log",
+    "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a",
+    "seconds": 0.703
+  },
+  "a02-security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "security"
+    ],
+    "revision": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-a02-security.log",
+    "sha256": "8cb22cf5a9d1bd47af373ecea2c32f955de51874f65dfb8aa2a2781d3b96a414",
+    "seconds": 0.657
+  }
+}

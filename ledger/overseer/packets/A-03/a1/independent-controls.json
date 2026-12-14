@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-14T19:42:26+00:00",
+  "revision": "c18bcb4bbfe410a1b01895f3672bc106076f5f3d",
+  "auditor_sha256": "8ef96dc3602c3366e5d498c9aefbf78f825388841035ac24fd194d1c54cf7687",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import io,runpy,hashlib,json,stat,types\nfrom pathlib import Path\nfrom unittest.mock import patch\nimport subprocess\ncode=subprocess.check_output(['git','--no-optional-locks','show','hive/A-03-a1:tools/audit_ruflo_outputs.py'])\nd={'__name__':'static_probe','__file__':str(Path('tools/audit_ruflo_outputs.py').resolve())}\nexec(compile(code,d['__file__'],'exec'),d)\nbase=d['ROOT']\npaths=[base/'@claude-flow/shared/README.md',base/'better-sqlite3/LICENSE',base/'hnswlib-node/build/config.gypi',base/'hnswlib-node/build/addon.vcxproj']\norig=Path.open\nfor target in paths:\n raw=target.read_bytes()\n changed=raw.replace(b'MIT',b'XYZ') if target.name=='README.md' else raw[:-1]+bytes([raw[-1]^1])\n assert raw!=changed\n def alter(p,*args,**kwargs):\n  return io.BytesIO(changed) if p==target else orig(p,*args,**kwargs)\n with patch.object(Path,'open',alter):\n  try:d['audit']()\n  except ValueError as e: assert str(e)=='digest: '+str(target)\n  else:raise AssertionError(target)\nold=Path.lstat\ndef meta(p):\n return types.SimpleNamespace(st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT) if p==base else old(p)\nwith patch.object(Path,'lstat',meta):\n try:d['audit']()\n except ValueError as e:assert str(e)=='redirect: '+str(base)\n else: raise AssertionError('simulated reparse not rejected')\nref,lock,rows,_=d['audit']()\nassert sum(x.get('origin')=='unverified local build' for x in rows)==3 and sum(x.get('origin')=='local cache match only' and x['sha256']==ref['local_prebuild']['matches'] for x in rows)==1\nprint(json.dumps(dict(in_memory_tampering_rejected=4,simulated_reparse_rejected=True,origin_checks=4,actual_files_changed=False)))"
+  ],
+  "exit": 0,
+  "result": {
+    "in_memory_tampering_rejected": 4,
+    "simulated_reparse_rejected": true,
+    "origin_checks": 4,
+    "actual_files_changed": false
+  }
+}

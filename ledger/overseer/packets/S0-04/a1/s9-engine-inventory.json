@@ -1,0 +1,69 @@
+{
+  "utc": "2026-12-14T19:38:22+00:00",
+  "base": "30484ba8eb9037173eebc7297bed6226d24679f4",
+  "scope": "Read-only engine availability in already running user-level hexgenie distribution. No engine calls. No dedicated engine found on PATH. No live Docker, privileged install or holdout access.",
+  "command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "-c",
+    "import os,pathlib,shutil,sys,socket,json\nassert os.geteuid()!=0 and pathlib.Path.cwd().as_posix()=='/mnt/d/hive-work/hx-resume-20261213/integration'\nprint(json.dumps(dict(uid=os.geteuid(),linux=sys.platform,python=sys.version.split()[0],cgroup2=pathlib.Path('/sys/fs/cgroup/cgroup.controllers').is_file(),peer_creds=hasattr(socket,'SO_PEERCRED'),pidfd_open=hasattr(os,'pidfd_open'),user_podman_socket=pathlib.Path('/run/user/'+str(os.geteuid())+'/podman/podman.sock').is_socket(),binary={x:shutil.which(x) for x in ('docker','dockerd','podman','nerdctl','containerd','buildah','srt','thv')})))"
+  ],
+  "result": {
+    "uid": 1000,
+    "linux": "linux",
+    "python": "3.12.3",
+    "cgroup2": true,
+    "peer_creds": true,
+    "pidfd_open": true,
+    "user_podman_socket": false,
+    "binary": {
+      "docker": "/mnt/c/Program Files/Docker/Docker/resources/bin/docker",
+      "dockerd": null,
+      "podman": null,
+      "nerdctl": null,
+      "containerd": null,
+      "buildah": null,
+      "srt": null,
+      "thv": null
+    }
+  },
+  "registration": [
+    "scaffold/transport/inspect_repair.py:47:def repair_provider(acquire):",
+    "scaffold/transport/test_inspect_repair.py:27:        self.provider = repair_provider(self.acquire)",
+    "scaffold/transport/test_lease_release.py:28:        self.provider = repair_provider(self.acquire)",
+    "scaffold/transport/test_lease_release.py:122:        provider = repair_provider(pending)",
+    "scaffold/transport/test_lease_release.py:138:        provider = repair_provider(handoff)"
+  ],
+  "pins": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+  "engine_test": "NOT_RUN",
+  "notes": "The docker client path is a Windows mount. A client is not a dedicated authenticated engine. No S0-02 engine installation pin located.",
+  "protocol": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "-c",
+      "import sys,os,runpy,pathlib\nassert os.geteuid()!=0 and pathlib.Path.cwd().as_posix()=='/mnt/d/hive-work/hx-resume-20261213/integration'\nsys.path.insert(0,str(pathlib.Path(\"scaffold/transport\").resolve()))\nrunpy.run_path(\"scaffold/transport/test_exec_core.py\",run_name=\"__main__\")"
+    ],
+    "exit": 0,
+    "log": "s9-linux-protocol.log",
+    "sha256": "84474130e9f3bb28c94578fcc0e06ba6d9cb7a59b1a4c82d7d19e77e285c7645",
+    "test_count": 14,
+    "scope": "Synthetic peers using the existing protocol. No engine, package installation or holdout."
+  }
+}
