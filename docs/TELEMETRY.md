@@ -24,6 +24,22 @@ Wrap each sequential local inference run in `GPUWindow(work_id, run_id)`. It sam
 
 Independent review passes Class B usage, privacy and rollup code. All four held-out S0-05 runs reconcile token-for-token with the retained ledger. Historical Class A raw coverage is BLOCKED: no Class A records survived the earlier retention gap. CLI output cannot replace those missing raw records. The environment-allowlist follow-up has deterministic regression coverage; it does not constitute another real CLI smoke. GPU integration reports only covered intervals and may undercount when samples are missing; consult covered_seconds and the full window before interpreting it as a total.
 
+## Isolated local runner call
+
+The default port belongs to another checkout during recovery. Leave it alone. A trusted coordinator must establish ownership of a dedicated loopback port (exact integer 49152–65535) and the pinned collector. Use the runner's own telemetry module in the same process. This example assumes you have imported `run_workorder` as `runner` and uses the coordinator's verified port and existing order options.
+
+```python
+with runner.telemetry.collector_scope(port):
+    config = runner.telemetry.collector_config(ledger_path)
+    # Coordinator validates this config, starts its collector and checks listener ownership.
+    result = runner.run_order(**order_options)
+    # Check actual exporter flush to the intended ledger before tearing down the owned process.
+```
+
+The coordinator owns startup, failure cleanup and flush checks. Check the expected work and role run IDs on disk, including on interrupted attempts. An HTTP acknowledgement alone cannot prove file export. A synthetic flush provides no evidence of live subscription coverage or missing historical usage.
+
+The scope selects only the receiver, child environment and three Codex exporter destinations. It accepts no URL, CLI or environment override and provides no isolation against untrusted Python. Legacy `start_collector()` refuses scoped calls. Nested exits and exceptions restore the caller's endpoint. In Python 3.11 ordinary new threads start with the default. Copied contexts, new asyncio tasks and `asyncio.to_thread` propagate the selection. Finish those tasks and children before teardown since copied contexts and generated arguments can outlive the scope.
+
 Sources checked against installed code and official documentation on 2026-12-12:
 
 - [Collector 0.167.0 transform processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.167.0/processor/transformprocessor/README.md)
