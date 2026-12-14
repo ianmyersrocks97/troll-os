@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T21:44:12+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:44:24+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 23bf39d7f62d8a527b291f789fc7abbc117ea393. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:44:12+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation e7715ef53805da1bdb79eedc395df1021614bdb4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:44:24+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-45 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+45 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. A-05 integrated at 23bf39d7f62d8a527b291f789fc7abbc117ea393. [Offline acquisition comparison](../reports/HARNESS_ADMISSION.md) matches all 24 individual projections and 14 prior decisions. 52 original output digests and counts independently reproduced across 26 scans. 773 inputs, 22,329 package observations and 3,624 overlapping historical matches. Nine runtime blocks, fourteen deferrals and one archive at inventory. No activation or candidate measurement. At this merge 10 projections still need individual disposition review. The separate [W08 permission probe](../ledger/overseer/packets/W08/a1/s9-file-scope.json) allowed one synthetic checksum request and denied three invalid cases. See [integration](packets/A-05/a1/integration.json).
+Prepared A-06 a1. Serial builder on hive/A-06-a1. See [A-06 brief](packets/A-06/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

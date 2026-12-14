@@ -1,0 +1,9 @@
+{
+  "id": "A-06",
+  "criteria": [
+    "Keep all existing queue protections. For each new offline target completion only, bind the exact approved candidate receipt, justification and explicit evidence path into the existing task row as it transitions through the normal DONE gate. No arbitrary metadata fields, runtime elevation, scheduler hold, or change to already completed tasks.",
+    "Prove with isolated fixtures that an independently accepted static decision from this target and approved integration is correctly recorded, including a previously released null disposition. Both gatecheck and completion must fail closed on wrong evidence. Preserve all existing non-target, historical and runtime gates.",
+    "Exercise ID and contract mismatch, wrong file or revision, missing justification, duplicate keys, changed content, approval or runtime escalation and unsafe paths. No real ledger, state, Git, subprocess, private or protected writes by tests, no real queue read, and no bypass of any start, protection or review checks."
+  ],
+  "runtime": false
+}
