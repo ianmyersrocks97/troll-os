@@ -58,6 +58,8 @@ The [runtime gate](../ledger/overseer/packets/HX-NEXT-06/a1/admission.json) reco
 
 - **TGT-20** CrewAI. Merge 864b3742aa1c635bbc9990caff38249762e432e3. [Result](../ledger/overseer/packets/TGT-20/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-20/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-20/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-20/a1/protected.json)
 
+- **TGT-23** Temporal Agent Kit. Merge f3b5566538046212b320bf498c971c70e53e78ce. [Result](../ledger/overseer/packets/TGT-23/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-23/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-23/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-23/a1/protected.json)
+
 ### Preflight
 
 - [A-01](../ledger/overseer/packets/A-01/a1/static-closure.json) 41 declared direct names, 125 names in the marker union. Thirteen critical scanner matches in that union can overlap. Python 3.12 or newer is required. The admitted Windows runtime and restricted DBOS environment do not establish a compatible Raven closure.
