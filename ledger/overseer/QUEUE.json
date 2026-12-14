@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T22:25:01+00:00",
+  "updated": "2026-12-14T22:28:13+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2659,10 +2659,10 @@
         "receipts/targets/TGT-08.json"
       ],
       "rank": 108,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-08-a1",
       "evidence": [
@@ -2671,12 +2671,15 @@
         "../acquisition/recipes/08.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/08/scan.json",
-        "ledger/overseer/packets/TGT-08/a1/criteria.json"
+        "ledger/overseer/packets/TGT-08/a1/criteria.json",
+        "ledger/overseer/packets/TGT-08/a1/integration.json",
+        "ledger/overseer/packets/TGT-08/a1/review.md",
+        "receipts/targets/TGT-08.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T22:25:01+00:00",
-      "disposition": null,
-      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "updated": "2026-12-14T22:28:13+00:00",
+      "disposition": "BLOCKED",
+      "justification": "HI-05 needs terms resolution, S0-04 and a distinct capability.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, m2_model.py / source_call",
       "source_pin": "0d1146454c1f98757ec420f14ab480c29dc8367e",
       "source_status": "SOURCE_ACQUIRED",
@@ -2707,7 +2710,11 @@
         "Provide a justified static decision, measurable comparison gate and incumbent fallback. Preserve the distinction between admission and scheduling, and make no live or candidate execution claim.",
         "Reject unsupported admission, path substitution, wrong identity, ineligible runtime and altered evidence under the accepted offline checker."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "b1f3c06446b2e271d83fdb3f508f9320ac930567",
+      "review.md_sha256": "c412d22cc1e4de0ed4b6601ad7b04f3cde17c40cec4d5c09b3808bdbdc349bef",
+      "integration.json_sha256": "16d08473c85ef7b3cce1730ee53dc1577a801b0f0e22c11b5fbf0c3ac38c38c9",
+      "protected.json_sha256": "ff31be8a041536bd4ab96b6362a994522568cd3b38b290eaa27e2cf2a8404e84"
     },
     {
       "id": "TGT-09",

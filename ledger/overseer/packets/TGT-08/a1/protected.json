@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-14T22:27:55+00:00",
+  "continuation_head": "6855fe9ec68d12b8eae4084dae0205891393a27d",
+  "resume_sha256": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+  "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+  "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+  "matched": true,
+  "repository_or_fixture_changes": [],
+  "paths_changed": [],
+  "validator_exit": 0,
+  "manifest_drift": [],
+  "manifest_entries": 185,
+  "protected_paths": 29,
+  "coverage": 160,
+  "unresolved": [
+    "VANTA location not established in prior HI-00 inventory"
+  ]
+}
