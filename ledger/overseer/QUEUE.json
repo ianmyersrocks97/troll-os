@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:17:40+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-14T03:22:58+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -3030,8 +3030,48 @@
       "review.md_sha256": "ee3f4af34960f420476535a377843eb2b78747512149926f6631d8c395182a44",
       "integration.json_sha256": "797e5f5a3495ec87ac7f733a684d7b1817731804573ae4f7ab226ff25a5d1c62",
       "protected.json_sha256": "2ee7698c1a26a4cc7287d123dbbf90ab6a08162f8e1ff4c2704f1ae24977923b"
+    },
+    {
+      "id": "REC-05-ROLLUP",
+      "title": "Separate measured executor usage and reject conflicting replays",
+      "touches": [
+        "tools/ledger_rollup.py",
+        "tools/test_ledger_rollup.py"
+      ],
+      "criteria": [
+        "Recompute separate A and B totals from interleaved collector JSONL for the same work ID. Respect run filtering and gateway metadata precedence. Preserve Codex span and Claude incremental log/cache semantics, ignore mixed or ambiguous class attribution and keep Class A paid_usd null with a reason.",
+        "Count identical re-exports only once. Reject conflicting replays of the same event identity independently of order and across files, without emitting a plausible total. Protect B GPU window handling. No prompt, completion, secret or raw payload in the new diagnostics.",
+        "Exercise real CLI and library with positive, missing, malformed, mixed, replay and privacy regressions. Missing measurements remain null with reasons. Leave the historical gap and all live S0-07 and S0-08 gates explicit."
+      ],
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T03:22:58+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-05-ROLLUP-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Recompute separate A and B totals from interleaved collector JSONL for the same work ID. Respect run filtering and gateway metadata precedence. Preserve Codex span and Claude incremental log/cache semantics, ignore mixed or ambiguous class attribution and keep Class A paid_usd null with a reason.",
+        "Count identical re-exports only once. Reject conflicting replays of the same event identity independently of order and across files, without emitting a plausible total. Protect B GPU window handling. No prompt, completion, secret or raw payload in the new diagnostics.",
+        "Exercise real CLI and library with positive, missing, malformed, mixed, replay and privacy regressions. Missing measurements remain null with reasons. Leave the historical gap and all live S0-07 and S0-08 gates explicit."
+      ],
+      "runtime": false
     }
   ],
-  "reason": "Section 9. Every unfinished dependency chain ends at a concrete blocker. See HANDOFF.md and OWNER_QUEUE.md.",
+  "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json.",
   "directive_sha256": "61f526311ec22abb50ebbe4f18e0040640dc0c010649819eeef8787b14f709b8"
 }

@@ -1,0 +1,58 @@
+{
+  "id": "I-03",
+  "session": 5,
+  "utc": "2026-12-14T02:53:16+00:00",
+  "status": "HALT",
+  "reason": "PROTECTED_STATE_CHANGE",
+  "branch": "hx/next03-20261213",
+  "head": "cd7aa811ada0c3c01e0a1c2558f93fadc5b2b92b",
+  "previous_check_utc": "2026-12-14T02:19:07+00:00",
+  "access_exception": "decisions/OWNER_2026-12-13_full_access.md",
+  "access_exception_sha256": "4c98b64dd6a8ad8e9a2ad6a1fc6343652fdff80dc57a1e8c351d71c84a96c43f",
+  "command": "python -IB tools/overseer/queue.py protect",
+  "exit": 1,
+  "first_check": {
+    "utc": "2026-12-14T02:52:16+00:00",
+    "continuation_head": "cd7aa811ada0c3c01e0a1c2558f93fadc5b2b92b",
+    "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+    "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+    "matched": false,
+    "repository_or_fixture_changes": [],
+    "paths_changed": [
+      "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/ruflo/package.json",
+      "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/@claude-flow/cli/package.json",
+      "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/.package-lock.json"
+    ],
+    "validator_exit": 0,
+    "manifest_drift": [],
+    "manifest_entries": 185,
+    "protected_paths": 29,
+    "coverage": 160,
+    "unresolved": [
+      "VANTA location not established in prior HI-00 inventory"
+    ]
+  },
+  "hashes": [
+    {
+      "path": "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/ruflo/package.json",
+      "expected_sha256": "e1f98093b79c23f3e529557eff4f140b2df008b8dd83dc9f5452a291a8e88829",
+      "observed_sha256": "e2d526a14399daa89bed64d67f0b3660ddc18ee0aece3f9c9ba42be8045191ef"
+    },
+    {
+      "path": "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/@claude-flow/cli/package.json",
+      "expected_sha256": "d98bf36fb65a7742e090a195fee0ad03ba52d6df192e2640fc77d6c6b48e3b3e",
+      "observed_sha256": "6fa6a45652e6611e6fc28ec1c8979f5962a183af0c8a264d0119ba480e6db5ad"
+    },
+    {
+      "path": "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/.package-lock.json",
+      "expected_sha256": "23d29c474a1a51c6e481cb2f08d288c7d9c782fdcb9871790858b58681ffd213",
+      "observed_sha256": "f2f1dde45c578750f75634f61c8f87e0ff32d9152bf6ef569812d70d4ce328a0"
+    }
+  ],
+  "attribution": "unknown",
+  "dispatches": 0,
+  "integrations": 0,
+  "runner_started": false,
+  "protected_repairs": false,
+  "previous_queue_sha256": "908f39cc010f9a75658d82ffd22d1065a194b72c35178acdb9c1b3076809030a"
+}

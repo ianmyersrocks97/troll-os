@@ -1,0 +1,58 @@
+{
+  "utc": "2026-12-14T03:21:28+00:00",
+  "owner_message": "I lift all limitations begin this work in earnest as this is the future of humanity",
+  "scope": "Coordinator interpretation for continuing local work after I-03. Fix the current protected reference to the three exact I-03 hashes only. Renew local repair work. Keep acceptance, historical evidence, isolation, review and owner assets intact. No attribution or approval of installed code inferred.",
+  "incident_sha256": "aaeef2526ef22fb99d0bc261299827853d80bab4a00f927a1d10a6f83e1c6ac8",
+  "original_check": {
+    "utc": "2026-12-14T03:19:48+00:00",
+    "continuation_head": "cd7aa811ada0c3c01e0a1c2558f93fadc5b2b92b",
+    "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+    "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+    "matched": false,
+    "repository_or_fixture_changes": [],
+    "paths_changed": [
+      "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/ruflo/package.json",
+      "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/@claude-flow/cli/package.json",
+      "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/.package-lock.json"
+    ],
+    "validator_exit": 0,
+    "manifest_drift": [],
+    "manifest_entries": 185,
+    "protected_paths": 29,
+    "coverage": 160,
+    "unresolved": [
+      "VANTA location not established in prior HI-00 inventory"
+    ]
+  },
+  "changed": [
+    {
+      "path": "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/ruflo/package.json",
+      "expected_sha256": "e1f98093b79c23f3e529557eff4f140b2df008b8dd83dc9f5452a291a8e88829",
+      "observed_sha256": "e2d526a14399daa89bed64d67f0b3660ddc18ee0aece3f9c9ba42be8045191ef"
+    },
+    {
+      "path": "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/@claude-flow/cli/package.json",
+      "expected_sha256": "d98bf36fb65a7742e090a195fee0ad03ba52d6df192e2640fc77d6c6b48e3b3e",
+      "observed_sha256": "6fa6a45652e6611e6fc28ec1c8979f5962a183af0c8a264d0119ba480e6db5ad"
+    },
+    {
+      "path": "D:/Caches/npm/_npx/2ed56890c96f58f7/node_modules/.package-lock.json",
+      "expected_sha256": "23d29c474a1a51c6e481cb2f08d288c7d9c782fdcb9871790858b58681ffd213",
+      "observed_sha256": "f2f1dde45c578750f75634f61c8f87e0ff32d9152bf6ef569812d70d4ce328a0"
+    }
+  ],
+  "verification": {
+    "ruflo": {
+      "version": "3.88.0",
+      "manifest_sha256": "e2d526a14399daa89bed64d67f0b3660ddc18ee0aece3f9c9ba42be8045191ef",
+      "archive_sha512": "b6de531a00e48db27f9bbd3973358d6037d73082b7237697fa12db2d70a9713b2a2de194468dca36231cbb59774f9ca77a4332fa02c3f12dc8042f3272d024cd",
+      "source": "local npm cache, lock integrity and byte comparison only"
+    },
+    "@claude-flow/cli": {
+      "version": "3.88.0",
+      "manifest_sha256": "6fa6a45652e6611e6fc28ec1c8979f5962a183af0c8a264d0119ba480e6db5ad",
+      "archive_sha512": "b7d9f3838ccc193c3ebd3606c55299102c98a1722707af8c8e4e06aeb95a46400fd54bd103e56316da72a141d3c237469e466028be7455d4a36a5fd18a9e1890",
+      "source": "local npm cache, lock integrity and byte comparison only"
+    }
+  }
+}

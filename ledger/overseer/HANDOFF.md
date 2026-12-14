@@ -1,18 +1,16 @@
-# Overseer handoff | 2026-12-14T02:17:44+00:00 | Session 4 | interactive
+# Overseer handoff | 2026-12-14T03:22:58+00:00 | Session 6 | interactive
 
-Exit BLOCKED | resume_after none | [Owner queue](OWNER_QUEUE.md)
+Exit ACTIVE | resume_after none | [Owner queue](OWNER_QUEUE.md)
 
-Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Read current HEAD before acting. Latest verified parent 6df8d22b62f94faf818c3c1c7d49dd39f2ada93e. Ledger ledger/overseer/. Owner-approved [mode exception](../../decisions/OWNER_2026-12-13_full_access.md) and [CLI decision](../../decisions/OWNER_2026-12-13_cli_repin.md) apply only within their scopes.
+D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD cd7aa811ada0c3c01e0a1c2558f93fadc5b2b92b. Run git --no-optional-locks rev-parse HEAD to include any later ledger commit. Ledger ledger/overseer/. [Owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) and [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md) apply within scope.
 
-Section 6 method 3 is active. The host does not permit separate shell checkouts for children, including local clones. Never use a drive-root checkout tool. Use one builder in place on hive/<id>-a<n>. Commit the ledger on the continuation branch before switching. Never write QUEUE.json or HANDOFF.md while on a task branch. Check the exact top level and branch before every Git write. Return to the continuation branch after an isolated task commit. Merge only independently accepted work. No production change, push or live smoke. The task root D:/hive-work/hexgenie-tasks remains unused.
+## Session 6
 
-Protection [latest record](protected-exit.json) at 2026-12-14T02:17:17+00:00. Compare both baselines on every integration and exit. VANTA location remains unconfirmed. Host executors are Codex 0.177.4 and Claude 2.1.346, subscription only. See [invocations](executors.json). Quota remaining unknown. One local GPU route via LiteLLM only after fresh resource check. Never swap models. The owner starts the runner.
+Ian lifted limits and requested continuation after I-03. [Original discrepancy](incident-I-03.json) and [resume record](resume-I-03.json) preserve the owner message, exact 3.88.0 manifests, npm lock and before/after hashes. Only this three-file difference was carried into this run. No baseline file or protected asset edited. This does not admit a runtime. The last [check](protected-exit.json) at 2026-12-14T03:22:58+00:00 returned matched=True. VANTA remains unlocated.
 
-## Queue
-
-{"DONE": 22, "BLOCKED_OWNER": 4, "WAITING": 43, "BLOCKED_DEP": 1, "BLOCKED_HARD": 2}. Next ready in rank order: none. No persisted service. [Run log](RUNLOG.jsonl) records dispatch and receipt events. Reconcile dispatch with packet existence and actual agent status.
-CLI-REPIN DONE 8ea3693f50; A-01 DONE 1055de947e; A-02 DONE 194469b6f9; HI-00 DONE 017f2f1b9e; HI-09 DONE 5ff1de9fe1; HI-01 DONE ba8d6b7e7f; HI-07 DONE 3b15d95a9a; HI-10 DONE 67fb2a0d35
-All currently available work was checked. The 14 completed target receipts document static decisions only. See [the receipt index](../../receipts/README.md), [integration results](../../reports/HARNESS_INTEGRATION_RESULTS.md) and [blocker chains](blocked-chains.json). No third-party activation or production release. Reopen only a resolved blocker, run unblock and recheck protection before new dispatch. The rejected TGT-10 branch remains preserved at its original tip.
+Queue 22 DONE, 1 in progress, 0 READY, 43 WAITING, 0 parked, 7 blocked. Next ready none.
+REC-05-ROLLUP a1 allocated to hive/REC-05-ROLLUP-a1. Inspect packet and branch for actual progress. No PID implied.
+Prior work remains preserved.
 
 ## Holds
 
@@ -28,6 +26,8 @@ All currently available work was checked. The 14 completed target receipts docum
 - S0-05, HI-02, HI-04, HI-05, HI-06, TGT-01, TGT-03, TGT-05, TGT-07, TGT-08, TGT-09, TGT-17 -> S0-04
 - W00, W01, W02, W03, W04, W05, W06, W07, W08, W09, W10, W11, W12, W13, W14, W15, W16, W17, W18, W19, W20, W21, W22, W23, W24, W25, W26, W27, HI-08, TGT-21, TGT-22 -> S0-04, S0-07, S0-08, S0-09
 
-## Resume
+## Resume constraints
 
-Follow OVERSEER.md and run python -IB tools/overseer/queue.py summary. On the continuation branch use ready and show for bounded reads. Use unblock for dependency changes. A previous DISPATCHED row may have committed work on its hive branch. Review before integration. DONE requires gatecheck. WAITING indicates unfinished dependencies. Historical PASS maps to a satisfied dependency. Local DONE requires gatecheck. For targets DONE confirms the reviewed disposition only. BLOCKED maps to ADMISSION_BLOCKED and ARCHIVE to the preserved source. KEEP_INCUMBENT stays distinct from adopting a replacement. Source and licence evidence alone never establish runtime eligibility.
+Read OVERSEER.md then this file then python -IB tools/overseer/queue.py summary. Check STOP, protection and packets. Serial method 3 per [isolation](isolation.json). Never invoke Git at the drive root. Check toplevel and branch before each Git write. D:/hive-work/hexgenie-tasks unused. One hive/<id>-a<n> branch here, commit ledger before dispatch. No handoff or queue changes until back on the continuation. Recheck protection at integration and exit.
+
+Codex builder and Claude reviewer on existing subscriptions. [Earlier CLI probes](executors.json). Quotas unknown. Local via LiteLLM only after resource and route checks. Owner starts runner. No push or production changes. Local DONE requires gatecheck. Historical PASS satisfies dependencies. WAITING indicates unfinished dependencies. Target DONE means disposition only. BLOCKED maps to ADMISSION_BLOCKED. ARCHIVE retains sources. KEEP_INCUMBENT keeps current code.

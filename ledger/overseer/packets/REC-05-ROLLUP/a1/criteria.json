@@ -1,0 +1,9 @@
+{
+  "id": "REC-05-ROLLUP",
+  "criteria": [
+    "Recompute separate A and B totals from interleaved collector JSONL for the same work ID. Respect run filtering and gateway metadata precedence. Preserve Codex span and Claude incremental log/cache semantics, ignore mixed or ambiguous class attribution and keep Class A paid_usd null with a reason.",
+    "Count identical re-exports only once. Reject conflicting replays of the same event identity independently of order and across files, without emitting a plausible total. Protect B GPU window handling. No prompt, completion, secret or raw payload in the new diagnostics.",
+    "Exercise real CLI and library with positive, missing, malformed, mixed, replay and privacy regressions. Missing measurements remain null with reasons. Leave the historical gap and all live S0-07 and S0-08 gates explicit."
+  ],
+  "runtime": false
+}

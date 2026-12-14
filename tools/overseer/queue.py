@@ -84,6 +84,15 @@ def protect():
     a,b = LED/'baseline.json',LED/'baseline-supplement.json'
     require(sha(a)=='4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb' and sha(b)=='a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6','Baseline changed')
     base = read(a)['state']
+    # Session 6 resumes at the exact I-03 snapshot. Both historical baselines stay immutable.
+    resume = LED/'resume-I-03.json'
+    require(sha(resume)=='6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132','Resume reference changed')
+    snapshot = read(resume)
+    require(sha(LED/'incident-I-03.json')==snapshot['incident_sha256'],'Incident changed')
+    for item in snapshot['changed']:
+        path = item['path']
+        require(base['protected_paths'][path]==item['expected_sha256'],'Unexpected prior hash')
+        base['protected_paths'][path]=item['observed_sha256']
     repos = {**base['repositories'],**read(b)['state']}
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         diff = [x for x in pool.map(compare,repos.items()) if x]
@@ -102,7 +111,7 @@ def protect():
     if not drift and sha(check)==base['validator_sha256'] and sha(check.parent/'owner.json')==proof['dirty_digest']:
         require(all((check.parents[2]/w/'.git').exists() for w in ('plan','durable','admission','environment')),'Missing validator worktree')
         rc = subprocess.run([sys.executable,'-IB',str(check),'--check'],cwd=ROOT,capture_output=True,timeout=120).returncode
-    result = dict(utc=now(),continuation_head=HEAD,baseline_sha256=sha(a),supplement_sha256=sha(b),matched=not(diff or changed or drift) and rc==0,repository_or_fixture_changes=diff,paths_changed=changed,validator_exit=rc,manifest_drift=drift,manifest_entries=len(manifest),protected_paths=len(base['protected_paths']),coverage=len(repos),unresolved=base['unresolved'])
+    result = dict(utc=now(),continuation_head=HEAD,resume_sha256=sha(resume),baseline_sha256=sha(a),supplement_sha256=sha(b),matched=not(diff or changed or drift) and rc==0,repository_or_fixture_changes=diff,paths_changed=changed,validator_exit=rc,manifest_drift=drift,manifest_entries=len(manifest),protected_paths=len(base['protected_paths']),coverage=len(repos),unresolved=base['unresolved'])
     write(LED/'protected-exit.json',result)
     return result
 
@@ -249,7 +258,7 @@ def ends(key,stack=()):
     return set().union(*(ends(d,stack+(key,)) for d in deps))
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('cmd',choices=['summary','ready','show','set','unblock','gatecheck','protect','mode'])
+    p.add_argument('cmd',choices=['summary','ready','show','set','split','unblock','gatecheck','protect','mode'])
     p.add_argument('id',nargs='?')
     p.add_argument('state',nargs='?',choices=STATES)
     p.add_argument('--blocker')
@@ -276,6 +285,17 @@ def main():
         q.update(execution=a.id,reason=a.blocker)
         log(event='mode',mode=a.id,reason=a.blocker)
         save()
+    elif a.cmd=='split':
+        parent=items[a.id]
+        m=a.meta
+        require(q['execution']=='ACTIVE' and parent['state'].startswith('BLOCKED') and not (LED/'STOP').exists(),'Not a blocked parent')
+        require(set(m)=={'id','title','touches','criteria'} and all(m.values()) and re.fullmatch('[A-Z0-9-]+',m['id']) and m['id'] not in items,'Invalid repair')
+        child=dict(m,source=parent['source'],parent=a.id,state='WAITING',deps=parent['deps'][:],rank=parent['rank'],attempt=0,updated=now(),blocker=None,
+                   builder_family=None,reviewer_family=None,branch=None,worktree=None,evidence=parent['evidence'][:])
+        q['tasks'].append(child)
+        items[child['id']]=child
+        log(event='split',id=child['id'],parent=a.id)
+        unblock()
     elif a.cmd=='unblock':
         unblock()
     elif a.cmd=='ready':
