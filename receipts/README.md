@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**TGT-21** at local merge 4823032a78b5b13db0b171e269e970c09b9691f5. [Google Harness squared](targets/TGT-21.json) stays deferred to offline evaluation. This is an unreleased revision. The root had zero packages attributed. The hash-bound requirements projection has two matches across three observations and does not establish dependency closure. [Builder](../ledger/overseer/packets/TGT-21/a1/result.md) | [Review](../ledger/overseer/packets/TGT-21/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-21/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-21/a1/protected.json)
+
 **TGT-17** at local merge 2f8652d3c29a392371ea7ed45c5c0b55a9645959. [OpenHands](targets/TGT-17.json) remains withheld pending edition-specific terms and isolated repair evidence. No new worker or sandbox registration. All 537 package observations and four matches trace to the root JavaScript lock. [Separate S0-07 reproduction](../ledger/overseer/packets/S0-07/a1/s9-root-boundary.json) confirmed private 40/16 synthetic counts but an unknown runner receipt after intercepting the checkout path. [Builder](../ledger/overseer/packets/TGT-17/a1/result.md) | [Review](../ledger/overseer/packets/TGT-17/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-17/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-17/a1/protected.json)
 
 **TGT-09** at local merge 31125ac6aefcaf90ab61918101580f95e31de5d6. [Gas City](targets/TGT-09.json) remains unadmitted pending isolated formula comparison and independent acceptance. Gas Town stays archive-only. The six unattributed items in the review are input files. All 772 package observations and 238 advisory matches trace to go.mod and three JavaScript locks. [Builder](../ledger/overseer/packets/TGT-09/a1/result.md) | [Review](../ledger/overseer/packets/TGT-09/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-09/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-09/a1/protected.json)
@@ -231,7 +233,7 @@ All 24 pins match their acquisition receipts. All 23 stored Git revisions resolv
 
 [Ownership map](../reports/HARNESS_OWNERSHIP_MAP.md) | [Integration results](../reports/HARNESS_INTEGRATION_RESULTS.md) | [Reviewed proposal](../reports/HARNESS_PLAN_DELTA.md)
 
-Reviewed individual decisions cover 22 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
+Reviewed individual decisions cover 23 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
 
 | Record | Build order | Candidate | Evidence |
 |---|---|---|---|
@@ -255,6 +257,7 @@ Reviewed individual decisions cover 22 of 24 records. The [admission report](../
 | [TGT-18 Google ADK](targets/TGT-18.json) | W08/W11 | DEFERRED | [Review](../ledger/overseer/packets/TGT-18/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-18/a1/integration.json) |
 | [TGT-19 OpenAI Agents SDK](targets/TGT-19.json) | W08/W11 | DEFERRED | [Review](../ledger/overseer/packets/TGT-19/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-19/a1/integration.json) |
 | [TGT-20 CrewAI](targets/TGT-20.json) | W08/W11 | DEFERRED | [Review](../ledger/overseer/packets/TGT-20/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-20/a1/integration.json) |
+| [TGT-21 Google Harness²](targets/TGT-21.json) | W25 | DEFERRED | [Review](../ledger/overseer/packets/TGT-21/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-21/a1/integration.json) |
 | [TGT-23 Temporal Agent Kit](targets/TGT-23.json) | W05 | DEFERRED | [Review](../ledger/overseer/packets/TGT-23/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-23/a1/integration.json) |
 | [TGT-24 Gas Town](targets/TGT-24.json) | W11/W22 | ARCHIVE | [Review](../ledger/overseer/packets/TGT-24/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-24/a1/integration.json) |
 

@@ -1,16 +1,16 @@
-# Overseer handoff | 2026-12-14T22:36:26+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:39:39+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 033643255a758f4b3b3a1f39994828ce03eba5c9. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:36:26+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4823032a78b5b13db0b171e269e970c09b9691f5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:39:38+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-55 DONE, 1 in progress, 34 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+56 DONE, 0 in progress, 34 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared TGT-21 a1. Serial builder on hive/TGT-21-a1. See [TGT-21 brief](packets/TGT-21/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. TGT-21 integrated at 4823032a78b5b13db0b171e269e970c09b9691f5. [Google Harness squared](../../receipts/targets/TGT-21.json) stays deferred to offline evaluation. This is an unreleased revision. The root had zero packages attributed. The hash-bound requirements projection has two matches across three observations and does not establish dependency closure. See [integration](packets/TGT-21/a1/integration.json).
 
 ## Session 9
 
-- [A-05](packets/A-05/a1/integration.json) 23bf39d, [A-06](packets/A-06/a1/integration.json) 19c0c50. [Filed decisions](../../receipts/README.md#final-disposition-receipts) 22 of 24. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 of 773 inputs had zero attributed packages. Keep after-contract.log. No candidate admitted.
+- [A-05](packets/A-05/a1/integration.json) 23bf39d, [A-06](packets/A-06/a1/integration.json) 19c0c50. [Filed decisions](../../receipts/README.md#final-disposition-receipts) 23 of 24. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 of 773 inputs had zero attributed packages. Keep after-contract.log. No candidate admitted.
 - [S0-07](packets/S0-07/a1/s9-root-boundary.json) private 40/16 receipt unknown without a reader bound to the scope. First trial file empty, next trial verified raw events first. No checkout ledger access.
 - [W10](packets/W10/a1/integration.json) 2444b06. Offline Syft. Add checkout and scaffold/runner to driver paths. [Image wheels](packets/S0-09/a1/s9-litellm-wheel-records.json), [Inspect pair](packets/W03/a1/s9-inspect-pair.json) and [W08](packets/W08/a1/s9-file-scope.json) are probes.
 - [W03-HOST](packets/W03-HOST/a1/integration.json) at 3aa71d2. Fixed Linux producer, synthetic only. [Matched opens](packets/W03-HOST/a1/extra-sentinels.json) refused only after the restriction. [Source coverage](packets/HX-NEXT-06/a1/s9-target-coverage.json) 24 rows and 26 scans, 14 prior individual target records.
