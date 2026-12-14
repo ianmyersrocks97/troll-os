@@ -1,0 +1,189 @@
+{
+  "utc": "2026-12-14T23:35:26+00:00",
+  "merge": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+  "scope": "Independent raw JSONL totals in four private synthetic collector trials. Two intentionally paused between the initial metadata check and reading bytes to allow the collector to append. Each trial reconciled twice with a fresh marker per signal each time. Three usage events persisted per trial. No real CLI or model.",
+  "before": {
+    "private_path": "s9-boundary-fszf7ahr/ledger/otel/2026-12-14.jsonl",
+    "sha256": "ca0f8cfe9960f82d5a0f3e9b02c981188e172d11e65a3c2d1373340dd983f9ce",
+    "raw_usage": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "receipt": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "replay": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "reason": null,
+    "intercepted": [],
+    "restored": true,
+    "ambient_unchanged": true,
+    "canary_absent": true,
+    "real_cli": "NOT_RUN",
+    "distinct_marker_pairs": 2,
+    "events": [
+      [
+        "builder",
+        "traces",
+        17,
+        9
+      ],
+      [
+        "verifier",
+        "logs",
+        3,
+        2
+      ],
+      [
+        "verifier",
+        "logs",
+        20,
+        5
+      ]
+    ]
+  },
+  "after": {
+    "private_path": "s9-boundary-j4uwlgmm/ledger/otel/2026-12-14.jsonl",
+    "sha256": "19165be55201ef8c77abaaeea5330307387ea31905edcaa76de0e19aed324bda",
+    "raw_usage": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "receipt": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "replay": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "reason": null,
+    "intercepted": [],
+    "restored": true,
+    "ambient_unchanged": true,
+    "canary_absent": true,
+    "real_cli": "NOT_RUN",
+    "distinct_marker_pairs": 2,
+    "events": [
+      [
+        "builder",
+        "traces",
+        17,
+        9
+      ],
+      [
+        "verifier",
+        "logs",
+        3,
+        2
+      ],
+      [
+        "verifier",
+        "logs",
+        20,
+        5
+      ]
+    ]
+  },
+  "before_growth": {
+    "growth": [
+      [
+        1978,
+        3148
+      ]
+    ],
+    "private_path": "s9-boundary-m3ewkjyv/ledger/otel/2026-12-14.jsonl",
+    "sha256": "30583c8782f33e75f03d08c8a398a37514853ef72683057b527c4ab2968bb6d2",
+    "raw_usage": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "receipt": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "replay": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "reason": null,
+    "intercepted": [],
+    "restored": true,
+    "ambient_unchanged": true,
+    "canary_absent": true,
+    "real_cli": "NOT_RUN",
+    "distinct_marker_pairs": 2,
+    "events": [
+      [
+        "builder",
+        "traces",
+        17,
+        9
+      ],
+      [
+        "verifier",
+        "logs",
+        3,
+        2
+      ],
+      [
+        "verifier",
+        "logs",
+        20,
+        5
+      ]
+    ]
+  },
+  "after_growth": {
+    "growth": [
+      [
+        1978,
+        3148
+      ]
+    ],
+    "private_path": "s9-boundary-4bnygl52/ledger/otel/2026-12-14.jsonl",
+    "sha256": "bc94b5c875935e01e5ce0e8a3a04a8ef07d593a28a757018a00f87910dd88a42",
+    "raw_usage": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "receipt": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "replay": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "reason": null,
+    "intercepted": [],
+    "restored": true,
+    "ambient_unchanged": true,
+    "canary_absent": true,
+    "real_cli": "NOT_RUN",
+    "distinct_marker_pairs": 2,
+    "events": [
+      [
+        "builder",
+        "traces",
+        17,
+        9
+      ],
+      [
+        "verifier",
+        "logs",
+        3,
+        2
+      ],
+      [
+        "verifier",
+        "logs",
+        20,
+        5
+      ]
+    ]
+  }
+}

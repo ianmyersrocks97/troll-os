@@ -1,17 +1,17 @@
-# Overseer handoff | 2026-12-14T23:20:38+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T23:35:26+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 93488f0bb2cbbc2b45059ee41fa60bb9a5d2abc3. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:20:37+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:35:25+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-58 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+59 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared REC-05-ROOT a3. Serial builder on hive/REC-05-ROOT-a3. See [REC-05-ROOT brief](packets/REC-05-ROOT/a3/brief.md). Confirm branch and packet before resuming.
+No active worker. REC-05-ROOT integrated at f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c. Scoped collector and runner now share the same verified private root. [Initial failure](packets/REC-05-ROOT/a1/failure.json) and [early-read failure](packets/REC-05-ROOT/a2/failure.json) led to a bounded check for growth while markers flush. [Replays](packets/REC-05-ROOT/a3/snapshot-reruns.json) measured 40/16 on three synthetic usage events. No checkout reads or live subscription CLI. [Child-loss control](packets/REC-05-ROOT/a1/review-controls.json). W01 measurement refresh follows. The [review](packets/REC-05-ROOT/a3/review.md) identified a remaining setup timing risk in the earlier collector test at line 144. See [integration](packets/REC-05-ROOT/a3/integration.json).
 
 ## Session 9
 
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. Static decision, 14 deferred, 9 blocked for execution, 1 archive. A-05 and A-06 accepted. [Filed decisions](../../receipts/README.md#final-disposition-receipts) 24 of 24. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 of 773 inputs had zero attributed packages. Keep after-contract.log. No candidate admitted.
-- [S0-07](packets/S0-07/a1/s9-root-boundary.json) private 40/16 receipt unknown without a reader bound to the scope. First trial file empty, next trial verified raw events first. No checkout ledger access.
+- [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c bound the runner to the private collector. [Two failed attempts](packets/REC-05-ROOT/a2/failure.json) and [forced append trials](packets/REC-05-ROOT/a3/snapshot-reruns.json). The earlier direct setup read at test_scoped_collector.py line 144 may race. Synthetic counts only. Session 9 checkpoint logged at 23:31 UTC with 25 earlier integrations and 418 test logs rechecked.
 - [W10](packets/W10/a1/integration.json) 2444b06. Offline Syft. Add checkout and scaffold/runner to driver paths. [Image wheels](packets/S0-09/a1/s9-litellm-wheel-records.json), [Inspect pair](packets/W03/a1/s9-inspect-pair.json) and [W08](packets/W08/a1/s9-file-scope.json) are probes.
 - [W03-HOST](packets/W03-HOST/a1/integration.json) at 3aa71d2. Fixed Linux producer, synthetic only. [Matched opens](packets/W03-HOST/a1/extra-sentinels.json) refused only after the restriction. [Source coverage](packets/HX-NEXT-06/a1/s9-target-coverage.json) 24 rows and 26 scans, 14 prior individual target records.
 - [HI-02-BASE](packets/HI-02-BASE/a1/integration.json) 1bd7216. The accepted prefix survived a worker crash, one file and zero repeated accepted steps. Supervisor alive. [Distinct trials](packets/HI-02-BASE/a1/observations.json). [W10 reference](packets/W10/a1/s9-syft-reference.json) verified the installed tool only.

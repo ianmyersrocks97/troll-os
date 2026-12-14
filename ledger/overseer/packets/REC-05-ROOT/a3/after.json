@@ -1,0 +1,296 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_reader.py",
+      "test"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "c187f2dd557d24f938a959c024f41de3f95521bf6765fdcd979e628057c0f552",
+    "seconds": 11.562
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_reader.py",
+      "contract"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "1c3ec20b4b6e3d2e720d52757e8483728542d5af6fb3e3cb2aa933647be79b79",
+    "seconds": 11.578
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_reader.py",
+      "security"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "b691cef9c1fc46c33470139dfcf66fa3199bc65afd882750c4533e4b30bcde6f",
+    "seconds": 59.204
+  },
+  "symbols": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib,json,ast\nfrom pathlib import Path\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==base\np=base/'ledger/overseer/packets/W01-FLUSH/a1/verified-symbols.json'\nassert p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()=='e2cdaecbd8ed4825be9f0ba2e8168554bfde5df54bcf0d36f94b9925c731b8d4'\ndata=json.loads(p.read_bytes())\nupdated=[]\nnfiles=nsymbols=0\nfor block in data['files']:\n if block['repository']!='continuation': continue\n f=base/block['file']\n assert f.resolve()==f and f.is_relative_to(base) and f.stat().st_size < 1000000\n raw=f.read_bytes()\n nfiles+=1\n digest=hashlib.sha256(raw).hexdigest()\n if digest!=block['sha256']:\n  updated.append(block['file'])\n  block['sha256']=digest\n tree=ast.parse(raw)\n for name,s in block['symbols'].items():\n  hits=[(type(node).__name__,node.lineno,node.end_lineno) for node in tree.body if isinstance(node,(ast.FunctionDef,ast.ClassDef)) and node.name==name]\n  assert hits==[(s['kind'],s['first'],s['last'])],name\n  code=b'\\n'.join(raw.splitlines()[s['first']-1:s['last']])\n  assert hashlib.sha256(code).hexdigest()==s['sha256'],name\n  nsymbols+=1\nassert nfiles==7 and nsymbols==15\nassert updated==['scaffold/runner/run_workorder.py']\nprint(json.dumps(dict(files=nfiles,symbols=nsymbols,all_anchors_identical=True,changed=updated,runner_digest=hashlib.sha256((base/updated[0]).read_bytes()).hexdigest())))"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-symbols.log",
+    "sha256": "4f3d3d07836492edb1f6ec4e2bb922d281749bccd8b49c2b2c3a8613f5f72e29",
+    "seconds": 0.078
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_receipt_flush.py",
+      "contract"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "a83735781a4999d5205710e86ca0313cca31b04cfece3a441cfe4b775aa4e6d0",
+    "seconds": 0.265
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_reader.py",
+      "contract"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "a5fe20ae548f548ec3a311cf3836364147a9fe52f4241df7bb613c9f7cb4f465",
+    "seconds": 11.594
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_reader.py",
+      "test"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "8172ce24c48ddc7fb64e4acca0a8d9e058cf583ce16d4972d8677e299575bc34",
+    "seconds": 11.75
+  },
+  "reproduction": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib,hashlib,sys,runpy,tempfile,time,secrets,json\nfrom pathlib import Path\nfrom unittest.mock import patch\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (L/'STOP').exists()\npins={'tools/tests/test_scoped_collector.py': 'c39e443fee76dcd09901a26aa869ba627512d0fa727ed1627f5d6e6ce1661f2a', 'tools/scoped_collector.py': '206f11e9cb1e61d36568341ffa0256473aea1880591596332591c6210e147a89', 'tools/receipt_sender.py': '252470b59c1f44d59a62f563ebacb7d32eb30a9f544758d909c1e5128d17f52e', 'tools/telemetry.py': '954370cf472acf420ff8c5528c60bef6dbe3587382d2ec21d65b448f4e134271', 'scaffold/runner/run_workorder.py': '4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a', 'tools/ledger_rollup.py': '737c83a4137a830bde67aa3f45017faceeaf3a879acb24f6e92777d08332479e', 'scaffold/runner/harness_adapter.py': '83ff9500cdc73973c3ce56efddbb7e31a350fc2fc6f0d405f492b767953a12d5', 'scaffold/runner/processes.py': 'af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'}\npins.update({\"scaffold/runner/run_workorder.py\":\"1a37ea0e967a4510afa264f4c00ed268550c879c7cb0aea7a16d68c57c3f87f5\",\"tools/telemetry.py\":\"01277238f851d738cb06781b2522a16296f548f52d7c30038816f889373171fa\",\"tools/scoped_collector.py\":\"5fac02fd0fc1c4d8c72706d9a502f59cc02d5e2dc3f2d3f924d7eb6295ac7b1d\"})\nfor fn,d in pins.items():\n f=base/fn\n assert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()==d\nP=L/'packets/REC-05-ROOT/a3'\nassert P.resolve(strict=True)==P\nm=runpy.run_path(str(base/'tools/tests/test_scoped_collector.py'))\nsc,r=m['sc'],m['runner']\nambient=m['listeners'](port=4318)\nassert r.ROOT==base\nscratch=Path(tempfile.mkdtemp(prefix='s9-boundary-',dir=P))\nattempted=[]\nreal=r.protected_path\ndef guard_root(path,entry):\n if path!=scratch:\n  attempted.append('refused checkout' if path==base else 'refused unexpected')\n  raise ValueError('not the isolated job')\n return real(path,entry)\nidentity=secrets.token_hex(12)\ncanary=secrets.token_hex(16)\nwith patch.object(sc,'_ready',wraps=sc._ready) as ready:\n with sc.scoped_collector(scratch) as active:\n  proc,port=ready.call_args.args\n  assert active.port==port and port!=4318 and proc.pid==active.pid\n  for role in m['ROLES']:\n   m['export'](active,proc,identity+'-'+role,canary,span=role=='builder')\n  m['export'](active,proc,identity+'-verifier',canary,late=True)\n  deadline=time.monotonic()+6\n  while not (active.ledger.exists() and m['recompute']([active.ledger],identity,False)):\n   if time.monotonic()>deadline:raise RuntimeError('no flushed synthetic input')\n   time.sleep(.05)\n  with patch.object(r,'protected_path',side_effect=guard_root):\n   counts,reason=m['attempt'](identity)\n   again,missing=m['attempt'](identity)\n   assert counts==again==m['TOTAL'] and reason is missing is None and not attempted\nm['released'](scratch,proc,port)\nassert m['recompute']([active.ledger],identity,False)\nassert m['listeners'](port=4318)==ambient and m['route']()==(m['t'].ENDPOINT,None)\nassert all(canary.encode() not in f.read_bytes() for f in scratch.rglob('*') if f.is_file())\nassert r.ROOT==base\nprint(json.dumps(dict(private_path=active.ledger.relative_to(P).as_posix(),sha256=m['t'].sha(active.ledger),raw_usage=m['TOTAL'],receipt=counts,replay=again,reason=reason,intercepted=attempted,restored=True,ambient_unchanged=True,canary_absent=True,real_cli='NOT_RUN')))"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-reproduction.log",
+    "sha256": "797eda059431644b47cf29f96754ec1d96a2f31e1ae07acc020ea162983adcd7",
+    "seconds": 11.531
+  },
+  "growth": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib,hashlib,sys,runpy,tempfile,time,secrets,json\nfrom pathlib import Path\nfrom unittest.mock import patch\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (L/'STOP').exists()\npins={'tools/tests/test_scoped_collector.py': 'c39e443fee76dcd09901a26aa869ba627512d0fa727ed1627f5d6e6ce1661f2a', 'tools/scoped_collector.py': '206f11e9cb1e61d36568341ffa0256473aea1880591596332591c6210e147a89', 'tools/receipt_sender.py': '252470b59c1f44d59a62f563ebacb7d32eb30a9f544758d909c1e5128d17f52e', 'tools/telemetry.py': '954370cf472acf420ff8c5528c60bef6dbe3587382d2ec21d65b448f4e134271', 'scaffold/runner/run_workorder.py': '4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a', 'tools/ledger_rollup.py': '737c83a4137a830bde67aa3f45017faceeaf3a879acb24f6e92777d08332479e', 'scaffold/runner/harness_adapter.py': '83ff9500cdc73973c3ce56efddbb7e31a350fc2fc6f0d405f492b767953a12d5', 'scaffold/runner/processes.py': 'af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'}\npins.update({\"scaffold/runner/run_workorder.py\":\"1a37ea0e967a4510afa264f4c00ed268550c879c7cb0aea7a16d68c57c3f87f5\",\"tools/telemetry.py\":\"01277238f851d738cb06781b2522a16296f548f52d7c30038816f889373171fa\",\"tools/scoped_collector.py\":\"5fac02fd0fc1c4d8c72706d9a502f59cc02d5e2dc3f2d3f924d7eb6295ac7b1d\"})\nfor fn,d in pins.items():\n f=base/fn\n assert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()==d\nP=L/'packets/REC-05-ROOT/a3'\nassert P.resolve(strict=True)==P\nm=runpy.run_path(str(base/'tools/tests/test_scoped_collector.py'))\nsc,r=m['sc'],m['runner']\nambient=m['listeners'](port=4318)\nassert r.ROOT==base\nscratch=Path(tempfile.mkdtemp(prefix='s9-boundary-',dir=P))\nattempted=[]\nreal=r.protected_path\ndef guard_root(path,entry):\n if path!=scratch:\n  attempted.append('refused checkout' if path==base else 'refused unexpected')\n  raise ValueError('not the isolated job')\n return real(path,entry)\nidentity=secrets.token_hex(12)\ncanary=secrets.token_hex(16)\nchanged=[]\noriginal=r._ledger_files\ndef observe_growth():\n files=original()\n if not changed and files:\n  path,=files\n  sz=files[path][2]\n  stop=time.monotonic()+3\n  while path.stat().st_size==sz and time.monotonic()<stop:time.sleep(.005)\n  changed.append([sz,path.stat().st_size])\n  assert changed[-1][1]>sz\n return files\nwith patch.object(sc,'_ready',wraps=sc._ready) as ready:\n with sc.scoped_collector(scratch) as active:\n  proc,port=ready.call_args.args\n  assert active.port==port and port!=4318 and proc.pid==active.pid\n  for role in m['ROLES']:\n   m['export'](active,proc,identity+'-'+role,canary,span=role=='builder')\n  m['export'](active,proc,identity+'-verifier',canary,late=True)\n  deadline=time.monotonic()+6\n  while not (active.ledger.exists() and m['recompute']([active.ledger],identity,False)):\n   if time.monotonic()>deadline:raise RuntimeError('no flushed synthetic input')\n   time.sleep(.05)\n  with patch.object(r,'protected_path',side_effect=guard_root), patch.object(r,'_ledger_files',side_effect=observe_growth):\n   counts,reason=m['attempt'](identity)\n   again,missing=m['attempt'](identity)\n   assert counts==again==m['TOTAL'] and reason is missing is None and not attempted\nm['released'](scratch,proc,port)\nassert m['recompute']([active.ledger],identity,False)\nassert m['listeners'](port=4318)==ambient and m['route']()==(m['t'].ENDPOINT,None)\nassert all(canary.encode() not in f.read_bytes() for f in scratch.rglob('*') if f.is_file())\nassert r.ROOT==base\nassert len(changed)==1 and changed[0][0]<changed[0][1]\nprint(json.dumps(dict(growth=changed,private_path=active.ledger.relative_to(P).as_posix(),sha256=m['t'].sha(active.ledger),raw_usage=m['TOTAL'],receipt=counts,replay=again,reason=reason,intercepted=attempted,restored=True,ambient_unchanged=True,canary_absent=True,real_cli='NOT_RUN')))"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-growth.log",
+    "sha256": "1868c7fe6ed15c963d2e975fba76a843eff08a9f551620eac1bf05b07bac8fc5",
+    "seconds": 11.516
+  },
+  "prior-test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_collector.py",
+      "test"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-test.log",
+    "sha256": "bbb0b14cd105a62d4b7096e452e1aafa3244d550f363f47776dbca7c2220a16c",
+    "seconds": 9.578
+  },
+  "prior-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_collector.py",
+      "contract"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-contract.log",
+    "sha256": "c35388395b2306953c1420f73f980d2d88849524decdcd518403381ea088e108",
+    "seconds": 9.547
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_scoped_collector.py",
+      "security"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-security.log",
+    "sha256": "943a83a369abe980a1876ecd708d460eeaf4b8cb57d3648f2aba747ad00abe8f",
+    "seconds": 22.687
+  },
+  "prior-sender-test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_receipt_sender.py",
+      "test"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-sender-test.log",
+    "sha256": "e99d775577bcb43e94bb6c822a0465795a735ad53935a7a48bc3a46ab108d454",
+    "seconds": 1.594
+  },
+  "prior-sender-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_receipt_sender.py",
+      "contract"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-sender-contract.log",
+    "sha256": "0fff3bfb9bd64e9b12312117c0776e9b968754571ca550a748856c449a007002",
+    "seconds": 1.438
+  },
+  "prior-sender-security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_receipt_sender.py",
+      "security"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-sender-security.log",
+    "sha256": "72f61ba0502efa313207140192e5a987d613cac14fc1f9ce7a669e93a08cc54a",
+    "seconds": 1.047
+  },
+  "prior-sender-previous-test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_receipt_flush.py",
+      "test"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-sender-previous-test.log",
+    "sha256": "9cf86054877a55a7ff30a11d7b552c94b024aab7bb55db2210f8afab28ad7f2c",
+    "seconds": 0.187
+  },
+  "prior-sender-previous-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_receipt_flush.py",
+      "contract"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-sender-previous-contract.log",
+    "sha256": "fa296f9262543dcabc03c8b8cb2befaee4da416d7dd0b49f180211deddc754c6",
+    "seconds": 0.25
+  },
+  "prior-sender-previous-security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_receipt_flush.py",
+      "security"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-sender-previous-security.log",
+    "sha256": "1934d93fb7c8c717e2c7eeef5ff8ad3efd2af492fe6a878424b9a4aa44dbedcf",
+    "seconds": 0.203
+  },
+  "usage-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "test"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-usage-test.log",
+    "sha256": "51b519e3104d73b655e8efaa93fa9807a3f62a3c2f9861efd93a835365499220",
+    "seconds": 0.547
+  },
+  "usage-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "contract"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-usage-contract.log",
+    "sha256": "2534c3c8582ee5d77bf37c0c0f1c7d3dfd48466184ec3229c9317bde2f9d02a0",
+    "seconds": 1.656
+  },
+  "usage-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "security"
+    ],
+    "revision": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-usage-security.log",
+    "sha256": "4a74ca0d6bd30a73aa39773a6fbf009f8e025e17d203702dfaffd65d8ef19f36",
+    "seconds": 1.125
+  }
+}

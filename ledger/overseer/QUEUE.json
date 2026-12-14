@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T23:20:37+00:00",
+  "updated": "2026-12-14T23:35:26+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4662,16 +4662,16 @@
       "criteria": "Bind the actual runner receipt reader to the active isolated collector without changing ROOT or using an ambient ledger. Require the scoped directory identity, active lifetime and existing path and process checks. No new configured ledger, service, caller override, duplicated reader or global patch. Preserve all default behavior outside scope. Exercise both role orders through the real pinned Windows collector and existing runner with synthetic exporter data. Confirm 40/16 including a late correction and confirm independent raw counts, exact work and role, canary absence, no duplicate effects or double counting, and unchanged ambient routing. Preserve explicit nulls and reasons for unusable evidence. Prove refusal and cleanup under directory changes, stale context after exit, incomplete evidence and failure. No checkout ledger access, owner port traffic, credentials or CLI activity. Preserve all incumbent protections including W01 source symbols and existing regression tests. Document limits and fallback.",
       "source": "S0",
       "parent": "S0-07",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "S0-03"
       ],
       "rank": 27,
       "attempt": 3,
-      "updated": "2026-12-14T23:20:37+00:00",
+      "updated": "2026-12-14T23:35:25+00:00",
       "blocker": null,
       "builder_family": "claude",
-      "reviewer_family": "claude",
+      "reviewer_family": "codex",
       "branch": "hive/REC-05-ROOT-a3",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -4694,7 +4694,9 @@
         "ledger/overseer/packets/REC-05-ROOT/a1/review.md",
         "ledger/overseer/packets/REC-05-ROOT/a2/criteria.json",
         "ledger/overseer/packets/REC-05-ROOT/a2/failure.json",
-        "ledger/overseer/packets/REC-05-ROOT/a3/criteria.json"
+        "ledger/overseer/packets/REC-05-ROOT/a3/criteria.json",
+        "ledger/overseer/packets/REC-05-ROOT/a3/integration.json",
+        "ledger/overseer/packets/REC-05-ROOT/a3/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -4703,12 +4705,14 @@
         "Prove refusal and cleanup under directory changes, stale context after exit, incomplete evidence and failure. No checkout ledger access, owner port traffic, credentials or CLI activity. Preserve all incumbent protections including W01 source symbols and existing regression tests. Document limits and fallback."
       ],
       "runtime": true,
-      "built_commit": "c199770870234f13f5f4a82dcaa8a8785728cf8d",
-      "review.md_sha256": "99653683e6856d62667870e095917c726dec8ecea1d6eaf8303ab503d6f9d934",
+      "built_commit": "97b4d67be5db232c813dade2dd067a74b334cecb",
+      "review.md_sha256": "2eb364564f968c1e66276cf046ae1fbc4b1de494e4563dc46889e6163bfd6428",
       "retired_attempts": {
         "1": "6470c2c078010c1ee9cee55120503d1a733cb2da",
         "2": "c199770870234f13f5f4a82dcaa8a8785728cf8d"
-      }
+      },
+      "integration.json_sha256": "2e318f6c80c0c3e84ffd089604607643c3c0363f291b808a0922532c17fac03f",
+      "protected.json_sha256": "1f40dee42efa799f7049d906318ef398445384007590b293dee381b91ea49419"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
