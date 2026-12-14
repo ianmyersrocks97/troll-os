@@ -1,0 +1,77 @@
+{
+  "id": "TGT-19",
+  "revision": "5eaf6254a8627586d68742895405091305ec84a3",
+  "command": "audit_challengers.py verify lines 200-204 compares whole JSON dictionaries by sorted serialization. It uses the same mismatch text with expected ID for any field. One changed field per independent test. controls lines 213-238 also executed.",
+  "validator_sha256": "3687c6561108e9b30ec8d44b5b03f879bd9fdb5381aa7f66634e941c813834d9",
+  "blob_sha256": "e659d4474fe7b30f762a1d8995b3c793e86e9533b5dceb9e8171b5169d532ca3",
+  "valid_row": true,
+  "refused": {
+    "identity": {
+      "field": "id",
+      "key": null,
+      "old": "19",
+      "new": "00",
+      "id_preserved": false,
+      "reason": "19 target mismatch"
+    },
+    "source": {
+      "field": "pin",
+      "key": null,
+      "old": "3da5edaaaf56f0725f5f7f9eb8a87ccd9b99766f",
+      "new": "0000000000000000000000000000000000000000",
+      "id_preserved": true,
+      "reason": "19 target mismatch"
+    },
+    "terms": {
+      "field": "terms_status",
+      "key": null,
+      "old": "REVIEW_REQUIRED",
+      "new": "CLEARED",
+      "id_preserved": true,
+      "reason": "19 target mismatch"
+    },
+    "admission": {
+      "field": "eligible",
+      "key": null,
+      "old": false,
+      "new": true,
+      "id_preserved": true,
+      "reason": "19 target mismatch"
+    },
+    "owner": {
+      "field": "owner",
+      "key": null,
+      "old": [
+        "capcontract.py / validate",
+        "m2_model.py / source_call"
+      ],
+      "new": [],
+      "id_preserved": true,
+      "reason": "19 target mismatch"
+    },
+    "evidence": {
+      "field": "evidence",
+      "key": "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-09/a1/challengers.json",
+      "old": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+      "new": "0000000000000000000000000000000000000000000000000000000000000000",
+      "id_preserved": true,
+      "reason": "19 target mismatch"
+    },
+    "decision": {
+      "field": "disposition",
+      "key": null,
+      "old": "DEFERRED",
+      "new": "INTEGRATED_DEV",
+      "id_preserved": true,
+      "reason": "19 target mismatch"
+    },
+    "rollback": {
+      "field": "fallback",
+      "key": null,
+      "old": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "new": "activate",
+      "id_preserved": true,
+      "reason": "19 target mismatch"
+    }
+  }
+}
