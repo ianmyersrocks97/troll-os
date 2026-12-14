@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:12:27+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:12:40+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3a892799ee1fd36e725756d53863aab350a62c06. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:12:26+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation c0ad5d4f747437dffea60ef78f055da494dc24e9. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:12:40+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-49 DONE, 0 in progress, 41 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+49 DONE, 1 in progress, 40 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. TGT-01 integrated at 3a892799ee1fd36e725756d53863aab350a62c06. [Raven](../../receipts/targets/TGT-01.json) remains withheld. Require a measured planning gap after HI-02 and a verified Python 3.12 dependency set. No scheduler, memory or agent takeover. The editable build requires unpinned hatchling. [Additional in-memory checks](packets/TGT-01/a1/extra-controls.json) accepted the 24 issued projections and refused 264 changed or ambiguous records. See [integration](packets/TGT-01/a1/integration.json).
+Prepared TGT-02 a1. Serial builder on hive/TGT-02-a1. See [TGT-02 brief](packets/TGT-02/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
