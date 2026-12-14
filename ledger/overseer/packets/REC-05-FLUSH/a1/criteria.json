@@ -1,0 +1,9 @@
+{
+  "id": "REC-05-FLUSH",
+  "criteria": [
+    "After both steps finish on a scoped collector, bind a fresh host-controlled marker to each metered OTLP pipeline (traces and logs). Accept measured usage only from a single safe snapshot containing both markers, never an earlier partial role sum.",
+    "Require bounded validation. Missing, stale, one-sided, invalid, duplicated or failed marker delivery, timeout or a missing scoped sender must leave both counts unknown with a reason. Preserve all existing receipt and privacy checks, the unscoped default, caller isolation and verdict handling.",
+    "Demonstrate the previously reproduced last-event race and correct totals over the pinned collector with synthetic events. Run offline tests for both roles, isolation, marker rejection and no duplicate counting. No live CLI, owner collector or provider calls."
+  ],
+  "runtime": false
+}
