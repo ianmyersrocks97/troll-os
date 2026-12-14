@@ -1,8 +1,8 @@
-# Overseer handoff | 2026-12-14T04:40:33+00:00 | Session 7 | interactive
+# Overseer handoff | 2026-12-14T04:42:00+00:00 | Session 7 | interactive
 
 Execution ACTIVE | [owner release](owner-release-20261213.json) | [evidence requirements](OWNER_QUEUE.md)
 
-Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD a65b964b4789368f2578dc26bcab4d087a546ed1. Resolve HEAD again after a ledger commit. Ledger ledger/overseer/. The [owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this run. Do not run Git at the drive root. Preserve the [exact Ruflo hashes](resume-I-03.json) and original baselines. Latest [protection check](protected-exit.json) 2026-12-14T04:40:32+00:00 matched=True. VANTA location unconfirmed.
+Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD 94d085f6aabe097ea8f3ff67dbf9b0161d5667eb. Resolve HEAD again after a ledger commit. Ledger ledger/overseer/. The [owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this run. Do not run Git at the drive root. Preserve the [exact Ruflo hashes](resume-I-03.json) and original baselines. Latest [protection check](protected-exit.json) 2026-12-14T04:42:00+00:00 matched=True. VANTA location unconfirmed.
 
 ## Owner direction
 
@@ -10,9 +10,9 @@ Ian said "No I authorize removals of all blocks and halts and waits". The previo
 
 ## Queue
 
-27 DONE, 0 in progress, 47 READY, 0 WAITING, 0 parked, 0 blocked. Next ranked work HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits development. DONE requires gatecheck. Historical PASS supplies prior evidence. Target dispositions describe decisions, with runtime acceptance recorded separately.
-W02 DONE at merge a65b964b4789368f2578dc26bcab4d087a546ed1. [Migration rehearsal](../reports/W02_CATALOG.md) staged and rolled back 802 catalog records. All 2,354 links matched the [independent source comparison](../ledger/overseer/packets/W02/a1/independent.json) in both directions, and the full dry-run result was byte-identical after merge. The four packet inputs are tracked at 250e6e3, verified with git ls-files after review. Seven proposals remain inactive. No production registry or private Store access.
-Reviewed work orders are linked in [receipts](../../receipts/README.md). Independent [review](packets/W02/a1/review.md) and [evidence](packets/W02/a1/integration.json).
+27 DONE, 1 in progress, 47 READY, 0 WAITING, 0 parked, 0 blocked. Next ranked work HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits development. DONE requires gatecheck. Historical PASS supplies prior evidence. Target dispositions describe decisions, with runtime acceptance recorded separately.
+REC-05-SCOPE assigned on hive/REC-05-SCOPE-a1. Packet [REC-05-SCOPE](packets/REC-05-SCOPE/a1/brief.md). Check the task branch and result packet for progress.
+No acceptance implied by assignment. Never repeat completed work.
 
 ## Resume
 

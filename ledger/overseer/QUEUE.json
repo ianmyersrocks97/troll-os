@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:40:32+00:00",
+  "updated": "2026-12-14T04:42:00+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3596,6 +3596,51 @@
       "review.md_sha256": "278f5fe5d8a76c01e7f6fa1642a9f9d645c72265ff21acb04fe45f3150f87c41",
       "integration.json_sha256": "8c9f0811764109bb15eb7b493e42def4f66bcf341e6b85d0ebf784dec1efbe5c",
       "protected.json_sha256": "225a9d66181b1dd0351cc96f0cf06d5f4aa7af068b93c2ed354c58b93b245d1c"
+    },
+    {
+      "id": "REC-05-SCOPE",
+      "title": "Scope runner telemetry to the isolated local collector",
+      "touches": [
+        "tools/telemetry.py",
+        "tools/tests/test_collector_scope.py",
+        "docs/TELEMETRY.md"
+      ],
+      "criteria": [
+        "Provide an explicit, reversible, context-local loopback collector port for the existing receiver configuration, child environment and all three Codex exporters. Preserve privacy, identity and the default for callers outside the scope.",
+        "Use the real runner child environment and Codex argument path in offline regressions. Prove nested restoration, exception handling, no leakage to concurrent unrelated callers, and reject invalid port types and unsafe endpoints.",
+        "Keep endpoint selection out of inherited environment and CLI input. Verify a synthetic event flushed through the real pinned local collector on an isolated high port, with no owner listener changes, no credential or canary exposure and no provider calls."
+      ],
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T04:42:00+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-05-SCOPE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Provide an explicit, reversible, context-local loopback collector port for the existing receiver configuration, child environment and all three Codex exporters. Preserve privacy, identity and the default for callers outside the scope.",
+        "Use the real runner child environment and Codex argument path in offline regressions. Prove nested restoration, exception handling, no leakage to concurrent unrelated callers, and reject invalid port types and unsafe endpoints.",
+        "Keep endpoint selection out of inherited environment and CLI input. Verify a synthetic event flushed through the real pinned local collector on an isolated high port, with no owner listener changes, no credential or canary exposure and no provider calls."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

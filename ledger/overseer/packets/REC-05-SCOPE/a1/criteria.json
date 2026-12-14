@@ -1,0 +1,9 @@
+{
+  "id": "REC-05-SCOPE",
+  "criteria": [
+    "Provide an explicit, reversible, context-local loopback collector port for the existing receiver configuration, child environment and all three Codex exporters. Preserve privacy, identity and the default for callers outside the scope.",
+    "Use the real runner child environment and Codex argument path in offline regressions. Prove nested restoration, exception handling, no leakage to concurrent unrelated callers, and reject invalid port types and unsafe endpoints.",
+    "Keep endpoint selection out of inherited environment and CLI input. Verify a synthetic event flushed through the real pinned local collector on an isolated high port, with no owner listener changes, no credential or canary exposure and no provider calls."
+  ],
+  "runtime": false
+}
