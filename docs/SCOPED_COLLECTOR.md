@@ -49,9 +49,22 @@ retention. Use a fresh directory for every attempt.
   A `STOP` entry in the private root interrupts the scope at its next check.
   The host must still stop any work it owns.
 * The runner requires fresh trace and log markers together in one snapshot.
-  Unusable evidence stays unknown with a reason. Discard results if lifecycle
+  Both sends and all polls share one five-second monotonic deadline. Each
+  signal is sent once per reconciliation. If the private file grows during
+  sampling, the runner discards that sample and polls again within the same
+  deadline. Both observations must agree before the runner uses a snapshot.
+  Across polls, the same file must retain the entire observed byte prefix and
+  stay within 32 MiB. Replacement, shrinkage, same-size changes, link or
+  workspace drift, a missing file and invalid records fail closed. Direct
+  snapshots and standalone marker scopes keep their strict change checks. Test
+  setup therefore waits for the independent raw prior values to stay
+  unchanged across two reads before its one direct read; a direct read that
+  overlaps a real append still fails.
+* Unusable evidence stays unknown with a reason. Discard results if lifecycle
   checks fail. Never retry an uncertain send. This assumes trusted, ordered
   exports and cannot detect an event a client omitted or prove crash durability.
+  The checks compare observations. They cannot detect a change made and
+  undone entirely between observations.
 
 ## Failure and fallback
 
@@ -85,7 +98,7 @@ python -IB tools/tests/test_scoped_reader.py security
 ```
 
 These tests use the same synthetic exporter and work ID, with fresh trials
-under `ledger/overseer/packets/REC-05-ROOT/a1/`. They compare the owner
+under `ledger/overseer/packets/REC-05-ROOT/a3/`. They compare the owner
 listener only via the Windows socket table, guard against any fallback
 before directory access, and check redaction and cleanup. Each successful
 role-order log reports the relative JSONL path, SHA-256, attempt and role
@@ -94,5 +107,8 @@ order. To verify independently, check the digest and run
 class `A` and run IDs made by appending `-builder` and `-verifier` to the
 logged attempt. The trace contributes 17 input and 9 output. The first
 log contributes 20/5 and a late log adds 3/2. Both role orders yield
-40/16. The tests check all three events and one marker per pipeline
-directly in the raw file. These are synthetic exports only.
+40/16 on both independent reads. On the second read the test waits for real
+marker growth after the first enumeration, then requires a fresh stable
+snapshot. The tests verify the three raw events and two distinct marker pairs
+against the actual sender calls. Each reconciliation contributes one marker
+per pipeline. These are synthetic exports only.

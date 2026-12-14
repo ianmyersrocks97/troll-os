@@ -152,22 +152,22 @@ def _ledger_files():
             if protected_path(root, path.relative_to(root)) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise ValueError('unsafe ledger file')
             files[path] = info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+    if binding is not None:
+        if len(files) != 1:
+            raise ValueError('missing private ledger')
+        path, = files
+        # Anchor the bytes before returning metadata that an append may overtake.
+        files[path] += _read_day(path, files[path], private=True)
     return files
 
-def _ledger_snapshot():
+
+def _ledger_snapshot(*, _poll=None):
+    if _poll is not None or telemetry._private_ledger.get() is not None:
+        return _private_snapshot(_poll)
     files = _ledger_files()
     if sum(meta[2] for meta in files.values()) > 32 * 1024 * 1024:
         raise ValueError('ledger exceeds snapshot limit')
-    days = []
-    for path, (device, inode, size, _) in files.items():
-        with path.open('rb') as stream:
-            info = os.fstat(stream.fileno())
-            if (info.st_dev, info.st_ino) != (device, inode) or info.st_nlink != 1:
-                raise ValueError('replaced ledger')
-            data = stream.read(size + 1)
-        if len(data) != size:
-            raise ValueError('changing ledger')
-        days.append(_DailyLedger(data))
+    days = [_DailyLedger(_read_day(path, meta)[0]) for path, meta in files.items()]
     if files != _ledger_files():
         raise ValueError('changing ledger')
     return days
@@ -413,6 +413,72 @@ def execute(repo,wo,wid,wt,branch,before,verdict,run_id,lane,b,v,guard,started,d
         if any(quota_message(tail_text(result[k]['path'])) for k in ('stdout','stderr')):status='BLOCKED';reason='QUOTA';break
         if role=='verifier':status,reason=validate_verdict(verdict,wid,run_id,began)
     return status,reason
+
+
+def _check_growth(previous, current):
+    if not current[1] or previous[:2] != current[:2]:
+        raise ValueError('replaced ledger')
+    if current[2] > 32 * 1024 * 1024:
+        raise ValueError('ledger exceeds snapshot limit')
+    if previous != current and previous[2] >= current[2]:
+        raise ValueError('ledger changed without append')
+
+
+def _read_day(path, meta, *, private=False):
+    device, inode, size, _ = meta
+    if size > 32 * 1024 * 1024:
+        raise ValueError('ledger exceeds snapshot limit')
+    with path.open('rb') as stream:
+        def inspect():
+            info = os.fstat(stream.fileno())
+            if (info.st_dev, info.st_ino) != (device, inode) or info.st_nlink != 1:
+                raise ValueError('replaced ledger')
+            return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+        opened = inspect()
+        if private:
+            _check_growth(meta, opened)
+        data = stream.read(size + 1)
+        if private:
+            end = inspect()
+            _check_growth(opened, end)
+            if min(size + 1, opened[2]) <= len(data) <= end[2]:
+                return data, end
+        elif len(data) == size:
+            return data, opened
+        raise ValueError('changing ledger')
+
+
+def _private_snapshot(poll):
+    # Keep every observed prefix across both enumerations and all marker polls.
+    binding = telemetry._private_ledger.get()
+    if binding is None or (poll is not None and poll.binding is not binding):
+        raise ValueError('inactive collector')
+    previous = None if poll is None else poll.previous
+    for index in range(2):
+        if poll is not None and time.monotonic() >= poll.deadline:
+            raise TimeoutError('receipt deadline')
+        files = _ledger_files()
+        path, = files
+        meta = files[path][:4]
+        data, end = files[path][4:]
+        if previous is not None:
+            last_path, last_end, prefix = previous
+            _check_growth(last_end, meta)
+            if last_path != path or not data.startswith(prefix):
+                raise ValueError('ledger prefix changed')
+        if index == 0:
+            first = meta
+        previous = path, end, data
+    binding()
+    if poll is not None:
+        poll.previous = previous
+    if first != end:
+        if poll is None:
+            raise ValueError('changing ledger')
+        return []  # Never inspect markers or count a changing sample.
+    return [_DailyLedger(data)]
+
 
 def nightly(orders,run_one,clock=lambda:dt.datetime.now().astimezone(),idle=idle_seconds,max_orders=20,initial_failures=0):
     results=[];failures=initial_failures
