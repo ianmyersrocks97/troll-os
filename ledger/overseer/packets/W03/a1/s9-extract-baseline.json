@@ -1,0 +1,64 @@
+{
+  "utc": "2026-12-14T21:04:42+00:00",
+  "base": "ba743455dd7d1af065ac1f997cdbd2b65eebf15f",
+  "scope": "Prior synthetic adapter only, no sealed examples or model.",
+  "results": {
+    "test": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "s9-extract-test.log",
+      "sha256": "60f292bbad2b45213d5dda349686e10281af6dd74ade212dfcb80d49f9839bd5"
+    },
+    "contract": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "s9-extract-contract.log",
+      "sha256": "e4b35b72611e0b883854d2f517293d1d60c6d3934d6d54b007fc928f2f9a2069"
+    },
+    "security": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "s9-extract-security.log",
+      "sha256": "32df2019ea9b4c3f97bd230c59f29c6bf13e72ac08e27a69abdfc989fb8ec210"
+    }
+  }
+}

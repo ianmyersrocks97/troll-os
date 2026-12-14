@@ -1,0 +1,188 @@
+{
+  "utc": "2026-12-14T20:59:26+00:00",
+  "authority": "HX-NEXT-06 and HI-02, offline local capture only",
+  "source_receipt": "bad7dba7952872585ee200aaedd859ad344622bdec0fd2ed8861d7c23b3298f1",
+  "revision": "fb7e1b677d85b8dd7a03368f6c7d976c1d0c54bd",
+  "ref": "v0.1.8",
+  "installation": "NOT_ATTEMPTED",
+  "runtime": "NOT_RUN",
+  "admission": "WITHHELD",
+  "scan_sha": "e98d989880bef828aa622c70edf21fbcf1744e60bb6e335542db76c41bc96136",
+  "sbom_sha": "591024935fa42b8ba817b00dae05d6af93d221b67e1bdb05069cc4a19ca53d21",
+  "advisory_sha": "bc8516de9558d22033bdc38a07b50b2ef7d2e4f962a7c46960011dafacef04a5",
+  "manifest_map": {
+    "/e3b0c44298fc/pyproject.toml": {
+      "path": "pyproject.toml",
+      "manifest_sha256": "ee1851a8772798616223e21bf1d685dbcdea4efda6c75618273040170e319572",
+      "packages": 0,
+      "matches": 0
+    },
+    "/4fb74604c696/package.json": {
+      "path": "frontend/core/package.json",
+      "manifest_sha256": "912bba6a80375944d53b86fd4169b599890dada31df660434e2ae16cb0a5ff65",
+      "packages": 0,
+      "matches": 0
+    },
+    "/4984839f9fe7/package-lock.json": {
+      "path": "frontend/web/package-lock.json",
+      "manifest_sha256": "f9d6f06772216009d23b5be4b36891fc780c848d7c78a219ad03b7981f7ce9ab",
+      "packages": 7,
+      "matches": 0
+    },
+    "/4984839f9fe7/package.json": {
+      "path": "frontend/web/package.json",
+      "manifest_sha256": "e3548d5d553919a0331aa219fb78b0093e8ad0dbec21e2d18785572f74a65cc3",
+      "packages": 0,
+      "matches": 0
+    },
+    "/dc77e3c977b3/pyproject.toml": {
+      "path": "eval/OSWorldv2-harness/OSWorld-V2/pyproject.toml",
+      "manifest_sha256": "a6833c769849b0dc20e01dfece1ccb70c9eedeafc13983d9c9d30fe20313d2e8",
+      "packages": 0,
+      "matches": 0
+    },
+    "/dc77e3c977b3/requirements.txt": {
+      "path": "eval/OSWorldv2-harness/OSWorld-V2/requirements.txt",
+      "manifest_sha256": "93a51176262f520dde45b250cff8ffc8a11856bf68d2b3fec457b872fc3cd74f",
+      "packages": 0,
+      "matches": 0
+    },
+    "/dc77e3c977b3/uv.lock": {
+      "path": "eval/OSWorldv2-harness/OSWorld-V2/uv.lock",
+      "manifest_sha256": "e828f1f43f0d8023165bebd71ed2154e397d3c4dacbbbc79fe0713ea5a0a2f25",
+      "packages": 416,
+      "matches": 407
+    },
+    "/74bcfcc26628/pyproject.toml": {
+      "path": "eval/WeaveBench-harness/WeaveBench/pyproject.toml",
+      "manifest_sha256": "d73804b2492843f1223d0592cb3e801ae61ce7a9102c40c32f5e64c425a0d1b2",
+      "packages": 0,
+      "matches": 0
+    },
+    "/74bcfcc26628/requirements.txt": {
+      "path": "eval/WeaveBench-harness/WeaveBench/requirements.txt",
+      "manifest_sha256": "89970b3b96c4ec6c0f3d9000fc61710cf0b95a96f50707cf09c9e836cc54a733",
+      "packages": 0,
+      "matches": 0
+    },
+    "/b1f64c831f1d/requirements.txt": {
+      "path": "eval/OSWorldv2-harness/OSWorld-V2/monitor/requirements.txt",
+      "manifest_sha256": "72a3574f5bf26d77dfea7ad9f1eacdd029feb02c4e91e4adea9e94828055b52a",
+      "packages": 1,
+      "matches": 1
+    },
+    "/a2abb831d098/requirements.txt": {
+      "path": "eval/WeaveBench-harness/WeaveBench/weavebench/desktop_env/server/requirements.txt",
+      "manifest_sha256": "ddd01aa2900712844b50ebfffc020df71cba3a794b4510800eb30c92c97b5ea0",
+      "packages": 3,
+      "matches": 96
+    }
+  },
+  "scope": "All 504 historical matches mapped by artifact ID, version and location into evaluation manifests. Of 427 entries, 420 map to evaluation files and seven to the frontend web lock. The scanner attributed zero rows to the main pyproject.toml. No runtime safety or present-day advisory inference. No install, new scanner, code execution, network or licence approval.",
+  "root_blobs": [
+    {
+      "file": "LICENSE",
+      "oid": "5cdcf793dd964337f2bab257e74dac461c469018",
+      "sha256": "19811a1bfa17047c5755b8279aab9f2a628b261c4967f1592180af282d99f9cd",
+      "size": 1089
+    },
+    {
+      "file": "pyproject.toml",
+      "oid": "66611994cd0bc3e4de6eb19f6b9ba34a6ff344a7",
+      "sha256": "ee1851a8772798616223e21bf1d685dbcdea4efda6c75618273040170e319572",
+      "size": 1636
+    },
+    {
+      "file": "src/lh_harness/manager.py",
+      "oid": "ddcd162d47e9512e8864193f5382e32c35782b40",
+      "sha256": "c94341cc3f4a564a54fb4c597ec089d6938f94550f2852851156293e465f5def",
+      "size": 98718
+    },
+    {
+      "file": "src/lh_harness/types.py",
+      "oid": "916f4afb1b0e9b0e6da90c9e52dd692dd1b078e7",
+      "sha256": "904d0564312f038fc54c693d929a0208d3432b57f92bf95b877c5a2e918d4e75",
+      "size": 7430
+    },
+    {
+      "file": "src/lh_harness/auditor_agent.py",
+      "oid": "736ac8d14b7982a2e5315baeab82f9b2a2760f8a",
+      "sha256": "9acaf60695967ac484de3936fdbc1f6b2afc7a948b626169c1263a895f761de9",
+      "size": 34397
+    }
+  ],
+  "build": {
+    "requires": [
+      "hatchling"
+    ],
+    "build-backend": "hatchling.build"
+  },
+  "project": {
+    "name": "lh-harness",
+    "version": "0.1.8",
+    "requires-python": ">=3.10",
+    "dependencies": [
+      "packaging",
+      "tomli; python_version < '3.11'",
+      "fastapi>=0.110",
+      "uvicorn[standard]>=0.29",
+      "websockets>=12"
+    ],
+    "scripts": {
+      "lh-harness": "lh_harness.cli:main"
+    },
+    "license": "MIT"
+  },
+  "comparison": {
+    "lock_sha": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+    "pins_sha": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+    "lock_entries": {
+      "packaging": "26.4",
+      "fastapi": "0.168.0",
+      "uvicorn": "0.56.0",
+      "websockets": "15.0.1"
+    },
+    "missing_from_lock": [
+      "lh-harness",
+      "hatchling",
+      "httptools",
+      "watchfiles",
+      "uvloop"
+    ],
+    "uvicorn_metadata_sha256": "ae3c80a0eb7578b5687ccc8557230bb30c8977ec4c23499e2af952a06cb106dd",
+    "uvicorn_record_sha256": "d9232f18e177592915cb7ea4cef797bc8c47c8895a8c66a98047888bfd2e5827",
+    "requirements": [
+      "Requires-Dist: click>=7.0",
+      "Requires-Dist: h11>=0.8",
+      "Requires-Dist: httptools>=0.8.0; extra == 'standard'",
+      "Requires-Dist: python-dotenv>=0.13; extra == 'standard'",
+      "Requires-Dist: pyyaml>=5.1; extra == 'standard'",
+      "Requires-Dist: uvloop>=0.15.1; (sys_platform != 'win32' and (sys_platform != 'cygwin' and platform_python_implementation != 'PyPy')) and extra == 'standard'",
+      "Requires-Dist: watchfiles>=0.20; extra == 'standard'",
+      "Requires-Dist: websockets>=13.0; extra == 'standard'"
+    ],
+    "limit": "Selected installed METADATA checked against local RECORD only. Not wheel provenance. Windows 3.11 has no tomli requirement for this project. uvicorn[standard] requires httptools and watchfiles here. Linux CPython also selects uvloop. No direct root Python lock. Not full transitive or WSL verification."
+  },
+  "manager_observations": [
+    {
+      "lines": "269-283",
+      "behavior": "Rebuild state and plan from prior rounds. Adds the configured round count to the last restored index. HIVE must still enforce the lifetime budget."
+    },
+    {
+      "lines": "525-540",
+      "behavior": "Manager completion checks the internal audit and invokes the human gate. Neither is independent HIVE acceptance."
+    },
+    {
+      "lines": "1224-1247",
+      "behavior": "Agent adapter and environment receive an episode budget. Cancellation is cooperative in this function."
+    },
+    {
+      "lines": "2266-2300",
+      "behavior": "Uses latest parseable round by index. Skips malformed entries, returns no prior rounds on certain I/O failures or oversized input. This record cannot authorize replay of HIVE effects."
+    },
+    {
+      "lines": "2332-2345",
+      "behavior": "Appends the local round and mirrors remote round text through the environment. Remote transport not authorized for this comparison."
+    }
+  ]
+}

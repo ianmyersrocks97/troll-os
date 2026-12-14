@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-14T21:02:57+00:00",
+  "base": "ba743455dd7d1af065ac1f997cdbd2b65eebf15f",
+  "references": [
+    "https://docs.kernel.org/userspace-api/landlock.html",
+    "https://github.com/torvalds/linux/blob/v6.18/arch/x86/entry/syscalls/syscall_64.tbl#L370",
+    "https://github.com/torvalds/linux/blob/v6.18/include/uapi/linux/landlock.h#L64"
+  ],
+  "command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "-c",
+    "import json,os,pathlib,sys,errno\nfrom pathlib import Path\nassert os.geteuid()==os.getuid()==1000 and Path.cwd().as_posix()=='/mnt/d/hive-work/hx-resume-20261213/integration' and sys.flags.isolated and sys.dont_write_bytecode\nimport ctypes\nassert os.uname().machine=='x86_64'\nhdr=Path('/usr/include/x86_64-linux-gnu/asm/unistd_64.h')\ndefines=hdr.read_text().splitlines() if hdr.is_file() else []\nfeature=[x for x in defines if 'landlock_create_ruleset' in x]\nabi=None\nerror=None\nif os.uname().release.startswith('6.18.') and os.uname().machine=='x86_64':\n api=ctypes.CDLL(None,use_errno=True)\n api.syscall.restype=ctypes.c_long\n abi=api.syscall(444,ctypes.c_void_p(0),ctypes.c_size_t(0),ctypes.c_uint(1))\n if abi<0:error=errno.errorcode[ctypes.get_errno()]\nprint(json.dumps(dict(uid=os.getuid(),python=sys.version.split()[0],kernel=os.uname().release,landlock_header=feature,landlock_abi=abi,err=error,seccomp_header=Path('/usr/include/linux/seccomp.h').is_file(),verifier_file=Path('scaffold/durable/extract_verifier.py').is_file(),threads=len(list(Path('/proc/self/task').iterdir())))))\n"
+  ],
+  "exit": 0,
+  "result": {
+    "uid": 1000,
+    "python": "3.12.3",
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "landlock_header": [],
+    "landlock_abi": 7,
+    "err": null,
+    "seccomp_header": false,
+    "verifier_file": true,
+    "threads": 1
+  },
+  "scope": "Read-only query of kernel feature support in authorized dedicated distro as non-root. No changes to credentials, kernel settings or security policy. No exposure of holdouts, original fixtures, service activation or evaluator invocation."
+}
