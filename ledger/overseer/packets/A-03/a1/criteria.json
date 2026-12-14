@@ -1,0 +1,9 @@
+{
+  "id": "A-03",
+  "criteria": [
+    "Account for all four additional native modules and all five distinct lock paths without declared terms in the 3.88.0 reconciliation. Tie each to exact package identity, file hash or inspected terms evidence and its provenance limits.",
+    "Provide a deterministic, read-only static check with reproducible evidence and negative controls rejecting incomplete or changed inputs. Separate bundled and standalone packages, local prebuild matches and unverified local builds. Do not infer permission from parent metadata.",
+    "Keep runtime NOT_RUN and admission withheld. No executing or installing packages, network calls, changes to protected assets, or legal conclusions."
+  ],
+  "runtime": false
+}

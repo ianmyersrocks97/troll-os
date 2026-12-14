@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T06:34:03+00:00",
+  "updated": "2026-12-14T19:35:24+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3917,6 +3917,49 @@
       "review.md_sha256": "6fccef2eccce42ca7ea0431ff287b4ff928ee7d520e80a7351e13844c6bfe170",
       "integration.json_sha256": "c0d215b8bcfe83b0690c4434c78101cbd1ff1219211d067bca0c3e4164c22d01",
       "protected.json_sha256": "280295aaa6a473dcc81ef8fd66d73651e6097985d5a0c9624b14f28c3d70db28"
+    },
+    {
+      "id": "A-03",
+      "title": "Verify Ruflo native outputs and missing license evidence offline",
+      "touches": [
+        "tools/audit_ruflo_outputs.py",
+        "reports/RUFLO_OUTPUTS.md"
+      ],
+      "criteria": "Account for all four additional native modules and all five distinct lock paths without declared terms in the 3.88.0 reconciliation. Tie each to exact package identity, file hash or inspected terms evidence and its provenance limits. Provide a deterministic, read-only static check with reproducible evidence and negative controls rejecting incomplete or changed inputs. Separate bundled and standalone packages, local prebuild matches and unverified local builds. Do not infer permission from parent metadata. Keep runtime NOT_RUN and admission withheld. No executing or installing packages, network calls, changes to protected assets, or legal conclusions.",
+      "source": "A",
+      "parent": "HX-NEXT-06",
+      "state": "DISPATCHED",
+      "deps": [
+        "HX-NEXT-05",
+        "A-01",
+        "A-02"
+      ],
+      "rank": 3,
+      "attempt": 1,
+      "updated": "2026-12-14T19:35:24+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/A-03-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "../evidence/checkpoint.json",
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\0bfc53c1-f9d0-4e63-b3b2-14abbcb8de21-7700d706-4627-4c41-9a82-e2bc307e8447-md.md",
+        "../receipts/BUILD_CONTINUATION_2026-12-13.md",
+        "../acquisition/RESULTS.md",
+        "../acquisition/index.json",
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md",
+        "ledger/overseer/packets/HX-NEXT-06/a1/admission.json",
+        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json",
+        "ledger/overseer/packets/A-03/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Account for all four additional native modules and all five distinct lock paths without declared terms in the 3.88.0 reconciliation. Tie each to exact package identity, file hash or inspected terms evidence and its provenance limits.",
+        "Provide a deterministic, read-only static check with reproducible evidence and negative controls rejecting incomplete or changed inputs. Separate bundled and standalone packages, local prebuild matches and unverified local builds. Do not infer permission from parent metadata.",
+        "Keep runtime NOT_RUN and admission withheld. No executing or installing packages, network calls, changes to protected assets, or legal conclusions."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
