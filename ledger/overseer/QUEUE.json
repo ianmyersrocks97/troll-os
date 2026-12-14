@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T19:50:40+00:00",
+  "updated": "2026-12-14T19:51:01+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -346,10 +346,11 @@
         "workorders/S0-09.md",
         "../../../Plans/hexGenieOS/receipts/HX-S0-09.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/S0-09/a1/s9-gates.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T19:51:01+00:00",
       "remaining": "Keep release, image and physical boot gates separate.",
       "missing_record": "Trusted origin and licence record for ddtrace-internal 0.1.0, or admitted replacement. Preserve all image and release gates.",
       "prior_hold": {

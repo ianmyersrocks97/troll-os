@@ -1,0 +1,118 @@
+{
+  "utc": "2026-12-14T19:51:01+00:00",
+  "base": "376d88fb4f3c8b8f594a3a5a1f69c72c2176cb14",
+  "receipt": "D:/Plans/hexGenieOS/receipts/HX-S0-09.json",
+  "sha256": "3797828bbf2912ac108412b0125d39d02c6a887b0bc47a2b63ec32f7112380b3",
+  "scope": "Read-only verification of the existing historical OS image evidence. Three saved SBOMs are present. No image, signing, release, VM, hardware, install or package action. No scanner finding contents inspected. Historical reports do not cover a verified current rebuild.",
+  "binding": "Existing image is not independently bound to a rebuild from the final current 59-file manifest.",
+  "files": [
+    {
+      "path": "evidence/s0-09-cycle2-parent-closeout-20261213/sbom-os-v1.json",
+      "bytes": 87957012,
+      "sha256": "e18e158509fc5d447dcc50e9cbefc090b6934ddcf9efe4f1d6038ddddde29381"
+    },
+    {
+      "path": "evidence/s0-09-cycle2-parent-closeout-20261213/sbom-litellm.json",
+      "bytes": 8671896,
+      "sha256": "4ed94b24a36a3f97c74d54ac24335ed3c3357a25a486728badd185b35f6a5420"
+    },
+    {
+      "path": "evidence/s0-09-cycle2-parent-closeout-20261213/sbom-llama-swap.json",
+      "bytes": 10333417,
+      "sha256": "075a086ca7e268114514c71e4c66adcb3b070f88954b49d2a368e8d709e35e48"
+    },
+    {
+      "path": "evidence/s0-09-cycle2-parent-closeout-20261213/sbom-copy-integrity.json",
+      "bytes": 1032,
+      "sha256": "36dc3ea4ebe7c73d3053b659c9a9ddf27705631eff2fd7be6f8f8bf189c3ec26"
+    },
+    {
+      "path": "evidence/s0-09-cycle2-parent-closeout-20261213/sbom-source-binding.json",
+      "bytes": 2318,
+      "sha256": "2592bc81b54add2421a59126f0a84b89482ca1ff7431561b2d92736f6dc1ab3b"
+    },
+    {
+      "path": "evidence/s0-09-continuation/gates-v1/license-gate-os-v1.json",
+      "bytes": 192455,
+      "sha256": "302b5e9a9d0b7fd8a973c0d4bc052ee06be483ca5458a1a769ee3d88e94ca97a"
+    },
+    {
+      "path": "evidence/s0-09-continuation/gates-v1/license-gate-litellm-v1.json",
+      "bytes": 2622,
+      "sha256": "c82cad767d791c2a5163ee5afbc2cc1dad8807149888b60913f68bcd4a8ec439"
+    },
+    {
+      "path": "evidence/s0-09-continuation/gates-v1/license-gate-llama-swap-v1.json",
+      "bytes": 10243,
+      "sha256": "fcaf460c02c7cfeac7e236402b5a42a5fcd545608c98fc60dbf29882b12eb5c0"
+    },
+    {
+      "path": "evidence/s0-09-continuation/gates-v1/secret-scan-image-v1.json",
+      "bytes": 8726,
+      "sha256": "fdc79db0c79a3ba419d0afd70eda9e38e75d822db28ace750f563f229da87a02"
+    }
+  ],
+  "gates": {
+    "os": {
+      "status": "FAIL",
+      "components": 7606,
+      "agpl": 18,
+      "missing_license": 1186,
+      "counsel_review": 121,
+      "agpl_packages": [
+        "ghostscript",
+        "ghostscript-tools-fontutils",
+        "ghostscript-tools-printing",
+        "jbig2dec-libs",
+        "libgs",
+        "libijs",
+        "urw-base35-bookman-fonts",
+        "urw-base35-c059-fonts",
+        "urw-base35-d050000l-fonts",
+        "urw-base35-fonts",
+        "urw-base35-fonts-common",
+        "urw-base35-gothic-fonts",
+        "urw-base35-nimbus-mono-ps-fonts",
+        "urw-base35-nimbus-roman-fonts",
+        "urw-base35-nimbus-sans-fonts",
+        "urw-base35-p052-fonts",
+        "urw-base35-standard-symbols-ps-fonts",
+        "urw-base35-z003-fonts"
+      ]
+    },
+    "litellm": {
+      "status": "BLOCKED",
+      "components": 324,
+      "agpl": 0,
+      "missing_license": 2,
+      "counsel_review": 1,
+      "unresolved": [
+        {
+          "name": "ddtrace-internal",
+          "version": "0.1.0"
+        },
+        {
+          "name": "detect-secrets",
+          "version": "1.5.0"
+        }
+      ]
+    },
+    "llama_swap": {
+      "status": "BLOCKED",
+      "components": 453,
+      "agpl": 0,
+      "missing_license": 74,
+      "counsel_review": 0
+    },
+    "secret_scan": {
+      "status": "FAIL",
+      "findings": 53,
+      "by_location": {
+        "ostree": 38,
+        "usr": 15,
+        "other": 0
+      },
+      "scope": "Report file hash verified. Counts from the historical receipt. No finding values inspected or included."
+    }
+  }
+}

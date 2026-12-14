@@ -1,12 +1,14 @@
-# Overseer handoff | 2026-12-14T19:50:40+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T19:51:01+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation fb8b3844fc5c73bd112d2e17b9216d7358eb3856. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:50:40+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 376d88fb4f3c8b8f594a3a5a1f69c72c2176cb14. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:50:40+00:00. VANTA location unconfirmed.
 
 ## Queue
 
 35 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. REC-01-PEER integrated at fb8b3844fc5c73bd112d2e17b9216d7358eb3856. The [Linux peer connector](../docs/REPAIR_PEER.md) checked the live child and Linux socket credentials before every request. Four ExecCore connections succeeded. A replacement received zero bytes. Six concurrent clients opened 24 fresh streams without a descriptor leak. Eight connector tests, 14 Linux protocol checks and 33 Windows adapter and protocol checks passed. The cancellation reproduction also passed. These were synthetic peers. No dedicated engine, container ownership, live scoring or VERIFY isolation is established. The connector remains unregistered. See [integration](packets/REC-01-PEER/a1/integration.json).
+No active worker. S0-09 historical evidence reconciled. No execution against images or the protected collector. Next, verify the S0-07 scoped marker sender.
+
+Session 9 gatechecked [REC-01-PEER](packets/REC-01-PEER/a1/integration.json) at fb8b384. Eight Linux peer checks, 14 Linux protocol checks and 33 Windows tests passed with synthetic peers. Still no dedicated engine or VERIFY boundary. [All 24 acquisition receipts](packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json) and 770 recorded manifest blobs matched. See [image evidence](packets/S0-09/a1/s9-gates.json) before OS work.
 
 Session 9 gatechecked [A-03](packets/A-03/a1/integration.json) at 7059cf0. Four native modules and five unresolved terms records audited offline. No runtime admission. [Dedicated engine inventory](packets/S0-04/a1/s9-engine-inventory.json) found no engine on the dedicated distro PATH.
 
