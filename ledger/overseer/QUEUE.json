@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:52:19+00:00",
+  "updated": "2026-12-14T01:53:26+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2162,7 +2162,7 @@
         "OpenClaw"
       ],
       "rank": 110,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 2,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -2179,10 +2179,11 @@
         "ledger/overseer/packets/TGT-10/a1/review.md",
         "ledger/overseer/packets/TGT-10/a2/result.md",
         "ledger/overseer/packets/TGT-10/a2/before.json",
-        "ledger/overseer/packets/TGT-10/a2/review.md"
+        "ledger/overseer/packets/TGT-10/a2/review.md",
+        "ledger/overseer/packets/TGT-10/a2/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:52:19+00:00",
+      "updated": "2026-12-14T01:53:06+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "pantheon_runtime.py / execution_binding, scaffold/gateway/launch_gateway.py / start_gateway",
@@ -2210,7 +2211,9 @@
       "retired_attempts": {
         "1": "f3b7bc0717dcbc25ce048f7610380c1f9bedf9a4"
       },
-      "review.md_sha256": "adc9b81b31aa12334d0b5faefb775d42900f818910a713e9e5394e21f178974a"
+      "review.md_sha256": "adc9b81b31aa12334d0b5faefb775d42900f818910a713e9e5394e21f178974a",
+      "integration.json_sha256": "53b44a59519c38c3ab3249d0fe17026ec84901d031d48f03a285b56f7cd29d76",
+      "protected.json_sha256": "287d8f953e70aeec2239a30cb629fbe3fefb743455dc43b5d2303e0e5e93d1d8"
     },
     {
       "id": "TGT-11",
@@ -2335,12 +2338,12 @@
         "Microsoft Agent Framework"
       ],
       "rank": 113,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/TGT-13-a1",
       "evidence": [
         "../acquisition/receipts/13.json",
         "../acquisition/reports/13.md",
@@ -2349,7 +2352,7 @@
         "../acquisition/review/13/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:37:13+00:00",
+      "updated": "2026-12-14T01:53:26+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "work_orders.py / run_job, capcontract.py / validate",
@@ -2366,7 +2369,13 @@
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
       "waiting_on": [],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "acceptance": [
+        "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.",
+        "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
+        "Reject unsupported admission, wrong identity or altered evidence under the offline check."
+      ],
+      "runtime": false
     },
     {
       "id": "TGT-14",

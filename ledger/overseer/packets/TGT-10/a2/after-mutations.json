@@ -1,0 +1,69 @@
+{
+  "id": "TGT-10",
+  "revision": "a50b50e1f534cc123299519407eb4261f61b198c",
+  "command": "audit_challengers.py verify lines 199-203 compares whole JSON dictionaries by sorted serialization. It uses the same mismatch text with expected ID for any field. One changed field per independent test. controls lines 213-238 also executed.",
+  "validator_sha256": "3687c6561108e9b30ec8d44b5b03f879bd9fdb5381aa7f66634e941c813834d9",
+  "blob_sha256": "1f0ffd46cf40c8df230ae4e4cf6bb907219abde63a541ef9abf5bd76d067a49b",
+  "valid_row": true,
+  "refused": {
+    "identity": {
+      "field": "id",
+      "old": "10",
+      "new": "00",
+      "id_preserved": false,
+      "reason": "10 target mismatch"
+    },
+    "source": {
+      "field": "pin",
+      "old": "0f68edcaed4adacaf1ce2df4d887bf603949b664",
+      "new": "0000000000000000000000000000000000000000",
+      "id_preserved": true,
+      "reason": "10 target mismatch"
+    },
+    "terms": {
+      "field": "terms_status",
+      "old": "REVIEW_REQUIRED",
+      "new": "CLEARED",
+      "id_preserved": true,
+      "reason": "10 target mismatch"
+    },
+    "admission": {
+      "field": "eligible",
+      "old": false,
+      "new": true,
+      "id_preserved": true,
+      "reason": "10 target mismatch"
+    },
+    "owner": {
+      "field": "owner",
+      "old": [
+        "pantheon_runtime.py / execution_binding",
+        "scaffold/gateway/launch_gateway.py / start_gateway"
+      ],
+      "new": [],
+      "id_preserved": true,
+      "reason": "10 target mismatch"
+    },
+    "evidence": {
+      "field": "evidence",
+      "old": 8,
+      "new": {},
+      "id_preserved": true,
+      "reason": "10 target mismatch"
+    },
+    "decision": {
+      "field": "disposition",
+      "old": "DEFERRED",
+      "new": "INTEGRATED_DEV",
+      "id_preserved": true,
+      "reason": "10 target mismatch"
+    },
+    "rollback": {
+      "field": "fallback",
+      "old": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "new": "activate",
+      "id_preserved": true,
+      "reason": "10 target mismatch"
+    }
+  }
+}
