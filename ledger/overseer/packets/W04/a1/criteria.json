@@ -1,0 +1,9 @@
+{
+  "id": "W04",
+  "criteria": [
+    "Path traversal, symlinks and unauthorized effects are denied, no credential enters prompts or logs, and routine approved staged work proceeds.",
+    "Bind per-operation approval to a trusted work identity, operation, content, allowed destination, expiry and revocation. Reuse the actual pinned HIVE DecisionGateway PERMISSION_CHECK for the staged operation and preserve denial including emergency stop. Keep credentials behind opaque references and reject egress, protected paths and untrusted attempts to expand authority. No new policy service, HIVE store or shell.",
+    "Prove the approved path with a real create-only receipt, benign replay, conflict preservation, denial before effects and retained incumbent behavior. Exercise actual filesystem links and malformed, expired, revoked and untrusted inputs. Use private synthetic work in this packet only. No production route, live model, secrets, owner writes or unrelated data."
+  ],
+  "runtime": true
+}

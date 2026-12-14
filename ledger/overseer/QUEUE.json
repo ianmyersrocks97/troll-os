@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T20:30:55+00:00",
+  "updated": "2026-12-14T20:31:19+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -601,21 +601,24 @@
         "W01"
       ],
       "touches": [
-        "Authority and data boundaries"
+        "scaffold/runner/stage_receipt.py",
+        "scaffold/runner/test_stage_receipt.py",
+        "reports/W04_AUTHORITY.md"
       ],
       "rank": 54,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W04-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W04/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T20:31:19+00:00",
       "canonical_dependency": "W01",
       "criteria": "path traversal/symlink and unauthorized effect denied; no credential in prompts/logs; routine approved staged work proceeds.",
       "record": "06_Build.md section 5",
@@ -631,7 +634,13 @@
         "gate_note": "Requires W01",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Path traversal, symlinks and unauthorized effects are denied, no credential enters prompts or logs, and routine approved staged work proceeds.",
+        "Bind per-operation approval to a trusted work identity, operation, content, allowed destination, expiry and revocation. Reuse the actual pinned HIVE DecisionGateway PERMISSION_CHECK for the staged operation and preserve denial including emergency stop. Keep credentials behind opaque references and reject egress, protected paths and untrusted attempts to expand authority. No new policy service, HIVE store or shell.",
+        "Prove the approved path with a real create-only receipt, benign replay, conflict preservation, denial before effects and retained incumbent behavior. Exercise actual filesystem links and malformed, expired, revoked and untrusted inputs. Use private synthetic work in this packet only. No production route, live model, secrets, owner writes or unrelated data."
+      ],
+      "runtime": true
     },
     {
       "id": "W05",

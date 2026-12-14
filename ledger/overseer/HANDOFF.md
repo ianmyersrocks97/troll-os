@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-14T20:30:56+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T20:31:19+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation dd1f1eed4b0798766c36e7173de4edca2e731be1. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:30:55+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 281aba8104442fcb74f85e1dac0d49097fac9b8e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:31:19+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-39 DONE, 0 in progress, 46 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+39 DONE, 1 in progress, 45 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. A-04 integrated at dd1f1eed4b0798766c36e7173de4edca2e731be1. Ruflo 3.88.0 [static lifecycle comparison](../reports/RUFLO_LIFECYCLE.md). 621 manifest identities matched the original capture. 64 declarations across 61 paths, 10 install flags, nine direct inputs present and one missing preparation file. The ten include one possible implicit native build. Extensionless references remain unresolved. No package called. Runtime NOT_RUN and admission WITHHELD. See [integration](packets/A-04/a1/integration.json).
+Prepared W04 a1. Serial builder on hive/W04-a1. See [W04 brief](packets/W04/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9 checked integrations
 
+- [A-04](packets/A-04/a1/integration.json) at dd1f1ee. Offline Ruflo lifecycle evidence only. [Windows notices](packets/HX-NEXT-06/a1/s9-windows-advisories.json) exclude installed cross-spawn 7.1.2. [Range screening](packets/HX-NEXT-06/a1/s9-range-witnesses.json) found [three mismatched optional peers](packets/HX-NEXT-06/a1/s9-optional-peers.json), pending independent confirmation. No package admitted or modified.
 - [W05](packets/W05/a1/integration.json) at 023d7b6. Real Windows DBOS + Job + HIVE checkpoints. Crash after publication retained one original file, [cancel and retry](packets/W05/a1/supplement-cancel-retry.json) completed once. Trusted private scope, no remote, Linux ownership or model claim. [W05-RECEIPT](packets/W05-RECEIPT/a1/integration.json) at 3b7f94f rejects conflicts and invalid incoming data.
 - [REC-05-SENDER](packets/REC-05-SENDER/a1/integration.json) at 54c7c64. Four pinned collector probes across both synthetic role orders, 40 in and 16 out. Confirmation 1.968-4.516s. No live clients.
 - [REC-01-PEER](packets/REC-01-PEER/a1/integration.json) at fb8b384. 8 Linux peer checks, 14 Linux protocol checks and 33 Windows tests. [Engine inventory](packets/S0-04/a1/s9-engine-inventory.json) found no dedicated engine. See [image evidence](packets/S0-09/a1/s9-gates.json) before OS work.
