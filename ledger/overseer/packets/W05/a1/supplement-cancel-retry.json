@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-14T20:20:29+00:00",
+  "base": "023d7b6e2f50871967f681d0d3e94c1632fc6341",
+  "scope": "Post-review independent explicit recovery of a newly cancelled Windows W05 trial. Private state only. No inference.",
+  "command": [
+    "python",
+    "-IB",
+    "scaffold/durable/test_owned_pipeline.py",
+    "security"
+  ],
+  "log": "supplement-cancel.log",
+  "log_sha": "31a3472c08303e732d7cfa4175f89a3f53496477a7bfae1a956867e61c197c5a",
+  "cancel": 0,
+  "retry": [
+    "python",
+    "-IB",
+    "-c",
+    "import hashlib,os,json,pathlib,time,subprocess as sp,sys,secrets\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert root==Path.cwd().resolve()\nL=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\npre=json.loads((L/'packets/W05/a1/s9-dbos-preflight.json').read_bytes())\npy=Path(pre['python'])\nassert py.resolve()==py and sha(py)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert sha(root/'requirements.lock')==pre['lock_sha256']\nassert all(sha(py.parents[1]/'Lib/site-packages'/d/'RECORD')==v['record_hash'] for d,v in pre['records'].items())\nassert sha(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not (L/'STOP').exists()\np=L/'packets/W05/a1'\nhere=p/'HX-W05-0fac3a03d344d43ed13800ca'\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\nenv.update({k:str(here) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\nenv.update(PATH=str(py.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\nassert 'HIVE_GATEWAY_URL' not in env and 'HIVE_LANE_KEY' not in env\nenv['HIVE_STATE_DIR']=str(here)\npr=sp.run([str(py),'-IB','-c','import sys,os,json,sqlite3,contextlib,hashlib,re\\nfrom pathlib import Path\\nroot=Path(\\'D:/hive-work/hx-resume-20261213/integration\\')\\nsys.path.insert(0,str(root/\\'scaffold/durable\\'))\\nimport owned_pipeline as demo\\nw=Path.cwd()\\nwid=w.name\\nassert re.fullmatch(\"HX-W05-[0-9a-f]{24}\",wid) and w==demo._state(wid)\\nd=w/\\'executor\\'/wid\\nreceipt=w/\\'receipts\\'/(wid+\\'.json\\')\\ndef state():\\n st=json.loads((d/\\'state.json\\').read_bytes())\\n with contextlib.closing(sqlite3.connect((w/\\'dbos.sqlite\\').as_uri()+\\'?mode=ro\\',uri=True)) as conn:\\n  rows=conn.execute(\\'SELECT workflow_uuid,status FROM workflow_status\\').fetchall()\\n  count=conn.execute(\\'SELECT count(*) FROM operation_outputs\\').fetchone()[0]\\n return st,rows,count,(w/\\'effects.log\\').read_bytes()\\na=state()\\nassert a[0][\\'in_flight_step\\']==\\'store_receipt\\' and a[1]==[(wid,\\'PENDING\\')] and a[2]==4 and not list(receipt.parent.iterdir())\\nfor i in range(2):\\n r=demo.run(wid)\\n assert r[\\'exit_code\\']==0 and r[\\'stop_reason\\'] is None, r\\n b=state()\\n assert b[1]==[(wid,\\'SUCCESS\\')] and b[2]==5\\n assert b[0][\\'history\\'][:4]==a[0][\\'history\\'] and [x[\\'status\\'] for x in b[0][\\'history\\'][4:]]==[\\'INTERRUPTED\\',\\'OK\\']\\n assert list(receipt.parent.iterdir())==[receipt] and b[3].count(b\\'receipt_created\\')==1\\n raw=receipt.read_bytes()\\n doc=json.loads(raw)\\n assert doc[\\'work_id\\']==doc[\\'dbos_workflow_id\\']==wid and doc[\\'status\\']==\\'NOT_RUN\\'\\n digest=hashlib.sha256(raw).hexdigest()\\n chk=(d/b[0][\\'history\\'][-1][\\'checkpoint\\'][\\'file\\']).resolve()\\n assert chk.is_relative_to(d) and json.loads(chk.read_bytes())[\\'best_sha256\\'][\\'receipt.json\\']==digest\\n stamp=(b,receipt.stat().st_ino,receipt.stat().st_mtime_ns,digest)\\n if i==0:original=stamp\\n else:assert stamp==original\\nprint(json.dumps(dict(work_id=wid,after_cancel=[\\'PENDING\\',4,0],after_retry=[\\'SUCCESS\\',5,1],identical_replay=True,digest=digest,inference=\\'NOT_RUN\\')))'],cwd=here,env=env,capture_output=True,timeout=220)\nprint(pr.stdout.decode())\nif pr.returncode:print(pr.stderr.decode()[-580:])\nsys.exit(pr.returncode)\n"
+  ],
+  "exit": 0,
+  "stdout": "{\"work_id\": \"HX-W05-0fac3a03d344d43ed13800ca\", \"after_cancel\": [\"PENDING\", 4, 0], \"after_retry\": [\"SUCCESS\", 5, 1], \"identical_replay\": true, \"digest\": \"8a39ccf2ca5c4a98dd96743624f893bde7aca2a53399fd68324756b4d931f862\", \"inference\": \"NOT_RUN\"}",
+  "stderr": ""
+}

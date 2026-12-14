@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T20:09:21+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T20:21:52+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 212460b4866b3beff42233c8210b9847495adcf3. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:09:21+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 023d7b6e2f50871967f681d0d3e94c1632fc6341. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:21:52+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-37 DONE, 1 in progress, 46 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+38 DONE, 0 in progress, 46 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W05 a1. Serial builder on hive/W05-a1. See [W05 brief](packets/W05/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W05 integrated at 023d7b6e2f50871967f681d0d3e94c1632fc6341. Windows Job, DBOS and pinned HIVE checkpoints together. Worker interruption after receipt publication recovered the same workflow from 4 completed steps to 5 with one unchanged receipt. Cancellation before publication also [resumed and replayed](../ledger/overseer/packets/W05/a1/supplement-cancel-retry.json) with one effect. Owned child and grandchild exited. Control survived. Dedicated trusted private state, public SQL, inference NOT_RUN. No Linux ownership, remote effects, live controller or power-loss claim. See [integration](packets/W05/a1/integration.json).
 
 Session 9 gatechecked [W05-RECEIPT](packets/W05-RECEIPT/a1/integration.json) at 3b7f94f. Single-driver file effect refuses wrong work IDs, malformed writes and quarantine collisions. Windows DBOS recovery and Linux synthetic receipt controls on DrvFS.
 
