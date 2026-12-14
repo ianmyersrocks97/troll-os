@@ -1,0 +1,53 @@
+{
+  "id": "17",
+  "name": "OpenHands",
+  "lane": "HI-05",
+  "upstream": "https://github.com/OpenHands/OpenHands.git",
+  "ref": "v1.54.0",
+  "pin": "720355c9b4bab9f5b9ffad5f133d886819f193c8",
+  "local_source": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\17",
+  "tree_sha256": "0b05000e897d1127fb788293c22d726c96998fd83be8fbdae043e8e79f455c2d",
+  "owner": [
+    "scaffold/runner/run_workorder.py / run_order",
+    "capability_registry.py / eligible_discovered"
+  ],
+  "capability": "Sandboxed coding/repair/artifact worker. W08/W09/W22. open-edition component licence review, compare against current runner",
+  "source_terms": "MIT for open-source edition; component terms may differ",
+  "api_terms": "MIT",
+  "terms_status": "REVIEW_REQUIRED",
+  "term_files": [
+    "LICENSE",
+    "__tests__/components/features/alerts/license-banner.test.tsx",
+    "src/api/cloud/license-service.api.ts",
+    "src/components/features/alerts/license-banner.tsx"
+  ],
+  "manifests": 4,
+  "advisory_matches": 4,
+  "cross_spawn_affected": true,
+  "closure": "No new runtime pin for this revision in S0-02",
+  "admission": "No new runtime admission",
+  "runtime": "NOT_RUN",
+  "eligible": false,
+  "disposition": "BLOCKED",
+  "incumbent_decision": "KEEP_INCUMBENT",
+  "reason": "HI-05 needs an isolated repair artifact with verified sandbox ownership.",
+  "baseline": "No measured unmet requirement in reviewed evidence.",
+  "gate": "Verify open-edition terms and sandbox ownership first. If W09 misses an isolated repair, pass more of the same S0-04 repairs with zero out-of-scope writes and exact artifact provenance.",
+  "fallback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+  "pilot_gate": "Require a measured gap, reviewed terms and dependency pins, then a bounded synthetic comparison with egress denied and no credentials. Verify recovery and fallback before independent review. No incumbent replacement.",
+  "tested_fallback": false,
+  "evidence": {
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-09/a1/challengers.json": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+    "D:/hive-work/hx-resume-20261213/acquisition/index.json": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-00/a1/current-owners.json": "5f2137539894f1a7625abb9ddd0c1da532f25881bfe2ea0474a248eae82dfa49",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/admission.json": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/s9-target-coverage.json": "d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/s9-windows-advisories.json": "50dcffc08b3ec8e6e8149b6934f9286af10916b431b4ff3973a81f48111e559d",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/A-02/a1/integration.json": "66b9be597f89b6b7a1f202917bd66c4c683b0083971edf0dbca3f4e369c9db99",
+    "D:/hive-work/hx-resume-20261213/acquisition/receipts/17.json": "2fbcbe3c2bd711858d26571eccadeebeb0d50c0204cb031281190ad05dced894",
+    "D:/hive-work/hx-resume-20261213/acquisition/reports/17.md": "00cc4d826fea4830f7c025c7f2ef8e27c7b5ea35e19430a5534aad2f7a956092",
+    "D:/hive-work/hx-resume-20261213/acquisition/recipes/17.md": "bf67bb136fcf53e734c80fd7713c7a387573a75e7d3dde2b2ced33d60b255b28",
+    "D:/hive-work/hx-resume-20261213/acquisition/review/17/scan.json": "ef1c4cfb7861110ac169537a4cf86b6be7f1c32c9c3a2e784a6f0f86c8393952"
+  }
+}
