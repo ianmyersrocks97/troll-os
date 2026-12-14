@@ -1,0 +1,15 @@
+{
+  "utc": "2026-12-14T04:49:40+00:00",
+  "source": "S0-09 frozen OS image, scripts/image_gates.sh",
+  "manifest": "8c52fe934611732f4ac53080b4b362d5f5156930f650bfa0da7f9c615c334baf",
+  "source_count": 59,
+  "verified_files": 59,
+  "parent_receipt": "3797828bbf2912ac108412b0125d39d02c6a887b0bc47a2b63ec32f7112380b3",
+  "script": "e0204e397056794a89ad0015a78f79547a11586ceee4faa605605b6f0201e423",
+  "finding": {
+    "file": "os-image/scripts/image_gates.sh",
+    "issue": "mkdir -p of $ev/tmp followed by recursive cleanup does not establish ownership of a pre-existing directory.",
+    "action": "Use a uniquely owned invocation directory and bounded cleanup before another execution; no source change made here."
+  },
+  "caller": "scripts/push_sign.sh invokes EVIDENCE_DIR=\"$ev\" scripts/image_gates.sh \"$rel\" before authentication. Default EVIDENCE_DIR may be /tmp. Existing continuation tests regex-match the exact lg=1 precedence line."
+}

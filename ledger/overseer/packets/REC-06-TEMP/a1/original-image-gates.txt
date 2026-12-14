@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Post-build gates: Syft SBOM of the OS image + both quadlet payload images, strict no-AGPL gate, secret scan of the image filesystem.
+# Usage: image_gates.sh <release-id>   Evidence goes to $EVIDENCE_DIR.
+set -euo pipefail
+here="$(cd "$(dirname "$0")/.." && pwd)"; cd "$here"
+rel="${1:?release id}"; ev="${EVIDENCE_DIR:?set EVIDENCE_DIR}"; mkdir -p "$ev"
+img="localhost/hexgenieos-image:${rel}"
+# syft unpacks the 8 GB image into $TMPDIR; /tmp is a 4.9 GB tmpfs on Fedora cloud guests (first run failed: ENOSPC) -> use disk
+export TMPDIR="$ev/tmp"; mkdir -p "$TMPDIR"
+syft "containers-storage:${img}" -o syft-json > "$ev/sbom-os-${rel}.json"
+lite="$(python3 -I -c 'import json;print(json.load(open("pins/os-pins.yaml"))["gateway_quadlet_images"]["litellm"]["image"])')"
+swap="$(python3 -I -c 'import json;print(json.load(open("pins/os-pins.yaml"))["gateway_quadlet_images"]["llama_swap_cpu"]["image"])')"
+[ -s "$ev/sbom-litellm.json" ] || syft "registry:${lite}" -o syft-json > "$ev/sbom-litellm.json"   # same digest => same SBOM within a run
+[ -s "$ev/sbom-llama-swap.json" ] || syft "registry:${swap}" -o syft-json > "$ev/sbom-llama-swap.json"
+set +e
+# One licence gate per payload so a third-party payload's BLOCKED cannot hide, or be hidden by, the OS image's own result.
+lg=0
+for pair in "os=$ev/sbom-os-${rel}.json" "litellm=$ev/sbom-litellm.json" "llama-swap=$ev/sbom-llama-swap.json"; do
+  n="${pair%%=*}"
+  python3 -I scripts/license_gate.py --sbom "$pair" --resolutions pins/licence-resolutions.json --out "$ev/license-gate-${n}-${rel}.json"; r=$?
+  # precedence: 1 (AGPL = hard FAIL) beats 2 (unknown licence = BLOCKED) beats 0; never max() over mixed codes
+  if [ "$r" = 1 ]; then lg=1; elif [ "$r" != 0 ] && [ "$lg" != 1 ]; then lg=2; fi
+done
+cid="$(podman create "$img" /bin/true)"; podman export "$cid" > "$ev/fs-${rel}.tar"; podman rm "$cid" >/dev/null
+python3 -I scripts/secret_scan.py --tar "$ev/fs-${rel}.tar" --out "$ev/secret-scan-image-${rel}.json"; ss=$?
+rm -f "$ev/fs-${rel}.tar"; rm -rf "$TMPDIR"
+echo "license_gate_rc=${lg} secret_scan_rc=${ss}"
+# exit 1 = AGPL or secret found (hard FAIL, takes precedence); exit 2 = unknown licence (BLOCKED). Both stop publication, including the private dev package.
+[ "$ss" = 0 ] || exit 1
+[ "$lg" = 0 ] || exit "$lg"
