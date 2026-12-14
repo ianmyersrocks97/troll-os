@@ -1,0 +1,98 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_image_gate_temp.py",
+      "test"
+    ],
+    "revision": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+    "branch": "hive/REC-06-TEMP-a3",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "62133247401118e00c3e22c39d74bfc0623da3423c2d8229c963338c34e9c24a",
+    "seconds": 12.594
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_image_gate_temp.py",
+      "contract"
+    ],
+    "revision": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+    "branch": "hive/REC-06-TEMP-a3",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "cc50c27d08aaa8c836317e9db6445f7652b748edc10eadc2bf810765d1dc5834",
+    "seconds": 13.875
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_image_gate_temp.py",
+      "security"
+    ],
+    "revision": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+    "branch": "hive/REC-06-TEMP-a3",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "44b040c449fdfd3669bced77485850c86892df29d162506324228f7f05e06dcd",
+    "seconds": 6.0
+  },
+  "original-precedence": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib, os, pathlib, re, subprocess\np=pathlib.Path('os-image/scripts/image_gates.sh')\nassert p.resolve()==pathlib.Path.cwd()/p\nbash=pathlib.Path('C:/Program Files/Git/bin/bash.exe')\nassert hashlib.sha256(bash.read_bytes()).hexdigest()=='a80d0cc4ed45f99c6073e8504bcdd9935c553afd9460627cbbb4bec103e7ef60'\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','TEMP','TMP','TMPDIR')}\nenv['PATH']='C:/Program Files/Git/usr/bin'\nassert b'\\r' not in p.read_bytes()\nsh=p.read_text(encoding='utf8')\nline=re.search(r'  if \\[ \"\\$r\" = 1 \\]; then lg=1; elif .*?; fi',sh).group(0)\noriginal=pathlib.Path('ledger/overseer/packets/REC-06-TEMP/a1/original-image-gates.txt').read_text(encoding='utf8')\nassert line in original\ndef run(*args):\n return subprocess.run([str(bash),'--noprofile','--norc',*args],check=True,env=env,text=True,capture_output=True,timeout=10).stdout.strip()\nrun('-n',p.as_posix())\nfor seq,want in (([2,1,2],1),([1,2],1),([2,0,2],2),([0,0,0],0),([2,1],1)):\n assert run('-c','lg=0; for r in %s; do %s; done; echo $lg' % (' '.join(map(str, seq)),line))==str(want)\nprint('Syntax and five pre-existing licence precedence cases verified in Bash. No image tooling invoked.')"
+    ],
+    "revision": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+    "branch": "hive/REC-06-TEMP-a3",
+    "exit": 0,
+    "log": "before-original-precedence.log",
+    "sha256": "aa8fa3c08c6b394b207f3a91b5312ed57829497b6418a47fd5892843ad03e2e1",
+    "seconds": 0.234
+  },
+  "ownership-injection": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib, os, hashlib, subprocess as sp\nfrom pathlib import Path\ndef sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()\nled=Path.cwd()/'ledger/overseer'\nassert led.resolve()==Path('D:/hive-work/hx-resume-20261213/integration/ledger/overseer')\nimport tempfile,ast\ndef challenge(rev,d):\n assert d.resolve()==d and d.is_relative_to(led)\n def blob(rel):return sp.check_output(['git','--no-optional-locks','show',rev+':'+rel])\n script=blob('os-image/scripts/image_gates.sh')\n tree=ast.parse(sp.check_output(['git','--no-optional-locks','show','ad9ebdaab2b782a4e54976ddda05bb60ef29a69b:os-image/tests/test_image_gate_temp.py']))\n fakes=ast.literal_eval(next(n for n in tree.body if isinstance(n,ast.Assign) and getattr(n.targets[0],'id','')=='FAKES').value)\n assert set(fakes)=={'syft','python3','podman'}\n bash=Path('C:/Program Files/Git/bin/bash.exe')\n assert sha(bash)=='a80d0cc4ed45f99c6073e8504bcdd9935c553afd9460627cbbb4bec103e7ef60'\n reports=[]\n for kind in ['create_error_stdout','create_error_hex','remove_error','create_success_name','create_success_options','create_success_multi']:\n  with tempfile.TemporaryDirectory(dir=d,prefix='injected-') as tmp:\n   rootfx=Path(tmp)\n   assert rootfx.resolve()==rootfx and rootfx.parent==d\n   bin=rootfx/'fake'\n   bin.mkdir()\n   image=rootfx/'os-image'/'scripts'\n   image.mkdir(parents=True)\n   job=image/'image_gates.sh'\n   job.write_bytes(script)\n   logf=rootfx/'calls.log'\n   fakes['podman']='''#!/usr/bin/env bash\necho \"$1 $2\" >> \"$LOG_FAKE\"\ncase \"$1\" in\n create) if [ \"$VARIANT\" = create_error_stdout ]; then echo foreign-id; exit 71; fi\n   case \"$VARIANT\" in\n    create_error_hex) printf '%064d\\\\n' 932; exit 71;;\n    create_success_name) echo foreign-id; exit 0;;\n    create_success_options) echo --all; exit 0;;\n    create_success_multi) printf '%064d\\\\n%064d\\\\n' 1 2; exit 0;;\n   esac; printf '%064d\\\\n' 123 ;;\n export) echo data ;;\n rm) exit 57 ;;\n *) exit 73 ;;\nesac\n'''\n   for k,v in fakes.items():(bin/k).write_bytes(v.encode('utf8'))\n   env=dict(SYSTEMROOT=os.environ['SYSTEMROOT'],PATH=bin.as_posix()+';C:/Program Files/Git/usr/bin',EVIDENCE_DIR=(rootfx/'evidence').as_posix(),FAKE_LOG=(rootfx/'fake.log').as_posix(),LOG_FAKE=logf.as_posix(),VARIANT=kind,TEMP=tmp,TMP=tmp,HOME=tmp)\n   env['DOUBLES']=bin.as_posix()\n   sp.run([str(bash),'--noprofile','--norc','-c','for f in python3 syft podman; do [[ \"$(type -P \"$f\")\" -ef \"$DOUBLES/$f\" ]] || exit 93; done'],cwd=tmp,capture_output=True,env=env,timeout=10,check=True)\n   res=sp.run([str(bash),'--noprofile','--norc',job.as_posix(),'v1'],cwd=tmp,capture_output=True,env=env,timeout=20)\n   calls=logf.read_text().splitlines()\n   assert calls and calls[0].startswith('create ')\n   reports.append(dict(kind=kind,exit=res.returncode,fake_calls=calls,fail_closed=res.returncode!=0 and ((len(calls)==1) if kind!='remove_error' else any(c=='rm '+str(123).zfill(64) for c in calls))))\n print(reports)\n return reports\nreports=challenge('HEAD',led/'packets/REC-06-TEMP/a3')\nassert all(test['fail_closed'] for test in reports)\nprint('Six real-script fault injections with verified fake executable identities. No owner containers or files accessed.')"
+    ],
+    "revision": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+    "branch": "hive/REC-06-TEMP-a3",
+    "exit": 0,
+    "log": "before-ownership-injection.log",
+    "sha256": "dc24b8adde3807b72c9ebc4f879f836c6bc03d2f854064898af95418d2dc13e3",
+    "seconds": 3.438
+  },
+  "posix": {
+    "command": [
+      "C:/Windows/System32/wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/env",
+      "-i",
+      "PATH=/usr/bin:/bin",
+      "TMPDIR=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/REC-06-TEMP/a3",
+      "HOME=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/REC-06-TEMP/a3",
+      "/usr/bin/python3",
+      "-IB",
+      "os-image/tests/test_image_gate_temp.py"
+    ],
+    "revision": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+    "branch": "hive/REC-06-TEMP-a3",
+    "exit": 0,
+    "log": "before-posix.log",
+    "sha256": "4cf1b0661fa5921abb3e7d56751fad3632e6f80bf550ed65633d924f95d8770d",
+    "seconds": 18.75
+  }
+}
