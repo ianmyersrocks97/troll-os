@@ -1,0 +1,69 @@
+{
+  "id": "TGT-12",
+  "revision": "d81cb40a2f83f1f8342ef7c32c8436840af18937",
+  "command": "audit_challengers.py verify lines 199-203 compares whole JSON dictionaries by sorted serialization. It uses the same mismatch text with expected ID for any field. One changed field per independent test. controls lines 213-238 also executed.",
+  "validator_sha256": "3687c6561108e9b30ec8d44b5b03f879bd9fdb5381aa7f66634e941c813834d9",
+  "blob_sha256": "82f6ff2f6c9f17c263247332ce0e90c9adc09164a424facf2ad659f92e317e28",
+  "valid_row": true,
+  "refused": {
+    "identity": {
+      "field": "id",
+      "old": "12",
+      "new": "00",
+      "id_preserved": false,
+      "reason": "12 target mismatch"
+    },
+    "source": {
+      "field": "pin",
+      "old": "2b0b3a416d80638379dc575798a4174ab4d3e1d9",
+      "new": "0000000000000000000000000000000000000000",
+      "id_preserved": true,
+      "reason": "12 target mismatch"
+    },
+    "terms": {
+      "field": "terms_status",
+      "old": "REVIEW_REQUIRED",
+      "new": "CLEARED",
+      "id_preserved": true,
+      "reason": "12 target mismatch"
+    },
+    "admission": {
+      "field": "eligible",
+      "old": false,
+      "new": true,
+      "id_preserved": true,
+      "reason": "12 target mismatch"
+    },
+    "owner": {
+      "field": "owner",
+      "old": [
+        "capability_registry.py / eligible_discovered",
+        "scaffold/runner/run_workorder.py / run_order"
+      ],
+      "new": [],
+      "id_preserved": true,
+      "reason": "12 target mismatch"
+    },
+    "evidence": {
+      "field": "evidence",
+      "old": 8,
+      "new": {},
+      "id_preserved": true,
+      "reason": "12 target mismatch"
+    },
+    "decision": {
+      "field": "disposition",
+      "old": "DEFERRED",
+      "new": "INTEGRATED_DEV",
+      "id_preserved": true,
+      "reason": "12 target mismatch"
+    },
+    "rollback": {
+      "field": "fallback",
+      "old": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "new": "activate",
+      "id_preserved": true,
+      "reason": "12 target mismatch"
+    }
+  }
+}
