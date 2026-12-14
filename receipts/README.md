@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**TGT-09** at local merge 31125ac6aefcaf90ab61918101580f95e31de5d6. [Gas City](targets/TGT-09.json) remains unadmitted pending isolated formula comparison and independent acceptance. Gas Town stays archive-only. The six unattributed items in the review are input files. All 772 package observations and 238 advisory matches trace to go.mod and three JavaScript locks. [Builder](../ledger/overseer/packets/TGT-09/a1/result.md) | [Review](../ledger/overseer/packets/TGT-09/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-09/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-09/a1/protected.json)
+
 **TGT-08** at local merge 6855fe9ec68d12b8eae4084dae0205891393a27d. [Hermes Agent](targets/TGT-08.json) remains withheld. The source and API labels differ and a distinct scoped specialist capability remains unproved. The independent review flagged plugin terms and package lifecycle scripts for separate checks. [Builder](../ledger/overseer/packets/TGT-08/a1/result.md) | [Review](../ledger/overseer/packets/TGT-08/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-08/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-08/a1/protected.json)
 
 **TGT-07** at local merge 51314de9430d0029f925ea164dff6d9b6cb1ad5d. [DeerFlow](targets/TGT-07.json) remains withheld. Isolated specialist execution and independent artifact acceptance remain unmeasured. The frontend lock contains cross-spawn 7.0.6. Both bundled skill licenses need individual review. [Builder](../ledger/overseer/packets/TGT-07/a1/result.md) | [Review](../ledger/overseer/packets/TGT-07/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-07/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-07/a1/protected.json)
@@ -227,7 +229,7 @@ All 24 pins match their acquisition receipts. All 23 stored Git revisions resolv
 
 [Ownership map](../reports/HARNESS_OWNERSHIP_MAP.md) | [Integration results](../reports/HARNESS_INTEGRATION_RESULTS.md) | [Reviewed proposal](../reports/HARNESS_PLAN_DELTA.md)
 
-Reviewed individual decisions cover 20 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
+Reviewed individual decisions cover 21 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
 
 | Record | Build order | Candidate | Evidence |
 |---|---|---|---|
@@ -239,6 +241,7 @@ Reviewed individual decisions cover 20 of 24 records. The [admission report](../
 | [TGT-06 Paperclip](targets/TGT-06.json) | W06/W15 | DEFERRED | [Review](../ledger/overseer/packets/TGT-06/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-06/a1/integration.json) |
 | [TGT-07 DeerFlow](targets/TGT-07.json) | W08/W09/W11/W22 | BLOCKED | [Review](../ledger/overseer/packets/TGT-07/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-07/a1/integration.json) |
 | [TGT-08 Hermes Agent](targets/TGT-08.json) | W08/W11/W13/W25 | BLOCKED | [Review](../ledger/overseer/packets/TGT-08/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-08/a1/integration.json) |
+| [TGT-09 Gas City](targets/TGT-09.json) | S0-08/W11/W22 | BLOCKED | [Review](../ledger/overseer/packets/TGT-09/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-09/a1/integration.json) |
 | [TGT-10 OpenClaw](targets/TGT-10.json) | W08/W15/W19 | DEFERRED | [Review](../ledger/overseer/packets/TGT-10/a2/review.md) ? [Checks](../ledger/overseer/packets/TGT-10/a2/integration.json) |
 | [TGT-11 Kiro Crew](targets/TGT-11.json) | S0-08/W05 | DEFERRED | [Review](../ledger/overseer/packets/TGT-11/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-11/a1/integration.json) |
 | [TGT-12 Agent Zero](targets/TGT-12.json) | W08/W09/W16/W17 | DEFERRED | [Review](../ledger/overseer/packets/TGT-12/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-12/a1/integration.json) |
