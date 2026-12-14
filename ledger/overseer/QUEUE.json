@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:02:49+00:00",
+  "updated": "2026-12-14T02:03:52+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2459,7 +2459,7 @@
         "Letta"
       ],
       "rank": 115,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -2473,10 +2473,11 @@
         "../acquisition/review/15/scan.json",
         "ledger/overseer/packets/TGT-15/a1/result.md",
         "ledger/overseer/packets/TGT-15/a1/before.json",
-        "ledger/overseer/packets/TGT-15/a1/review.md"
+        "ledger/overseer/packets/TGT-15/a1/review.md",
+        "ledger/overseer/packets/TGT-15/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:02:49+00:00",
+      "updated": "2026-12-14T02:03:33+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "Ruflo 3.87.0 / getEntry, storage.py / Store",
@@ -2501,7 +2502,9 @@
       ],
       "runtime": false,
       "built_commit": "036c0f52b62050f0d5309908429505bbca02ab76",
-      "review.md_sha256": "88267b3de1c244067cfc5eaff017284895f98ba59a29d276b27b192e85557d5c"
+      "review.md_sha256": "88267b3de1c244067cfc5eaff017284895f98ba59a29d276b27b192e85557d5c",
+      "integration.json_sha256": "96712dd83d90e0ab4277576dc51586e81fbbf84bf13c83bd6d5aa70e77dc0c26",
+      "protected.json_sha256": "f9772778a181a15e1a285a79bab5bd39ee02ecd9ed592fd57ac99e2da471a21b"
     },
     {
       "id": "TGT-16",
@@ -2613,12 +2616,12 @@
         "Google ADK"
       ],
       "rank": 118,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/TGT-18-a1",
       "evidence": [
         "../acquisition/receipts/18.json",
         "../acquisition/reports/18.md",
@@ -2627,7 +2630,7 @@
         "../acquisition/review/18/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:37:13+00:00",
+      "updated": "2026-12-14T02:03:52+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "capcontract.py / validate, capability_registry.py / eligible_discovered",
@@ -2644,7 +2647,13 @@
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
       "waiting_on": [],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "acceptance": [
+        "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.",
+        "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
+        "Reject unsupported admission, wrong identity or altered evidence under the offline check."
+      ],
+      "runtime": false
     },
     {
       "id": "TGT-19",
