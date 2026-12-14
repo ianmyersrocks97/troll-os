@@ -50,6 +50,8 @@ The [runtime gate](../ledger/overseer/packets/HX-NEXT-06/a1/admission.json) reco
 
 - **TGT-15** Letta. Merge 25ea6acd82195d3d0846d36c934b1b084a24d5de. [Result](../ledger/overseer/packets/TGT-15/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-15/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-15/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-15/a1/protected.json)
 
+- **TGT-16** Letta Code. Merge 1bcb70cd2ff6cda78d5a2c007e481b93c7529868. [Result](../ledger/overseer/packets/TGT-16/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-16/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-16/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-16/a1/protected.json)
+
 ### Preflight
 
 - [A-01](../ledger/overseer/packets/A-01/a1/static-closure.json) 41 declared direct names, 125 names in the marker union. Thirteen critical scanner matches in that union can overlap. Python 3.12 or newer is required. The admitted Windows runtime and restricted DBOS environment do not establish a compatible Raven closure.

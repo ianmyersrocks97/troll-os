@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:05:34+00:00",
+  "updated": "2026-12-14T02:06:32+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2517,7 +2517,7 @@
         "Letta Code"
       ],
       "rank": 116,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -2531,10 +2531,11 @@
         "../acquisition/review/16/scan.json",
         "ledger/overseer/packets/TGT-16/a1/result.md",
         "ledger/overseer/packets/TGT-16/a1/before.json",
-        "ledger/overseer/packets/TGT-16/a1/review.md"
+        "ledger/overseer/packets/TGT-16/a1/review.md",
+        "ledger/overseer/packets/TGT-16/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:05:34+00:00",
+      "updated": "2026-12-14T02:06:15+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, Ruflo 3.87.0 / getEntry",
@@ -2559,7 +2560,9 @@
       ],
       "runtime": false,
       "built_commit": "7550da1adf0da6f4717e0ed4d20a7e9de416adda",
-      "review.md_sha256": "bef9994e5aae1ee983c319151dc65025a5fe4997f0f6ae6b06f357b66f731a9f"
+      "review.md_sha256": "bef9994e5aae1ee983c319151dc65025a5fe4997f0f6ae6b06f357b66f731a9f",
+      "integration.json_sha256": "8c1c8d5df48c07b0390882fe59acb31e23796a2d0dddf1ceee000b244e1f9d90",
+      "protected.json_sha256": "a7701310596b4ac3159e2b9fc0248a766277e68ae17015487f91b12e5ba8aba1"
     },
     {
       "id": "TGT-17",
@@ -2671,12 +2674,12 @@
         "OpenAI Agents SDK"
       ],
       "rank": 119,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/TGT-19-a1",
       "evidence": [
         "../acquisition/receipts/19.json",
         "../acquisition/reports/19.md",
@@ -2685,7 +2688,7 @@
         "../acquisition/review/19/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:37:13+00:00",
+      "updated": "2026-12-14T02:06:32+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "capcontract.py / validate, m2_model.py / source_call",
@@ -2702,7 +2705,13 @@
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
       "waiting_on": [],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "acceptance": [
+        "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.",
+        "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
+        "Reject unsupported admission, wrong identity or altered evidence under the offline check."
+      ],
+      "runtime": false
     },
     {
       "id": "TGT-20",
