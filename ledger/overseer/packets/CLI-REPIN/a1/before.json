@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+      "test"
+    ],
+    "revision": "8ea3693f50b46dc09de463c026451815303c66d1",
+    "branch": "hive/CLI-REPIN-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "fdeeffc60911970d022d4f4d817f62e5f455cd75017012a596327b0c722d5304",
+    "seconds": 0.49
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+      "contract"
+    ],
+    "revision": "8ea3693f50b46dc09de463c026451815303c66d1",
+    "branch": "hive/CLI-REPIN-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "13cddfbe57b8b0b3622b19f08acaf27559bc5e4d9872c1a7c6e17cb36f7bcfc3",
+    "seconds": 0.09
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+      "security"
+    ],
+    "revision": "8ea3693f50b46dc09de463c026451815303c66d1",
+    "branch": "hive/CLI-REPIN-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "0702693291ffe4a30e584605b20728b7a3d984c2b177e42abe8527be43289713",
+    "seconds": 0.09
+  }
+}

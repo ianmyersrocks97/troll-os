@@ -5,7 +5,7 @@
     "BLOCKED_OWNER": 2,
     "BLOCKED_DEP": 1,
     "BLOCKED_HARD": 2,
-    "DISPATCHED": 1
+    "REVIEWED": 1
   },
   "total": 72,
   "ready": 5,
@@ -21,7 +21,7 @@
     "S0-04",
     "HI-09"
   ],
-  "queue_sha256": "0c499983d3b517de49c78e60338c999479b2403721f932363129fed352b80dc5",
+  "queue_sha256": "0c8f4bbbfb306a3638fd10f3adad3a08293756012fe63d2d44bb30cc069b7dbb",
   "mode": "ACTIVE",
   "reason": null
 }

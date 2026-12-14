@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T00:46:51+00:00",
+  "updated": "2026-12-14T00:52:15+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2734,17 +2734,20 @@
       "touches": [
         "scaffold/runner/lanes.yaml"
       ],
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/CLI-REPIN-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "blocker": null,
-      "updated": "2026-12-14T00:46:51+00:00",
+      "updated": "2026-12-14T00:52:15+00:00",
       "evidence": [
         "decisions/OWNER_2026-12-13_cli_repin.md",
-        "ledger/overseer/packets/CLI-REPIN/a1/official-verification.json"
+        "ledger/overseer/packets/CLI-REPIN/a1/official-verification.json",
+        "ledger/overseer/packets/CLI-REPIN/a1/result.md",
+        "ledger/overseer/packets/CLI-REPIN/a1/before.json",
+        "ledger/overseer/packets/CLI-REPIN/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -2752,7 +2755,9 @@
         "Update exactly the two authorized SHA-256 pins in scaffold/runner/lanes.yaml and keep all executor settings, grants and gates intact.",
         "Verify both pinned files and reject a modified executable or digest offline without running a live lane."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "8ea3693f50b46dc09de463c026451815303c66d1",
+      "review.md_sha256": "ee3f4af34960f420476535a377843eb2b78747512149926f6631d8c395182a44"
     }
   ],
   "reason": null,
