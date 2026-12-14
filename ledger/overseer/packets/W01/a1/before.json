@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_ownership_map.py",
+      "test"
+    ],
+    "revision": "fc03e01f26974231f555479075f2cb61f3acb354",
+    "branch": "hive/W01-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+    "seconds": 0.109
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_ownership_map.py",
+      "contract"
+    ],
+    "revision": "fc03e01f26974231f555479075f2cb61f3acb354",
+    "branch": "hive/W01-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+    "seconds": 0.078
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_ownership_map.py",
+      "security"
+    ],
+    "revision": "fc03e01f26974231f555479075f2cb61f3acb354",
+    "branch": "hive/W01-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7",
+    "seconds": 0.094
+  }
+}
