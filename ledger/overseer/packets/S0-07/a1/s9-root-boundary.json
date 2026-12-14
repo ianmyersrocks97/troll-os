@@ -1,0 +1,39 @@
+{
+  "utc": "2026-12-14T22:35:40+00:00",
+  "base": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+  "scope": "Runner ROOT remains its actual checkout. Guard at protected_path refused any read outside the freshly owned private ledger before opening a directory. Real pinned collector, only synthetic inputs. No subscription CLI or owner ledger.",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import pathlib,hashlib,sys,runpy,tempfile,time,secrets,json\nfrom pathlib import Path\nfrom unittest.mock import patch\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (L/'STOP').exists()\npins={'tools/tests/test_scoped_collector.py': 'c39e443fee76dcd09901a26aa869ba627512d0fa727ed1627f5d6e6ce1661f2a', 'tools/scoped_collector.py': '206f11e9cb1e61d36568341ffa0256473aea1880591596332591c6210e147a89', 'tools/receipt_sender.py': '252470b59c1f44d59a62f563ebacb7d32eb30a9f544758d909c1e5128d17f52e', 'tools/telemetry.py': '954370cf472acf420ff8c5528c60bef6dbe3587382d2ec21d65b448f4e134271', 'scaffold/runner/run_workorder.py': '4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a', 'tools/ledger_rollup.py': '737c83a4137a830bde67aa3f45017faceeaf3a879acb24f6e92777d08332479e', 'scaffold/runner/harness_adapter.py': '83ff9500cdc73973c3ce56efddbb7e31a350fc2fc6f0d405f492b767953a12d5', 'scaffold/runner/processes.py': 'af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'}\nfor fn,d in pins.items():\n f=base/fn\n assert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()==d\nP=L/'packets/S0-07/a1'\nassert P.resolve(strict=True)==P\nm=runpy.run_path(str(base/'tools/tests/test_scoped_collector.py'))\nsc,r=m['sc'],m['runner']\nambient=m['listeners'](port=4318)\nassert r.ROOT==base\nscratch=Path(tempfile.mkdtemp(prefix='s9-boundary-',dir=P))\nattempted=[]\nreal=r.protected_path\ndef guard_root(path,entry):\n if path!=scratch:\n  attempted.append('refused checkout' if path==base else 'refused unexpected')\n  raise ValueError('not the isolated job')\n return real(path,entry)\nidentity=secrets.token_hex(12)\ncanary=secrets.token_hex(16)\nwith patch.object(sc,'_ready',wraps=sc._ready) as ready:\n with sc.scoped_collector(scratch) as active:\n  proc,port=ready.call_args.args\n  assert active.port==port and port!=4318 and proc.pid==active.pid\n  for role in m['ROLES']:\n   m['export'](active,proc,identity+'-'+role,canary,span=role=='builder')\n  m['export'](active,proc,identity+'-verifier',canary,late=True)\n  deadline=time.monotonic()+6\n  while not (active.ledger.exists() and m['recompute']([active.ledger],identity,False)):\n   if time.monotonic()>deadline:raise RuntimeError('no flushed synthetic input')\n   time.sleep(.05)\n  with patch.object(r,'protected_path',side_effect=guard_root):\n   counts,reason=m['attempt'](identity)\nm['released'](scratch,proc,port)\nassert m['recompute']([active.ledger],identity,False)\nassert m['listeners'](port=4318)==ambient and m['route']()==(m['t'].ENDPOINT,None)\nassert all(canary.encode() not in f.read_bytes() for f in scratch.rglob('*') if f.is_file())\nassert r.ROOT==base\nprint(json.dumps(dict(private_path=active.ledger.relative_to(P).as_posix(),sha256=m['t'].sha(active.ledger),raw_usage=m['TOTAL'],receipt=counts,reason=reason,intercepted=attempted,restored=True,ambient_unchanged=True,canary_absent=True,real_cli='NOT_RUN')))"
+  ],
+  "exit": 0,
+  "result": {
+    "private_path": "s9-boundary-_np94t60/ledger/otel/2026-12-14.jsonl",
+    "sha256": "09c4099fdd9d86c38ce740d6b799f016d8145ba9e8c854e3ba09adf8d802e0fe",
+    "raw_usage": {
+      "input_tokens": 40,
+      "output_tokens": 16
+    },
+    "receipt": {
+      "input_tokens": null,
+      "output_tokens": null
+    },
+    "reason": "Invalid, unsafe or incomplete S0-07 usage evidence.",
+    "intercepted": [
+      "refused checkout"
+    ],
+    "restored": true,
+    "ambient_unchanged": true,
+    "canary_absent": true,
+    "real_cli": "NOT_RUN"
+  },
+  "preliminary": {
+    "exit": 1,
+    "line": 37,
+    "failure": "Independent recomputation lacked the expected counts after stopping immediately on the guarded receipt failure. The private ledger was empty. The second trial waits for independent raw evidence first. No retransmission to the first trial.",
+    "path": "s9-boundary-dyg36xe1/ledger/otel/2026-12-14.jsonl",
+    "command": "import pathlib,hashlib,sys,runpy,tempfile,time,secrets,json\nfrom pathlib import Path\nfrom unittest.mock import patch\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (L/'STOP').exists()\npins={'tools/tests/test_scoped_collector.py': 'c39e443fee76dcd09901a26aa869ba627512d0fa727ed1627f5d6e6ce1661f2a', 'tools/scoped_collector.py': '206f11e9cb1e61d36568341ffa0256473aea1880591596332591c6210e147a89', 'tools/receipt_sender.py': '252470b59c1f44d59a62f563ebacb7d32eb30a9f544758d909c1e5128d17f52e', 'tools/telemetry.py': '954370cf472acf420ff8c5528c60bef6dbe3587382d2ec21d65b448f4e134271', 'scaffold/runner/run_workorder.py': '4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a', 'tools/ledger_rollup.py': '737c83a4137a830bde67aa3f45017faceeaf3a879acb24f6e92777d08332479e', 'scaffold/runner/harness_adapter.py': '83ff9500cdc73973c3ce56efddbb7e31a350fc2fc6f0d405f492b767953a12d5', 'scaffold/runner/processes.py': 'af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'}\nfor fn,d in pins.items():\n f=base/fn\n assert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()==d\nP=L/'packets/S0-07/a1'\nassert P.resolve(strict=True)==P\nm=runpy.run_path(str(base/'tools/tests/test_scoped_collector.py'))\nsc,r=m['sc'],m['runner']\nambient=m['listeners'](port=4318)\nassert r.ROOT==base\nscratch=Path(tempfile.mkdtemp(prefix='s9-boundary-',dir=P))\nattempted=[]\nreal=r.protected_path\ndef guard_root(path,entry):\n if path!=scratch:\n  attempted.append('refused checkout' if path==base else 'refused unexpected')\n  raise ValueError('not the isolated job')\n return real(path,entry)\nidentity=secrets.token_hex(12)\ncanary=secrets.token_hex(16)\nwith patch.object(sc,'_ready',wraps=sc._ready) as ready:\n with sc.scoped_collector(scratch) as active:\n  proc,port=ready.call_args.args\n  assert active.port==port and port!=4318 and proc.pid==active.pid\n  for role in m['ROLES']:\n   m['export'](active,proc,identity+'-'+role,canary,span=role=='builder')\n  m['export'](active,proc,identity+'-verifier',canary,late=True)\n  with patch.object(r,'protected_path',side_effect=guard_root):\n   counts,reason=m['attempt'](identity)\nm['released'](scratch,proc,port)\nassert m['recompute']([active.ledger],identity,False)\nassert m['listeners'](port=4318)==ambient and m['route']()==(m['t'].ENDPOINT,None)\nassert all(canary.encode() not in f.read_bytes() for f in scratch.rglob('*') if f.is_file())\nassert r.ROOT==base\nprint(json.dumps(dict(private_path=active.ledger.relative_to(P).as_posix(),sha256=m['t'].sha(active.ledger),raw_usage=m['TOTAL'],receipt=counts,reason=reason,intercepted=attempted,restored=True,ambient_unchanged=True,canary_absent=True,real_cli='NOT_RUN')))"
+  }
+}

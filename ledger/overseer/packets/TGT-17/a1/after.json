@@ -1,0 +1,122 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "17",
+      "receipts/targets/TGT-17.json"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "aae535907670454749ea83540b8a3b24546b6d8180133121f7edd7f426277fc6",
+    "seconds": 0.078
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "17",
+      "receipts/targets/TGT-17.json"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "aae535907670454749ea83540b8a3b24546b6d8180133121f7edd7f426277fc6",
+    "seconds": 0.047
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "17",
+      "receipts/targets/TGT-17.json"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "aae535907670454749ea83540b8a3b24546b6d8180133121f7edd7f426277fc6",
+    "seconds": 0.078
+  },
+  "all": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "all"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-all.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.11
+  },
+  "strict": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "all"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-strict.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.5
+  },
+  "identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,sys,subprocess\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve()\np=root/'ledger/overseer'\nprior=p/'packets/A-05/a1'\nassert not (p/'STOP').exists()\nkey='17'\nname='receipts/targets/TGT-'+key+'.json'\nf=Path(name)\nassert f.resolve()==root/f and f.stat().st_nlink==1\nraw=f.read_bytes()\nassert len(raw)<1000000\ndef unique(items):\n d=dict(items)\n assert len(d)==len(items)\n return d\ndef canonical(row):\n return json.dumps(row,sort_keys=True,allow_nan=False)\nrecords=prior/'after-contract.log'\nassert hashlib.sha256(records.read_bytes()).hexdigest()==json.loads((prior/'integration.json').read_bytes())['after']['contract']['sha256']\nrow=json.loads(raw,object_pairs_hook=unique)\nassert canonical(row)==canonical(json.loads(records.read_bytes())[int(key)-1]) and row['id']==key\nassert row['eligible'] is False and row['runtime']=='NOT_RUN' and row['tested_fallback'] is False\nfor cmd in [['contract',key,'receipts/targets/TGT-04.json'],['security',key,'./'+name],['test','all',name]]:\n r=subprocess.run([sys.executable,'-IB','tools/audit_challengers.py',*cmd],capture_output=True,timeout=20)\n assert r.returncode!=0 and b'challenger audit failed:' in r.stderr and not r.stdout\nassert raw==f.read_bytes()\nprint(json.dumps(dict(id=key,sha256=hashlib.sha256(raw).hexdigest(),projection_matches=True,mismatched_requests_refused=3,disposition=row['disposition'],eligible=False,execution='NOT_RUN')))"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-identity.log",
+    "sha256": "4452df68702318a1a0ece5e1c2e4db35d31f7ea0780057bdf083e3272c3ef5ec",
+    "seconds": 0.203
+  },
+  "windows-locks": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "contract"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-windows-locks.log",
+    "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a",
+    "seconds": 0.75
+  },
+  "scope": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport sys,json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\np=root/'ledger/overseer/packets'\nassert root==Path.cwd().resolve() and not (p.parent/'STOP').exists()\ndef checked(f,d):\n assert f.resolve(strict=True)==f and f.stat().st_size<1000000 and not f.is_symlink()\n b=f.read_bytes()\n assert hashlib.sha256(b).hexdigest()==d\n return json.loads(b)\ndoc=checked(p/'TGT-03/a1/after-attribution.log','3b80b5c09193599c2a14e35f082ed099e30a89731963921dbef2aacae01e43c6')\nkey='17'\nrow=json.loads((root/f'receipts/targets/TGT-{key}.json').read_bytes())\nscans=[s for s in doc['scans'] if s['id']==key]\nassert len(scans)==(2 if key=='21' else 1)\nassert row['id']==key and row['manifests']==len(scans[0]['inputs']) and row['advisory_matches']==sum(s['matches'] for s in scans)\nresult=[]\nfor s in scans:\n f=root.parent/'acquisition'/s['scan']\n scan=checked(f,s['scan_sha256'])\n assert scan['packages']==s['packages'] and scan['matches']==s['matches']\n expected={i['path']:i['sha256'] for i in scan['ingested']} if 'ingested' in scan else scan['files']\n assert len(expected)==len(s['inputs']) and expected=={i['input']:i['sha256'] for i in s['inputs']}\n assert all(sum(i[n] for i in s['inputs'])==s[n] for n in ['packages','matches','matched_packages'])\n result.append({k:s[k] for k in ['scan','packages','matches','matched_packages','unattributed']})\n result[-1]['attributed']=[[i['input'],i['packages'],i['matches']] for i in s['inputs'] if i['packages']]\nprint(json.dumps(dict(id=key,history_only=True,runtime='NOT_RUN',scans=result)))"
+    ],
+    "revision": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-scope.log",
+    "sha256": "2a50d1faca1a6302a67c707cc5cb5404e69e0e8875eafde585f850cb4117729b",
+    "seconds": 0.062
+  }
+}
