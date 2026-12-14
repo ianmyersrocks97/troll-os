@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T22:36:14+00:00",
+  "updated": "2026-12-14T22:36:26+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3447,25 +3447,26 @@
         "HI-08"
       ],
       "touches": [
-        "Google Harness\u00b2"
+        "receipts/targets/TGT-21.json"
       ],
       "rank": 121,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/TGT-21-a1",
       "evidence": [
         "../acquisition/receipts/21.json",
         "../acquisition/reports/21.md",
         "../acquisition/recipes/21.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/21/scan.json",
-        "../acquisition/review/21-supplement/scan.json"
+        "../acquisition/review/21-supplement/scan.json",
+        "ledger/overseer/packets/TGT-21/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T22:36:26+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "capability_registry.py / eligible_discovered, work_orders.py / run_job",
@@ -3492,7 +3493,13 @@
         "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
         "disposition": "DEFERRED",
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Reconcile the exact source pin and receipt, license evidence, recorded advisory coverage, existing capability owner, unmet runtime checks and build dependencies of 21 with the reviewed register.",
+        "Provide a justified static decision, measurable comparison gate and incumbent fallback. Preserve the distinction between admission and scheduling, and make no live or candidate execution claim.",
+        "Reject unsupported admission, path substitution, wrong identity, ineligible runtime and altered evidence under the accepted offline checker."
+      ],
+      "runtime": false
     },
     {
       "id": "TGT-22",
