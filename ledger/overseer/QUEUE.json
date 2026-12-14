@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:09:08+00:00",
+  "updated": "2026-12-14T02:10:34+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2679,10 +2679,10 @@
         "OpenAI Agents SDK"
       ],
       "rank": 119,
-      "state": "VERIFIED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-19-a1",
       "evidence": [
@@ -2692,10 +2692,11 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/19/scan.json",
         "ledger/overseer/packets/TGT-19/a1/result.md",
-        "ledger/overseer/packets/TGT-19/a1/before.json"
+        "ledger/overseer/packets/TGT-19/a1/before.json",
+        "ledger/overseer/packets/TGT-19/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:07:56+00:00",
+      "updated": "2026-12-14T02:10:34+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "capcontract.py / validate, m2_model.py / source_call",
@@ -2719,7 +2720,8 @@
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
       "runtime": false,
-      "built_commit": "5eaf6254a8627586d68742895405091305ec84a3"
+      "built_commit": "5eaf6254a8627586d68742895405091305ec84a3",
+      "review.md_sha256": "e9eeb9ad9ecd586bdd8f638373ed6de1b537f059f35d1b9a2bae89f593c6e68c"
     },
     {
       "id": "TGT-20",
@@ -2732,7 +2734,7 @@
         "CrewAI"
       ],
       "rank": 120,
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -2743,10 +2745,12 @@
         "../acquisition/reports/20.md",
         "../acquisition/recipes/20.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
-        "../acquisition/review/20/scan.json"
+        "../acquisition/review/20/scan.json",
+        "ledger/overseer/packets/TGT-20/a1/result.md",
+        "ledger/overseer/packets/TGT-20/a1/before.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:09:08+00:00",
+      "updated": "2026-12-14T02:10:22+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "work_orders.py / run_job, scaffold/runner/run_workorder.py / run_order",
@@ -2769,7 +2773,8 @@
         "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "8172439c4af6929b58a1148bebf05393158c2278"
     },
     {
       "id": "TGT-21",
