@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T21:55:39+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:56:02+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 8ae76d4d464d273259ac0e2e71d8f9c17eec0a11. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:55:39+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d8662ae975cef6fccbea1fb7a361e1f5c636d09f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:56:02+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-47 DONE, 0 in progress, 43 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+47 DONE, 1 in progress, 42 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. TGT-05 integrated at 8ae76d4d464d273259ac0e2e71d8f9c17eec0a11. [LongHorizon](../../receipts/targets/TGT-05.json) v0.1.8 remains withheld. The surviving-supervisor DBOS control retained one receipt with zero repeated accepted steps. The root manifest had no scanner coverage and the candidate did not run. See [integration](packets/TGT-05/a1/integration.json).
+Prepared W10 a1. Serial builder on hive/W10-a1. See [W10 brief](packets/W10/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

@@ -1,0 +1,9 @@
+{
+  "id": "W10",
+  "criteria": [
+    "Use an allowed dependency in a real task after verified staging. Discover the exact existing S0-02 Syft 1.57.2 Windows pin, acquire from the offline pinned archive, bind the release digest, license file, unique binary and caller authority, then use the private staged executable to produce and independently check a local software bill of materials from known HIVE dependency data. Publish no shared or persistent installation.",
+    "Exercise a complete install, use and undo lifecycle and the existing fallback. Wrong digest, tampered package and installed file drift must be rejected before use. Demonstrate failure during installation and a clean rollback, preserve unrelated files, refuse unsafe directories and never delete a foreign or unverified path. Keep the retained evidence independent of the files being rolled back.",
+    "Prove bounds, cleanup, no duplicate effects, path and environment controls, traffic settings and a fixed data-only task. Use the existing process owner. No broad command, source, archive or executable selection, external network, provider, paid use, elevation, secrets, global changes, owner installs, registration, or license or release claims."
+  ],
+  "runtime": true
+}

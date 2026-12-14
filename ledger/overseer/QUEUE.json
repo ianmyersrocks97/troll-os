@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T21:55:39+00:00",
+  "updated": "2026-12-14T21:56:02+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -909,21 +909,24 @@
         "W06"
       ],
       "touches": [
-        "Provisioner"
+        "tools/provision_syft.py",
+        "tools/tests/test_provision_syft.py",
+        "reports/W10_PROVISIONER.md"
       ],
       "rank": 60,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W10-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W10/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T21:56:02+00:00",
       "canonical_dependency": "W03,W04,W05,W06",
       "criteria": "allowed dependency staged then used in real task, wrong digest/tampered package rejected, failed installation clean rollback; offline path where supported.",
       "record": "06_Build.md section 5",
@@ -942,7 +945,13 @@
         "gate_note": "Requires W03,W04,W05,W06",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Use an allowed dependency in a real task after verified staging. Discover the exact existing S0-02 Syft 1.57.2 Windows pin, acquire from the offline pinned archive, bind the release digest, license file, unique binary and caller authority, then use the private staged executable to produce and independently check a local software bill of materials from known HIVE dependency data. Publish no shared or persistent installation.",
+        "Exercise a complete install, use and undo lifecycle and the existing fallback. Wrong digest, tampered package and installed file drift must be rejected before use. Demonstrate failure during installation and a clean rollback, preserve unrelated files, refuse unsafe directories and never delete a foreign or unverified path. Keep the retained evidence independent of the files being rolled back.",
+        "Prove bounds, cleanup, no duplicate effects, path and environment controls, traffic settings and a fixed data-only task. Use the existing process owner. No broad command, source, archive or executable selection, external network, provider, paid use, elevation, secrets, global changes, owner installs, registration, or license or release claims."
+      ],
+      "runtime": true
     },
     {
       "id": "W11",
