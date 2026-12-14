@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T22:52:32+00:00",
+  "updated": "2026-12-14T22:52:49+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4648,6 +4648,56 @@
       "review.md_sha256": "46bb64aaca9be0275467bd68c61e4dc7c7dd2144f1db480ae30175155ab80f82",
       "integration.json_sha256": "1c861e14979d10745c4b6b851ec767275044394ef51a6332b942bdbb4f2f211b",
       "protected.json_sha256": "dc9afe08c46ec922aa99bf749f12422a2a942755c315a02903330fbfb4048939"
+    },
+    {
+      "id": "REC-05-ROOT",
+      "title": "Bind private collector and usage reader for the current attempt",
+      "touches": [
+        "scaffold/runner/run_workorder.py",
+        "tools/telemetry.py",
+        "tools/scoped_collector.py",
+        "tools/tests/test_scoped_reader.py",
+        "docs/SCOPED_COLLECTOR.md"
+      ],
+      "criteria": "Bind the actual runner receipt reader to the active isolated collector without changing ROOT or using an ambient ledger. Require the scoped directory identity, active lifetime and existing path and process checks. No new configured ledger, service, caller override, duplicated reader or global patch. Preserve all default behavior outside scope. Exercise both role orders through the real pinned Windows collector and existing runner with synthetic exporter data. Confirm 40/16 including a late correction and confirm independent raw counts, exact work and role, canary absence, no duplicate effects or double counting, and unchanged ambient routing. Preserve explicit nulls and reasons for unusable evidence. Prove refusal and cleanup under directory changes, stale context after exit, incomplete evidence and failure. No checkout ledger access, owner port traffic, credentials or CLI activity. Preserve all incumbent protections including W01 source symbols and existing regression tests. Document limits and fallback.",
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T22:52:49+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-05-ROOT-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json",
+        "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
+        "ledger/overseer/packets/S0-07/a1/s9-pinned-ack.json",
+        "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
+        "docs/SCOPED_RECEIPT_SENDER.md",
+        "ledger/overseer/packets/REC-05-ROOT/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Bind the actual runner receipt reader to the active isolated collector without changing ROOT or using an ambient ledger. Require the scoped directory identity, active lifetime and existing path and process checks. No new configured ledger, service, caller override, duplicated reader or global patch. Preserve all default behavior outside scope.",
+        "Exercise both role orders through the real pinned Windows collector and existing runner with synthetic exporter data. Confirm 40/16 including a late correction and confirm independent raw counts, exact work and role, canary absence, no duplicate effects or double counting, and unchanged ambient routing. Preserve explicit nulls and reasons for unusable evidence.",
+        "Prove refusal and cleanup under directory changes, stale context after exit, incomplete evidence and failure. No checkout ledger access, owner port traffic, credentials or CLI activity. Preserve all incumbent protections including W01 source symbols and existing regression tests. Document limits and fallback."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
