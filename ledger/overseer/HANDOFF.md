@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:39:39+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:39:56+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4823032a78b5b13db0b171e269e970c09b9691f5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:39:38+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation e9f55e2aafe3f2a46e1a80f9b12c96cfbd81fde5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:39:56+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-56 DONE, 0 in progress, 34 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+56 DONE, 1 in progress, 33 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. TGT-21 integrated at 4823032a78b5b13db0b171e269e970c09b9691f5. [Google Harness squared](../../receipts/targets/TGT-21.json) stays deferred to offline evaluation. This is an unreleased revision. The root had zero packages attributed. The hash-bound requirements projection has two matches across three observations and does not establish dependency closure. See [integration](packets/TGT-21/a1/integration.json).
+Prepared TGT-22 a1. Serial builder on hive/TGT-22-a1. See [TGT-22 brief](packets/TGT-22/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
