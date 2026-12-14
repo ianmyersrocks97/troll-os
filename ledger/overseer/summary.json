@@ -1,25 +1,25 @@
 {
   "states": {
     "DONE": 2,
-    "DISPATCHED": 1,
+    "VERIFIED": 1,
     "WAITING": 61,
     "BLOCKED_OWNER": 3,
     "BLOCKED_DEP": 1,
-    "READY": 2,
-    "BLOCKED_HARD": 2
+    "DISPATCHED": 1,
+    "BLOCKED_HARD": 2,
+    "READY": 1
   },
   "total": 72,
-  "ready": 2,
+  "ready": 1,
   "done": 2,
   "waiting": 61,
-  "running": 1,
+  "running": 2,
   "parked": 0,
   "blocked": 6,
   "next_ready": [
-    "HI-00",
     "HI-09"
   ],
-  "queue_sha256": "c4c346536ad3711a7e95cc0f1a180ac667a98c5351a0cf8bbf0dce3fb7658ba5",
+  "queue_sha256": "02f5c94acdd56703abef88085c444b4f8115bd956dd6e04f2c7434e5671351cc",
   "mode": "ACTIVE",
   "reason": null
 }

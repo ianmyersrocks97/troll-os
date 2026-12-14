@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T00:59:54+00:00",
+  "updated": "2026-12-14T01:04:58+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -65,7 +65,7 @@
         "cross-spawn lock graph"
       ],
       "rank": 2,
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -76,10 +76,12 @@
         "../acquisition/index.json",
         "ledger/overseer/isolation.json",
         "ledger/overseer/packets/A-02/a1/windows-advisories.json",
-        "ledger/overseer/OVERSEER.md"
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/A-02/a1/result.md",
+        "ledger/overseer/packets/A-02/a1/before.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T00:59:54+00:00",
+      "updated": "2026-12-14T01:03:47+00:00",
       "criteria": "Section 8.1 item 3. Verify affected paths against the three upstream advisories. Preserve frozen source and installed copies. Patch only proven affected authorized task worktrees and retest.",
       "waiting_on": [],
       "acceptance": [
@@ -87,7 +89,8 @@
         "Verify all 24 evidence records, immutable input digests and applicability to tracked continuation lockfiles. Patch only a confirmed affected authorized file and retest.",
         "Run clean, vulnerable and malformed lock tests without acquired code or hooks."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "194469b6f9dc8e85621ccee9317e9f72a63d459f"
     },
     {
       "id": "HX-NEXT-06",
@@ -1304,12 +1307,12 @@
         "Capability ownership and overlap audit"
       ],
       "rank": 10,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/HI-00-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
@@ -1319,10 +1322,16 @@
         "ledger/overseer/OVERSEER.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T00:46:14+00:00",
+      "updated": "2026-12-14T01:04:58+00:00",
       "criteria": "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.",
       "canonical_dependency": "S0-01 evidence or read-only discovery",
-      "waiting_on": []
+      "waiting_on": [],
+      "acceptance": [
+        "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.",
+        "Reconcile all 24 target receipts to owners and capability IDs. Preserve canonical registry, ownership, loopback and hold limits.",
+        "Use repeatable, fail-closed offline verification; keep unknown ownership explicit."
+      ],
+      "runtime": false
     },
     {
       "id": "HI-01",

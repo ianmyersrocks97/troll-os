@@ -1,0 +1,9 @@
+{
+  "id": "HI-00",
+  "criteria": [
+    "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.",
+    "Reconcile all 24 target receipts to owners and capability IDs. Preserve canonical registry, ownership, loopback and hold limits.",
+    "Use repeatable, fail-closed offline verification; keep unknown ownership explicit."
+  ],
+  "runtime": false
+}
