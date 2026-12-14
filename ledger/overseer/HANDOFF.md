@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T20:31:19+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T20:40:36+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 281aba8104442fcb74f85e1dac0d49097fac9b8e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:31:19+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 29c6289b7cbed6a0970e18237fa92b2a5843795f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:40:35+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-39 DONE, 1 in progress, 45 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+40 DONE, 0 in progress, 45 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W04 a1. Serial builder on hive/W04-a1. See [W04 brief](packets/W04/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W04 integrated at 29c6289b7cbed6a0970e18237fa92b2a5843795f. [Grant-scoped staging](../reports/W04_AUTHORITY.md) through the existing pinned HIVE gateway. 13 tests, real Windows hardlink and DrvFS file and directory symlink controls, emergency stop, expiry, revocation, no canary disclosure and preserved conflicts. Independent publication control refused five invalid requests, created one receipt, replayed it six times unchanged and refused it after revocation. Trusted single driver in private Windows workspace only. Host checks ledger STOP separately from workspace policy. No vault access, hostile concurrent writer isolation, service, live model or other operation. See [integration](packets/W04/a1/integration.json).
 
 ## Session 9 checked integrations
 

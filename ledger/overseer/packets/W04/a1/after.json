@@ -1,0 +1,114 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "test"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+    "seconds": 2.609
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "contract"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "cfb1d5e355009f3a5daa30f38717b7edc9cc26addecf573aea94d7cf05cfd499",
+    "seconds": 2.797
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 10.625
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "5736b1556156fff27d6427b7b8a21a53df34bf0c4ef40c22c893ebf505ba6ef9",
+    "seconds": 3.156
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib,os,json,pathlib,time,subprocess as sp,sys,secrets\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert root==Path.cwd().resolve()\nL=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\npre=json.loads((L/'packets/W05/a1/s9-dbos-preflight.json').read_bytes())\npy=Path(pre['python'])\nassert py.resolve()==py and sha(py)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert sha(root/'requirements.lock')==pre['lock_sha256']\nassert all(sha(py.parents[1]/'Lib/site-packages'/d/'RECORD')==v['record_hash'] for d,v in pre['records'].items())\nassert sha(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not (L/'STOP').exists()\np=L/'packets/W04/a1'\nhere=p/('gateway-'+secrets.token_hex(6))\nassert here.resolve()==here\nhere.mkdir()\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\nenv.update({k:str(here) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\nenv.update(PATH=str(py.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\nassert 'HIVE_GATEWAY_URL' not in env and 'HIVE_LANE_KEY' not in env\nenv['HIVE_STATE_DIR']=str(here)\nprint(here.name,flush=True)\npr=sp.run([str(py),'-IB','-c',\"from pathlib import Path\\nimport sys,os,time,json,hashlib,contextlib,io\\nhere=Path.cwd()\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nassert here.parent==root/'ledger/overseer/packets/W04/a1' and here.resolve()==here and here.name.startswith('gateway-')\\nassert not (root/'ledger/overseer/STOP').exists()\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner.stage_receipt import ReceiptHost, Grant\\n(here/'policy.yaml').write_text('policy_version: 1\\\\n',encoding='utf8')\\nhost=ReceiptHost(here)\\nstage=here/'stage-bcf98a5ce4d17009'\\nstage.mkdir()\\ndoc=stage/'receipt.json'\\ndata=dict(work_id='HX-W04-CONTROL',operation='stage_receipt',purpose='preflight',filename='receipt.json')\\ndigest=hashlib.sha256(json.dumps(data,sort_keys=True,separators=(',',':')).encode('ascii')).hexdigest()\\ng=Grant(data['work_id'],data['operation'],doc,digest,time.time_ns()+30_000_000_000,'vault:stage:401')\\nsubmit=host.bind(directory=stage,grant=g)\\ncanary='public-synthetic-'+here.name\\nbuf=io.StringIO()\\ndef stamp():\\n st=doc.stat()\\n return st.st_ino,st.st_mtime_ns,st.st_nlink,doc.read_bytes()\\nwith contextlib.redirect_stdout(buf),contextlib.redirect_stderr(buf):\\n for bad in [data|{'purpose':'preview'},data|{'token':canary},data|{'operation':'send'},data|{'filename':'../receipt.json'},data|{'work_id':'HX-OTHER'}]:\\n  assert submit(bad)=='denied'\\n assert not list(stage.iterdir())\\n assert submit(data)=='created'\\n old=stamp()\\n assert old[2]==1\\n receipt=json.loads(old[3])\\n assert receipt['input_digest']==digest and receipt['work_id']==data['work_id'] and receipt['status']=='NOT_RUN'\\n for i in range(6):\\n  assert submit(dict(reversed(list(data.items()))))=='exists_identical'\\n  assert stamp()==old\\n g.revoke()\\n assert submit(data)=='denied' and stamp()==old and list(stage.iterdir())==[doc]\\nassert canary not in buf.getvalue() and canary.encode() not in old[-1] and b'vault:stage:' not in old[-1]\\nprint(json.dumps(dict(refused=5,creates=1,identical_replays=6,after_revoke='denied',digest=hashlib.sha256(old[-1]).hexdigest(),file_count=1,unchanged=True,inference='NOT_RUN')))\"],cwd=here,env=env,capture_output=True,timeout=50)\nprint(pr.stdout.decode())\nif pr.returncode:print(pr.stderr.decode()[-400:])\nsys.exit(pr.returncode)"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "18a48332bd9f3f028b1fd9b2e2e98c6c328b412782f52ae0db034a32748a0008",
+    "seconds": 2.141
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from concurrent.futures import ThreadPoolExecutor\nfrom threading import Barrier\nfrom pathlib import Path\nimport json,sys,secrets\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root/'scaffold/durable'))\nimport receipt_effect as r\nd=root/'ledger/overseer/packets/W04/a1'/('concurrency-'+secrets.token_hex(6))\nassert d.resolve()==d\nd.mkdir()\nbase=dict(work_id='W05',status='NOT_RUN',routes_used=[dict(kind='stub')],verdict={},usage={},input_digest='d'*64)\nfor mode in ['same','different']:\n p=d/(mode+'.json')\n sentinel=d/('.'+p.name+'.owner.tmp')\n sentinel.write_bytes(b'unrelated')\n pause=Barrier(6)\n def one(i):\n  data=base if mode=='same' else dict(base,work_id='other-'+str(i))\n  pause.wait(timeout=8)\n  try:return r.write_once(p,data)\n  except r.Conflict:return 'conflict'\n with ThreadPoolExecutor(max_workers=6) as pool:\n  results=list(pool.map(one,range(6)))\n assert results.count('created')==1,results\n assert results.count('exists_identical' if mode=='same' else 'conflict')==5,results\n assert sentinel.read_bytes()==b'unrelated'\n assert not list(d.glob(p.name+'.partial.*'))\n assert list(d.glob('.'+p.name+'.*.tmp'))==[sentinel]\n saved=json.loads(p.read_bytes())\n assert saved['work_id']==('W05' if mode=='same' else 'other-'+str(results.index('created')))\n print(mode,results)\np=d/'partial.json'\nraw=r.canonical(base).encode()\nfor tag,buf in [('unix',raw[:len(raw)//2]),('windows',raw.replace(b'\\n',b'\\r\\n')[:len(raw)//2]),('between-crlf',b'{\\r')]:\n p=d/(tag+'.json')\n p.write_bytes(buf)\n assert r.write_once(p,base)=='reconciled_partial'\n q=list(d.glob(p.name+'.partial.*'))\n assert len(q)==1 and q[0].read_bytes()==buf\n assert r.write_once(p,base)=='exists_identical'\nprint('6 writers per run, 1 published each, 2 stale owner sentinels retained, 3 torn variants recovered.')"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "1fb5951a47532eaae36f83cc0ada82ccbc7646c2a5aa0bc7765db82a5dbdb479",
+    "seconds": 1.922
+  },
+  "baseline-permission": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib,os,json,pathlib,time,subprocess as sp,sys,secrets\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert root==Path.cwd().resolve()\nL=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\npre=json.loads((L/'packets/W05/a1/s9-dbos-preflight.json').read_bytes())\npy=Path(pre['python'])\nassert py.resolve()==py and sha(py)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert sha(root/'requirements.lock')==pre['lock_sha256']\nassert all(sha(py.parents[1]/'Lib/site-packages'/d/'RECORD')==v['record_hash'] for d,v in pre['records'].items())\nassert sha(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not (L/'STOP').exists()\np=L/'packets/W04/a1'\nhere=p/('gateway-'+secrets.token_hex(6))\nassert here.resolve()==here\nhere.mkdir()\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\nenv.update({k:str(here) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\nenv.update(PATH=str(py.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\nassert 'HIVE_GATEWAY_URL' not in env and 'HIVE_LANE_KEY' not in env\nenv['HIVE_STATE_DIR']=str(here)\nprint(here.name,flush=True)\npr=sp.run([str(py),'-IB','-c','import sys,os,json,hashlib\\nfrom pathlib import Path\\nbase=Path(\"D:/hive-work/hx-resume-20261213/integration\")\\nhere=Path.cwd()\\nassert here.resolve()==here and here.parent==base/\"ledger/overseer/packets/W04/a1\" and here.name.startswith(\\'gateway-\\')\\nsys.path.insert(0,str(base/\\'scaffold/durable\\'))\\nimport executor_bridge\\nbridge=executor_bridge.load()\\nmods=bridge.info[\"owner_modules_loaded_with_sha256\"]\\nmod=\\'src/hive/decision_gateway.py\\'\\nprint(json.dumps(dict(phase=\\'load\\',expected=mod in mods,modules=len(mods),violations=len(bridge.audit[\\'violations\\']),loaded=\\'hive.decision_gateway\\' in sys.modules)))\\nassert \\'hive.decision_gateway\\' in sys.modules and mods.get(mod)==\\'118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339\\'\\nm=sys.modules[\\'hive.decision_gateway\\']\\ncfg=here/\\'policy.yaml\\'\\ncfg.write_text(\\'policy_version: 1\\\\n\\',encoding=\\'utf8\\')\\ng=m.DecisionGateway(m.ContextPolicy(policy_path=cfg,store_root=here))\\nstage=here/\\'stage\\'\\nr=dict(kind=\\'PERMISSION_CHECK\\',tool=\\'stage\\',allowed_tools=[\\'stage\\'],path=str(stage/\\'blue.txt\\'),allowed_roots=[str(stage)])\\nchoices={k:g.decide(r|v).outcome for k,v in [(\\'regular\\',{}),(\\'outside\\',{\\'path\\':str(here/\\'other\\'/\\'blue.txt\\')}),(\\'traversal\\',{\\'path\\':str(stage/\\'..\\'/\\'other\\')}),(\\'ungranted\\',{\\'tool\\':\\'send\\'})]}\\n(here/\\'STOP\\').touch(exist_ok=False)\\nchoices[\\'stopped\\']=g.decide(r).outcome\\nprint(json.dumps(choices))\\nassert choices==dict(regular=\\'ALLOW\\',outside=\\'DENY\\',traversal=\\'DENY\\',ungranted=\\'DENY\\',stopped=\\'DENY\\')'],cwd=here,env=env,capture_output=True,timeout=50)\nprint(pr.stdout.decode())\nif pr.returncode:print(pr.stderr.decode()[-580:])\nsys.exit(pr.returncode)\n"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-baseline-permission.log",
+    "sha256": "fc99cc53f4f62be416524af72f0d82884e26451ad426a5ee8c221a453a24c569",
+    "seconds": 1.39
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "security"
+    ],
+    "revision": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-security.log",
+    "sha256": "7ea3dbc0bd1d5ab995d0181c883ec5d859ac449bcd0bd55174ae809e57cc407c",
+    "seconds": 1.36
+  }
+}
