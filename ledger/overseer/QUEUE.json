@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T23:48:45+00:00",
+  "updated": "2026-12-14T23:49:01+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4811,6 +4811,52 @@
       "review.md_sha256": "8e98c117ed4949773fa22055bfad58cb4e26862b35344a78dea8480f02b42577",
       "integration.json_sha256": "b61106e727b8b611738c2b8b30b5b96840e0f091889db2c361060937ecb5e118",
       "protected.json_sha256": "ff24222697ed6d8d9d0bebae1d6c232f84c7fa3951d9a56774c4457226fc5df5"
+    },
+    {
+      "id": "REC-01-PRIVATE",
+      "title": "Verify private repair operations without copying bodies into the Inspect transcript",
+      "touches": [
+        "scaffold/transport/repair_projection.py",
+        "scaffold/transport/test_repair_projection.py",
+        "docs/REPAIR_PROJECTION.md"
+      ],
+      "criteria": "Exercise the actual pinned Inspect SandboxEnvironmentProxy over repair_provider and the existing synthetic engine. Show ordinary file write, read and command events containing a generated string, contrast the same operations via the new narrow interface without exposing the string, and prove ordinary events resume after the private sequence. No claim about previous runs, real isolation, sealed data or engine availability. Reuse Inspect event scoping and the existing repair command, file, lease and teardown boundaries. Only fixed synthetic repair operations with a trusted host-selected proxy and no user callback. Keep independent auditability via bounded operation metadata with success or failure, no command, payload, output, path, content fingerprint, transcript or arbitrary diagnostic copied into the projection. Deny missing privacy support and unsupported proxies, scope or operation before use. Fail closed on transport loss, malformed content or result, cancellation and entry or cleanup failure. Include actual task-local isolation, restoration and unrelated event checks under exceptions and overlapping tasks. No duplicate submissions or releases. Keep built-in route, scorer, fixture and registration unchanged. No service, engine, CLI, real model, VERIFY or outside writes.",
+      "source": "S0",
+      "parent": "S0-04",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-01"
+      ],
+      "rank": 24,
+      "attempt": 1,
+      "updated": "2026-12-14T23:49:01+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-01-PRIVATE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-04.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-04.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/S0-04/a1/engine-gates.json",
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/S0-04/a1/lease-audit.json",
+        "ledger/overseer/packets/S0-04/a1/s8-cleanup-preflight.json",
+        "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json",
+        "ledger/overseer/packets/REC-01-PEER/a1/integration.json",
+        "docs/REPAIR_PEER.md",
+        "ledger/overseer/packets/REC-01-PRIVATE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Exercise the actual pinned Inspect SandboxEnvironmentProxy over repair_provider and the existing synthetic engine. Show ordinary file write, read and command events containing a generated string, contrast the same operations via the new narrow interface without exposing the string, and prove ordinary events resume after the private sequence. No claim about previous runs, real isolation, sealed data or engine availability.",
+        "Reuse Inspect event scoping and the existing repair command, file, lease and teardown boundaries. Only fixed synthetic repair operations with a trusted host-selected proxy and no user callback. Keep independent auditability via bounded operation metadata with success or failure, no command, payload, output, path, content fingerprint, transcript or arbitrary diagnostic copied into the projection. Deny missing privacy support and unsupported proxies, scope or operation before use.",
+        "Fail closed on transport loss, malformed content or result, cancellation and entry or cleanup failure. Include actual task-local isolation, restoration and unrelated event checks under exceptions and overlapping tasks. No duplicate submissions or releases. Keep built-in route, scorer, fixture and registration unchanged. No service, engine, CLI, real model, VERIFY or outside writes."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

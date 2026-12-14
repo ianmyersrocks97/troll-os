@@ -1,0 +1,9 @@
+{
+  "id": "REC-01-PRIVATE",
+  "criteria": [
+    "Exercise the actual pinned Inspect SandboxEnvironmentProxy over repair_provider and the existing synthetic engine. Show ordinary file write, read and command events containing a generated string, contrast the same operations via the new narrow interface without exposing the string, and prove ordinary events resume after the private sequence. No claim about previous runs, real isolation, sealed data or engine availability.",
+    "Reuse Inspect event scoping and the existing repair command, file, lease and teardown boundaries. Only fixed synthetic repair operations with a trusted host-selected proxy and no user callback. Keep independent auditability via bounded operation metadata with success or failure, no command, payload, output, path, content fingerprint, transcript or arbitrary diagnostic copied into the projection. Deny missing privacy support and unsupported proxies, scope or operation before use.",
+    "Fail closed on transport loss, malformed content or result, cancellation and entry or cleanup failure. Include actual task-local isolation, restoration and unrelated event checks under exceptions and overlapping tasks. No duplicate submissions or releases. Keep built-in route, scorer, fixture and registration unchanged. No service, engine, CLI, real model, VERIFY or outside writes."
+  ],
+  "runtime": true
+}

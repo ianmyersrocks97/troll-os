@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-14T23:48:45+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T23:49:01+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation b3560b8e3117b8c9c9410e096213585fe81ad603. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:48:45+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9479d7abf3b55e814f268b73ae14a899b506d467. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:49:01+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-61 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+61 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. S0-05-ROUTES integrated at b3560b8e3117b8c9c9410e096213585fe81ad603. Offline public metadata check only. All six command groups passed on both revisions. Fifteen synthetic switch points held and 88 inconsistencies were refused, including 55 swaps preserving the counts. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) are tracked with the dispatch despite the earlier description in the [guide](../docs/S0_05_ROUTES.md). The 16/16 SQL default used both models. No attribution per sample, trusted raw projector, new live fault, repair or VERIFY acceptance. See [integration](packets/S0-05-ROUTES/a1/integration.json).
+Prepared REC-01-PRIVATE a1. Serial builder on hive/REC-01-PRIVATE-a1. See [REC-01-PRIVATE brief](packets/REC-01-PRIVATE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
+- [S0-05-ROUTES](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Synthetic switch checks only. [S0-04](packets/S0-04/a1/s9-proxy-events.json) generated text in 3 default events, 0 scoped, 3 restored. No actual disclosure inferred.
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. Static decision, 14 deferred, 9 blocked for execution, 1 archive. A-05 and A-06 accepted. [Filed decisions](../../receipts/README.md#final-disposition-receipts) 24 of 24. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 of 773 inputs had zero attributed packages. Keep after-contract.log. No candidate admitted.
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed the runner digest. All 80 symbol ranges and hashes intact. [S0-05 public aggregates](packets/S0-05/a1/s9-public-route-evidence.json) six observations. 13 incumbent and 3 alternate on the SQL baseline. Do not attribute to a single model.
 - [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c bound the runner to the private collector. [Two failed attempts](packets/REC-05-ROOT/a2/failure.json) and [forced append trials](packets/REC-05-ROOT/a3/snapshot-reruns.json). The earlier direct setup read at test_scoped_collector.py line 144 may race. Synthetic counts only. Session 9 checkpoint logged at 23:31 UTC with 25 earlier integrations and 418 test logs rechecked.

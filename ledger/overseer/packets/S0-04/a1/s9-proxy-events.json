@@ -1,0 +1,103 @@
+{
+  "utc": "2026-12-14T23:47:17+00:00",
+  "base": "65eccbb1db226fc0b4100f5f8d57d17165ec9970",
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "-c",
+    "from pathlib import Path\nimport contextlib, sys, os, secrets, json, asyncio\nassert Path.cwd()==Path(sys.argv[2]).resolve()\nbase=Path(sys.argv[1]).resolve()\ndef guard(ev,a):\n if ev in ('subprocess.Popen','os.system','os.exec','os.spawn','os.startfile','socket.getaddrinfo','socket.sendto'):\n  raise PermissionError('remote or subprocess refused')\n if ev in ('socket.bind','socket.connect') and (type(a[1])!=tuple or a[1][0]!='127.0.0.1' or (ev=='socket.bind' and a[1][1]!=0) or (ev=='socket.connect' and a[1][1]<49152)):\n  raise PermissionError('unexpected endpoint')\n if ev=='open':\n  if isinstance(a[0],int):return\n  if a[2] & (os.O_CREAT|os.O_TRUNC|os.O_RDWR|os.O_APPEND|os.O_WRONLY) and str(a[0]).lower()!=os.devnull:\n   if not Path(a[0]).resolve().is_relative_to(Path.cwd()):raise PermissionError('write')\nsys.addaudithook(guard)\nsys.path.insert(0,str(base/'scaffold/transport'))\nfrom inspect_ai.log._transcript import Transcript, init_transcript, transcript\nfrom inspect_ai.util._sandbox.events import SandboxEnvironmentProxy\nfrom inspect_repair import repair_provider,IMAGE,FILES,COMMANDS\nfrom test_exec_core import SyntheticEngine,CID\nasync def probe():\n engines=[]\n controls=[]\n marker='synthetic'+secrets.token_hex(16)\n def peer(data=b''):\n  obj=SyntheticEngine(stdout=data)\n  obj.profile[\"Config\"][\"Image\"]=IMAGE\n  engines.append(obj)\n  return obj.connect\n calls=[]\n for n in range(3):\n  for data in [b'',b'R'+marker.encode(),b'R'+marker.encode(),marker.encode()]:\n   calls.extend([peer(data)]*4)\n it=iter(calls)\n @contextlib.asynccontextmanager\n async def lease():\n  try:\n   controls.append('acquired')\n   yield (lambda deadline: next(it)(deadline)),CID\n  finally:controls.append('released')\n p=repair_provider(lease)\n init_transcript(Transcript())\n envs=await p.sample_init('hive_repair',None,{})\n sb=SandboxEnvironmentProxy(envs['default'])\n async def observe(suppress):\n  t=transcript()\n  start=len(t.events)\n  with (sb.no_events() if suppress else contextlib.nullcontext()):\n   await sb.write_file(FILES[0],marker)\n   assert await sb.read_file(FILES[0])==marker\n   res=await sb.exec(COMMANDS[0],timeout=5)\n   assert res.success and res.stdout==marker\n  events=t.events[start:]\n  hits=[getattr(e,'action',None) for e in events if marker in e.model_dump_json()]\n  return dict(events=len(events),synthetic_text_in=hits)\n try:\n  default=await observe(False)\n  restricted=await observe(True)\n  restored=await observe(False)\n finally:\n  await p.sample_cleanup('hive_repair',None,envs,False)\n  for e in engines:e.close()\n assert controls==['acquired','released'] and next(it,None) is None and not any(e.errors for e in engines)\n assert default==restored and default['synthetic_text_in']==['write_file','read_file','exec'] and restricted==dict(events=0,synthetic_text_in=[])\n print(json.dumps(dict(default=default,scoped=restricted,restored=restored,lease=controls,real_inspect_proxy=True,transport='synthetic',in_memory_only=True,scorer='NOT_RUN',model='NOT_RUN',sealed='NOT_RUN')))\nasyncio.run(probe())",
+    "D:\\hive-work\\hx-resume-20261213\\integration",
+    "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\S0-04\\a1\\public-events-babfb90d1382"
+  ],
+  "profile_keys": [
+    "APPDATA",
+    "COMSPEC",
+    "HOME",
+    "LOCALAPPDATA",
+    "NUMBER_OF_PROCESSORS",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR",
+    "XDG_CACHE_HOME",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME"
+  ],
+  "exit": 0,
+  "inputs": {
+    "scaffold/transport/inspect_repair.py": "b91e9b44a5ec659bf7720eb23df27da5bc5793cd3f6d3444a6dadb9d77067543",
+    "scaffold/transport/exec_core.py": "1946e97075ec800adb28f4e4deb7f89913d84be3dce67d6880dff9c26f73f668",
+    "scaffold/transport/test_exec_core.py": "8f9d87d3544ba2e4b81f4e80cd61b76a784cc3ea415873d7c11bb606d6781f2f",
+    "evals/hive_repair/task.py": "f0d5f2c435eb657c550057d90a5b371b744acb2a36c85b65b8026c46de440b1f"
+  },
+  "inspect_sha256": "dce093bd6904e67a518f34c994ec621c788396b8e1f43f763fe58fae615fd4de",
+  "inspected_python_files": 903,
+  "static_sample_operations": [
+    [
+      21,
+      "write_file"
+    ],
+    [
+      22,
+      "write_file"
+    ],
+    [
+      23,
+      "exec"
+    ],
+    [
+      25,
+      "write_file"
+    ],
+    [
+      27,
+      "write_file"
+    ],
+    [
+      28,
+      "write_file"
+    ],
+    [
+      30,
+      "exec"
+    ]
+  ],
+  "observed": {
+    "default": {
+      "events": 3,
+      "synthetic_text_in": [
+        "write_file",
+        "read_file",
+        "exec"
+      ]
+    },
+    "scoped": {
+      "events": 0,
+      "synthetic_text_in": []
+    },
+    "restored": {
+      "events": 3,
+      "synthetic_text_in": [
+        "write_file",
+        "read_file",
+        "exec"
+      ]
+    },
+    "lease": [
+      "acquired",
+      "released"
+    ],
+    "real_inspect_proxy": true,
+    "transport": "synthetic",
+    "in_memory_only": true,
+    "scorer": "NOT_RUN",
+    "model": "NOT_RUN",
+    "sealed": "NOT_RUN"
+  },
+  "scope": "Disposable isolated runtime, pinned Inspect proxy on public synthetic transports. No scorer, actual evaluation, engine, sealed data, transcript files or model. No claim of actual disclosure in any prior run. Proxy behavior only. Other event types, reporters and logs are unproven."
+}
