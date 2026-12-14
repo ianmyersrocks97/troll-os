@@ -1,0 +1,41 @@
+{
+  "id": "REC-05-ROOT",
+  "utc": "2026-12-14T23:20:03+00:00",
+  "base": "5e3f1f0b0e517a060609f98f2989d343e226c296",
+  "built": "c199770870234f13f5f4a82dcaa8a8785728cf8d",
+  "failure_class": "implementation defect",
+  "checks": {
+    "before-contract.log": {
+      "sha256": "c8c6596a688cdcb2ba3df629c5f7e15416fcf6cc634455d30ceadff0eac85c54",
+      "exit": 0
+    },
+    "before-fallback.log": {
+      "sha256": "da0d9fa0f4a1e29a03ff3ee1078ff2959e6c396accc7188dee52c88788206010",
+      "exit": 0
+    },
+    "before-no_duplicate_effects.log": {
+      "sha256": "b6796163c038cf14a1a24d32e8f0b1daf251940b4d42a959ce88ae4c94c049b7",
+      "exit": 1
+    },
+    "before-no_duplicate_receipts.log": {
+      "sha256": "eca9676fab151e89a723f428c56984fb5841da41df465fc86e8b1175c558f2ee",
+      "exit": 0
+    },
+    "before-security.log": {
+      "sha256": "dfbc9834dfcda1eebee6e47fb6e18d49007eda29f6a4b80a662dff90d0f08663",
+      "exit": 0
+    },
+    "before-symbols.log": {
+      "sha256": "4f3d3d07836492edb1f6ec4e2bb922d281749bccd8b49c2b2c3a8613f5f72e29",
+      "exit": 0
+    },
+    "before-test.log": {
+      "sha256": "0eb74ba249d39971078cc0130d7aee02f01d27830e3c8d473fe3c797418a9f18",
+      "exit": 0
+    }
+  },
+  "first_failure": "ValueError changing ledger during before-no_duplicate_effects fixture setup at test_scoped_reader.py:168 through _private_snapshot:478. Initial exports are still flushing during a direct snapshot without an active marker poll.",
+  "trace": "test_trace_builder (__main__.Pipeline.test_trace_builder) ... ERROR\n\n======================================================================\nERROR: test_trace_builder (__main__.Pipeline.test_trace_builder)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\tools\\tests\\test_scoped_reader.py\", line 203, in test_trace_builder\n    self.reconcile(False)\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\tools\\tests\\test_scoped_reader.py\", line 168, in reconcile\n    while not fixture.recompute(runner._ledger_snapshot(), self.attempt, reverse, early=True):\n                                ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\scaffold\\runner\\run_workorder.py\", line 166, in _ledger_snapshot\n    return _private_snapshot(_poll)\n           ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\scaffold\\runner\\run_workorder.py\", line 478, in _private_snapshot\n    raise ValueError('changing ledger')\nValueError: changing ledger\n\n----------------------------------------------------------------------\nRan 1 test in 7.362s\n\nFAILED (errors=1)\n",
+  "patch_sha256": "d9f70a450b7d47c55c302e909e4f70adefbabb47fb3859b2fbae92665234a0c5",
+  "scope": "No merge or verdict. A1 surfaced unknown counts during the marker poll. A2 instead failed before calling that path during a direct setup snapshot. Direct reads correctly reject changing bytes. Keep the original checks and account for the setup overlap separately. Different family a3."
+}
