@@ -1,0 +1,159 @@
+{
+  "id": "W03-EXTRACT",
+  "built_commit": "6d8ac0e9bd1589ed701aa80a19339b4e75d00136",
+  "commit": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "6d8ac0e9bd1589ed701aa80a19339b4e75d00136",
+      "branch": "hive/W03-EXTRACT-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "c9b67e499c4932f85fb8502c1e664c9a6209840a0a3fab5c552a91826599ecb3",
+      "seconds": 0.172
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "contract"
+      ],
+      "revision": "6d8ac0e9bd1589ed701aa80a19339b4e75d00136",
+      "branch": "hive/W03-EXTRACT-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "bb1aeae9fd71dc6b72a4ee068efd30160df64f49a9e7794d04da53ccbe795428",
+      "seconds": 0.172
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ],
+      "revision": "6d8ac0e9bd1589ed701aa80a19339b4e75d00136",
+      "branch": "hive/W03-EXTRACT-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "394c907ce0e24b7ffd0678daba2eb658f0f9c5a72fac0acd3e0f56085c8feec0",
+      "seconds": 0.172
+    },
+    "demo": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "demo"
+      ],
+      "revision": "6d8ac0e9bd1589ed701aa80a19339b4e75d00136",
+      "branch": "hive/W03-EXTRACT-a1",
+      "exit": 0,
+      "log": "before-demo.log",
+      "sha256": "67708709ff814e52aef361ea6269a521a44516045262a47fd1b5f70c55d1e14c",
+      "seconds": 0.156
+    },
+    "public-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import hashlib,hmac,json,sys,secrets,pathlib,collections,copy\nr=pathlib.Path.cwd()\nassert r.resolve()==r==pathlib.Path('D:/hive-work/hx-resume-20261213/integration')\nassert not (r/'ledger/overseer/STOP').exists()\npublic=r/'evals/hive_extract/data'\nassert public.resolve()==public\nsys.path.insert(0,str(r/'scaffold/durable'))\nfrom extract_verifier import verify\nverified=0;rejected=0;counts=collections.Counter()\nkey=secrets.token_bytes(32)\nfor p in sorted(public.glob('*/case.json')):\n assert p.resolve()==p and p.is_file() and p.stat().st_size<100000\n case=json.loads(p.read_bytes())\n expected=case['expected']\n job={'work_id':'PUBLIC-CHECK','route':'HIVE-429','version':'1','document':case['document']}\n out={'completion':json.dumps(expected)}\n ok=verify(job,out,expected,binding_key=key)\n assert set(ok)=={'passed','binding'} and ok['passed'] is True and len(ok['binding'])==64\n assert ok==verify(job,out,expected,binding_key=key)\n assert verify(dict(job,work_id='OTHER'),out,expected,binding_key=key)['binding']!=ok['binding']\n verified+=1\n for field,fact in expected.items():\n  if fact is None:\n   counts['null']+=1;continue\n  counts[fact['status']]+=1\n  mutated=copy.deepcopy(expected);mutated[field]=None\n  bad=verify(job,{'completion':json.dumps(mutated)},expected,binding_key=key)\n  assert bad['passed'] is False and bad['binding'] and bad['binding']!=ok['binding']\n  rejected+=1\n assert verify(job,dict(out,verdict=True),expected,binding_key=key)=={'passed':False,'binding':None}\nassert verified>0 and counts['conflict'] and counts['null'] and rejected>=verified\nprint(json.dumps(dict(source='public development only',accepted=verified,rejected=rejected,schemas=counts,producer_override_denied=verified,job_rebinds=verified,holdout=False,model=False)))"
+      ],
+      "revision": "6d8ac0e9bd1589ed701aa80a19339b4e75d00136",
+      "branch": "hive/W03-EXTRACT-a1",
+      "exit": 0,
+      "log": "before-public-contract.log",
+      "sha256": "bde3be4623d4071e3b637d803625d3faa4cd18adb14561661a8e2a8836943ed6",
+      "seconds": 0.109
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "f2f42276d4dd6822cb383edf9db2c602d3e9f37017a6fc31b5d3fea7eae075a0",
+      "seconds": 0.187
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "contract"
+      ],
+      "revision": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "d9399c32561582ea542914aa557aa1f5706ef476d13d86e26b5903990533713d",
+      "seconds": 0.203
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ],
+      "revision": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "394c907ce0e24b7ffd0678daba2eb658f0f9c5a72fac0acd3e0f56085c8feec0",
+      "seconds": 0.203
+    },
+    "demo": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "demo"
+      ],
+      "revision": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-demo.log",
+      "sha256": "ebb9f42cae9364e8345b52662e0319a96d70102f466f0b85370df2e5c6fb9728",
+      "seconds": 0.172
+    },
+    "public-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import hashlib,hmac,json,sys,secrets,pathlib,collections,copy\nr=pathlib.Path.cwd()\nassert r.resolve()==r==pathlib.Path('D:/hive-work/hx-resume-20261213/integration')\nassert not (r/'ledger/overseer/STOP').exists()\npublic=r/'evals/hive_extract/data'\nassert public.resolve()==public\nsys.path.insert(0,str(r/'scaffold/durable'))\nfrom extract_verifier import verify\nverified=0;rejected=0;counts=collections.Counter()\nkey=secrets.token_bytes(32)\nfor p in sorted(public.glob('*/case.json')):\n assert p.resolve()==p and p.is_file() and p.stat().st_size<100000\n case=json.loads(p.read_bytes())\n expected=case['expected']\n job={'work_id':'PUBLIC-CHECK','route':'HIVE-429','version':'1','document':case['document']}\n out={'completion':json.dumps(expected)}\n ok=verify(job,out,expected,binding_key=key)\n assert set(ok)=={'passed','binding'} and ok['passed'] is True and len(ok['binding'])==64\n assert ok==verify(job,out,expected,binding_key=key)\n assert verify(dict(job,work_id='OTHER'),out,expected,binding_key=key)['binding']!=ok['binding']\n verified+=1\n for field,fact in expected.items():\n  if fact is None:\n   counts['null']+=1;continue\n  counts[fact['status']]+=1\n  mutated=copy.deepcopy(expected);mutated[field]=None\n  bad=verify(job,{'completion':json.dumps(mutated)},expected,binding_key=key)\n  assert bad['passed'] is False and bad['binding'] and bad['binding']!=ok['binding']\n  rejected+=1\n assert verify(job,dict(out,verdict=True),expected,binding_key=key)=={'passed':False,'binding':None}\nassert verified>0 and counts['conflict'] and counts['null'] and rejected>=verified\nprint(json.dumps(dict(source='public development only',accepted=verified,rejected=rejected,schemas=counts,producer_override_denied=verified,job_rebinds=verified,holdout=False,model=False)))"
+      ],
+      "revision": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-public-contract.log",
+      "sha256": "bde3be4623d4071e3b637d803625d3faa4cd18adb14561661a8e2a8836943ed6",
+      "seconds": 0.125
+    }
+  },
+  "evidence": {
+    "Bind the existing HIVE-429 extraction scorer, route version, typed input, expected facts and completion to a host-side check, reusing the existing durable output shape. No separate truth store.": "after-test.log",
+    "Use only bounded data for candidate output. The producer cannot select or change verifier, target, policy or input through that contract. Return a minimal bound verdict with no raw text, answer material or unconstrained errors.": "after-contract.log",
+    "Exercise the real pinned scorer for correct, plausible wrong, malformed, boundary and fault cases. Demonstrate no false pass or disclosure on a tampered pin or untrusted fields. No claim of OS isolation or live inference.": "after-security.log"
+  },
+  "hashes": {
+    "Bind the existing HIVE-429 extraction scorer, route version, typed input, expected facts and completion to a host-side check, reusing the existing durable output shape. No separate truth store.": "f2f42276d4dd6822cb383edf9db2c602d3e9f37017a6fc31b5d3fea7eae075a0",
+    "Use only bounded data for candidate output. The producer cannot select or change verifier, target, policy or input through that contract. Return a minimal bound verdict with no raw text, answer material or unconstrained errors.": "d9399c32561582ea542914aa557aa1f5706ef476d13d86e26b5903990533713d",
+    "Exercise the real pinned scorer for correct, plausible wrong, malformed, boundary and fault cases. Demonstrate no false pass or disclosure on a tampered pin or untrusted fields. No claim of OS isolation or live inference.": "394c907ce0e24b7ffd0678daba2eb658f0f9c5a72fac0acd3e0f56085c8feec0"
+  }
+}

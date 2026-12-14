@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T06:00:04+00:00 | Session 8 | interactive
+# Overseer handoff | 2026-12-14T06:09:51+00:00 | Session 8 | interactive
 
-Local development ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) in force. Root D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed integration HEAD eae8497b7188fb58f7f09bb58712cbd722e12c3d. Resolve again after ledger commits. Never run git at drive root. Preserve [I-03 hashes](resume-I-03.json), original baselines and all owner assets. [Protection check](protected-exit.json). VANTA location still unconfirmed.
+Local development ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) in force. Root D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed integration HEAD c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3. Resolve again after ledger commits. Never run git at drive root. Preserve [I-03 hashes](resume-I-03.json), original baselines and all owner assets. [Protection check](protected-exit.json). VANTA location still unconfirmed.
 
 ## Queue
 
-29 DONE, 1 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Top five READY HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits local development only. See [receipt index](../../receipts/README.md) and [remaining evidence](OWNER_QUEUE.md).
+30 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Top five READY HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits local development only. See [receipt index](../../receipts/README.md) and [remaining evidence](OWNER_QUEUE.md).
 
-W03-EXTRACT a1 allocated to codex on hive/W03-EXTRACT-a1 in the serial slot. Reconcile [packet](packets/W03-EXTRACT/a1/brief.md) and actual process or agent state before any action. No other worker. Earlier development scopes remain open. Do not switch if dirty. The continuation must be clean before review.
+No running workers. W03-EXTRACT integrated locally at c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3 after independent review, post-merge reruns, protection and gatecheck. The [host extraction adapter](../reports/W03_EXTRACT.md) reuses the pinned HIVE-429 scorer. Ten tests and 14 public dev examples passed before and after merge. All 40 omitted facts and 14 producer verdict overrides were rejected. A [further 76 substitutions](packets/W03-EXTRACT/a1/public-alternates.json) kept real quotes, offsets, status and span counts but gave the wrong fact. Every one was rejected. Python 3.11.9 confirmed. The host supplies a 32-byte binding key. No model inference, sealed holdout, worker OS isolation or registry activation. W03 stays open. See the receipt index for other work this session.
 
 Session 7 integrated W00, W01, W02, REC-05-SCOPE and REC-06-TEMP. All 60 logs intact at prior handoff. W00 needs original local captures. W02 staged and reversed 802 records and 2,354 links. Seven proposed IDs inactive. New threads need their own collector scope. Keep protected port 4318 untouched. Image checker uses unique report directories. Its fake tools do not establish image, boot or rollback success. Private source, data, live model and VERIFY gates remain separate. No deployment or push requested.
 

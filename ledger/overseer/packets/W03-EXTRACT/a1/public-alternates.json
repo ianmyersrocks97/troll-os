@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-14T06:09:05+00:00",
+  "commit": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import json,secrets,sys,pathlib,hashlib,copy\nr=pathlib.Path.cwd()\nassert r.resolve()==r==pathlib.Path('D:/hive-work/hx-resume-20261213/integration')\nassert not (r/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(r/'scaffold/durable'))\nfrom extract_verifier import verify\npublic=r/'evals/hive_extract/data'\nassert public.resolve()==public\nkey=secrets.token_bytes(32)\ncases=wrong=overrides=0\nfor p in sorted(public.glob('*/case.json')):\n assert p.resolve()==p and p.is_file() and p.stat().st_size<100000\n c=json.loads(p.read_bytes())\n target=c['expected']\n job={'work_id':'PUBLIC-SAME-SHAPE','route':'HIVE-429','version':'1','document':c['document']}\n def score(data):\n  return verify(job,{'completion':json.dumps(data)},target,binding_key=key)\n assert score(target)['passed']\n cases+=1\n for field,fact in target.items():\n  if not fact:continue\n  for f,alternate in target.items():\n   if not alternate or f==field:continue\n   source=alternate['spans'][0]\n   if source in fact['spans']:continue\n   assert source['quote']==c['document'][source['start']:source['end']]\n   altered=copy.deepcopy(target)\n   altered[field]['spans'][0]=source\n   verdict=score(altered)\n   assert verdict['passed'] is False and len(verdict['binding'])==64\n   wrong+=1\nassert cases==14 and wrong>=cases\nprint(json.dumps(dict(python=sys.version.split()[0],development_cases=cases,wrong_alternate_verbatim_spans_rejected=wrong,retained_status_and_span_count=True,scorer_sha256=hashlib.sha256((r/'evals/hive_extract/extractcheck.py').read_bytes()).hexdigest(),live_model=False,holdout=False)))"
+  ],
+  "exit": 0,
+  "results": {
+    "python": "3.11.9",
+    "development_cases": 14,
+    "wrong_alternate_verbatim_spans_rejected": 76,
+    "retained_status_and_span_count": true,
+    "scorer_sha256": "cbd535e44e7f1d07295e6ad7ca6d2986c54b7dbd7fd4d98db586033baded5530",
+    "live_model": false,
+    "holdout": false
+  },
+  "durable_shape": "scaffold/durable/hive_pipeline.py:148-153 uses out[completion] with expected supplied separately. Matching projection only."
+}
