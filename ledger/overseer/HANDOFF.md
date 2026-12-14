@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T20:22:11+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T20:30:56+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 52d1630d6f8919759d089d148650300acb926ec6. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:22:11+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation dd1f1eed4b0798766c36e7173de4edca2e731be1. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:30:55+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-38 DONE, 1 in progress, 46 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+39 DONE, 0 in progress, 46 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared A-04 a1. Serial builder on hive/A-04-a1. See [A-04 brief](packets/A-04/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. A-04 integrated at dd1f1eed4b0798766c36e7173de4edca2e731be1. Ruflo 3.88.0 [static lifecycle comparison](../reports/RUFLO_LIFECYCLE.md). 621 manifest identities matched the original capture. 64 declarations across 61 paths, 10 install flags, nine direct inputs present and one missing preparation file. The ten include one possible implicit native build. Extensionless references remain unresolved. No package called. Runtime NOT_RUN and admission WITHHELD. See [integration](packets/A-04/a1/integration.json).
 
 ## Session 9 checked integrations
 

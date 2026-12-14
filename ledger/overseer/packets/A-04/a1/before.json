@@ -1,0 +1,100 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_lifecycle.py",
+      "test"
+    ],
+    "revision": "14098f2393775bdc034d421db88d3bd62cd02d24",
+    "branch": "hive/A-04-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "e99db69b3e321e14bcd35d40785159ac8ba990e0a05c68fb583fa79bf35ee6e2",
+    "seconds": 0.313
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_lifecycle.py",
+      "contract"
+    ],
+    "revision": "14098f2393775bdc034d421db88d3bd62cd02d24",
+    "branch": "hive/A-04-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "abb136c2a632bd7a45aadcaf9790a0acb66dfbadc546df336d2804705b7df9fa",
+    "seconds": 0.297
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_lifecycle.py",
+      "security"
+    ],
+    "revision": "14098f2393775bdc034d421db88d3bd62cd02d24",
+    "branch": "hive/A-04-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "496983d21499f2e48901f7948862f80ecc1b9f63ac63ac3025353e7ebb507ea5",
+    "seconds": 0.297
+  },
+  "prior-test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_outputs.py",
+      "test"
+    ],
+    "revision": "14098f2393775bdc034d421db88d3bd62cd02d24",
+    "branch": "hive/A-04-a1",
+    "exit": 0,
+    "log": "before-prior-test.log",
+    "sha256": "8d4e00111838f072b3432afd05ee1cbdb07dd0e4e7d4a71436d7282e2cdd739a",
+    "seconds": 0.109
+  },
+  "prior-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_outputs.py",
+      "contract"
+    ],
+    "revision": "14098f2393775bdc034d421db88d3bd62cd02d24",
+    "branch": "hive/A-04-a1",
+    "exit": 0,
+    "log": "before-prior-contract.log",
+    "sha256": "dd99422daa2e652b1c0e3b5d609cc8c6f21cead627dd084675113ddf7a6af126",
+    "seconds": 0.094
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_outputs.py",
+      "security"
+    ],
+    "revision": "14098f2393775bdc034d421db88d3bd62cd02d24",
+    "branch": "hive/A-04-a1",
+    "exit": 0,
+    "log": "before-prior-security.log",
+    "sha256": "d1adf45c8eeb1459cccb4df726124f9081b306d11b1e8bb1e910dcbcc57f8027",
+    "seconds": 0.109
+  },
+  "independent-probe": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport json,hashlib\np=Path('ledger/overseer/packets/HX-NEXT-06/a1')\ndef match(file,digest):\n assert file.resolve()==Path.cwd()/file and file.stat().st_size<=1000000\n raw=file.read_bytes()\n assert hashlib.sha256(raw).hexdigest()==digest\n return json.loads(raw)\ndef hashobj(value):\n return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':')).encode()).hexdigest()\npre=match(p/'s9-hook-preflight.json','b2a57ab99881be7d8ef7ff8002d066e259cfa2e69e003a4084dda1974e79e9c8')\nbase=match(p/'ruflo-3.88-package-probe.log',pre['probe'])\npacket=Path('ledger/overseer/packets/A-04/a1')\nrecord=max([q for q in [packet/'before-contract.log',packet/'after-contract.log'] if q.is_file()],key=lambda q:q.stat().st_mtime_ns)\nassert record.resolve()==Path.cwd()/record and record.stat().st_size<=400000\nproof=json.loads(record.read_bytes())\nassert proof['counts']==pre['counts'] and proof['admission']=='WITHHELD' and proof['runtime']=='NOT_RUN'\ncolumns=['name','version','installed_version','bundled','install_flag','manifest_sha256','hooks']\nprojection={k:{col:v[col] for col in columns} for k,v in base.items()}\nassert hashobj(projection)==proof['lifecycle_sha256'] and hashobj({k:v['manifest_sha256'] for k,v in base.items()})==proof['manifests_sha256']\nrecords=proof['records']\nassert len(records)==len({row['key'] for row in records})==61\nassert {row['key'] for row in records}=={k for k in base if base[k]['hooks']}\nfor row in records:\n k=row['key']\n assert {key:row[key] for key in columns}==projection[k]\n entry=pre['flags'].get(k,{}).get('entry')\n expected={key:value for key,value in entry.items() if key!='hints'} if entry else None\n if entry:\n  if k=='node_modules/hnswlib-node':role='possible implicit native build'\n  elif k=='node_modules/@google/genai':role='prepare reference'\n  elif 'postinstall' in projection[k]['hooks']:role='postinstall candidate'\n  else:\n   assert 'install' in projection[k]['hooks']\n   role='install build input'\n  expected['role']=role\n assert row['direct']==expected\nprint('Original local capture matches 621 projected records, 61 hook paths, 64 declarations and 10 bound direct observations. No raw commands or execution.')"
+    ],
+    "revision": "14098f2393775bdc034d421db88d3bd62cd02d24",
+    "branch": "hive/A-04-a1",
+    "exit": 0,
+    "log": "before-independent-probe.log",
+    "sha256": "37b9072da2e62aace1eea60caf4d3580b1ba4e4f1f60a5f85632b4b836b16943",
+    "seconds": 0.063
+  }
+}
