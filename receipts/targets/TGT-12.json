@@ -1,0 +1,49 @@
+{
+  "id": "12",
+  "name": "Agent Zero",
+  "lane": "HI-09",
+  "upstream": "https://github.com/agent0ai/agent-zero.git",
+  "ref": "v2.16",
+  "pin": "2b0b3a416d80638379dc575798a4174ab4d3e1d9",
+  "local_source": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\12",
+  "tree_sha256": "06205d56327a83d1375003302a5485fa4d32496a267468d6ef4a52e87e5b5a47",
+  "owner": [
+    "capability_registry.py / eligible_discovered",
+    "scaffold/runner/run_workorder.py / run_order"
+  ],
+  "capability": "Scoped browser/terminal worker. W08/W09/W16/W17. synthetic environment only. compare before adding",
+  "source_terms": "MIT",
+  "api_terms": "NOASSERTION",
+  "terms_status": "REVIEW_REQUIRED",
+  "term_files": [
+    "LICENSE",
+    "plugins/_commands/LICENSE",
+    "plugins/_orchestrator/LICENSE",
+    "plugins/_skills/LICENSE"
+  ],
+  "manifests": 5,
+  "advisory_matches": 179,
+  "cross_spawn_affected": false,
+  "closure": "No new runtime pin for this revision in S0-02",
+  "admission": "No new runtime admission",
+  "runtime": "NOT_RUN",
+  "eligible": false,
+  "disposition": "DEFERRED",
+  "incumbent_decision": "KEEP_INCUMBENT",
+  "reason": "Unresolved licence and no admitted browser or shell containment. No arbitrary terminal.",
+  "baseline": "No measured unmet requirement in reviewed evidence.",
+  "gate": "Resolve NOASSERTION and prove containment first. If a permitted synthetic browser task fails, compare exact artifact hashes on identical pages. Improve matches with zero shell or network escapes.",
+  "fallback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+  "pilot_gate": "Require a measured gap, reviewed terms and dependency pins, then a bounded synthetic comparison with egress denied and no credentials. Verify recovery and fallback before independent review. No incumbent replacement.",
+  "tested_fallback": false,
+  "evidence": {
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-09/a1/challengers.json": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+    "D:/hive-work/hx-resume-20261213/acquisition/index.json": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-00/a1/current-owners.json": "5f2137539894f1a7625abb9ddd0c1da532f25881bfe2ea0474a248eae82dfa49",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/admission.json": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+    "D:/hive-work/hx-resume-20261213/acquisition/receipts/12.json": "3d8d682596774a78d3a30ba900ea4929e80086d5956117c14387fda138fe2a95",
+    "D:/hive-work/hx-resume-20261213/acquisition/reports/12.md": "0f68e6bf8ab89c4bcb38bc5ac634fe745a197f3a785784fa38e41f222718b7c7",
+    "D:/hive-work/hx-resume-20261213/acquisition/recipes/12.md": "aee0645fa8bffeb9390571c7dee77acbd1b49c282951e404be3f4c32da15c4ef"
+  }
+}
