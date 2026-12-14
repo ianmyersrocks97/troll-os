@@ -1,10 +1,11 @@
 """Offline decision evidence. A single ID emits the exact static target object on stdout.
 
-The aggregate is scoped to HI-09. 04 and 06 are read-only views of their own lanes.
+The default aggregate is HI-09 only. "all" reconstructs 24 unsigned rows.
 Candidate measurements are absent. The gates below are proposed comparisons only.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 import stat
 import sys
@@ -15,23 +16,40 @@ PRIOR = ROOT.parent.parent / "hexgenie-continuation-20261212/reports"
 PACKETS = ROOT / "ledger/overseer/packets"
 REGISTER = "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97"
 INDEX = "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25"
-RECIPE = {
-    "04": "1ae5cac9adee90760200532a6487a623cee75930ac90151eec924db50c39c4bb",
-    "06": "bbd37c8913afa6bd7306d9f6420e8b481883f59829a0f8fffbcf3a56537644eb",
-    "10": "b40e59af49b5752487235c39e2cb5a5db53a9163399abea5025c70fd047ba18f",
-    "11": "dde3ac207f49820ab449acec9255ad164e452da4f4206f60f06d98cdd46d4687",
-    "12": "aee0645fa8bffeb9390571c7dee77acbd1b49c282951e404be3f4c32da15c4ef",
-    "13": "9f6de964bd77b1eba633cb54f7c80b6f285c8b460c3be9b62fb07249571ad8f8",
-    "14": "6f0316e965e796adc8f005357ce679831c63d3f6f6efa6f96bb42ffa3f214be5",
-    "15": "26515117abc599ee1436f7990d51c4546a2a7a9c42959f6dc0b0bae6de2d8286",
-    "16": "9034c709dc47c3369ddedc872a4ffa9fd8c4d14711d606091721127b110133e0",
-    "18": "749dcffbcafc5055eb727c786b487ff725dc2a6b963df397017875075e4c87bb",
-    "19": "195fe4215b23a2b856cd3365b28b701d3c29e52f66bcd4e42744723391bfc7f2",
-    "20": "52cfb3fbfc8e3ff12f05368cc8bead9ff16759422d713fcc2e92158886d3abe1",
-    "23": "6f1a02e5afe49ee35fba04bec82b61603a3ba9c3ad0ef994911bdee0858e4d98",
-    "24": "b4a41303f1c0b96016c8a2909568be6daeb5318e227d178635fa4e073893e884",
+HX = PACKETS / "HX-NEXT-06/a1"
+COVERAGE = "d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252"
+IDS = [f"{n:02}" for n in range(1, 25)]
+UNFILED = {"01", "02", "03", "05", "07", "08", "09", "17", "21", "22"}  # at preflight
+INTEGRATIONS = {
+    "A-01": "b8585a16a339950d2941b1c47810e4cb9f3521bad25e18db5ad5787337a3a158",
+    "A-02": "66b9be597f89b6b7a1f202917bd66c4c683b0083971edf0dbca3f4e369c9db99",
+    "A-03": "c576941952bfe2668a27727af100fd39c01742c06ec83fb325d3e41f65dad7eb",
+    "A-04": "7e78d58fe18e847c425c65458f9e6087752a7cb2f28f0c1abf96847a98116a61",
+    "HI-02-BASE": "c6463481e22bc2447751e7db728e1bf9e267b00ee9b2b33f9de0df04b36392c6",
 }
 GATE = {
+    "01": "If HI-02 leaves a planning gap, replay identical fork/join DAGs under one W05 budget. "
+          "Reduce invalid dependency orders to zero with no extra retries, store or self-promotion.",
+    "02": "After containment proof, if scoped retrieval misses labelled facts, compare recall@5 on "
+          "identical synthetic namespaces across restart. Require a gain, zero cross-scope results "
+          "and zero writes outside the fixture. No live memory.",
+    "03": "If HI-02 loses a parked delegation, interrupt both sides of handoff on the same W06 lease. "
+          "Recover more delegated jobs with one effect per job and no second ledger or parent retry.",
+    "05": "If context loss causes a wrong next step, replay identical interrupted W05 tasks against "
+          "DBOS. Improve independent S0-04 completion with zero repeated accepted steps, one receipt "
+          "and no budget reset. Retain the surviving-supervisor control.",
+    "07": "If W08 research misses required citations, compare the same isolated S0-04 source bundle. "
+          "Increase independently verified citation recall with zero false citations or external calls.",
+    "08": "Resolve MIT vs NOASSERTION first. If a W11 specialist drops a required action on restart, "
+          "recover more exact actions on the same S0-04 fixture with zero auto-promotions or memory writes.",
+    "09": "If a parallel W11 change loses a patch, replay identical disjoint edits in disposable "
+          "worktrees. Increase independently accepted S0-04 patches with zero conflicts or self-review.",
+    "17": "Verify open-edition terms and sandbox ownership first. If W09 misses an isolated repair, "
+          "pass more of the same S0-04 repairs with zero out-of-scope writes and exact artifact provenance.",
+    "21": "If a W11 recipe fails a contrasting pair, compare fixed variants on the same offline W25 "
+          "pairs. Improve blind pair accuracy with zero sandbox exceptions or network access.",
+    "22": "If W11 cannot express a required skill, compare static bundles on identical W25 cases. "
+          "Cover more cases passing capcontract with zero invalid grants, execution or publication.",
     "04": "If an adapter cannot normalize cancellation, replay the direct start/cancel/finish fixture. "
           "Compare cancel-to-receipt time and require one cancelled receipt, no duplicate effects.",
     "06": "If an approved task or usage field is absent from HIVE, compare identical missing/partial "
@@ -85,7 +103,11 @@ def read(path):
         linked = getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
         require(not stat.S_ISLNK(info.st_mode) and not linked, f"linked path: {part}")
     require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= 1_000_000, path)
-    return path.read_bytes()
+    with path.open("rb") as stream:
+        require(os.path.samestat(info, os.fstat(stream.fileno())), f"changed file: {path}")
+        raw = stream.read(info.st_size + 1)
+    require(len(raw) == info.st_size and os.path.samestat(info, path.lstat()), f"changed input: {path}")
+    return raw
 
 
 def pinned(evidence, path, digest):
@@ -94,6 +116,13 @@ def pinned(evidence, path, digest):
     evidence[path.as_posix()] = digest
     text = raw.decode("utf-8-sig")
     return parse(text) if path.suffix in (".json", ".log") else text
+
+
+def integration(evidence, name):
+    x = pinned(evidence, PACKETS / name / "a1/integration.json", INTEGRATIONS[name])
+    require(x["id"] == name and all(x["after"][m]["exit"] == 0 for m in ("test", "contract", "security")),
+            f"{name} audit")
+    return x
 
 
 def register(evidence):
@@ -105,28 +134,40 @@ def register(evidence):
                        "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f")
     prior = pinned(evidence, PRIOR / "HARNESS_OWNERSHIP_MAP.md",
                    "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa")
-    ids = [f"{n:02}" for n in range(1, 25)]
-    require([r["id"] for r in rows["rows"]] == ids == [r["id"] for r in index]
-            and set(ids) == set(owners["owner_map"]) == set(admission["records"]), "coverage")
-    require(rows["source_index"] == admission["checksums"]["index"] == INDEX
+    # Keep supplementary checks out of the 14 existing evidence maps.
+    extra = {}
+    coverage = pinned(extra, HX / "s9-target-coverage.json", COVERAGE)
+    checks = coverage["source_checks"]
+    windows = pinned(extra, HX / "s9-windows-advisories.json",
+                     "50dcffc08b3ec8e6e8149b6934f9286af10916b431b4ff3973a81f48111e559d")
+    snapshot = windows["snapshot_check"]
+    require(snapshot["sha256"] == integration(extra, "A-02")["after"]["contract"]["sha256"]
+            and snapshot["affected_targets"] == [r["id"] for r in rows["rows"] if r["cross_spawn_affected"]]
+            and snapshot["snapshots"] == sum(r["scan_files"] for r in rows["rows"]) == 773,
+            "cross-spawn inventory")
+    require([r["id"] for r in rows["rows"]] == IDS == [r["id"] for r in index] == list(checks)
+            and GATE.keys() == set(IDS) == owners["owner_map"].keys() == admission["records"].keys()
+            and {k for k in IDS if checks[k]["target_sha256"] is None} == UNFILED
+            and coverage["contract"].keys() == GATE.keys() - UNFILED, "coverage")
+    require(rows["source_index"] == coverage["index_sha256"] == admission["checksums"]["index"] == INDEX
             and admission["checksums"]["challengers"] == REGISTER, "register linkage")
     require({r["id"] for r in rows["rows"] if r["lane"] == "HI-09"}
-            == GATE.keys() - {"04", "06"} and GATE.keys() == RECIPE.keys(), "lane coverage")
+            == GATE.keys() - UNFILED - {"04", "06"}, "lane coverage")
     result = {}
     for r, ix in zip(rows["rows"], index):
         k = r["id"]
-        a = admission["records"][k]
+        a, c = admission["records"][k], checks[k]
         require(r["owner"] == owners["owner_map"][k] == a["owner"]
                 and all(name in owners["capability_sources"] for name in r["owner"])
-                and r["lane"] == a["lane"] and r["disposition"] == a["disposition"]
+                and r["lane"] == a["lane"] == c["lane"]
+                and r["disposition"] == a["disposition"] == c["state_at_inventory"]
                 and (a["disposition"] == "ARCHIVE") == (k == "24")
                 and r["admission"] == a["admission"] == "No new runtime admission"
                 and r["runtime_check"] == a["runtime"] == "NOT_RUN"
                 and r["tested_fallback"] is False, f"{k} ownership or runtime")
-        if k in GATE:
-            line, = [s for s in prior.splitlines() if s.startswith(f"| {k} |")]
-            result[k] = r, ix, a, line.split(" | ")[1:5]
-    return result
+        line, = [s for s in prior.splitlines() if s.startswith(f"| {k} |")]
+        result[k] = r, ix, a, line.split(" | ")[1:5], c, windows["current_ruflo"]
+    return result, coverage, extra
 
 
 def incumbent(k, r, evidence):
@@ -150,46 +191,142 @@ def incumbent(k, r, evidence):
     return "Archive only by source order." if k == "24" else "No measured unmet requirement in reviewed evidence."
 
 
+def check_scans(k, ix, src, count, evidence):
+    # Construct every allowed path here. Supplemental scans have no commit/receipt fields.
+    paths = [] if k == "02" else [f"review/{k}/scan.json"]
+    if k in {"02", "12", "21"}:
+        paths.append(f"review/{k}-supplement/scan.json")
+    require([s["path"] for s in ix["scans"]] == paths, f"{k} scan paths")
+    manifests = {d["path"]: d for d in src.get("dependency_manifests", [])}
+    require(len(manifests) == ix["manifest_count"], f"{k} manifest count")
+    packages = matches = files = 0
+    for spec, path in zip(ix["scans"], paths):
+        scan = pinned(evidence, ACQ / path, spec["sha256"])
+        require(scan["scope"] == spec["scope"] and all(cmd["exit"] == 0 for cmd in scan["commands"])
+                and sum(scan["severity"].values()) == scan["matches"], f"{k} scan scope or result")
+        if "-supplement" in path:
+            expected = {"02": {"package.json", "package-lock.json"},
+                        "12": {"requirements.txt"}, "21": {"requirements.txt"}}
+            require(scan["files"].keys() == expected[k], f"{k} supplementary scope")
+            if k == "12":
+                require(scan["files"]["requirements.txt"] == manifests["requirements.dev.txt"]["sha256"],
+                        "development projection")
+            files += len(scan["files"])
+        else:
+            inputs = scan["ingested"]
+            skipped = ["requirements.dev.txt"] if k == "12" else []
+            require(scan["project"] == ix["project"] and scan["commit"] == ix["commit"]
+                    and scan["source_receipt_sha256"] == ix["receipt_sha256"]
+                    and scan["skipped"] == skipped
+                    and sorted([m["path"] for m in inputs] + skipped) == sorted(manifests)
+                    and all(manifests[m["path"]].get("sha256", m["sha256"]) == m["sha256"]
+                            for m in inputs), f"{k} manifest provenance")
+            files += len(inputs)
+        packages += scan["packages"]
+        matches += scan["matches"]
+    require((files, packages, matches) == (count, ix["packages"], ix["matches"]), f"{k} scan totals")
+
+
+def baseline(k, ix, current, evidence):
+    if k == "01":
+        integration(evidence, "A-01")
+        return ("41 core declarations matched the lock. Windows 3.11.9 is below the floor. "
+                "Linux 3.12.3 lacks admitted Raven wheels. No measured planning gap.")
+    if k == "02":
+        local = pinned(evidence, HX / "ruflo-3.88-reconciliation-s8.json",
+                       "d01e9fd68631f7341b2e899577efebbadef85b6165512a47512723e7f651abb7")
+        peers = pinned(evidence, HX / "s9-optional-peers.json",
+                       "ed8d144c933912dac60957703d13cacb00893f0120d4adc7050a0ac7503c22d9")
+        integration(evidence, "A-03")
+        integration(evidence, "A-04")
+        require(current["version"] == "3.88.0" and current["lock_sha256"] == local["lock_sha256"] == peers["lock"]
+                and current["runtime"] == local["runtime"] == peers["runtime"] == "NOT_RUN"
+                and current["admission"] == peers["admission"] == "WITHHELD"
+                and local["summary"]["manifest_match"] == 621 and len(local["no_terms"]) == 5
+                and local["hooks"] == 61 and len(peers["observed_mismatches"]) == 3, "installed observations")
+        return ("Historical 3.87.0 identification only, no checkout. The earlier retry stop is historical. "
+                "Separate local 3.88.0 evidence leaves native provenance, terms, lifecycle, optional "
+                "dependencies and isolation unresolved. Keep the installation unchanged.")
+    if k == "05":
+        lh = pinned(evidence, HX / "s9-longhorizon.json",
+                    "edd900b339e86b0bdff076761622d29f47ebf393e20b0c04a3747815082d2b4b")
+        dbos = integration(evidence, "HI-02-BASE")
+        obs = pinned(evidence, PACKETS / "HI-02-BASE/a1/observations.json",
+                     "eaa6dfdf4aaa6b6b3ad4a2863223dd85727a98d95dee8a97f06db6929b6f5579")
+        mapped = list(lh["manifest_map"].values())
+        require(lh["source_receipt"] == ix["receipt_sha256"] and lh["revision"] == ix["commit"]
+                and lh["scan_sha"] == ix["scans"][0]["sha256"] and lh["runtime"] == "NOT_RUN"
+                and lh["admission"] == "WITHHELD" and len(mapped) == ix["manifest_count"]
+                and [(m["packages"], m["matches"]) for m in mapped if m["path"] == "pyproject.toml"] == [(0, 0)]
+                and sum(m["packages"] for m in mapped) == ix["packages"]
+                and sum(m["matches"] for m in mapped if m["path"].startswith("eval/")) == ix["matches"],
+                "LongHorizon scope")
+        for mode, contexts in (("contract", 1), ("test", 2)):
+            t = obs["trials"]["after"][mode]
+            require(obs["head"] == dbos["commit"] and t["sha256"] == dbos["after"][mode]["sha256"]
+                    and t["contexts"] == contexts and t["prefix_repeated"] == 0
+                    and t["receipts"] == 1 and t["replay_unchanged"] is True, "DBOS control")
+        return ("Windows DBOS worker crash with surviving supervisor: two contexts, zero accepted steps "
+                "repeated, one receipt. No candidate fallback measurement. All 504 matches are evaluation "
+                "dependencies. Main pyproject attributed zero packages. Root build and extras unresolved.")
+    return "No measured unmet requirement in reviewed evidence."
+
+
 def decision(k, data, evidence):
-    r, ix, a, (link, owner, use, keep) = data
+    r, ix, a, (link, owner, use, keep), c, current = data
     stem = "10-tree" if k == "10" else k
     receipt = ACQ / "receipts" / f"{stem}.json"
     report = ACQ / "reports" / f"{k}.md"
     require(ix["receipt"] == r["receipt"] == a["receipt"] == str(receipt.relative_to(ACQ))
-            and ix["receipt_sha256"] == r["receipt_sha256"] == a["sha256"]
-            and a["report"] == str(report), f"{k} evidence links")
+            and ix["receipt_sha256"] == r["receipt_sha256"] == a["sha256"] == c["source_record"]
+            and a["report"] == str(report) and c["report"] == a["report_sha256"], f"{k} evidence links")
     src = pinned(evidence, receipt, a["sha256"])
     summary = pinned(evidence, report, a["report_sha256"])
-    recipe = pinned(evidence, ACQ / "recipes" / f"{k}.md", RECIPE[k])
-    require(src["id"] == k and src["project"] == ix["project"] == r["name"] == a["project"]
-            and src["pin"] == src["commit"] == ix["commit"] == r["pin"] == a["commit"]
-            and src["source_path"] == r["local_source"] == str(ACQ / "sources" / k)
-            and src["source_status"] == ix["status"] == r["source_status"] == "SOURCE_ACQUIRED"
-            and src["ref"] == ix["ref"] and src["bytes"] == ix["bytes"] == r["hardware_bytes"]
-            and link == f"[{r['name']}]({src['upstream']})" and owner.split(", ") == r["owner"]
+    recipe = pinned(evidence, ACQ / "recipes" / f"{k}.md", c["recipe"])
+    require(src["id"] == ix["id"] == r["id"] == k
+            and src["project"] == ix["project"] == r["name"] == a["project"] == c["project"]
+            and src["pin"] == ix["commit"] == r["pin"] == a["commit"] == c["source"]
+            and src["source_status"] == ix["status"] == r["source_status"]
+            and src["ref"] == ix["ref"] == c["ref"] and ix["bytes"] == r["hardware_bytes"]
+            and link == f"[{r['name']}]({src['upstream']})" and owner.split(", ") == r["owner"] == a["owner"]
             and keep == "KEEP_INCUMBENT" and use.startswith(r["fit"] + ". ")
             and ix["fit"] == r["fit"] and r["fit"] in summary and r["fit"] in recipe
             and r["pin"] in summary and ix["next"] in recipe, f"{k} provenance")
-    require(src["license_status"] == a["terms_status"] == "REVIEW_REQUIRED"
+    if k == "02":
+        require(ix["status"] == "REUSE_INSTALLED" and ix["ref"] == "v3.87.0" and ix["bytes"] == 0
+                and r["local_source"] == "incumbent identified by eight prior file hashes"
+                and not {"commit", "source_path", "tree_sha256", "terms", "license_status"} & src.keys(),
+                "installed reference only")
+    else:
+        require(src["commit"] == src["pin"] and src["source_status"] == "SOURCE_ACQUIRED"
+                and src["source_path"] == r["local_source"] == str(ACQ / "sources" / k)
+                and src["bytes"] == ix["bytes"] and src["license_status"] == a["terms_status"]
+                and src["tree_sha256"],
+                f"{k} acquired source")
+    require(a["terms_status"] == "REVIEW_REQUIRED"
             and src["license_lead"] == a["source_terms"] and src["api_license"] == a["api_terms"]
+            and c["terms"] == [a["source_terms"], a["api_terms"]]
             and a["terms"] == r["license_lead"] == ix["license_lead"]
-            and [t["path"] for t in src["terms"]] == r["term_files"]
-            and len(src["dependency_manifests"]) == ix["manifest_count"]
-            and ix["matches"] == a["matches"] == r["advisory_matches"], f"{k} terms and dependencies")
+            and [t["path"] for t in src.get("terms", [])] == r["term_files"]
+            and len(r["term_files"]) == ix["license_files"] and len(ix["scans"]) == c["scans"]
+            and ix["matches"] == a["matches"] == r["advisory_matches"] == c["advisory_matches"],
+            f"{k} terms and dependencies")
+    check_scans(k, ix, src, r["scan_files"], evidence if k in UNFILED else {})
     archive = k == "24"
     require(src["archive_only"] is archive and src["runtime_status"] == "RUNTIME_DEFERRED"
             and ix["runtime"] == ("ARCHIVE_ONLY" if archive else "BLOCKED")
-            and r["disposition"] == a["disposition"] == {"04": "BLOCKED", "24": "ARCHIVE"}.get(k, "DEFERRED")
-            and src["rollback"] == r["rollback"] == a["fallback"]
+            and r["disposition"] == a["disposition"] == c["state_at_inventory"]
+            and r["rollback"] == src["rollback"] == a["fallback"]
             and r["reason"] == a["reason"] and src["spending_usd"] == 0, f"{k} disposition")
     return dict(id=k, name=r["name"], lane=r["lane"], upstream=src["url"], ref=ix["ref"],
-                pin=r["pin"], local_source=r["local_source"], tree_sha256=src["tree_sha256"],
+                pin=r["pin"], local_source=r["local_source"], tree_sha256=src.get("tree_sha256"),
                 owner=r["owner"], capability=use, source_terms=a["source_terms"], api_terms=a["api_terms"],
                 terms_status=a["terms_status"], term_files=r["term_files"], manifests=ix["manifest_count"],
                 advisory_matches=ix["matches"], cross_spawn_affected=r["cross_spawn_affected"],
                 closure=a["closure"], admission=a["admission"], runtime=a["runtime"], eligible=False,
                 disposition=a["disposition"], incumbent_decision=keep, reason=a["reason"],
-                baseline=incumbent(k, r, evidence), gate=GATE[k], fallback=a["fallback"],
+                baseline=baseline(k, ix, current, evidence) if k in UNFILED else incumbent(k, r, evidence),
+                gate=GATE[k], fallback=a["fallback"],
                 pilot_gate=("Archive only" if archive else
                             "Require a measured gap, reviewed terms and dependency pins, then a bounded "
                             "synthetic comparison with egress denied and no credentials. Verify recovery "
@@ -210,53 +347,91 @@ def target(k, name):
     return ROOT / allowed
 
 
+def check_all(rows, data, coverage):
+    require([row["id"] for row in rows] == IDS, "missing, duplicate or unordered ID")
+    scans = []
+    for row in rows:
+        k = row["id"]
+        ix = data[k][1]
+        require(row["pin"] == ix["commit"] and row["name"] == ix["project"]
+                and row["evidence"].get((ACQ / ix["receipt"]).as_posix()) == ix["receipt_sha256"]
+                and row["advisory_matches"] == ix["matches"], f"{k} substituted source")
+        scans.extend(s["path"] for s in ix["scans"])
+    require(len(scans) == len(set(scans)) == coverage["scans"] == 26
+            and sum(d[1]["packages"] for d in data.values()) == 22329
+            and sum(r["advisory_matches"] for r in rows) == coverage["matches"] == 3624, "aggregate totals")
+
+
+def reject(fn, *args):
+    try:
+        fn(*args)
+    except ValueError:
+        return
+    raise ValueError(f"accepted invalid {fn.__name__} input")
+
+
 def controls(row, data):
     k = row["id"]
-    r, ix, a, prior = data
+    r, ix, *rest = data
     for changed in (dict(r, pin="0" * 40), dict(r, owner=[]), dict(r, rollback="activate"),
+                    dict(r, license_lead="cleared"), dict(r, scan_files=0),
                     dict(r, disposition="DEFERRED" if k == "24" else "ARCHIVE")):
-        try:
-            decision(k, (changed, ix, a, prior), {})
-        except ValueError:
-            continue
-        raise ValueError("accepted changed source register")
-    bad = [dict(row, **{field: None}) for field in row]
+        reject(decision, k, (changed, ix, *rest), {})
+    scan, *tail = ix["scans"]
+    for scans in (tail, [scan, *ix["scans"]], [dict(scan, scope="complete"), *tail],
+                  [dict(scan, sha256="0" * 64), *tail], [dict(scan, path="../scan.json"), *tail]):
+        reject(decision, k, (r, dict(ix, scans=scans), *rest), {})
+    reject(decision, k, (r, dict(ix, packages=ix["packages"] + 1), *rest), {})
+    bad = [dict(row, **{field: None if value is not None else "invented"}) for field, value in row.items()]
     bad += [dict(row, eligible=0), dict(row, eligible=True), dict(row, launch=True),
-            dict(row, disposition="INTEGRATED_DEV"), dict(row, evidence={}), dict(row, owner=[])]
+            dict(row, disposition="INTEGRATED_DEV"), dict(row, evidence={}), dict(row, owner=[]),
+            dict(row, runtime="PASS"), dict(row, tested_fallback=True), dict(row, invoked="fixture"),
+            dict(row, pin="0" * 40), dict(row, source_terms="cleared"), dict(row, admission="allowed"),
+            dict(row, evidence=dict(row["evidence"], substituted="0" * 64))]
     for text in [json.dumps(v) for v in bad] + ['{}', '{', '{"id":0,' + json.dumps(row)[1:]]:
-        try:
-            verify(text, row)
-        except ValueError:
-            continue
-        raise ValueError("accepted changed or malformed record")
+        reject(verify, text, row)
     for name in ("../targets", "receipts/targets/TGT-00.json", str(ROOT / "targets"),
-                 f"receipts/targets/../targets/TGT-{k}.json", f"receipts/targets/TGT-{k}.json:stream"):
-        try:
-            target(k, name)
-        except ValueError:
-            continue
-        raise ValueError("accepted unsafe target path")
+                 f"receipts/targets/../targets/TGT-{k}.json", f"receipts/targets/TGT-{k}.json:stream",
+                 f"receipts/targets/TGT-{'02' if k == '01' else '01'}.json"):
+        reject(target, k, name)
 
 
 def main(args):
     require(Path.cwd() == ROOT and Path(__file__) == ROOT / "tools/audit_challengers.py", "checkout")
     require(1 <= len(args) <= 3 and args[0] in ("test", "contract", "security")
-            and (len(args) == 1 or args[1] in GATE), "expected test|contract|security [ID [target]]")
+            and (len(args) == 1 or args[1] in GATE or args[1:] == ["all"]),
+            "expected test|contract|security [all|ID [target]]")
     path = target(args[1], args[2]) if len(args) == 3 else None
     evidence = {}
-    data = register(evidence)
-    ids = [args[1]] if len(args) > 1 else [k for k in data if data[k][0]["lane"] == "HI-09"]
+    data, coverage, extra = register(evidence)
+    legacy = len(args) == 1
+    aggregate = args[1:] == ["all"]
+    if legacy:
+        ids = [k for k in data if data[k][0]["lane"] == "HI-09"]
+    else:
+        ids = IDS if aggregate else [args[1]]
     result = []
     for k in ids:
-        row = decision(k, data[k], evidence.copy())
+        row = decision(k, data[k], evidence | extra if k in UNFILED else evidence.copy())
+        if k not in UNFILED:
+            # Preflight captured compact Windows stdout, including the final CRLF.
+            raw = (json.dumps(row, separators=(",", ":")) + "\r\n").encode()
+            require(hashlib.sha256(raw).hexdigest() == coverage["contract"][k]["stdout_sha256"],
+                    f"{k} historical contract drift")
         verify(read(path).decode("utf-8-sig") if path else json.dumps(row), row)
         if args[0] == "security":
             controls(row, data[k])
         result.append(row)
-    if len(args) == 1 and args[0] != "contract":
+    if aggregate:
+        check_all(result, data, coverage)
+        if args[0] == "security":
+            reject(check_all, result[1:], data, coverage)
+            reject(check_all, [result[1], *result[1:]], data, coverage)
+            reject(check_all, [dict(result[1], id="01"), *result[1:]], data, coverage)
+    if legacy and args[0] != "contract":
         fields = ("id", "name", "disposition", "eligible", "reason", "gate")
         result = [{name: row[name] for name in fields} for row in result]
-    print(json.dumps(result[0] if len(args) > 1 else result, separators=(",", ":")))
+    print(json.dumps(result if legacy or aggregate else result[0], separators=(",", ":")))
 
 
 if __name__ == "__main__":
