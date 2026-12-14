@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-14T21:11:03+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:23:07+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cc9612f7a56639a0c297f4556d268c9abc0977d2. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:11:03+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 1bd7216dc927c68c0993b8af17ed18c1bf079004. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:23:07+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-42 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+43 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared HI-02-BASE a1. Serial builder on hive/HI-02-BASE-a1. See [HI-02-BASE brief](packets/HI-02-BASE/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. HI-02-BASE integrated at 1bd7216dc927c68c0993b8af17ed18c1bf079004. [Incumbent Windows baseline](../reports/HI02_BASELINE.md) with a surviving supervisor. The first four accepted steps, checkpoint hashes and receipt identity survived worker exit 83 and fresh-context recovery. Nine refusals before retry. Independent reconciliation read the Store, retained file and DBOS diagnostics. The [measurement records](../ledger/overseer/packets/HI-02-BASE/a1/observations.json) distinguish the builder runs cited in the report from the separate reviewer inputs and post-merge runs. Only synthetic SQL and trusted local custody. A digest is not proof against a hostile writer. LongHorizon and real inference remain untested. See [integration](packets/HI-02-BASE/a1/integration.json).
 
 ## Session 9 checked integrations
 
+- [HI-02-BASE](packets/HI-02-BASE/a1/integration.json) at 1bd7216. Checkpoint through context renewal, 40 public rows, one original receipt and nine refusals. Supervisor survived. [Separate measurements](packets/HI-02-BASE/a1/observations.json). [W10 reference](packets/W10/a1/s9-syft-reference.json) ran only the Python cataloger. No staging yet.
 - [REC-05-LAUNCH](packets/REC-05-LAUNCH/a1/integration.json) at 10ee46e. Private Windows collector, synthetic role swaps confirmed 40 in / 16 out, [pre-readiness bind failure](packets/REC-05-LAUNCH/a1/pre-ready-control.json) refused. Owner 4318 unchanged. [W03 isolated file probe](packets/W03/a1/s9-drvfs-denial.json) blocked read and write opens under WSL, no real gold involved.
 - [W06](packets/W06/a1/integration.json) at 0166693. Private CPU and SQLite job with live psutil, NVML and four authenticated GetStats reads. Fixed development limits, real child and injected pressure. No GPU inference. [Initial live denial](packets/W06/a1/first-live-denial.json) withheld a receipt after a sample gap. Exact ValueError cause unknown. Fresh trial, unchanged limits. Stale lease requires reconciliation.
 - [W04](packets/W04/a1/integration.json) at 29c6289. Grant-bound single-driver staging, real gateway, six identical replays. No generic sandbox. [W06 preflight](packets/W06/a1/s9-resources-preflight.json) measured 275 MiB free VRAM, 42 C, 198 render frames and zero new skips. Only D17(d) portable GetStats, no stream.

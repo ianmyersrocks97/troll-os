@@ -8,7 +8,7 @@ The [owner release](../ledger/overseer/owner-release-20261213.json) opened the s
 |---|---|---|
 | HI-00 | [DONE](../ledger/overseer/packets/HI-00/a1/integration.json) | [Capability ownership and overlap audit](../ledger/overseer/packets/HI-00/a1/result.md) ? [Review](../ledger/overseer/packets/HI-00/a1/review.md) |
 | HI-01 | [DONE](../ledger/overseer/packets/HI-01/a1/integration.json) | [Adapter contract + Omnigent vs thin direct runner](../ledger/overseer/packets/HI-01/a1/result.md) ? [Review](../ledger/overseer/packets/HI-01/a1/review.md) |
-| HI-02 | READY | Measure recovery in the existing durable job lifecycle. S0-04 supplies independent verification. |
+| HI-02 | READY | [Windows baseline](HI02_BASELINE.md) and [independent review](../ledger/overseer/packets/HI-02-BASE/a1/review.md) cover a worker crash with a surviving supervisor. Zero accepted steps repeated. [LongHorizon](../ledger/overseer/packets/HX-NEXT-06/a1/s9-longhorizon.json) lacks dependency closure. Candidate trial and S0-04 independent evaluation remain open. |
 | HI-03 | READY | Three earlier attempts lacked isolation. Recheck containment before any memory operation. |
 | HI-04 | READY | Test the formula on a disposable project. Reuse S0-04 evidence for independent acceptance. |
 | HI-05 | READY | Compare a specialist against an independently scored S0-04 task after admission. |

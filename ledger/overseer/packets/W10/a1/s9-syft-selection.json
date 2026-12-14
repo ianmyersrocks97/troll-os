@@ -1,0 +1,37 @@
+{
+  "utc": "2026-12-14T21:14:05+00:00",
+  "previous_directory": "offline-549baf13acbf13",
+  "prior_verifier_exit": 1,
+  "prior_sha256": "a2b2d228bced21ce197fbb8a2558d5162cc938b3009649bb747ad354eabdf175",
+  "prior": {
+    "requested": {
+      "default": [
+        "python-package-cataloger",
+        "file"
+      ]
+    },
+    "used": [
+      "file-content-cataloger",
+      "file-digest-cataloger",
+      "file-executable-cataloger",
+      "file-metadata-cataloger",
+      "python-package-cataloger"
+    ]
+  },
+  "selected": {
+    "requested": {
+      "default": [
+        "python-package-cataloger"
+      ],
+      "removal": [
+        "file"
+      ]
+    },
+    "used": [
+      "python-package-cataloger"
+    ]
+  },
+  "reference": "e0676d14d038742337a155f81f334cb8fb1bc4b6ad563561573600ddf374cde9",
+  "explanation": "The first scan included the file group in addition to the Python package cataloger. The second run added --select-catalogers=-file and met the unchanged exact selection check.",
+  "source": "https://oss.anchore.com/docs/guides/sbom/catalogers/"
+}

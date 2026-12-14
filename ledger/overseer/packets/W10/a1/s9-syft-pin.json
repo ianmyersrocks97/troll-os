@@ -1,0 +1,75 @@
+{
+  "utc": "2026-12-14T21:12:50+00:00",
+  "base": "4e898dce1e9f89099bc38a03617fa6e2fa99e311",
+  "pins_sha256": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+  "tool": "syft",
+  "version": "1.57.2",
+  "source": "https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_windows_amd64.zip",
+  "archive": "D:\\Plans\\hexGenieOS\\runtime\\downloads\\syft_1.57.2_windows_amd64.zip",
+  "executable": "D:\\Plans\\hexGenieOS\\runtime\\tools\\syft\\1.57.2\\syft.exe",
+  "record": {
+    "tools.json": {
+      "sha256": "777962095287e2e1c58fad081224b0d3acadf403f98f9a35e572be0c6a786a8d",
+      "bytes": 901
+    },
+    "syft.exe": {
+      "sha256": "5c9d2ba5affae29c3c5ba5796ad28fc72780189fafcb893544325902a298b17e",
+      "bytes": 89475072
+    },
+    "syft_1.57.2_windows_amd64.zip": {
+      "sha256": "0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a",
+      "bytes": 30303984
+    },
+    "syft-release.json": {
+      "sha256": "8cf08f47a045f52dc09652ff1c60176d0055da30a3a024ca9f8280330b3c3f98",
+      "bytes": 54317
+    },
+    "syft-license.json": {
+      "sha256": "e563a338111f1ea02199a9c5805173d1b25ada41653af0a48c33b355875cf476",
+      "bytes": 16483
+    },
+    "advisories.json": {
+      "sha256": "5a0a662b5248eefbb71e7b32d56f71ecea29325ff0674fb5f2bd4a46a6210534",
+      "bytes": 4747
+    }
+  },
+  "members": {
+    "CHANGELOG.md": {
+      "bytes": 2786,
+      "sha256": "6514be9537935cedb1bc240cb7c6506e14b2f454485e31fc887035dfd9a4ef0f"
+    },
+    "LICENSE": {
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "README.md": {
+      "bytes": 6730,
+      "sha256": "b072fd6c75f6ba759933b4f035bb9e263309f535e2128f13e6ed50860c328aef"
+    },
+    "syft.exe": {
+      "bytes": 89475072,
+      "sha256": "5c9d2ba5affae29c3c5ba5796ad28fc72780189fafcb893544325902a298b17e"
+    }
+  },
+  "license_label": "Apache-2.0",
+  "api_label": "NOASSERTION",
+  "license_bytes": "Archive LICENSE and the captured upstream body match byte for byte. GitHub licence metadata returned NOASSERTION. No legal conclusion.",
+  "advisory_capture": {
+    "name": "syft",
+    "request": {
+      "package": {
+        "name": "github.com/anchore/syft",
+        "ecosystem": "Go"
+      },
+      "version": "v1.57.2"
+    },
+    "response": {},
+    "checked_at": "2026-12-13T00:04:59.158404+00:00",
+    "coverage_note": "Exact package query does not cover all binary/container dependencies; image SBOM scan separately required."
+  },
+  "scope": "S0-02 installed Windows binary and recorded archive match. Offline inspection, no install or invocation in this probe. No independent signature verification, no fresh advisory or transitive safety conclusion. Existing December 13 acquisition used this pin. Only dedicated user-mode staging with predetermined local data and offline settings is in scope.",
+  "references": [
+    "https://oss.anchore.com/docs/reference/syft/configuration/",
+    "https://oss.anchore.com/docs/reference/syft/cli/"
+  ]
+}

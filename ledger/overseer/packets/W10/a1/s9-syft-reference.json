@@ -1,0 +1,72 @@
+{
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import json,hashlib,sys,zipfile,os,secrets\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and sys.flags.isolated and sys.dont_write_bytecode\npacket=root/'ledger/overseer/packets/W10/a1'\nassert packet.resolve()==packet and not (root/'ledger/overseer/STOP').exists()\ndef sha(f):\n with f.open('rb') as h:return hashlib.file_digest(h,'sha256').hexdigest()\np=packet/'s9-syft-pin.json'\nassert sha(p)=='02549f36a50c4d4fd5eaabb19c4f98f99002a4ddf58a2315e80248543b1d5903'\ne=json.loads(p.read_bytes())\nassert sha(root/'pins.yaml')==e['pins_sha256']\nexe=Path(e['executable']);archive=Path(e['archive'])\nassert exe==Path('D:/Plans/hexGenieOS/runtime/tools/syft/1.57.2/syft.exe')==exe.resolve(strict=True)\nassert archive.resolve(strict=True)==archive==Path('D:/Plans/hexGenieOS/runtime/downloads/syft_1.57.2_windows_amd64.zip')\nassert sha(archive)==e['record'][archive.name]['sha256'] and sha(exe)==e['record'][exe.name]['sha256']\nwith zipfile.ZipFile(archive) as z:\n assert sorted(z.namelist())==sorted(e['members'])\n for k,v in e['members'].items():\n  assert z.getinfo(k).file_size==v['bytes']\n  with z.open(k) as h:assert hashlib.file_digest(h,'sha256').hexdigest()==v['sha256']\nsys.path.insert(0,str(root/'scaffold/runner'))\nimport processes\nd=packet/('offline-'+secrets.token_hex(7))\nd.mkdir()\nassert d.resolve()==d\n(d/'manifests').mkdir()\n(d/'profile').mkdir()\nassert sha(root/'requirements.lock')=='ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1'\nselected=['dbos==3.7.0','psutil==7.2.2','uvicorn==0.56.0','websockets==15.0.1']\nassert all(s+' ' in (root/'requirements.lock').read_text(encoding='utf8') for s in selected)\n(d/'manifests/requirements.txt').write_text('\\n'.join(selected)+'\\n',encoding='ascii')\nconfig=d/'syft.yaml'\nconfig.write_text('check-for-app-update: false\\n',encoding='ascii')\nsystem=os.environ['SystemRoot']\nenv={k:str(d/'profile') for k in ('USERPROFILE','HOME','APPDATA','LOCALAPPDATA','TEMP','TMP','XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_DATA_HOME')}\nenv.update(SystemRoot=system,WINDIR=system,PATH=str(Path(system)/'System32'),SYFT_CHECK_FOR_APP_UPDATE='false',SYFT_GOLANG_SEARCH_REMOTE_LICENSES='false',SYFT_JAVA_USE_NETWORK='false',SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES='false',SYFT_PYTHON_SEARCH_REMOTE_LICENSES='false',DO_NOT_TRACK='1')\nargv=[str(exe),'scan','dir:manifests','--config',str(config),'--override-default-catalogers','python-package-cataloger','--select-catalogers=-file','-q','-o','syft-json']\nr=processes.owned_run(argv,d,env,'',d/'sbom.json',d/'stderr.log',20,lambda: 'STOP' if (root/'ledger/overseer/STOP').exists() else None)\nassert r['exit_code']==0 and not r['stop_reason'], (r['exit_code'],r['stop_reason'],(d/'stderr.log').read_text(encoding='utf8')[:220])\nreport=json.loads((d/'sbom.json').read_bytes())\nassert report['descriptor']['version']=='1.57.2' and report['descriptor']['configuration']['catalogers']['used']==['python-package-cataloger']\npackages=sorted(x['name']+'=='+x['version'] for x in report['artifacts'])\nassert packages==selected,packages\nassert all(x['foundBy']=='python-package-cataloger' and x['type']=='python' for x in report['artifacts'])\nprint(json.dumps(dict(descriptor='Syft 1.57.2',scope='Installed offline reference, one local data file. Configured network features off. No proof of network isolation.',folder=d.name,argv=argv,packages=packages,config_sha256=sha(config),env_keys=sorted(env),run=r)))"
+  ],
+  "exit": 0,
+  "utc": "2026-12-14T21:13:55+00:00",
+  "base": "4e898dce1e9f89099bc38a03617fa6e2fa99e311",
+  "observation": {
+    "descriptor": "Syft 1.57.2",
+    "scope": "Installed offline reference, one local data file. Configured network features off. No proof of network isolation.",
+    "folder": "offline-6deae8ff065905",
+    "argv": [
+      "D:\\Plans\\hexGenieOS\\runtime\\tools\\syft\\1.57.2\\syft.exe",
+      "scan",
+      "dir:manifests",
+      "--config",
+      "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W10\\a1\\offline-6deae8ff065905\\syft.yaml",
+      "--override-default-catalogers",
+      "python-package-cataloger",
+      "--select-catalogers=-file",
+      "-q",
+      "-o",
+      "syft-json"
+    ],
+    "packages": [
+      "dbos==3.7.0",
+      "psutil==7.2.2",
+      "uvicorn==0.56.0",
+      "websockets==15.0.1"
+    ],
+    "config_sha256": "2ed8baeecdd5bfe8881c5c7deae5d8df583b471e7eec6001bc2b79935ee822c2",
+    "env_keys": [
+      "APPDATA",
+      "DO_NOT_TRACK",
+      "HOME",
+      "LOCALAPPDATA",
+      "PATH",
+      "SYFT_CHECK_FOR_APP_UPDATE",
+      "SYFT_GOLANG_SEARCH_REMOTE_LICENSES",
+      "SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES",
+      "SYFT_JAVA_USE_NETWORK",
+      "SYFT_PYTHON_SEARCH_REMOTE_LICENSES",
+      "SystemRoot",
+      "TEMP",
+      "TMP",
+      "USERPROFILE",
+      "WINDIR",
+      "XDG_CACHE_HOME",
+      "XDG_CONFIG_HOME",
+      "XDG_DATA_HOME"
+    ],
+    "run": {
+      "exit_code": 0,
+      "stop_reason": null,
+      "elapsed_seconds": 0.875,
+      "stdout": {
+        "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W10\\a1\\offline-6deae8ff065905\\sbom.json",
+        "bytes": 11064,
+        "sha256": "93bc32928ebf30e6b39b361eba63ef748479c383c1e1c13be5834b8121e0260b"
+      },
+      "stderr": {
+        "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W10\\a1\\offline-6deae8ff065905\\stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "tree_control": "Windows kill-on-close Job assigned before child resumes"
+    }
+  }
+}

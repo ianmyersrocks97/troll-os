@@ -1,0 +1,299 @@
+{
+  "id": "HI-02-BASE",
+  "built_commit": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+  "commit": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_context_recovery.py",
+        "test"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "835f924214b9ba4b6aa8af399be0b91e59b7b66812384aff00c6225416c4c0a5",
+      "seconds": 19.063
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_context_recovery.py",
+        "contract"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "5c81173fb279841c2fc3844ed8b368bb50b4b620ffc6bba69d2601ea760f4405",
+      "seconds": 11.297
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_context_recovery.py",
+        "security"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "6fc36276681fa01ef7983eba6ae1a9f083ed3a47e6ba0a129bfccfa1de096cc4",
+      "seconds": 13.296
+    },
+    "reconcile": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import contextlib,json,hashlib,re,sqlite3\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve()\nbase=root/'ledger/overseer/packets'\np=base/'HI-02-BASE/a1'\ndef digest(f):\n assert f.resolve(strict=True)==f and f.is_file() and f.stat().st_nlink==1 and f.stat().st_size<3000000\n return hashlib.sha256(f.read_bytes()).hexdigest()\ndef obj(f):\n digest(f)\n return json.loads(f.read_bytes())\ndef pin(x):return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()\ndef db(f):\n digest(f)\n assert not any(f.with_name(f.name+s).exists() for s in ('-wal','-journal'))\n return contextlib.closing(sqlite3.connect(f.as_uri()+'?mode=ro&immutable=1',uri=True))\nids=set()\nfor mode in ('test','contract'):\n log=next(f for f in [p/(x+'-'+mode+'.log') for x in ('after','before','builder')] if f.is_file())\n lines=log.read_bytes()\n events=[json.loads(line) for line in lines.decode('utf16' if lines.startswith(b'\\xff\\xfe') else 'utf8').splitlines() if line.startswith('{')]\n outcome=events[-1]\n recovered=mode=='test'\n wid=outcome['wid']\n assert wid not in ids and re.fullmatch('HX-W05-[a-f0-9]{24}',wid)\n ids.add(wid)\n host=p/wid\n job=base/'W05/a1'/wid\n with db(host/'hive.sqlite3') as conn:\n  (jid,state,generation,result),=conn.execute('select id,state,generation,result from jobs').fetchall()\n  assert jid==outcome['job'] and state=='PROMOTED' and generation==1+recovered\n  meta=json.loads(conn.execute('select value from kv where key=?',('hx/'+jid,)).fetchone()[0])\n  assert meta['context']['number']==generation and meta['attempt']==generation and len(meta['history'])==generation\n  assert not any(r['pending'] or r['debit'] for r in meta['history'])\n with db(job/'dbos.sqlite') as conn:\n  assert conn.execute('select workflow_uuid,status from workflow_status').fetchall()==[(wid,'SUCCESS')]\n  assert conn.execute('select count(*) from operation_outputs where workflow_uuid=?',(wid,)).fetchone()==(5,)\n receipt=job/'receipts'/(wid+'.json')\n assert list(receipt.parent.iterdir())==[receipt]\n stamp=[digest(receipt),receipt.stat().st_ino,receipt.stat().st_mtime_ns]\n assert stamp==outcome['receipt'] and stamp[0]==json.loads(result)['sha256']\n assert obj(receipt)['status']=='NOT_RUN' and obj(receipt)['work_id']==wid\n assert obj(receipt)['verdict']['sql']=='SELECT COUNT(*) FROM customers'\n tx=job/'executor'/wid\n state=obj(tx/'state.json')\n prefix=['intake','route','execute','verify']\n expected=prefix+(['store_receipt','store_receipt','receipt_exists_identical'] if recovered else ['store_receipt','receipt_created'])\n assert [l.split()[1] for l in (job/'effects.log').read_text().splitlines()]==expected==outcome['steps']\n assert [a['status'] for a in state['history']]==['OK']*4+['INTERRUPTED']*recovered+['OK']\n final=obj(tx/'checkpoints'/('c6.json' if recovered else 'c5.json'))\n assert final['best_sha256']['receipt.json']==stamp[0]\n if recovered:\n  first,second,last=events\n  assert first['host']!=second['host']==last['host'] and first['seal']==second['seal']\n  stages=[obj(x) for x in (host/'artifacts').glob('*.json')]\n  prior,=[x for x in stages if pin(x)==first['seal']]\n  assert prior['accepted']==meta['accepted'] and prior['accepted']['receipt']==stamp\n  assert prior['accepted']['count']==40 and prior['history'][0]['pending']\n  assert prior['accepted']['prefix']=={k:digest(tx/'checkpoints'/k) for k in ('c1.json','c2.json','c3.json','c4.json')}\n  assert prior['accepted']['history']==state['history'][:4] and prior['accepted']['prefix']['c4.json']==first['checkpoint']\n  assert prior['context']['number']==1 and meta['context']['summary']['last_attempt']==1\n print(json.dumps(dict(log=log.name,job=jid,work_id=wid,contexts=generation,rows=outcome['rows'],dbos_steps=5,receipt=stamp,accepted_prefix_repeated=0,live_model='NOT_RUN')))\nlog=next(f for f in [p/(x+'-security.log') for x in ('after','before','builder')] if f.is_file())\nraw=log.read_text(encoding='utf8')\nfirst,last=[json.loads(line) for line in raw.splitlines() if line.startswith('{')]\nassert first['event']=='accepted_before_crash' and last['event']=='refused'\nassert set(last['cases'])=={'wrong-context','wrong-identity','wrong-job','wrong-input','producer-only','wrong-result-even-rehashed','checkpoint','receipt','wrong-query-with-positive-verdict'} and last['retries']==0\na,b=[Path(line.split(' ',1)[1]) for line in raw.splitlines() if line.startswith('security ') and 'HX-W05-' in line]\nassert a.name==first['wid'] and a!=b\nfor folder in [a,b]:\n assert folder.resolve()==folder and folder.parent==base/'W05/a1' and re.fullmatch('HX-W05-[0-9a-f]{24}',folder.name)\n with db(folder/'dbos.sqlite') as conn:\n  assert conn.execute('select workflow_uuid,status from workflow_status').fetchall()==[(folder.name,'PENDING')]\n  assert conn.execute('select count(*) from operation_outputs where workflow_uuid=?',(folder.name,)).fetchone()==(4,)\n assert len(list((folder/'receipts').iterdir()))==int(folder==a)\n assert obj(folder/'executor'/folder.name/'state.json')['in_flight_step']=='store_receipt'\nassert digest(a/'receipts'/(a.name+'.json'))==first['receipt'][0]\nwith db(p/first['wid']/'hive.sqlite3') as conn:\n assert conn.execute('select id,state from jobs').fetchall()==[(first['job'],'BLOCKED')]\nprint(json.dumps(dict(security_log=log.name,refused=len(last['cases']),live_resume=False,worker_done_steps=4,not_retried=True,prior_receipt='unmodified',cancelled_receipts=0)))"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-reconcile.log",
+      "sha256": "73eb942c9c8cac9b11d92f09260df945f2e1584bb0311b64fde351bae9017e7c",
+      "seconds": 0.11
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "contract"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "a01d4687f787716fdcb42122b735e99d78edbbe660422920542898aa11c2e81c",
+      "seconds": 9.187
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "test"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "b69a3776434af935dc6733dc7b16e31bb8aae869896e4a7a5bf59a8b33d84083",
+      "seconds": 14.266
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "806e46bcdb34d8e1c2652e7665d9b6b1ce4dccd73fc1530b6300a683d1d757be",
+      "seconds": 0.609
+    },
+    "prior-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "security"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-prior-security.log",
+      "sha256": "ec47cfb693fc47e24a554a45900d814158cc50a80491d1ace33bbe6861e47ee0",
+      "seconds": 4.844
+    },
+    "prior-ownership": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-prior-ownership.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.078
+    },
+    "prior-context": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_resource_window.py",
+        "contract"
+      ],
+      "revision": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "branch": "hive/HI-02-BASE-a1",
+      "exit": 0,
+      "log": "before-prior-context.log",
+      "sha256": "aa37524daf020a587f7486c7a59d52b4cd039496130af3ca185570868b87b4bb",
+      "seconds": 5.313
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_context_recovery.py",
+        "test"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "a822e2f190dbdde38de12a98e6dbb8e04d3b36e7625e3afade8be1dcf65469f7",
+      "seconds": 28.031
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_context_recovery.py",
+        "contract"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "1003f56bf8c8af228422a581b39c9e68ee9dcea732d5049a90819bc0ea10dca1",
+      "seconds": 11.375
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_context_recovery.py",
+        "security"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "1f1dddee61e923ad19cca81e41974e75c2c81a5628a75be2caf37a9261debded",
+      "seconds": 14.688
+    },
+    "reconcile": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import contextlib,json,hashlib,re,sqlite3\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve()\nbase=root/'ledger/overseer/packets'\np=base/'HI-02-BASE/a1'\ndef digest(f):\n assert f.resolve(strict=True)==f and f.is_file() and f.stat().st_nlink==1 and f.stat().st_size<3000000\n return hashlib.sha256(f.read_bytes()).hexdigest()\ndef obj(f):\n digest(f)\n return json.loads(f.read_bytes())\ndef pin(x):return hashlib.sha256(json.dumps(x,sort_keys=True,separators=(',',':')).encode()).hexdigest()\ndef db(f):\n digest(f)\n assert not any(f.with_name(f.name+s).exists() for s in ('-wal','-journal'))\n return contextlib.closing(sqlite3.connect(f.as_uri()+'?mode=ro&immutable=1',uri=True))\nids=set()\nfor mode in ('test','contract'):\n log=next(f for f in [p/(x+'-'+mode+'.log') for x in ('after','before','builder')] if f.is_file())\n lines=log.read_bytes()\n events=[json.loads(line) for line in lines.decode('utf16' if lines.startswith(b'\\xff\\xfe') else 'utf8').splitlines() if line.startswith('{')]\n outcome=events[-1]\n recovered=mode=='test'\n wid=outcome['wid']\n assert wid not in ids and re.fullmatch('HX-W05-[a-f0-9]{24}',wid)\n ids.add(wid)\n host=p/wid\n job=base/'W05/a1'/wid\n with db(host/'hive.sqlite3') as conn:\n  (jid,state,generation,result),=conn.execute('select id,state,generation,result from jobs').fetchall()\n  assert jid==outcome['job'] and state=='PROMOTED' and generation==1+recovered\n  meta=json.loads(conn.execute('select value from kv where key=?',('hx/'+jid,)).fetchone()[0])\n  assert meta['context']['number']==generation and meta['attempt']==generation and len(meta['history'])==generation\n  assert not any(r['pending'] or r['debit'] for r in meta['history'])\n with db(job/'dbos.sqlite') as conn:\n  assert conn.execute('select workflow_uuid,status from workflow_status').fetchall()==[(wid,'SUCCESS')]\n  assert conn.execute('select count(*) from operation_outputs where workflow_uuid=?',(wid,)).fetchone()==(5,)\n receipt=job/'receipts'/(wid+'.json')\n assert list(receipt.parent.iterdir())==[receipt]\n stamp=[digest(receipt),receipt.stat().st_ino,receipt.stat().st_mtime_ns]\n assert stamp==outcome['receipt'] and stamp[0]==json.loads(result)['sha256']\n assert obj(receipt)['status']=='NOT_RUN' and obj(receipt)['work_id']==wid\n assert obj(receipt)['verdict']['sql']=='SELECT COUNT(*) FROM customers'\n tx=job/'executor'/wid\n state=obj(tx/'state.json')\n prefix=['intake','route','execute','verify']\n expected=prefix+(['store_receipt','store_receipt','receipt_exists_identical'] if recovered else ['store_receipt','receipt_created'])\n assert [l.split()[1] for l in (job/'effects.log').read_text().splitlines()]==expected==outcome['steps']\n assert [a['status'] for a in state['history']]==['OK']*4+['INTERRUPTED']*recovered+['OK']\n final=obj(tx/'checkpoints'/('c6.json' if recovered else 'c5.json'))\n assert final['best_sha256']['receipt.json']==stamp[0]\n if recovered:\n  first,second,last=events\n  assert first['host']!=second['host']==last['host'] and first['seal']==second['seal']\n  stages=[obj(x) for x in (host/'artifacts').glob('*.json')]\n  prior,=[x for x in stages if pin(x)==first['seal']]\n  assert prior['accepted']==meta['accepted'] and prior['accepted']['receipt']==stamp\n  assert prior['accepted']['count']==40 and prior['history'][0]['pending']\n  assert prior['accepted']['prefix']=={k:digest(tx/'checkpoints'/k) for k in ('c1.json','c2.json','c3.json','c4.json')}\n  assert prior['accepted']['history']==state['history'][:4] and prior['accepted']['prefix']['c4.json']==first['checkpoint']\n  assert prior['context']['number']==1 and meta['context']['summary']['last_attempt']==1\n print(json.dumps(dict(log=log.name,job=jid,work_id=wid,contexts=generation,rows=outcome['rows'],dbos_steps=5,receipt=stamp,accepted_prefix_repeated=0,live_model='NOT_RUN')))\nlog=next(f for f in [p/(x+'-security.log') for x in ('after','before','builder')] if f.is_file())\nraw=log.read_text(encoding='utf8')\nfirst,last=[json.loads(line) for line in raw.splitlines() if line.startswith('{')]\nassert first['event']=='accepted_before_crash' and last['event']=='refused'\nassert set(last['cases'])=={'wrong-context','wrong-identity','wrong-job','wrong-input','producer-only','wrong-result-even-rehashed','checkpoint','receipt','wrong-query-with-positive-verdict'} and last['retries']==0\na,b=[Path(line.split(' ',1)[1]) for line in raw.splitlines() if line.startswith('security ') and 'HX-W05-' in line]\nassert a.name==first['wid'] and a!=b\nfor folder in [a,b]:\n assert folder.resolve()==folder and folder.parent==base/'W05/a1' and re.fullmatch('HX-W05-[0-9a-f]{24}',folder.name)\n with db(folder/'dbos.sqlite') as conn:\n  assert conn.execute('select workflow_uuid,status from workflow_status').fetchall()==[(folder.name,'PENDING')]\n  assert conn.execute('select count(*) from operation_outputs where workflow_uuid=?',(folder.name,)).fetchone()==(4,)\n assert len(list((folder/'receipts').iterdir()))==int(folder==a)\n assert obj(folder/'executor'/folder.name/'state.json')['in_flight_step']=='store_receipt'\nassert digest(a/'receipts'/(a.name+'.json'))==first['receipt'][0]\nwith db(p/first['wid']/'hive.sqlite3') as conn:\n assert conn.execute('select id,state from jobs').fetchall()==[(first['job'],'BLOCKED')]\nprint(json.dumps(dict(security_log=log.name,refused=len(last['cases']),live_resume=False,worker_done_steps=4,not_retried=True,prior_receipt='unmodified',cancelled_receipts=0)))"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-reconcile.log",
+      "sha256": "4834e44179ffaf92d0fa10f5bf0cf06c81cd0be8d8348826ef758ed914bb8007",
+      "seconds": 0.109
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "contract"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "71886a7f22a71b4a89f15809436a3a7dcac2d4d3d4ca1574150c4f87c4ffe3b6",
+      "seconds": 8.953
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "test"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "ba7904d59b340593a694f34a6863b7c9e9d1aad5ec96d38a8d931ae1b21588d6",
+      "seconds": 14.906
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "10fd10d1374881c85b07d43972e10f6a67d6cf7d1637e2bb38878575962f5380",
+      "seconds": 0.625
+    },
+    "prior-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "security"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-security.log",
+      "sha256": "9af15e4d635487f4b0f96b51ed969971925d6d9c63040e4bbbcfa57833e194b8",
+      "seconds": 5.157
+    },
+    "prior-ownership": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-ownership.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.062
+    },
+    "prior-context": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_resource_window.py",
+        "contract"
+      ],
+      "revision": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-context.log",
+      "sha256": "a538cc8e4f9cee71bf34b3783cd8077e41f6bc05be8bd5c1ffeb46dd59aa1626",
+      "seconds": 6.594
+    }
+  },
+  "evidence": {
+    "Demonstrate the actual incumbent fresh-context handoff across a multi-step public task with an injected worker crash. In one continuous evidence chain bind the verified HIVE prefix and independent local correctness check to the job, fixed input, receipt and retry. Resume the same DBOS workflow from a fresh process with HIVE's bounded handoff. Compare accepted work repeated, effects, receipts and elapsed time with an uninterrupted control. Count unknowns honestly.": "after-test.log",
+    "Use the existing W05 Windows process owner, pinned HIVE checkpoint bridge, continuation.Driver.renew and real DBOS workflow. Prove one Store for HIVE authority, usage and attempt history, fresh context after interruption, prior accepted checkpoint bytes preserved, and no repeat execution of verified steps or publication. Unmodified incumbent remains callable and no planner or parallel lifecycle is installed.": "after-contract.log",
+    "Require independent read-only verification of the public result, including rejection of wrong result, mismatched context, identity, checkpoint and receipt drift before new execution. Test cancellation and replay safety. Show fake acceptance cannot authorize a retry. This pilot is only the incumbent side of HI-02. LongHorizon and model execution remain NOT_RUN. No protected data or changes to live behavior.": "after-security.log"
+  },
+  "hashes": {
+    "Demonstrate the actual incumbent fresh-context handoff across a multi-step public task with an injected worker crash. In one continuous evidence chain bind the verified HIVE prefix and independent local correctness check to the job, fixed input, receipt and retry. Resume the same DBOS workflow from a fresh process with HIVE's bounded handoff. Compare accepted work repeated, effects, receipts and elapsed time with an uninterrupted control. Count unknowns honestly.": "a822e2f190dbdde38de12a98e6dbb8e04d3b36e7625e3afade8be1dcf65469f7",
+    "Use the existing W05 Windows process owner, pinned HIVE checkpoint bridge, continuation.Driver.renew and real DBOS workflow. Prove one Store for HIVE authority, usage and attempt history, fresh context after interruption, prior accepted checkpoint bytes preserved, and no repeat execution of verified steps or publication. Unmodified incumbent remains callable and no planner or parallel lifecycle is installed.": "1003f56bf8c8af228422a581b39c9e68ee9dcea732d5049a90819bc0ea10dca1",
+    "Require independent read-only verification of the public result, including rejection of wrong result, mismatched context, identity, checkpoint and receipt drift before new execution. Test cancellation and replay safety. Show fake acceptance cannot authorize a retry. This pilot is only the incumbent side of HI-02. LongHorizon and model execution remain NOT_RUN. No protected data or changes to live behavior.": "1f1dddee61e923ad19cca81e41974e75c2c81a5628a75be2caf37a9261debded"
+  }
+}

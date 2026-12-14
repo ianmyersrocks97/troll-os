@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T21:11:03+00:00",
+  "updated": "2026-12-14T21:23:07+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4298,7 +4298,7 @@
       "criteria": "Demonstrate the actual incumbent fresh-context handoff across a multi-step public task with an injected worker crash. In one continuous evidence chain bind the verified HIVE prefix and independent local correctness check to the job, fixed input, receipt and retry. Resume the same DBOS workflow from a fresh process with HIVE's bounded handoff. Compare accepted work repeated, effects, receipts and elapsed time with an uninterrupted control. Count unknowns honestly. Use the existing W05 Windows process owner, pinned HIVE checkpoint bridge, continuation.Driver.renew and real DBOS workflow. Prove one Store for HIVE authority, usage and attempt history, fresh context after interruption, prior accepted checkpoint bytes preserved, and no repeat execution of verified steps or publication. Unmodified incumbent remains callable and no planner or parallel lifecycle is installed. Require independent read-only verification of the public result, including rejection of wrong result, mismatched context, identity, checkpoint and receipt drift before new execution. Test cancellation and replay safety. Show fake acceptance cannot authorize a retry. This pilot is only the incumbent side of HI-02. LongHorizon and model execution remain NOT_RUN. No protected data or changes to live behavior.",
       "source": "HI-02",
       "parent": "HI-02",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "HI-00",
         "S0-02",
@@ -4307,17 +4307,19 @@
       ],
       "rank": 32,
       "attempt": 1,
-      "updated": "2026-12-14T21:11:03+00:00",
+      "updated": "2026-12-14T21:23:07+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/HI-02-BASE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
-        "ledger/overseer/packets/HI-02-BASE/a1/criteria.json"
+        "ledger/overseer/packets/HI-02-BASE/a1/criteria.json",
+        "ledger/overseer/packets/HI-02-BASE/a1/integration.json",
+        "ledger/overseer/packets/HI-02-BASE/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -4325,7 +4327,11 @@
         "Use the existing W05 Windows process owner, pinned HIVE checkpoint bridge, continuation.Driver.renew and real DBOS workflow. Prove one Store for HIVE authority, usage and attempt history, fresh context after interruption, prior accepted checkpoint bytes preserved, and no repeat execution of verified steps or publication. Unmodified incumbent remains callable and no planner or parallel lifecycle is installed.",
         "Require independent read-only verification of the public result, including rejection of wrong result, mismatched context, identity, checkpoint and receipt drift before new execution. Test cancellation and replay safety. Show fake acceptance cannot authorize a retry. This pilot is only the incumbent side of HI-02. LongHorizon and model execution remain NOT_RUN. No protected data or changes to live behavior."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "review.md_sha256": "2aca65e5a9a20bb1972ed67a8a35296f8bbb1bac77dd06db0a5e1785b92dc0f1",
+      "integration.json_sha256": "c6463481e22bc2447751e7db728e1bf9e267b00ee9b2b33f9de0df04b36392c6",
+      "protected.json_sha256": "76e8634e6ac4cbc092bd4c22337ffe57a994f3356a56bd43e0ce708acf5d566e"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

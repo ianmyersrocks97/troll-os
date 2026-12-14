@@ -1,0 +1,85 @@
+{
+  "utc": "2026-12-14T21:23:07+00:00",
+  "head": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+  "scope": "Distinct jobs. Builder runs are those in the report. Independent pre and post runs used separate workflows, no latency generalization.",
+  "trials": {
+    "builder": {
+      "contract": {
+        "wid": "HX-W05-b4a8f5ea7027c7a261da3ae9",
+        "job": "8425d2d1b097449d93e2b4c4144fcdf8",
+        "contexts": 1,
+        "elapsed_seconds": 8.266,
+        "prefix_repeated": 0,
+        "receipts": 1,
+        "rows": 40,
+        "replay_unchanged": true,
+        "log": "builder-contract.log",
+        "sha256": "8e54c4de744fab58df7271e0c4c4d5d1ae9e11166c97e9c0abfe3fa90af5efd4"
+      },
+      "test": {
+        "wid": "HX-W05-7388881672387385b6052f06",
+        "job": "f6278154fdae4b9d8329191ab2f5c760",
+        "contexts": 2,
+        "elapsed_seconds": 13.156,
+        "prefix_repeated": 0,
+        "receipts": 1,
+        "rows": 40,
+        "replay_unchanged": true,
+        "log": "builder-test.log",
+        "sha256": "7d3bacd83a163bead5cc9a8e178a059c003c0a28d89c798cc1581af0338a66aa"
+      }
+    },
+    "before": {
+      "contract": {
+        "wid": "HX-W05-c20065973bebfd6b90884dab",
+        "job": "83ebaf4615e94c57842a738522b1ec98",
+        "contexts": 1,
+        "elapsed_seconds": 5.313,
+        "prefix_repeated": 0,
+        "receipts": 1,
+        "rows": 40,
+        "replay_unchanged": true,
+        "log": "before-contract.log",
+        "sha256": "5c81173fb279841c2fc3844ed8b368bb50b4b620ffc6bba69d2601ea760f4405"
+      },
+      "test": {
+        "wid": "HX-W05-10db851da31f9f4398e25616",
+        "job": "a0ced5e7edb34d9486cfb94609c1a42f",
+        "contexts": 2,
+        "elapsed_seconds": 12.718,
+        "prefix_repeated": 0,
+        "receipts": 1,
+        "rows": 40,
+        "replay_unchanged": true,
+        "log": "before-test.log",
+        "sha256": "835f924214b9ba4b6aa8af399be0b91e59b7b66812384aff00c6225416c4c0a5"
+      }
+    },
+    "after": {
+      "contract": {
+        "wid": "HX-W05-3ea0f5109475951583c02bfb",
+        "job": "c0a5decafad544f1955eb3e267f38708",
+        "contexts": 1,
+        "elapsed_seconds": 5.359,
+        "prefix_repeated": 0,
+        "receipts": 1,
+        "rows": 40,
+        "replay_unchanged": true,
+        "log": "after-contract.log",
+        "sha256": "1003f56bf8c8af228422a581b39c9e68ee9dcea732d5049a90819bc0ea10dca1"
+      },
+      "test": {
+        "wid": "HX-W05-16e154f6a341f9ba1feaebd9",
+        "job": "7ca71e0004ce4f889ed856f34e416fd4",
+        "contexts": 2,
+        "elapsed_seconds": 21.657,
+        "prefix_repeated": 0,
+        "receipts": 1,
+        "rows": 40,
+        "replay_unchanged": true,
+        "log": "after-test.log",
+        "sha256": "a822e2f190dbdde38de12a98e6dbb8e04d3b36e7625e3afade8be1dcf65469f7"
+      }
+    }
+  }
+}
