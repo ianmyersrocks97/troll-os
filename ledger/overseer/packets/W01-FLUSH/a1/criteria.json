@@ -1,0 +1,9 @@
+{
+  "id": "W01-FLUSH",
+  "criteria": [
+    "Use the exact new VERIFY capture for the reviewed one-line runner change and preserve the historical W01 capture and all HIVE source records.",
+    "Update the report provenance and the three pin constants only. Keep all 26 owners, 80 symbols, ranges, decisions and every validation or negative control unchanged.",
+    "Pass unchanged W01 contract, test and security controls on current sources, detecting stale or altered runner files and ownership metadata. No runtime activation."
+  ],
+  "runtime": false
+}

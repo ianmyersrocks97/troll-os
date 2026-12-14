@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T06:30:08+00:00",
+  "updated": "2026-12-14T06:30:35+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3865,6 +3865,49 @@
       "review.md_sha256": "064939aa65d2f778c79a4bdd936aa9a075a89de2966855207849851935b3a037",
       "integration.json_sha256": "27c93f46647ac70020d61cdf192d5411994ee4015ee26ca57c478a52de084e9f",
       "protected.json_sha256": "402821324b325f1941a8076a1a683813bbf96e664e0c168c9cf16c52cc8b73ca"
+    },
+    {
+      "id": "W01-FLUSH",
+      "title": "Refresh W01 source pins for the reviewed receipt change",
+      "touches": [
+        "tools/check_ownership_map.py",
+        "reports/W01_OWNERSHIP.md"
+      ],
+      "criteria": "Use the exact new VERIFY capture for the reviewed one-line runner change and preserve the historical W01 capture and all HIVE source records. Update the report provenance and the three pin constants only. Keep all 26 owners, 80 symbols, ranges, decisions and every validation or negative control unchanged. Pass unchanged W01 contract, test and security controls on current sources, detecting stale or altered runner files and ownership metadata. No runtime activation.",
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T06:30:35+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W01-FLUSH-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json",
+        "ledger/overseer/packets/W01-FLUSH/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Use the exact new VERIFY capture for the reviewed one-line runner change and preserve the historical W01 capture and all HIVE source records.",
+        "Update the report provenance and the three pin constants only. Keep all 26 owners, 80 symbols, ranges, decisions and every validation or negative control unchanged.",
+        "Pass unchanged W01 contract, test and security controls on current sources, detecting stale or altered runner files and ownership metadata. No runtime activation."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
