@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-14T22:07:40+00:00",
+  "revision": "2444b068f79efe82edd605e556be0abc8ae4f467",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import sys,hashlib,json,os,zipfile,io,stat\nfrom pathlib import Path\nfrom unittest.mock import patch\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nsys.path[:0]=[str(root),str(root/'scaffold/runner')]\nfrom tools import provision_syft as s\nassert Path(s.__file__).resolve()==root/'tools/provision_syft.py'\nwith s._locked(s.PACKET/'s9-syft-pin.json') as r:\n raw=r.read()\nassert hashlib.sha256(raw).hexdigest()=='02549f36a50c4d4fd5eaabb19c4f98f99002a4ddf58a2315e80248543b1d5903'\nknown=json.loads(raw)['members']\ndef inspect(payload):\n buf=io.BytesIO()\n q=zipfile.ZipInfo('README.md')\n q.external_attr=(stat.S_IFREG|0o644)<<16\n with zipfile.ZipFile(buf,'w') as z:z.writestr(q,payload)\n with zipfile.ZipFile(buf,'r') as z:s._members(z,{'README.md':known['README.md']})\nwith patch.object(s.processes,'owned_run',side_effect=AssertionError('launch')) as runner:\n with s._locked(s.ARCHIVE) as h:\n  assert hashlib.file_digest(h,'sha256').hexdigest()=='0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a'\n  h.seek(0)\n  with zipfile.ZipFile(h) as z:\n   s._members(z,known)\n   member=z.read('README.md')\n inspect(member)\n for offset in [0,len(member)//2,len(member)-1]:\n  changed=bytearray(member)\n  changed[offset]^=1\n  try:inspect(changed)\n  except ValueError as exc:assert str(exc)=='member digest',str(exc)\n  else:raise AssertionError('same size change accepted')\n assert not runner.called\nprint(json.dumps(dict(archive_verified=True,member='README.md',member_sha256=hashlib.sha256(member).hexdigest(),unchanged_control=True,same_size_mutations_refused=3,error='member digest',process_launches=0)))"
+  ],
+  "exit": 0,
+  "result": {
+    "archive_verified": true,
+    "member": "README.md",
+    "member_sha256": "b072fd6c75f6ba759933b4f035bb9e263309f535e2128f13e6ed50860c328aef",
+    "unchanged_control": true,
+    "same_size_mutations_refused": 3,
+    "error": "member digest",
+    "process_launches": 0
+  },
+  "scope": "Supplementary check. Original archive matched, then single-member in-memory copies with new valid ZIP CRCs, same size, three separate one-bit differences. No extraction or child."
+}

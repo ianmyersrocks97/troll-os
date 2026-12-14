@@ -1,0 +1,48 @@
+{
+  "utc": "2026-12-14T22:08:47+00:00",
+  "merge": "2444b068f79efe82edd605e556be0abc8ae4f467",
+  "built": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+  "scope": "Independent scans using the packet driver import paths. Different cache roots expected. Staged timing includes provision and rollback. Reference timing covers only the process. Neither number establishes speedup. Installation counts refer to the two coordinator trials per pair. Builder conflict tests deliberately keep rejected evidence.",
+  "trials": {
+    "before": {
+      "staged": "daa9055066d9ad8b7fc03fef5037228d253d2690555181fba44ce911ee3b2095",
+      "reference": "43ddf1218c6ae05972f9985fd0a790cd59386aabed44d2d6d57ea5efe9bec0ca",
+      "different_fields": [
+        "/descriptor/configuration/packages/golang/local-mod-cache-dir",
+        "/descriptor/configuration/packages/java-archive/maven-localrepository-dir"
+      ],
+      "staged_trial_seconds": 2.672,
+      "reference_process_seconds": 0.859,
+      "packages": [
+        "dbos==3.7.0",
+        "psutil==7.2.2",
+        "uvicorn==0.56.0",
+        "websockets==15.0.1"
+      ],
+      "staged_processes": 1,
+      "replay_refusals": 2,
+      "interruption_after_bytes": 753,
+      "private_installs_remaining": 0
+    },
+    "after": {
+      "staged": "45cf2ea3fefe0fff552985e8b264c1b0680980201b216d2464385793b803a082",
+      "reference": "7640819b3a5c0b081ab1055885ef77a7764199c8f09c479fa2cceeed7dd3bd44",
+      "different_fields": [
+        "/descriptor/configuration/packages/golang/local-mod-cache-dir",
+        "/descriptor/configuration/packages/java-archive/maven-localrepository-dir"
+      ],
+      "staged_trial_seconds": 3.016,
+      "reference_process_seconds": 0.859,
+      "packages": [
+        "dbos==3.7.0",
+        "psutil==7.2.2",
+        "uvicorn==0.56.0",
+        "websockets==15.0.1"
+      ],
+      "staged_processes": 1,
+      "replay_refusals": 2,
+      "interruption_after_bytes": 753,
+      "private_installs_remaining": 0
+    }
+  }
+}

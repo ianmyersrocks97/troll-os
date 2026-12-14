@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-14T22:05:54+00:00",
+  "built": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+  "check": "coordinator supplemental no_duplicate_effects",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "from pathlib import Path\nimport os,sys,json,time,hashlib,secrets,subprocess\nfrom unittest.mock import patch\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and sys.flags.isolated and sys.dont_write_bytecode\np=root/'ledger/overseer/packets/W10/a1'\nassert p.resolve()==p and not (root/'ledger/overseer/STOP').exists()\ndef sha(path):\n with path.open('rb') as h:return hashlib.file_digest(h,'sha256').hexdigest()\nexe=Path('D:/Plans/hexGenieOS/runtime/tools/syft/1.57.2/syft.exe')\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads/syft_1.57.2_windows_amd64.zip')\nassert exe.resolve()==exe and archive.resolve()==archive\nbinary='5c9d2ba5affae29c3c5ba5796ad28fc72780189fafcb893544325902a298b17e'\nrelease='0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a'\nassert sha(exe)==binary and sha(archive)==release\nsys.path.insert(0,str(root))\nfrom tools import provision_syft as host\nfrom scaffold.runner.stage_receipt import Grant\nassert Path(host.__file__).resolve()==root/'tools/provision_syft.py'\ntrials=[p/('trial-'+secrets.token_hex(8)) for _ in range(2)]\nassert all(not os.path.lexists(t) and t.resolve()==t for t in trials)\ninstalled=[t/'install' for t in trials]\nrows=['dbos==3.7.0','psutil==7.2.2','uvicorn==0.56.0','websockets==15.0.1']\ncalls=[]\ndef watch(event,args):\n if event in ('os.system','socket.connect','socket.getaddrinfo','socket.sendto'):raise AssertionError(event)\n if event=='subprocess.Popen':\n  app,command,cwd,env=args\n  assert not calls and Path(cwd)==trials[0] and (app is None or Path(app)==installed[0]/'syft.exe')\n  wanted=[str(installed[0]/'syft.exe'),'scan','dir:manifests','--config',str(trials[0]/'syft.yaml'),'--override-default-catalogers','python-package-cataloger','--select-catalogers=-file','-q','-o','syft-json']\n  assert command==subprocess.list2cmdline(wanted)\n  assert sha(installed[0]/'syft.exe')==binary and sha(installed[0]/'LICENSE')=='c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4'\n  assert sorted(x.name for x in installed[0].iterdir())==['LICENSE','syft.exe']\n  assert sorted(x.name for x in (trials[0]/'manifests').iterdir())==['requirements.txt']\n  assert (trials[0]/'manifests/requirements.txt').read_text(encoding='ascii').splitlines()==rows\n  assert env['SYFT_CHECK_FOR_APP_UPDATE']=='false' and all(env[x]=='false' for x in ('SYFT_GOLANG_SEARCH_REMOTE_LICENSES','SYFT_JAVA_USE_NETWORK','SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES','SYFT_PYTHON_SEARCH_REMOTE_LICENSES'))\n  assert set(env)==set(reference['env_keys']) and Path(env['HOME'])==trials[0]/'profile'\n  calls.append(True)\nref=p/'s9-syft-reference.json'\nassert sha(ref)=='e0676d14d038742337a155f81f334cb8fb1bc4b6ad563561573600ddf374cde9'\nreference=json.loads(ref.read_bytes())['observation']\nassert reference['packages']==rows\nsys.addaudithook(watch)\ndef grant(i):return Grant('HX-W10','stage_syft_offline',installed[i],host.INPUT_DIGEST,time.time_ns()+90_000_000_000)\nstart=time.monotonic()\nauthority=grant(0)\nresult=host.provision(authority)\nelapsed=time.monotonic()-start\nassert not os.path.lexists(installed[0]) and result['packages']==rows and result['rollback']=='removed'\nsb=trials[0]/'sbom.json'\nsbom=json.loads(sb.read_bytes())\nassert sorted(a['name']+'=='+a['version'] for a in sbom['artifacts'])==rows\nassert all(a['locations'][0]['path']=='/requirements.txt' and a['foundBy']=='python-package-cataloger' for a in sbom['artifacts'])\nassert sbom['descriptor']['version']=='1.57.2' and sbom['descriptor']['configuration']['catalogers']['used']==['python-package-cataloger']\noriginal=sha(sb)\nassert original==result['run']['stdout']['sha256']\nfor g in (authority,grant(0)):\n try:host.provision(g)\n except FileExistsError:pass\n else:raise AssertionError('replayed completed trial')\nassert sha(sb)==original and not os.path.lexists(installed[0])\nrevocable=grant(1)\ncopy=host._copy\nfaults=[]\ndef during(src,dst,g):\n if Path(dst.name)==installed[1]/'syft.exe':\n  prefix=src.read(753)\n  assert dst.write(prefix)==753\n  faults.append(753)\n  revocable.revoke()\n return copy(src,dst,g)\nwith patch.object(host,'_copy',during):\n try:host.provision(revocable)\n except InterruptedError:pass\n else:raise AssertionError('revocation lost')\nassert faults==[753] and not os.path.lexists(installed[1]) and not os.path.lexists(trials[1]/'sbom.json')\nassert len(calls)==1 and sha(archive)==release and sha(exe)==binary\nprint(json.dumps(dict(trials=[t.name for t in trials],observed_launches=len(calls),seconds=round(elapsed,3),sbom_sha256=original,packages=rows,already_consumed=2,partial_revocation_bytes=753,installation_directories_left=0,fallback_intact=True,scope='Parent audit at launch and retained evidence. No child network isolation claim.')))"
+  ],
+  "logs": {
+    "test": {
+      "log": "first-test.log",
+      "sha256": "f3a8c098e1706381359579d89eac2f451ad2125c0f7023414bb4c50dfdce8391",
+      "exit": 0
+    },
+    "contract": {
+      "log": "first-contract.log",
+      "sha256": "2a11a0f5865da2bf1c64662bb3f36533444118b0ecfa8aa9db4c2d354998e3d8",
+      "exit": 0
+    },
+    "security": {
+      "log": "first-security.log",
+      "sha256": "cc8336bb810e5c0af119c3b1645a1b7d1cc5d682c28789eac494dfc036f777cc",
+      "exit": 0
+    },
+    "fallback": {
+      "log": "first-fallback.log",
+      "sha256": "a8dfb63a7068b5417e53b9be2991570938ea99ffc79c7361760f8620354e8919",
+      "exit": 0
+    },
+    "no_duplicate_effects": {
+      "log": "first-no_duplicate_effects.log",
+      "sha256": "be1d94eec93689e54bec8be78c1f3323d0352c72887811d924838f6c1fe8e2bb",
+      "exit": 1
+    }
+  },
+  "failure_class": "missing dependency",
+  "cause": "Independent probe included the root but omitted scaffold/runner. The existing owner dynamically imports run_workorder.quota_message. That module was unavailable to this probe. Last scratch recorded with empty streams and no install. Builder driver and installed fallback checks succeeded.",
+  "correction": "Match the trusted packet driver in tools/tests/test_provision_syft.py and verify exact run_workorder origin before invoking provision. Keep all checks and SHA unchanged. Root-only caller unsupported.",
+  "trial": "trial-3b1128306111c7b9"
+}

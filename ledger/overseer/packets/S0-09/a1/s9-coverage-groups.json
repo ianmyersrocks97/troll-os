@@ -1,0 +1,156 @@
+{
+  "utc": "2026-12-14T22:00:10+00:00",
+  "base": "53fac0d6542875014a32edcd019428d43070ffdc",
+  "scope": "Triage of historical missing-license entries only. Exact case-sensitive (package type, name, version) tuples are work groups, not proof of identical contents, source or rights. Keep all occurrences, file layers and gate results. No legal conclusion, no removal, no loaded-component inference, no model or image action, no scanner finding reads. H1 strings are recorded metadata with format checks only, not independently verified module downloads.",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "from pathlib import Path\nimport json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=Path('ledger/overseer')\nassert root==Path.cwd().resolve() and not (L/'STOP').exists()\ndef sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()\ndef read(f):return json.loads(f.read_bytes())\nbase=Path('D:/Plans/hexGenieOS')\np=L/'packets/S0-09/a1/s9-gates.json'\nassert p.resolve()==root/p and sha(p)=='6fdd7a049c639476700d23aab83dea41223d37748baff96178e2cd8e71c275fe'\nhist=read(p)\ndef snapshot(name):\n assert name in ('sbom-litellm.json','sbom-llama-swap.json','sbom-os-v1.json','license-gate-litellm-v1.json','license-gate-llama-swap-v1.json','license-gate-os-v1.json','sbom-source-binding.json')\n rel=('evidence/s0-09-continuation/gates-v1/' if name.startswith('license-') else 'evidence/s0-09-cycle2-parent-closeout-20261213/')+name\n meta,=[d for d in hist['files'] if d['path']==rel]\n f=base/rel\n assert f.resolve(strict=True)==f and f.stat().st_size==meta['bytes']<100000000 and sha(f)==meta['sha256']\n return read(f)\nimport collections,re\ndef ident(a):return a['type'],a['name'],a['version']\nstats={}\nunion=collections.Counter()\nlookup=collections.defaultdict(set)\nfor x in ['os','llama-swap','litellm']:\n d=snapshot('license-gate-'+x+'-v1.json')['reports'][0]\n sb=snapshot('sbom-'+('os-v1' if x=='os' else x)+'.json')\n recs=collections.Counter(map(ident,d['missing_license']))\n matches=[a for a in sb['artifacts'] if ident(a) in recs]\n assert recs==collections.Counter(map(ident,matches)) and sum(recs.values())==hist['gates'][x.replace('-','_')]['missing_license']\n assert all(not a.get('licenses') or [z.get('value') for z in a['licenses']]==['UNKNOWN'] for a in matches)\n union.update(recs)\n go=[a for a in matches if a['type']=='go-module']\n locations=collections.Counter()\n for a in go:\n  assert a['foundBy']=='go-module-binary-cataloger'\n  h=a['metadata'].get('h1Digest')\n  lookup[ident(a)].add(h or '')\n  for loc in a.get('locations',[]):\n   fullname=loc['path']\n   locations['OSTree object' if '/ostree/repo/objects/' in fullname else fullname]+=1\n unresolved=[dict(kind=r[0],package=r[1],version=r[2]) for r in sorted(recs) if r[0]!='go-module']\n stats[x]=dict(component_rows=d['components'],missing_rows=len(matches),missing_identities=len(recs),missing_groups=dict(collections.Counter(x[0] for x in recs)),go_occurrences=len(go),go_locations=dict(locations),non_go=unresolved,matched=True)\nimport base64\nfor digests in lookup.values():\n for h in digests-{''}:\n  assert h.startswith('h1:') and len(base64.b64decode(h[3:],validate=True))==32\ncounts=dict(rows=sum(union.values()),groups=len(union),go_groups=len(lookup),go_rows=sum(v for k,v in union.items() if k[0]=='go-module'),go_all_have_digest=sum('' not in h for h in lookup.values()),go_partially_have_digest=sum(len(h)>1 and '' in h for h in lookup.values()),go_no_digest=sum(h=={''} for h in lookup.values()),go_conflicting_nonempty_digests=sum(len(h-{''})>1 for h in lookup.values()))\nassert counts['go_all_have_digest']+counts['go_partially_have_digest']+counts['go_no_digest']==counts['go_groups']==540\nassert counts['rows']==1262 and counts['groups']==554 and counts['go_rows']==1248\nprint(json.dumps(dict(stats=stats,counts=counts)))"
+  ],
+  "exit": 0,
+  "observed": {
+    "stats": {
+      "os": {
+        "component_rows": 7606,
+        "missing_rows": 1186,
+        "missing_identities": 490,
+        "missing_groups": {
+          "go-module": 478,
+          "python": 5,
+          "rpm": 6,
+          "linux-kernel": 1
+        },
+        "go_occurrences": 1174,
+        "go_locations": {
+          "/usr/bin/cosign-linux-amd64": 256,
+          "OSTree object": 419,
+          "/usr/bin/buildah": 122,
+          "/usr/bin/podman": 156,
+          "/usr/bin/skopeo": 91,
+          "/usr/bin/toolbox": 39,
+          "/usr/bin/nvidia-cdi-hook": 21,
+          "/usr/bin/nvidia-container-runtime": 15,
+          "/usr/bin/nvidia-container-runtime-hook": 15,
+          "/usr/bin/nvidia-ctk": 22,
+          "/usr/bin/ipp-usb": 2,
+          "/usr/lib64/libnvidia-container-go.so.1.20.2": 6,
+          "/usr/libexec/podman/rootlessport": 7,
+          "/usr/libexec/podman/quadlet": 2,
+          "/usr/bin/fzf": 1
+        },
+        "non_go": [
+          {
+            "kind": "linux-kernel",
+            "package": "linux-kernel",
+            "version": "7.3.6-200.fc44.x86_64"
+          },
+          {
+            "kind": "python",
+            "package": "cupshelpers",
+            "version": "1.0"
+          },
+          {
+            "kind": "python",
+            "package": "dasbus",
+            "version": "1.7"
+          },
+          {
+            "kind": "python",
+            "package": "nftables",
+            "version": "0.1"
+          },
+          {
+            "kind": "python",
+            "package": "selinux",
+            "version": "3.11"
+          },
+          {
+            "kind": "python",
+            "package": "sepolicy",
+            "version": "3.11"
+          },
+          {
+            "kind": "rpm",
+            "package": "fdk-aac-free",
+            "version": "2.0.3-2.fc44"
+          },
+          {
+            "kind": "rpm",
+            "package": "intel-media-driver-free",
+            "version": "26.3.5-1.fc44"
+          },
+          {
+            "kind": "rpm",
+            "package": "intel-mediasdk",
+            "version": "23.2.2-11.fc44"
+          },
+          {
+            "kind": "rpm",
+            "package": "libva",
+            "version": "2.23.0-3.fc44"
+          },
+          {
+            "kind": "rpm",
+            "package": "xevd",
+            "version": "0.5.0-6.fc44"
+          },
+          {
+            "kind": "rpm",
+            "package": "xeve",
+            "version": "0.5.1-6.fc44"
+          }
+        ],
+        "matched": true
+      },
+      "llama-swap": {
+        "component_rows": 453,
+        "missing_rows": 74,
+        "missing_identities": 71,
+        "missing_groups": {
+          "go-module": 71
+        },
+        "go_occurrences": 74,
+        "go_locations": {
+          "/app/llama-swap": 64,
+          "/usr/bin/pebble": 10
+        },
+        "non_go": [],
+        "matched": true
+      },
+      "litellm": {
+        "component_rows": 324,
+        "missing_rows": 2,
+        "missing_identities": 2,
+        "missing_groups": {
+          "python": 2
+        },
+        "go_occurrences": 0,
+        "go_locations": {},
+        "non_go": [
+          {
+            "kind": "python",
+            "package": "ddtrace-internal",
+            "version": "0.1.0"
+          },
+          {
+            "kind": "python",
+            "package": "detect-secrets",
+            "version": "1.5.0"
+          }
+        ],
+        "matched": true
+      }
+    },
+    "counts": {
+      "rows": 1262,
+      "groups": 554,
+      "go_groups": 540,
+      "go_rows": 1248,
+      "go_all_have_digest": 294,
+      "go_partially_have_digest": 24,
+      "go_no_digest": 222,
+      "go_conflicting_nonempty_digests": 0
+    }
+  }
+}

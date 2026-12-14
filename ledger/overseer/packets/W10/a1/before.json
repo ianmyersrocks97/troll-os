@@ -1,0 +1,128 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_provision_syft.py",
+      "test"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "6f2f8db2c0403ea3d6d240f32e8e62580b9d2434220b2b48ad4fe4acc8baba88",
+    "seconds": 3.203
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_provision_syft.py",
+      "contract"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "48936e0f27ba775fb25c20089c44164fd2533de78b8efbcacee78bd857ce2ebd",
+    "seconds": 1.328
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_provision_syft.py",
+      "security"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "e4f23647d7265994ab0ca7285f28dfa10562abc038ec5f2d5451ae967256a693",
+    "seconds": 6.219
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import json,hashlib,sys,zipfile,os,secrets\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and sys.flags.isolated and sys.dont_write_bytecode\npacket=root/'ledger/overseer/packets/W10/a1'\nassert packet.resolve()==packet and not (root/'ledger/overseer/STOP').exists()\ndef sha(f):\n with f.open('rb') as h:return hashlib.file_digest(h,'sha256').hexdigest()\np=packet/'s9-syft-pin.json'\nassert sha(p)=='02549f36a50c4d4fd5eaabb19c4f98f99002a4ddf58a2315e80248543b1d5903'\ne=json.loads(p.read_bytes())\nassert sha(root/'pins.yaml')==e['pins_sha256']\nexe=Path(e['executable']);archive=Path(e['archive'])\nassert exe==Path('D:/Plans/hexGenieOS/runtime/tools/syft/1.57.2/syft.exe')==exe.resolve(strict=True)\nassert archive.resolve(strict=True)==archive==Path('D:/Plans/hexGenieOS/runtime/downloads/syft_1.57.2_windows_amd64.zip')\nassert sha(archive)==e['record'][archive.name]['sha256'] and sha(exe)==e['record'][exe.name]['sha256']\nwith zipfile.ZipFile(archive) as z:\n assert sorted(z.namelist())==sorted(e['members'])\n for k,v in e['members'].items():\n  assert z.getinfo(k).file_size==v['bytes']\n  with z.open(k) as h:assert hashlib.file_digest(h,'sha256').hexdigest()==v['sha256']\nsys.path.insert(0,str(root/'scaffold/runner'))\nimport processes\nd=packet/('offline-'+secrets.token_hex(7))\nd.mkdir()\nassert d.resolve()==d\n(d/'manifests').mkdir()\n(d/'profile').mkdir()\nassert sha(root/'requirements.lock')=='ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1'\nselected=['dbos==3.7.0','psutil==7.2.2','uvicorn==0.56.0','websockets==15.0.1']\nassert all(s+' ' in (root/'requirements.lock').read_text(encoding='utf8') for s in selected)\n(d/'manifests/requirements.txt').write_text('\\n'.join(selected)+'\\n',encoding='ascii')\nconfig=d/'syft.yaml'\nconfig.write_text('check-for-app-update: false\\n',encoding='ascii')\nsystem=os.environ['SystemRoot']\nenv={k:str(d/'profile') for k in ('USERPROFILE','HOME','APPDATA','LOCALAPPDATA','TEMP','TMP','XDG_CONFIG_HOME','XDG_CACHE_HOME','XDG_DATA_HOME')}\nenv.update(SystemRoot=system,WINDIR=system,PATH=str(Path(system)/'System32'),SYFT_CHECK_FOR_APP_UPDATE='false',SYFT_GOLANG_SEARCH_REMOTE_LICENSES='false',SYFT_JAVA_USE_NETWORK='false',SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES='false',SYFT_PYTHON_SEARCH_REMOTE_LICENSES='false',DO_NOT_TRACK='1')\nargv=[str(exe),'scan','dir:manifests','--config',str(config),'--override-default-catalogers','python-package-cataloger','--select-catalogers=-file','-q','-o','syft-json']\nr=processes.owned_run(argv,d,env,'',d/'sbom.json',d/'stderr.log',20,lambda: 'STOP' if (root/'ledger/overseer/STOP').exists() else None)\nassert r['exit_code']==0 and not r['stop_reason'], (r['exit_code'],r['stop_reason'],(d/'stderr.log').read_text(encoding='utf8')[:220])\nreport=json.loads((d/'sbom.json').read_bytes())\nassert report['descriptor']['version']=='1.57.2' and report['descriptor']['configuration']['catalogers']['used']==['python-package-cataloger']\npackages=sorted(x['name']+'=='+x['version'] for x in report['artifacts'])\nassert packages==selected,packages\nassert all(x['foundBy']=='python-package-cataloger' and x['type']=='python' for x in report['artifacts'])\nprint(json.dumps(dict(descriptor='Syft 1.57.2',scope='Installed offline reference, one local data file. Configured network features off. No proof of network isolation.',folder=d.name,argv=argv,packages=packages,config_sha256=sha(config),env_keys=sorted(env),run=r)))"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "7abeb9fc50f493a3cea022b1beefb6ee1f7b73f88d82e8791b92141fcbc72797",
+    "seconds": 1.406
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport os,sys,json,time,hashlib,secrets,subprocess\nfrom unittest.mock import patch\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and sys.flags.isolated and sys.dont_write_bytecode\np=root/'ledger/overseer/packets/W10/a1'\nassert p.resolve()==p and not (root/'ledger/overseer/STOP').exists()\ndef sha(path):\n with path.open('rb') as h:return hashlib.file_digest(h,'sha256').hexdigest()\nexe=Path('D:/Plans/hexGenieOS/runtime/tools/syft/1.57.2/syft.exe')\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads/syft_1.57.2_windows_amd64.zip')\nassert exe.resolve()==exe and archive.resolve()==archive\nbinary='5c9d2ba5affae29c3c5ba5796ad28fc72780189fafcb893544325902a298b17e'\nrelease='0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a'\nassert sha(exe)==binary and sha(archive)==release\nsys.path[:0]=[str(root),str(root/'scaffold/runner')]\nimport importlib.util\nassert Path(importlib.util.find_spec('run_workorder').origin).resolve()==root/'scaffold/runner/run_workorder.py'\nfrom tools import provision_syft as host\nfrom scaffold.runner.stage_receipt import Grant\nassert Path(host.__file__).resolve()==root/'tools/provision_syft.py'\ntrials=[p/('trial-'+secrets.token_hex(8)) for _ in range(2)]\nassert all(not os.path.lexists(t) and t.resolve()==t for t in trials)\ninstalled=[t/'install' for t in trials]\nrows=['dbos==3.7.0','psutil==7.2.2','uvicorn==0.56.0','websockets==15.0.1']\ncalls=[]\ndef watch(event,args):\n if event in ('os.system','socket.connect','socket.getaddrinfo','socket.sendto'):raise AssertionError(event)\n if event=='subprocess.Popen':\n  app,command,cwd,env=args\n  assert not calls and Path(cwd)==trials[0] and (app is None or Path(app)==installed[0]/'syft.exe')\n  wanted=[str(installed[0]/'syft.exe'),'scan','dir:manifests','--config',str(trials[0]/'syft.yaml'),'--override-default-catalogers','python-package-cataloger','--select-catalogers=-file','-q','-o','syft-json']\n  assert command==subprocess.list2cmdline(wanted)\n  assert sha(installed[0]/'syft.exe')==binary and sha(installed[0]/'LICENSE')=='c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4'\n  assert sorted(x.name for x in installed[0].iterdir())==['LICENSE','syft.exe']\n  assert sorted(x.name for x in (trials[0]/'manifests').iterdir())==['requirements.txt']\n  assert (trials[0]/'manifests/requirements.txt').read_text(encoding='ascii').splitlines()==rows\n  assert env['SYFT_CHECK_FOR_APP_UPDATE']=='false' and all(env[x]=='false' for x in ('SYFT_GOLANG_SEARCH_REMOTE_LICENSES','SYFT_JAVA_USE_NETWORK','SYFT_JAVASCRIPT_SEARCH_REMOTE_LICENSES','SYFT_PYTHON_SEARCH_REMOTE_LICENSES'))\n  assert set(env)==set(reference['env_keys']) and Path(env['HOME'])==trials[0]/'profile'\n  calls.append(True)\nref=p/'s9-syft-reference.json'\nassert sha(ref)=='e0676d14d038742337a155f81f334cb8fb1bc4b6ad563561573600ddf374cde9'\nreference=json.loads(ref.read_bytes())['observation']\nassert reference['packages']==rows\nsys.addaudithook(watch)\ndef grant(i):return Grant('HX-W10','stage_syft_offline',installed[i],host.INPUT_DIGEST,time.time_ns()+90_000_000_000)\nstart=time.monotonic()\nauthority=grant(0)\nresult=host.provision(authority)\nelapsed=time.monotonic()-start\nassert not os.path.lexists(installed[0]) and result['packages']==rows and result['rollback']=='removed'\nsb=trials[0]/'sbom.json'\nsbom=json.loads(sb.read_bytes())\nassert sorted(a['name']+'=='+a['version'] for a in sbom['artifacts'])==rows\nassert all(a['locations'][0]['path']=='/requirements.txt' and a['foundBy']=='python-package-cataloger' for a in sbom['artifacts'])\nassert sbom['descriptor']['version']=='1.57.2' and sbom['descriptor']['configuration']['catalogers']['used']==['python-package-cataloger']\noriginal=sha(sb)\nassert original==result['run']['stdout']['sha256']\nfor g in (authority,grant(0)):\n try:host.provision(g)\n except FileExistsError:pass\n else:raise AssertionError('replayed completed trial')\nassert sha(sb)==original and not os.path.lexists(installed[0])\nrevocable=grant(1)\ncopy=host._copy\nfaults=[]\ndef during(src,dst,g):\n if Path(dst.name)==installed[1]/'syft.exe':\n  prefix=src.read(753)\n  assert dst.write(prefix)==753\n  faults.append(753)\n  revocable.revoke()\n return copy(src,dst,g)\nwith patch.object(host,'_copy',during):\n try:host.provision(revocable)\n except InterruptedError:pass\n else:raise AssertionError('revocation lost')\nassert faults==[753] and not os.path.lexists(installed[1]) and not os.path.lexists(trials[1]/'sbom.json')\nassert len(calls)==1 and sha(archive)==release and sha(exe)==binary\nprint(json.dumps(dict(trials=[t.name for t in trials],observed_launches=len(calls),seconds=round(elapsed,3),sbom_sha256=original,packages=rows,already_consumed=2,partial_revocation_bytes=753,installation_directories_left=0,fallback_intact=True,scope='Parent audit at launch and retained evidence. No child network isolation claim.')))"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "88804535f6347a7e2225ec74f677d2ebc5ec0596c5670a57995049f02f796518",
+    "seconds": 4.172
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "6c3c01c296004da56100aaa73585e8692f7ed55a246a4ab43479514e39ca72a1",
+    "seconds": 1.188
+  },
+  "prior-grant": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "contract"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-prior-grant.log",
+    "sha256": "cfb1d5e355009f3a5daa30f38717b7edc9cc26addecf573aea94d7cf05cfd499",
+    "seconds": 1.625
+  },
+  "prior-cancel": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_owned_pipeline.py",
+      "security"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-prior-cancel.log",
+    "sha256": "6337defef29310c532def03c457375b06835b6298e7bef540a999e0587d997fd",
+    "seconds": 4.734
+  },
+  "prior-ownership": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_ownership_map.py",
+      "contract"
+    ],
+    "revision": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+    "branch": "hive/W10-a1",
+    "exit": 0,
+    "log": "before-prior-ownership.log",
+    "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+    "seconds": 0.063
+  }
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T21:56:02+00:00",
+  "updated": "2026-12-14T22:08:47+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -914,19 +914,21 @@
         "reports/W10_PROVISIONER.md"
       ],
       "rank": 60,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/W10-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W10/a1/criteria.json"
+        "ledger/overseer/packets/W10/a1/criteria.json",
+        "ledger/overseer/packets/W10/a1/integration.json",
+        "ledger/overseer/packets/W10/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T21:56:02+00:00",
+      "updated": "2026-12-14T22:08:47+00:00",
       "canonical_dependency": "W03,W04,W05,W06",
       "criteria": "allowed dependency staged then used in real task, wrong digest/tampered package rejected, failed installation clean rollback; offline path where supported.",
       "record": "06_Build.md section 5",
@@ -951,7 +953,11 @@
         "Exercise a complete install, use and undo lifecycle and the existing fallback. Wrong digest, tampered package and installed file drift must be rejected before use. Demonstrate failure during installation and a clean rollback, preserve unrelated files, refuse unsafe directories and never delete a foreign or unverified path. Keep the retained evidence independent of the files being rolled back.",
         "Prove bounds, cleanup, no duplicate effects, path and environment controls, traffic settings and a fixed data-only task. Use the existing process owner. No broad command, source, archive or executable selection, external network, provider, paid use, elevation, secrets, global changes, owner installs, registration, or license or release claims."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+      "review.md_sha256": "5d083d989cb46f810cfd3b40a422ff780cae44d91769c7a85ec56c82f20a8097",
+      "integration.json_sha256": "cd43b3f806ba5473bb95c3483cb271b072d010d8069501c7f02313960732109f",
+      "protected.json_sha256": "34347fc6d2757d5cf62e17f14117026c5f7599c4ec866aa8b1cf7aa31bcd495d"
     },
     {
       "id": "W11",

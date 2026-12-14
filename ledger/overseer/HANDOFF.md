@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-14T21:56:02+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:08:47+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d8662ae975cef6fccbea1fb7a361e1f5c636d09f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:56:02+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 2444b068f79efe82edd605e556be0abc8ae4f467. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:08:47+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-47 DONE, 1 in progress, 42 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+48 DONE, 0 in progress, 42 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W10 a1. Serial builder on hive/W10-a1. See [W10 brief](packets/W10/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W10 integrated at 2444b068f79efe82edd605e556be0abc8ae4f467. [Private Syft provisioning](../../reports/W10_PROVISIONER.md) for four locked rows. [Paired scans](packets/W10/a1/paired-checks.json) agreed except for private cache paths. Two replays denied and 753-byte interrupted copy removed. Preserved conflicting synthetic files intentionally. [Three same-size changes](packets/W10/a1/member-control.json) rejected. The driver needs the checkout and scaffold/runner on the import path. [First control error](packets/W10/a1/driver-preflight.json) retained. Configured offline, no network confinement claim. See [integration](packets/W10/a1/integration.json).
 
 ## Session 9
 
+- [W10](packets/W10/a1/integration.json) 2444b06. Offline Syft trial, driver requires checkout and scaffold/runner on sys.path. [Historical image wheel evidence](packets/S0-09/a1/s9-litellm-wheel-records.json) does not unlock S0-09.
 - [A-06](packets/A-06/a1/integration.json) 19c0c50 binds reviewed offline dispositions only on completion. Keep the exact command and after-contract.log. [Inspect pair](packets/W03/a1/s9-inspect-pair.json) on fixed completions scored two right and rejected four, no inference.
 - [A-05](packets/A-05/a1/integration.json) 23bf39d covers 24 acquisition rows, 26 scans and 52 scanner outputs. [Individual decisions](../../receipts/README.md#final-disposition-receipts) 15 of 24 at this checkout. See the queue for review state. [W08 file checks](packets/W08/a1/s9-file-scope.json) used the W04 gateway.
 - [W03-HOST](packets/W03-HOST/a1/integration.json) at 3aa71d2. Fixed Linux producer, synthetic only. [Matched opens](packets/W03-HOST/a1/extra-sentinels.json) refused only after the restriction. [Source coverage](packets/HX-NEXT-06/a1/s9-target-coverage.json) 24 rows and 26 scans, 14 prior individual target records.

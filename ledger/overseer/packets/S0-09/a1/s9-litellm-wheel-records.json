@@ -1,0 +1,76 @@
+{
+  "utc": "2026-12-14T21:58:32+00:00",
+  "revision": "53fac0d6542875014a32edcd019428d43070ffdc",
+  "scope": "Public upstream exact release hashes compared to Syft Python metadata file digests in an existing saved image inventory only. Wheel bytes held in memory, no extraction, installation, package execution or finding inspection. Does not attest bytes from a live image or a current rebuild. Dependency declarations alone do not establish loading. Excludes mutable RECORD files and postinstall entries. No parent license inferred, no legal conclusion, no change to historical gates. No image or release actions.",
+  "exit": 0,
+  "check": [
+    "python",
+    "-IB",
+    "-c",
+    "from pathlib import Path\nimport base64,datetime as dt,hashlib,http.client,io,json,os,re,ssl,stat,sys,zipfile\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=Path('ledger/overseer')\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()\ndef read(f):return json.loads(f.read_bytes())\ndef digest(buf):return hashlib.sha256(buf).hexdigest()\nbase=Path('D:/Plans/hexGenieOS')\np=L/'packets/S0-09/a1/s9-gates.json'\nassert p.resolve()==root/p and sha(p)=='6fdd7a049c639476700d23aab83dea41223d37748baff96178e2cd8e71c275fe'\nhist=read(p)\ndef snapshot(name):\n assert name in ('sbom-litellm.json','sbom-llama-swap.json','sbom-os-v1.json','license-gate-litellm-v1.json','license-gate-llama-swap-v1.json','license-gate-os-v1.json','sbom-source-binding.json')\n rel=('evidence/s0-09-continuation/gates-v1/' if name.startswith('license-') else 'evidence/s0-09-cycle2-parent-closeout-20261213/')+name\n meta,=[d for d in hist['files'] if d['path']==rel]\n f=base/rel\n assert f.resolve(strict=True)==f and f.stat().st_size==meta['bytes']<100000000 and sha(f)==meta['sha256']\n return read(f)\n\ndef fetch(host,path,limit):\n assert host in ('files.pythonhosted.org','raw.githubusercontent.com') and path.startswith('/') and '?' not in path\n assert not (L/'STOP').exists()\n conn=http.client.HTTPSConnection(host,timeout=14,context=ssl.create_default_context())\n try:\n  conn.request('GET',path,headers={'User-Agent':'HIVE-Source-Receipt-Check','Accept-Encoding':'identity'})\n  r=conn.getresponse()\n  assert r.status==200 and r.getheader('Content-Encoding','identity')=='identity',r.status\n  data=r.read(limit+1)\n  assert 0<len(data)<=limit\n  return data\n finally:conn.close()\nspecs=[\n ('detect-secrets','1.5.0','/packages/4e/5e/4f5fe4b89fde1dc3ed0eb51bd4ce4c0bca406246673d370ea2ad0c58d747/detect_secrets-1.5.0-py3-none-any.whl','e24e7b9b5a35048c313e983f76c4bd09dad89f045ff059e354f9943bf45aa060'),\n ('ddtrace-internal','0.1.0','/packages/93/ad/3cae600fdfc41f54653c14339ac1f125381a6fc2a823d5e685b627ff152e/ddtrace_internal-0.1.0-py3-none-any.whl','8eeac4a812e003cebafc8be35ef05103ae2b132893dfbcee00a67f4af81404a2')]\nsb=snapshot('sbom-litellm.json')\ngate=snapshot('license-gate-litellm-v1.json')['reports'][0]\nassert [(x['name'],x['version']) for x in gate['missing_license']]==[(s[0],s[1]) for s in reversed(specs)]\ndef pkg(name):\n obj,=[a for a in sb['artifacts'] if a['type']=='python' and a['name']==name]\n return obj\nparent=pkg('litellm')\ndd=pkg('ddtrace')\ndef deps(p):return [s for s in p['metadata']['requiresDist'] if s.startswith(('ddtrace','detect-secrets'))]\nassert deps(dd)==['ddtrace-internal==0.1.0'] and parent['version']=='1.113.3' and dd['version']=='4.15.6'\noutput=[]\nfor name,ver,path,pin in specs:\n item=pkg(name)\n assert item['version']==ver\n files=item['metadata']['files']\n bypath={f['path']:f for f in files}\n assert len(bypath)==len(files)\n url='https://files.pythonhosted.org'+path\n buf=fetch('files.pythonhosted.org',path,2000000)\n assert digest(buf)==pin\n terms=[]\n matched=[]\n unmatched=[]\n with zipfile.ZipFile(io.BytesIO(buf)) as z:\n  assert len(z.namelist())<=200 and len(set(z.namelist()))==len(z.namelist()) and sum(f.file_size for f in z.infolist())<5000000\n  for ent in z.infolist():\n   path=ent.filename\n   assert path.isascii() and not path.startswith('/') and '..' not in path.split('/') and not stat.S_ISLNK(ent.external_attr>>16)\n   if path.endswith('.dist-info/RECORD'):continue\n   data=z.read(ent)\n   prior=bypath.get(path,{})\n   encoded=base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b'=').decode()\n   if prior.get('size')==str(len(data)) and prior.get('digest')==dict(algorithm='sha256',value=encoded):\n    matched.append(path)\n   else:unmatched.append(path)\n   if re.search(r'(?i)(?:^|/)(license|licence|copying|notice)',path):\n    terms.append(dict(member=path,size=len(data),sha256=digest(data),record_match=path in matched))\n  extras=sorted(set(bypath)-set(z.namelist()))\n  record=sum(1 for f in z.namelist() if f.endswith('.dist-info/RECORD'))\n assert record==1\n output.append(dict(project=name,version=ver,release='https://pypi.org/pypi/'+name+'/'+ver+'/json',archive=url,sha256=pin,inventory=len(files),wheel_files_excluding_record=len(matched)+len(unmatched),matched=len(matched),matched_python=sum(1 for x in matched if x.endswith('.py')),unmatched=unmatched,installed_only=extras,term_files=terms))\ntag='/Yelp/detect-secrets/v1.5.0/LICENSE'\nterms=fetch('raw.githubusercontent.com',tag,65536)\nassert terms.strip().startswith(b'Apache License') and b'Version 2.0' in terms[:120]\nassert len(output[0]['term_files'])==1 and output[0]['term_files'][0]['record_match'] and not output[1]['term_files']\nassert all(not r['unmatched'] for r in output) and [r['matched'] for r in output]==[94,5]\nref=dict(tag='https://raw.githubusercontent.com'+tag,sha256=digest(terms),bytes=len(terms),same_hash_as_member=digest(terms)==output[0]['term_files'][0]['sha256'],heading='Apache License, Version 2.0')\nprint(json.dumps(dict(detect_secrets_license_ref=ref,sbom_sha256=hist['files'][1]['sha256'],metadata_declarations={'litellm-1.113.3':deps(parent),'ddtrace-4.15.6':deps(dd)},packages=output)))"
+  ],
+  "observed": {
+    "detect_secrets_license_ref": {
+      "tag": "https://raw.githubusercontent.com/Yelp/detect-secrets/v1.5.0/LICENSE",
+      "sha256": "cd6e5b5e743ad29917fb1b13c81cbf9795a8959cb8b94df59ce2ef384642a455",
+      "bytes": 10834,
+      "same_hash_as_member": true,
+      "heading": "Apache License, Version 2.0"
+    },
+    "sbom_sha256": "4ed94b24a36a3f97c74d54ac24335ed3c3357a25a486728badd185b35f6a5420",
+    "metadata_declarations": {
+      "litellm-1.113.3": [
+        "ddtrace>=4.8.2,<5.0 ; extra == 'proxy-runtime'",
+        "detect-secrets>=1.5.0,<2.0 ; extra == 'proxy-runtime'"
+      ],
+      "ddtrace-4.15.6": [
+        "ddtrace-internal==0.1.0"
+      ]
+    },
+    "packages": [
+      {
+        "project": "detect-secrets",
+        "version": "1.5.0",
+        "release": "https://pypi.org/pypi/detect-secrets/1.5.0/json",
+        "archive": "https://files.pythonhosted.org/packages/4e/5e/4f5fe4b89fde1dc3ed0eb51bd4ce4c0bca406246673d370ea2ad0c58d747/detect_secrets-1.5.0-py3-none-any.whl",
+        "sha256": "e24e7b9b5a35048c313e983f76c4bd09dad89f045ff059e354f9943bf45aa060",
+        "inventory": 99,
+        "wheel_files_excluding_record": 94,
+        "matched": 94,
+        "matched_python": 87,
+        "unmatched": [],
+        "installed_only": [
+          "../../../bin/detect-secrets",
+          "../../../bin/detect-secrets-hook",
+          "detect_secrets-1.5.0.dist-info/INSTALLER",
+          "detect_secrets-1.5.0.dist-info/REQUESTED"
+        ],
+        "term_files": [
+          {
+            "member": "detect_secrets-1.5.0.dist-info/LICENSE",
+            "size": 10834,
+            "sha256": "cd6e5b5e743ad29917fb1b13c81cbf9795a8959cb8b94df59ce2ef384642a455",
+            "record_match": true
+          }
+        ]
+      },
+      {
+        "project": "ddtrace-internal",
+        "version": "0.1.0",
+        "release": "https://pypi.org/pypi/ddtrace-internal/0.1.0/json",
+        "archive": "https://files.pythonhosted.org/packages/93/ad/3cae600fdfc41f54653c14339ac1f125381a6fc2a823d5e685b627ff152e/ddtrace_internal-0.1.0-py3-none-any.whl",
+        "sha256": "8eeac4a812e003cebafc8be35ef05103ae2b132893dfbcee00a67f4af81404a2",
+        "inventory": 8,
+        "wheel_files_excluding_record": 5,
+        "matched": 5,
+        "matched_python": 2,
+        "unmatched": [],
+        "installed_only": [
+          "ddtrace_internal-0.1.0.dist-info/INSTALLER",
+          "ddtrace_internal-0.1.0.dist-info/REQUESTED"
+        ],
+        "term_files": []
+      }
+    ]
+  }
+}
