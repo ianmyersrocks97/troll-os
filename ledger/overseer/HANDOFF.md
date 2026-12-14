@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:24:48+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:25:01+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 51314de9430d0029f925ea164dff6d9b6cb1ad5d. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:24:47+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation e56d0496413b53d4662acaac45c361a13b89d3ed. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:25:01+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-52 DONE, 0 in progress, 38 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+52 DONE, 1 in progress, 37 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. TGT-07 integrated at 51314de9430d0029f925ea164dff6d9b6cb1ad5d. [DeerFlow](../../receipts/targets/TGT-07.json) remains withheld. Isolated specialist execution and independent artifact acceptance remain unmeasured. The frontend lock contains cross-spawn 7.0.6. Both bundled skill licenses need individual review. See [integration](packets/TGT-07/a1/integration.json).
+Prepared TGT-08 a1. Serial builder on hive/TGT-08-a1. See [TGT-08 brief](packets/TGT-08/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
