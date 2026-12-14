@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-14T06:19:58+00:00",
+  "base": "b9ce91e63aecda329dfa6986bcc380cfdac9ac6d",
+  "test_commit": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+  "scope": "Ran accepted regression Test group in memory with the original unchanged adapter and pinned isolated environment.",
+  "adapter_sha256": "4daa142486c3f8f16aa30c0fcf03b49ed49d88d61f896cdf69cd0715ef083315",
+  "lf_sha256": "46f79cffe4a0a96a890aa6536844920a883184829d6acb125a2b369d3f8d80ad",
+  "exit": 1,
+  "log": "independent-prior.log",
+  "log_sha256": "4e17f94b1c5accdbf4b48c7e2d34138043b058b73bd59d3a26372472503123e6",
+  "observed_failures": [
+    "FAIL: test_interrupt_behind_sample_lock (__main__.Test.test_interrupt_behind_sample_lock)",
+    "FAIL: test_interrupt_during_exit_with_concurrent_and_repeat_cleanup (__main__.Test.test_interrupt_during_exit_with_concurrent_and_repeat_cleanup)",
+    "FAIL: test_interrupt_invalid_id_rollback (__main__.Test.test_interrupt_invalid_id_rollback)"
+  ]
+}

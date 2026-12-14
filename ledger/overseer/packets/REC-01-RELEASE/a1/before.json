@@ -1,0 +1,92 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib as pl, os, subprocess as sp, hashlib,sys,json,secrets\nroot=pl.Path.cwd()\nassert root==root.resolve()==pl.Path('D:/hive-work/hx-resume-20261213/integration')\nled=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\nexe=pl.Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nsite=exe.parents[1]/'Lib/site-packages'\npin=json.loads((led/'packets/W03/a1/dependency-probe.json').read_bytes())\nassert sha(site/'inspect_ai-0.3.297.dist-info/RECORD')==pin['record_sha256']\ndef control(cmd,wd):\n assert wd.resolve()==wd and wd.is_relative_to(led) and not (led/'STOP').exists()\n wd.mkdir()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\n env.update({k:str(wd) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\n env['PATH']=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\n p=sp.run([str(exe),'-IB',*cmd],cwd=wd,env=env,capture_output=True,timeout=40)\n return p.returncode,p.stdout+p.stderr\n\nhere=root/'scaffold/transport'\nd=led/'packets/REC-01-RELEASE/a1'\nwd=d/('rerun-'+secrets.token_hex(8))\nmode=sys.argv[1]\nif mode=='reproduce':\n cmd=['-c',json.loads((led/'packets/S0-04/a1/s8-cleanup-preflight.json').read_bytes())['command'][1]]\nelif mode in ('old-adapter','old-protocol'):\n filename={'old-adapter':'test_inspect_repair.py','old-protocol':'test_exec_core.py'}[mode]\n cmd=['-c','import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_path(sys.argv.pop(1),run_name=\"__main__\")',str(here),str(here/filename)]\nelse:\n assert mode in ('test','contract','security')\n cmd=[str(here/'test_lease_release.py'),mode]\nrc,res=control(cmd,wd)\nprint(wd.name,mode,rc,flush=True)\nsys.stdout.buffer.write(res)\nassert rc==0\n",
+      "test"
+    ],
+    "revision": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+    "branch": "hive/REC-01-RELEASE-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "0ff72eeb4ff2f9c976e9292c66f6a0053b88064a9660ccbb156ad9be05d093d3",
+    "seconds": 2.281
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib as pl, os, subprocess as sp, hashlib,sys,json,secrets\nroot=pl.Path.cwd()\nassert root==root.resolve()==pl.Path('D:/hive-work/hx-resume-20261213/integration')\nled=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\nexe=pl.Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nsite=exe.parents[1]/'Lib/site-packages'\npin=json.loads((led/'packets/W03/a1/dependency-probe.json').read_bytes())\nassert sha(site/'inspect_ai-0.3.297.dist-info/RECORD')==pin['record_sha256']\ndef control(cmd,wd):\n assert wd.resolve()==wd and wd.is_relative_to(led) and not (led/'STOP').exists()\n wd.mkdir()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\n env.update({k:str(wd) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\n env['PATH']=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\n p=sp.run([str(exe),'-IB',*cmd],cwd=wd,env=env,capture_output=True,timeout=40)\n return p.returncode,p.stdout+p.stderr\n\nhere=root/'scaffold/transport'\nd=led/'packets/REC-01-RELEASE/a1'\nwd=d/('rerun-'+secrets.token_hex(8))\nmode=sys.argv[1]\nif mode=='reproduce':\n cmd=['-c',json.loads((led/'packets/S0-04/a1/s8-cleanup-preflight.json').read_bytes())['command'][1]]\nelif mode in ('old-adapter','old-protocol'):\n filename={'old-adapter':'test_inspect_repair.py','old-protocol':'test_exec_core.py'}[mode]\n cmd=['-c','import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_path(sys.argv.pop(1),run_name=\"__main__\")',str(here),str(here/filename)]\nelse:\n assert mode in ('test','contract','security')\n cmd=[str(here/'test_lease_release.py'),mode]\nrc,res=control(cmd,wd)\nprint(wd.name,mode,rc,flush=True)\nsys.stdout.buffer.write(res)\nassert rc==0\n",
+      "contract"
+    ],
+    "revision": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+    "branch": "hive/REC-01-RELEASE-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "a49ed10d3c04470c377d2d5a7a426cbf7fc0a5a0862f3c714e3120a37801158e",
+    "seconds": 2.265
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib as pl, os, subprocess as sp, hashlib,sys,json,secrets\nroot=pl.Path.cwd()\nassert root==root.resolve()==pl.Path('D:/hive-work/hx-resume-20261213/integration')\nled=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\nexe=pl.Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nsite=exe.parents[1]/'Lib/site-packages'\npin=json.loads((led/'packets/W03/a1/dependency-probe.json').read_bytes())\nassert sha(site/'inspect_ai-0.3.297.dist-info/RECORD')==pin['record_sha256']\ndef control(cmd,wd):\n assert wd.resolve()==wd and wd.is_relative_to(led) and not (led/'STOP').exists()\n wd.mkdir()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\n env.update({k:str(wd) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\n env['PATH']=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\n p=sp.run([str(exe),'-IB',*cmd],cwd=wd,env=env,capture_output=True,timeout=40)\n return p.returncode,p.stdout+p.stderr\n\nhere=root/'scaffold/transport'\nd=led/'packets/REC-01-RELEASE/a1'\nwd=d/('rerun-'+secrets.token_hex(8))\nmode=sys.argv[1]\nif mode=='reproduce':\n cmd=['-c',json.loads((led/'packets/S0-04/a1/s8-cleanup-preflight.json').read_bytes())['command'][1]]\nelif mode in ('old-adapter','old-protocol'):\n filename={'old-adapter':'test_inspect_repair.py','old-protocol':'test_exec_core.py'}[mode]\n cmd=['-c','import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_path(sys.argv.pop(1),run_name=\"__main__\")',str(here),str(here/filename)]\nelse:\n assert mode in ('test','contract','security')\n cmd=[str(here/'test_lease_release.py'),mode]\nrc,res=control(cmd,wd)\nprint(wd.name,mode,rc,flush=True)\nsys.stdout.buffer.write(res)\nassert rc==0\n",
+      "security"
+    ],
+    "revision": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+    "branch": "hive/REC-01-RELEASE-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "f7fa413d2300bbf00b36c1dfa9ae4bb94dcadde4263f0423d777c2666c8af7e7",
+    "seconds": 2.235
+  },
+  "reproduce": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib as pl, os, subprocess as sp, hashlib,sys,json,secrets\nroot=pl.Path.cwd()\nassert root==root.resolve()==pl.Path('D:/hive-work/hx-resume-20261213/integration')\nled=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\nexe=pl.Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nsite=exe.parents[1]/'Lib/site-packages'\npin=json.loads((led/'packets/W03/a1/dependency-probe.json').read_bytes())\nassert sha(site/'inspect_ai-0.3.297.dist-info/RECORD')==pin['record_sha256']\ndef control(cmd,wd):\n assert wd.resolve()==wd and wd.is_relative_to(led) and not (led/'STOP').exists()\n wd.mkdir()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\n env.update({k:str(wd) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\n env['PATH']=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\n p=sp.run([str(exe),'-IB',*cmd],cwd=wd,env=env,capture_output=True,timeout=40)\n return p.returncode,p.stdout+p.stderr\n\nhere=root/'scaffold/transport'\nd=led/'packets/REC-01-RELEASE/a1'\nwd=d/('rerun-'+secrets.token_hex(8))\nmode=sys.argv[1]\nif mode=='reproduce':\n cmd=['-c',json.loads((led/'packets/S0-04/a1/s8-cleanup-preflight.json').read_bytes())['command'][1]]\nelif mode in ('old-adapter','old-protocol'):\n filename={'old-adapter':'test_inspect_repair.py','old-protocol':'test_exec_core.py'}[mode]\n cmd=['-c','import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_path(sys.argv.pop(1),run_name=\"__main__\")',str(here),str(here/filename)]\nelse:\n assert mode in ('test','contract','security')\n cmd=[str(here/'test_lease_release.py'),mode]\nrc,res=control(cmd,wd)\nprint(wd.name,mode,rc,flush=True)\nsys.stdout.buffer.write(res)\nassert rc==0\n",
+      "reproduce"
+    ],
+    "revision": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+    "branch": "hive/REC-01-RELEASE-a1",
+    "exit": 0,
+    "log": "before-reproduce.log",
+    "sha256": "5620a97b04c48eb26cfaebf5f42560549b15fe843f4597f5aac815fdd255cf78",
+    "seconds": 2.156
+  },
+  "old-adapter": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib as pl, os, subprocess as sp, hashlib,sys,json,secrets\nroot=pl.Path.cwd()\nassert root==root.resolve()==pl.Path('D:/hive-work/hx-resume-20261213/integration')\nled=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\nexe=pl.Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nsite=exe.parents[1]/'Lib/site-packages'\npin=json.loads((led/'packets/W03/a1/dependency-probe.json').read_bytes())\nassert sha(site/'inspect_ai-0.3.297.dist-info/RECORD')==pin['record_sha256']\ndef control(cmd,wd):\n assert wd.resolve()==wd and wd.is_relative_to(led) and not (led/'STOP').exists()\n wd.mkdir()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\n env.update({k:str(wd) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\n env['PATH']=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\n p=sp.run([str(exe),'-IB',*cmd],cwd=wd,env=env,capture_output=True,timeout=40)\n return p.returncode,p.stdout+p.stderr\n\nhere=root/'scaffold/transport'\nd=led/'packets/REC-01-RELEASE/a1'\nwd=d/('rerun-'+secrets.token_hex(8))\nmode=sys.argv[1]\nif mode=='reproduce':\n cmd=['-c',json.loads((led/'packets/S0-04/a1/s8-cleanup-preflight.json').read_bytes())['command'][1]]\nelif mode in ('old-adapter','old-protocol'):\n filename={'old-adapter':'test_inspect_repair.py','old-protocol':'test_exec_core.py'}[mode]\n cmd=['-c','import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_path(sys.argv.pop(1),run_name=\"__main__\")',str(here),str(here/filename)]\nelse:\n assert mode in ('test','contract','security')\n cmd=[str(here/'test_lease_release.py'),mode]\nrc,res=control(cmd,wd)\nprint(wd.name,mode,rc,flush=True)\nsys.stdout.buffer.write(res)\nassert rc==0\n",
+      "old-adapter"
+    ],
+    "revision": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+    "branch": "hive/REC-01-RELEASE-a1",
+    "exit": 0,
+    "log": "before-old-adapter.log",
+    "sha256": "b462ac78dd934308c4640aaa43e3c9c4939d90e14819b59ada2065e2d282d218",
+    "seconds": 2.765
+  },
+  "old-protocol": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import pathlib as pl, os, subprocess as sp, hashlib,sys,json,secrets\nroot=pl.Path.cwd()\nassert root==root.resolve()==pl.Path('D:/hive-work/hx-resume-20261213/integration')\nled=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\nexe=pl.Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nsite=exe.parents[1]/'Lib/site-packages'\npin=json.loads((led/'packets/W03/a1/dependency-probe.json').read_bytes())\nassert sha(site/'inspect_ai-0.3.297.dist-info/RECORD')==pin['record_sha256']\ndef control(cmd,wd):\n assert wd.resolve()==wd and wd.is_relative_to(led) and not (led/'STOP').exists()\n wd.mkdir()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\n env.update({k:str(wd) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\n env['PATH']=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\n p=sp.run([str(exe),'-IB',*cmd],cwd=wd,env=env,capture_output=True,timeout=40)\n return p.returncode,p.stdout+p.stderr\n\nhere=root/'scaffold/transport'\nd=led/'packets/REC-01-RELEASE/a1'\nwd=d/('rerun-'+secrets.token_hex(8))\nmode=sys.argv[1]\nif mode=='reproduce':\n cmd=['-c',json.loads((led/'packets/S0-04/a1/s8-cleanup-preflight.json').read_bytes())['command'][1]]\nelif mode in ('old-adapter','old-protocol'):\n filename={'old-adapter':'test_inspect_repair.py','old-protocol':'test_exec_core.py'}[mode]\n cmd=['-c','import sys,runpy;sys.path.insert(0,sys.argv.pop(1));runpy.run_path(sys.argv.pop(1),run_name=\"__main__\")',str(here),str(here/filename)]\nelse:\n assert mode in ('test','contract','security')\n cmd=[str(here/'test_lease_release.py'),mode]\nrc,res=control(cmd,wd)\nprint(wd.name,mode,rc,flush=True)\nsys.stdout.buffer.write(res)\nassert rc==0\n",
+      "old-protocol"
+    ],
+    "revision": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+    "branch": "hive/REC-01-RELEASE-a1",
+    "exit": 0,
+    "log": "before-old-protocol.log",
+    "sha256": "afa174c6eed6a58412a02303d8a07fe72f5d82082f0adc35b1d38c757cefc079",
+    "seconds": 0.813
+  }
+}

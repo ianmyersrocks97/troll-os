@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-14T06:21:05+00:00",
+  "head": "13fe4b06f6b9ab05e771a62b42d396b66aa79f98",
+  "command": [
+    "-c",
+    "import json,sys,asyncio,contextlib\nsys.path.insert(0,'D:/hive-work/hx-resume-20261213/integration/scaffold/transport')\nfrom inspect_repair import repair_provider\nasync def run():\n seen=[];before=asyncio.all_tasks()\n @contextlib.asynccontextmanager\n async def lease():\n  seen.append('enter')\n  await asyncio.sleep(0)\n  raise RuntimeError('test entry failure')\n  yield\n provider=repair_provider(lease)\n for _ in range(5):\n  try:await asyncio.wait_for(provider.sample_init('hive_repair',None,{}),2)\n  except RuntimeError as e:assert str(e)=='test entry failure'\n  else:raise AssertionError('accepted failed entry')\n assert seen==['enter']*5 and not asyncio.all_tasks()-before\n print(json.dumps({'entry_failures_propagated':len(seen),'leaked_tasks':0,'live_engine':False}))\nasyncio.run(run())"
+  ],
+  "exit": 0,
+  "results": {
+    "entry_failures_propagated": 5,
+    "leaked_tasks": 0,
+    "live_engine": false
+  }
+}

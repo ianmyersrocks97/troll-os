@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T06:10:11+00:00",
+  "updated": "2026-12-14T06:20:50+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -124,10 +124,11 @@
         "../acquisition/RESULTS.md",
         "../acquisition/index.json",
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md",
-        "ledger/overseer/packets/HX-NEXT-06/a1/admission.json"
+        "ledger/overseer/packets/HX-NEXT-06/a1/admission.json",
+        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T06:18:09+00:00",
       "canonical_dependencies": [
         "HX-NEXT-05"
       ],
@@ -174,10 +175,11 @@
         "ledger/overseer/isolation.json",
         "ledger/overseer/packets/S0-04/a1/engine-gates.json",
         "ledger/overseer/OVERSEER.md",
-        "ledger/overseer/packets/S0-04/a1/lease-audit.json"
+        "ledger/overseer/packets/S0-04/a1/lease-audit.json",
+        "ledger/overseer/packets/S0-04/a1/s8-cleanup-preflight.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T06:18:11+00:00",
       "remaining": "Verify REC-01 lease, remote termination and real engine acceptance. Do not attach an engine without admission.",
       "waiting_on": [],
       "prior_hold": {
@@ -255,10 +257,12 @@
         "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
         "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
         "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
-        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json"
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T06:18:10+00:00",
       "remaining": "Separate class records and detect conflicting replays. Keep historical gaps explicit.",
       "prior_hold": {
         "state": "BLOCKED_OWNER",
@@ -296,10 +300,11 @@
         "decisions/OWNER_2026-12-13_cli_repin.md",
         "ledger/overseer/packets/S0-08/a1/collector-preflight.json",
         "ledger/overseer/packets/S0-08/a1/current-help.json",
-        "ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json"
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T06:18:11+00:00",
       "remaining": "No live enqueue until the held lane is released.",
       "prior_hold": {
         "state": "BLOCKED_OWNER",
@@ -1792,10 +1797,11 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json",
-        "ledger/overseer/resume-I-03.json"
+        "ledger/overseer/resume-I-03.json",
+        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T06:18:10+00:00",
       "criteria": "Relevant retrieval and scoped write fixture; verify production data not changed; no EverOS/Letta unless explicit unmet gap.",
       "canonical_dependency": "HI-00, S0-02 for new adapter code/deps",
       "prior_hold": {
@@ -3765,16 +3771,16 @@
       "criteria": "For an entered sample lease, a native cancellation while waiting on the sample lock or during asynchronous release must never detach cleanup. Release exactly once after any worker joins, then propagate cancellation. Apply the same rule to invalid-ID rollback after acquisition. Concurrent and repeated cleanup must observe the same completion or teardown failure. Do not suppress teardown failures or let a cancelled waiter cancel release. Keep new operations closed and preserve existing AnyIO and worker cancellation behavior. Reproduce the interruption, repeated cancellation, cleanup contention, init rollback, teardown failure and clean success on the real adapter with deterministic in-memory leases. Keep the real Inspect protocol tests, pinned engine policy and owner assets unchanged. No live-engine or holdout claims.",
       "source": "S0",
       "parent": "S0-04",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "S0-01"
       ],
       "rank": 24,
       "attempt": 1,
-      "updated": "2026-12-14T06:10:11+00:00",
+      "updated": "2026-12-14T06:20:50+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/REC-01-RELEASE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -3786,7 +3792,12 @@
         "ledger/overseer/packets/S0-04/a1/engine-gates.json",
         "ledger/overseer/OVERSEER.md",
         "ledger/overseer/packets/S0-04/a1/lease-audit.json",
-        "ledger/overseer/packets/REC-01-RELEASE/a1/brief.md"
+        "ledger/overseer/packets/REC-01-RELEASE/a1/brief.md",
+        "ledger/overseer/packets/REC-01-RELEASE/a1/result.md",
+        "ledger/overseer/packets/REC-01-RELEASE/a1/before.json",
+        "ledger/overseer/packets/REC-01-RELEASE/a1/review.md",
+        "ledger/overseer/packets/REC-01-RELEASE/a1/integration.json",
+        "ledger/overseer/packets/REC-01-RELEASE/a1/protected.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3794,7 +3805,11 @@
         "Concurrent and repeated cleanup must observe the same completion or teardown failure. Do not suppress teardown failures or let a cancelled waiter cancel release. Keep new operations closed and preserve existing AnyIO and worker cancellation behavior.",
         "Reproduce the interruption, repeated cancellation, cleanup contention, init rollback, teardown failure and clean success on the real adapter with deterministic in-memory leases. Keep the real Inspect protocol tests, pinned engine policy and owner assets unchanged. No live-engine or holdout claims."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+      "review.md_sha256": "16639088cfbd3533d8937d6c6baa3f1813a74182a6c9134d35127179d2bec84b",
+      "integration.json_sha256": "1c559a659bf546770d9750aa1af7acbafd9369999489a7c4f2df5e932dee5864",
+      "protected.json_sha256": "820053821faca7eb86accc74768bcb8f0cf6ecd44c3bf450a4e8e95d2b549525"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

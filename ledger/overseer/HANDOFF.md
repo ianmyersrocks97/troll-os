@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T06:10:11+00:00 | Session 8 | interactive
+# Overseer handoff | 2026-12-14T06:21:06+00:00 | Session 8 | interactive
 
-Local development ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) in force. Root D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed integration HEAD 27e223cdb094254b46397c4b94749a45d45f29f0. Resolve again after ledger commits. Never run git at drive root. Preserve [I-03 hashes](resume-I-03.json), original baselines and all owner assets. [Protection check](protected-exit.json). VANTA location still unconfirmed.
+Local development ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) in force. Root D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed integration HEAD 13fe4b06f6b9ab05e771a62b42d396b66aa79f98. Resolve again after ledger commits. Never run git at drive root. Preserve [I-03 hashes](resume-I-03.json), original baselines and all owner assets. [Protection check](protected-exit.json). VANTA location still unconfirmed.
 
 ## Queue
 
-30 DONE, 1 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Top five READY HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits local development only. See [receipt index](../../receipts/README.md) and [remaining evidence](OWNER_QUEUE.md).
+31 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Top five READY HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits local development only. See [receipt index](../../receipts/README.md) and [remaining evidence](OWNER_QUEUE.md).
 
-REC-01-RELEASE a1 allocated to codex on hive/REC-01-RELEASE-a1 in the serial slot. Reconcile [packet](packets/REC-01-RELEASE/a1/brief.md) and actual process or agent state before any action. No other worker. Earlier development scopes remain open. Do not switch if dirty. The continuation must be clean before review.
+No running workers. REC-01-RELEASE integrated locally at 13fe4b06f6b9ab05e771a62b42d396b66aa79f98 after independent review, post-merge reruns, protection and gatecheck. The [Inspect adapter](../docs/REPAIR_LEASE_RELEASE.md) now finishes lease teardown before propagating cancellation. All three interruption regressions failed on the original implementation. Ten new tests, nine existing adapter tests, fourteen protocol tests and the [original reproduction](packets/S0-04/a1/s8-cleanup-preflight.json) passed both before and after integration. Real Inspect and synthetic leases only. S0-04 still needs a dedicated authenticated engine, teardown proof and VERIFY containment. Five additional [acquisition failure probes](packets/REC-01-RELEASE/a1/entry-check.json) left no pending tasks. See the receipt index for other work this session.
 
 Session 7 integrated W00, W01, W02, REC-05-SCOPE and REC-06-TEMP. All 60 logs intact at prior handoff. W00 needs original local captures. W02 staged and reversed 802 records and 2,354 links. Seven proposed IDs inactive. New threads need their own collector scope. Keep protected port 4318 untouched. Image checker uses unique report directories. Its fake tools do not establish image, boot or rollback success. Private source, data, live model and VERIFY gates remain separate. No deployment or push requested.
 
