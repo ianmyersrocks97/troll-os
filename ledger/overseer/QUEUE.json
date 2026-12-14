@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T21:10:49+00:00",
+  "updated": "2026-12-14T21:11:03+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4287,6 +4287,45 @@
       "review.md_sha256": "b798114897872da81355a7646d92434c06481364d57e3fec87fa4a35cf153912",
       "integration.json_sha256": "6834cb78c1df8264aa5d0c25d8d8de314c0ba01c85ee6bc200ea8f75c696ae81",
       "protected.json_sha256": "6fbd15aa4acd7eab88c117b9f57fd3640240655a0ac00ae7f30855c0e27529b2"
+    },
+    {
+      "id": "HI-02-BASE",
+      "title": "Measure fresh-context recovery from a checked DBOS checkpoint",
+      "touches": [
+        "scaffold/durable/test_context_recovery.py",
+        "reports/HI02_BASELINE.md"
+      ],
+      "criteria": "Demonstrate the actual incumbent fresh-context handoff across a multi-step public task with an injected worker crash. In one continuous evidence chain bind the verified HIVE prefix and independent local correctness check to the job, fixed input, receipt and retry. Resume the same DBOS workflow from a fresh process with HIVE's bounded handoff. Compare accepted work repeated, effects, receipts and elapsed time with an uninterrupted control. Count unknowns honestly. Use the existing W05 Windows process owner, pinned HIVE checkpoint bridge, continuation.Driver.renew and real DBOS workflow. Prove one Store for HIVE authority, usage and attempt history, fresh context after interruption, prior accepted checkpoint bytes preserved, and no repeat execution of verified steps or publication. Unmodified incumbent remains callable and no planner or parallel lifecycle is installed. Require independent read-only verification of the public result, including rejection of wrong result, mismatched context, identity, checkpoint and receipt drift before new execution. Test cancellation and replay safety. Show fake acceptance cannot authorize a retry. This pilot is only the incumbent side of HI-02. LongHorizon and model execution remain NOT_RUN. No protected data or changes to live behavior.",
+      "source": "HI-02",
+      "parent": "HI-02",
+      "state": "DISPATCHED",
+      "deps": [
+        "HI-00",
+        "S0-02",
+        "S0-04",
+        "S0-03"
+      ],
+      "rank": 32,
+      "attempt": 1,
+      "updated": "2026-12-14T21:11:03+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/HI-02-BASE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "ledger/overseer/packets/HI-02-BASE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Demonstrate the actual incumbent fresh-context handoff across a multi-step public task with an injected worker crash. In one continuous evidence chain bind the verified HIVE prefix and independent local correctness check to the job, fixed input, receipt and retry. Resume the same DBOS workflow from a fresh process with HIVE's bounded handoff. Compare accepted work repeated, effects, receipts and elapsed time with an uninterrupted control. Count unknowns honestly.",
+        "Use the existing W05 Windows process owner, pinned HIVE checkpoint bridge, continuation.Driver.renew and real DBOS workflow. Prove one Store for HIVE authority, usage and attempt history, fresh context after interruption, prior accepted checkpoint bytes preserved, and no repeat execution of verified steps or publication. Unmodified incumbent remains callable and no planner or parallel lifecycle is installed.",
+        "Require independent read-only verification of the public result, including rejection of wrong result, mismatched context, identity, checkpoint and receipt drift before new execution. Test cancellation and replay safety. Show fake acceptance cannot authorize a retry. This pilot is only the incumbent side of HI-02. LongHorizon and model execution remain NOT_RUN. No protected data or changes to live behavior."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

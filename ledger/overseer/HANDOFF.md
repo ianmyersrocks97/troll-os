@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T21:10:49+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:11:03+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 10ee46ee5ec3dd123fa76f7d051a42841dc11fe5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:10:49+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cc9612f7a56639a0c297f4556d268c9abc0977d2. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:11:03+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-42 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+42 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. REC-05-LAUNCH integrated at 10ee46ee5ec3dd123fa76f7d051a42841dc11fe5. [Private Windows collector](../docs/SCOPED_COLLECTOR.md) checks pins, configuration, validation, workspace, process and listener ownership before exposing a scoped sender. Both synthetic role orders retained three usage events, a pair of markers and a recomputed 40 input and 16 output tokens. The first two events alone counted 37 and 14. The sender and flush tests still pass. An early build observed Windows listener lag, so shutdown now checks release after process exit. Eight security controls cover drift and failures. The protected listener on 4318 remained unchanged. Trusted private directories only. No live client or provider was used and S0-07/08 remain open. The [supplemental startup failure](../ledger/overseer/packets/REC-05-LAUNCH/a1/pre-ready-control.json) kept an exclusive port reservation and confirmed a bind refusal with no route or sender exposed. See [integration](packets/REC-05-LAUNCH/a1/integration.json).
+Prepared HI-02-BASE a1. Serial builder on hive/HI-02-BASE-a1. See [HI-02-BASE brief](packets/HI-02-BASE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9 checked integrations
 

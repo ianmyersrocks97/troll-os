@@ -1,0 +1,9 @@
+{
+  "id": "HI-02-BASE",
+  "criteria": [
+    "Demonstrate the actual incumbent fresh-context handoff across a multi-step public task with an injected worker crash. In one continuous evidence chain bind the verified HIVE prefix and independent local correctness check to the job, fixed input, receipt and retry. Resume the same DBOS workflow from a fresh process with HIVE's bounded handoff. Compare accepted work repeated, effects, receipts and elapsed time with an uninterrupted control. Count unknowns honestly.",
+    "Use the existing W05 Windows process owner, pinned HIVE checkpoint bridge, continuation.Driver.renew and real DBOS workflow. Prove one Store for HIVE authority, usage and attempt history, fresh context after interruption, prior accepted checkpoint bytes preserved, and no repeat execution of verified steps or publication. Unmodified incumbent remains callable and no planner or parallel lifecycle is installed.",
+    "Require independent read-only verification of the public result, including rejection of wrong result, mismatched context, identity, checkpoint and receipt drift before new execution. Test cancellation and replay safety. Show fake acceptance cannot authorize a retry. This pilot is only the incumbent side of HI-02. LongHorizon and model execution remain NOT_RUN. No protected data or changes to live behavior."
+  ],
+  "runtime": true
+}
