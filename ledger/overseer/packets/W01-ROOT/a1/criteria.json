@@ -1,0 +1,9 @@
+{
+  "id": "W01-ROOT",
+  "criteria": [
+    "Use the independent source capture tied to the reviewed REC-05-ROOT change only. Verify exact historical evidence and all runner anchor hashes.",
+    "Retain all contracts and authority. Only the provenance text, continuation heading, capture link and required three constants may change. No code behavior, symbol range or control changes.",
+    "Pass all W01 controls and byte checks against the reviewed runner. No unrelated changes, activation, live service, CLI or owner data."
+  ],
+  "runtime": false
+}

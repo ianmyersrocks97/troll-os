@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T23:35:26+00:00",
+  "updated": "2026-12-14T23:35:41+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4713,6 +4713,53 @@
       },
       "integration.json_sha256": "2e318f6c80c0c3e84ffd089604607643c3c0363f291b808a0922532c17fac03f",
       "protected.json_sha256": "1f40dee42efa799f7049d906318ef398445384007590b293dee381b91ea49419"
+    },
+    {
+      "id": "W01-ROOT",
+      "title": "Refresh W01 measurement for the scoped ledger reader",
+      "touches": [
+        "tools/check_ownership_map.py",
+        "reports/W01_OWNERSHIP.md"
+      ],
+      "criteria": "Use the independent source capture tied to the reviewed REC-05-ROOT change only. Verify exact historical evidence and all runner anchor hashes. Retain all contracts and authority. Only the provenance text, continuation heading, capture link and required three constants may change. No code behavior, symbol range or control changes. Pass all W01 controls and byte checks against the reviewed runner. No unrelated changes, activation, live service, CLI or owner data.",
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T23:35:41+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W01-ROOT-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json",
+        "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
+        "ledger/overseer/packets/S0-07/a1/s9-pinned-ack.json",
+        "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
+        "docs/SCOPED_RECEIPT_SENDER.md",
+        "ledger/overseer/packets/W01-ROOT/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Use the independent source capture tied to the reviewed REC-05-ROOT change only. Verify exact historical evidence and all runner anchor hashes.",
+        "Retain all contracts and authority. Only the provenance text, continuation heading, capture link and required three constants may change. No code behavior, symbol range or control changes.",
+        "Pass all W01 controls and byte checks against the reviewed runner. No unrelated changes, activation, live service, CLI or owner data."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

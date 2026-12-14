@@ -1,0 +1,733 @@
+{
+  "utc": "2026-12-14T23:35:30+00:00",
+  "scope": "Private collector reader binding in REC-05-ROOT. Seven local sources and 15 exact symbol ranges rechecked. Only the file digest for run_workorder.py changed. The 19 HIVE sources remain the previous frozen captures. The runner line ranges and the complete content of each captured symbol are unchanged.",
+  "roots": {
+    "HIVE": {
+      "path": "C:/hive-work/cmp",
+      "head": "db59862b82d03851416c1711798536837a686247"
+    },
+    "continuation": {
+      "path": "D:/hive-work/hx-resume-20261213/integration",
+      "head": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c"
+    }
+  },
+  "files": [
+    {
+      "repository": "HIVE",
+      "file": "src/hive/storage.py",
+      "sha256": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
+      "historical_hi00": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
+      "symbols": {
+        "Store": {
+          "first": 74,
+          "last": 277,
+          "kind": "ClassDef",
+          "sha256": "3117fdc8cb6db6690b773d5bd23a15227a082c6413c518906d4b3d20e1628d09"
+        },
+        "Store.put_artifact": {
+          "first": 84,
+          "last": 96,
+          "kind": "FunctionDef",
+          "sha256": "580184f022ee4fce7641a0c5f11b7b191dee3519753ef81465abcbe8f1825fad"
+        },
+        "Store.enqueue": {
+          "first": 107,
+          "last": 116,
+          "kind": "FunctionDef",
+          "sha256": "daa2f0a616979f5233bd2d9df276a0b3e5c2c9b3ae3517673004969cf2c0a182"
+        },
+        "Store.claim": {
+          "first": 117,
+          "last": 133,
+          "kind": "FunctionDef",
+          "sha256": "0c1e83d3f1d8266d9d6444543b0a339d252961cd9e618eb7a1a99b01f6f0eb10"
+        },
+        "Store.recover": {
+          "first": 166,
+          "last": 191,
+          "kind": "FunctionDef",
+          "sha256": "a8f6c46d3ac41569d98a059c0803023e3e0dafc2be07858b4f238f9bb519c78a"
+        },
+        "Store.enqueue_once": {
+          "first": 137,
+          "last": 150,
+          "kind": "FunctionDef",
+          "sha256": "8eb0a77fe4e8aab41c070ab1288a2fede81f321b46bbfb6b7e6adcde7d01e281"
+        },
+        "Store.record_evidence": {
+          "first": 243,
+          "last": 247,
+          "kind": "FunctionDef",
+          "sha256": "c2aaafa3f26e98bd321e93e9c13ddd68628f3b2ebb5021e8b54aa70fb2335af4"
+        },
+        "Store.events_after": {
+          "first": 248,
+          "last": 250,
+          "kind": "FunctionDef",
+          "sha256": "02a486a082ab6023eb9a7201049880fdc39a53a444de685a4eb825ac85114f92"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/capability_registry.py",
+      "sha256": "4ab487522a7bc6fd6679b23bc8ed99cd0d86334ad7eefdb61389be28f0f16214",
+      "historical_hi00": "4ab487522a7bc6fd6679b23bc8ed99cd0d86334ad7eefdb61389be28f0f16214",
+      "symbols": {
+        "append": {
+          "first": 148,
+          "last": 158,
+          "kind": "FunctionDef",
+          "sha256": "30ae5fcc9dabc27561a760b856d164333ecb075becaab4684c390a7e9c6412e3"
+        },
+        "versions": {
+          "first": 166,
+          "last": 176,
+          "kind": "FunctionDef",
+          "sha256": "d2df4578a9476f2bf249385475e02f76cbaac225ae374244548a4663f6fa50f6"
+        },
+        "eligible_discovered": {
+          "first": 250,
+          "last": 270,
+          "kind": "FunctionDef",
+          "sha256": "efe0e0fc381796da3961b3f165d487579ee020a6c2e34e5e08bbdbd5a874de11"
+        },
+        "verify_sig": {
+          "first": 59,
+          "last": 66,
+          "kind": "FunctionDef",
+          "sha256": "ece8baf3fa0729049cdaba63ab9fe06442ff202e19abb5889eb681495fafd92b"
+        },
+        "record_revocation": {
+          "first": 111,
+          "last": 124,
+          "kind": "FunctionDef",
+          "sha256": "e13d5ccc2cb7c14bff191fafa8c3167ecda244efe91303fc069c4315c0624558"
+        },
+        "find_duplicate": {
+          "first": 286,
+          "last": 302,
+          "kind": "FunctionDef",
+          "sha256": "f2d2c706e793677cd297951906b18fc66ff530fa20ef28ecb757226ea25e4f6a"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/workflow_graph.py",
+      "sha256": "d76cd79bdeacf6a89fdc2ad28766ec6421fa20f49ea4dc89e6a6bad5757bab0d",
+      "historical_hi00": null,
+      "symbols": {
+        "validate_graph": {
+          "first": 102,
+          "last": 144,
+          "kind": "FunctionDef",
+          "sha256": "1f89fa0ec1bf038472efd59b6228722a4c705d32dc2a57023cf8fc186389ad89"
+        },
+        "submit_recipe": {
+          "first": 745,
+          "last": 765,
+          "kind": "FunctionDef",
+          "sha256": "98b649f8ca2fe8711d8c28971ca4a3d1840e7007b07ce1e6ed9e9574668024f7"
+        },
+        "dispatch": {
+          "first": 901,
+          "last": 928,
+          "kind": "FunctionDef",
+          "sha256": "7df8850fbc62442d5c9c0f226f1e9b8c01f0046afbcad3deb3c9dc06bf9fe7fb"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/work_orders.py",
+      "sha256": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0",
+      "historical_hi00": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0",
+      "symbols": {
+        "submit": {
+          "first": 372,
+          "last": 457,
+          "kind": "FunctionDef",
+          "sha256": "fdf50fd7e3d08c51d0b102181ce31e7fa4f0725b901be1bcbbe70d37fa6bd4da"
+        },
+        "run_job": {
+          "first": 774,
+          "last": 1165,
+          "kind": "FunctionDef",
+          "sha256": "7ba5cae5a4dde1d58020b5dc14bef9b5790a9fffaf9f2229460d789106b383ca"
+        },
+        "approve": {
+          "first": 604,
+          "last": 616,
+          "kind": "FunctionDef",
+          "sha256": "5789eecb79dbd41319dfb1f6a9464a3eac051c4311a9e4fb01b1cfdcad77c458"
+        },
+        "control": {
+          "first": 1183,
+          "last": 1241,
+          "kind": "FunctionDef",
+          "sha256": "870fc94ad85667bddfea80846cd1ca6e9ad53ba3da669afe9465a03b0a5001ae"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/orchestrator.py",
+      "sha256": "3342a5bffe1821c85f2e6878604ba460e08b3307472af1e48f049d7dfed6e4b9",
+      "historical_hi00": null,
+      "symbols": {
+        "Executor": {
+          "first": 150,
+          "last": 773,
+          "kind": "ClassDef",
+          "sha256": "31ac1a69d2bb818eb12080e4d0c798f05dc8e8ca9d79ede00cf9d5b104f1a00f"
+        },
+        "Executor._decision": {
+          "first": 238,
+          "last": 295,
+          "kind": "FunctionDef",
+          "sha256": "8ab15953dcbe45893454365995a7999dee1915861e48f385016b537165f5b813"
+        },
+        "Executor.run_one": {
+          "first": 425,
+          "last": 450,
+          "kind": "FunctionDef",
+          "sha256": "40fd22b57a7d174dd46296055523334df3003291fa225a9b90557ecd46c12100"
+        },
+        "Executor._route_checks": {
+          "first": 189,
+          "last": 236,
+          "kind": "FunctionDef",
+          "sha256": "e5f35ea6277664b2ff8d4a7e9fab97c27521647b544d52ba44476810abf26639"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/governor.py",
+      "sha256": "9a54fc5ff6a208bda90b70eda1c6eb0942178a25a306ebb2feeae7f3a6396996",
+      "historical_hi00": null,
+      "symbols": {
+        "decide": {
+          "first": 99,
+          "last": 206,
+          "kind": "FunctionDef",
+          "sha256": "24181d9983a46762a8e8ea3f087ff4c121e5176a857d7954c424fb281b9b7a7a"
+        },
+        "task_routes": {
+          "first": 52,
+          "last": 56,
+          "kind": "FunctionDef",
+          "sha256": "8baf87f44dc615a1bc6219c4fd81811bdb27cd1749d1064a79775dd8922ef84b"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/selection_pipeline.py",
+      "sha256": "db33926faeb7661a27ae2a33c95c0be52d2753db8140f5617636302e9bb8e802",
+      "historical_hi00": null,
+      "symbols": {
+        "evaluate": {
+          "first": 441,
+          "last": 507,
+          "kind": "FunctionDef",
+          "sha256": "f78e37284ca35810a5399c3bcd05584cad6968df1f4318e27ce4f81904184b1b"
+        },
+        "decide": {
+          "first": 510,
+          "last": 528,
+          "kind": "FunctionDef",
+          "sha256": "2a5fad8e446d3db265f35a6b08716f45f30f84ad7bdfbd282b3ada3269d45237"
+        },
+        "incumbent_route_decision": {
+          "first": 590,
+          "last": 596,
+          "kind": "FunctionDef",
+          "sha256": "5316c24ead911c74a93d360828c350689187eb4c9b041e691696f2add076746c"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/verifier.py",
+      "sha256": "1ee3853546b98d31337be7aeb5d5d0af5bb565ad34ca1ee361a84965f0886bce",
+      "historical_hi00": null,
+      "symbols": {
+        "verify": {
+          "first": 99,
+          "last": 169,
+          "kind": "FunctionDef",
+          "sha256": "9bcf6869523557c2254af1abae9ada1075b04f8b6e28e1ee3b2defd98e5b139c"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/capcontract.py",
+      "sha256": "6e71fa7af3ec852748fdaa8350248fdcf766f7764b24b6d6badc988e9695aa3c",
+      "historical_hi00": "6e71fa7af3ec852748fdaa8350248fdcf766f7764b24b6d6badc988e9695aa3c",
+      "symbols": {
+        "validate": {
+          "first": 136,
+          "last": 166,
+          "kind": "FunctionDef",
+          "sha256": "4325ab8918df1ce1d61c9b46c568fbd6d1c59e2919f0205936cfd5ce17b02012"
+        },
+        "verify": {
+          "first": 465,
+          "last": 481,
+          "kind": "FunctionDef",
+          "sha256": "52c8c94081e492ee375661bda04e9a6c01da479d42fb2ebb4f85663975f3f2c1"
+        },
+        "contracts": {
+          "first": 197,
+          "last": 199,
+          "kind": "FunctionDef",
+          "sha256": "078800bdc80fe8cf0c7695c494213eac5849832867301ff05b6e9e089cc31274"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/decision_gateway.py",
+      "sha256": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339",
+      "historical_hi00": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339",
+      "symbols": {
+        "DecisionGateway": {
+          "first": 140,
+          "last": 299,
+          "kind": "ClassDef",
+          "sha256": "37647cc806d9d49c659e57eb16efd19545f778823f5a82f9866f87dade7cefc5"
+        },
+        "DecisionGateway.decide": {
+          "first": 144,
+          "last": 148,
+          "kind": "FunctionDef",
+          "sha256": "6513eff9c7e2f5ea221aeedd2480686c9512def01f9b2610fb749bac8eaec72d"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/pantheon_runtime.py",
+      "sha256": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782",
+      "historical_hi00": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782",
+      "symbols": {
+        "submit": {
+          "first": 435,
+          "last": 467,
+          "kind": "FunctionDef",
+          "sha256": "cc170930bc52091aaf7f3ea826d76ecd8c126d9b2ecdc8ccb405f7bcbfd5b68f"
+        },
+        "execution_binding": {
+          "first": 505,
+          "last": 546,
+          "kind": "FunctionDef",
+          "sha256": "7c9626f2227a69745c81d7949eb78a8bc75abfabd6b9e0c6ef13c5dc6cebdb40"
+        },
+        "inspect_bound": {
+          "first": 717,
+          "last": 769,
+          "kind": "FunctionDef",
+          "sha256": "7ec63d048eecab98f7dbb1c32ecc0d2c7e06a19c6b59130931148807366d3d70"
+        },
+        "halt": {
+          "first": 906,
+          "last": 914,
+          "kind": "FunctionDef",
+          "sha256": "5f7b9899a2d7ad51f7f3c3c763756b25d33e6f6de93e340f8715ad56878c0689"
+        },
+        "resume": {
+          "first": 917,
+          "last": 929,
+          "kind": "FunctionDef",
+          "sha256": "17c07f3348e93ea4b7fc0246c3f3203c46b9627cf015833cc546e8b4d4bedc69"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/m2_model.py",
+      "sha256": "31198845aefc4cd7102e4aa000df2441c1c41ca3c2320fe45d4b9991a8240dba",
+      "historical_hi00": "31198845aefc4cd7102e4aa000df2441c1c41ca3c2320fe45d4b9991a8240dba",
+      "symbols": {
+        "source_call": {
+          "first": 986,
+          "last": 1141,
+          "kind": "FunctionDef",
+          "sha256": "a5e8e8a62ee4791790a873c251d6417e87e8fec10f52e58f0fcbdee847c2d65e"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/side_tasks.py",
+      "sha256": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30",
+      "historical_hi00": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30",
+      "symbols": {
+        "advise": {
+          "first": 400,
+          "last": 408,
+          "kind": "FunctionDef",
+          "sha256": "6c77f512e55521f754185ee30a10688e5a43f585f9442f9a3170785c1aaeb401"
+        },
+        "filter_routes": {
+          "first": 377,
+          "last": 387,
+          "kind": "FunctionDef",
+          "sha256": "8935214d1cb48e601b0f2276d441e29b4906108bcfef0084da0cecfa2dad1a6d"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/pantheon_cli.py",
+      "sha256": "9152af16f738b986647c5e47c49574e99f4ec3133fa34c57203d8f4ba4bf579c",
+      "historical_hi00": null,
+      "symbols": {
+        "register": {
+          "first": 36,
+          "last": 88,
+          "kind": "FunctionDef",
+          "sha256": "120ee3e9b31b536430db9f5c10aa715e0fa2713182ab514cf95ee91b407d84d9"
+        },
+        "dispatch": {
+          "first": 91,
+          "last": 167,
+          "kind": "FunctionDef",
+          "sha256": "e111aa42eaaaa906ca84437d40ac1326a25cd2886c51a207b7041a37f9de439e"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/pantheon_projection.py",
+      "sha256": "b906f1c7f3d980e32cf0b01b9838f43aac699dc557403679233b6b385e5405e5",
+      "historical_hi00": null,
+      "symbols": {
+        "validate_projection": {
+          "first": 290,
+          "last": 345,
+          "kind": "FunctionDef",
+          "sha256": "ea9ade6285169cdae90ad7118241cbcb438a004eff4c10c063e8caf0a6738559"
+        },
+        "build_projection": {
+          "first": 348,
+          "last": 393,
+          "kind": "FunctionDef",
+          "sha256": "0512fff7ef4b25b78e294d3a6e48dff4b7e2f349dddf3c8d14f17e899b73ad69"
+        },
+        "export_projection": {
+          "first": 396,
+          "last": 419,
+          "kind": "FunctionDef",
+          "sha256": "e4578fba3f6424649cf13620f967f44a0031cadba3ab4b60eaf3078fa5996501"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/pantheon_policy.py",
+      "sha256": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba",
+      "historical_hi00": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba",
+      "symbols": {
+        "evaluate": {
+          "first": 74,
+          "last": 129,
+          "kind": "FunctionDef",
+          "sha256": "bff023a5088ec3125329b1ffa03d34ba6bc4704cf3d6354512304893476ebed6"
+        },
+        "authority": {
+          "first": 157,
+          "last": 164,
+          "kind": "FunctionDef",
+          "sha256": "be20c60ff25c3709ac50e33c7056e326891d7e4e9324b65bb337df03616c9f5e"
+        },
+        "gate": {
+          "first": 167,
+          "last": 181,
+          "kind": "FunctionDef",
+          "sha256": "1c69e74d280a609bcad8b6b0089f572c11dbd60ac829771e0d0a390dc8783b26"
+        },
+        "require": {
+          "first": 184,
+          "last": 189,
+          "kind": "FunctionDef",
+          "sha256": "b6f22309260a79471f2188fa3efb54fbc2a32e409505b7867276ad929ca0ebdf"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/pantheon_verification.py",
+      "sha256": "cd65f589e6d15401f42e888f8780eac4f0e82066a875b2cd680caff0171178fd",
+      "historical_hi00": null,
+      "symbols": {
+        "verify": {
+          "first": 310,
+          "last": 332,
+          "kind": "FunctionDef",
+          "sha256": "0102397e641c6b931b35c77f34aa01ad5fe83332e9ff014107f864b5f7240074"
+        },
+        "verify_bound_step": {
+          "first": 335,
+          "last": 370,
+          "kind": "FunctionDef",
+          "sha256": "85c27430d2667848e94aa5f22dacdfe5bb60727cb612c3b16610c8a00be62757"
+        },
+        "authority": {
+          "first": 389,
+          "last": 413,
+          "kind": "FunctionDef",
+          "sha256": "490d5db951448dfb272023bfa2642ddd4745e093ca1a68cfa4f18a9868d6338a"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/operator_runtime.py",
+      "sha256": "d3a4885f1d35b066f748c6b0cb7bd24243eb6a2c29cc7a08689504ee875da91e",
+      "historical_hi00": null,
+      "symbols": {
+        "load_policy": {
+          "first": 32,
+          "last": 32,
+          "kind": "FunctionDef",
+          "sha256": "45ec574233320ab8c1e891b6fffce1ad6e03cf7c485448f8869ba5a3fb54183e"
+        },
+        "resolve": {
+          "first": 216,
+          "last": 258,
+          "kind": "FunctionDef",
+          "sha256": "f429236948ae9c8247b08a88d0a2f9c95773aecb8b200ead642d36b16a0e9608"
+        },
+        "independent_verify": {
+          "first": 317,
+          "last": 336,
+          "kind": "FunctionDef",
+          "sha256": "ef85392f08ad23a2da79d77b720ae581afb3e9a1da51542815a4f6b058df80c1"
+        },
+        "contained": {
+          "first": 391,
+          "last": 399,
+          "kind": "FunctionDef",
+          "sha256": "8563f44e045bc25c3f9791c42022b2d610ae9448a2e4e4e2c3b251f5a1ba8756"
+        }
+      }
+    },
+    {
+      "repository": "HIVE",
+      "file": "src/hive/model_registry.py",
+      "sha256": "7ef7bb9c27e54c77a489ca98a2d930c16c018c25f080ec72187ce7ca5563171a",
+      "historical_hi00": null,
+      "symbols": {
+        "discover": {
+          "first": 16,
+          "last": 31,
+          "kind": "FunctionDef",
+          "sha256": "1267a0e8a87cea9223ff5fc2e9728d3828d84ee73f0f34da97f4460486aafefc"
+        },
+        "validate_binding": {
+          "first": 81,
+          "last": 88,
+          "kind": "FunctionDef",
+          "sha256": "bff0918980f81777d2eda98be7af5c3b8920d3af0d3d9a89f1c71d02d192d26f"
+        },
+        "adapter_record": {
+          "first": 118,
+          "last": 128,
+          "kind": "FunctionDef",
+          "sha256": "180f903d0c4ff14c55f8dd40d9b4ee72987625e2391a303fb2872f733b4602e4"
+        },
+        "verify_candidate": {
+          "first": 162,
+          "last": 185,
+          "kind": "FunctionDef",
+          "sha256": "fe217ee31b7d55847ac0338a67a512dbabf8e2e560177d02d444e89a2b307a48"
+        },
+        "Registry": {
+          "first": 188,
+          "last": 239,
+          "kind": "ClassDef",
+          "sha256": "ae4a03d1bd581920b2f232576d28c0d4a90f24ca9bb527bc27ed72dfbdfb1d36"
+        }
+      }
+    },
+    {
+      "repository": "continuation",
+      "file": "scaffold/runner/run_workorder.py",
+      "sha256": "1a37ea0e967a4510afa264f4c00ed268550c879c7cb0aea7a16d68c57c3f87f5",
+      "historical_hi00": "e16a7c208eb38fae9f4652ed052ebaed2eab9f588dcdfa31d06b76b9969b90a3",
+      "symbols": {
+        "execute": {
+          "first": 392,
+          "last": 415,
+          "kind": "FunctionDef",
+          "sha256": "01c17722cb10b35cf9e0de2caec52343752b90ab5315b07261cec359c3d051b4"
+        },
+        "run_order": {
+          "first": 288,
+          "last": 377,
+          "kind": "FunctionDef",
+          "sha256": "9482f6ac5d0a55641f7ec6224e2c0645c4a2c2931bb1769fe88231c64ca7f7d1"
+        },
+        "_attempt_tokens": {
+          "first": 239,
+          "last": 285,
+          "kind": "FunctionDef",
+          "sha256": "92968488d1ea08faff164751cdc6d79af021befc9cf9e3ecadacccb384fa22dc"
+        },
+        "validate_verdict": {
+          "first": 98,
+          "last": 114,
+          "kind": "FunctionDef",
+          "sha256": "ae84dc6cfad9cf0a26e2130ea8f83200d2854a5d13370f18f36822af75d0c15d"
+        }
+      }
+    },
+    {
+      "repository": "continuation",
+      "file": "scaffold/runner/continuation.py",
+      "sha256": "c663b7a8c373e92759fffc75e401ce85ec8933b308d0f6fde1c897928149643b",
+      "historical_hi00": "c663b7a8c373e92759fffc75e401ce85ec8933b308d0f6fde1c897928149643b",
+      "symbols": {
+        "review_gate": {
+          "first": 118,
+          "last": 147,
+          "kind": "FunctionDef",
+          "sha256": "8c325cc2fa9b157cdae014b006d76926c60334a834fd3f637d20b8a3a444cc04"
+        },
+        "Driver": {
+          "first": 186,
+          "last": 435,
+          "kind": "ClassDef",
+          "sha256": "cf27416ac5cab651f043b96370f5944f08925c2550d6b9b978403775785c7229"
+        }
+      }
+    },
+    {
+      "repository": "continuation",
+      "file": "scaffold/runner/harness_adapter.py",
+      "sha256": "83ff9500cdc73973c3ce56efddbb7e31a350fc2fc6f0d405f492b767953a12d5",
+      "historical_hi00": null,
+      "symbols": {
+        "direct_step": {
+          "first": 23,
+          "last": 75,
+          "kind": "FunctionDef",
+          "sha256": "d23f8a59437fe84ff80135be9e06b4714d089d8e65aceeac9e71d639f0a80dc8"
+        }
+      }
+    },
+    {
+      "repository": "continuation",
+      "file": "scaffold/gateway/launch_gateway.py",
+      "sha256": "e1fa150089e03f5169e775a5c869daed7aede24a40b990172f01333a04e5ee76",
+      "historical_hi00": "e1fa150089e03f5169e775a5c869daed7aede24a40b990172f01333a04e5ee76",
+      "symbols": {
+        "start_gateway": {
+          "first": 68,
+          "last": 75,
+          "kind": "FunctionDef",
+          "sha256": "47ff4fd96c279dadd5bc6819c4a1700ede0983eb472546a89d68e68a58c3f1bf"
+        }
+      }
+    },
+    {
+      "repository": "continuation",
+      "file": "scaffold/durable/hive_pipeline.py",
+      "sha256": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab",
+      "historical_hi00": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab",
+      "symbols": {
+        "pipeline": {
+          "first": 192,
+          "last": 197,
+          "kind": "FunctionDef",
+          "sha256": "8617900a4d57c1690ddc1ab6dce9e532bc54c8e26072d6c3b2e24e988c747fd4"
+        },
+        "execute_once": {
+          "first": 117,
+          "last": 147,
+          "kind": "FunctionDef",
+          "sha256": "3d497c5a7ec480df9de1597985dc4d40a520ad417c1de9bde7f5d10963e4338f"
+        },
+        "verify": {
+          "first": 151,
+          "last": 154,
+          "kind": "FunctionDef",
+          "sha256": "167b08baee91676dab12db282668984714b070e072f8682c42e54d3cc1d01857"
+        },
+        "store_receipt": {
+          "first": 158,
+          "last": 188,
+          "kind": "FunctionDef",
+          "sha256": "bda9b33f6212744e4e18336b17b6253ac0c5e4baf3763a9a2a59aff92d06f053"
+        }
+      }
+    },
+    {
+      "repository": "continuation",
+      "file": "scaffold/durable/executor_bridge.py",
+      "sha256": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+      "historical_hi00": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+      "symbols": {
+        "Bridge": {
+          "first": 110,
+          "last": 120,
+          "kind": "ClassDef",
+          "sha256": "658c22cf38388da30d2ad78cb0f5fb40cea4bf0aee0190ac6a2da844e649a6f3"
+        },
+        "load": {
+          "first": 123,
+          "last": 222,
+          "kind": "FunctionDef",
+          "sha256": "a979e7b5c11eb156deeb73c34bee9fc774fb7814f709a68bd1034c0efa346537"
+        }
+      }
+    },
+    {
+      "repository": "continuation",
+      "file": "tools/ledger_rollup.py",
+      "sha256": "737c83a4137a830bde67aa3f45017faceeaf3a879acb24f6e92777d08332479e",
+      "historical_hi00": null,
+      "symbols": {
+        "rollup": {
+          "first": 124,
+          "last": 196,
+          "kind": "FunctionDef",
+          "sha256": "5c010250c0f1454fcfcb336f0b4737a3668c8ff32b5ac34143a9c103ba6d9a8b"
+        }
+      }
+    }
+  ],
+  "module_summaries": {
+    "src/hive/storage.py": "",
+    "src/hive/capability_registry.py": "C4 generalized capability registry: signed admissions of discovered capabilities, beside the M2 chains.",
+    "src/hive/workflow_graph.py": "P07 workflow graph, typed recipes, supervisor-owned hooks and application target freshness.",
+    "src/hive/work_orders.py": "Ordered, observed tool work on the existing Store and supervisor.",
+    "src/hive/orchestrator.py": "Durable, bounded local executor. Model outputs have no execution authority.",
+    "src/hive/governor.py": "Eligibility-first route governance for the bounded executor.",
+    "src/hive/selection_pipeline.py": "P08 typed selection / comparison / activation adapter over EXISTING mechanisms (no new DB, queue, runtime or policy authority).",
+    "src/hive/verifier.py": "Independent deterministic evaluation; outputs are never trusted as claims.",
+    "src/hive/capcontract.py": "G1 general capability contract: the one place that knows what a capability IS (interface, limits, evaluator, pins).",
+    "src/hive/decision_gateway.py": "Typed, deterministic decision gateway.",
+    "src/hive/pantheon_runtime.py": "HIVE v4 runtime bridge: attaches an immutable Pantheon task contract + recipe to ONE existing typed work order.",
+    "src/hive/m2_model.py": "M2 research-subject client (protocol \u00a74, \u00a78, \u00a712, \u00a713): fixed-sampling OpenAI-compatible calls to the local model.",
+    "src/hive/side_tasks.py": "Side questions on the existing work-order record/index (additive kind=side_question, id prefix sq-).",
+    "src/hive/pantheon_cli.py": "`hive pantheon ...`: thin argparse surface over pantheon_runtime. JSON in files, JSON out; refusals exit 2 with the reason on stderr.",
+    "src/hive/pantheon_projection.py": "Sanitized v4 public projection. Query only; no Store, runtime or network access.",
+    "src/hive/pantheon_policy.py": "S08 narrow deterministic local policy: receipts for confined R0 Look / R1 Make output operations only.",
+    "src/hive/pantheon_verification.py": "S05 deterministic, narrowly scoped verdicts over immutable Store artifacts.",
+    "src/hive/operator_runtime.py": "Operator Prototype: run M2's retained, verified capabilities on owner inputs through one normal task path.",
+    "src/hive/model_registry.py": "Loopback-only cached Ollama model discovery.",
+    "scaffold/runner/run_workorder.py": "S0-08 isolated worktrees, fresh verdicts and finite nightly queue. Never merges.",
+    "scaffold/runner/continuation.py": "HX-NEXT. Bounded sandbox driver, extending HIVE Store + DBOS. No live activation.",
+    "scaffold/runner/harness_adapter.py": "Synchronous direct harness. The caller owns admission, attempts and verdicts.",
+    "scaffold/gateway/launch_gateway.py": "S0-03 launcher: native Windows llama-swap (127.0.0.1:8080) + LiteLLM (127.0.0.1:4000).",
+    "scaffold/durable/hive_pipeline.py": "S0-06 durable pipeline: intake -> route -> execute -> verify -> store_receipt, on DBOS Transact.",
+    "scaffold/durable/executor_bridge.py": "Read-only bridge to the LIVE HIVE executor's own functions (genuine EXTEND, not a copy).",
+    "tools/ledger_rollup.py": "Recompute work-order usage from sanitized collector JSONL, never estimates."
+  },
+  "previous_sha256": "e2cdaecbd8ed4825be9f0ba2e8168554bfde5df54bcf0d36f94b9925c731b8d4"
+}

@@ -1,13 +1,14 @@
 {
   "states": {
     "DONE": 59,
-    "READY": 32
+    "READY": 32,
+    "DISPATCHED": 1
   },
-  "total": 91,
+  "total": 92,
   "ready": 32,
   "done": 59,
   "waiting": 0,
-  "running": 0,
+  "running": 1,
   "parked": 0,
   "blocked": 0,
   "next_ready": [
@@ -22,7 +23,7 @@
     "HI-05",
     "HI-06"
   ],
-  "queue_sha256": "d180115353ee8d4b52449cf56d53cc6caffc2daaf701b990c84dbeb8acb0a74d",
+  "queue_sha256": "76179bbbcbba18b433466f5611f3cba28f491d3f308af782568f7e30caad9238",
   "mode": "ACTIVE",
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required."
 }
