@@ -1,0 +1,50 @@
+{
+  "id": "03",
+  "name": "Aden Hive",
+  "lane": "HI-06",
+  "upstream": "https://github.com/aden-hive/hive.git",
+  "ref": "v1.0.16",
+  "pin": "5ce5c5c218c97bd21f38f1d5baddf7ef009a3661",
+  "local_source": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\03",
+  "tree_sha256": "f17a87e6d8df5a2078a0f49e8acb4b4cb97e85b8922e19539c50d8f40b9c5e09",
+  "owner": [
+    "work_orders.py / run_job",
+    "scaffold/durable/hive_pipeline.py / pipeline"
+  ],
+  "capability": "Delegation, park/resume, coordination. S0-06/W05/W06. challenger only, no second global ledger",
+  "source_terms": "Apache-2.0",
+  "api_terms": "Apache-2.0",
+  "terms_status": "REVIEW_REQUIRED",
+  "term_files": [
+    "LICENSE"
+  ],
+  "manifests": 11,
+  "advisory_matches": 913,
+  "cross_spawn_affected": false,
+  "closure": "No new runtime pin for this revision in S0-02",
+  "admission": "No new runtime admission",
+  "runtime": "NOT_RUN",
+  "eligible": false,
+  "disposition": "BLOCKED",
+  "incumbent_decision": "KEEP_INCUMBENT",
+  "reason": "HI-06 awaits bounded planning comparison. Keep existing Store and DBOS job control.",
+  "baseline": "No measured unmet requirement in reviewed evidence.",
+  "gate": "If HI-02 loses a parked delegation, interrupt both sides of handoff on the same W06 lease. Recover more delegated jobs with one effect per job and no second ledger or parent retry.",
+  "fallback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+  "pilot_gate": "Require a measured gap, reviewed terms and dependency pins, then a bounded synthetic comparison with egress denied and no credentials. Verify recovery and fallback before independent review. No incumbent replacement.",
+  "tested_fallback": false,
+  "evidence": {
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-09/a1/challengers.json": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+    "D:/hive-work/hx-resume-20261213/acquisition/index.json": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-00/a1/current-owners.json": "5f2137539894f1a7625abb9ddd0c1da532f25881bfe2ea0474a248eae82dfa49",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/admission.json": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/s9-target-coverage.json": "d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/s9-windows-advisories.json": "50dcffc08b3ec8e6e8149b6934f9286af10916b431b4ff3973a81f48111e559d",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/A-02/a1/integration.json": "66b9be597f89b6b7a1f202917bd66c4c683b0083971edf0dbca3f4e369c9db99",
+    "D:/hive-work/hx-resume-20261213/acquisition/receipts/03.json": "8ce95e036693de8e07860512ed4582330b434aae9dc78324d56a034593b65ef1",
+    "D:/hive-work/hx-resume-20261213/acquisition/reports/03.md": "429ecf0a3f59ca23b7b3d4d97dfcd7c9f6e5129c52d914a78f7a301b544b7676",
+    "D:/hive-work/hx-resume-20261213/acquisition/recipes/03.md": "ebb7c0007b6735dd6e22b2b51c5cf47105957bb4f02b6b2a6ec345bb3114c078",
+    "D:/hive-work/hx-resume-20261213/acquisition/review/03/scan.json": "3950bb9c04564bd0240ade8fad38e94bd55c18dcc075605400c75aa4be222bbf"
+  }
+}
