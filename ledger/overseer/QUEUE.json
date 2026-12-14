@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:10:38+00:00",
+  "updated": "2026-12-14T01:11:21+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -65,7 +65,7 @@
         "cross-spawn lock graph"
       ],
       "rank": 2,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -79,10 +79,11 @@
         "ledger/overseer/OVERSEER.md",
         "ledger/overseer/packets/A-02/a1/result.md",
         "ledger/overseer/packets/A-02/a1/before.json",
-        "ledger/overseer/packets/A-02/a1/review.md"
+        "ledger/overseer/packets/A-02/a1/review.md",
+        "ledger/overseer/packets/A-02/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:10:38+00:00",
+      "updated": "2026-12-14T01:11:17+00:00",
       "criteria": "Section 8.1 item 3. Verify affected paths against the three upstream advisories. Preserve frozen source and installed copies. Patch only proven affected authorized task worktrees and retest.",
       "waiting_on": [],
       "acceptance": [
@@ -92,7 +93,9 @@
       ],
       "runtime": false,
       "built_commit": "194469b6f9dc8e85621ccee9317e9f72a63d459f",
-      "review.md_sha256": "51d0e830fd1d2e1edc98ea129fd97f82ea208e4494606ab43ad29a1027728100"
+      "review.md_sha256": "51d0e830fd1d2e1edc98ea129fd97f82ea208e4494606ab43ad29a1027728100",
+      "integration.json_sha256": "66b9be597f89b6b7a1f202917bd66c4c683b0083971edf0dbca3f4e369c9db99",
+      "protected.json_sha256": "ffe3d6de62dbde74509a51409c413001799cd4dbf95588566d4412b48b47e9c8"
     },
     {
       "id": "HX-NEXT-06",
@@ -108,7 +111,7 @@
         "candidate admission"
       ],
       "rank": 3,
-      "state": "WAITING",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -120,10 +123,11 @@
         "../receipts/BUILD_CONTINUATION_2026-12-13.md",
         "../acquisition/RESULTS.md",
         "../acquisition/index.json",
-        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md"
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md",
+        "ledger/overseer/packets/HX-NEXT-06/a1/admission.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "blocker": "No approved S0-02 runtime pin and verified dependency closure for a new candidate. Installed Ruflo exhausted HI-03 containment attempts. Candidate comparison needs verified terms and isolation first.",
+      "updated": "2026-12-14T01:11:21+00:00",
       "canonical_dependencies": [
         "HX-NEXT-05"
       ],
@@ -134,10 +138,9 @@
         "independent acceptance before integration": "missing review"
       },
       "criteria": "Process the 24 authorized source rows. Separate runtime admission and integration gates.",
-      "waiting_on": [
-        "A-02"
-      ],
-      "gate_note": "Runtime and integration require admission and isolation evidence. See per-source receipts."
+      "waiting_on": [],
+      "gate_note": "Runtime and integration require admission and isolation evidence. See per-source receipts.",
+      "failure_class": "unsafe installation"
     },
     {
       "id": "S0-04",

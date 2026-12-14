@@ -19,3 +19,7 @@ The 2026-12-13 directive authorizes serial in-place branches. Do not request add
 ## S0-04 | Isolated execution and verifier boundary
 
 The [engine audit](packets/S0-04/a1/lease-audit.json) found the per-sample provider only in a synthetic test. Completion needs a dedicated authenticated engine and a trusted per-sample lease with verified teardown. Holdout handling and fresh-clone acceptance need a separate VERIFY boundary. Do not use an owner socket, existing container or visible fixtures to fill these gaps.
+
+## HX-NEXT-06 | Runtime admission
+
+The [24-source admission check](packets/HX-NEXT-06/a1/admission.json) found no new runtime revision in S0-02. A-01 and A-02 cover offline dependency evidence. Runtime work needs an admitted revision with a verified dependency set, terms, lifecycle and execution boundaries. Installed Ruflo remains held after three containment attempts. No new service or access is implied by a source receipt. Continue eligible incumbent work independently.
