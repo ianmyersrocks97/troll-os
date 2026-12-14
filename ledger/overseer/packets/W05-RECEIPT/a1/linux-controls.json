@@ -1,0 +1,65 @@
+{
+  "utc": "2026-12-14T20:07:21+00:00",
+  "commit": "3b7f94fac0e037a74a08b2287929e246251d2780",
+  "scope": "Supplemental user-level Linux checks at the mounted worktree in hexgenie. Windows-backed DrvFS, no ext4 claim. Local synthetic receipt publication only. No running DBOS Linux workflow.",
+  "source": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
+  "commands": {
+    "test": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "exit": 0,
+      "sha256": "b414f40bc076bf807bfc0feb46d6e651c11d36d5ff9e57ddf115df2a4f09e014",
+      "log": "linux-test.log"
+    },
+    "contract": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "contract"
+      ],
+      "exit": 0,
+      "sha256": "fcaa8917a12049c626c953edf5f908943a0d5aecc5588994a9940382d406fcdf",
+      "log": "linux-contract.log"
+    },
+    "security": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "security"
+      ],
+      "exit": 0,
+      "sha256": "5f24cbfe06340ad0e488c44f23df0a3a7aae781e97436e7b831a27acc4601fd2",
+      "log": "linux-security.log"
+    }
+  }
+}
