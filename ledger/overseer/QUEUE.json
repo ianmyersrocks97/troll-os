@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T22:39:56+00:00",
+  "updated": "2026-12-14T22:42:54+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3519,10 +3519,10 @@
         "receipts/targets/TGT-22.json"
       ],
       "rank": 122,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-22-a1",
       "evidence": [
@@ -3531,12 +3531,15 @@
         "../acquisition/recipes/22.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/22/scan.json",
-        "ledger/overseer/packets/TGT-22/a1/criteria.json"
+        "ledger/overseer/packets/TGT-22/a1/criteria.json",
+        "ledger/overseer/packets/TGT-22/a1/integration.json",
+        "ledger/overseer/packets/TGT-22/a1/review.md",
+        "receipts/targets/TGT-22.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T22:39:56+00:00",
+      "updated": "2026-12-14T22:42:54+00:00",
       "disposition": "DEFERRED",
-      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "justification": "HI-08 requires W11 and W25 before recipe generation.",
       "current_owner": "capability_registry.py / eligible_discovered, capcontract.py / validate",
       "source_pin": "5706d0c757431a85214670d20873d70eb3c2cbab",
       "source_status": "SOURCE_ACQUIRED",
@@ -3567,7 +3570,11 @@
         "Provide a justified static decision, measurable comparison gate and incumbent fallback. Preserve the distinction between admission and scheduling, and make no live or candidate execution claim.",
         "Reject unsupported admission, path substitution, wrong identity, ineligible runtime and altered evidence under the accepted offline checker."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "cbb3f0f92bad5d56f6a79f72b1dec7b30cb42906",
+      "review.md_sha256": "296f4fc7c5997b467c347a1e332c321307c798fc368794ed6160ba05569640e2",
+      "integration.json_sha256": "3ef0601e565fb212810013bdbed5dba2abd3909f4584b455d94b81c37f828992",
+      "protected.json_sha256": "ccac27b744d668775f26f08da29627b88ef388d55d2e632d43d827edb6540e2f"
     },
     {
       "id": "TGT-23",

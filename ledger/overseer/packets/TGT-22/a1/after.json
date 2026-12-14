@@ -1,0 +1,108 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "22",
+      "receipts/targets/TGT-22.json"
+    ],
+    "revision": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "3d6d4d956890fb2aacc0b752ef6bc6436acc3cc98394d14ffecde066ca0e5417",
+    "seconds": 0.078
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "22",
+      "receipts/targets/TGT-22.json"
+    ],
+    "revision": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "3d6d4d956890fb2aacc0b752ef6bc6436acc3cc98394d14ffecde066ca0e5417",
+    "seconds": 0.078
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "22",
+      "receipts/targets/TGT-22.json"
+    ],
+    "revision": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "3d6d4d956890fb2aacc0b752ef6bc6436acc3cc98394d14ffecde066ca0e5417",
+    "seconds": 0.094
+  },
+  "all": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "all"
+    ],
+    "revision": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-all.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.125
+  },
+  "strict": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "all"
+    ],
+    "revision": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-strict.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.562
+  },
+  "identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,sys,subprocess\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve()\np=root/'ledger/overseer'\nprior=p/'packets/A-05/a1'\nassert not (p/'STOP').exists()\nkey='22'\nname='receipts/targets/TGT-'+key+'.json'\nf=Path(name)\nassert f.resolve()==root/f and f.stat().st_nlink==1\nraw=f.read_bytes()\nassert len(raw)<1000000\ndef unique(items):\n d=dict(items)\n assert len(d)==len(items)\n return d\ndef canonical(row):\n return json.dumps(row,sort_keys=True,allow_nan=False)\nrecords=prior/'after-contract.log'\nassert hashlib.sha256(records.read_bytes()).hexdigest()==json.loads((prior/'integration.json').read_bytes())['after']['contract']['sha256']\nrow=json.loads(raw,object_pairs_hook=unique)\nassert canonical(row)==canonical(json.loads(records.read_bytes())[int(key)-1]) and row['id']==key\nassert row['eligible'] is False and row['runtime']=='NOT_RUN' and row['tested_fallback'] is False\nfor cmd in [['contract',key,'receipts/targets/TGT-04.json'],['security',key,'./'+name],['test','all',name]]:\n r=subprocess.run([sys.executable,'-IB','tools/audit_challengers.py',*cmd],capture_output=True,timeout=20)\n assert r.returncode!=0 and b'challenger audit failed:' in r.stderr and not r.stdout\nassert raw==f.read_bytes()\nprint(json.dumps(dict(id=key,sha256=hashlib.sha256(raw).hexdigest(),projection_matches=True,mismatched_requests_refused=3,disposition=row['disposition'],eligible=False,execution='NOT_RUN')))"
+    ],
+    "revision": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-identity.log",
+    "sha256": "147862b4fd836535715dcfc535d96ed9fa67fea0f6ba83851144f60cb2f13abc",
+    "seconds": 0.25
+  },
+  "scope": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport sys,json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\np=root/'ledger/overseer/packets'\nassert root==Path.cwd().resolve() and not (p.parent/'STOP').exists()\ndef checked(f,d):\n assert f.resolve(strict=True)==f and f.stat().st_size<1000000 and not f.is_symlink()\n b=f.read_bytes()\n assert hashlib.sha256(b).hexdigest()==d\n return json.loads(b)\ndoc=checked(p/'TGT-03/a1/after-attribution.log','3b80b5c09193599c2a14e35f082ed099e30a89731963921dbef2aacae01e43c6')\nkey='22'\nrow=json.loads((root/f'receipts/targets/TGT-{key}.json').read_bytes())\nscans=[s for s in doc['scans'] if s['id']==key]\nassert len(scans)==(2 if key=='21' else 1)\nassert row['id']==key and row['manifests']==len(scans[0]['inputs']) and row['advisory_matches']==sum(s['matches'] for s in scans)\nresult=[]\nfor s in scans:\n f=root.parent/'acquisition'/s['scan']\n scan=checked(f,s['scan_sha256'])\n assert scan['packages']==s['packages'] and scan['matches']==s['matches']\n expected={i['path']:i['sha256'] for i in scan['ingested']} if 'ingested' in scan else scan['files']\n assert len(expected)==len(s['inputs']) and expected=={i['input']:i['sha256'] for i in s['inputs']}\n assert all(sum(i[n] for i in s['inputs'])==s[n] for n in ['packages','matches','matched_packages'])\n result.append({k:s[k] for k in ['scan','packages','matches','matched_packages','unattributed']})\n result[-1]['attributed']=[[i['input'],i['packages'],i['matches']] for i in s['inputs'] if i['packages']]\nprint(json.dumps(dict(id=key,history_only=True,runtime='NOT_RUN',scans=result)))"
+    ],
+    "revision": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-scope.log",
+    "sha256": "e17a98ca9ee3ed6835defedd88e5a1017caa8615c06dfc873d8e6c73083482e5",
+    "seconds": 0.047
+  }
+}
