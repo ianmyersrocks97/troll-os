@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "test"
+    ],
+    "revision": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+    "seconds": 0.11
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "contract"
+    ],
+    "revision": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+    "seconds": 1.328
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "security"
+    ],
+    "revision": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+    "seconds": 0.281
+  }
+}

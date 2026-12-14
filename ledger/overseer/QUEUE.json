@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T03:29:23+00:00",
+  "updated": "2026-12-14T03:30:27+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -228,10 +228,11 @@
         "workorders/S0-07.md",
         "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json"
       ],
-      "blocker": "REC-05 held. Prospective Class A retention and mixed-class/replay defects unresolved. Historical data lost.",
-      "updated": "2026-12-13T22:05:03+00:00",
+      "blocker": "Mixed-class rollup and conflicting identity replays repaired at 5837eb0. Prospective retention, complete measured attempt and independent recomputation still required. Historical Class A data lost. Existing collector writes outside this worktree.",
+      "updated": "2026-12-14T03:30:26+00:00",
       "remaining": "Separate class records and detect conflicting replays. Keep historical gaps explicit."
     },
     {
@@ -256,10 +257,11 @@
         "../../../Plans/hexGenieOS/receipts/HX-S0-08.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-08.continuation.json",
         "BUILD_PLAN.md",
-        "decisions/OWNER_2026-12-13_cli_repin.md"
+        "decisions/OWNER_2026-12-13_cli_repin.md",
+        "ledger/overseer/packets/S0-08/a1/collector-preflight.json"
       ],
-      "blocker": "Three live attempts exhausted. Requires renewed smoke authority and corrected usage evidence. CLI-REPIN resolved local pins without a live run.",
-      "updated": "2026-12-14T00:53:17+00:00",
+      "blocker": "Pinned subscriptions verified. The current collector writes to the protected parent. Both live directions require corrected attempt receipts and scoped telemetry first.",
+      "updated": "2026-12-14T03:30:27+00:00",
       "remaining": "No live enqueue until the held lane is released."
     },
     {
@@ -3045,13 +3047,13 @@
       ],
       "source": "S0",
       "parent": "S0-07",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "S0-03"
       ],
       "rank": 27,
       "attempt": 1,
-      "updated": "2026-12-14T03:29:23+00:00",
+      "updated": "2026-12-14T03:30:09+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -3063,7 +3065,9 @@
         "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/REC-05-ROLLUP/a1/before.json",
-        "ledger/overseer/packets/REC-05-ROLLUP/a1/review.md"
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/review.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/protected.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3073,7 +3077,9 @@
       ],
       "runtime": false,
       "built_commit": "311fe8ee7081888419eeab37831567a21d3d42b3",
-      "review.md_sha256": "3fe409d4ec275232b1fea1f9fed245e629f60d752912f1a868526f63c639bb42"
+      "review.md_sha256": "3fe409d4ec275232b1fea1f9fed245e629f60d752912f1a868526f63c639bb42",
+      "integration.json_sha256": "7e5e8a157e4441d11e4b4d1c19898754fb3f166a1fabb19985cbca0da8b293e8",
+      "protected.json_sha256": "abe11094a5a7fa0765098f7835f92336c77654423fe03ae132c9af13a7d3334c"
     }
   ],
   "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json.",

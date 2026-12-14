@@ -1,0 +1,25 @@
+{
+  "utc": "2026-12-14T03:29:14+00:00",
+  "head": "7abfc31256456afeae97cc16d61e2c7f151d2a53",
+  "cli_sha256": {
+    "claude": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a",
+    "codex": "a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b"
+  },
+  "pinned_archive": "ef35fd842f49c3627c3b252a4ff59842114753160fd97fdac877b3dc218dd51a",
+  "collector_binary": "fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826",
+  "observed_pid": 19008,
+  "observed_listener": "127.0.0.1:4318",
+  "config_sha256": "f9d126033b7b48515b63754b414345f888f17f5c61a03693c56ce97f7f4509f6",
+  "export_path": "D:\\Plans\\hexGenieOS\\ledger\\otel\\2026-12-12.jsonl",
+  "config_append": true,
+  "blocked": "Listener exports to the protected parent ledger for 2026-12-12. No data sent. No stop, restart or changes to that instance. Need run-scoped local output and verified retention before live CLI smoke.",
+  "command": [
+    "python",
+    "-IB",
+    "scaffold/runner/test_harness_adapter.py",
+    "contract"
+  ],
+  "exit": 0,
+  "log": "pre-repair-contract.log",
+  "log_sha256": "dd1ec53098810905c52837249a43aa7abc9de27e97fda49fa519dfa8e0ca900f"
+}

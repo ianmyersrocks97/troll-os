@@ -24,7 +24,7 @@ The [engine audit](packets/S0-04/a1/lease-audit.json) found the per-sample provi
 
 The [24-source admission check](packets/HX-NEXT-06/a1/admission.json) found no new runtime revision in S0-02. A-01 and A-02 cover offline dependency evidence. Runtime work needs an admitted revision with a verified dependency set, terms, lifecycle and execution boundaries. Installed Ruflo remains held after three containment attempts. No new service or access is implied by a source receipt. Continue eligible incumbent work independently.
 
-## I-03 | OPEN | HALT | 2026-12-14T02:52:16+00:00
+## I-03 | Session 5 halt, superseded below | 2026-12-14T02:52:16+00:00
 
 All 50 unfinished tasks are paused under section 9. The protected-state check returned 1 at cd7aa811ada0. Three SHA-256 values differ from [the protected baseline](baseline.json). See [expected and observed hashes](incident-I-03.json) and the [latest check](protected-exit.json).
 
@@ -39,3 +39,7 @@ Ian, please determine whether these Ruflo package changes were intentional and r
 Ian instructed the coordinator to resume after the halt. The [resume evidence](resume-I-03.json) records his message, the scope applied, and the three exact observed hashes. Both local 3.88.0 manifests matched their cached archive bytes and the archives matched the lockfile integrity values. The [original mismatch](incident-I-03.json) remains recorded. The cause of the change is unknown. No protected asset was modified. These comparisons do not establish upstream provenance or admit the new installation. Any additional difference halts dispatch. The earlier stop on I-03 is superseded for this run.
 
 The renewed work includes the local REC-05 accounting repair. Historical Class A loss cannot be reconstructed. Raw retention, a new real run and independent review remain necessary for S0-07 and S0-08.
+
+## S0-07 and S0-08 | Scoped collector output
+
+Both CLI hashes and the installed collector match their pins. The [preflight](packets/S0-08/a1/collector-preflight.json) located the existing listener on 127.0.0.1 port 4318. Its output is a December 12 ledger in the protected parent. Leave that process and output untouched. Use a separate scoped test path for new measurements. The original three smoke failures and earlier raw data loss remain on record.

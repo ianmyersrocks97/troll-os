@@ -1,0 +1,103 @@
+{
+  "id": "REC-05-ROLLUP",
+  "built_commit": "311fe8ee7081888419eeab37831567a21d3d42b3",
+  "commit": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "test"
+      ],
+      "revision": "311fe8ee7081888419eeab37831567a21d3d42b3",
+      "branch": "hive/REC-05-ROLLUP-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+      "seconds": 0.078
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "contract"
+      ],
+      "revision": "311fe8ee7081888419eeab37831567a21d3d42b3",
+      "branch": "hive/REC-05-ROLLUP-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+      "seconds": 0.984
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "security"
+      ],
+      "revision": "311fe8ee7081888419eeab37831567a21d3d42b3",
+      "branch": "hive/REC-05-ROLLUP-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+      "seconds": 0.266
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "test"
+      ],
+      "revision": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+      "seconds": 0.11
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "contract"
+      ],
+      "revision": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+      "seconds": 1.328
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "security"
+      ],
+      "revision": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+      "seconds": 0.281
+    }
+  },
+  "evidence": {
+    "Recompute separate A and B totals from interleaved collector JSONL for the same work ID. Respect run filtering and gateway metadata precedence. Preserve Codex span and Claude incremental log/cache semantics, ignore mixed or ambiguous class attribution and keep Class A paid_usd null with a reason.": "after-test.log",
+    "Count identical re-exports only once. Reject conflicting replays of the same event identity independently of order and across files, without emitting a plausible total. Protect B GPU window handling. No prompt, completion, secret or raw payload in the new diagnostics.": "after-contract.log",
+    "Exercise real CLI and library with positive, missing, malformed, mixed, replay and privacy regressions. Missing measurements remain null with reasons. Leave the historical gap and all live S0-07 and S0-08 gates explicit.": "after-security.log"
+  },
+  "hashes": {
+    "Recompute separate A and B totals from interleaved collector JSONL for the same work ID. Respect run filtering and gateway metadata precedence. Preserve Codex span and Claude incremental log/cache semantics, ignore mixed or ambiguous class attribution and keep Class A paid_usd null with a reason.": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+    "Count identical re-exports only once. Reject conflicting replays of the same event identity independently of order and across files, without emitting a plausible total. Protect B GPU window handling. No prompt, completion, secret or raw payload in the new diagnostics.": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+    "Exercise real CLI and library with positive, missing, malformed, mixed, replay and privacy regressions. Missing measurements remain null with reasons. Leave the historical gap and all live S0-07 and S0-08 gates explicit.": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720"
+  }
+}

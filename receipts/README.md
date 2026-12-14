@@ -4,7 +4,11 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 [Handoff](../ledger/overseer/HANDOFF.md) | [Queue summary](../ledger/overseer/summary.json) | [Owner decisions and blockers](../ledger/overseer/OWNER_QUEUE.md) | [Previous campaign](../../receipts/BUILD_CONTINUATION_2026-12-13.md) | [Run log](../ledger/overseer/RUNLOG.jsonl)
 
-## Interactive run outcome
+## Local repairs after I-03
+
+**REC-05-ROLLUP** at local merge 5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33. Codex and Claude subscription records now stay separate from gateway measurements. Identical exports count once. The CLI and API rejected six same-identity conflicts in both orders. Timestamp changes create distinct Claude identities. The historical data gap remains. [Builder](../ledger/overseer/packets/REC-05-ROLLUP/a1/result.md) | [Review](../ledger/overseer/packets/REC-05-ROLLUP/a1/review.md) | [Checks](../ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json) | [Protection](../ledger/overseer/packets/REC-05-ROLLUP/a1/protected.json)
+
+## Previous checkpoint at cd7aa81
 
 Section 9 stopped this run with 22 tasks complete, 43 waiting on dependencies and 7 blocked. No task was ready or running. The [handoff](../ledger/overseer/HANDOFF.md) maps all waiting chains to their blockers. The two release pins changed locally after checksum verification. The [direct runner pilot](../ledger/overseer/packets/HI-01/a1/pilot.json) tested bounded local Python tasks with simulated Git and configuration. The candidate decisions did not install or launch new runtimes. Nothing was pushed or deployed.
 
