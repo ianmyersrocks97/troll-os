@@ -1,0 +1,383 @@
+{
+  "id": "W03-HOST",
+  "built_commit": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+  "commit": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+  "before": {
+    "test": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_host.py",
+        "test"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "28806d7349a700558de15559517af0117fafb853c390efa49d50d683c17b4d0b",
+      "seconds": 1.532
+    },
+    "contract": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_host.py",
+        "contract"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "99bc19a312d1bb18770acc183347a8764ff522816ba4bbc9ba0e8ff7d29c6401",
+      "seconds": 0.968
+    },
+    "security": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_host.py",
+        "security"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "c7b93c594331e8b40807a7d42c727568265cdd9d0247cbc1c18a49631d0927df",
+      "seconds": 1.579
+    },
+    "fallback": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "60f292bbad2b45213d5dda349686e10281af6dd74ade212dfcb80d49f9839bd5",
+      "seconds": 0.187
+    },
+    "prior-win": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-prior-win.log",
+      "sha256": "c9b67e499c4932f85fb8502c1e664c9a6209840a0a3fab5c552a91826599ecb3",
+      "seconds": 0.156
+    },
+    "prior-contract": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "contract"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-prior-contract.log",
+      "sha256": "63d8ca86af3dc28497cabf133bd2f547dcbc533193f385f4cfa2bc96a4408188",
+      "seconds": 0.235
+    },
+    "prior-security": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-prior-security.log",
+      "sha256": "38d98a2389f91a5fb7280e8bcac0c3c6083691022c6b4379af241fe815d97e4c",
+      "seconds": 0.172
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport os,sys,secrets,json,hashlib,types\nfrom unittest.mock import patch\nassert os.geteuid()==1000 and Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert not Path('ledger/overseer/STOP').exists()\npath=Path('scaffold/durable/extract_host.py').resolve(strict=True)\nsys.path.insert(0,str(path.parent))\nimport extract_host as host\nassert Path(host.__file__).resolve(strict=True)==path\nbefore=set(os.listdir('/proc/self/fd'))\nout=Path('ledger/overseer/packets/W03-HOST/a1')\nprior={x.name for x in out.iterdir() if x.is_dir()}\nresults=[]\nfor label in ['name','city','code']:\n key=secrets.token_bytes(32)\n first='M\\u00e1laga-'+secrets.token_hex(5)\n second='Lima-'+secrets.token_hex(5)\n doc='header\\n'+label+': '+first+'\\nupdated\\n'+label+': '+second+'\\n'\n job=dict(work_id='check-'+secrets.token_hex(5),route='HIVE-429',version='1',document=doc)\n def target(s):\n  start=doc.index(s)\n  expected=dict.fromkeys(['name','city','code'])\n  expected[label]=dict(status='value',spans=[dict(value=s,quote=s,start=start,end=start+len(s))])\n  return expected\n correct,wrong=target(first),target(second)\n a=host.run(job,correct,binding_key=key)\n b=host.run(job,wrong,binding_key=key)\n assert a.passed is True and b.passed is False and a.binding and b.binding and a.binding!=b.binding\n assert a.completion==b.completion and json.loads(a.completion)==correct\n with patch.object(host,'_produce',side_effect=AssertionError('reissued')):\n  assert all(host.replay(a,job,correct,binding_key=key) for i in range(4))\n  assert not host.replay(a,job,wrong,binding_key=key)\n  assert not host.replay(b,job,correct,binding_key=key)\n  assert not host.replay(a,dict(job,work_id='other'),correct,binding_key=key)\n  assert not host.replay(a,job,correct,binding_key=secrets.token_bytes(32))\n results.append(label)\nassert prior=={x.name for x in out.iterdir() if x.is_dir()}\nassert set(os.listdir('/proc/self/fd'))==before\nprint(json.dumps(dict(fields=results,children=6,matches=3,plausible_wrong_rejected=3,valid_replays=12,refused_replays=12,producer_reissues=0,scratch_dir_delta=0,fd_delta=0,hidden='NOT_RUN',inference='NOT_RUN')))"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "421ad8b6fe705e4464474afa12a6a45cd5e7c61420e72b6c0d145fd49ac8f75a",
+      "seconds": 0.828
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "contract"
+      ],
+      "revision": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "branch": "hive/W03-HOST-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "fda3e32e200c671a1e0d09a7b6d6cdd534e2b4279db1e2e75bc0936486aa1e37",
+      "seconds": 0.203
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_host.py",
+        "test"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "8ca831fda41f05dcd53087dca17c6c8b8136d3c4b30145f4ab7b23552d710cf1",
+      "seconds": 0.703
+    },
+    "contract": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_host.py",
+        "contract"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "59bc7b996eb66dea1b33a600b3a5d007892482fe1d431aa9484df26f462aa779",
+      "seconds": 0.953
+    },
+    "security": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_host.py",
+        "security"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "c23bd7b55b444ec1684f62cd329ef930dad5f458a8b549d9bbb2d637cc69634a",
+      "seconds": 1.578
+    },
+    "fallback": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "65b759c93367e26e5a8dd784aed881ae12b36298a30e834078fcb59acb735fb5",
+      "seconds": 0.204
+    },
+    "prior-win": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-win.log",
+      "sha256": "e5b36223df0cb987ca89fc9e2abbabd552348948b0a25b8a62a8cf4252984b2d",
+      "seconds": 0.171
+    },
+    "prior-contract": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "contract"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-contract.log",
+      "sha256": "6ea2431b644134cbbca04fa9811ee10a4c12be54dcd324f147e98dd1bee48170",
+      "seconds": 0.219
+    },
+    "prior-security": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-security.log",
+      "sha256": "32df2019ea9b4c3f97bd230c59f29c6bf13e72ac08e27a69abdfc989fb8ec210",
+      "seconds": 0.172
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport os,sys,secrets,json,hashlib,types\nfrom unittest.mock import patch\nassert os.geteuid()==1000 and Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert not Path('ledger/overseer/STOP').exists()\npath=Path('scaffold/durable/extract_host.py').resolve(strict=True)\nsys.path.insert(0,str(path.parent))\nimport extract_host as host\nassert Path(host.__file__).resolve(strict=True)==path\nbefore=set(os.listdir('/proc/self/fd'))\nout=Path('ledger/overseer/packets/W03-HOST/a1')\nprior={x.name for x in out.iterdir() if x.is_dir()}\nresults=[]\nfor label in ['name','city','code']:\n key=secrets.token_bytes(32)\n first='M\\u00e1laga-'+secrets.token_hex(5)\n second='Lima-'+secrets.token_hex(5)\n doc='header\\n'+label+': '+first+'\\nupdated\\n'+label+': '+second+'\\n'\n job=dict(work_id='check-'+secrets.token_hex(5),route='HIVE-429',version='1',document=doc)\n def target(s):\n  start=doc.index(s)\n  expected=dict.fromkeys(['name','city','code'])\n  expected[label]=dict(status='value',spans=[dict(value=s,quote=s,start=start,end=start+len(s))])\n  return expected\n correct,wrong=target(first),target(second)\n a=host.run(job,correct,binding_key=key)\n b=host.run(job,wrong,binding_key=key)\n assert a.passed is True and b.passed is False and a.binding and b.binding and a.binding!=b.binding\n assert a.completion==b.completion and json.loads(a.completion)==correct\n with patch.object(host,'_produce',side_effect=AssertionError('reissued')):\n  assert all(host.replay(a,job,correct,binding_key=key) for i in range(4))\n  assert not host.replay(a,job,wrong,binding_key=key)\n  assert not host.replay(b,job,correct,binding_key=key)\n  assert not host.replay(a,dict(job,work_id='other'),correct,binding_key=key)\n  assert not host.replay(a,job,correct,binding_key=secrets.token_bytes(32))\n results.append(label)\nassert prior=={x.name for x in out.iterdir() if x.is_dir()}\nassert set(os.listdir('/proc/self/fd'))==before\nprint(json.dumps(dict(fields=results,children=6,matches=3,plausible_wrong_rejected=3,valid_replays=12,refused_replays=12,producer_reissues=0,scratch_dir_delta=0,fd_delta=0,hidden='NOT_RUN',inference='NOT_RUN')))"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "421ad8b6fe705e4464474afa12a6a45cd5e7c61420e72b6c0d145fd49ac8f75a",
+      "seconds": 0.859
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "contract"
+      ],
+      "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "378b4fdce05a05630f103edf910dc8a2f606c490c5122af9e5a5484497983bb3",
+      "seconds": 0.188
+    }
+  },
+  "evidence": {
+    "Run a real fixed-function, unprivileged Linux producer with narrowly restricted file access. Before receiving a synthetic task prove it cannot read a host-only test target or scorer, change verifier files or access inherited handles. Send only the document. Keep the key, target, verdict, raw ownership and binding on the host. Demonstrate denials in the real dedicated distribution, not only Python mocks.": "after-test.log",
+    "Connect the resulting completion to the existing HIVE-429 extract_verifier on the trusted host. Demonstrate correct span extraction, a genuine plausible wrong result at another valid quote rejected by the real scorer, malformed output, tampered replay, input, target and key mismatch. Verify an identical replay with no repeated effect or new receipt. No changes to evaluator, templates, original fixtures or Store.": "after-contract.log",
+    "Enforce bounded process and data handling, explicit timeout, cancellation, denial on missing restrictions and complete cleanup. No shell, general user commands, other worker choices, external code, network, credentials, real gold, holdout, hidden suites, models or live integration. Keep pre-existing verification callable and document proof limits.": "after-security.log"
+  },
+  "hashes": {
+    "Run a real fixed-function, unprivileged Linux producer with narrowly restricted file access. Before receiving a synthetic task prove it cannot read a host-only test target or scorer, change verifier files or access inherited handles. Send only the document. Keep the key, target, verdict, raw ownership and binding on the host. Demonstrate denials in the real dedicated distribution, not only Python mocks.": "8ca831fda41f05dcd53087dca17c6c8b8136d3c4b30145f4ab7b23552d710cf1",
+    "Connect the resulting completion to the existing HIVE-429 extract_verifier on the trusted host. Demonstrate correct span extraction, a genuine plausible wrong result at another valid quote rejected by the real scorer, malformed output, tampered replay, input, target and key mismatch. Verify an identical replay with no repeated effect or new receipt. No changes to evaluator, templates, original fixtures or Store.": "59bc7b996eb66dea1b33a600b3a5d007892482fe1d431aa9484df26f462aa779",
+    "Enforce bounded process and data handling, explicit timeout, cancellation, denial on missing restrictions and complete cleanup. No shell, general user commands, other worker choices, external code, network, credentials, real gold, holdout, hidden suites, models or live integration. Keep pre-existing verification callable and document proof limits.": "c23bd7b55b444ec1684f62cd329ef930dad5f458a8b549d9bbb2d637cc69634a"
+  }
+}

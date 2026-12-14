@@ -1,0 +1,39 @@
+{
+  "utc": "2026-12-14T21:34:09+00:00",
+  "head": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+  "command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "-c",
+    "from pathlib import Path\nimport tempfile,os,subprocess,sys,json,secrets,hashlib\nassert os.getresuid()==(1000,)*3 and Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration') and not Path('ledger/overseer/STOP').exists()\npacket=Path('ledger/overseer/packets/W03-HOST/a1').resolve(strict=True)\nmodule=Path('scaffold/durable/extract_host.py').resolve(strict=True)\nassert module.parent.parent.parent==Path.cwd() and packet==Path.cwd()/'ledger/overseer/packets/W03-HOST/a1'\nprobe=\"\"\"import sys,os\nsys.path.insert(0,sys.argv[1])\nimport extract_host as h\nassert h._FILE==h.Path(sys.argv[1])/'extract_host.py'\nh._platform()\nfor path,mode in [('target.sentinel',os.O_RDONLY),('write.sentinel',os.O_WRONLY)]:os.close(os.open(path,mode|os.O_NOFOLLOW))\nprint('two opens allowed',flush=True)\nh._restrict()\nh._denied('target.sentinel',os.O_RDONLY)\nh._denied('write.sentinel',os.O_WRONLY)\nprint('two opens EACCES',flush=True)\"\"\"\nwith tempfile.TemporaryDirectory(dir=packet) as scratch:\n files=[Path(scratch)/f for f in ['target.sentinel','write.sentinel']]\n for f in files:\n  with f.open('xb') as new:new.write(secrets.token_bytes(20))\n def digests():return [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]\n before=digests()\n run=subprocess.run(['/usr/bin/python3','-IB','-S','-c',probe,str(module.parent)],capture_output=True,env={'LC_ALL':'C.UTF-8'},cwd=scratch,check=True,timeout=5)\n assert run.stdout.splitlines()==[b'two opens allowed',b'two opens EACCES'] and run.stderr==b'' and digests()==before\nassert not Path(scratch).exists()\nprint(json.dumps(dict(host_sha256=hashlib.sha256(module.read_bytes()).hexdigest(),uid=os.geteuid(),synthetic=True,flags=['O_RDONLY','O_WRONLY'],before=['allowed','allowed'],after=['EACCES','EACCES'],unchanged=True,scratch_removed=True)))"
+  ],
+  "exit": 0,
+  "results": {
+    "host_sha256": "194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248",
+    "uid": 1000,
+    "synthetic": true,
+    "flags": [
+      "O_RDONLY",
+      "O_WRONLY"
+    ],
+    "before": [
+      "allowed",
+      "allowed"
+    ],
+    "after": [
+      "EACCES",
+      "EACCES"
+    ],
+    "unchanged": true,
+    "scratch_removed": true
+  },
+  "scope": "Matched before and after opens in one disposable child with the merged module. Two fresh files on the same mount. No change to extraction tests and no network or signal claim."
+}

@@ -1,0 +1,184 @@
+{
+  "test": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_host.py",
+      "test"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "8ca831fda41f05dcd53087dca17c6c8b8136d3c4b30145f4ab7b23552d710cf1",
+    "seconds": 0.703
+  },
+  "contract": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_host.py",
+      "contract"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "59bc7b996eb66dea1b33a600b3a5d007892482fe1d431aa9484df26f462aa779",
+    "seconds": 0.953
+  },
+  "security": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_host.py",
+      "security"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "c23bd7b55b444ec1684f62cd329ef930dad5f458a8b549d9bbb2d637cc69634a",
+    "seconds": 1.578
+  },
+  "fallback": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_verifier.py",
+      "test"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "65b759c93367e26e5a8dd784aed881ae12b36298a30e834078fcb59acb735fb5",
+    "seconds": 0.204
+  },
+  "prior-win": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_extract_verifier.py",
+      "test"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-win.log",
+    "sha256": "e5b36223df0cb987ca89fc9e2abbabd552348948b0a25b8a62a8cf4252984b2d",
+    "seconds": 0.171
+  },
+  "prior-contract": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_verifier.py",
+      "contract"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-contract.log",
+    "sha256": "6ea2431b644134cbbca04fa9811ee10a4c12be54dcd324f147e98dd1bee48170",
+    "seconds": 0.219
+  },
+  "prior-security": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_verifier.py",
+      "security"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-security.log",
+    "sha256": "32df2019ea9b4c3f97bd230c59f29c6bf13e72ac08e27a69abdfc989fb8ec210",
+    "seconds": 0.172
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport os,sys,secrets,json,hashlib,types\nfrom unittest.mock import patch\nassert os.geteuid()==1000 and Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert not Path('ledger/overseer/STOP').exists()\npath=Path('scaffold/durable/extract_host.py').resolve(strict=True)\nsys.path.insert(0,str(path.parent))\nimport extract_host as host\nassert Path(host.__file__).resolve(strict=True)==path\nbefore=set(os.listdir('/proc/self/fd'))\nout=Path('ledger/overseer/packets/W03-HOST/a1')\nprior={x.name for x in out.iterdir() if x.is_dir()}\nresults=[]\nfor label in ['name','city','code']:\n key=secrets.token_bytes(32)\n first='M\\u00e1laga-'+secrets.token_hex(5)\n second='Lima-'+secrets.token_hex(5)\n doc='header\\n'+label+': '+first+'\\nupdated\\n'+label+': '+second+'\\n'\n job=dict(work_id='check-'+secrets.token_hex(5),route='HIVE-429',version='1',document=doc)\n def target(s):\n  start=doc.index(s)\n  expected=dict.fromkeys(['name','city','code'])\n  expected[label]=dict(status='value',spans=[dict(value=s,quote=s,start=start,end=start+len(s))])\n  return expected\n correct,wrong=target(first),target(second)\n a=host.run(job,correct,binding_key=key)\n b=host.run(job,wrong,binding_key=key)\n assert a.passed is True and b.passed is False and a.binding and b.binding and a.binding!=b.binding\n assert a.completion==b.completion and json.loads(a.completion)==correct\n with patch.object(host,'_produce',side_effect=AssertionError('reissued')):\n  assert all(host.replay(a,job,correct,binding_key=key) for i in range(4))\n  assert not host.replay(a,job,wrong,binding_key=key)\n  assert not host.replay(b,job,correct,binding_key=key)\n  assert not host.replay(a,dict(job,work_id='other'),correct,binding_key=key)\n  assert not host.replay(a,job,correct,binding_key=secrets.token_bytes(32))\n results.append(label)\nassert prior=={x.name for x in out.iterdir() if x.is_dir()}\nassert set(os.listdir('/proc/self/fd'))==before\nprint(json.dumps(dict(fields=results,children=6,matches=3,plausible_wrong_rejected=3,valid_replays=12,refused_replays=12,producer_reissues=0,scratch_dir_delta=0,fd_delta=0,hidden='NOT_RUN',inference='NOT_RUN')))"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "421ad8b6fe705e4464474afa12a6a45cd5e7c61420e72b6c0d145fd49ac8f75a",
+    "seconds": 0.859
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "contract"
+    ],
+    "revision": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "378b4fdce05a05630f103edf910dc8a2f606c490c5122af9e5a5484497983bb3",
+    "seconds": 0.188
+  }
+}

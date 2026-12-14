@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T21:23:20+00:00",
+  "updated": "2026-12-14T21:34:45+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4344,22 +4344,24 @@
       "criteria": "Run a real fixed-function, unprivileged Linux producer with narrowly restricted file access. Before receiving a synthetic task prove it cannot read a host-only test target or scorer, change verifier files or access inherited handles. Send only the document. Keep the key, target, verdict, raw ownership and binding on the host. Demonstrate denials in the real dedicated distribution, not only Python mocks. Connect the resulting completion to the existing HIVE-429 extract_verifier on the trusted host. Demonstrate correct span extraction, a genuine plausible wrong result at another valid quote rejected by the real scorer, malformed output, tampered replay, input, target and key mismatch. Verify an identical replay with no repeated effect or new receipt. No changes to evaluator, templates, original fixtures or Store. Enforce bounded process and data handling, explicit timeout, cancellation, denial on missing restrictions and complete cleanup. No shell, general user commands, other worker choices, external code, network, credentials, real gold, holdout, hidden suites, models or live integration. Keep pre-existing verification callable and document proof limits.",
       "source": "W03",
       "parent": "W03",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W01"
       ],
       "rank": 53,
       "attempt": 1,
-      "updated": "2026-12-14T21:23:20+00:00",
+      "updated": "2026-12-14T21:34:45+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W03-HOST-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W03-HOST/a1/criteria.json"
+        "ledger/overseer/packets/W03-HOST/a1/criteria.json",
+        "ledger/overseer/packets/W03-HOST/a1/integration.json",
+        "ledger/overseer/packets/W03-HOST/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -4367,7 +4369,11 @@
         "Connect the resulting completion to the existing HIVE-429 extract_verifier on the trusted host. Demonstrate correct span extraction, a genuine plausible wrong result at another valid quote rejected by the real scorer, malformed output, tampered replay, input, target and key mismatch. Verify an identical replay with no repeated effect or new receipt. No changes to evaluator, templates, original fixtures or Store.",
         "Enforce bounded process and data handling, explicit timeout, cancellation, denial on missing restrictions and complete cleanup. No shell, general user commands, other worker choices, external code, network, credentials, real gold, holdout, hidden suites, models or live integration. Keep pre-existing verification callable and document proof limits."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "review.md_sha256": "612e7377cf8007316c90b35a61b39e691923409204417ebea6f289792313cde2",
+      "integration.json_sha256": "aa44385dbeead0510b027b38ca72ab794f019c22c2978e7a5ff818d8d8794992",
+      "protected.json_sha256": "5e1cc135e9fe21257a56c24d4f34eba0d00403612d8342627b7e5091d17113e6"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

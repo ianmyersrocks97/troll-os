@@ -1,0 +1,589 @@
+{
+  "utc": "2026-12-14T21:25:18+00:00",
+  "base": "fe150048ff313deb20f61559c490395b77629a67",
+  "scope": "Acquisition register and scanner inventory at their recorded versions. Match counts include overlaps. No fresh advisory search, safety, licensing, runtime eligibility or approval. Target hashes are pre-existing reviewed files only. The ten null hashes were not yet filed. OpenClaw uses the successful 10-tree.json receipt, not the initial deferral. Ruflo 3.87.0 is an old inventory, see subsequent 3.88.0 checks.",
+  "index_sha256": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+  "source_checks": {
+    "01": {
+      "project": "Raven",
+      "lane": "HI-06",
+      "ref": "v0.2.9",
+      "source": "40e6276f587dbfc399724e481a32998c5287c450",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "3f74788387cdb56c02a3c8174f3251b08856f1e1f3178fda93c2c1f500318c2b",
+      "recipe": "c7b68d8c042d03a647ab06d325303ef24d32e37c562a4c39d9bb47cf901a03e1",
+      "report": "e7d611d341a338073ef9157274429dadc928f3711c8101589304bfb868b37ad7",
+      "scans": 1,
+      "advisory_matches": 241,
+      "terms": [
+        "Apache-2.0",
+        "Apache-2.0"
+      ]
+    },
+    "02": {
+      "project": "Ruflo",
+      "lane": "HI-03",
+      "ref": "v3.87.0",
+      "source": "c509778f9c44eae601d848232682de4aa850a4b1",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "dad0057f227d505662520540751e0d0223475fcd1496af14685c7ba1d9e354b0",
+      "recipe": "7c3f963648c386a5bd7e126b87b93391d1ba9241590b87af82d9c43d435dfe25",
+      "report": "5065416148e1420c59aa83976ff70fcfd736dd7659d0a256b509b11d0e55e6da",
+      "scans": 1,
+      "advisory_matches": 0,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    },
+    "03": {
+      "project": "Aden Hive",
+      "lane": "HI-06",
+      "ref": "v1.0.16",
+      "source": "5ce5c5c218c97bd21f38f1d5baddf7ef009a3661",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "8ce95e036693de8e07860512ed4582330b434aae9dc78324d56a034593b65ef1",
+      "recipe": "ebb7c0007b6735dd6e22b2b51c5cf47105957bb4f02b6b2a6ec345bb3114c078",
+      "report": "429ecf0a3f59ca23b7b3d4d97dfcd7c9f6e5129c52d914a78f7a301b544b7676",
+      "scans": 1,
+      "advisory_matches": 913,
+      "terms": [
+        "Apache-2.0",
+        "Apache-2.0"
+      ]
+    },
+    "04": {
+      "project": "Omnigent",
+      "lane": "HI-01",
+      "ref": "v0.25.0",
+      "source": "19841e21189790ff0b3608f6c4d9d3366e3be7ee",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": "e5e021ae5f984c117a87b8bce0c2ecd75f04f6cd0e036bc40bd513581db4e5dc",
+      "source_record": "9ea4f2e30ccffe8c32c7f45d10b2431132a6f1d0d82dbf77e8510ee0cb760977",
+      "recipe": "1ae5cac9adee90760200532a6487a623cee75930ac90151eec924db50c39c4bb",
+      "report": "f2725acc4bf6da87382483bbc578d2697a2158f99301a6c1464913f8c22df6f4",
+      "scans": 1,
+      "advisory_matches": 73,
+      "terms": [
+        "Apache-2.0",
+        "Apache-2.0"
+      ]
+    },
+    "05": {
+      "project": "LongHorizon-Harness",
+      "lane": "HI-02",
+      "ref": "v0.1.8",
+      "source": "fb7e1b677d85b8dd7a03368f6c7d976c1d0c54bd",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "bad7dba7952872585ee200aaedd859ad344622bdec0fd2ed8861d7c23b3298f1",
+      "recipe": "6f1f9a58cd57e7fde15ccc24d7630e7d501af2aa234adc44ac0bbd368ec421e7",
+      "report": "9598f56bc75bbde8533ed9b2107706c18060c77d1e6f5cbd4a7db72e078dae96",
+      "scans": 1,
+      "advisory_matches": 504,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    },
+    "06": {
+      "project": "Paperclip",
+      "lane": "HI-07",
+      "ref": "v2026.1207.0",
+      "source": "89c6e38ad182962d6deb99f58580b822131316f2",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "1374a732bf581e4ad9e3c82a3dccda1121081d33a374aa9578a692d7250f1a1a",
+      "source_record": "b8d9fc7d94a7d667b05248b80758b93c36d76f52a313f67104d95303883e888b",
+      "recipe": "bbd37c8913afa6bd7306d9f6420e8b481883f59829a0f8fffbcf3a56537644eb",
+      "report": "18250889e666a89fb67bb725ea0d20d1220a7a2ae702e92667ff158aed74ce05",
+      "scans": 1,
+      "advisory_matches": 233,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    },
+    "07": {
+      "project": "DeerFlow",
+      "lane": "HI-05",
+      "ref": "v2.2.0",
+      "source": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "5a368a656cd88d0461056776c703a6dc82c3aae540afd622305fac7d62cde1ad",
+      "recipe": "4a0d4ba37a6f849b0b7eafd9c187564cf9ae164332b003f4b313cf3c55a0c926",
+      "report": "bc25e2ff158db91f916913a8accef0764bdabb490b2a0c797a03f5da6a0650a5",
+      "scans": 1,
+      "advisory_matches": 138,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    },
+    "08": {
+      "project": "Hermes Agent",
+      "lane": "HI-05",
+      "ref": "v1.0.3",
+      "source": "0d1146454c1f98757ec420f14ab480c29dc8367e",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "d49eecaed0cd3937da5558ec6d6849cd362c113fc567c14ff0db2c312a952bc9",
+      "recipe": "175c3ec539a3320ecd7bd94babfc7ba9cb856d02e5748a7272c9dd81887f02ae",
+      "report": "82d98ca0c8afda253f2f3bdb971a6f26d3edcce88edf31bbae09a2924a7b18cd",
+      "scans": 1,
+      "advisory_matches": 81,
+      "terms": [
+        "MIT",
+        "NOASSERTION"
+      ]
+    },
+    "09": {
+      "project": "Gas City",
+      "lane": "HI-04",
+      "ref": "v1.5.2",
+      "source": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "a49efbae90ccf20a797395389a0dbd3938e52091416e5d7fac75f63fe0a6778a",
+      "recipe": "42ece2f26f1bbf89cdedf6cb8395246ff72ab693140d5d95e05397834fadc0f5",
+      "report": "469bec40045ce0db0d3e65b6571ce397d0127576112027d6f5759012d520e286",
+      "scans": 1,
+      "advisory_matches": 238,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    },
+    "10": {
+      "project": "OpenClaw",
+      "lane": "HI-09",
+      "ref": "v2026.12.10",
+      "source": "0f68edcaed4adacaf1ce2df4d887bf603949b664",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "7ada19883aaeccff2ffa8bfdc9b2b24c2396549bfa4f93422ad21db82d90bb95",
+      "source_record": "d45b584af011f43f38e31ad2edaacd2f387acb4e1ab7570fd4c870bc6df98939",
+      "recipe": "b40e59af49b5752487235c39e2cb5a5db53a9163399abea5025c70fd047ba18f",
+      "report": "2dc53f76326dc0280b911fc11715a89dc071bbb5d6182a4e6d6370fa8efde1f2",
+      "scans": 1,
+      "advisory_matches": 76,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    },
+    "11": {
+      "project": "Kiro Crew",
+      "lane": "HI-09",
+      "ref": "v0.15.0",
+      "source": "744a5d68bf75f8a4e5f2ab7f3f7e2b6fc5a035b9",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "9f0ff3c611dcaa631e2cbb625f9e421a76308c9ae1bc4431ba6d1cd9e44f888f",
+      "source_record": "ef9c7f770cee11e074d0cf66e6b8a800bacd192e61ee3251be21c6547c45adc8",
+      "recipe": "dde3ac207f49820ab449acec9255ad164e452da4f4206f60f06d98cdd46d4687",
+      "report": "76f1792f7e699a8183709ce64e913805cd400173e4d016ca0fbc610b5ed9206a",
+      "scans": 1,
+      "advisory_matches": 7,
+      "terms": [
+        "Apache-2.0",
+        "Apache-2.0"
+      ]
+    },
+    "12": {
+      "project": "Agent Zero",
+      "lane": "HI-09",
+      "ref": "v2.16",
+      "source": "2b0b3a416d80638379dc575798a4174ab4d3e1d9",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "78417ba5b9d940fe7a8c1e8cce104cbbb4fd9b02d12e3ba1a4d9a744122596b3",
+      "source_record": "3d8d682596774a78d3a30ba900ea4929e80086d5956117c14387fda138fe2a95",
+      "recipe": "aee0645fa8bffeb9390571c7dee77acbd1b49c282951e404be3f4c32da15c4ef",
+      "report": "0f68e6bf8ab89c4bcb38bc5ac634fe745a197f3a785784fa38e41f222718b7c7",
+      "scans": 2,
+      "advisory_matches": 179,
+      "terms": [
+        "MIT",
+        "NOASSERTION"
+      ]
+    },
+    "13": {
+      "project": "Microsoft Agent Framework",
+      "lane": "HI-09",
+      "ref": "python-1.27.0",
+      "source": "5aac71c017b46647006afc475825accb54694523",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "34c0ee8481938baca96bc7e17357e2089ccb6d01ab9b187d4ff32e8654d5262a",
+      "source_record": "2b8cee4642fbc80bef373def81115977e313af391a7134c63cbb54c1a12e8848",
+      "recipe": "9f6de964bd77b1eba633cb54f7c80b6f285c8b460c3be9b62fb07249571ad8f8",
+      "report": "8579638007449444e3de900842a2ecd1353d2c944535734abac0ddc367e57472",
+      "scans": 1,
+      "advisory_matches": 31,
+      "terms": [
+        "Open source; exact SPDX to verify",
+        "MIT"
+      ]
+    },
+    "14": {
+      "project": "LangGraph",
+      "lane": "HI-09",
+      "ref": "1.3.3",
+      "source": "288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "b90e056de1336da90ed750f722fd3cf1791bc4bf7f47c73c2055b625ee011f1c",
+      "source_record": "716221fa28cd9ee5a53dc2f044c03c0a4aae81c3223a239a1d0aa57aebf75911",
+      "recipe": "6f0316e965e796adc8f005357ce679831c63d3f6f6efa6f96bb42ffa3f214be5",
+      "report": "f10347ddbc52a61dba6ef55d87d25411f1f5f94a85ce4a5de567023d8be1ae75",
+      "scans": 1,
+      "advisory_matches": 18,
+      "terms": [
+        "MIT (core)",
+        "MIT"
+      ]
+    },
+    "15": {
+      "project": "Letta",
+      "lane": "HI-09",
+      "ref": "0.16.8",
+      "source": "1131535716e8a31c9a437f8695e25ac98f203a24",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "cdb14314cad37101d7592a7ca9141a8ad7b2e5d93ef7d5b5afa37c1129a95eb0",
+      "source_record": "6412996f3b231906cd35e0d9ebc31484364c655ce93a5383a70c7aa63f8c40e3",
+      "recipe": "26515117abc599ee1436f7990d51c4546a2a7a9c42959f6dc0b0bae6de2d8286",
+      "report": "24b377a7c41cd4661872028854e8b2653cae2ad96439277e918b24f55445c9b0",
+      "scans": 1,
+      "advisory_matches": 544,
+      "terms": [
+        "Exact SPDX to verify",
+        "Apache-2.0"
+      ]
+    },
+    "16": {
+      "project": "Letta Code",
+      "lane": "HI-09",
+      "ref": "v0.34.98",
+      "source": "17026e2fb2f4b04127477230577a0d5ad11e155d",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "ed882580aa2e24d1a8e581bd71160ce75bd336ff6f9a88ce2f0386de2588d2c7",
+      "source_record": "33e7fb2913ee6e35cd15ad9b3fc360d382464e983cc91b74586882c176b8207f",
+      "recipe": "9034c709dc47c3369ddedc872a4ffa9fd8c4d14711d606091721127b110133e0",
+      "report": "59bd716d0476575fc9344ed9b8db89646c5f454d8556e88e9be3a854e86d0cb9",
+      "scans": 1,
+      "advisory_matches": 66,
+      "terms": [
+        "Exact SPDX to verify",
+        "Apache-2.0"
+      ]
+    },
+    "17": {
+      "project": "OpenHands",
+      "lane": "HI-05",
+      "ref": "v1.54.0",
+      "source": "720355c9b4bab9f5b9ffad5f133d886819f193c8",
+      "state_at_inventory": "BLOCKED",
+      "target_sha256": null,
+      "source_record": "2fbcbe3c2bd711858d26571eccadeebeb0d50c0204cb031281190ad05dced894",
+      "recipe": "bf67bb136fcf53e734c80fd7713c7a387573a75e7d3dde2b2ced33d60b255b28",
+      "report": "00cc4d826fea4830f7c025c7f2ef8e27c7b5ea35e19430a5534aad2f7a956092",
+      "scans": 1,
+      "advisory_matches": 4,
+      "terms": [
+        "MIT for open-source edition; component terms may differ",
+        "MIT"
+      ]
+    },
+    "18": {
+      "project": "Google ADK",
+      "lane": "HI-09",
+      "ref": "v2.16.1",
+      "source": "cac3311a4e3c4f7f496092a90d82aca65905cd07",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "deccaff5d913e3875339570947ce66aa805d49a571d1e1cfd25eba07f65bd9ff",
+      "source_record": "b8b268d858a72e78f63ea8958757293d36607e39da6c1706889a3bbac254dbaa",
+      "recipe": "749dcffbcafc5055eb727c786b487ff725dc2a6b963df397017875075e4c87bb",
+      "report": "655a932753e388a0f4df2e49cab324c4f969f5f8b9a49dd200884ab86094a643",
+      "scans": 1,
+      "advisory_matches": 0,
+      "terms": [
+        "Apache-2.0",
+        "Apache-2.0"
+      ]
+    },
+    "19": {
+      "project": "OpenAI Agents SDK",
+      "lane": "HI-09",
+      "ref": "v0.27.0",
+      "source": "3da5edaaaf56f0725f5f7f9eb8a87ccd9b99766f",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "5d299cdf3648a11a4d74b34bb78ef3552da9b1c8d2a44974085d4c31f65263c9",
+      "source_record": "c5969828138e0de454038b7bfa54859212e826c5c042fc3f968b0a43fb06bcb1",
+      "recipe": "195fe4215b23a2b856cd3365b28b701d3c29e52f66bcd4e42744723391bfc7f2",
+      "report": "f739c8e60eda8b2d5bde97930aa2dd1cfcd3b83add2b52dbd8706108847df15a",
+      "scans": 1,
+      "advisory_matches": 62,
+      "terms": [
+        "Open source; exact SPDX to verify",
+        "MIT"
+      ]
+    },
+    "20": {
+      "project": "CrewAI",
+      "lane": "HI-09",
+      "ref": "1.15.52",
+      "source": "a9ede40f0bf3a2be53fb946dee2a100f8e9e0340",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "0d1a8069f14141074b0603b29fe44c8e074f736b1a450486e0c4464ff8ac23bf",
+      "source_record": "79eb04b29f4f9f115787a734bfc3feb4e917ab8eca99928081b0bb4b2be4ac26",
+      "recipe": "52cfb3fbfc8e3ff12f05368cc8bead9ff16759422d713fcc2e92158886d3abe1",
+      "report": "cd84644e555f29cf4ff1864d60face97cf1666b484241b3a5afa95b87ed77da3",
+      "scans": 1,
+      "advisory_matches": 136,
+      "terms": [
+        "MIT (core)",
+        "MIT"
+      ]
+    },
+    "21": {
+      "project": "Google Harness\u00b2",
+      "lane": "HI-08",
+      "ref": "main",
+      "source": "6868817518876de8fd170c6a8354daca273b6191",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": null,
+      "source_record": "fcdec873e01b8dd589508f8e94d5930028f946eed15c3b2a97dc2b3ca1e00d21",
+      "recipe": "1a9b97cb8d0e8af7e5d6e737b9b186a5b4537d0d2196f5346026bdb147b8f2cd",
+      "report": "cd218d94c710feb88c550a95888d816a0c31a2aa0c46a5547f77ba3f4e713855",
+      "scans": 2,
+      "advisory_matches": 2,
+      "terms": [
+        "Apache-2.0",
+        "Apache-2.0"
+      ]
+    },
+    "22": {
+      "project": "MetaHarness",
+      "lane": "HI-08",
+      "ref": "metaharness-v0.4.27",
+      "source": "5706d0c757431a85214670d20873d70eb3c2cbab",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": null,
+      "source_record": "d77b26f1a70aeab8946efa0566bcd872009a0c35840dd72c4dcd737db0bf58cb",
+      "recipe": "5d30f80b1b380995e94858c8acd233b854e147c6ac49a79f2e3ae37f4122894e",
+      "report": "4debc51cb24de9943eeae137dafec18a70822469f3db5014565f60967e309085",
+      "scans": 1,
+      "advisory_matches": 0,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    },
+    "23": {
+      "project": "Temporal Agent Kit",
+      "lane": "HI-09",
+      "ref": "main",
+      "source": "51121b2f8559ffff89a6f57826f4799aafec2644",
+      "state_at_inventory": "DEFERRED",
+      "target_sha256": "9e827100fc93c9efdcbb3cc46c456f024d5862e1b895b4504a77b5bd52c61498",
+      "source_record": "eb98b451129f8fd6686f76b5a0f7227b890821b13d84c77b11d9f5f684034024",
+      "recipe": "6f1a02e5afe49ee35fba04bec82b61603a3ba9c3ad0ef994911bdee0858e4d98",
+      "report": "618ee1cf4a1450aa0143f3672f0aad86dccc6e3c77280881ffb46b885f1ef2ee",
+      "scans": 1,
+      "advisory_matches": 20,
+      "terms": [
+        "Open source; exact SPDX to verify",
+        "MIT"
+      ]
+    },
+    "24": {
+      "project": "Gas Town",
+      "lane": "HI-09",
+      "ref": "v1.2.1",
+      "source": "319d33a91b2deca59bba6dd26be6b9daf8eaacf6",
+      "state_at_inventory": "ARCHIVE",
+      "target_sha256": "888fabc33cceb927299ee39d518bc62ee49c67c0be1a39d163f5624f79a62818",
+      "source_record": "a907f1e92ec91cff1c3af483a5ea04fff7f6b4fb999160b7f8313a464933b19a",
+      "recipe": "b4a41303f1c0b96016c8a2909568be6daeb5318e227d178635fa4e073893e884",
+      "report": "8e402e4ebb82b6d6de604e88053018dcda51187337ce3bdf0f9489a52c0733bc",
+      "scans": 1,
+      "advisory_matches": 58,
+      "terms": [
+        "MIT",
+        "MIT"
+      ]
+    }
+  },
+  "scans": 26,
+  "matches": 3624,
+  "baseline_tool_sha256": "3687c6561108e9b30ec8d44b5b03f879bd9fdb5381aa7f66634e941c813834d9",
+  "contract": {
+    "04": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "04",
+        "receipts/targets/TGT-04.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "894bccd452abb0d05719bd697cd75babdf5d9d3ce8855bbc4bde991955265c30"
+    },
+    "06": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "06",
+        "receipts/targets/TGT-06.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "1374a732bf581e4ad9e3c82a3dccda1121081d33a374aa9578a692d7250f1a1a"
+    },
+    "10": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "10",
+        "receipts/targets/TGT-10.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "bf7f817f555d17caa618e23b000445ac282df57b534c77c28e0abfcdf2cfdbad"
+    },
+    "11": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "11",
+        "receipts/targets/TGT-11.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "222653c6df04a0d50b286e7d84335cda1ab3c328676f2f6f8728a80941b9b1c8"
+    },
+    "12": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "12",
+        "receipts/targets/TGT-12.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "28f6ebe232a7fe63853fa01e1343a4528b3cd09e73dc6c7540eca3d314938b69"
+    },
+    "13": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "13",
+        "receipts/targets/TGT-13.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "34c0ee8481938baca96bc7e17357e2089ccb6d01ab9b187d4ff32e8654d5262a"
+    },
+    "14": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "14",
+        "receipts/targets/TGT-14.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "083d6b4e3ae86f8079360b5dc3a5807e4f1854a441e28b074810bc5e8498798b"
+    },
+    "15": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "15",
+        "receipts/targets/TGT-15.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "54a93dbd4de5acaf01e5afb610e2efedef8321bd99559c25df4b4c341b2325b9"
+    },
+    "16": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "16",
+        "receipts/targets/TGT-16.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "f91fa37933c3d3458c2e60c8c67ae90b8ebba7c83f1c84136d74f2e9bc00c004"
+    },
+    "18": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "18",
+        "receipts/targets/TGT-18.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "deccaff5d913e3875339570947ce66aa805d49a571d1e1cfd25eba07f65bd9ff"
+    },
+    "19": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "19",
+        "receipts/targets/TGT-19.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "5d299cdf3648a11a4d74b34bb78ef3552da9b1c8d2a44974085d4c31f65263c9"
+    },
+    "20": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "20",
+        "receipts/targets/TGT-20.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740"
+    },
+    "23": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "23",
+        "receipts/targets/TGT-23.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "9e827100fc93c9efdcbb3cc46c456f024d5862e1b895b4504a77b5bd52c61498"
+    },
+    "24": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "24",
+        "receipts/targets/TGT-24.json"
+      ],
+      "exit": 0,
+      "stdout_sha256": "101dacca19089bbed9fa8c7c7232441bfb7f265e5a02d191fdc331609104feb4"
+    }
+  }
+}
