@@ -1,0 +1,105 @@
+{
+  "utc": "2026-12-14T06:27:43+00:00",
+  "revision": "ee4813bf696a7995528670075e226a40731d813a",
+  "checks": [
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W00-test.log",
+      "sha256": "5576486b7c0f5498dcb50cb5c0486ccd38e87e988575d353ce50a177a42c93f0"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W00-contract.log",
+      "sha256": "013dc81c67d08bfd5f1347eba2c10960af5f4c2c3a278510b11d5dd543a80048"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W00-security.log",
+      "sha256": "74bd01883d3dc3a18da34324f1f34e33b0b86cd941c1da4c6fd7387edef91c7a"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W01-test.log",
+      "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W01-contract.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W01-security.log",
+      "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W02-test.log",
+      "sha256": "4e5c45cd9a50c588a9fc7ca5e5fa07d1805d212ab0628be447066d69090a4ba9"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W02-contract.log",
+      "sha256": "c5c3b6a5634d307e53a5efcfd28dffff1dc76da43584a5624f488593cec39107"
+    },
+    {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "pre-flush-W02-security.log",
+      "sha256": "1ad7bb2548ff0964ad2705fb9e737063433f87ac13816e903b70b99e831ee21e"
+    }
+  ]
+}

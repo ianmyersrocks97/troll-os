@@ -1,0 +1,131 @@
+{
+  "id": "W01-FLUSH",
+  "built_commit": "a632536c06349a5bc483ec9f81d89dba22a53755",
+  "commit": "09b84c7c1383c0c232a75177be13228416ec772f",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "test"
+      ],
+      "revision": "a632536c06349a5bc483ec9f81d89dba22a53755",
+      "branch": "hive/W01-FLUSH-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+      "seconds": 0.078
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "a632536c06349a5bc483ec9f81d89dba22a53755",
+      "branch": "hive/W01-FLUSH-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.078
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "security"
+      ],
+      "revision": "a632536c06349a5bc483ec9f81d89dba22a53755",
+      "branch": "hive/W01-FLUSH-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7",
+      "seconds": 0.094
+    },
+    "integrity": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,ast,subprocess,copy,sys\nr=Path.cwd()\nassert r.resolve()==r==Path('D:/hive-work/hx-resume-20261213/integration')\nassert not (r/'ledger/overseer/STOP').exists()\nassert subprocess.check_output(['git','--no-optional-locks','rev-parse','--show-toplevel'],text=True).strip()==r.as_posix()\nd=r/'ledger/overseer/packets'\na=(d/'W01/a1/verified-symbols.json').read_bytes()\nb=(d/'W01-FLUSH/a1/verified-symbols.json').read_bytes()\norig,current=json.loads(a),json.loads(b)\nassert hashlib.sha256(a).hexdigest()==current['previous_sha256']=='876b413d852f0a6474ebe5b62f6b8173ec46c1ec07696c773d80a66b936bc3ca'\npath='tools/check_ownership_map.py'\nf=(r/path).read_text(encoding='utf8')\nbase=subprocess.check_output(['git','--no-optional-locks','show','ee4813b:'+path],text=True)\ndef canonical(text):\n tree=ast.parse(text)\n for n in tree.body:\n  if isinstance(n,ast.Assign) and getattr(n.targets[0],'id',None) in ['PACKET','PIN','REPORT']:\n   assert len(n.targets)==1 and isinstance(n.value,ast.Constant) and type(n.value.value) is str\n   n.value.value='pinned'\n return ast.dump(tree)\nassert canonical(base)==canonical(f)\nnew=copy.deepcopy(orig)\nnew.update(utc=current['utc'],scope=current['scope'],previous_sha256=hashlib.sha256(a).hexdigest())\nhead=current['roots']['continuation']['head']\nassert subprocess.check_output(['git','--no-optional-locks','merge-base',head,'HEAD'],text=True).strip()==head\nnew['roots']['continuation']['head']=head\nrow=next(x for x in new['files'] if x['file']=='scaffold/runner/run_workorder.py')\nraw=(r/row['file']).read_bytes()\nassert hashlib.sha256(raw).hexdigest()=='4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a'\nrow['sha256']=hashlib.sha256(raw).hexdigest()\nrow['symbols']['_attempt_tokens']['sha256']=hashlib.sha256(b'\\n'.join(raw.splitlines()[238:285])).hexdigest()\nassert new==current\nsys.path.insert(0,str(r/'tools'))\nimport check_ownership_map as check\nfor body in (raw+b'\\r\\n',raw.replace(b'telemetry.receipt_snapshot(_ledger_snapshot, ledger_rollup)',b'_ledger_snapshot()')):\n assert body!=raw\n try:check.check_source(row,body)\n except ValueError as ex:assert str(ex).startswith('changed file')\n else:raise AssertionError('unapproved runner accepted')\ncheck.check_source(row,raw)\nprint(json.dumps(dict(unchanged_logic=True,original_preserved=True,unexpected_source_deltas=0,stale_and_tampered_versions_refused=2,new_capture=hashlib.sha256(b).hexdigest(),owners=len(new['files']),symbols=sum(len(row['symbols']) for row in new['files']))))"
+      ],
+      "revision": "a632536c06349a5bc483ec9f81d89dba22a53755",
+      "branch": "hive/W01-FLUSH-a1",
+      "exit": 0,
+      "log": "before-integrity.log",
+      "sha256": "5fb01253e5fb0c01d76205015bd571c7ecaf1c2594fa8930e286d06da75293dd",
+      "seconds": 0.157
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "test"
+      ],
+      "revision": "09b84c7c1383c0c232a75177be13228416ec772f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+      "seconds": 0.172
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "09b84c7c1383c0c232a75177be13228416ec772f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.141
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "security"
+      ],
+      "revision": "09b84c7c1383c0c232a75177be13228416ec772f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7",
+      "seconds": 0.593
+    },
+    "integrity": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,ast,subprocess,copy,sys\nr=Path.cwd()\nassert r.resolve()==r==Path('D:/hive-work/hx-resume-20261213/integration')\nassert not (r/'ledger/overseer/STOP').exists()\nassert subprocess.check_output(['git','--no-optional-locks','rev-parse','--show-toplevel'],text=True).strip()==r.as_posix()\nd=r/'ledger/overseer/packets'\na=(d/'W01/a1/verified-symbols.json').read_bytes()\nb=(d/'W01-FLUSH/a1/verified-symbols.json').read_bytes()\norig,current=json.loads(a),json.loads(b)\nassert hashlib.sha256(a).hexdigest()==current['previous_sha256']=='876b413d852f0a6474ebe5b62f6b8173ec46c1ec07696c773d80a66b936bc3ca'\npath='tools/check_ownership_map.py'\nf=(r/path).read_text(encoding='utf8')\nbase=subprocess.check_output(['git','--no-optional-locks','show','ee4813b:'+path],text=True)\ndef canonical(text):\n tree=ast.parse(text)\n for n in tree.body:\n  if isinstance(n,ast.Assign) and getattr(n.targets[0],'id',None) in ['PACKET','PIN','REPORT']:\n   assert len(n.targets)==1 and isinstance(n.value,ast.Constant) and type(n.value.value) is str\n   n.value.value='pinned'\n return ast.dump(tree)\nassert canonical(base)==canonical(f)\nnew=copy.deepcopy(orig)\nnew.update(utc=current['utc'],scope=current['scope'],previous_sha256=hashlib.sha256(a).hexdigest())\nhead=current['roots']['continuation']['head']\nassert subprocess.check_output(['git','--no-optional-locks','merge-base',head,'HEAD'],text=True).strip()==head\nnew['roots']['continuation']['head']=head\nrow=next(x for x in new['files'] if x['file']=='scaffold/runner/run_workorder.py')\nraw=(r/row['file']).read_bytes()\nassert hashlib.sha256(raw).hexdigest()=='4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a'\nrow['sha256']=hashlib.sha256(raw).hexdigest()\nrow['symbols']['_attempt_tokens']['sha256']=hashlib.sha256(b'\\n'.join(raw.splitlines()[238:285])).hexdigest()\nassert new==current\nsys.path.insert(0,str(r/'tools'))\nimport check_ownership_map as check\nfor body in (raw+b'\\r\\n',raw.replace(b'telemetry.receipt_snapshot(_ledger_snapshot, ledger_rollup)',b'_ledger_snapshot()')):\n assert body!=raw\n try:check.check_source(row,body)\n except ValueError as ex:assert str(ex).startswith('changed file')\n else:raise AssertionError('unapproved runner accepted')\ncheck.check_source(row,raw)\nprint(json.dumps(dict(unchanged_logic=True,original_preserved=True,unexpected_source_deltas=0,stale_and_tampered_versions_refused=2,new_capture=hashlib.sha256(b).hexdigest(),owners=len(new['files']),symbols=sum(len(row['symbols']) for row in new['files']))))"
+      ],
+      "revision": "09b84c7c1383c0c232a75177be13228416ec772f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-integrity.log",
+      "sha256": "5fb01253e5fb0c01d76205015bd571c7ecaf1c2594fa8930e286d06da75293dd",
+      "seconds": 0.266
+    }
+  },
+  "evidence": {
+    "Use the exact new VERIFY capture for the reviewed one-line runner change and preserve the historical W01 capture and all HIVE source records.": "after-test.log",
+    "Update the report provenance and the three pin constants only. Keep all 26 owners, 80 symbols, ranges, decisions and every validation or negative control unchanged.": "after-contract.log",
+    "Pass unchanged W01 contract, test and security controls on current sources, detecting stale or altered runner files and ownership metadata. No runtime activation.": "after-security.log"
+  },
+  "hashes": {
+    "Use the exact new VERIFY capture for the reviewed one-line runner change and preserve the historical W01 capture and all HIVE source records.": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+    "Update the report provenance and the three pin constants only. Keep all 26 owners, 80 symbols, ranges, decisions and every validation or negative control unchanged.": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+    "Pass unchanged W01 contract, test and security controls on current sources, detecting stale or altered runner files and ownership metadata. No runtime activation.": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7"
+  }
+}

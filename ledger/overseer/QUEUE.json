@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T06:30:35+00:00",
+  "updated": "2026-12-14T06:34:03+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3876,16 +3876,16 @@
       "criteria": "Use the exact new VERIFY capture for the reviewed one-line runner change and preserve the historical W01 capture and all HIVE source records. Update the report provenance and the three pin constants only. Keep all 26 owners, 80 symbols, ranges, decisions and every validation or negative control unchanged. Pass unchanged W01 contract, test and security controls on current sources, detecting stale or altered runner files and ownership metadata. No runtime activation.",
       "source": "S0",
       "parent": "S0-07",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "S0-03"
       ],
       "rank": 27,
       "attempt": 1,
-      "updated": "2026-12-14T06:30:35+00:00",
+      "updated": "2026-12-14T06:34:03+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W01-FLUSH-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -3899,7 +3899,12 @@
         "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
         "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
         "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json",
-        "ledger/overseer/packets/W01-FLUSH/a1/brief.md"
+        "ledger/overseer/packets/W01-FLUSH/a1/brief.md",
+        "ledger/overseer/packets/W01-FLUSH/a1/result.md",
+        "ledger/overseer/packets/W01-FLUSH/a1/before.json",
+        "ledger/overseer/packets/W01-FLUSH/a1/review.md",
+        "ledger/overseer/packets/W01-FLUSH/a1/integration.json",
+        "ledger/overseer/packets/W01-FLUSH/a1/protected.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3907,7 +3912,11 @@
         "Update the report provenance and the three pin constants only. Keep all 26 owners, 80 symbols, ranges, decisions and every validation or negative control unchanged.",
         "Pass unchanged W01 contract, test and security controls on current sources, detecting stale or altered runner files and ownership metadata. No runtime activation."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "a632536c06349a5bc483ec9f81d89dba22a53755",
+      "review.md_sha256": "6fccef2eccce42ca7ea0431ff287b4ff928ee7d520e80a7351e13844c6bfe170",
+      "integration.json_sha256": "c0d215b8bcfe83b0690c4434c78101cbd1ff1219211d067bca0c3e4164c22d01",
+      "protected.json_sha256": "280295aaa6a473dcc81ef8fd66d73651e6097985d5a0c9624b14f28c3d70db28"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

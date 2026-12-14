@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-14T06:28:46+00:00",
+  "original": "876b413d852f0a6474ebe5b62f6b8173ec46c1ec07696c773d80a66b936bc3ca",
+  "head": "db59862b82d03851416c1711798536837a686247",
+  "scope": "Rechecked frozen public implementation bytes and AST ranges without importing code or reading private data.",
+  "files": 19,
+  "symbols": 65,
+  "details": {
+    "src/hive/storage.py": 8,
+    "src/hive/capability_registry.py": 6,
+    "src/hive/workflow_graph.py": 3,
+    "src/hive/work_orders.py": 4,
+    "src/hive/orchestrator.py": 4,
+    "src/hive/governor.py": 2,
+    "src/hive/selection_pipeline.py": 3,
+    "src/hive/verifier.py": 1,
+    "src/hive/capcontract.py": 3,
+    "src/hive/decision_gateway.py": 2,
+    "src/hive/pantheon_runtime.py": 5,
+    "src/hive/m2_model.py": 1,
+    "src/hive/side_tasks.py": 2,
+    "src/hive/pantheon_cli.py": 2,
+    "src/hive/pantheon_projection.py": 3,
+    "src/hive/pantheon_policy.py": 4,
+    "src/hive/pantheon_verification.py": 3,
+    "src/hive/operator_runtime.py": 4,
+    "src/hive/model_registry.py": 5
+  }
+}
