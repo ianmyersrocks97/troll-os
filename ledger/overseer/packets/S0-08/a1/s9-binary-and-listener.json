@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-14T19:44:08+00:00",
+  "head": "05fc1a0a0d266cc9c6831a2916064470ab2e23f1",
+  "scope": "Offline pinned collector archive verification, listener table and client hashes. No connection, installation, runtime, configuration or process change.",
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "-c",
+    "import datetime as dt,http.client,hashlib,json,os,pathlib,secrets,subprocess,sys,tarfile,time,tomllib\nfrom pathlib import Path\nimport socket,struct,ctypes as ct\ndef listeners(port):\n n=ct.c_ulong()\n get=ct.windll.iphlpapi.GetExtendedTcpTable\n args=(False,socket.AF_INET,3,0)\n code=get(None,ct.byref(n),*args)\n assert code==122 and 4<=n.value<16777216\n buf=ct.create_string_buffer(n.value)\n if get(buf,ct.byref(n),*args):raise RuntimeError('cannot verify collector PID')\n rows=[struct.unpack_from('<6I',buf,4+i*24) for i in range(struct.unpack_from('<I',buf)[0])]\n return sorted((socket.inet_ntoa(struct.pack('<I',ip)),pid) for state,ip,num,_,_,pid in rows if socket.ntohs(num&65535)==port)\nroot=Path.cwd()\nassert root.resolve()==root==Path('D:/hive-work/hx-resume-20261213/integration')\ndef digest(path):\n assert path.resolve()==path and path.is_file()\n with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(root/'pins.yaml')=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\npin=json.loads((root/'pins.yaml').read_bytes())['tools']['otel-collector']\nbinary=Path(pin['runtime_path'])/'otelcol-contrib.exe'\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads')/pin['url'].rsplit('/',1)[-1]\nassert digest(archive)==pin['sha256']\nwith tarfile.open(archive,'r:gz') as tf:\n members=[m for m in tf if Path(m.name).name==binary.name and m.isfile()]\n assert len(members)==1\n with tf.extractfile(members[0]) as f:expected=hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(binary)==expected=='fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826'\nold=listeners(4318)\nprint(json.dumps(dict(collector=expected,archive=pin[\"sha256\"],port_4318=old)))"
+  ],
+  "exit": 0,
+  "observed": {
+    "collector": "fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826",
+    "archive": "ef35fd842f49c3627c3b252a4ff59842114753160fd97fdac877b3dc218dd51a",
+    "port_4318": [
+      [
+        "127.0.0.1",
+        19008
+      ]
+    ]
+  },
+  "previous": "27aa648a9bd47e9f445a53143d5560c993a34bce47caf9383b85ddbbfeee1117",
+  "binary_hashes": {
+    "codex": "a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b",
+    "claude": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a"
+  },
+  "match": true,
+  "live": "NOT_RUN"
+}

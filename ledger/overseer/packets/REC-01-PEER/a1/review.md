@@ -1,0 +1,10 @@
+ACCEPT
+family=claude model=claude-sonnet-5-5 built_sha=af36913b304368f7f7c6b8639c11956e5fe82172
+
+- **C1 (binding):** `repair_peer.py:43-59,77`. It accepts only an exact `Popen`, a regex-fixed abstract address, and a non-root host with equal real, effective and saved IDs. It compares SO_PEERCRED PID/UID/GID and `getpeername` before returning the stream, and it sends no bytes. There is no TCP path and no engine ownership. Peer UID/GID are checked against the host's own IDs, so same-user interference is not prevented. The docs state this.
+- **C2 (deadline, cleanup):** `:14-21,63-93`. Deadline checks reject NaN, inf, bool, huge ints and anything over 600 s. The lock wait is bounded, the connect is nonblocking with no retry, and `BaseException` closes the stream. `_live` (`:32-39`) uses a pidfd `waitid` with WNOWAIT, checked before and after the credential read, so PID reuse is caught. The pidfd is CLOEXEC and is closed under the lock. Minor: a failed `os.close` in `finally` (`:95-101`) can mask the original exception.
+- **C3 (real kernel tests):** `test_repair_peer.py:80,117,128,140,160`. They run in WSL with real SO_PEERCRED. They cover four ExecCore exchanges and a same-name, same-user replacement refused with the witness seeing EOF before any bytes. They also cover UID/GID mismatch, dead and stale children, and exit during authentication with stream and pidfd closed. The `before.json` runs exit 0, including the protocol tests. I did not read the Inspect regression logs, so I rely on their exit codes. Nothing is registered, and live engine, scoring and holdout remain NOT_RUN.
+- **Objections (non-blocking):**
+  - UID/GID mismatch is only simulated by changing the host's expected IDs, because a second real user isn't available.
+  - The descriptor-delta check is an ad hoc command, not a retained test.
+  - SO_PEERCRED reflects the identity at listen time. The docs disclose this.
