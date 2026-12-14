@@ -1,0 +1,9 @@
+{
+  "id": "TGT-03",
+  "criteria": [
+    "Reconcile the exact source pin and receipt, license evidence, recorded advisory coverage, existing capability owner, unmet runtime checks and build dependencies of 03 with the reviewed register.",
+    "Provide a justified static decision, measurable comparison gate and incumbent fallback. Preserve the distinction between admission and scheduling, and make no live or candidate execution claim.",
+    "Reject unsupported admission, path substitution, wrong identity, ineligible runtime and altered evidence under the accepted offline checker."
+  ],
+  "runtime": false
+}

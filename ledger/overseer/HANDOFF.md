@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:17:41+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:17:56+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 39a94c8280a7386e7a7fb7327500d01177fd8cc8. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:17:40+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cc7871d9c849aa4212932ef41dad64e57ba5daa3. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:17:56+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-50 DONE, 0 in progress, 40 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+50 DONE, 1 in progress, 39 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. TGT-02 integrated at 39a94c8280a7386e7a7fb7327500d01177fd8cc8. [Ruflo](../../receipts/targets/TGT-02.json) records the older 3.87.0 inventory separately from later 3.88.0 observations. Keep the installation intact. New execution needs demonstrated isolation, dependency closure and terms evidence. No memory access or hooks. Earlier no-retry language records history only. [Reruns and controls](packets/TGT-02/a1/rechecked.json) reproduced all three prior digests. Fifteen in-memory edits and two physical links were refused. See [integration](packets/TGT-02/a1/integration.json).
+Prepared TGT-03 a1. Serial builder on hive/TGT-03-a1. See [TGT-03 brief](packets/TGT-03/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
