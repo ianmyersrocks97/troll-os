@@ -1,0 +1,9 @@
+{
+  "id": "HI-09",
+  "criteria": [
+    "Source/recipe only unless a measured unmet capability triggers an isolated runtime pilot.",
+    "Reconcile all remaining manifest entries to specific gaps, prior evidence and existing owners. Archive only Gas Town and do not launch candidates.",
+    "Validate the register and its negative cases without installing or activating anything."
+  ],
+  "runtime": false
+}

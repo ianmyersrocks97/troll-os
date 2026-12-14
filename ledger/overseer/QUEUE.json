@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:23:27+00:00",
+  "updated": "2026-12-14T01:24:14+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1564,7 +1564,7 @@
         "Paperclip UI projection"
       ],
       "rank": 37,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -1576,10 +1576,11 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "ledger/overseer/packets/HI-07/a1/result.md",
         "ledger/overseer/packets/HI-07/a1/before.json",
-        "ledger/overseer/packets/HI-07/a1/review.md"
+        "ledger/overseer/packets/HI-07/a1/review.md",
+        "ledger/overseer/packets/HI-07/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:23:27+00:00",
+      "updated": "2026-12-14T01:23:57+00:00",
       "criteria": "Synthetic task/usage view with external actions disabled. Skip if current Pantheon view meets requirement or service cost disproportionate.",
       "canonical_dependency": "HI-00, S0-02",
       "waiting_on": [],
@@ -1591,7 +1592,9 @@
       ],
       "runtime": false,
       "built_commit": "3b15d95a9a4f908c4781e86448a798015703d56a",
-      "review.md_sha256": "d76f82ff7caf729d917207639ec2cc1f0293ebfe20a2c125a70ca53c4ca4232d"
+      "review.md_sha256": "d76f82ff7caf729d917207639ec2cc1f0293ebfe20a2c125a70ca53c4ca4232d",
+      "integration.json_sha256": "a4a0a6fbd46d3d7b697f98b35d9f53f6d6cac4119c39e9e3ce4baa9e527b8926",
+      "protected.json_sha256": "8bf44175b0fa0163b62a267ca06187567c7631c70c18b614fe346e8e5eb8d735"
     },
     {
       "id": "HI-08",
@@ -1636,12 +1639,12 @@
         "Remaining challengers and archive"
       ],
       "rank": 39,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/HI-09-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
@@ -1651,12 +1654,18 @@
         "ledger/overseer/OVERSEER.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T00:46:15+00:00",
+      "updated": "2026-12-14T01:24:14+00:00",
       "criteria": "Source/recipe only unless a measured unmet capability triggers an isolated runtime pilot.",
       "canonical_dependency": "Any necessary admissions",
       "scope": "Static gap and recipe assessment only, subject to admission before runtime.",
       "gate_note": "No verified gap or admissions for runtime challengers. Keep Gas Town archived.",
-      "waiting_on": []
+      "waiting_on": [],
+      "acceptance": [
+        "Source/recipe only unless a measured unmet capability triggers an isolated runtime pilot.",
+        "Reconcile all remaining manifest entries to specific gaps, prior evidence and existing owners. Archive only Gas Town and do not launch candidates.",
+        "Validate the register and its negative cases without installing or activating anything."
+      ],
+      "runtime": false
     },
     {
       "id": "HI-10",
@@ -1921,7 +1930,7 @@
         "Paperclip"
       ],
       "rank": 106,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1935,7 +1944,7 @@
         "../acquisition/review/06/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T01:23:57+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "pantheon_runtime.py / execution_binding, storage.py / Store",
@@ -1951,9 +1960,7 @@
       "lane": "HI-07",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-07"
-      ],
+      "waiting_on": [],
       "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
     },
     {
