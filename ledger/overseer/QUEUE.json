@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T03:30:37+00:00",
+  "updated": "2026-12-14T03:40:01+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3095,16 +3095,16 @@
       ],
       "source": "S0",
       "parent": "S0-07",
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "deps": [
         "S0-03"
       ],
       "rank": 27,
       "attempt": 1,
-      "updated": "2026-12-14T03:30:37+00:00",
+      "updated": "2026-12-14T03:40:01+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/REC-05-RECEIPT-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -3112,7 +3112,9 @@
         "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json"
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/before.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3120,7 +3122,9 @@
         "Never publish a partial total as complete. Missing, malformed, inconsistent or unsupported evidence must yield null counters and explicit safe reasons. Preserve subscription paid_usd null with reason, measured wall time, raw record privacy and the original verdict and stop logic.",
         "Use controlled offline tests at the actual receipt boundary covering real serialization and readback, failed or cancelled attempts, duplicate exports, mismatched IDs, no ledger, conflicting replays, privacy and unchanged behavior with existing runner checks. No live provider invocation or edits to existing tests."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "review.md_sha256": "278f5fe5d8a76c01e7f6fa1642a9f9d645c72265ff21acb04fe45f3150f87c41"
     }
   ],
   "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json.",

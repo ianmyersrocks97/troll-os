@@ -1,0 +1,120 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "test"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "f1d458d9ce16d829726e86a99dd526e8aa0b95962a7f53c7340551c541560618",
+    "seconds": 0.5
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "contract"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "d6de7ca6407f4e4834dada9e25af0e2e05a3fd68b94bc8b884d2f9e2c48297cd",
+    "seconds": 1.234
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "security"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "27bbefc5a2515cdc49c5d2d9f5e4f4e18222da3edc7d4bf1fbde88aee3d8d5fd",
+    "seconds": 0.844
+  },
+  "incumbent_runner": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "test"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-incumbent_runner.log",
+    "sha256": "73ecd5a413fbbbf2b3128a9abbe0250274431d44503b770ad3e4e80c04550fe0",
+    "seconds": 4.016
+  },
+  "rollup": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "test"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-rollup.log",
+    "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+    "seconds": 0.078
+  },
+  "rollup_contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "contract"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-rollup_contract.log",
+    "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+    "seconds": 1.015
+  },
+  "rollup_security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "security"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-rollup_security.log",
+    "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+    "seconds": 0.297
+  },
+  "child_environment": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/tests",
+      "-p",
+      "test_environment.py",
+      "-v"
+    ],
+    "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+    "branch": "hive/REC-05-RECEIPT-a1",
+    "exit": 0,
+    "log": "before-child_environment.log",
+    "sha256": "92b898ad32e69c5812c37a2e9298f0c9014e02d2af3c8b0f4cfb8bcbabf6d17d",
+    "seconds": 0.422
+  }
+}
