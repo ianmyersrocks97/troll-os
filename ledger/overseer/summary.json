@@ -5,8 +5,8 @@
     "WAITING": 43,
     "BLOCKED_DEP": 1,
     "BLOCKED_HARD": 2,
+    "REVIEWED": 1,
     "VERIFIED": 1,
-    "DISPATCHED": 1,
     "READY": 13
   },
   "total": 72,
@@ -28,7 +28,7 @@
     "TGT-18",
     "TGT-19"
   ],
-  "queue_sha256": "724688362827daec548c2fb3df50cb4ebc5a509fd8966ff29d6d07a67d31cb8e",
+  "queue_sha256": "9d52bee920514db407f3f750f0728f5c237f8042bd73db9c866cef671c611619",
   "mode": "ACTIVE",
   "reason": null
 }

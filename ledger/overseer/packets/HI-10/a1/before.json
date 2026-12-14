@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_harness_delta.py",
+      "test"
+    ],
+    "revision": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+    "branch": "hive/HI-10-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "3f06bc121bd5a9e38609a7f6aeeac820f1dcaf47e76477eb4a6b84aca63ea0a2",
+    "seconds": 0.08
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_harness_delta.py",
+      "contract"
+    ],
+    "revision": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+    "branch": "hive/HI-10-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "e7348154f0abbd42f7436f9fec1940c317585562a47680b977b7109578dee123",
+    "seconds": 0.08
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_harness_delta.py",
+      "security"
+    ],
+    "revision": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+    "branch": "hive/HI-10-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "bba0b7d8552694dc6a8df6836f732e84f724391f27bd261dc35102d7d0dffdfa",
+    "seconds": 0.12
+  }
+}
