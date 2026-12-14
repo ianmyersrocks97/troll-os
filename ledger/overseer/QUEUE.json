@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:16:22+00:00",
+  "updated": "2026-12-14T02:16:39+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2946,10 +2946,10 @@
         "Gas Town"
       ],
       "rank": 124,
-      "state": "VERIFIED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-24-a1",
       "evidence": [
@@ -2959,10 +2959,11 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/24/scan.json",
         "ledger/overseer/packets/TGT-24/a1/result.md",
-        "ledger/overseer/packets/TGT-24/a1/before.json"
+        "ledger/overseer/packets/TGT-24/a1/before.json",
+        "ledger/overseer/packets/TGT-24/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:15:32+00:00",
+      "updated": "2026-12-14T02:16:39+00:00",
       "disposition": "ARCHIVE",
       "justification": "Source order specifies archive only. No runtime launch.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, work_orders.py / run_job",
@@ -2987,7 +2988,8 @@
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
       "runtime": false,
-      "built_commit": "9e971507eebdaa5f083ccf8893d88a84a575c8b9"
+      "built_commit": "9e971507eebdaa5f083ccf8893d88a84a575c8b9",
+      "review.md_sha256": "38e0a413dc0d20004e26f61088e4d28089c23afc2f58af9dd2d4b56c12dd58dc"
     },
     {
       "id": "CLI-REPIN",

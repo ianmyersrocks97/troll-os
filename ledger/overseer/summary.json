@@ -5,7 +5,7 @@
     "WAITING": 43,
     "BLOCKED_DEP": 1,
     "BLOCKED_HARD": 2,
-    "VERIFIED": 1
+    "REVIEWED": 1
   },
   "total": 72,
   "ready": 0,
@@ -15,7 +15,7 @@
   "parked": 0,
   "blocked": 7,
   "next_ready": [],
-  "queue_sha256": "4b5ed93601f1d080d14467c2de0b191407ebdb73ca3a746f782da9707340ba9a",
+  "queue_sha256": "0e088eec34873c07d4948913dd93cc9670050b6f69180bc0d59355d73d944ba2",
   "mode": "ACTIVE",
   "reason": null
 }

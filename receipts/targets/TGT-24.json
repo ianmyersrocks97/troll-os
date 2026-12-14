@@ -1,0 +1,47 @@
+{
+  "id": "24",
+  "name": "Gas Town",
+  "lane": "HI-09",
+  "upstream": "https://github.com/gastownhall/gastown.git",
+  "ref": "v1.2.1",
+  "pin": "319d33a91b2deca59bba6dd26be6b9daf8eaacf6",
+  "local_source": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\24",
+  "tree_sha256": "3f6156eab32097413b8a4daa3de03af38d5198690fbdb74b87c06c4ff60d83b2",
+  "owner": [
+    "scaffold/runner/run_workorder.py / run_order",
+    "work_orders.py / run_job"
+  ],
+  "capability": "Historical coding-factory patterns. W11/W22. archive/reference per delta. no runtime install",
+  "source_terms": "MIT",
+  "api_terms": "MIT",
+  "terms_status": "REVIEW_REQUIRED",
+  "term_files": [
+    "LICENSE",
+    "npm-package/LICENSE"
+  ],
+  "manifests": 7,
+  "advisory_matches": 58,
+  "cross_spawn_affected": true,
+  "closure": "No new runtime pin for this revision in S0-02",
+  "admission": "No new runtime admission",
+  "runtime": "NOT_RUN",
+  "eligible": false,
+  "disposition": "ARCHIVE",
+  "incumbent_decision": "KEEP_INCUMBENT",
+  "reason": "Source order designates archive only. Gas City is the active comparison candidate.",
+  "baseline": "Archive only by source order.",
+  "gate": "Archive only. Zero install, launch or pilot eligibility. Route any coding-flow comparison to Gas City under HI-04.",
+  "fallback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+  "pilot_gate": "Archive only",
+  "tested_fallback": false,
+  "evidence": {
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-09/a1/challengers.json": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+    "D:/hive-work/hx-resume-20261213/acquisition/index.json": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-00/a1/current-owners.json": "5f2137539894f1a7625abb9ddd0c1da532f25881bfe2ea0474a248eae82dfa49",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/admission.json": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+    "D:/hive-work/hx-resume-20261213/acquisition/receipts/24.json": "a907f1e92ec91cff1c3af483a5ea04fff7f6b4fb999160b7f8313a464933b19a",
+    "D:/hive-work/hx-resume-20261213/acquisition/reports/24.md": "8e402e4ebb82b6d6de604e88053018dcda51187337ce3bdf0f9489a52c0733bc",
+    "D:/hive-work/hx-resume-20261213/acquisition/recipes/24.md": "b4a41303f1c0b96016c8a2909568be6daeb5318e227d178635fa4e073893e884"
+  }
+}
