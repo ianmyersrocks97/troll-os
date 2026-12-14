@@ -34,6 +34,8 @@ The [runtime gate](../ledger/overseer/packets/HX-NEXT-06/a1/admission.json) reco
 
 - **HI-10** Independent decision + plan delta. Merge 720b7ca8538006f8efa75999934329e118123c8b. [Result](../ledger/overseer/packets/HI-10/a1/result.md) | [Independent review](../ledger/overseer/packets/HI-10/a1/review.md) | [Verification](../ledger/overseer/packets/HI-10/a1/integration.json) | [Protection](../ledger/overseer/packets/HI-10/a1/protected.json)
 
+- **TGT-04** Omnigent. Merge ca76a04cfc0955beb6e2d33f4fe684ffb78ffb83. [Result](../ledger/overseer/packets/TGT-04/a1/result.md) | [Independent review](../ledger/overseer/packets/TGT-04/a1/review.md) | [Verification](../ledger/overseer/packets/TGT-04/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-04/a1/protected.json)
+
 ### Preflight
 
 - [A-01](../ledger/overseer/packets/A-01/a1/static-closure.json) 41 declared direct names, 125 names in the marker union. Thirteen critical scanner matches in that union can overlap. Python 3.12 or newer is required. The admitted Windows runtime and restricted DBOS environment do not establish a compatible Raven closure.
