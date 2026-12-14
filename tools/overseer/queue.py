@@ -1,5 +1,5 @@
 """Local overseer ledger. No worker launch, network or scheduling."""
-import argparse, collections, concurrent.futures, datetime as dt, hashlib, json, os, re, subprocess, sys
+import argparse, collections, concurrent.futures, datetime as dt, hashlib, json, os, re, stat, subprocess, sys
 from pathlib import Path
 if not sys.flags.isolated and sys.path and Path(sys.path[0]).resolve()==Path(__file__).resolve().parent:
     sys.path.pop(0)  # do not shadow the standard library queue module
@@ -125,15 +125,86 @@ def receipt(t,name):
     f=checkfile(packet(t),name)
     require(t.get(name+'_sha256')==sha(f),'Missing or altered '+name)
     return f
+def target_json(raw):
+    def unique(pairs):
+        obj=dict(pairs)
+        require(len(obj)==len(pairs),'Ambiguous target data')
+        return obj
+    text=raw.decode('utf-8-sig') if isinstance(raw,bytes) else raw.removeprefix('\ufeff')
+    require('\ufffd' not in text,'Invalid target encoding')  # git() replaces decoding errors
+    obj=json.loads(text,object_pairs_hook=unique)
+    require(type(obj) is dict,'Expected one target record')
+    return obj
+def target_file(path):
+    # Match the offline audit's regular-file constraint, including junctions on Windows.
+    require(path.is_relative_to(ROOT) and '..' not in path.parts,'Unsafe target path')
+    for part in (*reversed(path.parents),path):
+        if not part.is_relative_to(ROOT):
+            continue
+        info=part.lstat()
+        require(not stat.S_ISLNK(info.st_mode) and not getattr(info,'st_file_attributes',0)&stat.FILE_ATTRIBUTE_REPARSE_POINT,'Linked target path')
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and 0<info.st_size<=1_000_000,'Unsafe target file')
+    return path
+def target_decision(t,data):
+    # All paths and arguments come from the task identity, never the candidate payload.
+    name='receipts/targets/'+t['id']+'.json'
+    key=t['id'][4:]
+    def contract(when):
+        check=data[when]['contract']
+        log=when+'-contract.log'
+        require(check['log']==log and check['command']==[
+            'python','-IB','tools/audit_challengers.py','contract',key,name],'Wrong target contract')
+        raw=target_file(packet(t)/log).read_bytes()
+        require(hashlib.sha256(raw).hexdigest()==check['sha256'],'Target contract changed')
+        return raw
+    row=target_json(contract('after'))
+    # Refuse extra approval or invocation claims outside the reviewed audit format.
+    allowed=('id name lane upstream ref pin local_source tree_sha256 owner capability source_terms api_terms '
+             'terms_status term_files manifests advisory_matches cross_spawn_affected closure admission '
+             'runtime eligible disposition incumbent_decision reason baseline gate fallback pilot_gate '
+             'tested_fallback evidence')
+    require(row.keys()<=set(allowed.split()),'Unsupported target fields')
+    require(row['id']==key and row['disposition'] in ('BLOCKED','DEFERRED','KEEP_INCUMBENT','ARCHIVE')
+            and row['eligible'] is False and row['runtime']=='NOT_RUN'
+            and row['admission']=='No new runtime admission' and row['tested_fallback'] is False
+            and row['incumbent_decision']=='KEEP_INCUMBENT' and row['terms_status']=='REVIEW_REQUIRED',
+            'Expected a static decision for this target')
+    require(type(row['reason']) is str and row['reason'].strip(),'Missing target justification')
+    expected=json.dumps(row,sort_keys=True,allow_nan=False)
+    def match(raw):
+        require(json.dumps(target_json(raw),sort_keys=True,allow_nan=False)==expected,'Target receipt mismatch')
+    match(contract('before'))
+    match(target_file(ROOT/name).read_bytes())
+    for rev in (data['built_commit'],data['commit']):
+        require(re.fullmatch('[a-f0-9]{40}',rev),'Invalid target revision')
+        entry=git(ROOT,'ls-tree',rev,'--',name)
+        require(re.fullmatch(r'100(?:644|755) blob [a-f0-9]{40}\t'+re.escape(name),entry),'Missing regular target blob')
+        match(git(ROOT,'cat-file','blob',rev+':'+name))
+    evidence=t['evidence'][:]
+    if name not in evidence:
+        evidence.append(name)
+    return dict(disposition=row['disposition'],justification=row['reason'],evidence=evidence)
 def gate(t):
     require(t['state'] in ('INTEGRATED','DONE'),'Not integrated')
+    offline=t['state']=='INTEGRATED' and t['runtime'] is False and re.fullmatch('TGT-[0-9]{2}',t['id'])
+    if offline:
+        require(type(t['attempt']) is int and t['attempt']>0,'Invalid target attempt')
     d=packet(t)
     require(d.resolve()==d,'Unsafe packet directory')
-    spec=read(checkfile(d,'criteria.json'))
-    data=read(receipt(t,'integration.json'))
+    def evidence(name):
+        if offline:
+            require(re.fullmatch(r'[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*',name),'Unsafe target evidence')
+            target_file(d/name)
+        return checkfile(d,name)
+    if offline:
+        for name in ('integration.json','review.md','protected.json'):
+            target_file(d/name)
+    load=(lambda path: target_json(path.read_bytes())) if offline else read
+    spec=load(evidence('criteria.json'))
+    data=load(receipt(t,'integration.json'))
     require(t['id']==data['id']==spec['id'] and spec['criteria'] and spec['criteria']==t['acceptance'],'Work order criteria mismatch')
     for key in spec['criteria']:
-        require(sha(checkfile(d,data['evidence'][key]))==data['hashes'][key],'Criterion evidence changed')
+        require(sha(evidence(data['evidence'][key]))==data['hashes'][key],'Criterion evidence changed')
     sha1=data['commit']
     require(bool(re.fullmatch('[a-f0-9]{40}',sha1)) and git(ROOT,'merge-base',HEAD,sha1)==sha1,'Missing integration')
     require(t['state']=='DONE' or sha1==HEAD,'Recheck current integration head')
@@ -151,12 +222,19 @@ def gate(t):
         for when,rev in [('before',parents[1]),('after',sha1)]:
             c=data[when][typ]
             require(c['revision']==rev and c['command'] and type(c['exit']) is int and c['exit']==0,typ+' check missing or failed')
-            require(sha(checkfile(d,c['log']))==c['sha256'],typ+' log changed')
+            require(sha(evidence(c['log']))==c['sha256'],typ+' log changed')
             if when=='after':
                 require(c['branch']==BRANCH and c['command']==data['before'][typ]['command'] and c['log']!=data['before'][typ]['log'],'Missing continuation rerun')
-    saved=read(receipt(t,'protected.json'))
+    if offline:
+        require(spec['runtime'] is False and 'after-contract.log' in [data['evidence'][k] for k in spec['criteria']],
+                'Target contract outside approved criteria')
+        require(data['before']['contract']['branch']==t['branch']==f"hive/{t['id']}-a{t['attempt']}",
+                'Wrong target review branch')
+    fields=target_decision(t,data) if offline else {}
+    saved=load(receipt(t,'protected.json'))
     require(saved['matched'] and saved['continuation_head']==sha1 and saved['baseline_sha256']==sha(LED/'baseline.json'),'Protection receipt mismatch')
     require(protect()['matched'],'Protected-state drift')
+    return fields
 def development():
     return q.get('development_release')=='ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc' and sha(LED/'owner-release-20261213.json')==q['development_release']
 def rank():
@@ -187,7 +265,7 @@ def change(t,state,reason=None,**extra):
     prev=t['state']
     if state=='DONE':
         require(prev=='INTEGRATED','Only a verified integration may complete')
-        gate(t)
+        extra.update(gate(t))
     require(prev!='DONE','Preserve completed work')
     if state.startswith(('BLOCKED','PARKED')):
         require(reason,'Missing blocker')
