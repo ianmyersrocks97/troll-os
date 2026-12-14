@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T20:40:36+00:00",
+  "updated": "2026-12-14T20:40:57+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -718,21 +718,24 @@
         "W05"
       ],
       "touches": [
-        "Resource/context governor"
+        "scaffold/runner/resource_window.py",
+        "scaffold/runner/test_resource_window.py",
+        "reports/W06_RESOURCES.md"
       ],
       "rank": 56,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W06-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W06/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T20:40:57+00:00",
       "canonical_dependency": "W01,W05",
       "criteria": "admitted mixed workload within measured bounds, pause/yield, child budget exhaustion handled, accurate usage counters or explicit unknown.",
       "record": "06_Build.md section 5",
@@ -749,7 +752,13 @@
         "gate_note": "Requires W01,W05",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Admit a real mixed local workload within measured bounds, pause or yield under pressure, handle child budget exhaustion, and report accurate usage counters or explicit unknowns.",
+        "Extend the existing Windows HIVE execution path. Retain a single Store and usage owner for job, budget and evidence. Verify fresh CPU, RAM, disk, VRAM, GPU temperature and authenticated OBS GetStats during the representative workflow. Retain existing context handoff and child process ownership, finite budgets and no duplicate effects or receipts on replay.",
+        "Exercise real bounded local subprocesses, resource admission before launch and monitoring while working, scoped job cancellation, malformed or unavailable samples, stale ownership and pause/recovery. Preserve the incumbent path, owner assets, original policy, measurement semantics, protected collector and live routing. No live inference or service changes."
+      ],
+      "runtime": true
     },
     {
       "id": "W07",

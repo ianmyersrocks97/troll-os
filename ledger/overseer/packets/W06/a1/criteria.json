@@ -1,0 +1,9 @@
+{
+  "id": "W06",
+  "criteria": [
+    "Admit a real mixed local workload within measured bounds, pause or yield under pressure, handle child budget exhaustion, and report accurate usage counters or explicit unknowns.",
+    "Extend the existing Windows HIVE execution path. Retain a single Store and usage owner for job, budget and evidence. Verify fresh CPU, RAM, disk, VRAM, GPU temperature and authenticated OBS GetStats during the representative workflow. Retain existing context handoff and child process ownership, finite budgets and no duplicate effects or receipts on replay.",
+    "Exercise real bounded local subprocesses, resource admission before launch and monitoring while working, scoped job cancellation, malformed or unavailable samples, stale ownership and pause/recovery. Preserve the incumbent path, owner assets, original policy, measurement semantics, protected collector and live routing. No live inference or service changes."
+  ],
+  "runtime": true
+}
