@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:08:47+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:09:02+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 2444b068f79efe82edd605e556be0abc8ae4f467. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:08:47+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 80963515c38caf0a7e89af42842867561aa69761. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:09:02+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-48 DONE, 0 in progress, 42 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+48 DONE, 1 in progress, 41 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W10 integrated at 2444b068f79efe82edd605e556be0abc8ae4f467. [Private Syft provisioning](../../reports/W10_PROVISIONER.md) for four locked rows. [Paired scans](packets/W10/a1/paired-checks.json) agreed except for private cache paths. Two replays denied and 753-byte interrupted copy removed. Preserved conflicting synthetic files intentionally. [Three same-size changes](packets/W10/a1/member-control.json) rejected. The driver needs the checkout and scaffold/runner on the import path. [First control error](packets/W10/a1/driver-preflight.json) retained. Configured offline, no network confinement claim. See [integration](packets/W10/a1/integration.json).
+Prepared TGT-01 a1. Serial builder on hive/TGT-01-a1. See [TGT-01 brief](packets/TGT-01/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
