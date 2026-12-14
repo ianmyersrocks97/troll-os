@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:47:05+00:00",
+  "updated": "2026-12-14T04:48:23+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3612,13 +3612,13 @@
       ],
       "source": "S0",
       "parent": "S0-07",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "S0-03"
       ],
       "rank": 27,
       "attempt": 1,
-      "updated": "2026-12-14T04:47:05+00:00",
+      "updated": "2026-12-14T04:48:22+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -3634,7 +3634,9 @@
         "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
         "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
         "ledger/overseer/packets/REC-05-SCOPE/a1/before.json",
-        "ledger/overseer/packets/REC-05-SCOPE/a1/review.md"
+        "ledger/overseer/packets/REC-05-SCOPE/a1/review.md",
+        "ledger/overseer/packets/REC-05-SCOPE/a1/integration.json",
+        "ledger/overseer/packets/REC-05-SCOPE/a1/protected.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3644,7 +3646,9 @@
       ],
       "runtime": false,
       "built_commit": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
-      "review.md_sha256": "456140d5c618241c21b9ac26d7f243c95c240a139d19c722fdf701ce5a96d706"
+      "review.md_sha256": "456140d5c618241c21b9ac26d7f243c95c240a139d19c722fdf701ce5a96d706",
+      "integration.json_sha256": "aa63a9ee0b8f646ed2611e3843212141300483a2536b79b09752ad751a8e5b29",
+      "protected.json_sha256": "8f5438f5166a7023881cb897cd4e64bca1acb58870bc61af1ce47766f3a2c11e"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
