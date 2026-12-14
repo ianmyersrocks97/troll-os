@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test"
+    ],
+    "revision": "5ff1de9fe1a991858e7a5567cb10b3213112131d",
+    "branch": "hive/HI-09-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+    "seconds": 0.06
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract"
+    ],
+    "revision": "5ff1de9fe1a991858e7a5567cb10b3213112131d",
+    "branch": "hive/HI-09-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "621f045d01576c9217fc9eac21525673ef24e7cdb56120ae514448425fe2cb55",
+    "seconds": 0.08
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security"
+    ],
+    "revision": "5ff1de9fe1a991858e7a5567cb10b3213112131d",
+    "branch": "hive/HI-09-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+    "seconds": 0.12
+  }
+}
