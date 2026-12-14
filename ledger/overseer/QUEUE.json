@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T21:52:18+00:00",
+  "updated": "2026-12-14T21:55:39+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2408,10 +2408,10 @@
         "receipts/targets/TGT-05.json"
       ],
       "rank": 105,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-05-a1",
       "evidence": [
@@ -2420,12 +2420,15 @@
         "../acquisition/recipes/05.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/05/scan.json",
-        "ledger/overseer/packets/TGT-05/a1/criteria.json"
+        "ledger/overseer/packets/TGT-05/a1/criteria.json",
+        "ledger/overseer/packets/TGT-05/a1/integration.json",
+        "ledger/overseer/packets/TGT-05/a1/review.md",
+        "receipts/targets/TGT-05.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T21:52:18+00:00",
-      "disposition": null,
-      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "updated": "2026-12-14T21:55:39+00:00",
+      "disposition": "BLOCKED",
+      "justification": "HI-02 checkpoint comparison needs S0-04. DBOS retains durable state.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, scaffold/durable/hive_pipeline.py / pipeline",
       "source_pin": "fb7e1b677d85b8dd7a03368f6c7d976c1d0c54bd",
       "source_status": "SOURCE_ACQUIRED",
@@ -2456,7 +2459,11 @@
         "Provide a justified static decision, measurable comparison gate and incumbent fallback. Preserve the distinction between admission and scheduling, and make no live or candidate execution claim.",
         "Reject unsupported admission, path substitution, wrong identity, ineligible runtime and altered evidence under the accepted offline checker."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "3446d497da1dc3cbca27dd72134bad72dca66221",
+      "review.md_sha256": "85e666330663df898c7e266c206838da4c9740d020107c958ff692bb353f091a",
+      "integration.json_sha256": "6a3bda40d50f8edaf9ac8f24a69aa1daa28384446c2d14ec3626016afa7ea37b",
+      "protected.json_sha256": "3868ab054fa3b0a5969a7dc89be8be410938939d3a74f58c1089a081736deba0"
     },
     {
       "id": "TGT-06",

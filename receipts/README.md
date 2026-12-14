@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**TGT-05** at local merge 8ae76d4d464d273259ac0e2e71d8f9c17eec0a11. [LongHorizon](targets/TGT-05.json) v0.1.8 remains withheld. The surviving-supervisor DBOS control retained one receipt with zero repeated accepted steps. The root manifest had no scanner coverage and the candidate did not run. [Builder](../ledger/overseer/packets/TGT-05/a1/result.md) | [Review](../ledger/overseer/packets/TGT-05/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-05/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-05/a1/protected.json)
+
 **A-06** at local merge 19c0c5062b29b682e708bed87de12cfacc0ac41a. New offline target decisions now bind to the two original contract logs, working file and both Git versions. The helper records only the reviewed disposition, justification and evidence. Ten isolated tests and read-only comparisons against the 14 earlier receipts passed. No historical target changes. The independent reviewer relied on exit metadata and the diff. [W03 direct Inspect checks](../ledger/overseer/packets/W03/a1/s9-inspect-pair.json) rejected incorrect and malformed answers on both routes with fixed completions. No live evaluation. [Builder](../ledger/overseer/packets/A-06/a1/result.md) | [Review](../ledger/overseer/packets/A-06/a1/review.md) | [Checks](../ledger/overseer/packets/A-06/a1/integration.json) | [Protection](../ledger/overseer/packets/A-06/a1/protected.json)
 
 **A-05** at local merge 23bf39d7f62d8a527b291f789fc7abbc117ea393. [Offline acquisition comparison](../reports/HARNESS_ADMISSION.md) matches all 24 individual projections and 14 prior decisions. 52 original output digests and counts independently reproduced across 26 scans. 773 inputs, 22,329 package observations and 3,624 overlapping historical matches. Nine runtime blocks, fourteen deferrals and one archive at inventory. No activation or candidate measurement. At this merge 10 projections still need individual disposition review. The separate [W08 permission probe](../ledger/overseer/packets/W08/a1/s9-file-scope.json) allowed one synthetic checksum request and denied three invalid cases. [Builder](../ledger/overseer/packets/A-05/a1/result.md) | [Review](../ledger/overseer/packets/A-05/a1/review.md) | [Checks](../ledger/overseer/packets/A-05/a1/integration.json) | [Protection](../ledger/overseer/packets/A-05/a1/protected.json)
@@ -211,11 +213,12 @@ All 24 pins match their acquisition receipts. All 23 stored Git revisions resolv
 
 [Ownership map](../reports/HARNESS_OWNERSHIP_MAP.md) | [Integration results](../reports/HARNESS_INTEGRATION_RESULTS.md) | [Reviewed proposal](../reports/HARNESS_PLAN_DELTA.md)
 
-The 14 records below cover dependency-ready decisions. A completed record establishes the decision only. The other ten targets are open for development using their existing source evidence. No acquired runtime was activated.
+Reviewed individual decisions cover 15 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
 
 | Record | Build order | Candidate | Evidence |
 |---|---|---|---|
 | [TGT-04 Omnigent](targets/TGT-04.json) | S0-08/W07/W08 | BLOCKED | [Review](../ledger/overseer/packets/TGT-04/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-04/a1/integration.json) |
+| [TGT-05 LongHorizon-Harness](targets/TGT-05.json) | S0-06/S0-08/W05/W25 | BLOCKED | [Review](../ledger/overseer/packets/TGT-05/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-05/a1/integration.json) |
 | [TGT-06 Paperclip](targets/TGT-06.json) | W06/W15 | DEFERRED | [Review](../ledger/overseer/packets/TGT-06/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-06/a1/integration.json) |
 | [TGT-10 OpenClaw](targets/TGT-10.json) | W08/W15/W19 | DEFERRED | [Review](../ledger/overseer/packets/TGT-10/a2/review.md) ? [Checks](../ledger/overseer/packets/TGT-10/a2/integration.json) |
 | [TGT-11 Kiro Crew](targets/TGT-11.json) | S0-08/W05 | DEFERRED | [Review](../ledger/overseer/packets/TGT-11/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-11/a1/integration.json) |
