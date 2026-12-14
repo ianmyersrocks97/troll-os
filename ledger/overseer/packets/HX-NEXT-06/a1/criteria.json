@@ -1,0 +1,9 @@
+{
+  "id": "HX-NEXT-06",
+  "criteria": [
+    "Verify all 24 reviewed, filed outcomes against the pinned register, source evidence, build dependencies, owners and actual decisions. Reconcile authorization, origin, terms, declared dependencies, historical scanner limits and storage. Distinguish source storage from unmeasured runtime impact.",
+    "Decide admission and development integration separately for every row at this revision. Explain fit, exact comparison, known blockers and rollback. Keep every incumbent unless evidence passes all gates. Preserve prior history, record zero eligible and no new activation or runtime proof where none exists.",
+    "Give deterministic aggregate positive and negative checks for filed artifacts and their evidence. Refuse missing, duplicate, substituted or unsafe inputs, metadata drift and unauthorized runtime elevation. Preserve individual checks, old all-mode and HI-09 contracts, security controls and original receipts."
+  ],
+  "runtime": false
+}

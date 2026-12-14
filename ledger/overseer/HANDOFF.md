@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:42:54+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:43:19+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4bb87ec3e2971fb8857744d84003e9daf2250b7e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:42:54+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation ea5bac6bcb1da522793256ee2a39f8c60da10d36. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:43:19+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-57 DONE, 0 in progress, 33 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+57 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. TGT-22 integrated at 4bb87ec3e2971fb8857744d84003e9daf2250b7e. [MetaHarness](../../receipts/targets/TGT-22.json) stays deferred. W11 and W25 evidence precedes recipe comparison. No generation or promotion. See [integration](packets/TGT-22/a1/integration.json).
+Prepared HX-NEXT-06 a1. Serial builder on hive/HX-NEXT-06-a1. See [HX-NEXT-06 brief](packets/HX-NEXT-06/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
