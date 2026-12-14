@@ -38,6 +38,16 @@ TEXT_KEYS = ["work_id", "metadata.work_id", "lane", "metadata.lane", "executor.c
 
 _collector_endpoint = ContextVar("collector_endpoint", default=ENDPOINT)
 _receipt_sender = ContextVar("receipt_sender", default=None)
+# Only the verified launcher binds this check. Public marker scopes cannot
+# supply paths or detach a private reader by overriding the endpoint.
+_private_ledger = ContextVar("private_ledger", default=None)
+
+
+def _target():
+    binding = _private_ledger.get()
+    if binding is not None:
+        binding()  # Reject expired copies and mismatched routes before export.
+    return _collector_endpoint.get()
 
 
 @contextmanager
@@ -101,7 +111,7 @@ def _markers_visible(days, rollup, resource, markers):
 
 def receipt_snapshot(snapshot, rollup):
     """Fence ordered, host-owned exports after both steps, then reuse the same bytes."""
-    if _collector_endpoint.get() == ENDPOINT:
+    if _target() == ENDPOINT:
         return snapshot()
     send = _receipt_sender.get()
     if not callable(send):
@@ -167,7 +177,7 @@ def _privacy_statements(target):
 
 
 def collector_config(path: Path):
-    address = _collector_endpoint.get().removeprefix("http://")
+    address = _target().removeprefix("http://")
     base = [f'keep_keys(resource.attributes, {json.dumps(RESOURCE_KEYS)})',
             'keep_keys(scope.attributes, [])', 'set(scope.name, "hive.redacted")', 'set(scope.version, "")']
     # Resource fields must not become an alternate free-text export channel.
@@ -295,7 +305,7 @@ def environment(work_id, lane, executor_class, run_id="default", base=None):
                 "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "DO_NOT_TRACK": "1"})
     attrs = {"work_id": safe_id(work_id), "lane": safe_id(lane), "executor.class": safe_id(executor_class),
              "hive.run_id": safe_id(run_id)}
-    env.update({"OTEL_EXPORTER_OTLP_ENDPOINT": _collector_endpoint.get(), "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+    env.update({"OTEL_EXPORTER_OTLP_ENDPOINT": _target(), "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
                 "OTEL_EXPORTER": "otlp_http", "OTEL_SERVICE_NAME": "hexGenieOS",
                 "OTEL_RESOURCE_ATTRIBUTES": ",".join(f"{k}={v}" for k, v in attrs.items()),
                 "OTEL_METRICS_EXPORTER": "otlp", "OTEL_LOGS_EXPORTER": "otlp", "OTEL_TRACES_EXPORTER": "otlp",
@@ -309,7 +319,7 @@ def environment(work_id, lane, executor_class, run_id="default", base=None):
 
 
 def codex_config_args(work_id, lane, run_id="default"):
-    endpoint = _collector_endpoint.get()
+    endpoint = _target()
     settings = {
         "otel.environment": "hexGenieOS-local", "otel.log_user_prompt": False,
         "otel.log_agent_responses": False, "otel.log_guardian_assessments": False,

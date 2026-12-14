@@ -134,25 +134,25 @@ class _DailyLedger:
     def open(self, *, encoding):
         return io.TextIOWrapper(io.BytesIO(self.data), encoding=encoding)
 
-
 def _ledger_files():
-    if protected_path(ROOT, 'ledger/otel'):
+    binding = telemetry._private_ledger.get()
+    root, expected = (ROOT, None) if binding is None else binding()
+    if protected_path(root, 'ledger/otel'):
         raise ValueError('unsafe ledger directory')
     files = {}
-    with os.scandir(ROOT / 'ledger/otel') as entries:
+    with os.scandir(root / 'ledger/otel') as entries:
         for i, entry in enumerate(entries):
-            if i >= 256:
-                raise ValueError('ledger directory exceeds limit')
+            if i >= 256 or (expected is not None and entry.name != expected):
+                raise ValueError('unexpected or excessive ledger entries')
             if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}\.jsonl', entry.name):
                 continue
             path = Path(entry.path)
             dt.date.fromisoformat(path.stem)
             info = path.lstat()
-            if protected_path(ROOT, path.relative_to(ROOT)) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            if protected_path(root, path.relative_to(root)) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
                 raise ValueError('unsafe ledger file')
             files[path] = info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
     return files
-
 
 def _ledger_snapshot():
     files = _ledger_files()

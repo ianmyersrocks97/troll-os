@@ -10,18 +10,18 @@ redirects, control characters or environment substitutions.
 ```python
 from scoped_collector import scoped_collector
 
-with scoped_collector(private_root) as active:
+with scoped_collector(private_root):
     # Both exporters must finish before receipt reconciliation.
-    result = host.run_and_reconcile(active.root)
+    result = host.run_and_reconcile()
 ```
 
 `host.run_and_reconcile` stands for the host's existing execution and reader.
-The reader must already use that same root. This API changes the current
-context's endpoint and marker sender only. It does not rebase the runner,
-change owner settings or enable a live CLI. Keep work in the calling context,
-join exporters before reconciliation and never retain a copy of the context
-for later sends. Use a fresh directory every time. The host is responsible
-for exclusive access, filesystem permissions and retention.
+The private scope binds the exporter endpoint, marker sender and runner's
+existing receipt reader together. The host supplies no reader path. The
+runner's checkout root, receipts, CLI settings and service defaults stay
+unchanged. Keep work in the calling context. Join exporters before
+reconciliation. The host owns filesystem permissions, exclusive access and
+retention. Use a fresh directory for every attempt.
 
 ## What the host can rely on
 
@@ -42,10 +42,27 @@ for exclusive access, filesystem permissions and retention.
   Shutdown restores the previous route and closes the job, with up to five
   seconds each for process and listener release. Exceptions also trigger
   cleanup. No shutdown flush is assumed.
+* Before each snapshot enumeration the reader verifies the active scope,
+  sender and endpoint, live child handle and listener, and directory identities
+  from the private root through `ledger/otel`. It admits only the launch day's
+  file. The runner retains its reparse, link, size and snapshot checks.
+  A `STOP` entry in the private root interrupts the scope at its next check.
+  The host must still stop any work it owns.
 * The runner requires fresh trace and log markers together in one snapshot.
   Unusable evidence stays unknown with a reason. Discard results if lifecycle
   checks fail. Never retry an uncertain send. This assumes trusted, ordered
   exports and cannot detect an event a client omitted or prove crash durability.
+
+## Failure and fallback
+
+Do not reuse a copied context after exit. Its binding expires even on an
+exception. Route mismatches, stale copies, changed directories and failed
+checks give unknown usage with a reason, without consulting the checkout
+ledger. Discard the attempt if shutdown fails. The calling context regains
+its previous route on exit. Outside a private scope the runner keeps its
+checkout-relative reader. A standalone marker scope does not select a root.
+These checks assume a trusted host and private workspace throughout. They
+cannot make a writable shared workspace safe.
 
 ## Reproduce locally
 
@@ -57,14 +74,25 @@ python -IB tools/tests/test_scoped_collector.py contract
 python -IB tools/tests/test_scoped_collector.py security
 ```
 
-Only the tests bind the runner reader to disposable roots. They compare the
-owner listener identity read-only, send synthetic data to the verified private
-collector and retain separate trials under
-`ledger/overseer/packets/REC-05-LAUNCH/a1/`. Each successful role-order log
-reports the relative JSONL path, SHA-256, attempt and role order. To verify
-independently, check the digest and run `ledger_rollup.rollup` on that file
-alone with work ID `REC-05-LAUNCH`, class `A` and run IDs made by appending
-`-builder` and `-verifier` to the logged attempt. The trace contributes 17
-input and 9 output. The two logs contribute 20/5 and 3/2. Reversing the
-roles preserves the measured 40/16 fixture total. These figures describe
-synthetic exports only.
+The launch tests retain their original fixtures under
+`ledger/overseer/packets/REC-05-LAUNCH/a1/`. To exercise the actual reader
+with the runner's checkout root untouched, run
+
+```text
+python -IB tools/tests/test_scoped_reader.py test
+python -IB tools/tests/test_scoped_reader.py contract
+python -IB tools/tests/test_scoped_reader.py security
+```
+
+These tests use the same synthetic exporter and work ID, with fresh trials
+under `ledger/overseer/packets/REC-05-ROOT/a1/`. They compare the owner
+listener only via the Windows socket table, guard against any fallback
+before directory access, and check redaction and cleanup. Each successful
+role-order log reports the relative JSONL path, SHA-256, attempt and role
+order. To verify independently, check the digest and run
+`ledger_rollup.rollup` on that file alone with work ID `REC-05-LAUNCH`,
+class `A` and run IDs made by appending `-builder` and `-verifier` to the
+logged attempt. The trace contributes 17 input and 9 output. The first
+log contributes 20/5 and a late log adds 3/2. Both role orders yield
+40/16. The tests check all three events and one marker per pipeline
+directly in the raw file. These are synthetic exports only.
