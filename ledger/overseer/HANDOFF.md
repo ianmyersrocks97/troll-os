@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:21:11+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:21:29+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation b0b968400a82994a4b94ef4819179c296f867207. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:21:10+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cc62042f3136e9357b62f63e796cde2ee1955018. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:21:29+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-51 DONE, 0 in progress, 39 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+51 DONE, 1 in progress, 38 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. TGT-03 integrated at b0b968400a82994a4b94ef4819179c296f867207. [Aden Hive](../../receipts/targets/TGT-03.json) remains withheld. Store and DBOS keep job ownership. No parallel state or scheduler. [Manifest attribution](packets/HX-NEXT-06/a1/s9-attribution.json) links 913 historical advisory matches to 86 package observations in the Aden scan. Across all 24 targets, 670 of 773 inputs had no directly attributed package. A zero never certifies safety. See [integration](packets/TGT-03/a1/integration.json).
+Prepared TGT-07 a1. Serial builder on hive/TGT-07-a1. See [TGT-07 brief](packets/TGT-07/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
