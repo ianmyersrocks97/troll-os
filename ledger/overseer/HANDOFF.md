@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T21:52:04+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:52:18+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 19c0c5062b29b682e708bed87de12cfacc0ac41a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:52:04+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 18e1b353e2e47d188b27220317e38fe20f5a5835. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:52:18+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-46 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+46 DONE, 1 in progress, 43 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. A-06 integrated at 19c0c5062b29b682e708bed87de12cfacc0ac41a. New offline target decisions now bind to the two original contract logs, working file and both Git versions. The helper records only the reviewed disposition, justification and evidence. Ten isolated tests and read-only comparisons against the 14 earlier receipts passed. No historical target changes. The independent reviewer relied on exit metadata and the diff. [W03 direct Inspect checks](packets/W03/a1/s9-inspect-pair.json) rejected incorrect and malformed answers on both routes with fixed completions. No live evaluation. See [integration](packets/A-06/a1/integration.json).
+Prepared TGT-05 a1. Serial builder on hive/TGT-05-a1. See [TGT-05 brief](packets/TGT-05/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
