@@ -1,0 +1,176 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_collector_scope.py",
+      "test"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "3b86c6ed12ac15f6b3698d6ca66dc19caa300470cc3153607d9ab22873068255",
+    "seconds": 0.188
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_collector_scope.py",
+      "contract"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "b8887d802d503d5509a0ca693b7e3567b85078deb1c854d6875bee9bd9fcb1b2",
+    "seconds": 0.187
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_collector_scope.py",
+      "security"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "820c9802b69b4417a5127240957314a522022af2b0b17db546a7861e9f327412",
+    "seconds": 0.188
+  },
+  "previous-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "test"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-test.log",
+    "sha256": "f1d458d9ce16d829726e86a99dd526e8aa0b95962a7f53c7340551c541560618",
+    "seconds": 0.5
+  },
+  "previous-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "contract"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-contract.log",
+    "sha256": "1b6fae945fa2ec8d8fb479883712cb52bff7934e0cb1808e11a23dd8639da2a9",
+    "seconds": 1.266
+  },
+  "previous-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "security"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-security.log",
+    "sha256": "7f6a2cd640d110b34c1ad7f2c76f35a3dd9dca13f25fa2f4c15167fd14019fcf",
+    "seconds": 0.812
+  },
+  "previous-incumbent_runner": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "test"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-incumbent_runner.log",
+    "sha256": "93cb09bf851de493e930e742a59dcfe08f2960102c0213dcb8b4b9f02f34eb99",
+    "seconds": 3.844
+  },
+  "previous-child_environment": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/tests",
+      "-p",
+      "test_environment.py",
+      "-v"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-child_environment.log",
+    "sha256": "6ce28009c9c0837e62956d4830d06273e3efa8ee34d490a2ad79be37cecbda29",
+    "seconds": 0.328
+  },
+  "previous-rollup": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "test"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-rollup.log",
+    "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+    "seconds": 0.094
+  },
+  "previous-rollup_contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "contract"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-rollup_contract.log",
+    "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+    "seconds": 1.015
+  },
+  "previous-rollup_security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "security"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-previous-rollup_security.log",
+    "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+    "seconds": 0.36
+  },
+  "real-collector": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import datetime as dt,http.client,hashlib,json,os,pathlib,secrets,subprocess,sys,tarfile,time,tomllib\nfrom pathlib import Path\nimport socket,struct,ctypes as ct\ndef listeners(port):\n n=ct.c_ulong()\n get=ct.windll.iphlpapi.GetExtendedTcpTable\n args=(False,socket.AF_INET,3,0)\n code=get(None,ct.byref(n),*args)\n assert code==122 and 4<=n.value<16777216\n buf=ct.create_string_buffer(n.value)\n if get(buf,ct.byref(n),*args):raise RuntimeError('cannot verify collector PID')\n rows=[struct.unpack_from('<6I',buf,4+i*24) for i in range(struct.unpack_from('<I',buf)[0])]\n return sorted((socket.inet_ntoa(struct.pack('<I',ip)),pid) for state,ip,num,_,_,pid in rows if socket.ntohs(num&65535)==port)\nroot=Path.cwd()\nassert root.resolve()==root==Path('D:/hive-work/hx-resume-20261213/integration')\nd=root/'ledger/overseer/packets/REC-05-SCOPE/a1'\nassert d.resolve()==d and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root/'tools'))\nimport telemetry as t, ledger_rollup as ledger\ndef digest(path):\n assert path.resolve()==path and path.is_file()\n with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(root/'pins.yaml')=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\npin=json.loads((root/'pins.yaml').read_bytes())['tools']['otel-collector']\nbinary=Path(pin['runtime_path'])/'otelcol-contrib.exe'\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads')/pin['url'].rsplit('/',1)[-1]\nassert digest(archive)==pin['sha256']\nwith tarfile.open(archive,'r:gz') as tf:\n members=[m for m in tf if Path(m.name).name==binary.name and m.isfile()]\n assert len(members)==1\n with tf.extractfile(members[0]) as f:expected=hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(binary)==expected=='fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826'\nold=listeners(4318)\nrun='probe-'+secrets.token_hex(8)\nhere=d/run\nhere.mkdir()\nassert here.resolve()==here\ndest=here/'redacted.jsonl'\nconf=here/'config.json'\nwid='HX-SCOPE-LOCAL'\nwith socket.socket() as probe:\n probe.bind(('127.0.0.1',0))\n port=probe.getsockname()[1]\nassert 49152<=port<=65535 and not listeners(port)\nbase='http://127.0.0.1:'+str(port)\ncanary='TEST ONLY '+secrets.token_hex(16)\nwith t.collector_scope(port):\n cfg=t.collector_config(dest)\n assert cfg['receivers']=={'otlp':{'protocols':{'http':{'endpoint':base[7:]}}}}\n assert cfg['exporters']['file']['path']==str(dest) and cfg['exporters']['file']['append']\n assert set(cfg['exporters'])=={'file'} and cfg['service']['telemetry']['metrics']['level']=='none'\n env=t.environment(wid,'BUILD','A',run)\n assert env['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n codex=tomllib.loads('\\n'.join(t.codex_config_args(wid,'BUILD',run)[1::2]))['otel']\n assert codex['trace_exporter']['otlp-http']['endpoint']==base+'/v1/traces'\n conf.write_text(json.dumps(cfg),encoding='utf8')\nassert t.environment(wid,'BUILD','A',run)['OTEL_EXPORTER_OTLP_ENDPOINT']=='http://127.0.0.1:4318'\nchild=t.os_environment()\nchild.update(TEMP=str(here),TMP=str(here),HOME=str(here),USERPROFILE=str(here))\nflags=subprocess.CREATE_NO_WINDOW\nwith (here/'validate.log').open('xb') as log:\n check=subprocess.run([str(binary),'validate','--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,timeout=30,creationflags=flags)\nassert check.returncode==0\nwith (here/'collector.log').open('xb') as log:\n proc=subprocess.Popen([str(binary),'--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,creationflags=flags)\n try:\n  for i in range(120):\n   assert proc.poll() is None\n   if listeners(port)==[('127.0.0.1',proc.pid)]:break\n   time.sleep(.1)\n  else:raise RuntimeError('no owned listener')\n  def attr(k,v):return {'key':k,'value':{'stringValue':v} if type(v)==str else {'intValue':str(v)}}\n  init=time.time_ns()\n  attrs=[attr(k,v) for k,v in (x.split('=',1) for x in env['OTEL_RESOURCE_ATTRIBUTES'].split(','))]\n  span=dict(traceId=secrets.token_hex(16),spanId=secrets.token_hex(8),name=canary,startTimeUnixNano=str(init),endTimeUnixNano=str(init+1000000),attributes=[attr('gen_ai.usage.input_tokens',17),attr('gen_ai.usage.output_tokens',9),attr('prompt',canary),attr('model',canary)])\n  payload=dict(resourceSpans=[dict(resource=dict(attributes=attrs),scopeSpans=[dict(scope=dict(name=canary),spans=[span])])])\n  conn=http.client.HTTPConnection('127.0.0.1',port,timeout=5)\n  try:\n   conn.connect()\n   assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n   conn.request('POST','/v1/traces',json.dumps(payload),{'Content-Type':'application/json'})\n   reply=conn.getresponse()\n   assert reply.status==200\n   reply.read(2048)\n  finally:conn.close()\n  for i in range(140):\n   assert proc.poll() is None\n   if dest.is_file() and dest.stat().st_size and dest.read_bytes().endswith(b'\\n'):break\n   time.sleep(.1)\n  else:raise RuntimeError('export did not flush')\n  assert dest.resolve()==dest and dest.stat().st_nlink==1\n  assert canary.encode() not in dest.read_bytes()\n  saved=digest(dest)\n  assert run.encode() in dest.read_bytes() and b'hive.operation' in dest.read_bytes()\n finally:\n  if proc.poll() is None:proc.terminate()\n  proc.wait(timeout=8)\nassert saved==digest(dest) and not listeners(port) and old==listeners(4318)\nassert all(canary.encode() not in f.read_bytes() for f in here.iterdir() if f.is_file())\ns=ledger.rollup(wid,[dest],'A',run_id=run)\nassert len(s['calls'])==1 and [s['usage'][k] for k in ('input_tokens','output_tokens','paid_usd')]==[17,9,None]\nprint(json.dumps(dict(packet=run,synthetic=True,source='local synthetic OTLP over HTTP',pin=pin['sha256'],binary=expected,pid=proc.pid,endpoint=base,config=digest(conf),ledger=saved,server_status=reply.status,validation=check.returncode,flushed_before_termination=True,ledger_unchanged_after_termination=True,canary_absent=True,owner_listener_unchanged=True,process_ended=True,usage=s['usage'])))\n"
+    ],
+    "revision": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+    "branch": "hive/REC-05-SCOPE-a1",
+    "exit": 0,
+    "log": "before-real-collector.log",
+    "sha256": "dd184d2aab04b51c9edcd167839e6c33ecdb20d995e36d39dfc3201af4611dca",
+    "seconds": 5.14
+  }
+}

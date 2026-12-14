@@ -6,6 +6,8 @@ CLI configuration. All exported text is discarded except allowlisted metadata.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+from contextvars import ContextVar
 import datetime as dt
 import hashlib
 import json
@@ -32,6 +34,20 @@ TEXT_KEYS = ["work_id", "metadata.work_id", "lane", "metadata.lane", "executor.c
              "litellm.model_group", "litellm.provider.model",
              "litellm.metadata.work_id", "litellm.metadata.lane", "litellm.metadata.run_id",
              "event.name", "event.sequence", "session.id", "request.id", "query_source", "type"]
+
+_collector_endpoint = ContextVar("collector_endpoint", default=ENDPOINT)
+
+
+@contextmanager
+def collector_scope(port: int):
+    """Target an independently owned local collector in this context only."""
+    if type(port) is not int or not 49152 <= port <= 65535:
+        raise ValueError("collector port must be an integer in 49152..65535")
+    token = _collector_endpoint.set(f"http://127.0.0.1:{port}")
+    try:
+        yield
+    finally:
+        _collector_endpoint.reset(token)
 
 
 def sha(path: Path) -> str:
@@ -63,6 +79,7 @@ def _privacy_statements(target):
 
 
 def collector_config(path: Path):
+    address = _collector_endpoint.get().removeprefix("http://")
     base = [f'keep_keys(resource.attributes, {json.dumps(RESOURCE_KEYS)})',
             'keep_keys(scope.attributes, [])', 'set(scope.name, "hive.redacted")', 'set(scope.version, "")']
     # Resource fields must not become an alternate free-text export channel.
@@ -77,7 +94,7 @@ def collector_config(path: Path):
         'set(metric.description, "")', 'set(metric.unit, "")',
         'set(metric.name, "hive.redacted.metric")', 'set(datapoint.exemplars, nil)']
     return {
-        "receivers": {"otlp": {"protocols": {"http": {"endpoint": "127.0.0.1:4318"}}}},
+        "receivers": {"otlp": {"protocols": {"http": {"endpoint": address}}}},
         "processors": {"transform/privacy": {"error_mode": "propagate", "trace_statements": trace,
             "log_statements": logs, "metric_statements": metrics}, "batch": {"timeout": "1s"}},
         "exporters": {"file": {"path": str(path), "format": "json", "append": True, "flush_interval": "1s"}},
@@ -105,6 +122,8 @@ def verify_collector():
 
 
 def start_collector():
+    if _collector_endpoint.get() != ENDPOINT:
+        raise RuntimeError("start_collector is unavailable inside collector_scope")
     binary, binary_hash = verify_collector()
     # A bind probe refuses to replace or stop any existing listener.
     with socket.socket() as probe:
@@ -188,7 +207,7 @@ def environment(work_id, lane, executor_class, run_id="default", base=None):
                 "PYTHONNOUSERSITE": "1", "PYTHONDONTWRITEBYTECODE": "1", "DO_NOT_TRACK": "1"})
     attrs = {"work_id": safe_id(work_id), "lane": safe_id(lane), "executor.class": safe_id(executor_class),
              "hive.run_id": safe_id(run_id)}
-    env.update({"OTEL_EXPORTER_OTLP_ENDPOINT": ENDPOINT, "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+    env.update({"OTEL_EXPORTER_OTLP_ENDPOINT": _collector_endpoint.get(), "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
                 "OTEL_EXPORTER": "otlp_http", "OTEL_SERVICE_NAME": "hexGenieOS",
                 "OTEL_RESOURCE_ATTRIBUTES": ",".join(f"{k}={v}" for k, v in attrs.items()),
                 "OTEL_METRICS_EXPORTER": "otlp", "OTEL_LOGS_EXPORTER": "otlp", "OTEL_TRACES_EXPORTER": "otlp",
@@ -202,13 +221,14 @@ def environment(work_id, lane, executor_class, run_id="default", base=None):
 
 
 def codex_config_args(work_id, lane, run_id="default"):
+    endpoint = _collector_endpoint.get()
     settings = {
         "otel.environment": "hexGenieOS-local", "otel.log_user_prompt": False,
         "otel.log_agent_responses": False, "otel.log_guardian_assessments": False,
         "otel.log_sse_deltas": False, "otel.tool_result.max_bytes": 0,
-        "otel.exporter": {"otlp-http": {"endpoint": ENDPOINT + "/v1/logs", "protocol": "json"}},
-        "otel.trace_exporter": {"otlp-http": {"endpoint": ENDPOINT + "/v1/traces", "protocol": "json"}},
-        "otel.metrics_exporter": {"otlp-http": {"endpoint": ENDPOINT + "/v1/metrics", "protocol": "json"}},
+        "otel.exporter": {"otlp-http": {"endpoint": endpoint + "/v1/logs", "protocol": "json"}},
+        "otel.trace_exporter": {"otlp-http": {"endpoint": endpoint + "/v1/traces", "protocol": "json"}},
+        "otel.metrics_exporter": {"otlp-http": {"endpoint": endpoint + "/v1/metrics", "protocol": "json"}},
         "otel.span_attributes": {"work_id": safe_id(work_id), "lane": safe_id(lane),
                                   "executor.class": "A", "hive.run_id": safe_id(run_id)},
     }
