@@ -1,0 +1,108 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "03",
+      "receipts/targets/TGT-03.json"
+    ],
+    "revision": "b0b968400a82994a4b94ef4819179c296f867207",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "c98aa3795819f6714b4616047b21be0168d030593258fe1de0cd355cb82cd563",
+    "seconds": 0.062
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "03",
+      "receipts/targets/TGT-03.json"
+    ],
+    "revision": "b0b968400a82994a4b94ef4819179c296f867207",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "c98aa3795819f6714b4616047b21be0168d030593258fe1de0cd355cb82cd563",
+    "seconds": 0.172
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "03",
+      "receipts/targets/TGT-03.json"
+    ],
+    "revision": "b0b968400a82994a4b94ef4819179c296f867207",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "c98aa3795819f6714b4616047b21be0168d030593258fe1de0cd355cb82cd563",
+    "seconds": 0.078
+  },
+  "all": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "all"
+    ],
+    "revision": "b0b968400a82994a4b94ef4819179c296f867207",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-all.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.109
+  },
+  "strict": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "all"
+    ],
+    "revision": "b0b968400a82994a4b94ef4819179c296f867207",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-strict.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.625
+  },
+  "identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,sys,subprocess\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve()\np=root/'ledger/overseer'\nprior=p/'packets/A-05/a1'\nassert not (p/'STOP').exists()\nkey='03'\nname='receipts/targets/TGT-'+key+'.json'\nf=Path(name)\nassert f.resolve()==root/f and f.stat().st_nlink==1\nraw=f.read_bytes()\nassert len(raw)<1000000\ndef unique(items):\n d=dict(items)\n assert len(d)==len(items)\n return d\ndef canonical(row):\n return json.dumps(row,sort_keys=True,allow_nan=False)\nrecords=prior/'after-contract.log'\nassert hashlib.sha256(records.read_bytes()).hexdigest()==json.loads((prior/'integration.json').read_bytes())['after']['contract']['sha256']\nrow=json.loads(raw,object_pairs_hook=unique)\nassert canonical(row)==canonical(json.loads(records.read_bytes())[int(key)-1]) and row['id']==key\nassert row['eligible'] is False and row['runtime']=='NOT_RUN' and row['tested_fallback'] is False\nfor cmd in [['contract',key,'receipts/targets/TGT-04.json'],['security',key,'./'+name],['test','all',name]]:\n r=subprocess.run([sys.executable,'-IB','tools/audit_challengers.py',*cmd],capture_output=True,timeout=20)\n assert r.returncode!=0 and b'challenger audit failed:' in r.stderr and not r.stdout\nassert raw==f.read_bytes()\nprint(json.dumps(dict(id=key,sha256=hashlib.sha256(raw).hexdigest(),projection_matches=True,mismatched_requests_refused=3,disposition=row['disposition'],eligible=False,execution='NOT_RUN')))"
+    ],
+    "revision": "b0b968400a82994a4b94ef4819179c296f867207",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-identity.log",
+    "sha256": "113c2c0fbb75f146e9bfcf38e7444e4982f3361427ab55f9d674cf460192934d",
+    "seconds": 0.235
+  },
+  "attribution": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import sys,json,hashlib,os\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve()==Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\ndef sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()\ndef read(f):return json.loads(f.read_bytes())\nimport re,collections\nacq=root.parent/'acquisition';index=acq/'index.json'\nassert acq.resolve()==acq and index.resolve()==index and sha(index)=='331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25'\ninputs={}\nfor row in read(index):\n key=row['id']\n assert key not in inputs and key in ['%02d'%i for i in range(1,25)]\n inputs[key]=[]\n for s in row['scans']:\n  assert re.fullmatch(r'review/'+key+r'(?:-supplement)?/scan\\.json',s['path'])\n  f=acq/s['path']\n  assert f.resolve()==f and f.stat().st_size<5_000_000 and sha(f)==s['sha256']\n  a=read(f)\n  inputs[key].append(a)\n assert sum(v['matches'] for v in inputs[key])==row['matches'] and sum(v['packages'] for v in inputs[key])==row['packages']\nassert len(inputs)==24\nstats=[]\nfor row in read(index):\n key=row['id']\n for sc,scan in zip(row['scans'],inputs[key]):\n  folder=(acq/sc['path']).parent\n  assert len(scan['commands'])==2\n  outs={}\n  for name,cmd in zip(('sbom.json','advisories.json'),scan['commands']):\n   file=folder/name\n   assert file.resolve(strict=True)==file and file.stat().st_size<100*1024*1024 and cmd['exit']==0\n   with file.open('rb') as h: digest=hashlib.file_digest(h,'sha256').hexdigest()\n   outs[name]=dict(size=file.stat().st_size,sha256=digest,match=digest==cmd['sha256'])\n  assert all(a['match'] for a in outs.values())\n  sx=read(folder/'sbom.json')['artifacts'];mx=read(folder/'advisories.json')['matches']\n  assert len(sx)==scan['packages'] and len(mx)==scan['matches']\n  amap={}\n  for r in scan['ingested'] if 'ingested' in scan else (dict(path=k,manifest='manifests/'+k,sha256=v) for k,v in scan['files'].items()):\n   m=r['manifest'].replace('\\\\','/')\n   assert re.fullmatch(r'manifests/(?:[0-9a-f]{12}/)?[^/]+',m) and Path(m).name not in ('','.','..') and ':' not in m\n   loc=m[len('manifests'):]\n   assert loc not in amap\n   amap[loc]=dict(input=r['path'],sha256=r['sha256'],packages=0,matches=0,matched_packages=0)\n  id_loc={}\n  for x in sx:\n   y,=x['locations'];loc=y['path']\n   assert x['id'] not in id_loc and loc==y['accessPath'] and loc in amap\n   id_loc[x['id']]=loc\n   amap[loc]['packages']+=1\n  matched=set()\n  for rowm in mx:\n   x=rowm['artifact']\n   y,=x['locations'];loc=y['path']\n   assert id_loc[x['id']]==loc==y['accessPath']\n   amap[loc]['matches']+=1\n   if x['id'] not in matched:amap[loc]['matched_packages']+=1\n   matched.add(x['id'])\n  stats.append(dict(id=key,scan=sc['path'],scan_sha256=sc['sha256'],outputs=outs,inputs=list(amap.values()),packages=len(sx),matches=len(mx),matched_packages=len(matched),unattributed=sum(r['packages']==0 for r in amap.values())))\ntotals={k:sum(s[k] for s in stats) for k in ('packages','matches','matched_packages','unattributed')}\ntotals['inputs']=sum(len(s['inputs']) for s in stats)\nassert len(stats)==26 and [totals[k] for k in ('packages','matches','inputs')]==[22329,3624,773]\nfor s in stats:\n locs = s['inputs']\n assert sum(r['matches'] for r in locs)==s['matches'] and sum(r['packages'] for r in locs)==s['packages'] and sum(r['matched_packages'] for r in locs)==s['matched_packages']\nassert totals['matched_packages']==495 and totals['unattributed']==670\nprint(json.dumps(dict(scope='Only the pinned historical scans. Single location per reported package and advisory match, joined by artifact ID within each scan. Counts may overlap across files or snapshots. Unattributed means zero package observations, never clean. No candidate ran.',index_sha256=sha(index),totals=totals,scans=stats)))"
+    ],
+    "revision": "b0b968400a82994a4b94ef4819179c296f867207",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-attribution.log",
+    "sha256": "3b80b5c09193599c2a14e35f082ed099e30a89731963921dbef2aacae01e43c6",
+    "seconds": 0.594
+  }
+}

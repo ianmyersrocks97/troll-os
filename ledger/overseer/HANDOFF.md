@@ -1,18 +1,18 @@
-# Overseer handoff | 2026-12-14T22:17:56+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T22:21:11+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cc7871d9c849aa4212932ef41dad64e57ba5daa3. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:17:56+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation b0b968400a82994a4b94ef4819179c296f867207. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:21:10+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-50 DONE, 1 in progress, 39 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+51 DONE, 0 in progress, 39 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared TGT-03 a1. Serial builder on hive/TGT-03-a1. See [TGT-03 brief](packets/TGT-03/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. TGT-03 integrated at b0b968400a82994a4b94ef4819179c296f867207. [Aden Hive](../../receipts/targets/TGT-03.json) remains withheld. Store and DBOS keep job ownership. No parallel state or scheduler. [Manifest attribution](packets/HX-NEXT-06/a1/s9-attribution.json) links 913 historical advisory matches to 86 package observations in the Aden scan. Across all 24 targets, 670 of 773 inputs had no directly attributed package. A zero never certifies safety. See [integration](packets/TGT-03/a1/integration.json).
 
 ## Session 9
 
 - [W10](packets/W10/a1/integration.json) 2444b06. Offline Syft trial, driver requires checkout and scaffold/runner on sys.path. [Historical image wheel evidence](packets/S0-09/a1/s9-litellm-wheel-records.json) does not unlock S0-09.
 - [A-06](packets/A-06/a1/integration.json) 19c0c50 binds reviewed offline dispositions only on completion. Keep the exact command and after-contract.log. [Inspect pair](packets/W03/a1/s9-inspect-pair.json) on fixed completions scored two right and rejected four, no inference.
-- [A-05](packets/A-05/a1/integration.json) 23bf39d covers 24 acquisition rows, 26 scans and 52 scanner outputs. [Individual decisions](../../receipts/README.md#final-disposition-receipts) 17 of 24 at this checkout. See the queue for review state. [W08 file checks](packets/W08/a1/s9-file-scope.json) used the W04 gateway.
+- [A-05](packets/A-05/a1/integration.json) 23bf39d covers 24 acquisition rows, 26 scans and 52 scanner outputs. [Individual decisions](../../receipts/README.md#final-disposition-receipts) 18 of 24 at this checkout. See the queue for review state. [W08 file checks](packets/W08/a1/s9-file-scope.json) used the W04 gateway.
 - [W03-HOST](packets/W03-HOST/a1/integration.json) at 3aa71d2. Fixed Linux producer, synthetic only. [Matched opens](packets/W03-HOST/a1/extra-sentinels.json) refused only after the restriction. [Source coverage](packets/HX-NEXT-06/a1/s9-target-coverage.json) 24 rows and 26 scans, 14 prior individual target records.
 - [HI-02-BASE](packets/HI-02-BASE/a1/integration.json) 1bd7216. The accepted prefix survived a worker crash, one file and zero repeated accepted steps. Supervisor alive. [Distinct trials](packets/HI-02-BASE/a1/observations.json). [W10 reference](packets/W10/a1/s9-syft-reference.json) verified the installed tool only.
 - [REC-05-LAUNCH](packets/REC-05-LAUNCH/a1/integration.json) 10ee46e and [sender](packets/REC-05-SENDER/a1/integration.json) 54c7c64. Private Windows collector, synthetic role swaps confirmed 40 in and 16 out. [Pre-readiness failure](packets/REC-05-LAUNCH/a1/pre-ready-control.json) refused.

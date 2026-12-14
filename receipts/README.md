@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**TGT-03** at local merge b0b968400a82994a4b94ef4819179c296f867207. [Aden Hive](targets/TGT-03.json) remains withheld. Store and DBOS keep job ownership. No parallel state or scheduler. [Manifest attribution](../ledger/overseer/packets/HX-NEXT-06/a1/s9-attribution.json) links 913 historical advisory matches to 86 package observations in the Aden scan. Across all 24 targets, 670 of 773 inputs had no directly attributed package. A zero never certifies safety. [Builder](../ledger/overseer/packets/TGT-03/a1/result.md) | [Review](../ledger/overseer/packets/TGT-03/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-03/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-03/a1/protected.json)
+
 **TGT-02** at local merge 39a94c8280a7386e7a7fb7327500d01177fd8cc8. [Ruflo](targets/TGT-02.json) records the older 3.87.0 inventory separately from later 3.88.0 observations. Keep the installation intact. New execution needs demonstrated isolation, dependency closure and terms evidence. No memory access or hooks. Earlier no-retry language records history only. [Reruns and controls](../ledger/overseer/packets/TGT-02/a1/rechecked.json) reproduced all three prior digests. Fifteen in-memory edits and two physical links were refused. [Builder](../ledger/overseer/packets/TGT-02/a1/result.md) | [Review](../ledger/overseer/packets/TGT-02/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-02/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-02/a1/protected.json)
 
 **TGT-01** at local merge 3a892799ee1fd36e725756d53863aab350a62c06. [Raven](targets/TGT-01.json) remains withheld. Require a measured planning gap after HI-02 and a verified Python 3.12 dependency set. No scheduler, memory or agent takeover. The editable build requires unpinned hatchling. [Additional in-memory checks](../ledger/overseer/packets/TGT-01/a1/extra-controls.json) accepted the 24 issued projections and refused 264 changed or ambiguous records. [Builder](../ledger/overseer/packets/TGT-01/a1/result.md) | [Review](../ledger/overseer/packets/TGT-01/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-01/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-01/a1/protected.json)
@@ -221,12 +223,13 @@ All 24 pins match their acquisition receipts. All 23 stored Git revisions resolv
 
 [Ownership map](../reports/HARNESS_OWNERSHIP_MAP.md) | [Integration results](../reports/HARNESS_INTEGRATION_RESULTS.md) | [Reviewed proposal](../reports/HARNESS_PLAN_DELTA.md)
 
-Reviewed individual decisions cover 17 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
+Reviewed individual decisions cover 18 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
 
 | Record | Build order | Candidate | Evidence |
 |---|---|---|---|
 | [TGT-01 Raven](targets/TGT-01.json) | W05/W07/W11/W15/W25 | BLOCKED | [Review](../ledger/overseer/packets/TGT-01/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-01/a1/integration.json) |
 | [TGT-02 Ruflo](targets/TGT-02.json) | W01/W07/W11/W25 | BLOCKED | [Review](../ledger/overseer/packets/TGT-02/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-02/a1/integration.json) |
+| [TGT-03 Aden Hive](targets/TGT-03.json) | S0-06/W05/W06 | BLOCKED | [Review](../ledger/overseer/packets/TGT-03/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-03/a1/integration.json) |
 | [TGT-04 Omnigent](targets/TGT-04.json) | S0-08/W07/W08 | BLOCKED | [Review](../ledger/overseer/packets/TGT-04/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-04/a1/integration.json) |
 | [TGT-05 LongHorizon-Harness](targets/TGT-05.json) | S0-06/S0-08/W05/W25 | BLOCKED | [Review](../ledger/overseer/packets/TGT-05/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-05/a1/integration.json) |
 | [TGT-06 Paperclip](targets/TGT-06.json) | W06/W15 | DEFERRED | [Review](../ledger/overseer/packets/TGT-06/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-06/a1/integration.json) |
