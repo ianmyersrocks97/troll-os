@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-14T21:34:58+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:44:12+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 84a7699c45e532af2ad6ff2872d9835f25c89228. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:34:58+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 23bf39d7f62d8a527b291f789fc7abbc117ea393. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:44:12+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-44 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+45 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared A-05 a1. Serial builder on hive/A-05-a1. See [A-05 brief](packets/A-05/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. A-05 integrated at 23bf39d7f62d8a527b291f789fc7abbc117ea393. [Offline acquisition comparison](../reports/HARNESS_ADMISSION.md) matches all 24 individual projections and 14 prior decisions. 52 original output digests and counts independently reproduced across 26 scans. 773 inputs, 22,329 package observations and 3,624 overlapping historical matches. Nine runtime blocks, fourteen deferrals and one archive at inventory. No activation or candidate measurement. At this merge 10 projections still need individual disposition review. The separate [W08 permission probe](../ledger/overseer/packets/W08/a1/s9-file-scope.json) allowed one synthetic checksum request and denied three invalid cases. See [integration](packets/A-05/a1/integration.json).
 
 ## Session 9
 
+- [A-05](packets/A-05/a1/integration.json) 23bf39d covers 24 acquisition rows, 26 scans and 52 scanner outputs. Ten individual decisions remain to be filed. [W08 file checks](packets/W08/a1/s9-file-scope.json) used the W04 gateway.
 - [W03-HOST](packets/W03-HOST/a1/integration.json) at 3aa71d2. Fixed Linux producer, synthetic only. [Matched opens](packets/W03-HOST/a1/extra-sentinels.json) refused only after the restriction. [Source coverage](packets/HX-NEXT-06/a1/s9-target-coverage.json) 24 rows and 26 scans, 14 prior individual target records.
 - [HI-02-BASE](packets/HI-02-BASE/a1/integration.json) 1bd7216. The accepted prefix survived a worker crash, one file and zero repeated accepted steps. Supervisor alive. [Distinct trials](packets/HI-02-BASE/a1/observations.json). [W10 reference](packets/W10/a1/s9-syft-reference.json) verified the installed tool only.
 - [REC-05-LAUNCH](packets/REC-05-LAUNCH/a1/integration.json) 10ee46e and [sender](packets/REC-05-SENDER/a1/integration.json) 54c7c64. Private Windows collector, synthetic role swaps confirmed 40 in and 16 out. [Pre-readiness failure](packets/REC-05-LAUNCH/a1/pre-ready-control.json) refused.

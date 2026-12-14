@@ -1,0 +1,249 @@
+{
+  "id": "A-05",
+  "built_commit": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+  "commit": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test",
+        "all"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.11
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "all"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.093
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "security",
+        "all"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.485
+    },
+    "individual": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import subprocess as sp,hashlib,json,sys,pathlib\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root\nL=Path('ledger/overseer')\np=L/'packets/HX-NEXT-06/a1/s9-target-coverage.json'\ndef sha(data):return hashlib.sha256(data).hexdigest()\nassert sha(p.read_bytes())=='d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252'\noverview=json.loads(p.read_bytes())\nprior=overview['source_checks']\ndef check(*args):\n assert not (L/'STOP').exists()\n run=sp.run(['python','-IB','tools/audit_challengers.py',*args],capture_output=True,timeout=30)\n assert run.returncode==0,(args,run.stderr[:180])\n return run.stdout\nout=json.loads(check('contract','all'))\nassert isinstance(out,list) and len(out)==24 and list(prior)==[r['id'] for r in out]\nsingle={}\nfor row in out:\n k=row['id']\n old=prior[k]\n assert row['name']==old['project'] and row['pin']==old['source'] and row['lane']==old['lane']\n assert row['eligible'] is False and row['runtime']=='NOT_RUN' and row['disposition']==old['state_at_inventory']\n assert row['advisory_matches']==old['advisory_matches']\n assert row['owner'] and row['gate'] and row['fallback'] and row['reason']\n assert json.loads(check('contract',k))==row\n if old['target_sha256'] is not None:\n  target='receipts/targets/TGT-'+k+'.json'\n  assert sha(Path(target).read_bytes())==old['target_sha256'] and json.loads(Path(target).read_bytes())==row\n  assert sha(check('contract',k,target))==overview['contract'][k]['stdout_sha256'],k\n elif k in ('02','05'):\n  assert check('security',k)\n single[k]=sha(json.dumps(row,sort_keys=True).encode())\nassert len(set(single.values()))==24 and sum(r['advisory_matches'] for r in out)==3624\nassert len(json.loads(check('contract')))==12\nprint(json.dumps(dict(rows=len(single),legacy_verified=len(overview['contract']),row_sha256=single,recorded_matches=3624,runtime='NOT_RUN',all_withheld=True)))"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-individual.log",
+      "sha256": "fd5c82125e89d8be98977c352fd2d8b3094bea46497de6a0fc3aee8b508f2c2f",
+      "seconds": 2.609
+    },
+    "previous-test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-previous-test.log",
+      "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+      "seconds": 0.078
+    },
+    "previous-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-previous-contract.log",
+      "sha256": "621f045d01576c9217fc9eac21525673ef24e7cdb56120ae514448425fe2cb55",
+      "seconds": 0.078
+    },
+    "previous-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "security"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-previous-security.log",
+      "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+      "seconds": 0.266
+    },
+    "raw-output": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import sys,json,hashlib,os\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve()==Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\ndef sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()\ndef read(f):return json.loads(f.read_bytes())\nimport re,collections\nacq=root.parent/'acquisition';index=acq/'index.json'\nassert acq.resolve()==acq and index.resolve()==index and sha(index)=='331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25'\ninputs={}\nfor row in read(index):\n key=row['id']\n assert key not in inputs and key in ['%02d'%i for i in range(1,25)]\n inputs[key]=[]\n for s in row['scans']:\n  assert re.fullmatch(r'review/'+key+r'(?:-supplement)?/scan\\.json',s['path'])\n  f=acq/s['path']\n  assert f.resolve()==f and f.stat().st_size<5_000_000 and sha(f)==s['sha256']\n  a=read(f)\n  inputs[key].append(a)\n assert sum(v['matches'] for v in inputs[key])==row['matches'] and sum(v['packages'] for v in inputs[key])==row['packages']\nassert len(inputs)==24\nstats=[]\nfor row in read(index):\n key=row['id']\n for sc,scan in zip(row['scans'],inputs[key]):\n  folder=(acq/sc['path']).parent\n  assert len(scan['commands'])==2\n  outs={}\n  for name,cmd in zip(('sbom.json','advisories.json'),scan['commands']):\n   file=folder/name\n   assert file.resolve(strict=True)==file and file.stat().st_size<100*1024*1024 and cmd['exit']==0\n   with file.open('rb') as h: digest=hashlib.file_digest(h,'sha256').hexdigest()\n   outs[name]=dict(size=file.stat().st_size,sha256=digest,match=digest==cmd['sha256'])\n  stats.append(dict(id=key,scan=sc['path'],scan_sha256=sc['sha256'],inputs=len(scan.get('ingested',scan.get('files'))),packages=scan['packages'],matches=scan['matches'],outputs=outs))\nall_severities=collections.Counter()\nassert all(f['match'] for r in stats for f in r['outputs'].values())\nfor r in stats:\n f=acq/r['scan']\n a=read(f)\n sb=read(f.parent/'sbom.json')\n ad=read(f.parent/'advisories.json')\n assert len(sb['artifacts'])==a['packages'] and len(ad['matches'])==a['matches']\n severities=collections.Counter(m['vulnerability']['severity'] for m in ad['matches'])\n assert severities==a['severity'],(r['scan'],severities,a['severity'])\n all_severities.update(severities)\n del sb,ad\ntotals={n:sum(v[n] for v in stats) for n in ('inputs','packages','matches')}\nassert totals==dict(inputs=773,packages=22329,matches=3624)\nprint(json.dumps(dict(scope='Historical pinned files. Counts include duplicates. No new scanning, vulnerability determination, or current eligibility inference.',targets=len(inputs),scans=len(stats),outputs=2*len(stats),bytes=sum(f['size'] for r in stats for f in r['outputs'].values()),totals=totals,severity=all_severities)))"
+      ],
+      "revision": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "branch": "hive/A-05-a1",
+      "exit": 0,
+      "log": "before-raw-output.log",
+      "sha256": "cb67dc38f7fedbdba1420725a2aa169b0d274fc39400a1b5ce46f31b1b96b134",
+      "seconds": 0.453
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test",
+        "all"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.125
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "all"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.219
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "security",
+        "all"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+      "seconds": 0.5
+    },
+    "individual": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import subprocess as sp,hashlib,json,sys,pathlib\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root\nL=Path('ledger/overseer')\np=L/'packets/HX-NEXT-06/a1/s9-target-coverage.json'\ndef sha(data):return hashlib.sha256(data).hexdigest()\nassert sha(p.read_bytes())=='d9bbab693e833f6ddabee1d86cf630e817eb24106f89bd7d5d943eeec94e0252'\noverview=json.loads(p.read_bytes())\nprior=overview['source_checks']\ndef check(*args):\n assert not (L/'STOP').exists()\n run=sp.run(['python','-IB','tools/audit_challengers.py',*args],capture_output=True,timeout=30)\n assert run.returncode==0,(args,run.stderr[:180])\n return run.stdout\nout=json.loads(check('contract','all'))\nassert isinstance(out,list) and len(out)==24 and list(prior)==[r['id'] for r in out]\nsingle={}\nfor row in out:\n k=row['id']\n old=prior[k]\n assert row['name']==old['project'] and row['pin']==old['source'] and row['lane']==old['lane']\n assert row['eligible'] is False and row['runtime']=='NOT_RUN' and row['disposition']==old['state_at_inventory']\n assert row['advisory_matches']==old['advisory_matches']\n assert row['owner'] and row['gate'] and row['fallback'] and row['reason']\n assert json.loads(check('contract',k))==row\n if old['target_sha256'] is not None:\n  target='receipts/targets/TGT-'+k+'.json'\n  assert sha(Path(target).read_bytes())==old['target_sha256'] and json.loads(Path(target).read_bytes())==row\n  assert sha(check('contract',k,target))==overview['contract'][k]['stdout_sha256'],k\n elif k in ('02','05'):\n  assert check('security',k)\n single[k]=sha(json.dumps(row,sort_keys=True).encode())\nassert len(set(single.values()))==24 and sum(r['advisory_matches'] for r in out)==3624\nassert len(json.loads(check('contract')))==12\nprint(json.dumps(dict(rows=len(single),legacy_verified=len(overview['contract']),row_sha256=single,recorded_matches=3624,runtime='NOT_RUN',all_withheld=True)))"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-individual.log",
+      "sha256": "fd5c82125e89d8be98977c352fd2d8b3094bea46497de6a0fc3aee8b508f2c2f",
+      "seconds": 2.734
+    },
+    "previous-test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-previous-test.log",
+      "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+      "seconds": 0.188
+    },
+    "previous-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-previous-contract.log",
+      "sha256": "621f045d01576c9217fc9eac21525673ef24e7cdb56120ae514448425fe2cb55",
+      "seconds": 0.203
+    },
+    "previous-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "security"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-previous-security.log",
+      "sha256": "0b07c6e0962431620cd9e163e365cb99c797bfe57afba79f97b5c87313870c64",
+      "seconds": 0.453
+    },
+    "raw-output": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import sys,json,hashlib,os\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve()==Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\ndef sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()\ndef read(f):return json.loads(f.read_bytes())\nimport re,collections\nacq=root.parent/'acquisition';index=acq/'index.json'\nassert acq.resolve()==acq and index.resolve()==index and sha(index)=='331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25'\ninputs={}\nfor row in read(index):\n key=row['id']\n assert key not in inputs and key in ['%02d'%i for i in range(1,25)]\n inputs[key]=[]\n for s in row['scans']:\n  assert re.fullmatch(r'review/'+key+r'(?:-supplement)?/scan\\.json',s['path'])\n  f=acq/s['path']\n  assert f.resolve()==f and f.stat().st_size<5_000_000 and sha(f)==s['sha256']\n  a=read(f)\n  inputs[key].append(a)\n assert sum(v['matches'] for v in inputs[key])==row['matches'] and sum(v['packages'] for v in inputs[key])==row['packages']\nassert len(inputs)==24\nstats=[]\nfor row in read(index):\n key=row['id']\n for sc,scan in zip(row['scans'],inputs[key]):\n  folder=(acq/sc['path']).parent\n  assert len(scan['commands'])==2\n  outs={}\n  for name,cmd in zip(('sbom.json','advisories.json'),scan['commands']):\n   file=folder/name\n   assert file.resolve(strict=True)==file and file.stat().st_size<100*1024*1024 and cmd['exit']==0\n   with file.open('rb') as h: digest=hashlib.file_digest(h,'sha256').hexdigest()\n   outs[name]=dict(size=file.stat().st_size,sha256=digest,match=digest==cmd['sha256'])\n  stats.append(dict(id=key,scan=sc['path'],scan_sha256=sc['sha256'],inputs=len(scan.get('ingested',scan.get('files'))),packages=scan['packages'],matches=scan['matches'],outputs=outs))\nall_severities=collections.Counter()\nassert all(f['match'] for r in stats for f in r['outputs'].values())\nfor r in stats:\n f=acq/r['scan']\n a=read(f)\n sb=read(f.parent/'sbom.json')\n ad=read(f.parent/'advisories.json')\n assert len(sb['artifacts'])==a['packages'] and len(ad['matches'])==a['matches']\n severities=collections.Counter(m['vulnerability']['severity'] for m in ad['matches'])\n assert severities==a['severity'],(r['scan'],severities,a['severity'])\n all_severities.update(severities)\n del sb,ad\ntotals={n:sum(v[n] for v in stats) for n in ('inputs','packages','matches')}\nassert totals==dict(inputs=773,packages=22329,matches=3624)\nprint(json.dumps(dict(scope='Historical pinned files. Counts include duplicates. No new scanning, vulnerability determination, or current eligibility inference.',targets=len(inputs),scans=len(stats),outputs=2*len(stats),bytes=sum(f['size'] for r in stats for f in r['outputs'].values()),totals=totals,severity=all_severities)))"
+      ],
+      "revision": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-raw-output.log",
+      "sha256": "cb67dc38f7fedbdba1420725a2aa169b0d274fc39400a1b5ce46f31b1b96b134",
+      "seconds": 0.5
+    }
+  },
+  "evidence": {
+    "Extend the existing offline target checker so that all 24 exact source records can be checked on their own and together. Account for every recorded scan with source, recipe, terms evidence, owner, build dependency, proposed outcome and concrete comparison and fallback. Distinguish historical coverage from current runtime eligibility. No implicit approval, activation or removal of existing gates.": "after-test.log",
+    "Provide repeatable candidate decisions for 01, 02, 03, 05, 07, 08, 09, 17, 21 and 22 with exact source record identity and a specific measurable condition for reconsideration. Reconcile Incumbent Ruflo 3.87.0 vs the 3.88.0 installation findings, the LongHorizon scan blind spot and incumbent DBOS evidence, terms discrepancies and Gas Town archive. Preserve the 14 earlier accepted records and the legacy HI-09 aggregate.": "after-contract.log",
+    "Exercise pin, scan, scope, owner, license lead, eligibility, changes of disposition, fixture-only invocation claims, evidence or target-path substitution and no-duplicate controls with local data only. Preserve historical source and audit evidence, fail closed and never load any acquisition, consult private data, use live services or install any dependency.": "after-security.log"
+  },
+  "hashes": {
+    "Extend the existing offline target checker so that all 24 exact source records can be checked on their own and together. Account for every recorded scan with source, recipe, terms evidence, owner, build dependency, proposed outcome and concrete comparison and fallback. Distinguish historical coverage from current runtime eligibility. No implicit approval, activation or removal of existing gates.": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "Provide repeatable candidate decisions for 01, 02, 03, 05, 07, 08, 09, 17, 21 and 22 with exact source record identity and a specific measurable condition for reconsideration. Reconcile Incumbent Ruflo 3.87.0 vs the 3.88.0 installation findings, the LongHorizon scan blind spot and incumbent DBOS evidence, terms discrepancies and Gas Town archive. Preserve the 14 earlier accepted records and the legacy HI-09 aggregate.": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "Exercise pin, scan, scope, owner, license lead, eligibility, changes of disposition, fixture-only invocation claims, evidence or target-path substitution and no-duplicate controls with local data only. Preserve historical source and audit evidence, fail closed and never load any acquisition, consult private data, use live services or install any dependency.": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91"
+  }
+}

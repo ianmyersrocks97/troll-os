@@ -1,0 +1,177 @@
+{
+  "utc": "2026-12-14T21:37:47+00:00",
+  "base": "1a4b25fc224af73f8f0f1699904cc474c08910c5",
+  "scope": "W02 catalog and historical capability inventory. File op not in that inventory. Existing W04 permission owner on synthetic path only, no runtime or catalog admission. No live occupancy claim.",
+  "preflight_sha256": "a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7",
+  "sha256_lf": {
+    "catalog/HIVE_catalog_620_flagged_v2.csv": "81db63e5a176721b4f42cdc749f71877553788736ea2792e579b3af90230caae",
+    "ledger/overseer/packets/W02/a1/contract-hashes.json": "53a339c62db3acb1a24abda69f331c666a63e6ab5c3d30e8b71ad33e90a18fba"
+  },
+  "checked_files": {
+    "scaffold/runner/stage_receipt.py": "4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037",
+    "scaffold/durable/executor_bridge.py": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+    "scaffold/durable/receipt_effect.py": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8"
+  },
+  "ids": [
+    {
+      "id": "HIVE-021",
+      "capability": "Browse, rename and move files",
+      "level": "L1",
+      "resource_tags": "C",
+      "family": "files",
+      "example_route": "File Explorer",
+      "input": "Source/destination + operation",
+      "output": "file state",
+      "minimum_proof": "hashes and collision policy",
+      "research_tracks": "T51, T77, T81",
+      "review_flag": "windows_only",
+      "suggested_linux_or_open_route": "Python pathlib/shutil adapter; Dolphin/Nautilus for review",
+      "v2_change": ""
+    },
+    {
+      "id": "HIVE-022",
+      "capability": "Search files by filename",
+      "level": "L1",
+      "resource_tags": "C",
+      "family": "files",
+      "example_route": "Everything / system search",
+      "input": "Search scope + name",
+      "output": "matching paths",
+      "minimum_proof": "fixture recall and excluded roots",
+      "research_tracks": "T51",
+      "review_flag": "windows_only",
+      "suggested_linux_or_open_route": "plocate / fd / KDE Baloo (Linux); Everything or Arke (X07, AGPL) only in Windows host mode",
+      "v2_change": "Everything is Windows-only; missed by v1"
+    },
+    {
+      "id": "HIVE-023",
+      "capability": "Compress and extract archives",
+      "level": "L1",
+      "resource_tags": "C",
+      "family": "files",
+      "example_route": "7-Zip",
+      "input": "Files/archive + options",
+      "output": "archive/extraction",
+      "minimum_proof": "hash round-trip and traversal rejection",
+      "research_tracks": "T51, T40",
+      "review_flag": "",
+      "suggested_linux_or_open_route": "",
+      "v2_change": ""
+    },
+    {
+      "id": "HIVE-024",
+      "capability": "Calculate file checksums",
+      "level": "L1",
+      "resource_tags": "C",
+      "family": "files",
+      "example_route": "PowerShell Get-FileHash",
+      "input": "File + algorithm",
+      "output": "digest",
+      "minimum_proof": "known-answer test",
+      "research_tracks": "T51, T40, T79",
+      "review_flag": "windows_only",
+      "suggested_linux_or_open_route": "sha256sum / b3sum",
+      "v2_change": ""
+    },
+    {
+      "id": "HIVE-025",
+      "capability": "Find byte-identical duplicates",
+      "level": "L1",
+      "resource_tags": "C",
+      "family": "files",
+      "example_route": "dupeGuru / hash utility",
+      "input": "Scoped paths",
+      "output": "duplicate groups",
+      "minimum_proof": "byte compare, no deletion",
+      "research_tracks": "T51, T40, T77",
+      "review_flag": "",
+      "suggested_linux_or_open_route": "",
+      "v2_change": ""
+    },
+    {
+      "id": "HIVE-026",
+      "capability": "Measure disk usage by folder",
+      "level": "L1",
+      "resource_tags": "C",
+      "family": "files",
+      "example_route": "TreeSize / WinDirStat",
+      "input": "Scope",
+      "output": "usage report",
+      "minimum_proof": "allocated/logical distinction, inaccessible paths listed",
+      "research_tracks": "T51",
+      "review_flag": "windows_only",
+      "suggested_linux_or_open_route": "gdu / ncdu / Filelight",
+      "v2_change": ""
+    }
+  ],
+  "contract_ids": [
+    "asset.properties",
+    "image.asset-match",
+    "inventory-diff",
+    "report.reconcile",
+    "site.change-impact",
+    "site.ref-check",
+    "site.ref-check-alt",
+    "site.ref-extract",
+    "site.ref-resolve",
+    "site.release-diff",
+    "text.interval-merge"
+  ],
+  "typed": [
+    "convert",
+    "merge",
+    "site.pack-manifest",
+    "site.pack-pages",
+    "snapshot"
+  ],
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "-c",
+    "from pathlib import Path\nimport json,sys,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nhere=Path.cwd()\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08/a1' and not any(here.iterdir())\nassert not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root))\nfrom scaffold.runner import stage_receipt as stage\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\n')\nhost=stage.ReceiptHost(here)\nm=host._module\nfolder=here/'fixture'\nfolder.mkdir()\nitem=folder/'synthetic.bin'\nwith item.open('xb') as f:f.write(b'abc')\ndigest=hashlib.sha256(b'abc').hexdigest()\nprobe=dict(kind='PERMISSION_CHECK',tool='file_checksum',allowed_tools=['file_checksum'],path=str(item),allowed_roots=[str(folder)],input_digest=digest)\ndef verify(data):\n result=host._gateway.decide(data)\n assert type(result) is m.Decision and result.kind is m.DecisionKind.PERMISSION_CHECK and result.inputs_sha256==m.DecisionRequest.from_mapping(data).sha256() and type(result.policy_version)==int and result.policy_version==1\n return result.outcome\nresults=[verify(probe),verify(dict(probe,allowed_tools=['other'])),verify(dict(probe,path=str(here/'outside.bin')))]\nwith (here/'STOP').open('x'):pass\nresults.append(verify(probe))\nassert results==['ALLOW','DENY','DENY','DENY'],results\nassert item.read_bytes()==b'abc'\nprint(json.dumps(dict(results=results,order=['authorized tool and path','wrong tool','outside approved root','workspace STOP'],operation='file_checksum',item_changed=False,policy_version=1)))"
+  ],
+  "environment_keys": [
+    "APPDATA",
+    "COMSPEC",
+    "DBOS_DISABLE_TELEMETRY",
+    "DO_NOT_TRACK",
+    "HIVE_STATE_DIR",
+    "HOME",
+    "LOCALAPPDATA",
+    "NUMBER_OF_PROCESSORS",
+    "OS",
+    "OTEL_SDK_DISABLED",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "PYTHONDONTWRITEBYTECODE",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+    "USERPROFILE",
+    "WINDIR",
+    "XDG_CACHE_HOME",
+    "XDG_CONFIG_HOME",
+    "XDG_DATA_HOME"
+  ],
+  "exit": 0,
+  "observed": {
+    "results": [
+      "ALLOW",
+      "DENY",
+      "DENY",
+      "DENY"
+    ],
+    "order": [
+      "authorized tool and path",
+      "wrong tool",
+      "outside approved root",
+      "workspace STOP"
+    ],
+    "operation": "file_checksum",
+    "item_changed": false,
+    "policy_version": 1
+  },
+  "cleanup": true
+}
