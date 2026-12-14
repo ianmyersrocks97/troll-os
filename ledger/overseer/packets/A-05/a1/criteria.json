@@ -1,0 +1,9 @@
+{
+  "id": "A-05",
+  "criteria": [
+    "Extend the existing offline target checker so that all 24 exact source records can be checked on their own and together. Account for every recorded scan with source, recipe, terms evidence, owner, build dependency, proposed outcome and concrete comparison and fallback. Distinguish historical coverage from current runtime eligibility. No implicit approval, activation or removal of existing gates.",
+    "Provide repeatable candidate decisions for 01, 02, 03, 05, 07, 08, 09, 17, 21 and 22 with exact source record identity and a specific measurable condition for reconsideration. Reconcile Incumbent Ruflo 3.87.0 vs the 3.88.0 installation findings, the LongHorizon scan blind spot and incumbent DBOS evidence, terms discrepancies and Gas Town archive. Preserve the 14 earlier accepted records and the legacy HI-09 aggregate.",
+    "Exercise pin, scan, scope, owner, license lead, eligibility, changes of disposition, fixture-only invocation claims, evidence or target-path substitution and no-duplicate controls with local data only. Preserve historical source and audit evidence, fail closed and never load any acquisition, consult private data, use live services or install any dependency."
+  ],
+  "runtime": false
+}

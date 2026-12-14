@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T21:34:45+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:34:58+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3aa71d2b9c98b600f4badfc757a44ae51533600a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:34:45+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 84a7699c45e532af2ad6ff2872d9835f25c89228. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:34:58+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-44 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+44 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W03-HOST integrated at 3aa71d2b9c98b600f4badfc757a44ae51533600a. [Host-only extraction proof](../reports/W03_HOST.md) under non-root WSL. Thirteen checks exercised the fixed producer and host verifier with synthetic data. Six more processes accepted three fresh inputs and rejected three plausible alternative quotes. Twelve replays matched and twelve altered replays were rejected with zero producer relaunches, scratch directories or descriptors left over. The producer restricted its own file access. No arbitrary worker isolation, live model, sealed evaluation or complete W03 claim. [Matched control](../ledger/overseer/packets/W03-HOST/a1/extra-sentinels.json) allowed two sentinel opens before restricting the same process and denied both afterward. No signal or network isolation claim. See [integration](packets/W03-HOST/a1/integration.json).
+Prepared A-05 a1. Serial builder on hive/A-05-a1. See [A-05 brief](packets/A-05/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
