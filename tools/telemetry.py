@@ -14,6 +14,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 import socket
 import subprocess
 import tarfile
@@ -36,18 +37,105 @@ TEXT_KEYS = ["work_id", "metadata.work_id", "lane", "metadata.lane", "executor.c
              "event.name", "event.sequence", "session.id", "request.id", "query_source", "type"]
 
 _collector_endpoint = ContextVar("collector_endpoint", default=ENDPOINT)
+_receipt_sender = ContextVar("receipt_sender", default=None)
 
 
 @contextmanager
-def collector_scope(port: int):
+def collector_scope(port: int, *, receipt_sender=None):
     """Target an independently owned local collector in this context only."""
     if type(port) is not int or not 49152 <= port <= 65535:
         raise ValueError("collector port must be an integer in 49152..65535")
     token = _collector_endpoint.set(f"http://127.0.0.1:{port}")
+    sender_token = _receipt_sender.set(receipt_sender)
     try:
         yield
     finally:
+        _receipt_sender.reset(sender_token)
         _collector_endpoint.reset(token)
+
+
+_SIGNALS = {"traces": ("resourceSpans", "scopeSpans", "spans"),
+            "logs": ("resourceLogs", "scopeLogs", "logRecords")}
+
+
+def _marker_payload(signal, resource, tags, fields):
+    def attributes(data):
+        return [{"key": k, "value": {"stringValue": v}} for k, v in data.items()]
+
+    resources, scopes, records = _SIGNALS[signal]
+    event = dict(fields, attributes=attributes(tags))
+    return {resources: [{"resource": {"attributes": attributes(resource)}, scopes: [{records: [event]}]}]}
+
+
+def _markers_visible(days, rollup, resource, markers):
+    # Match the two host records in this snapshot alone. Reject ambiguous copies
+    # even if an earlier record in this snapshot looked valid.
+    nonce = resource["hive.run_id"]
+    found = set()
+    for day in days:
+        with day.open(encoding="utf-8") as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                obj = rollup.parse(line)
+                for signal, (resources, scopes, records) in _SIGNALS.items():
+                    for group in rollup.objects(obj.get(resources, [])):
+                        base_items = group.get("resource", {}).get("attributes", [])
+                        base = rollup.attrs(base_items)
+                        for scope in rollup.objects(group.get(scopes, [])):
+                            for record in rollup.objects(scope.get(records, [])):
+                                event_items = record.get("attributes", [])
+                                event = rollup.attrs(event_items)
+                                if base is None or event is None:
+                                    raise ValueError("ambiguous receipt attributes")
+                                if nonce not in (base.get("hive.run_id"), event.get("request.id"), record.get("traceId")):
+                                    continue
+                                tags, fields = markers[signal]
+                                if (signal in found or base != resource or event != tags
+                                        or any(set(a) != {"key", "value"} for a in base_items + event_items)
+                                        or any(record.get(k) != v for k, v in fields.items())):
+                                    raise ValueError("invalid or duplicate receipt marker")
+                                found.add(signal)
+    return found == markers.keys()
+
+
+def receipt_snapshot(snapshot, rollup):
+    """Fence ordered, host-owned exports after both steps, then reuse the same bytes."""
+    if _collector_endpoint.get() == ENDPOINT:
+        return snapshot()
+    send = _receipt_sender.get()
+    if not callable(send):
+        raise ValueError("scoped receipt sender unavailable")
+
+    deadline = time.monotonic() + 5
+    nonce = secrets.token_hex(16)
+    stamp = str(time.time_ns())
+    resource = {"service.name": "hive.receipt", "hive.run_id": nonce}
+    markers = {}
+    for signal in _SIGNALS:
+        tags = {"event.name": "hive.receipt." + signal, "request.id": nonce}
+        fields = {"traceId": nonce, "spanId": secrets.token_hex(8)}
+        if not int(nonce, 16) or not int(fields["spanId"], 16):
+            raise ValueError("invalid receipt identity")
+        if signal == "traces":
+            fields.update(name="hive.operation", startTimeUnixNano=stamp, endTimeUnixNano=stamp)
+        else:
+            fields.update(timeUnixNano=stamp)
+        markers[signal] = tags, fields
+        payload = _marker_payload(signal, resource, tags, fields)
+        if time.monotonic() >= deadline or send(signal, payload, deadline) is not True:
+            raise ValueError("receipt marker not accepted")
+
+    while time.monotonic() < deadline:
+        days = snapshot()
+        visible = _markers_visible(days, rollup, resource, markers)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        if visible:
+            return days
+        time.sleep(min(0.1, remaining))
+    raise TimeoutError("receipt markers unavailable")
 
 
 def sha(path: Path) -> str:
