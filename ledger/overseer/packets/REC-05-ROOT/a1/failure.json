@@ -1,0 +1,99 @@
+{
+  "utc": "2026-12-14T23:07:50+00:00",
+  "id": "REC-05-ROOT",
+  "merge": "3bbe5fc3fcb30c82d48e5220c5af56ac2ad590a9",
+  "revision": "6470c2c078010c1ee9cee55120503d1a733cb2da",
+  "failure_class": "implementation defect",
+  "fingerprint": "AssertionError at after-reproduction:42. Controlled marker growth during enumeration raised ValueError changing ledger at _ledger_snapshot:169, returning unknown without polling a subsequent stable snapshot.",
+  "checks": {
+    "after-contract.log": {
+      "sha256": "d219338dd1160b02e8dd0fd6f9a354d49e05f83118a96740133960b85aea5ca1",
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_scoped_reader.py",
+        "contract"
+      ],
+      "exit": 0
+    },
+    "after-fallback.log": {
+      "sha256": "2485200790970731a78f2e420540c2203646b667ca780de2f1e91cda8d396992",
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_receipt_flush.py",
+        "contract"
+      ],
+      "exit": 0
+    },
+    "after-no_duplicate_effects.log": {
+      "sha256": "be8d8f0dfa2997abbf093023deadcbf21576979074f1b4261cfa53d1919ccb5e",
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_scoped_reader.py",
+        "test"
+      ],
+      "exit": 0
+    },
+    "after-no_duplicate_receipts.log": {
+      "sha256": "aae4cda805d683ef1ea50b03335479ccd96cbd333951ee8841385edbcbfe1935",
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_scoped_reader.py",
+        "contract"
+      ],
+      "exit": 0
+    },
+    "after-reproduction.log": {
+      "sha256": "a811c7715c1becc64dfc35f6ba706dc1436ee11759a6f56a120ddb6b5fa8e80e",
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import pathlib,hashlib,sys,runpy,tempfile,time,secrets,json\nfrom pathlib import Path\nfrom unittest.mock import patch\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (L/'STOP').exists()\npins={'tools/tests/test_scoped_collector.py': 'c39e443fee76dcd09901a26aa869ba627512d0fa727ed1627f5d6e6ce1661f2a', 'tools/scoped_collector.py': '206f11e9cb1e61d36568341ffa0256473aea1880591596332591c6210e147a89', 'tools/receipt_sender.py': '252470b59c1f44d59a62f563ebacb7d32eb30a9f544758d909c1e5128d17f52e', 'tools/telemetry.py': '954370cf472acf420ff8c5528c60bef6dbe3587382d2ec21d65b448f4e134271', 'scaffold/runner/run_workorder.py': '4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a', 'tools/ledger_rollup.py': '737c83a4137a830bde67aa3f45017faceeaf3a879acb24f6e92777d08332479e', 'scaffold/runner/harness_adapter.py': '83ff9500cdc73973c3ce56efddbb7e31a350fc2fc6f0d405f492b767953a12d5', 'scaffold/runner/processes.py': 'af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'}\npins.update({'scaffold/runner/run_workorder.py': '4400c65d0b2356d5c290827940a3fdb3bf4526de0884bcbaff7d60b7b3831e80', 'tools/telemetry.py': 'a99aca8850da70cc0d48c8fc045f9ba1465b1b1196bb0b5a02adced186b64484', 'tools/scoped_collector.py': '5fac02fd0fc1c4d8c72706d9a502f59cc02d5e2dc3f2d3f924d7eb6295ac7b1d'})\nfor fn,d in pins.items():\n f=base/fn\n assert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()==d\nP=L/'packets/REC-05-ROOT/a1'\nassert P.resolve(strict=True)==P\nm=runpy.run_path(str(base/'tools/tests/test_scoped_collector.py'))\nsc,r=m['sc'],m['runner']\nambient=m['listeners'](port=4318)\nassert r.ROOT==base\nscratch=Path(tempfile.mkdtemp(prefix='s9-boundary-',dir=P))\nattempted=[]\nreal=r.protected_path\ndef guard_root(path,entry):\n if path!=scratch:\n  attempted.append('refused checkout' if path==base else 'refused unexpected')\n  raise ValueError('not the isolated job')\n return real(path,entry)\nidentity=secrets.token_hex(12)\ncanary=secrets.token_hex(16)\nwith patch.object(sc,'_ready',wraps=sc._ready) as ready:\n with sc.scoped_collector(scratch) as active:\n  proc,port=ready.call_args.args\n  assert active.port==port and port!=4318 and proc.pid==active.pid\n  for role in m['ROLES']:\n   m['export'](active,proc,identity+'-'+role,canary,span=role=='builder')\n  m['export'](active,proc,identity+'-verifier',canary,late=True)\n  deadline=time.monotonic()+6\n  while not (active.ledger.exists() and m['recompute']([active.ledger],identity,False)):\n   if time.monotonic()>deadline:raise RuntimeError('no flushed synthetic input')\n   time.sleep(.05)\n  with patch.object(r,'protected_path',side_effect=guard_root):\n   counts,reason=m['attempt'](identity)\n   again,missing=m['attempt'](identity)\n   assert counts==again==m['TOTAL'] and reason is missing is None and not attempted\nm['released'](scratch,proc,port)\nassert m['recompute']([active.ledger],identity,False)\nassert m['listeners'](port=4318)==ambient and m['route']()==(m['t'].ENDPOINT,None)\nassert all(canary.encode() not in f.read_bytes() for f in scratch.rglob('*') if f.is_file())\nassert r.ROOT==base\nprint(json.dumps(dict(private_path=active.ledger.relative_to(P).as_posix(),sha256=m['t'].sha(active.ledger),raw_usage=m['TOTAL'],receipt=counts,replay=again,reason=reason,intercepted=attempted,restored=True,ambient_unchanged=True,canary_absent=True,real_cli='NOT_RUN')))"
+      ],
+      "exit": 1
+    },
+    "after-security.log": {
+      "sha256": "180dd1f806f5a5b9227c1a2e3e964fb217c93f1b147e4f19136ea75a9491ed0d",
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_scoped_reader.py",
+        "security"
+      ],
+      "exit": 0
+    },
+    "after-symbols.log": {
+      "sha256": "15f7b5d4b0807b41d0f9b6c6b0278ca34eb0fef0ca5f538606d382426bd99f75",
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import hashlib,json,ast\nfrom pathlib import Path\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==base\np=base/'ledger/overseer/packets/W01-FLUSH/a1/verified-symbols.json'\nassert p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()=='e2cdaecbd8ed4825be9f0ba2e8168554bfde5df54bcf0d36f94b9925c731b8d4'\ndata=json.loads(p.read_bytes())\nupdated=[]\nnfiles=nsymbols=0\nfor block in data['files']:\n if block['repository']!='continuation': continue\n f=base/block['file']\n assert f.resolve()==f and f.is_relative_to(base) and f.stat().st_size < 1000000\n raw=f.read_bytes()\n nfiles+=1\n digest=hashlib.sha256(raw).hexdigest()\n if digest!=block['sha256']:\n  updated.append(block['file'])\n  block['sha256']=digest\n tree=ast.parse(raw)\n for name,s in block['symbols'].items():\n  hits=[(type(node).__name__,node.lineno,node.end_lineno) for node in tree.body if isinstance(node,(ast.FunctionDef,ast.ClassDef)) and node.name==name]\n  assert hits==[(s['kind'],s['first'],s['last'])],name\n  code=b'\\n'.join(raw.splitlines()[s['first']-1:s['last']])\n  assert hashlib.sha256(code).hexdigest()==s['sha256'],name\n  nsymbols+=1\nassert nfiles==7 and nsymbols==15\nassert updated==['scaffold/runner/run_workorder.py']\nprint(json.dumps(dict(files=nfiles,symbols=nsymbols,all_anchors_identical=True,changed=updated,runner_digest=hashlib.sha256((base/updated[0]).read_bytes()).hexdigest())))"
+      ],
+      "exit": 0
+    },
+    "after-test.log": {
+      "sha256": "8b01346521bde18f143694c9a6b4fa75a66bed4fc7aee3703e690be1271bb598",
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_scoped_reader.py",
+        "test"
+      ],
+      "exit": 0
+    }
+  },
+  "scope": "First combined assertion insufficient for attribution. Three fresh diagnostic trials gave 12 correct reads. A controlled scheduling gap during a real append reliably reproduced a missed receipt. Reader refused, no ambient reads. Keep the accepted changes and address stable sampling in attempt 2. No rerun of an uncertain send or rate change.",
+  "evidence": [
+    "initial-replay.json",
+    "trace-1.json",
+    "trace-2.json",
+    "trace-3.json",
+    "scoped-growth-1.json",
+    "review-controls.json"
+  ]
+}

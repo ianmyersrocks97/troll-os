@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T22:52:49+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T23:07:50+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 5527a6255910961ac6458c75dcb6eaee11362887. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T22:52:49+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3bbe5fc3fcb30c82d48e5220c5af56ac2ad590a9. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:07:50+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-58 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+58 DONE, 0 in progress, 33 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, REC-05-ROOT, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared REC-05-ROOT a1. Serial builder on hive/REC-05-ROOT-a1. See [REC-05-ROOT brief](packets/REC-05-ROOT/a1/brief.md). Confirm branch and packet before resuming.
+REC-05-ROOT a1 passed review, merged at 3bbe5fc3fcb30c82d48e5220c5af56ac2ad590a9 and failed its post-merge replay check. [Preserved failure](packets/REC-05-ROOT/a1/failure.json). Keep the merge and proceed with a2 for stable scoped polling under append. Refresh W01 after the repair.
 
 ## Session 9
 

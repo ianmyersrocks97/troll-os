@@ -1,0 +1,68 @@
+{
+  "utc": "2026-12-14T23:04:00+00:00",
+  "commit": "3bbe5fc3fcb30c82d48e5220c5af56ac2ad590a9",
+  "scope": "Separate post-merge checks. The runner limit regressions use fixture roots. One fresh pinned child was terminated through its owned handle immediately before real ledger enumeration. A marker request identifies its own reconciliation, independent of work and run attribution in the usage rows. No real CLI.",
+  "controls": {
+    "loss": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import pathlib,hashlib,sys,runpy,tempfile,time,secrets,json\nfrom pathlib import Path\nfrom unittest.mock import patch\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (L/'STOP').exists()\npins={'tools/tests/test_scoped_collector.py': 'c39e443fee76dcd09901a26aa869ba627512d0fa727ed1627f5d6e6ce1661f2a', 'tools/scoped_collector.py': '206f11e9cb1e61d36568341ffa0256473aea1880591596332591c6210e147a89', 'tools/receipt_sender.py': '252470b59c1f44d59a62f563ebacb7d32eb30a9f544758d909c1e5128d17f52e', 'tools/telemetry.py': '954370cf472acf420ff8c5528c60bef6dbe3587382d2ec21d65b448f4e134271', 'scaffold/runner/run_workorder.py': '4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a', 'tools/ledger_rollup.py': '737c83a4137a830bde67aa3f45017faceeaf3a879acb24f6e92777d08332479e', 'scaffold/runner/harness_adapter.py': '83ff9500cdc73973c3ce56efddbb7e31a350fc2fc6f0d405f492b767953a12d5', 'scaffold/runner/processes.py': 'af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'}\npins.update({'scaffold/runner/run_workorder.py': '4400c65d0b2356d5c290827940a3fdb3bf4526de0884bcbaff7d60b7b3831e80', 'tools/telemetry.py': 'a99aca8850da70cc0d48c8fc045f9ba1465b1b1196bb0b5a02adced186b64484', 'tools/scoped_collector.py': '5fac02fd0fc1c4d8c72706d9a502f59cc02d5e2dc3f2d3f924d7eb6295ac7b1d'})\nfor fn,d in pins.items():\n f=base/fn\n assert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()==d\nP=L/'packets/REC-05-ROOT/a1'\nassert P.resolve(strict=True)==P\nm=runpy.run_path(str(base/'tools/tests/test_scoped_collector.py'))\nsc,r=m['sc'],m['runner']\nambient=m['listeners'](port=4318)\nassert r.ROOT==base\nscratch=Path(tempfile.mkdtemp(prefix='s9-boundary-',dir=P))\nattempted=[]\nreal=r.protected_path\ndef guard_root(path,entry):\n if path!=scratch:\n  attempted.append('refused checkout' if path==base else 'refused unexpected')\n  raise ValueError('not the isolated job')\n return real(path,entry)\nidentity=secrets.token_hex(12)\ncanary=secrets.token_hex(16)\nkilled=[]\noriginal=r._ledger_files\ndef loss():\n assert not killed and active.port==port and port!=4318 and proc.poll() is None and active.pid==proc.pid\n assert m['sender']._owned(port,proc.pid,time.monotonic()+2) and not proc._handle.closed\n proc.kill()\n proc.wait(timeout=5)\n killed.append(proc.pid)\n return original()\ntry:\n with patch.object(sc,'_ready',wraps=sc._ready) as ready:\n  with sc.scoped_collector(scratch) as active:\n   proc,port=ready.call_args.args\n   assert active.port==port and port!=4318 and proc.pid==active.pid\n   with patch.object(r,'protected_path',side_effect=guard_root),patch.object(r,'_ledger_files',side_effect=loss):\n    counts,reason=m['attempt'](identity)\n   assert counts==m['UNKNOWN'] and reason and len(killed)==1 and not attempted\nexcept RuntimeError as error:\n assert str(error)=='lost scoped collector'\nelse:raise AssertionError('loss not signalled')\nm['released'](scratch,proc,port)\nassert r.ROOT==base and m['listeners'](port=4318)==ambient and m['route']()==(m['t'].ENDPOINT,None)\nprint(json.dumps(dict(own_child=active.pid,interruption='after marker delivery, just before first actual ledger enumeration',counts=counts,reason=reason,checkout_attempts=len(attempted),ambient_route_preserved=True,closed=True,error_propagated=True,live_cli=False)))"
+      ],
+      "exit": 0,
+      "log": "extra-loss.log",
+      "sha256": "aa6f6156aeffa471165940307231ff3abaf7d2e816598672acd61a596de91d98",
+      "observed": {
+        "own_child": 26384,
+        "interruption": "after marker delivery, just before first actual ledger enumeration",
+        "counts": {
+          "input_tokens": null,
+          "output_tokens": null
+        },
+        "reason": "Invalid, unsafe or incomplete S0-07 usage evidence.",
+        "checkout_attempts": 0,
+        "ambient_route_preserved": true,
+        "closed": true,
+        "error_propagated": true,
+        "live_cli": false
+      }
+    },
+    "runner-test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "extra-runner-test.log",
+      "sha256": "ff10de950f2abb7af191445ef654d1d2161ba315be318854587a1fc41428a927",
+      "observed": null
+    },
+    "runner-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "extra-runner-contract.log",
+      "sha256": "881747048f545e6954f612244c8a66cfd285ef8a94b34583559eb3ed0ce40b74",
+      "observed": null
+    },
+    "runner-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "extra-runner-security.log",
+      "sha256": "d5d1c747cfe7a0bbd0904248dda4ea8cda13462cd0bfa98a576cbf21a63f1273",
+      "observed": null
+    }
+  }
+}
