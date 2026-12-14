@@ -1,0 +1,49 @@
+{
+  "id": "16",
+  "name": "Letta Code",
+  "lane": "HI-09",
+  "upstream": "https://github.com/letta-ai/letta-code.git",
+  "ref": "v0.34.98",
+  "pin": "17026e2fb2f4b04127477230577a0d5ad11e155d",
+  "local_source": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\16",
+  "tree_sha256": "d759a739ceef9dc532eeaff3d06064e9b14de2024afec87304c44bdbea11cec5",
+  "owner": [
+    "scaffold/runner/run_workorder.py / run_order",
+    "Ruflo 3.87.0 / getEntry"
+  ],
+  "capability": "Persistent coding sessions. W08/W11/W22. same adapter contract, no new memory service",
+  "source_terms": "Exact SPDX to verify",
+  "api_terms": "Apache-2.0",
+  "terms_status": "REVIEW_REQUIRED",
+  "term_files": [
+    "LICENSE",
+    "src/skills/builtin/letta/self-configuration/LICENSE",
+    "src/skills/builtin/shared/music-generation/LICENSE",
+    "src/skills/builtin/shared/speech-generation/LICENSE"
+  ],
+  "manifests": 3,
+  "advisory_matches": 66,
+  "cross_spawn_affected": true,
+  "closure": "No new runtime pin for this revision in S0-02",
+  "admission": "No new runtime admission",
+  "runtime": "NOT_RUN",
+  "eligible": false,
+  "disposition": "DEFERRED",
+  "incumbent_decision": "KEEP_INCUMBENT",
+  "reason": "Preserve incumbent runner and retrieval. No distinct session gap shown.",
+  "baseline": "No measured unmet requirement in reviewed evidence.",
+  "gate": "If the runner loses an accepted edit on restart, resume a fixed interrupted patch sequence. Recover more expected file hashes with zero stale edits, live retrieval or new memory service.",
+  "fallback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+  "pilot_gate": "Require a measured gap, reviewed terms and dependency pins, then a bounded synthetic comparison with egress denied and no credentials. Verify recovery and fallback before independent review. No incumbent replacement.",
+  "tested_fallback": false,
+  "evidence": {
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-09/a1/challengers.json": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+    "D:/hive-work/hx-resume-20261213/acquisition/index.json": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-00/a1/current-owners.json": "5f2137539894f1a7625abb9ddd0c1da532f25881bfe2ea0474a248eae82dfa49",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/admission.json": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+    "D:/hive-work/hx-resume-20261213/acquisition/receipts/16.json": "33e7fb2913ee6e35cd15ad9b3fc360d382464e983cc91b74586882c176b8207f",
+    "D:/hive-work/hx-resume-20261213/acquisition/reports/16.md": "59bd716d0476575fc9344ed9b8db89646c5f454d8556e88e9be3a854e86d0cb9",
+    "D:/hive-work/hx-resume-20261213/acquisition/recipes/16.md": "9034c709dc47c3369ddedc872a4ffa9fd8c4d14711d606091721127b110133e0"
+  }
+}

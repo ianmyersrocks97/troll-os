@@ -1,8 +1,8 @@
-# Overseer handoff | 2026-12-14T02:03:54+00:00 | Session 4 | interactive
+# Overseer handoff | 2026-12-14T02:05:36+00:00 | Session 4 | interactive
 
 Exit ACTIVE | resume_after none | [Owner queue](OWNER_QUEUE.md)
 
-Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Read current HEAD before acting. Latest verified parent 25ea6acd82195d3d0846d36c934b1b084a24d5de. Ledger ledger/overseer/. Owner-approved [mode exception](../../decisions/OWNER_2026-12-13_full_access.md) and [CLI decision](../../decisions/OWNER_2026-12-13_cli_repin.md) apply only within their scopes.
+Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Read current HEAD before acting. Latest verified parent ab7de6d00b346c71aa8c2af96e04f54c21140e25. Ledger ledger/overseer/. Owner-approved [mode exception](../../decisions/OWNER_2026-12-13_full_access.md) and [CLI decision](../../decisions/OWNER_2026-12-13_cli_repin.md) apply only within their scopes.
 
 Section 6 method 3 is active. The host does not permit separate shell checkouts for children, including local clones. Never use a drive-root checkout tool. Use one builder in place on hive/<id>-a<n>. Commit the ledger on the continuation branch before switching. Never write QUEUE.json or HANDOFF.md while on a task branch. Check the exact top level and branch before every Git write. Return to the continuation branch after an isolated task commit. Merge only independently accepted work. No production change, push or live smoke. The task root D:/hive-work/hexgenie-tasks remains unused.
 
@@ -10,9 +10,9 @@ Protection [latest record](protected-exit.json) at 2026-12-14T02:03:52+00:00. Co
 
 ## Queue
 
-{"DONE": 16, "BLOCKED_OWNER": 4, "WAITING": 43, "BLOCKED_DEP": 1, "BLOCKED_HARD": 2, "VERIFIED": 1, "DISPATCHED": 1, "READY": 4}. Next ready in rank order: TGT-19, TGT-20, TGT-23, TGT-24. No persisted service. [Run log](RUNLOG.jsonl) records dispatch and receipt events. Reconcile dispatch with packet existence and actual agent status.
+{"DONE": 16, "BLOCKED_OWNER": 4, "WAITING": 43, "BLOCKED_DEP": 1, "BLOCKED_HARD": 2, "REVIEWED": 1, "VERIFIED": 1, "READY": 4}. Next ready in rank order: TGT-19, TGT-20, TGT-23, TGT-24. No persisted service. [Run log](RUNLOG.jsonl) records dispatch and receipt events. Reconcile dispatch with packet existence and actual agent status.
 CLI-REPIN DONE 8ea3693f50; A-01 DONE 1055de947e; A-02 DONE 194469b6f9; HI-00 DONE 017f2f1b9e; HI-09 DONE 5ff1de9fe1; HI-01 DONE ba8d6b7e7f; HI-07 DONE 3b15d95a9a; HI-10 DONE 67fb2a0d35
-TGT-18 assigned to hive/TGT-18-a1. Work only in the shared checkout. No other builder while this branch is active.
+TGT-16 received independent Claude acceptance. Repeat the same checks on the merge, then run protection and gatecheck.
 
 ## Holds
 HX-NEXT-06 runtime admission, S0-04 isolation, S0-07/08 live limits, S0-09 provenance and HI-03/TGT-02 containment holds remain in force. Keep REC-02 and holdouts private.
