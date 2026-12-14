@@ -1,0 +1,9 @@
+{
+  "id": "HI-07",
+  "criteria": [
+    "Exercise a synthetic read-only task and usage projection including unknown usage, with every external action disabled.",
+    "Identify the existing Pantheon/HIVE task view and determine if Paperclip is justified. Preserve incumbent ownership. No extra service.",
+    "Reject unauthorized controls or malformed evidence and verify no runtime or private data is used."
+  ],
+  "runtime": false
+}

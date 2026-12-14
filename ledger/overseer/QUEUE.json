@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:12:26+00:00",
+  "updated": "2026-12-14T01:19:49+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1358,7 +1358,7 @@
         "Adapter contract + Omnigent vs thin direct runner"
       ],
       "rank": 31,
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -1367,10 +1367,12 @@
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
-        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "ledger/overseer/packets/HI-01/a1/result.md",
+        "ledger/overseer/packets/HI-01/a1/before.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:12:26+00:00",
+      "updated": "2026-12-14T01:18:33+00:00",
       "criteria": "Two fake adapters, normalized events, cancellation/permission/identity checks. If no usable boundary, keep thin runner, no forced Omnigent.",
       "canonical_dependency": "HI-00, S0-02, existing runner fixture",
       "waiting_on": [],
@@ -1380,7 +1382,8 @@
         "Connect a thin common harness on the existing runner preserving normalization, identity, permissions, existing guards and review authority. Keep the direct path when Omnigent is unavailable.",
         "Validate rejection paths, fallback and no duplicate effects or receipts under failures, timeouts and cancellation."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83"
     },
     {
       "id": "HI-02",
@@ -1554,23 +1557,29 @@
         "Paperclip UI projection"
       ],
       "rank": 37,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/HI-07-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:12:13+00:00",
+      "updated": "2026-12-14T01:19:49+00:00",
       "criteria": "Synthetic task/usage view with external actions disabled. Skip if current Pantheon view meets requirement or service cost disproportionate.",
       "canonical_dependency": "HI-00, S0-02",
       "waiting_on": [],
-      "gate_note": "HI-00 and a demonstrated Pantheon gap required."
+      "gate_note": "HI-00 and a demonstrated Pantheon gap required.",
+      "acceptance": [
+        "Exercise a synthetic read-only task and usage projection including unknown usage, with every external action disabled.",
+        "Identify the existing Pantheon/HIVE task view and determine if Paperclip is justified. Preserve incumbent ownership. No extra service.",
+        "Reject unauthorized controls or malformed evidence and verify no runtime or private data is used."
+      ],
+      "runtime": false
     },
     {
       "id": "HI-08",

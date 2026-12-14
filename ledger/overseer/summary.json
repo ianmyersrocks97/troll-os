@@ -4,22 +4,22 @@
     "BLOCKED_OWNER": 4,
     "WAITING": 58,
     "BLOCKED_DEP": 1,
-    "DISPATCHED": 1,
+    "VERIFIED": 1,
     "BLOCKED_HARD": 2,
-    "READY": 2
+    "DISPATCHED": 1,
+    "READY": 1
   },
   "total": 72,
-  "ready": 2,
+  "ready": 1,
   "done": 4,
   "waiting": 58,
-  "running": 1,
+  "running": 2,
   "parked": 0,
   "blocked": 7,
   "next_ready": [
-    "HI-07",
     "HI-09"
   ],
-  "queue_sha256": "9c8cccf742190a3aae0325f4c14e4be04169c206029a7919608bd3c468769485",
+  "queue_sha256": "0c55780c4eebc60a0a5ebc2c5a5afb3c52e371efc69aaac22203995f43d1ffa2",
   "mode": "ACTIVE",
   "reason": null
 }
