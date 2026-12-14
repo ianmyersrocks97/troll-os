@@ -1,0 +1,45 @@
+{
+  "utc": "2026-12-14T03:37:39+00:00",
+  "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+  "scope": "Real sanitized exporter output from synthetic fixtures, two local test-only Python children, isolated filesystem, simulated Git. Explicit negative verdict checked. No live CLI usage.",
+  "cases": [
+    {
+      "variant": "complete",
+      "synthetic_otel_sha256": "c250ea15fb1bd5311b3518ae07c47180bf5ce8cb684b2a8e01b2ecc0f50032ad",
+      "serialized_sha256": "5ceed79b1ee526b79053152133f1be32eda38e227096c1a0cd0569e04b44ed9c",
+      "steps": [
+        "build",
+        "review"
+      ],
+      "usage": {
+        "input_tokens": 20,
+        "output_tokens": 5,
+        "paid_usd": null,
+        "wall_minutes": 0.008
+      },
+      "verdict": "FAIL",
+      "reason": "fresh explicit verifier verdict",
+      "readback": true,
+      "children_exited": true
+    },
+    {
+      "variant": "incomplete",
+      "synthetic_otel_sha256": "4204c499e7d318bd0089360c426d64c04210793b1d12944bf1a0bdb3a48ee951",
+      "serialized_sha256": "2155e0c19da46299a7dfc5162174d56fd11c7a9b2ef1cb84aef345e3c88a149d",
+      "steps": [
+        "build",
+        "review"
+      ],
+      "usage": {
+        "input_tokens": null,
+        "output_tokens": null,
+        "paid_usd": null,
+        "wall_minutes": 0.008
+      },
+      "verdict": "FAIL",
+      "reason": "fresh explicit verifier verdict",
+      "readback": true,
+      "children_exited": true
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "id": "REC-05-RECEIPT",
+  "built_commit": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+  "commit": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "test"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "f1d458d9ce16d829726e86a99dd526e8aa0b95962a7f53c7340551c541560618",
+      "seconds": 0.5
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "contract"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "d6de7ca6407f4e4834dada9e25af0e2e05a3fd68b94bc8b884d2f9e2c48297cd",
+      "seconds": 1.234
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "security"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "27bbefc5a2515cdc49c5d2d9f5e4f4e18222da3edc7d4bf1fbde88aee3d8d5fd",
+      "seconds": 0.844
+    },
+    "incumbent_runner": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-incumbent_runner.log",
+      "sha256": "73ecd5a413fbbbf2b3128a9abbe0250274431d44503b770ad3e4e80c04550fe0",
+      "seconds": 4.016
+    },
+    "rollup": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "test"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-rollup.log",
+      "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+      "seconds": 0.078
+    },
+    "rollup_contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "contract"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-rollup_contract.log",
+      "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+      "seconds": 1.015
+    },
+    "rollup_security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "security"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-rollup_security.log",
+      "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+      "seconds": 0.297
+    },
+    "child_environment": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/tests",
+        "-p",
+        "test_environment.py",
+        "-v"
+      ],
+      "revision": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "branch": "hive/REC-05-RECEIPT-a1",
+      "exit": 0,
+      "log": "before-child_environment.log",
+      "sha256": "92b898ad32e69c5812c37a2e9298f0c9014e02d2af3c8b0f4cfb8bcbabf6d17d",
+      "seconds": 0.422
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "test"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "0d9a64a0306325d00a9cfa58ce62f4535f06012a884347e5088a0753351c9fe5",
+      "seconds": 2.907
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "contract"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "975a599ee6b993f1cad3f655f9714a3f19e96ba5f470a11cae44bbedd3036bb6",
+      "seconds": 8.547
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "security"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "65a193168252d8a75c958de31e738d137e6aaac79a6e35cdc4fc384a10ed7a20",
+      "seconds": 1.375
+    },
+    "incumbent_runner": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-incumbent_runner.log",
+      "sha256": "910657467c7392d0c1628ebc158560f9817197aec2bdd05ab151c153f48062aa",
+      "seconds": 5.187
+    },
+    "rollup": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "test"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-rollup.log",
+      "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+      "seconds": 0.078
+    },
+    "rollup_contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "contract"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-rollup_contract.log",
+      "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+      "seconds": 1.156
+    },
+    "rollup_security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "security"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-rollup_security.log",
+      "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+      "seconds": 0.313
+    },
+    "child_environment": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/tests",
+        "-p",
+        "test_environment.py",
+        "-v"
+      ],
+      "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-child_environment.log",
+      "sha256": "84cd91c01abdbaab325dc2e6eead6cca0d5831334630a6d5c5f28583c8912018",
+      "seconds": 0.421
+    }
+  },
+  "evidence": {
+    "Use the corrected ledger_rollup in the existing runner to populate measured Class A input and output usage for a complete builder and verifier attempt, using the exact work ID and both run IDs. No cost estimate, no Class B contamination and no duplicate counts.": "after-test.log",
+    "Never publish a partial total as complete. Missing, malformed, inconsistent or unsupported evidence must yield null counters and explicit safe reasons. Preserve subscription paid_usd null with reason, measured wall time, raw record privacy and the original verdict and stop logic.": "after-contract.log",
+    "Use controlled offline tests at the actual receipt boundary covering real serialization and readback, failed or cancelled attempts, duplicate exports, mismatched IDs, no ledger, conflicting replays, privacy and unchanged behavior with existing runner checks. No live provider invocation or edits to existing tests.": "after-security.log"
+  },
+  "hashes": {
+    "Use the corrected ledger_rollup in the existing runner to populate measured Class A input and output usage for a complete builder and verifier attempt, using the exact work ID and both run IDs. No cost estimate, no Class B contamination and no duplicate counts.": "0d9a64a0306325d00a9cfa58ce62f4535f06012a884347e5088a0753351c9fe5",
+    "Never publish a partial total as complete. Missing, malformed, inconsistent or unsupported evidence must yield null counters and explicit safe reasons. Preserve subscription paid_usd null with reason, measured wall time, raw record privacy and the original verdict and stop logic.": "975a599ee6b993f1cad3f655f9714a3f19e96ba5f470a11cae44bbedd3036bb6",
+    "Use controlled offline tests at the actual receipt boundary covering real serialization and readback, failed or cancelled attempts, duplicate exports, mismatched IDs, no ledger, conflicting replays, privacy and unchanged behavior with existing runner checks. No live provider invocation or edits to existing tests.": "65a193168252d8a75c958de31e738d137e6aaac79a6e35cdc4fc384a10ed7a20"
+  }
+}

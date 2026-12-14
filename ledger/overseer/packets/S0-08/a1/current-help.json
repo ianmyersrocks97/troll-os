@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-14T03:41:45+00:00",
+  "observations": {
+    "codex": {
+      "verified_binary": "a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b",
+      "help_sha256": "6870455370e5b3d30be32ad38e8755303d15c129029389aad7f6f5d1127378d4",
+      "printed_flags": {
+        "--no-daemon": true,
+        "--approve-for-me": true,
+        "--json": true,
+        "--ignore-user-config": true,
+        "--ephemeral": true,
+        "--cd": true,
+        "--model": true
+      }
+    },
+    "claude": {
+      "verified_binary": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a",
+      "help_sha256": "f1d16943651f97ba773349c3fe480cdce71262dab4d1b996308e84615a693f49",
+      "printed_flags": {
+        "--safe-mode": true,
+        "--restricted": true,
+        "--strict-mcp-config": true,
+        "--tools": true,
+        "--allowedTools": true,
+        "--permission-mode": true,
+        "--no-session-persistence": true,
+        "--model": true
+      }
+    }
+  },
+  "scope": "Help text from pinned binaries only. No inference, auth change or smoke. Absence from help does not prove an option is invalid."
+}

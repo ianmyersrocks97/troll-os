@@ -6,6 +6,14 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Local repairs after I-03
 
+Session 6 ended with 24 completed tasks, 43 waiting, 7 blocked and no active dispatch. The completed count includes two scoped repairs and 14 target dispositions. The live S0-07 and S0-08 work orders remain open.
+
+The pinned collector received synthetic records over a temporary loopback port. After restart it retained all prior bytes, the privacy canary was absent, and the two classes recomputed independently. [Retention](../ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json) | [Recomputation](../ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json) | [Merged receipt readback](../ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json)
+
+**Limits.** The current live collector targets the protected parent. Export lag within a role cannot be detected from a partial ledger. A changed Claude timestamp creates a different identity. The runner returns unknown for malformed daily records and snapshots above 256 directory entries or 32 MiB. The test files use their packet directories and should run as separate Python processes. No owner collector changes, provider smoke, publishing or deployment.
+
+**REC-05-RECEIPT** at local merge 5d125f1c6bb51c291afb2e8c22e9f4021a3b083e. The runner writes measured Class A usage only for two completed roles with a fresh verdict and consistent sanitized records. All 23 receipt tests, 11 direct runner tests, 12 environment tests and 3 rollup suites succeeded before and after merge. With real collector output from synthetic inputs, two local test children preserved the explicit failure verdict. Both roles yielded 20 input and 5 output tokens. Removing the verifier measurement yielded two nulls. No real CLI usage is claimed. [Builder](../ledger/overseer/packets/REC-05-RECEIPT/a1/result.md) | [Review](../ledger/overseer/packets/REC-05-RECEIPT/a1/review.md) | [Checks](../ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json) | [Protection](../ledger/overseer/packets/REC-05-RECEIPT/a1/protected.json)
+
 **REC-05-ROLLUP** at local merge 5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33. Codex and Claude subscription records now stay separate from gateway measurements. Identical exports count once. The CLI and API rejected six same-identity conflicts in both orders. Timestamp changes create distinct Claude identities. The historical data gap remains. [Builder](../ledger/overseer/packets/REC-05-ROLLUP/a1/result.md) | [Review](../ledger/overseer/packets/REC-05-ROLLUP/a1/review.md) | [Checks](../ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json) | [Protection](../ledger/overseer/packets/REC-05-ROLLUP/a1/protected.json)
 
 ## Previous checkpoint at cd7aa81

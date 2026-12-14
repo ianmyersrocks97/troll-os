@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-14T03:40:01+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-14T03:42:37+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -229,10 +229,13 @@
         "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json"
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json"
       ],
-      "blocker": "Mixed-class rollup and conflicting identity replays repaired at 5837eb0. Prospective retention, complete measured attempt and independent recomputation still required. Historical Class A data lost. Existing collector writes outside this worktree.",
-      "updated": "2026-12-14T03:30:26+00:00",
+      "blocker": "Local usage and receipt repairs integrated. No retained historical Class A raw records. New live evidence needs complete role exports and a verified S0-05 run, waiting on sealed S0-04 scoring. Synthetic collector proof cannot establish actual provider coverage.",
+      "updated": "2026-12-14T03:42:35+00:00",
       "remaining": "Separate class records and detect conflicting replays. Keep historical gaps explicit."
     },
     {
@@ -258,10 +261,12 @@
         "../../hexgenie-continuation-20261212/receipts/HX-S0-08.continuation.json",
         "BUILD_PLAN.md",
         "decisions/OWNER_2026-12-13_cli_repin.md",
-        "ledger/overseer/packets/S0-08/a1/collector-preflight.json"
+        "ledger/overseer/packets/S0-08/a1/collector-preflight.json",
+        "ledger/overseer/packets/S0-08/a1/current-help.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json"
       ],
-      "blocker": "Pinned subscriptions verified. The current collector writes to the protected parent. Both live directions require corrected attempt receipts and scoped telemetry first.",
-      "updated": "2026-12-14T03:30:27+00:00",
+      "blocker": "Pinned flags verified. Live runner sends to 127.0.0.1 port 4318, currently exporting to the protected parent. Needs a scoped live collector with verified final flush and isolated two-way subscription smoke worktrees. The host cannot prepare those child checkouts from this project root. Prior three failures retained.",
+      "updated": "2026-12-14T03:42:36+00:00",
       "remaining": "No live enqueue until the held lane is released."
     },
     {
@@ -1450,10 +1455,11 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
-        "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json"
+        "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json",
+        "ledger/overseer/resume-I-03.json"
       ],
-      "blocker": "Three isolation variants exhausted. Configuration access denied. No relaxed containment.",
-      "updated": "2026-12-13T22:05:03+00:00",
+      "blocker": "Prior three isolation variants denied configuration access. The installed 3.88.0 cache now differs from the reviewed 3.87.0 inventory. No isolated, admitted fixture-only interface for that revision.",
+      "updated": "2026-12-14T03:42:36+00:00",
       "criteria": "Relevant retrieval and scoped write fixture; verify production data not changed; no EverOS/Letta unless explicit unmet gap.",
       "canonical_dependency": "HI-00, S0-02 for new adapter code/deps"
     },
@@ -1787,10 +1793,11 @@
         "../acquisition/reports/02.md",
         "../acquisition/recipes/02.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
-        "../acquisition/review/02-supplement/scan.json"
+        "../acquisition/review/02-supplement/scan.json",
+        "ledger/overseer/resume-I-03.json"
       ],
-      "blocker": "Keep the installed copy and defer the HI-03 pilot. All three prior attempts are exhausted.",
-      "updated": "2026-12-13T22:05:03+00:00",
+      "blocker": "Preserve installed Ruflo. The original 3.87.0 evidence cannot admit the changed 3.88.0 runtime or demonstrate separation from live data. HI-03 remains blocked.",
+      "updated": "2026-12-14T03:42:36+00:00",
       "disposition": "BLOCKED",
       "justification": "Keep the installed copy and defer the HI-03 pilot. All three prior attempts are exhausted.",
       "current_owner": "Ruflo 3.87.0 / getEntry, side_tasks.py / advise",
@@ -3095,13 +3102,13 @@
       ],
       "source": "S0",
       "parent": "S0-07",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "S0-03"
       ],
       "rank": 27,
       "attempt": 1,
-      "updated": "2026-12-14T03:40:01+00:00",
+      "updated": "2026-12-14T03:41:08+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -3114,7 +3121,9 @@
         "BUILD_PLAN.md",
         "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
         "ledger/overseer/packets/REC-05-RECEIPT/a1/before.json",
-        "ledger/overseer/packets/REC-05-RECEIPT/a1/review.md"
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/review.md",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/protected.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3124,9 +3133,11 @@
       ],
       "runtime": false,
       "built_commit": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
-      "review.md_sha256": "278f5fe5d8a76c01e7f6fa1642a9f9d645c72265ff21acb04fe45f3150f87c41"
+      "review.md_sha256": "278f5fe5d8a76c01e7f6fa1642a9f9d645c72265ff21acb04fe45f3150f87c41",
+      "integration.json_sha256": "8c9f0811764109bb15eb7b493e42def4f66bcf341e6b85d0ebf784dec1efbe5c",
+      "protected.json_sha256": "225a9d66181b1dd0351cc96f0cf06d5f4aa7af068b93c2ed354c58b93b245d1c"
     }
   ],
-  "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json.",
+  "reason": "Section 9. Every waiting chain ends at documented runtime, execution environment, evidence or isolation gates. See HANDOFF.md and OWNER_QUEUE.md.",
   "directive_sha256": "61f526311ec22abb50ebbe4f18e0040640dc0c010649819eeef8787b14f709b8"
 }

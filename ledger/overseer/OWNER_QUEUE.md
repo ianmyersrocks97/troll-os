@@ -43,3 +43,11 @@ The renewed work includes the local REC-05 accounting repair. Historical Class A
 ## S0-07 and S0-08 | Scoped collector output
 
 Both CLI hashes and the installed collector match their pins. The [preflight](packets/S0-08/a1/collector-preflight.json) located the existing listener on 127.0.0.1 port 4318. Its output is a December 12 ledger in the protected parent. Leave that process and output untouched. Use a separate scoped test path for new measurements. The original three smoke failures and earlier raw data loss remain on record.
+
+## Session 6 | Remaining decisions and resources
+
+- **S0-04 and S0-05** need a separately controlled VERIFY environment, an authenticated disposable engine and evidence of complete sample teardown. The current per-sample provider registration is test-only. Do not expose hidden data.
+- **S0-07 and S0-08** now have [reviewed rollup](packets/REC-05-ROLLUP/a1/integration.json) and [reviewed receipt](packets/REC-05-RECEIPT/a1/integration.json) repairs. The [synthetic retention test](packets/S0-07/local-collector-1797219098383061900/retention.json) used a separate loopback port and stopped both test processes. The fixed live endpoint still writes to the protected parent. Both CLI roles need isolated live worktrees and a scoped collector destination with confirmation of a completed export. The test branch did not run any live smoke. S0-05 reconciliation requires S0-04.
+- **HX-NEXT-06, HI-03 and TGT-02** still lack an admitted runtime with documented dependencies, terms and separation from production data. The 3.88.0 cache differs from the original 3.87.0 inventory.
+- **S0-09** still requires provenance and licence evidence for ddtrace-internal 0.1.0 or a verified replacement, complete image inventory, signing and VM rollback proof. No release or boot action has been taken.
+- [Dependency proof](blocked-chains.json) covers all 43 waiting rows. These are resource and evidence requirements. No credential, purchase, access-mode change or blanket permission request is pending.

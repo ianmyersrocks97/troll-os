@@ -1,0 +1,120 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "test"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "0d9a64a0306325d00a9cfa58ce62f4535f06012a884347e5088a0753351c9fe5",
+    "seconds": 2.907
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "contract"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "975a599ee6b993f1cad3f655f9714a3f19e96ba5f470a11cae44bbedd3036bb6",
+    "seconds": 8.547
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_usage_receipts.py",
+      "security"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "65a193168252d8a75c958de31e738d137e6aaac79a6e35cdc4fc384a10ed7a20",
+    "seconds": 1.375
+  },
+  "incumbent_runner": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "test"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-incumbent_runner.log",
+    "sha256": "910657467c7392d0c1628ebc158560f9817197aec2bdd05ab151c153f48062aa",
+    "seconds": 5.187
+  },
+  "rollup": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "test"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-rollup.log",
+    "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+    "seconds": 0.078
+  },
+  "rollup_contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "contract"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-rollup_contract.log",
+    "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+    "seconds": 1.156
+  },
+  "rollup_security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_ledger_rollup.py",
+      "security"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-rollup_security.log",
+    "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+    "seconds": 0.313
+  },
+  "child_environment": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tools/tests",
+      "-p",
+      "test_environment.py",
+      "-v"
+    ],
+    "revision": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-child_environment.log",
+    "sha256": "84cd91c01abdbaab325dc2e6eead6cca0d5831334630a6d5c5f28583c8912018",
+    "seconds": 0.421
+  }
+}

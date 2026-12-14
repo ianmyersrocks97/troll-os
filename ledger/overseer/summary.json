@@ -1,21 +1,20 @@
 {
   "states": {
-    "DONE": 23,
+    "DONE": 24,
     "BLOCKED_OWNER": 4,
     "WAITING": 43,
     "BLOCKED_DEP": 1,
-    "BLOCKED_HARD": 2,
-    "REVIEWED": 1
+    "BLOCKED_HARD": 2
   },
   "total": 74,
   "ready": 0,
-  "done": 23,
+  "done": 24,
   "waiting": 43,
-  "running": 1,
+  "running": 0,
   "parked": 0,
   "blocked": 7,
   "next_ready": [],
-  "queue_sha256": "361d05116d09f7e8973d058f3c1036e0a407fc6cb98aa8cd0099b36f93f5e3f1",
-  "mode": "ACTIVE",
-  "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json."
+  "queue_sha256": "3d14f7c74ea3c488e29e2df0a75d233d4caf89a874079720173d0bb322aab50f",
+  "mode": "BLOCKED",
+  "reason": "Section 9. Every waiting chain ends at documented runtime, execution environment, evidence or isolation gates. See HANDOFF.md and OWNER_QUEUE.md."
 }
