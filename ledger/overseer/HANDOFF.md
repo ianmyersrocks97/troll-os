@@ -1,22 +1,21 @@
-# Overseer handoff | 2026-12-14T20:21:52+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T20:22:01+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 023d7b6e2f50871967f681d0d3e94c1632fc6341. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:21:52+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 16ab06fd849910f270bf356f5b90ec05d9757a09. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:21:52+00:00. VANTA location unconfirmed.
 
 ## Queue
 
 38 DONE, 0 in progress, 46 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W05 integrated at 023d7b6e2f50871967f681d0d3e94c1632fc6341. Windows Job, DBOS and pinned HIVE checkpoints together. Worker interruption after receipt publication recovered the same workflow from 4 completed steps to 5 with one unchanged receipt. Cancellation before publication also [resumed and replayed](../ledger/overseer/packets/W05/a1/supplement-cancel-retry.json) with one effect. Owned child and grandchild exited. Control survived. Dedicated trusted private state, public SQL, inference NOT_RUN. No Linux ownership, remote effects, live controller or power-loss claim. See [integration](packets/W05/a1/integration.json).
+W05 gate passed. No active worker. Prioritize the ten installed lifecycle flags and denial boundaries for approved staged work.
 
-Session 9 gatechecked [W05-RECEIPT](packets/W05-RECEIPT/a1/integration.json) at 3b7f94f. Single-driver file effect refuses wrong work IDs, malformed writes and quarantine collisions. Windows DBOS recovery and Linux synthetic receipt controls on DrvFS.
+## Session 9 checked integrations
 
-Session 9 gatechecked [REC-05-SENDER](packets/REC-05-SENDER/a1/integration.json) at 54c7c64. Pinned collector, both synthetic role orders, 40 input and 16 output. Total through confirmation varied from 1.968 to 4.516 seconds in these four probes. No live clients. The [W05 probe](packets/W05/a1/s9-write-once.json) found incorrect receipt reconciliation.
+- [W05](packets/W05/a1/integration.json) at 023d7b6. Real Windows DBOS + Job + HIVE checkpoints. Crash after publication retained one original file, [cancel and retry](packets/W05/a1/supplement-cancel-retry.json) completed once. Trusted private scope, no remote, Linux ownership or model claim. [W05-RECEIPT](packets/W05-RECEIPT/a1/integration.json) at 3b7f94f rejects conflicts and invalid incoming data.
+- [REC-05-SENDER](packets/REC-05-SENDER/a1/integration.json) at 54c7c64. Four pinned collector probes across both synthetic role orders, 40 in and 16 out. Confirmation 1.968-4.516s. No live clients.
+- [REC-01-PEER](packets/REC-01-PEER/a1/integration.json) at fb8b384. 8 Linux peer checks, 14 Linux protocol checks and 33 Windows tests. [Engine inventory](packets/S0-04/a1/s9-engine-inventory.json) found no dedicated engine. See [image evidence](packets/S0-09/a1/s9-gates.json) before OS work.
+- [A-03](packets/A-03/a1/integration.json) at 7059cf0. Four native outputs and five unresolved package terms, no admission. [24 receipts and 770 manifest blobs](packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json) matched previous evidence. Only offline checks for Ruflo. [Lifecycle preflight](packets/HX-NEXT-06/a1/s9-hook-preflight.json) matches 621 package paths, 61 hook paths, 64 declarations and 10 flags. [W04 gateway](packets/W04/a1/s9-gateway-preflight.json) loaded the pinned gateway via executor_bridge and checked lexical permission only.
 
-Session 9 gatechecked [REC-01-PEER](packets/REC-01-PEER/a1/integration.json) at fb8b384. Eight Linux peer checks, 14 Linux protocol checks and 33 Windows tests passed with synthetic peers. Still no dedicated engine or VERIFY boundary. [All 24 acquisition receipts](packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json) and 770 recorded manifest blobs matched. See [image evidence](packets/S0-09/a1/s9-gates.json) before OS work.
-
-Session 9 gatechecked [A-03](packets/A-03/a1/integration.json) at 7059cf0. Four native modules and five unresolved terms records audited offline. No runtime admission. [Dedicated engine inventory](packets/S0-04/a1/s9-engine-inventory.json) found no engine on the dedicated distro PATH.
-
-Session 8 closed W03-EXTRACT, REC-01-RELEASE, REC-05-FLUSH and W01-FLUSH at 66c2a92 including ledger. Keep W01 byte-level source checks intact. The 542 distinct Ruflo archive hashes matched locally. Runtime and independent provenance remain unverified. W03 still needs hosting and integrated evaluation. S0-04 needs an authenticated per-sample lease and independent VERIFY. S0-07/08 still need isolated live export confirmation. Do not touch the protected collector on 4318. W05 needs integrated durable recovery proof. Keep the W04 permission and data-boundary requirements. No release, publication or deployment.
+Session 8 closed W03-EXTRACT, REC-01-RELEASE, REC-05-FLUSH and W01-FLUSH at 66c2a92 including ledger. Keep W01 byte-level source checks intact. The 542 distinct Ruflo archive hashes matched locally. Runtime and independent provenance remain unverified. W03 still needs hosting and integrated evaluation. S0-04 needs an authenticated per-sample lease and independent VERIFY. S0-07/08 still need isolated live export confirmation. Do not touch the protected collector on 4318. Keep the W04 permission and data-boundary requirements. No release, publication or deployment.
 
 ## Owner direction
 

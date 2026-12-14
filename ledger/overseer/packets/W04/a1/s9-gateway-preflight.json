@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-14T20:14:38+00:00",
+  "base": "8175505bced83e4354c4ea9bdd08b31584ea9a69",
+  "scope": "Isolated HIVE DecisionGateway PERMISSION_CHECK calls with synthetic policy, tool and paths. No effect executed. Validates only lexical permission and local emergency stop, no authority over real paths or effects.",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import hashlib,os,json,pathlib,time,subprocess as sp,sys,secrets\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert root==Path.cwd().resolve()\nL=root/'ledger/overseer'\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\npre=json.loads((L/'packets/W05/a1/s9-dbos-preflight.json').read_bytes())\npy=Path(pre['python'])\nassert py.resolve()==py and sha(py)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert sha(root/'requirements.lock')==pre['lock_sha256']\nassert all(sha(py.parents[1]/'Lib/site-packages'/d/'RECORD')==v['record_hash'] for d,v in pre['records'].items())\nassert sha(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not (L/'STOP').exists()\np=L/'packets/W04/a1'\nhere=p/('gateway-'+secrets.token_hex(6))\nassert here.resolve()==here\nhere.mkdir()\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\nenv.update({k:str(here) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\nenv.update(PATH=str(py.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\nassert 'HIVE_GATEWAY_URL' not in env and 'HIVE_LANE_KEY' not in env\nenv['HIVE_STATE_DIR']=str(here)\nprint(here.name,flush=True)\npr=sp.run([str(py),'-IB','-c','import sys,os,json,hashlib\\nfrom pathlib import Path\\nbase=Path(\"D:/hive-work/hx-resume-20261213/integration\")\\nhere=Path.cwd()\\nassert here.resolve()==here and here.parent==base/\"ledger/overseer/packets/W04/a1\" and here.name.startswith(\\'gateway-\\')\\nsys.path.insert(0,str(base/\\'scaffold/durable\\'))\\nimport executor_bridge\\nbridge=executor_bridge.load()\\nmods=bridge.info[\"owner_modules_loaded_with_sha256\"]\\nmod=\\'src/hive/decision_gateway.py\\'\\nprint(json.dumps(dict(phase=\\'load\\',expected=mod in mods,modules=len(mods),violations=len(bridge.audit[\\'violations\\']),loaded=\\'hive.decision_gateway\\' in sys.modules)))\\nassert \\'hive.decision_gateway\\' in sys.modules and mods.get(mod)==\\'118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339\\'\\nm=sys.modules[\\'hive.decision_gateway\\']\\ncfg=here/\\'policy.yaml\\'\\ncfg.write_text(\\'policy_version: 1\\\\n\\',encoding=\\'utf8\\')\\ng=m.DecisionGateway(m.ContextPolicy(policy_path=cfg,store_root=here))\\nstage=here/\\'stage\\'\\nr=dict(kind=\\'PERMISSION_CHECK\\',tool=\\'stage\\',allowed_tools=[\\'stage\\'],path=str(stage/\\'blue.txt\\'),allowed_roots=[str(stage)])\\nchoices={k:g.decide(r|v).outcome for k,v in [(\\'regular\\',{}),(\\'outside\\',{\\'path\\':str(here/\\'other\\'/\\'blue.txt\\')}),(\\'traversal\\',{\\'path\\':str(stage/\\'..\\'/\\'other\\')}),(\\'ungranted\\',{\\'tool\\':\\'send\\'})]}\\n(here/\\'STOP\\').touch(exist_ok=False)\\nchoices[\\'stopped\\']=g.decide(r).outcome\\nprint(json.dumps(choices))\\nassert choices==dict(regular=\\'ALLOW\\',outside=\\'DENY\\',traversal=\\'DENY\\',ungranted=\\'DENY\\',stopped=\\'DENY\\')'],cwd=here,env=env,capture_output=True,timeout=50)\nprint(pr.stdout.decode())\nif pr.returncode:print(pr.stderr.decode()[-580:])\nsys.exit(pr.returncode)\n"
+  ],
+  "exit": 0,
+  "stdout": [
+    "gateway-900b79abbf8b",
+    "{\"phase\": \"load\", \"expected\": true, \"modules\": 48, \"violations\": 0, \"loaded\": true}",
+    "",
+    "{\"regular\": \"ALLOW\", \"outside\": \"DENY\", \"traversal\": \"DENY\", \"ungranted\": \"DENY\", \"stopped\": \"DENY\"}",
+    "",
+    ""
+  ],
+  "stderr_digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

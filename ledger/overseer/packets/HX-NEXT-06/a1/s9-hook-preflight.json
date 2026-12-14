@@ -1,0 +1,196 @@
+{
+  "utc": "2026-12-14T20:12:55+00:00",
+  "base": "8175505bced83e4354c4ea9bdd08b31584ea9a69",
+  "scope": "Static review input for HX-NEXT-06. No scripts executed or installed. A-03 pinned reads compared every installed package manifest, name, version, hook hash and install flag to the previous probe and lock. A hint is a text match only, not observed behavior or complete analysis. Selected local file hashes are observations without upstream verification.",
+  "reconciliation": "d01e9fd68631f7341b2e899577efebbadef85b6165512a47512723e7f651abb7",
+  "probe": "5cf111a9704503a43f5c0edd4eef135e033f8ea014b0ed1723783e9a259cc028",
+  "lock": "f2f1dde45c578750f75634f61c8f87e0ff32d9152bf6ef569812d70d4ce328a0",
+  "counts": {
+    "packages": 621,
+    "declared_paths": 61,
+    "scripts": 64,
+    "flags": 10,
+    "non_prepare": 9,
+    "prepare_only": 52,
+    "prepare_any": 55
+  },
+  "flags": {
+    "node_modules/@claude-flow/cli": {
+      "flag": true,
+      "scripts": [
+        "postinstall"
+      ],
+      "manifest": "6fa6a45652e6611e6fc28ec1c8979f5962a183af0c8a264d0119ba480e6db5ad",
+      "entry": {
+        "path": "scripts/postinstall.cjs",
+        "exists": true,
+        "sha256": "146dd31007208c1c712daa245fce354873ab6231c9c70cd3404d163c46eeac4f",
+        "lines": 153,
+        "hints": {
+          "writeFile": [
+            132
+          ]
+        }
+      }
+    },
+    "node_modules/@google/genai": {
+      "flag": true,
+      "scripts": [
+        "preinstall",
+        "prepare"
+      ],
+      "manifest": "ec761756421ea5502c23dbebfb4bc2b74c3ff842597199f2f330afc49cbdedc7",
+      "entry": {
+        "path": "scripts/prepare.js",
+        "exists": false
+      }
+    },
+    "node_modules/agentdb": {
+      "flag": true,
+      "scripts": [
+        "postinstall"
+      ],
+      "manifest": "8e58002be3677f3298520e78a643ef6948ab762f384e2a2376dc5df1b7396644",
+      "entry": {
+        "path": "scripts/postinstall.cjs",
+        "exists": true,
+        "sha256": "a861a999e19487e27b9c5cef61b0627dc37f0d34176190e214560117006e8679",
+        "lines": 30,
+        "hints": {
+          "process.env": [
+            9
+          ]
+        }
+      }
+    },
+    "node_modules/agentic-flow": {
+      "flag": true,
+      "scripts": [
+        "postinstall"
+      ],
+      "manifest": "e9d20a1c6cdb607d6150624f9ab558fa2eb3bcb584cfea8dbd3a8afced3a5fed",
+      "entry": {
+        "path": "scripts/postinstall.js",
+        "exists": true,
+        "sha256": "27dce118c8152b0afd964bc90f8e67ae973f5923b3f47d86476b220a71b4f2e0",
+        "lines": 139,
+        "hints": {
+          "writeFile": [
+            10,
+            86
+          ]
+        }
+      }
+    },
+    "node_modules/agentic-flow/node_modules/better-sqlite3": {
+      "flag": true,
+      "scripts": [
+        "install"
+      ],
+      "manifest": "58e81504576abccfacbfd08dc9432dc3a00d0fc0454685cb7a76aaf976cf25a9",
+      "entry": {
+        "path": "binding.gyp",
+        "exists": true,
+        "sha256": "2a48a110d17a692e769e4747dfea3b4471842ba86501db7cdcda33f8dfcb2921",
+        "lines": 38,
+        "hints": {}
+      }
+    },
+    "node_modules/argon2": {
+      "flag": true,
+      "scripts": [
+        "install",
+        "prepare"
+      ],
+      "manifest": "88a7e481c637de1eb247272d3d3e075e965c292848cfd91e9417dc6583d8c65b",
+      "entry": {
+        "path": "binding.gyp",
+        "exists": true,
+        "sha256": "08313551bc40c67387b540d43cb7b085838f2efbb148cc63e5bdf41243bb8771",
+        "lines": 101,
+        "hints": {
+          "process.env": [
+            3
+          ]
+        }
+      }
+    },
+    "node_modules/better-sqlite3": {
+      "flag": true,
+      "scripts": [
+        "install"
+      ],
+      "manifest": "4665126292eff5dffe6c0ffabf98c4de18e479aa0b53edd775028eb567b3ecc1",
+      "entry": {
+        "path": "binding.gyp",
+        "exists": true,
+        "sha256": "2a48a110d17a692e769e4747dfea3b4471842ba86501db7cdcda33f8dfcb2921",
+        "lines": 38,
+        "hints": {}
+      }
+    },
+    "node_modules/hnswlib-node": {
+      "flag": true,
+      "scripts": [
+        "prepare"
+      ],
+      "manifest": "2ec256b1481fb1cc5fa2bff4ac43cc1f56b4e7c0eb197ff82b2cb8144bf31621",
+      "entry": {
+        "path": "binding.gyp",
+        "exists": true,
+        "sha256": "58560f127e68ff35f9f4b5dce1443915971fec59d886c995edd23956a8888a2d",
+        "lines": 31,
+        "hints": {}
+      }
+    },
+    "node_modules/onnxruntime-node": {
+      "flag": true,
+      "scripts": [
+        "postinstall",
+        "prepare"
+      ],
+      "manifest": "0871cd56ac2b9c9dfc834c7eabba819e5d4f966f005388515abb3402b14e0874",
+      "entry": {
+        "path": "script/install.js",
+        "exists": true,
+        "sha256": "241c40edfafd2cac6abdcc6138207ffb41bd2d0f661c3bb3d422e5f8cb24fe88",
+        "lines": 134,
+        "hints": {
+          "process.env": [
+            72,
+            73
+          ],
+          "download": [
+            10,
+            15
+          ],
+          "installPackages": [
+            22,
+            134
+          ]
+        }
+      }
+    },
+    "node_modules/protobufjs": {
+      "flag": true,
+      "scripts": [
+        "postinstall"
+      ],
+      "manifest": "0e56b70de03bffc143e74311b42ae22b557370a4a1f4b5066568fbc77857639a",
+      "entry": {
+        "path": "scripts/postinstall.js",
+        "exists": true,
+        "sha256": "5af8463b97ee8e309b4a2111f9479bacdf0c180de0ca0155527679b1fc6d9e6c",
+        "lines": 32,
+        "hints": {}
+      }
+    }
+  },
+  "notes": [
+    "hnswlib-node has a binding.gyp and only the prepare declaration despite its lock install flag.",
+    "The @google/genai preinstall echoes a message, while its separate prepare references a file absent from this installation.",
+    "The prepare declaration for ip-address references git config. No Git configuration was changed by this check."
+  ],
+  "runtime": "NOT_RUN",
+  "admission": "WITHHELD"
+}
