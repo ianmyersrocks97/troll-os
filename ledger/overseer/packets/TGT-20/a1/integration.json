@@ -1,0 +1,119 @@
+{
+  "id": "TGT-20",
+  "built_commit": "8172439c4af6929b58a1148bebf05393158c2278",
+  "commit": "864b3742aa1c635bbc9990caff38249762e432e3",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test",
+        "20",
+        "receipts/targets/TGT-20.json"
+      ],
+      "revision": "8172439c4af6929b58a1148bebf05393158c2278",
+      "branch": "hive/TGT-20-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+      "seconds": 0.05
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "20",
+        "receipts/targets/TGT-20.json"
+      ],
+      "revision": "8172439c4af6929b58a1148bebf05393158c2278",
+      "branch": "hive/TGT-20-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+      "seconds": 0.05
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "security",
+        "20",
+        "receipts/targets/TGT-20.json"
+      ],
+      "revision": "8172439c4af6929b58a1148bebf05393158c2278",
+      "branch": "hive/TGT-20-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+      "seconds": 0.06
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "test",
+        "20",
+        "receipts/targets/TGT-20.json"
+      ],
+      "revision": "864b3742aa1c635bbc9990caff38249762e432e3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+      "seconds": 0.08
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "contract",
+        "20",
+        "receipts/targets/TGT-20.json"
+      ],
+      "revision": "864b3742aa1c635bbc9990caff38249762e432e3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+      "seconds": 0.06
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_challengers.py",
+        "security",
+        "20",
+        "receipts/targets/TGT-20.json"
+      ],
+      "revision": "864b3742aa1c635bbc9990caff38249762e432e3",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+      "seconds": 0.08
+    }
+  },
+  "evidence": {
+    "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.": "after-test.log",
+    "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.": "after-contract.log",
+    "Reject unsupported admission, wrong identity or altered evidence under the offline check.": "after-security.log"
+  },
+  "hashes": {
+    "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+    "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+    "Reject unsupported admission, wrong identity or altered evidence under the offline check.": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740"
+  },
+  "mutations": {
+    "before-mutations.json": "4933b3a0c9fa4ac9fdf11ad3e8204287af33186b97ca39937fec002115d2cbb1",
+    "after-mutations.json": "feab34e495e3482b75197a9b05c384b3ece0a092482d054ef2c1b3c887a2ebbe"
+  }
+}

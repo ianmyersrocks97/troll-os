@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:13:04+00:00",
+  "updated": "2026-12-14T02:14:01+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2737,7 +2737,7 @@
         "CrewAI"
       ],
       "rank": 120,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -2751,10 +2751,11 @@
         "../acquisition/review/20/scan.json",
         "ledger/overseer/packets/TGT-20/a1/result.md",
         "ledger/overseer/packets/TGT-20/a1/before.json",
-        "ledger/overseer/packets/TGT-20/a1/review.md"
+        "ledger/overseer/packets/TGT-20/a1/review.md",
+        "ledger/overseer/packets/TGT-20/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:13:04+00:00",
+      "updated": "2026-12-14T02:13:42+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "work_orders.py / run_job, scaffold/runner/run_workorder.py / run_order",
@@ -2779,7 +2780,9 @@
       ],
       "runtime": false,
       "built_commit": "8172439c4af6929b58a1148bebf05393158c2278",
-      "review.md_sha256": "3d6e1cf64d1301e52f77f0ab36ba7363cb25197487472350dd0c44876e0c8914"
+      "review.md_sha256": "3d6e1cf64d1301e52f77f0ab36ba7363cb25197487472350dd0c44876e0c8914",
+      "integration.json_sha256": "2d3f4c686c76d9bef25659454177919d5ba571f2c804f7605c5e2c4dde69e8e7",
+      "protected.json_sha256": "ba7bc1bc11e992cbe6b21a7af4a0604d325cc061177c278844fdca8f6251a32d"
     },
     {
       "id": "TGT-21",
@@ -2938,12 +2941,12 @@
         "Gas Town"
       ],
       "rank": 124,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/TGT-24-a1",
       "evidence": [
         "../acquisition/receipts/24.json",
         "../acquisition/reports/24.md",
@@ -2952,7 +2955,7 @@
         "../acquisition/review/24/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:37:13+00:00",
+      "updated": "2026-12-14T02:14:01+00:00",
       "disposition": "ARCHIVE",
       "justification": "Source order specifies archive only. No runtime launch.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, work_orders.py / run_job",
@@ -2970,7 +2973,13 @@
       "comparison": "NOT_RUN for new candidates",
       "waiting_on": [],
       "scope": "HI-09 archive record only. Preserve existing Gas Town archive and receipt. No acquisition or runtime.",
-      "gate_note": "Source order specifies archive only. No runtime launch."
+      "gate_note": "Source order specifies archive only. No runtime launch.",
+      "acceptance": [
+        "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.",
+        "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
+        "Reject unsupported admission, wrong identity or altered evidence under the offline check."
+      ],
+      "runtime": false
     },
     {
       "id": "CLI-REPIN",

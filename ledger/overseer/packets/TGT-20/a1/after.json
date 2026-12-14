@@ -1,0 +1,50 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "20",
+      "receipts/targets/TGT-20.json"
+    ],
+    "revision": "864b3742aa1c635bbc9990caff38249762e432e3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+    "seconds": 0.08
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "20",
+      "receipts/targets/TGT-20.json"
+    ],
+    "revision": "864b3742aa1c635bbc9990caff38249762e432e3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+    "seconds": 0.06
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "20",
+      "receipts/targets/TGT-20.json"
+    ],
+    "revision": "864b3742aa1c635bbc9990caff38249762e432e3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "7287750ba5ea7385d8b11d5514b4d95b4c87532d12cb7738cbcf25c575471740",
+    "seconds": 0.08
+  }
+}
