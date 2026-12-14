@@ -5,18 +5,18 @@
     "WAITING": 43,
     "BLOCKED_DEP": 1,
     "BLOCKED_HARD": 2,
-    "READY": 11,
-    "VERIFIED": 1
+    "DISPATCHED": 1,
+    "VERIFIED": 1,
+    "READY": 10
   },
   "total": 72,
-  "ready": 11,
+  "ready": 10,
   "done": 10,
   "waiting": 43,
-  "running": 1,
+  "running": 2,
   "parked": 0,
   "blocked": 7,
   "next_ready": [
-    "TGT-10",
     "TGT-12",
     "TGT-13",
     "TGT-14",
@@ -25,9 +25,10 @@
     "TGT-18",
     "TGT-19",
     "TGT-20",
-    "TGT-23"
+    "TGT-23",
+    "TGT-24"
   ],
-  "queue_sha256": "a2658d8c7b5a24e7f77b2ea961c51a9f2220be7427bbe4dc5ef7b1fc4a2da4c3",
+  "queue_sha256": "7d74b268661ef8a408c24d25e3e9d29c8472973720faeddbd54d2eeb6bfad3c4",
   "mode": "ACTIVE",
   "reason": null
 }

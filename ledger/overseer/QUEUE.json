@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:46:29+00:00",
+  "updated": "2026-12-14T01:48:17+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2162,12 +2162,12 @@
         "OpenClaw"
       ],
       "rank": 110,
-      "state": "READY",
-      "attempt": 1,
+      "state": "DISPATCHED",
+      "attempt": 2,
       "builder_family": "codex",
       "reviewer_family": null,
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
-      "branch": "hive/TGT-10-a1",
+      "branch": "hive/TGT-10-a2",
       "evidence": [
         "../acquisition/receipts/10-tree.json",
         "../acquisition/reports/10.md",
@@ -2179,7 +2179,7 @@
         "ledger/overseer/packets/TGT-10/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:46:29+00:00",
+      "updated": "2026-12-14T01:48:17+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "pantheon_runtime.py / execution_binding, scaffold/gateway/launch_gateway.py / start_gateway",
@@ -2203,7 +2203,10 @@
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
       "runtime": false,
-      "built_commit": "f3b7bc0717dcbc25ce048f7610380c1f9bedf9a4"
+      "built_commit": "f3b7bc0717dcbc25ce048f7610380c1f9bedf9a4",
+      "retired_attempts": {
+        "1": "f3b7bc0717dcbc25ce048f7610380c1f9bedf9a4"
+      }
     },
     {
       "id": "TGT-11",
