@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 from contextvars import ContextVar
+from types import SimpleNamespace
 import datetime as dt
 import hashlib
 import json
@@ -136,8 +137,11 @@ def receipt_snapshot(snapshot, rollup):
         if time.monotonic() >= deadline or send(signal, payload, deadline) is not True:
             raise ValueError("receipt marker not accepted")
 
+    # A private reader keeps continuity across polls, never across reconciliations.
+    binding = _private_ledger.get()
+    poll = SimpleNamespace(binding=binding, deadline=deadline, previous=None) if binding is not None else None
     while time.monotonic() < deadline:
-        days = snapshot()
+        days = snapshot() if poll is None else snapshot(_poll=poll)
         visible = _markers_visible(days, rollup, resource, markers)
         remaining = deadline - time.monotonic()
         if remaining <= 0:
