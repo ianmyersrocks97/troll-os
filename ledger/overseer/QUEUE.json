@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T00:52:15+00:00",
+  "updated": "2026-12-14T00:53:26+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -20,12 +20,12 @@
         "Raven admission"
       ],
       "rank": 1,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/A-01-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\0bfc53c1-f9d0-4e63-b3b2-14abbcb8de21-7700d706-4627-4c41-9a82-e2bc307e8447-md.md",
         "../acquisition/reports/01.md",
@@ -36,9 +36,15 @@
         "ledger/overseer/OVERSEER.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T00:46:12+00:00",
+      "updated": "2026-12-14T00:53:26+00:00",
       "criteria": "Separate optional plugins from the 41 direct dependencies. Check Python 3.12, lock coverage, terms and isolation without executing the source.",
-      "waiting_on": []
+      "waiting_on": [],
+      "acceptance": [
+        "Separate Raven core and optional plugins, match all 41 direct declarations to the verified lock, and preserve version-dependent paths.",
+        "Check Python, lock and wheel coverage, dependency advisories, terms and isolation. Treat missing admission as blocking runtime execution.",
+        "Produce repeatable offline verification with negative tests. No package launch or installation."
+      ],
+      "runtime": false
     },
     {
       "id": "A-02",
@@ -226,10 +232,11 @@
         "workorders/S0-08.md",
         "../../../Plans/hexGenieOS/receipts/HX-S0-08.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-08.continuation.json",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "decisions/OWNER_2026-12-13_cli_repin.md"
       ],
-      "blocker": "Three live attempts exhausted. Requires renewed smoke authority, runner pin resolution and corrected usage evidence.",
-      "updated": "2026-12-13T22:05:03+00:00",
+      "blocker": "Three live attempts exhausted. Requires renewed smoke authority and corrected usage evidence. CLI-REPIN resolved local pins without a live run.",
+      "updated": "2026-12-14T00:53:17+00:00",
       "remaining": "No live enqueue until the held lane is released."
     },
     {
@@ -2734,20 +2741,21 @@
       "touches": [
         "scaffold/runner/lanes.yaml"
       ],
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
       "branch": "hive/CLI-REPIN-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "blocker": null,
-      "updated": "2026-12-14T00:52:15+00:00",
+      "updated": "2026-12-14T00:52:59+00:00",
       "evidence": [
         "decisions/OWNER_2026-12-13_cli_repin.md",
         "ledger/overseer/packets/CLI-REPIN/a1/official-verification.json",
         "ledger/overseer/packets/CLI-REPIN/a1/result.md",
         "ledger/overseer/packets/CLI-REPIN/a1/before.json",
-        "ledger/overseer/packets/CLI-REPIN/a1/review.md"
+        "ledger/overseer/packets/CLI-REPIN/a1/review.md",
+        "ledger/overseer/packets/CLI-REPIN/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -2757,7 +2765,9 @@
       ],
       "runtime": false,
       "built_commit": "8ea3693f50b46dc09de463c026451815303c66d1",
-      "review.md_sha256": "ee3f4af34960f420476535a377843eb2b78747512149926f6631d8c395182a44"
+      "review.md_sha256": "ee3f4af34960f420476535a377843eb2b78747512149926f6631d8c395182a44",
+      "integration.json_sha256": "797e5f5a3495ec87ac7f733a684d7b1817731804573ae4f7ab226ff25a5d1c62",
+      "protected.json_sha256": "2ee7698c1a26a4cc7287d123dbbf90ab6a08162f8e1ff4c2704f1ae24977923b"
     }
   ],
   "reason": null,

@@ -1,14 +1,18 @@
 # HexGenieOS local continuation
 
-Updated 2026-12-13T23:57:55+00:00 on hx/next03-20261213. Reviewed base 53da483. The owner exception covers the existing host mode and project folder only.
+Local integrations on hx/next03-20261213. The owner exception covers the existing host mode and project folder for this run. See [the verified release pin decision](../decisions/OWNER_2026-12-13_cli_repin.md).
 
 [Handoff](../ledger/overseer/HANDOFF.md) | [Queue summary](../ledger/overseer/summary.json) | [Owner decisions and blockers](../ledger/overseer/OWNER_QUEUE.md) | [Previous campaign](../../receipts/BUILD_CONTINUATION_2026-12-13.md) | [Run log](../ledger/overseer/RUNLOG.jsonl)
 
 ## HX-NEXT-06 and the remaining gates
 
-HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 remains open. No product change was integrated. The evidence below is from read-only preflight and the existing protocol suite. No worktree branch or worker result is implied. [Isolation evidence](../ledger/overseer/isolation.json) explains why no builder could start. The W graph and S0/HI dispositions remain in the [queue](../ledger/overseer/QUEUE.json).
+HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 remains open. The coordinator uses serial task branches under section 6. The [current queue](../ledger/overseer/summary.json) records live totals and the [ledger](../ledger/overseer/QUEUE.json) records dependencies. Preflight findings below do not grant runtime access.
 
-Queue totals are 0 new completions, 0 ready, 61 waiting, 10 blocked and 0 running.
+### Reviewed local integrations
+
+- **CLI-REPIN** Verify and update the two installed subscription release checksums. Merge 91d3f2ed22098a21c1372b3606f22612d676b867. [Result](../ledger/overseer/packets/CLI-REPIN/a1/result.md) | [Independent review](../ledger/overseer/packets/CLI-REPIN/a1/review.md) | [Verification](../ledger/overseer/packets/CLI-REPIN/a1/integration.json) | [Protection](../ledger/overseer/packets/CLI-REPIN/a1/protected.json)
+
+### Preflight
 
 - [A-01](../ledger/overseer/packets/A-01/a1/static-closure.json) 41 declared direct names, 125 names in the marker union. Thirteen critical scanner matches in that union can overlap. Python 3.12 or newer is required. The admitted Windows runtime and restricted DBOS environment do not establish a compatible Raven closure.
 - [A-02](../ledger/overseer/packets/A-02/a1/windows-advisories.json) 17 lockfiles across ten targets have cross-spawn 7.0.6. The Ruflo snapshot has 7.1.2. No tracked JS lock in the continuation worktree. Never modify acquisition stores or incumbent dependencies.

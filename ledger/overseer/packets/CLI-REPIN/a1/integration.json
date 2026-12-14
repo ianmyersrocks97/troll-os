@@ -1,0 +1,103 @@
+{
+  "id": "CLI-REPIN",
+  "built_commit": "8ea3693f50b46dc09de463c026451815303c66d1",
+  "commit": "91d3f2ed22098a21c1372b3606f22612d676b867",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+        "test"
+      ],
+      "revision": "8ea3693f50b46dc09de463c026451815303c66d1",
+      "branch": "hive/CLI-REPIN-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "fdeeffc60911970d022d4f4d817f62e5f455cd75017012a596327b0c722d5304",
+      "seconds": 0.49
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+        "contract"
+      ],
+      "revision": "8ea3693f50b46dc09de463c026451815303c66d1",
+      "branch": "hive/CLI-REPIN-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "13cddfbe57b8b0b3622b19f08acaf27559bc5e4d9872c1a7c6e17cb36f7bcfc3",
+      "seconds": 0.09
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+        "security"
+      ],
+      "revision": "8ea3693f50b46dc09de463c026451815303c66d1",
+      "branch": "hive/CLI-REPIN-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "0702693291ffe4a30e584605b20728b7a3d984c2b177e42abe8527be43289713",
+      "seconds": 0.09
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+        "test"
+      ],
+      "revision": "91d3f2ed22098a21c1372b3606f22612d676b867",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "fdeeffc60911970d022d4f4d817f62e5f455cd75017012a596327b0c722d5304",
+      "seconds": 0.47
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+        "contract"
+      ],
+      "revision": "91d3f2ed22098a21c1372b3606f22612d676b867",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "13cddfbe57b8b0b3622b19f08acaf27559bc5e4d9872c1a7c6e17cb36f7bcfc3",
+      "seconds": 0.09
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "ledger/overseer/packets/CLI-REPIN/a1/verify.py",
+        "security"
+      ],
+      "revision": "91d3f2ed22098a21c1372b3606f22612d676b867",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "0702693291ffe4a30e584605b20728b7a3d984c2b177e42abe8527be43289713",
+      "seconds": 0.12
+    }
+  },
+  "evidence": {
+    "Match each installed binary and version to official Windows x64 release metadata, including the signed Anthropic manifest.": "after-test.log",
+    "Update exactly the two authorized SHA-256 pins in scaffold/runner/lanes.yaml and keep all executor settings, grants and gates intact.": "after-contract.log",
+    "Verify both pinned files and reject a modified executable or digest offline without running a live lane.": "after-security.log"
+  },
+  "hashes": {
+    "Match each installed binary and version to official Windows x64 release metadata, including the signed Anthropic manifest.": "fdeeffc60911970d022d4f4d817f62e5f455cd75017012a596327b0c722d5304",
+    "Update exactly the two authorized SHA-256 pins in scaffold/runner/lanes.yaml and keep all executor settings, grants and gates intact.": "13cddfbe57b8b0b3622b19f08acaf27559bc5e4d9872c1a7c6e17cb36f7bcfc3",
+    "Verify both pinned files and reject a modified executable or digest offline without running a live lane.": "0702693291ffe4a30e584605b20728b7a3d984c2b177e42abe8527be43289713"
+  }
+}

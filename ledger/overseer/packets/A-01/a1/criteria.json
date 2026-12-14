@@ -1,0 +1,9 @@
+{
+  "id": "A-01",
+  "criteria": [
+    "Separate Raven core and optional plugins, match all 41 direct declarations to the verified lock, and preserve version-dependent paths.",
+    "Check Python, lock and wheel coverage, dependency advisories, terms and isolation. Treat missing admission as blocking runtime execution.",
+    "Produce repeatable offline verification with negative tests. No package launch or installation."
+  ],
+  "runtime": false
+}

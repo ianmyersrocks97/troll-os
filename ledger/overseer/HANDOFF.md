@@ -1,18 +1,18 @@
-# Overseer handoff | 2026-12-14T00:52:17+00:00 | Session 4 | interactive
+# Overseer handoff | 2026-12-14T00:53:27+00:00 | Session 4 | interactive
 
 Exit ACTIVE | resume_after none | [Owner queue](OWNER_QUEUE.md)
 
-Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Read current HEAD before acting. Latest verified parent 6e39288ff3702b3ee9104a0f1cec6071d240ac1a. Ledger ledger/overseer/. Owner-approved [mode exception](../../decisions/OWNER_2026-12-13_full_access.md) and [CLI decision](../../decisions/OWNER_2026-12-13_cli_repin.md) apply only within their scopes.
+Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Read current HEAD before acting. Latest verified parent 91d3f2ed22098a21c1372b3606f22612d676b867. Ledger ledger/overseer/. Owner-approved [mode exception](../../decisions/OWNER_2026-12-13_full_access.md) and [CLI decision](../../decisions/OWNER_2026-12-13_cli_repin.md) apply only within their scopes.
 
 Section 6 method 3 is active. The host does not permit separate shell checkouts for children, including local clones. Never use a drive-root checkout tool. Use one builder in place on hive/<id>-a<n>. Commit the ledger on the continuation branch before switching. Never write QUEUE.json or HANDOFF.md while on a task branch. Check the exact top level and branch before every Git write. Return to the continuation branch after an isolated task commit. Merge only independently accepted work. No production change, push or live smoke. The task root D:/hive-work/hexgenie-tasks remains unused.
 
-Protection [latest record](protected-exit.json) at 2026-12-14T00:46:51+00:00. Compare both baselines on every integration and exit. VANTA location remains unconfirmed. Host executors are Codex 0.177.4 and Claude 2.1.346, subscription only. See [invocations](executors.json). Quota remaining unknown. One local GPU route via LiteLLM only after fresh resource check. Never swap models. The owner starts the runner.
+Protection [latest record](protected-exit.json) at 2026-12-14T00:53:26+00:00. Compare both baselines on every integration and exit. VANTA location remains unconfirmed. Host executors are Codex 0.177.4 and Claude 2.1.346, subscription only. See [invocations](executors.json). Quota remaining unknown. One local GPU route via LiteLLM only after fresh resource check. Never swap models. The owner starts the runner.
 
 ## Queue
 
-{"READY": 5, "WAITING": 61, "BLOCKED_OWNER": 2, "BLOCKED_DEP": 1, "BLOCKED_HARD": 2, "REVIEWED": 1}. Next ready in rank order: A-01, A-02, HI-00, S0-04, HI-09. No persisted service. [Run log](RUNLOG.jsonl) records dispatch and receipt events. Reconcile dispatch with packet existence and actual agent status.
-CLI-REPIN REVIEWED 8ea3693f50
-CLI-REPIN received independent Claude acceptance. Repeat the same checks on the merge, then run protection and gatecheck.
+{"DISPATCHED": 1, "READY": 4, "WAITING": 61, "BLOCKED_OWNER": 2, "BLOCKED_DEP": 1, "BLOCKED_HARD": 2, "DONE": 1}. Next ready in rank order: A-02, HI-00, S0-04, HI-09. No persisted service. [Run log](RUNLOG.jsonl) records dispatch and receipt events. Reconcile dispatch with packet existence and actual agent status.
+CLI-REPIN DONE 8ea3693f50; A-01 DISPATCHED
+A-01 assigned to hive/A-01-a1. Work only in the shared checkout. No other builder while this branch is active.
 
 ## Holds
 S0-07/08 live limits, S0-09 provenance, HI-03 and TGT-02 exhausted attempts remain in force. Keep REC-02 and holdouts private.

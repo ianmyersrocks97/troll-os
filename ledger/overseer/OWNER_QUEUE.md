@@ -11,7 +11,7 @@ The 2026-12-13 directive authorizes serial in-place branches. Do not request add
 ## Existing holds
 
 - S0-05 requires separate VERIFY resealing of exposed SQL examples. Do not show holdouts to builders.
-- S0-07 and S0-08 retain the historical Class A evidence gap, existing live-attempt limits and CLI pin drift. Keep live smoke off pending the governing review and fresh lane authorization.
+- S0-07 and S0-08 retain the historical Class A evidence gap, existing live-attempt limits and usage retention defects. CLI-REPIN resolved the two checksum mismatches locally. Keep live smoke off pending the governing review and fresh lane authorization.
 - HI-03 has exhausted three containment attempts. Preserve Ruflo and its data. No retry by weakening confinement.
 - S0-09, W20 and W24 retain image, signing, rollback, counsel and owner release gates. Physical boot and streaming remain on hold.
 - The absent S0-01_review_and_plan_delta.md section 5 remains out of scope. See evidence/owner-2026-12-12/missing-review-delta.json.
