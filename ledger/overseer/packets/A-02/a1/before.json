@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "test"
+    ],
+    "revision": "194469b6f9dc8e85621ccee9317e9f72a63d459f",
+    "branch": "hive/A-02-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "a040f87b6b5e8234b83f31a460a51fc832cf6edcaf99a055dd39d3e2ed796e20",
+    "seconds": 0.59
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "contract"
+    ],
+    "revision": "194469b6f9dc8e85621ccee9317e9f72a63d459f",
+    "branch": "hive/A-02-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a",
+    "seconds": 0.59
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "security"
+    ],
+    "revision": "194469b6f9dc8e85621ccee9317e9f72a63d459f",
+    "branch": "hive/A-02-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "8cb22cf5a9d1bd47af373ecea2c32f955de51874f65dfb8aa2a2781d3b96a414",
+    "seconds": 0.59
+  }
+}

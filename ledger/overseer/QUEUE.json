@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:04:58+00:00",
+  "updated": "2026-12-14T01:10:38+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -65,10 +65,10 @@
         "cross-spawn lock graph"
       ],
       "rank": 2,
-      "state": "VERIFIED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/A-02-a1",
       "evidence": [
@@ -78,10 +78,11 @@
         "ledger/overseer/packets/A-02/a1/windows-advisories.json",
         "ledger/overseer/OVERSEER.md",
         "ledger/overseer/packets/A-02/a1/result.md",
-        "ledger/overseer/packets/A-02/a1/before.json"
+        "ledger/overseer/packets/A-02/a1/before.json",
+        "ledger/overseer/packets/A-02/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:03:47+00:00",
+      "updated": "2026-12-14T01:10:38+00:00",
       "criteria": "Section 8.1 item 3. Verify affected paths against the three upstream advisories. Preserve frozen source and installed copies. Patch only proven affected authorized task worktrees and retest.",
       "waiting_on": [],
       "acceptance": [
@@ -90,7 +91,8 @@
         "Run clean, vulnerable and malformed lock tests without acquired code or hooks."
       ],
       "runtime": false,
-      "built_commit": "194469b6f9dc8e85621ccee9317e9f72a63d459f"
+      "built_commit": "194469b6f9dc8e85621ccee9317e9f72a63d459f",
+      "review.md_sha256": "51d0e830fd1d2e1edc98ea129fd97f82ea208e4494606ab43ad29a1027728100"
     },
     {
       "id": "HX-NEXT-06",
@@ -1307,7 +1309,7 @@
         "Capability ownership and overlap audit"
       ],
       "rank": 10,
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -1319,10 +1321,12 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "ledger/overseer/isolation.json",
         "ledger/overseer/packets/HI-00/a1/current-owners.json",
-        "ledger/overseer/OVERSEER.md"
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/HI-00/a1/result.md",
+        "ledger/overseer/packets/HI-00/a1/before.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:04:58+00:00",
+      "updated": "2026-12-14T01:10:28+00:00",
       "criteria": "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.",
       "canonical_dependency": "S0-01 evidence or read-only discovery",
       "waiting_on": [],
@@ -1331,7 +1335,8 @@
         "Reconcile all 24 target receipts to owners and capability IDs. Preserve canonical registry, ownership, loopback and hold limits.",
         "Use repeatable, fail-closed offline verification; keep unknown ownership explicit."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "017f2f1b9e4a44d6ca01d916a04d8abe18193a1e"
     },
     {
       "id": "HI-01",
