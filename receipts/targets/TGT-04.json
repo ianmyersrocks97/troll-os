@@ -1,0 +1,51 @@
+{
+  "id": "04",
+  "name": "Omnigent",
+  "lane": "HI-01",
+  "upstream": "https://github.com/omnigent-ai/omnigent.git",
+  "ref": "v0.25.0",
+  "pin": "19841e21189790ff0b3608f6c4d9d3366e3be7ee",
+  "local_source": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\04",
+  "tree_sha256": "c4fd6c3bfb1ecfe136e8eff31bf650b3cd3c13bac6fcfeb42f42076b48b6425c",
+  "owner": [
+    "scaffold/runner/run_workorder.py / run_order",
+    "m2_model.py / source_call"
+  ],
+  "capability": "Interchangeable harness/session adapters, normalized execution events. S0-08/W07/W08. first adapter challenger, default direct-runner fallback",
+  "source_terms": "Apache-2.0",
+  "api_terms": "Apache-2.0",
+  "terms_status": "REVIEW_REQUIRED",
+  "term_files": [
+    "LICENSE",
+    "NOTICE",
+    "editors/vscode/LICENSE",
+    "web/src/components/file-tree/vendored/LICENSE.md",
+    "web/src/components/file-tree/vendored/NOTICE.md"
+  ],
+  "manifests": 32,
+  "advisory_matches": 73,
+  "cross_spawn_affected": true,
+  "closure": "No new runtime pin for this revision in S0-02",
+  "admission": "No new runtime admission",
+  "runtime": "NOT_RUN",
+  "eligible": false,
+  "disposition": "BLOCKED",
+  "incumbent_decision": "KEEP_INCUMBENT",
+  "reason": "HI-01 requires the runner comparison and normalized cancellation. Keep the direct path.",
+  "baseline": "Direct runner synthetic cancel-to-receipt 0.031 s. No Omnigent comparison or production change.",
+  "gate": "If an adapter cannot normalize cancellation, replay the direct start/cancel/finish fixture. Compare cancel-to-receipt time and require one cancelled receipt, no duplicate effects.",
+  "fallback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+  "pilot_gate": "Require a measured gap, reviewed terms and dependency pins, then a bounded synthetic comparison with egress denied and no credentials. Verify recovery and fallback before independent review. No incumbent replacement.",
+  "tested_fallback": false,
+  "evidence": {
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-09/a1/challengers.json": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+    "D:/hive-work/hx-resume-20261213/acquisition/index.json": "331c104f24f6f6e674db63868632a9b00eafe94bebc49ba432d85acb6c52cf25",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-00/a1/current-owners.json": "5f2137539894f1a7625abb9ddd0c1da532f25881bfe2ea0474a248eae82dfa49",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-NEXT-06/a1/admission.json": "1679ac7c69e89837aaa4aea649fbae3aa2982b5c7493fad6c82c3fa2c33d7d7f",
+    "D:/hive-work/hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md": "4a4fd266f9b2c7713158f6b9529f47246a4abaa9bd5e3d99d58ceb3dacd000aa",
+    "D:/hive-work/hx-resume-20261213/acquisition/receipts/04.json": "9ea4f2e30ccffe8c32c7f45d10b2431132a6f1d0d82dbf77e8510ee0cb760977",
+    "D:/hive-work/hx-resume-20261213/acquisition/reports/04.md": "f2725acc4bf6da87382483bbc578d2697a2158f99301a6c1464913f8c22df6f4",
+    "D:/hive-work/hx-resume-20261213/acquisition/recipes/04.md": "1ae5cac9adee90760200532a6487a623cee75930ac90151eec924db50c39c4bb",
+    "D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HI-01/a1/pilot.json": "89cf0e7b21d468a2a2f2275c90f12479e7390aa26b02775180acaa5dc03fbac4"
+  }
+}

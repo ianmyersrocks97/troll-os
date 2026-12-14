@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:40:02+00:00",
+  "updated": "2026-12-14T01:41:41+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1862,10 +1862,10 @@
         "Omnigent"
       ],
       "rank": 104,
-      "state": "VERIFIED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-04-a1",
       "evidence": [
@@ -1875,10 +1875,11 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/04/scan.json",
         "ledger/overseer/packets/TGT-04/a1/result.md",
-        "ledger/overseer/packets/TGT-04/a1/before.json"
+        "ledger/overseer/packets/TGT-04/a1/before.json",
+        "ledger/overseer/packets/TGT-04/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:38:58+00:00",
+      "updated": "2026-12-14T01:41:41+00:00",
       "disposition": "BLOCKED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, m2_model.py / source_call",
@@ -1902,7 +1903,8 @@
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
       "runtime": false,
-      "built_commit": "d7fad645f78d444f86507036b36f40a9fe9a87a0"
+      "built_commit": "d7fad645f78d444f86507036b36f40a9fe9a87a0",
+      "review.md_sha256": "d1241381fef5951621f046d5d4cda0b0ebea252bb0edbd37a2e1091344310378"
     },
     {
       "id": "TGT-05",
@@ -1961,7 +1963,7 @@
         "Paperclip"
       ],
       "rank": 106,
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -1972,10 +1974,12 @@
         "../acquisition/reports/06.md",
         "../acquisition/recipes/06.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
-        "../acquisition/review/06/scan.json"
+        "../acquisition/review/06/scan.json",
+        "ledger/overseer/packets/TGT-06/a1/result.md",
+        "ledger/overseer/packets/TGT-06/a1/before.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:40:02+00:00",
+      "updated": "2026-12-14T01:41:31+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "pantheon_runtime.py / execution_binding, storage.py / Store",
@@ -1998,7 +2002,8 @@
         "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "00dddf1d92097dbdcc994552a412953d104f5fd6"
     },
     {
       "id": "TGT-07",
