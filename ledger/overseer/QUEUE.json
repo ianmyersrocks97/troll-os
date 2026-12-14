@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T22:21:29+00:00",
+  "updated": "2026-12-14T22:24:47+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2591,10 +2591,10 @@
         "receipts/targets/TGT-07.json"
       ],
       "rank": 107,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-07-a1",
       "evidence": [
@@ -2603,12 +2603,15 @@
         "../acquisition/recipes/07.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/07/scan.json",
-        "ledger/overseer/packets/TGT-07/a1/criteria.json"
+        "ledger/overseer/packets/TGT-07/a1/criteria.json",
+        "ledger/overseer/packets/TGT-07/a1/integration.json",
+        "ledger/overseer/packets/TGT-07/a1/review.md",
+        "receipts/targets/TGT-07.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T22:21:29+00:00",
-      "disposition": null,
-      "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The previous DeerFlow checkout remains untouched.",
+      "updated": "2026-12-14T22:24:47+00:00",
+      "disposition": "BLOCKED",
+      "justification": "HI-05 needs isolated research artifacts and S0-04.",
       "current_owner": "capability_registry.py / eligible_discovered, scaffold/runner/run_workorder.py / run_order",
       "source_pin": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
       "source_status": "SOURCE_ACQUIRED",
@@ -2639,7 +2642,11 @@
         "Provide a justified static decision, measurable comparison gate and incumbent fallback. Preserve the distinction between admission and scheduling, and make no live or candidate execution claim.",
         "Reject unsupported admission, path substitution, wrong identity, ineligible runtime and altered evidence under the accepted offline checker."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "55eac450d0af6863ee6c80ad4895aef5be3c20c7",
+      "review.md_sha256": "5eff67b7c20f52440d071514e1fda9ce0cf0f30e59f41bbd63947dd01ab9b36e",
+      "integration.json_sha256": "3ba6b01b4bc5f53e001e4ac0a230f8f99e42a4f76fee1fb980f4e25e51777b0d",
+      "protected.json_sha256": "143b2e5ef0d59d42c6869d643fda1b29dd25c096c7742e9d0088b1bdc6b7b11e"
     },
     {
       "id": "TGT-08",
