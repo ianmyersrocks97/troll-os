@@ -1,0 +1,58 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_image_gate_temp.py",
+      "test"
+    ],
+    "revision": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b",
+    "branch": "hive/REC-06-TEMP-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "7a4d6b82fb8445ee8ad7b0b177544b7cbbed3431e85a8de26f3d4e392e66c587",
+    "seconds": 7.359
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_image_gate_temp.py",
+      "contract"
+    ],
+    "revision": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b",
+    "branch": "hive/REC-06-TEMP-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "44c6ee864f91c378b9a32f34f5e6a85b059d1924e6f6399d6232098e3ed71d7d",
+    "seconds": 21.469
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_image_gate_temp.py",
+      "security"
+    ],
+    "revision": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b",
+    "branch": "hive/REC-06-TEMP-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "0081e9a739cc20e1fbae8b07af97c297a786c25d2ea7bb437abda59757faba19",
+    "seconds": 6.0
+  },
+  "original-precedence": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib, os, pathlib, re, subprocess\np=pathlib.Path('os-image/scripts/image_gates.sh')\nassert p.resolve()==pathlib.Path.cwd()/p\nbash=pathlib.Path('C:/Program Files/Git/bin/bash.exe')\nassert hashlib.sha256(bash.read_bytes()).hexdigest()=='a80d0cc4ed45f99c6073e8504bcdd9935c553afd9460627cbbb4bec103e7ef60'\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','COMSPEC','TEMP','TMP','TMPDIR')}\nenv['PATH']='C:/Program Files/Git/usr/bin'\nassert b'\\r' not in p.read_bytes()\nsh=p.read_text(encoding='utf8')\nline=re.search(r'  if \\[ \"\\$r\" = 1 \\]; then lg=1; elif .*?; fi',sh).group(0)\noriginal=pathlib.Path('ledger/overseer/packets/REC-06-TEMP/a1/original-image-gates.txt').read_text(encoding='utf8')\nassert line in original\ndef run(*args):\n return subprocess.run([str(bash),'--noprofile','--norc',*args],check=True,env=env,text=True,capture_output=True,timeout=10).stdout.strip()\nrun('-n',p.as_posix())\nfor seq,want in (([2,1,2],1),([1,2],1),([2,0,2],2),([0,0,0],0),([2,1],1)):\n assert run('-c','lg=0; for r in %s; do %s; done; echo $lg' % (' '.join(map(str, seq)),line))==str(want)\nprint('Syntax and five pre-existing licence precedence cases verified in Bash. No image tooling invoked.')"
+    ],
+    "revision": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b",
+    "branch": "hive/REC-06-TEMP-a1",
+    "exit": 0,
+    "log": "before-original-precedence.log",
+    "sha256": "aa8fa3c08c6b394b207f3a91b5312ed57829497b6418a47fd5892843ad03e2e1",
+    "seconds": 0.265
+  }
+}

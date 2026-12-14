@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:49:48+00:00",
+  "updated": "2026-12-14T04:57:27+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3670,18 +3670,21 @@
         "S0-01"
       ],
       "rank": 29,
-      "attempt": 1,
-      "updated": "2026-12-14T04:49:48+00:00",
+      "attempt": 2,
+      "updated": "2026-12-14T04:57:27+00:00",
       "blocker": null,
       "builder_family": "claude",
       "reviewer_family": null,
-      "branch": "hive/REC-06-TEMP-a1",
+      "branch": "hive/REC-06-TEMP-a2",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "workorders/S0-09.md",
         "../../../Plans/hexGenieOS/receipts/HX-S0-09.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-06-TEMP/a1/before.json",
+        "ledger/overseer/packets/REC-06-TEMP/a1/fault-injection.json",
+        "ledger/overseer/packets/REC-06-TEMP/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3689,7 +3692,11 @@
         "Retain all three independent SBOM licence checks, hard failure precedence, unknown-licence refusal and secret scan. Fail closed on container creation, export or scanner failure. Preserve caller exit and output contracts without publishing.",
         "Exercise the actual Bash script in a disposable fixture with fake tools only, including existing sentinel files, repeated/parallel invocations, injected failures, malformed release IDs and cleanup. No external effects or changes to the historical image."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b",
+      "retired_attempts": {
+        "1": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b"
+      }
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

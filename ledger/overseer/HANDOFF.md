@@ -1,8 +1,8 @@
-# Overseer handoff | 2026-12-14T04:49:49+00:00 | Session 7 | interactive
+# Overseer handoff | 2026-12-14T04:57:27+00:00 | Session 7 | interactive
 
 Execution ACTIVE | [owner release](owner-release-20261213.json) | [evidence requirements](OWNER_QUEUE.md)
 
-Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD 5442b80af45a49cb53a1105fa970930c2ed1a7c1. Resolve HEAD again after a ledger commit. Ledger ledger/overseer/. The [owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this run. Do not run Git at the drive root. Preserve the [exact Ruflo hashes](resume-I-03.json) and original baselines. Latest [protection check](protected-exit.json) 2026-12-14T04:49:48+00:00 matched=True. VANTA location unconfirmed.
+Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD 1e776ca022c5e2186ef630dd9340ce8490f68a91. Resolve HEAD again after a ledger commit. Ledger ledger/overseer/. The [owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this run. Do not run Git at the drive root. Preserve the [exact Ruflo hashes](resume-I-03.json) and original baselines. Latest [protection check](protected-exit.json) 2026-12-14T04:57:27+00:00 matched=True. VANTA location unconfirmed.
 
 ## Owner direction
 
@@ -11,7 +11,7 @@ Ian said "No I authorize removals of all blocks and halts and waits". The previo
 ## Queue
 
 28 DONE, 1 in progress, 47 READY, 0 WAITING, 0 parked, 0 blocked. Next ranked work HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits development. DONE requires gatecheck. Historical PASS supplies prior evidence. Target dispositions describe decisions, with runtime acceptance recorded separately.
-REC-06-TEMP assigned on hive/REC-06-TEMP-a1. Packet [REC-06-TEMP](packets/REC-06-TEMP/a1/brief.md). Check the task branch and result packet for progress.
+REC-06-TEMP assigned on hive/REC-06-TEMP-a2. Packet [REC-06-TEMP](packets/REC-06-TEMP/a2/brief.md). Check the task branch and result packet for progress.
 No acceptance implied by assignment. Never repeat completed work.
 
 ## Resume

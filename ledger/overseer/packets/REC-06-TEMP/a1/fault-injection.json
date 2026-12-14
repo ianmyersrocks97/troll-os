@@ -1,0 +1,26 @@
+{
+  "commit": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b",
+  "scope": "Fake executables and private disposable fixture only. No actual container access.",
+  "results": [
+    {
+      "kind": "create_error_stdout",
+      "exit": 71,
+      "fake_calls": [
+        "create localhost/hexgenieos-image:v1",
+        "rm foreign-id"
+      ],
+      "fail_closed": false
+    },
+    {
+      "kind": "remove_error",
+      "exit": 0,
+      "fake_calls": [
+        "create localhost/hexgenieos-image:v1",
+        "export 0000000000000000000000000000000000000000000000000000000000000123",
+        "rm 0000000000000000000000000000000000000000000000000000000000000123",
+        "rm 0000000000000000000000000000000000000000000000000000000000000123"
+      ],
+      "fail_closed": false
+    }
+  ]
+}

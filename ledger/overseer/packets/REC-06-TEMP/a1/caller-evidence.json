@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-14T04:56:05+00:00",
+  "verified_files": 59,
+  "manifest": "8c52fe934611732f4ac53080b4b362d5f5156930f650bfa0da7f9c615c334baf",
+  "workflow": "85c060e0229d8efe9a0273ecd09be95b016676e3661fd73fceafca0a09256afb",
+  "publisher": "4b8fff675b89bb8ce7ba5b54eb51a208274376880703c68dfa6aaa4bb206acbf",
+  "caller": "Workflow lines 58-73 run gates once directly and again through push_sign.sh at v1, v2-drill and unsigned-test. Repeated calls must succeed for clean checks without overwriting prior evidence. This supersedes the optional duplicate refusal in the initial brief.",
+  "receipt": "3797828bbf2912ac108412b0125d39d02c6a887b0bc47a2b63ec32f7112380b3",
+  "byte_matches_current": true
+}
