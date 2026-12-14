@@ -1,0 +1,9 @@
+{
+  "id": "W05-RECEIPT",
+  "criteria": [
+    "Reproduce and correct the existing write_once reconciliation bug. A complete valid receipt for a different work ID, or a different valid result for the same ID, must raise Conflict and preserve original bytes and filename. Exact replay stays idempotent. Preserve recoverability of a genuine torn write and the original partial bytes.",
+    "Refuse invalid incoming receipts before any filesystem mutation. Malformed status, duplicate fields, non-finite numbers, missing fields and malformed JSON must fail validation without exceptions or ambiguous success. Preserve the established schema and stub receipts. Unreadable input and ambiguous existing content must never be silently displaced as torn output.",
+    "Use exclusive publication, do not remove another writer?s or unrelated temporary files, preserve single-receipt recovery and avoid leaks on failures. Exercise conflicting and identical writes, interrupted writes, malformed records and unrelated sentinel files. Run the existing durable validator and Windows DBOS crash-and-replay controls, with candidate inference remaining NOT_RUN."
+  ],
+  "runtime": false
+}

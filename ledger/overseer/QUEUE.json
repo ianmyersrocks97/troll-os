@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T19:58:46+00:00",
+  "updated": "2026-12-14T19:58:58+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4088,6 +4088,46 @@
       "review.md_sha256": "1b44ac98717440963caa6680f417e61ddd4cda0f66e7a705b9fff11871670ee1",
       "integration.json_sha256": "904212de2e072758b48c3f50fef7da4dc584e244e5399d5d677bfe02b6bd908a",
       "protected.json_sha256": "e22fa14d1a1cc065ff61b48eb016df5de167e5c4c23c4412345b0e3da2ebd54f"
+    },
+    {
+      "id": "W05-RECEIPT",
+      "title": "Preserve other work IDs and reject malformed durable receipts before publication",
+      "touches": [
+        "scaffold/durable/receipt_effect.py",
+        "scaffold/durable/test_receipt_effect.py",
+        "docs/RECEIPT_RECONCILIATION.md"
+      ],
+      "criteria": "Reproduce and correct the existing write_once reconciliation bug. A complete valid receipt for a different work ID, or a different valid result for the same ID, must raise Conflict and preserve original bytes and filename. Exact replay stays idempotent. Preserve recoverability of a genuine torn write and the original partial bytes. Refuse invalid incoming receipts before any filesystem mutation. Malformed status, duplicate fields, non-finite numbers, missing fields and malformed JSON must fail validation without exceptions or ambiguous success. Preserve the established schema and stub receipts. Unreadable input and ambiguous existing content must never be silently displaced as torn output. Use exclusive publication, do not remove another writer?s or unrelated temporary files, preserve single-receipt recovery and avoid leaks on failures. Exercise conflicting and identical writes, interrupted writes, malformed records and unrelated sentinel files. Run the existing durable validator and Windows DBOS crash-and-replay controls, with candidate inference remaining NOT_RUN.",
+      "source": "W05",
+      "parent": "W05",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01"
+      ],
+      "rank": 55,
+      "attempt": 1,
+      "updated": "2026-12-14T19:58:58+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W05-RECEIPT-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W05/a1/owned-restart-s8.json",
+        "ledger/overseer/packets/W05/a1/s9-write-once.json",
+        "ledger/overseer/packets/W05/a1/s9-dbos-preflight.json",
+        "ledger/overseer/packets/W05/a1/s9-matrix-preflight.json",
+        "ledger/overseer/packets/W05-RECEIPT/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Reproduce and correct the existing write_once reconciliation bug. A complete valid receipt for a different work ID, or a different valid result for the same ID, must raise Conflict and preserve original bytes and filename. Exact replay stays idempotent. Preserve recoverability of a genuine torn write and the original partial bytes.",
+        "Refuse invalid incoming receipts before any filesystem mutation. Malformed status, duplicate fields, non-finite numbers, missing fields and malformed JSON must fail validation without exceptions or ambiguous success. Preserve the established schema and stub receipts. Unreadable input and ambiguous existing content must never be silently displaced as torn output.",
+        "Use exclusive publication, do not remove another writer?s or unrelated temporary files, preserve single-receipt recovery and avoid leaks on failures. Exercise conflicting and identical writes, interrupted writes, malformed records and unrelated sentinel files. Run the existing durable validator and Windows DBOS crash-and-replay controls, with candidate inference remaining NOT_RUN."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

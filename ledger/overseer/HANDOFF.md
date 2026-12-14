@@ -1,12 +1,14 @@
-# Overseer handoff | 2026-12-14T19:58:46+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T19:58:58+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 54c7c647737d5c04214ddd61df728afd9d33c7f0. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:58:45+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation bf8847446d618ac6590d6288daaf28505ad52fa0. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:58:58+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-36 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+36 DONE, 1 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. REC-05-SENDER integrated at 54c7c647737d5c04214ddd61df728afd9d33c7f0. The [Windows marker sender](../docs/SCOPED_RECEIPT_SENDER.md) verifies the collector process and accepted socket before transmission. All 16 sender and flush tests passed. The pinned collector returned exactly 40 input and 16 output tokens from synthetic events in both role orders. Missing confirmation produced unknown counts. No live CLI, owner collector changes or new service. The host must verify the binary and configuration and ensure both clients finish exporting. See [integration](packets/REC-05-SENDER/a1/integration.json).
+Prepared W05-RECEIPT a1. Serial builder on hive/W05-RECEIPT-a1. See [W05-RECEIPT brief](packets/W05-RECEIPT/a1/brief.md). Confirm branch and packet before resuming.
+
+Session 9 gatechecked [REC-05-SENDER](packets/REC-05-SENDER/a1/integration.json) at 54c7c64. Pinned collector, both synthetic role orders, 40 input and 16 output. No live clients. The [W05 probe](packets/W05/a1/s9-write-once.json) found incorrect receipt reconciliation.
 
 Session 9 gatechecked [REC-01-PEER](packets/REC-01-PEER/a1/integration.json) at fb8b384. Eight Linux peer checks, 14 Linux protocol checks and 33 Windows tests passed with synthetic peers. Still no dedicated engine or VERIFY boundary. [All 24 acquisition receipts](packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json) and 770 recorded manifest blobs matched. See [image evidence](packets/S0-09/a1/s9-gates.json) before OS work.
 
