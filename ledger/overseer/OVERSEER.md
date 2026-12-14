@@ -1,3 +1,11 @@
+# Owner amendment for local development | 2026-12-13
+
+Ian said "No I authorize removals of all blocks and halts and waits". [Recorded instruction and prior state](owner-release-20261213.json).
+
+This supersedes the earlier automatic scheduling holds, project-wide exits on historical incidents and dependency waits. Reopen all unfinished local development. Use the dependency graph to choose meaningful implementation work and preserve outstanding evidence as facts. READY permits work. Review, tests, observed outcomes and protection checks remain mandatory before DONE. No destructive action, paid use, publication or live transition is implied. Respect an explicit STOP and current host controls.
+
+---
+
 # HexGenieOS / HIVE — Overseer-Run Continuation of the Existing Build
 
 **Owner execution directive — 2026-12-13 (overseer revision)**

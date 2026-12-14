@@ -1,0 +1,10 @@
+| Work order | Dependency | Role / task | Result and acceptance |
+|---|---|---|---|
+| W00 Live baseline | none | AUDIT + inventory specialist; read actual repo/branch/dirty state, protected roots, runtime/services, device specs, active frozen runs, site route/feed base and current evidence | hashed inventory, evidence map, protected roots, baseline tests and exact blockers. No destructive mutation. |
+| W01 Existing ownership map | W00 | CONSOLIDATE; map Registry, Store, graph, selector, Executor, current verifier, permissions, UI and model adapters | actual source symbols and owners, REUSE/EXTEND/NEW disposition; no duplicates. |
+| W02 Catalog migration | W01 | BUILD; S06 + S03 + S02, preserve original IDs and evidence; ALT namespaces, additions only after collision check | dry-run migration report, source hashes, alias/track links, forward/reverse parity, preserved evidence hashes, rollback rehearsal; production activation separately scoped. |
+| W03 Verifier spine | W01 | BUILD + VERIFY; route-level independent acceptance, typed inputs and output contract; exact, schema, test, metric, anchored rubric, composite policy | positive/negative/invalid fixtures, producer cannot access gold or modify verifier, actual wrong result rejected. |
+| W04 Authority and data boundaries | W01 | BUILD + security checker; per-operation scoped grants, expiry/revoke, vault refs, egress and protected paths, untrusted content | path traversal/symlink and unauthorized effect denied; no credential in prompts/logs; routine approved staged work proceeds. |
+**AUDIT W00:** read-only exact checkout, process/runs, inventory, tests and protected paths; emit `baseline_snapshot` and concise affected risks. Confirm historical T4/b3/b4 state from actual files; do not mutate. If no repository access, report BLOCKED for live build rather than inventing a repo. Continue available documentation-only tasks.
+
+**CONSOLIDATE W01:** after W00, locate real owners of Store, Registry, graph, Executor, permission and route status. Produce source-to-contract mapping and reuse dispositions; no duplicate services. Independent review checks no live evidence reset.

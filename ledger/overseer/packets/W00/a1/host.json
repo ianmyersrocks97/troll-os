@@ -1,0 +1,57 @@
+{
+    "utc":  "2026-12-14T04:12:10.1648548Z",
+    "cpu":  {
+                "Name":  "AMD Ryzen 7 5800 8-Core Processor              ",
+                "NumberOfLogicalProcessors":  16
+            },
+    "gpu":  "NVIDIA GeForce RTX 5070 Ti, 16303 MiB, 15688 MiB, 610.88",
+    "listeners":  [
+                      {
+                          "port":  1234,
+                          "loopback":  true
+                      },
+                      {
+                          "port":  4000,
+                          "loopback":  true
+                      },
+                      {
+                          "port":  4318,
+                          "loopback":  true
+                      },
+                      {
+                          "port":  8080,
+                          "loopback":  true
+                      }
+                  ],
+    "process_counts":  [
+                           {
+                               "Name":  "llama-server",
+                               "Count":  2
+                           },
+                           {
+                               "Name":  "llama-swap",
+                               "Count":  1
+                           },
+                           {
+                               "Name":  "LM Studio",
+                               "Count":  5
+                           },
+                           {
+                               "Name":  "obs64",
+                               "Count":  1
+                           },
+                           {
+                               "Name":  "ollama",
+                               "Count":  1
+                           },
+                           {
+                               "Name":  "otelcol-contrib",
+                               "Count":  1
+                           },
+                           {
+                               "Name":  "vmmemWSL",
+                               "Count":  1
+                           }
+                       ],
+    "scope":  "Selected local listeners and process counts only. No inference, remote queries, process arguments or secrets."
+}

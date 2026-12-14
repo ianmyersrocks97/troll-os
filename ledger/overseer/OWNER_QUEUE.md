@@ -1,5 +1,11 @@
 # Owner queue
 
+## Current execution authority
+
+[Owner release](owner-release-20261213.json) reopens all 50 unfinished tasks for development. No owner decision is pending for local work. Earlier incident and hold text below is historical. Keep the evidence and technical requirements in view.
+
+## Historical record
+
 ## I-01 | Resolved for the current run | 2026-12-13T23:40:33+00:00
 
 [Ian's decision](../../decisions/OWNER_2026-12-13_full_access.md) accepts the existing host mode and project folder for this run only. No permission or service setting was changed. See [previous incident](OWNER_QUEUE.md.session2). All other limits remain.

@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-14T03:42:37+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-14T04:14:36+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -111,7 +111,7 @@
         "candidate admission"
       ],
       "rank": 3,
-      "state": "BLOCKED_OWNER",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -126,8 +126,8 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-698c0688-39ca-4a74-ab6d-6902ce6e2074-md.md",
         "ledger/overseer/packets/HX-NEXT-06/a1/admission.json"
       ],
-      "blocker": "No approved S0-02 runtime pin and verified dependency closure for a new candidate. Installed Ruflo exhausted HI-03 containment attempts. Candidate comparison needs verified terms and isolation first.",
-      "updated": "2026-12-14T01:11:21+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependencies": [
         "HX-NEXT-05"
       ],
@@ -139,8 +139,15 @@
       },
       "criteria": "Process the 24 authorized source rows. Separate runtime admission and integration gates.",
       "waiting_on": [],
-      "gate_note": "Runtime and integration require admission and isolation evidence. See per-source receipts.",
-      "failure_class": "unsafe installation"
+      "prior_hold": {
+        "state": "BLOCKED_OWNER",
+        "blocker": "No approved S0-02 runtime pin and verified dependency closure for a new candidate. Installed Ruflo exhausted HI-03 containment attempts. Candidate comparison needs verified terms and isolation first.",
+        "waiting_on": [],
+        "failure_class": "unsafe installation",
+        "gate_note": "Runtime and integration require admission and isolation evidence. See per-source receipts.",
+        "disposition": null,
+        "updated": "2026-12-14T01:11:21+00:00"
+      }
     },
     {
       "id": "S0-04",
@@ -153,7 +160,7 @@
         "scaffold/repair"
       ],
       "rank": 24,
-      "state": "BLOCKED_OWNER",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -169,11 +176,19 @@
         "ledger/overseer/OVERSEER.md",
         "ledger/overseer/packets/S0-04/a1/lease-audit.json"
       ],
-      "blocker": "No authorized isolated engine with an authenticated per-sample lease or separate VERIFY boundary. Live teardown, holdouts and fresh-clone scoring require those resources.",
-      "updated": "2026-12-14T00:58:22+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T04:11:30+00:00",
       "remaining": "Verify REC-01 lease, remote termination and real engine acceptance. Do not attach an engine without admission.",
       "waiting_on": [],
-      "failure_class": "isolation failure"
+      "prior_hold": {
+        "state": "BLOCKED_OWNER",
+        "blocker": "No authorized isolated engine with an authenticated per-sample lease or separate VERIFY boundary. Live teardown, holdouts and fresh-clone scoring require those resources.",
+        "waiting_on": [],
+        "failure_class": "isolation failure",
+        "gate_note": null,
+        "disposition": null,
+        "updated": "2026-12-14T00:58:22+00:00"
+      }
     },
     {
       "id": "S0-05",
@@ -187,7 +202,7 @@
         "evals"
       ],
       "rank": 25,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -200,12 +215,20 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "remaining": "Fresh eligible SQL, extraction, repair and fault evidence.",
-      "waiting_on": [
-        "S0-04"
-      ],
-      "gate_note": "S0-04 real repair acceptance and VERIFY replacement of two exposed SQL rows required."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "S0-04"
+        ],
+        "failure_class": null,
+        "gate_note": "S0-04 real repair acceptance and VERIFY replacement of two exposed SQL rows required.",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "S0-07",
@@ -218,7 +241,7 @@
         "tools/ledger_rollup.py"
       ],
       "rank": 27,
-      "state": "BLOCKED_OWNER",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -234,9 +257,19 @@
         "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
         "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json"
       ],
-      "blocker": "Local usage and receipt repairs integrated. No retained historical Class A raw records. New live evidence needs complete role exports and a verified S0-05 run, waiting on sealed S0-04 scoring. Synthetic collector proof cannot establish actual provider coverage.",
-      "updated": "2026-12-14T03:42:35+00:00",
-      "remaining": "Separate class records and detect conflicting replays. Keep historical gaps explicit."
+      "blocker": null,
+      "updated": "2026-12-14T04:11:30+00:00",
+      "remaining": "Separate class records and detect conflicting replays. Keep historical gaps explicit.",
+      "prior_hold": {
+        "state": "BLOCKED_OWNER",
+        "blocker": "Local usage and receipt repairs integrated. No retained historical Class A raw records. New live evidence needs complete role exports and a verified S0-05 run, waiting on sealed S0-04 scoring. Synthetic collector proof cannot establish actual provider coverage.",
+        "waiting_on": null,
+        "failure_class": null,
+        "gate_note": null,
+        "disposition": null,
+        "updated": "2026-12-14T03:42:35+00:00"
+      },
+      "waiting_on": []
     },
     {
       "id": "S0-08",
@@ -249,7 +282,7 @@
         "scaffold/runner"
       ],
       "rank": 28,
-      "state": "BLOCKED_OWNER",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -265,9 +298,19 @@
         "ledger/overseer/packets/S0-08/a1/current-help.json",
         "ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json"
       ],
-      "blocker": "Pinned flags verified. Live runner sends to 127.0.0.1 port 4318, currently exporting to the protected parent. Needs a scoped live collector with verified final flush and isolated two-way subscription smoke worktrees. The host cannot prepare those child checkouts from this project root. Prior three failures retained.",
-      "updated": "2026-12-14T03:42:36+00:00",
-      "remaining": "No live enqueue until the held lane is released."
+      "blocker": null,
+      "updated": "2026-12-14T04:11:30+00:00",
+      "remaining": "No live enqueue until the held lane is released.",
+      "prior_hold": {
+        "state": "BLOCKED_OWNER",
+        "blocker": "Pinned flags verified. Live runner sends to 127.0.0.1 port 4318, currently exporting to the protected parent. Needs a scoped live collector with verified final flush and isolated two-way subscription smoke worktrees. The host cannot prepare those child checkouts from this project root. Prior three failures retained.",
+        "waiting_on": null,
+        "failure_class": null,
+        "gate_note": null,
+        "disposition": null,
+        "updated": "2026-12-14T03:42:36+00:00"
+      },
+      "waiting_on": []
     },
     {
       "id": "S0-09",
@@ -280,7 +323,7 @@
         "os-image"
       ],
       "rank": 29,
-      "state": "BLOCKED_DEP",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -292,10 +335,20 @@
         "../../hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json",
         "BUILD_PLAN.md"
       ],
-      "blocker": "Unresolved ddtrace-internal 0.1.0 provenance, exact digest, full SBOM, private signing, VM and rollback evidence outstanding.",
-      "updated": "2026-12-13T23:34:34+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T04:11:30+00:00",
       "remaining": "Keep release, image and physical boot gates separate.",
-      "missing_record": "Trusted origin and licence record for ddtrace-internal 0.1.0, or admitted replacement. Preserve all image and release gates."
+      "missing_record": "Trusted origin and licence record for ddtrace-internal 0.1.0, or admitted replacement. Preserve all image and release gates.",
+      "prior_hold": {
+        "state": "BLOCKED_DEP",
+        "blocker": "Unresolved ddtrace-internal 0.1.0 provenance, exact digest, full SBOM, private signing, VM and rollback evidence outstanding.",
+        "waiting_on": null,
+        "failure_class": null,
+        "gate_note": null,
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      },
+      "waiting_on": []
     },
     {
       "id": "W00",
@@ -313,34 +366,49 @@
         "S0-09"
       ],
       "touches": [
-        "Live baseline"
+        "tools/check_live_baseline.py",
+        "reports/W00_BASELINE.md"
       ],
       "rank": 50,
-      "state": "WAITING",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "claude",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W00-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "../../hexgenie-continuation-20261212/receipts/W00.continuation.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:14:36+00:00",
       "canonical_dependency": "none",
       "criteria": "hashed inventory, evidence map, protected roots, baseline tests and exact blockers. No destructive mutation.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "S0-04",
-        "S0-05",
-        "S0-07",
-        "S0-08",
-        "S0-09"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "S0-04",
+          "S0-05",
+          "S0-07",
+          "S0-08",
+          "S0-09"
+        ],
+        "failure_class": null,
+        "gate_note": "Slice 0 exit outstanding per W00 receipt",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      },
+      "acceptance": [
+        "Verify the hashed inventory, current checkout and branch states, evidence references and protected roots.",
+        "Check runtime, services, hardware, frozen run evidence and site route/feed base. Separate exact outstanding evidence gaps from measured results.",
+        "Exercise baseline tests and fail closed on missing, inconsistent or tampered evidence without destructive mutation."
       ],
-      "gate_note": "Slice 0 exit outstanding per W00 receipt"
+      "runtime": false
     },
     {
       "id": "W01",
@@ -353,7 +421,7 @@
         "Existing ownership map"
       ],
       "rank": 51,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -364,15 +432,23 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W00",
       "criteria": "actual source symbols and owners, REUSE/EXTEND/NEW disposition; no duplicates.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W00"
-      ],
-      "gate_note": "Requires W00"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W00"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W00",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W02",
@@ -385,7 +461,7 @@
         "Catalog migration"
       ],
       "rank": 52,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -396,15 +472,23 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W01",
       "criteria": "dry-run migration report, source hashes, alias/track links, forward/reverse parity, preserved evidence hashes, rollback rehearsal; production activation separately scoped.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W01"
-      ],
-      "gate_note": "Requires W01"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W01"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W01",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W03",
@@ -417,7 +501,7 @@
         "Verifier spine"
       ],
       "rank": 53,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -428,15 +512,23 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W01",
       "criteria": "positive/negative/invalid fixtures, producer cannot access gold or modify verifier, actual wrong result rejected.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W01"
-      ],
-      "gate_note": "Requires W01"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W01"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W01",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W04",
@@ -449,7 +541,7 @@
         "Authority and data boundaries"
       ],
       "rank": 54,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -460,15 +552,23 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W01",
       "criteria": "path traversal/symlink and unauthorized effect denied; no credential in prompts/logs; routine approved staged work proceeds.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W01"
-      ],
-      "gate_note": "Requires W01"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W01"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W01",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W05",
@@ -481,7 +581,7 @@
         "Durable execution"
       ],
       "rank": 55,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -492,15 +592,23 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W01",
       "criteria": "restart and cancel with owned grandchildren cleaned, unrelated process unaffected, uncertain external effect not duplicated.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W01"
-      ],
-      "gate_note": "Requires W01"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W01"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W01",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W06",
@@ -514,7 +622,7 @@
         "Resource/context governor"
       ],
       "rank": 56,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -525,16 +633,24 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W01,W05",
       "criteria": "admitted mixed workload within measured bounds, pause/yield, child budget exhaustion handled, accurate usage counters or explicit unknown.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W01",
-        "W05"
-      ],
-      "gate_note": "Requires W01,W05"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W01",
+          "W05"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W01,W05",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W07",
@@ -549,7 +665,7 @@
         "Local model profiles and second route"
       ],
       "rank": 57,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -560,17 +676,25 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W03,W04,W06",
       "criteria": "exact runtime/quant/thinking/model manifest, real completion and recoverable injected fault with genuine alternative; no fallback if absent.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W03",
-        "W04",
-        "W06"
-      ],
-      "gate_note": "Requires W03,W04,W06"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W03",
+          "W04",
+          "W06"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W03,W04,W06",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W08",
@@ -586,7 +710,7 @@
         "Core native primitives"
       ],
       "rank": 58,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -597,18 +721,26 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W02,W03,W04,W05",
       "criteria": "typed file/hash/archive/read-only SQL/data/PDF/media/Git/build/test/system probes; independent positive and negative fixtures; no arbitrary shell or deletion.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W02",
-        "W03",
-        "W04",
-        "W05"
-      ],
-      "gate_note": "Requires W02,W03,W04,W05"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W02",
+          "W03",
+          "W04",
+          "W05"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W02,W03,W04,W05",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W09",
@@ -622,7 +754,7 @@
         "Three checked task families"
       ],
       "rank": 59,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -633,16 +765,24 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W07,W08",
       "criteria": "actual read-only SQL equality; before/after failing/pass regression; extracted facts + source span accuracy; dev and sealed held-out evidence separated.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W07",
-        "W08"
-      ],
-      "gate_note": "Requires W07,W08"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W07",
+          "W08"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W07,W08",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W10",
@@ -658,7 +798,7 @@
         "Provisioner"
       ],
       "rank": 60,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -669,18 +809,26 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W03,W04,W05,W06",
       "criteria": "allowed dependency staged then used in real task, wrong digest/tampered package rejected, failed installation clean rollback; offline path where supported.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W03",
-        "W04",
-        "W05",
-        "W06"
-      ],
-      "gate_note": "Requires W03,W04,W05,W06"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W03",
+          "W04",
+          "W05",
+          "W06"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W03,W04,W05,W06",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W11",
@@ -695,7 +843,7 @@
         "Reusable recipe transfer"
       ],
       "rank": 61,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -706,17 +854,25 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W08,W09,W10",
       "criteria": "original successful task and independent changed-input task without engine fork or copied answer.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W08",
-        "W09",
-        "W10"
-      ],
-      "gate_note": "Requires W08,W09,W10"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W08",
+          "W09",
+          "W10"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W08,W09,W10",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W12",
@@ -730,7 +886,7 @@
         "Lightweight-engine trials"
       ],
       "rank": 62,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -741,16 +897,24 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W08,W10",
       "criteria": "differential correctness, dependency closure, cold/warm time, reviewability, fallback retained; don't replace full Blender from small demo.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W08",
-        "W10"
-      ],
-      "gate_note": "Requires W08,W10"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W08",
+          "W10"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W08,W10",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W13",
@@ -765,7 +929,7 @@
         "Character Engine"
       ],
       "rank": 63,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -776,17 +940,25 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W08,W10,W11",
       "criteria": "3 configurations + second audio workflow without source fork; interruption/latency/sync/consent; isolated recording, no live broadcast.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W08",
-        "W10",
-        "W11"
-      ],
-      "gate_note": "Requires W08,W10,W11"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W08",
+          "W10",
+          "W11"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W08,W10,W11",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W14",
@@ -800,7 +972,7 @@
         "OS-base comparison"
       ],
       "rank": 64,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -811,16 +983,24 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W00,W01; early staging allowed",
       "criteria": "two comparable disposable artifacts where feasible; same task, boot/hardware/recovery evidence, select one production chain by measured fit; no live disk writes.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W00",
-        "W01"
-      ],
-      "gate_note": "Requires W00,W01; early staging allowed"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W00",
+          "W01"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W00,W01; early staging allowed",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W15",
@@ -835,7 +1015,7 @@
         "Neutral workspace + Pantheon"
       ],
       "rank": 65,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -846,17 +1026,25 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W01,W04,W05 (prototype in parallel)",
       "criteria": "consistent state and authority across themes; accessibility and ordinary-user first task.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W01",
-        "W04",
-        "W05"
-      ],
-      "gate_note": "Requires W01,W04,W05 (prototype in parallel)"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W01",
+          "W04",
+          "W05"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W01,W04,W05 (prototype in parallel)",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W16",
@@ -872,7 +1060,7 @@
         "Contained preview"
       ],
       "rank": 66,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -883,18 +1071,26 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W01,W04,W05,W15",
       "criteria": "start/install, complete/save/restart, containment denial and independent test.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W01",
-        "W04",
-        "W05",
-        "W15"
-      ],
-      "gate_note": "Requires W01,W04,W05,W15"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W01",
+          "W04",
+          "W05",
+          "W15"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W01,W04,W05,W15",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W17",
@@ -909,7 +1105,7 @@
         "Host-integrated preview"
       ],
       "rank": 67,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -920,17 +1116,25 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W04,W05,W15",
       "criteria": "actual authorized host task, out-of-scope denial, cleanup/revocation, no secret leakage.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W04",
-        "W05",
-        "W15"
-      ],
-      "gate_note": "Requires W04,W05,W15"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W04",
+          "W05",
+          "W15"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W04,W05,W15",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W18",
@@ -946,7 +1150,7 @@
         "Cloud-oriented profile"
       ],
       "rank": 68,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -957,18 +1161,26 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W04,W06,W07,W15",
       "criteria": "authorized test only; default off locally, provider enable/disable, explicit data/cost, no paid use without grant; unsupported states honest.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W04",
-        "W06",
-        "W07",
-        "W15"
-      ],
-      "gate_note": "Requires W04,W06,W07,W15"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W04",
+          "W06",
+          "W07",
+          "W15"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W04,W06,W07,W15",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W19",
@@ -984,7 +1196,7 @@
         "Private paired-device worker"
       ],
       "rank": 69,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -995,18 +1207,26 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W04,W05,W06,W08",
       "criteria": "discovery/pair/advertise/real job/verify, cancellation, revoke, disconnect/reconnect and stale duplicate commit rejection; measure direct/relay overhead.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W04",
-        "W05",
-        "W06",
-        "W08"
-      ],
-      "gate_note": "Requires W04,W05,W06,W08"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W04",
+          "W05",
+          "W06",
+          "W08"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W04,W05,W06,W08",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W20",
@@ -1021,7 +1241,7 @@
         "OS release packaging"
       ],
       "rank": 70,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1032,17 +1252,25 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W10,W14,W15; incorporate W19/W18 where supported",
       "criteria": "bootable VM + authorized physical hardware, local offline task, persistence and recovery where claimed; signed hash and supported matrix.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W10",
-        "W14",
-        "W15"
-      ],
-      "gate_note": "Requires W10,W14,W15; incorporate W19/W18 where supported"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W10",
+          "W14",
+          "W15"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W10,W14,W15; incorporate W19/W18 where supported",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W21",
@@ -1057,7 +1285,7 @@
         "MOM website staging"
       ],
       "rank": 71,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1068,17 +1296,25 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W00,W01,W02; parallel from start",
       "criteria": "staged site tests, all legacy regression routes and download hash checks, accurate preview/roadmap labels, no deployment without authority.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W00",
-        "W01",
-        "W02"
-      ],
-      "gate_note": "Requires W00,W01,W02; parallel from start"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W00,W01,W02; parallel from start",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W22",
@@ -1094,7 +1330,7 @@
         "Real integrated campaigns"
       ],
       "rank": 72,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1105,18 +1341,26 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W09,W11,W15,W19; W12/W13 for chosen examples",
       "criteria": "artifact opens/runs/plays, independent transfer, source/receipt, actual APK source/sign/ADB where applicable; no live activation.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W09",
-        "W11",
-        "W15",
-        "W19"
-      ],
-      "gate_note": "Requires W09,W11,W15,W19; W12/W13 for chosen examples"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W09",
+          "W11",
+          "W15",
+          "W19"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W09,W11,W15,W19; W12/W13 for chosen examples",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W23",
@@ -1139,7 +1383,7 @@
         "Integrated release candidate"
       ],
       "rank": 73,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1150,25 +1394,33 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W16\u2013W22 + relevant W03\u2013W06 gates",
       "criteria": "PASS/FAIL/BLOCKED/NOT_RUN by gate, exact commit/artifact hashes and limitations; no untested public claim.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W16",
-        "W17",
-        "W18",
-        "W19",
-        "W20",
-        "W21",
-        "W22",
-        "W03",
-        "W04",
-        "W05",
-        "W06"
-      ],
-      "gate_note": "Requires W16\u2013W22 + relevant W03\u2013W06 gates"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W16",
+          "W17",
+          "W18",
+          "W19",
+          "W20",
+          "W21",
+          "W22",
+          "W03",
+          "W04",
+          "W05",
+          "W06"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W16\u2013W22 + relevant W03\u2013W06 gates",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W24",
@@ -1181,7 +1433,7 @@
         "Combined public launch"
       ],
       "rank": 74,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1192,15 +1444,23 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W23 + actual authorization",
       "criteria": "verify exact published artifact versions, support and preserved routes; if not authorized remain staged.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W23"
-      ],
-      "gate_note": "Requires W23 + actual authorization"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W23"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W23 + actual authorization",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W25",
@@ -1216,7 +1476,7 @@
         "Controlled learning lane"
       ],
       "rank": 75,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1227,18 +1487,26 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W03,W06,W09,W11; parallel safe shadow only",
       "criteria": "independently evaluated deltas, regression/cost and rollback, no weight or default promotion without policy.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W03",
-        "W06",
-        "W09",
-        "W11"
-      ],
-      "gate_note": "Requires W03,W06,W09,W11; parallel safe shadow only"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W03",
+          "W06",
+          "W09",
+          "W11"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W03,W06,W09,W11; parallel safe shadow only",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W26",
@@ -1252,7 +1520,7 @@
         "Community and dreaming"
       ],
       "rank": 76,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1263,16 +1531,24 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W23/W24 as applicable + scoped gates",
       "criteria": "import/export and hostile package tests, preemption, no automatic public/financial activation.",
       "record": "06_Build.md section 5",
       "conditions": "W26 W23/W24 conditional on scope. See verbatim dependency.",
-      "waiting_on": [
-        "W23",
-        "W24"
-      ],
-      "gate_note": "Requires W23/W24 as applicable + scoped gates"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W23",
+          "W24"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W23/W24 as applicable + scoped gates",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "W27",
@@ -1286,7 +1562,7 @@
         "Wider devices/public compute/economy"
       ],
       "rank": 77,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1297,16 +1573,24 @@
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "canonical_dependency": "W19,W26 + separate security/economic/owner decisions",
       "criteria": "measured benefits/abuse/security tests, no live token issuance, payments, mining or market without distinct authorization/review.",
       "record": "06_Build.md section 5",
       "conditions": null,
-      "waiting_on": [
-        "W19",
-        "W26"
-      ],
-      "gate_note": "Requires W19,W26 + separate security/economic/owner decisions"
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W19",
+          "W26"
+        ],
+        "failure_class": null,
+        "gate_note": "Requires W19,W26 + separate security/economic/owner decisions",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "HI-00",
@@ -1413,7 +1697,7 @@
         "LongHorizon loop"
       ],
       "rank": 32,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1425,13 +1709,21 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "criteria": "Synthetic multi-step job, context refresh, injected crash and independent audit. Show accepted checkpoint survives; compare with current runner and DBOS.",
       "canonical_dependency": "HI-00, S0-02, S0-04; S0-03 for local real-model path",
-      "waiting_on": [
-        "S0-04"
-      ],
-      "gate_note": "HI-00 and S0-04 real engine acceptance required."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "S0-04"
+        ],
+        "failure_class": null,
+        "gate_note": "HI-00 and S0-04 real engine acceptance required.",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "HI-03",
@@ -1445,7 +1737,7 @@
         "Existing Ruflo reuse"
       ],
       "rank": 33,
-      "state": "BLOCKED_HARD",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1458,10 +1750,20 @@
         "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json",
         "ledger/overseer/resume-I-03.json"
       ],
-      "blocker": "Prior three isolation variants denied configuration access. The installed 3.88.0 cache now differs from the reviewed 3.87.0 inventory. No isolated, admitted fixture-only interface for that revision.",
-      "updated": "2026-12-14T03:42:36+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T04:11:30+00:00",
       "criteria": "Relevant retrieval and scoped write fixture; verify production data not changed; no EverOS/Letta unless explicit unmet gap.",
-      "canonical_dependency": "HI-00, S0-02 for new adapter code/deps"
+      "canonical_dependency": "HI-00, S0-02 for new adapter code/deps",
+      "prior_hold": {
+        "state": "BLOCKED_HARD",
+        "blocker": "Prior three isolation variants denied configuration access. The installed 3.88.0 cache now differs from the reviewed 3.87.0 inventory. No isolated, admitted fixture-only interface for that revision.",
+        "waiting_on": null,
+        "failure_class": null,
+        "gate_note": null,
+        "disposition": null,
+        "updated": "2026-12-14T03:42:36+00:00"
+      },
+      "waiting_on": []
     },
     {
       "id": "HI-04",
@@ -1475,7 +1777,7 @@
         "Gas City formula"
       ],
       "rank": 34,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1487,13 +1789,21 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "criteria": "Disposable repo, parallel tasks with disjoint worktrees and independent review, no merge/push. Export repeatable recipe.",
       "canonical_dependency": "HI-01 or existing runner, S0-02, S0-04",
-      "waiting_on": [
-        "S0-04"
-      ],
-      "gate_note": "S0-04 required for the existing runner path."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "S0-04"
+        ],
+        "failure_class": null,
+        "gate_note": "S0-04 required for the existing runner path.",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "HI-05",
@@ -1508,7 +1818,7 @@
         "Specialist worker"
       ],
       "rank": 35,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1520,13 +1830,21 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "criteria": "One of DeerFlow/Hermes/OpenHands depending on task gap. Local-only research or repair fixture. Add next worker only if distinct value.",
       "canonical_dependency": "HI-01 or existing runner, S0-02, S0-04; S0-03 for real local inference",
-      "waiting_on": [
-        "S0-04"
-      ],
-      "gate_note": "S0-04 and an admitted specialist required."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "S0-04"
+        ],
+        "failure_class": null,
+        "gate_note": "S0-04 and an admitted specialist required.",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "HI-06",
@@ -1540,7 +1858,7 @@
         "Raven/Aden workflow challenger"
       ],
       "rank": 36,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1552,13 +1870,21 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "criteria": "Compare bounded planner/delegation feature against baseline; no second state authority. If no improvement, archive/reference.",
       "canonical_dependency": "HI-02, S0-02",
-      "waiting_on": [
-        "HI-02"
-      ],
-      "gate_note": "HI-02 comparison and a distinct gap required."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-02"
+        ],
+        "failure_class": null,
+        "gate_note": "HI-02 comparison and a distinct gap required.",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "HI-07",
@@ -1617,7 +1943,7 @@
         "MetaHarness, Raven Evolver, Harness\u00b2"
       ],
       "rank": 38,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1629,14 +1955,22 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "criteria": "Static generation/offline candidate improvements evaluated against held-out tasks; no automatic execution of generated commands or production self-modification.",
       "canonical_dependency": "W11/W25 scope and S0-02 admission",
-      "waiting_on": [
-        "W11",
-        "W25"
-      ],
-      "gate_note": "W11/W25 offline evaluation scope required."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "W11",
+          "W25"
+        ],
+        "failure_class": null,
+        "gate_note": "W11/W25 offline evaluation scope required.",
+        "disposition": null,
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "HI-09",
@@ -1736,7 +2070,7 @@
         "Raven"
       ],
       "rank": 101,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1750,8 +2084,8 @@
         "../acquisition/review/01/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
-      "disposition": "BLOCKED",
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "Needs A-01. Python 3.12+ requirement, no admitted closure, neither pinned isolation tool installed.",
       "current_owner": "work_orders.py / run_job, scaffold/durable/hive_pipeline.py / pipeline, side_tasks.py / advise",
       "source_pin": "40e6276f587dbfc399724e481a32998c5287c450",
@@ -1766,10 +2100,18 @@
       "lane": "HI-06",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-06"
-      ],
-      "gate_note": "Needs A-01. Python 3.12+ requirement, no admitted closure, neither pinned isolation tool installed."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-06"
+        ],
+        "failure_class": null,
+        "gate_note": "Needs A-01. Python 3.12+ requirement, no admitted closure, neither pinned isolation tool installed.",
+        "disposition": "BLOCKED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-02",
@@ -1782,7 +2124,7 @@
         "Ruflo"
       ],
       "rank": 102,
-      "state": "BLOCKED_HARD",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1796,9 +2138,9 @@
         "../acquisition/review/02-supplement/scan.json",
         "ledger/overseer/resume-I-03.json"
       ],
-      "blocker": "Preserve installed Ruflo. The original 3.87.0 evidence cannot admit the changed 3.88.0 runtime or demonstrate separation from live data. HI-03 remains blocked.",
-      "updated": "2026-12-14T03:42:36+00:00",
-      "disposition": "BLOCKED",
+      "blocker": null,
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "Keep the installed copy and defer the HI-03 pilot. All three prior attempts are exhausted.",
       "current_owner": "Ruflo 3.87.0 / getEntry, side_tasks.py / advise",
       "source_pin": "c509778f9c44eae601d848232682de4aa850a4b1",
@@ -1812,7 +2154,17 @@
       "rollback": "No activation. Quarantine source directory in place. Incumbent unchanged.",
       "lane": "HI-03",
       "adapter": null,
-      "comparison": "NOT_RUN for new candidates"
+      "comparison": "NOT_RUN for new candidates",
+      "prior_hold": {
+        "state": "BLOCKED_HARD",
+        "blocker": "Preserve installed Ruflo. The original 3.87.0 evidence cannot admit the changed 3.88.0 runtime or demonstrate separation from live data. HI-03 remains blocked.",
+        "waiting_on": null,
+        "failure_class": null,
+        "gate_note": null,
+        "disposition": "BLOCKED",
+        "updated": "2026-12-14T03:42:36+00:00"
+      },
+      "waiting_on": []
     },
     {
       "id": "TGT-03",
@@ -1825,7 +2177,7 @@
         "Aden Hive"
       ],
       "rank": 103,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1839,8 +2191,8 @@
         "../acquisition/review/03/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
-      "disposition": "BLOCKED",
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The PATH command belongs to hive-local 0.1.0 and is not evidence of Aden Hive.",
       "current_owner": "work_orders.py / run_job, scaffold/durable/hive_pipeline.py / pipeline",
       "source_pin": "5ce5c5c218c97bd21f38f1d5baddf7ef009a3661",
@@ -1855,10 +2207,18 @@
       "lane": "HI-06",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-06"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The PATH command belongs to hive-local 0.1.0 and is not evidence of Aden Hive."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-06"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The PATH command belongs to hive-local 0.1.0 and is not evidence of Aden Hive.",
+        "disposition": "BLOCKED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-04",
@@ -1929,7 +2289,7 @@
         "LongHorizon-Harness"
       ],
       "rank": 105,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1943,8 +2303,8 @@
         "../acquisition/review/05/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
-      "disposition": "BLOCKED",
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, scaffold/durable/hive_pipeline.py / pipeline",
       "source_pin": "fb7e1b677d85b8dd7a03368f6c7d976c1d0c54bd",
@@ -1959,10 +2319,18 @@
       "lane": "HI-02",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-02"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-02"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+        "disposition": "BLOCKED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-06",
@@ -2033,7 +2401,7 @@
         "DeerFlow"
       ],
       "rank": 107,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2047,8 +2415,8 @@
         "../acquisition/review/07/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
-      "disposition": "BLOCKED",
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The previous DeerFlow checkout remains untouched.",
       "current_owner": "capability_registry.py / eligible_discovered, scaffold/runner/run_workorder.py / run_order",
       "source_pin": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
@@ -2063,10 +2431,18 @@
       "lane": "HI-05",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-05"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The previous DeerFlow checkout remains untouched."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-05"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation. The previous DeerFlow checkout remains untouched.",
+        "disposition": "BLOCKED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-08",
@@ -2079,7 +2455,7 @@
         "Hermes Agent"
       ],
       "rank": 108,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2093,8 +2469,8 @@
         "../acquisition/review/08/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
-      "disposition": "BLOCKED",
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, m2_model.py / source_call",
       "source_pin": "0d1146454c1f98757ec420f14ab480c29dc8367e",
@@ -2109,10 +2485,18 @@
       "lane": "HI-05",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-05"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-05"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+        "disposition": "BLOCKED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-09",
@@ -2125,7 +2509,7 @@
         "Gas City"
       ],
       "rank": 109,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2139,8 +2523,8 @@
         "../acquisition/review/09/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
-      "disposition": "BLOCKED",
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, work_orders.py / run_job",
       "source_pin": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
@@ -2155,10 +2539,18 @@
       "lane": "HI-04",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-04"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-04"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+        "disposition": "BLOCKED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-10",
@@ -2584,7 +2976,7 @@
         "OpenHands"
       ],
       "rank": 117,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2598,8 +2990,8 @@
         "../acquisition/review/17/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
-      "disposition": "BLOCKED",
+      "updated": "2026-12-14T04:11:30+00:00",
+      "disposition": null,
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, capability_registry.py / eligible_discovered",
       "source_pin": "720355c9b4bab9f5b9ffad5f133d886819f193c8",
@@ -2614,10 +3006,18 @@
       "lane": "HI-05",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-05"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-05"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+        "disposition": "BLOCKED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-18",
@@ -2804,7 +3204,7 @@
         "Google Harness\u00b2"
       ],
       "rank": 121,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2819,7 +3219,7 @@
         "../acquisition/review/21-supplement/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "capability_registry.py / eligible_discovered, work_orders.py / run_job",
@@ -2835,10 +3235,18 @@
       "lane": "HI-08",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-08"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-08"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+        "disposition": "DEFERRED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-22",
@@ -2851,7 +3259,7 @@
         "MetaHarness"
       ],
       "rank": 122,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2865,7 +3273,7 @@
         "../acquisition/review/22/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T04:11:30+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "capability_registry.py / eligible_discovered, capcontract.py / validate",
@@ -2881,10 +3289,18 @@
       "lane": "HI-08",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-08"
-      ],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "waiting_on": [],
+      "prior_hold": {
+        "state": "WAITING",
+        "blocker": null,
+        "waiting_on": [
+          "HI-08"
+        ],
+        "failure_class": null,
+        "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+        "disposition": "DEFERRED",
+        "updated": "2026-12-13T23:34:34+00:00"
+      }
     },
     {
       "id": "TGT-23",
@@ -3138,6 +3554,7 @@
       "protected.json_sha256": "225a9d66181b1dd0351cc96f0cf06d5f4aa7af068b93c2ed354c58b93b245d1c"
     }
   ],
-  "reason": "Section 9. Every waiting chain ends at documented runtime, execution environment, evidence or isolation gates. See HANDOFF.md and OWNER_QUEUE.md.",
-  "directive_sha256": "61f526311ec22abb50ebbe4f18e0040640dc0c010649819eeef8787b14f709b8"
+  "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
+  "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
+  "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

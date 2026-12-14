@@ -1,0 +1,110 @@
+{
+  "utc": "2026-12-14T04:12:47+00:00",
+  "repos": [
+    {
+      "root": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hx/next03-20261213",
+      "head": "16d92fdec6280b7ea000b25c4bbc48bb4625b722",
+      "dirty": true,
+      "status_bytes": 128,
+      "status_sha256": "82ff4236b481249b384a001e3b32738b68d05012fd5cf8ba85cedbc6ad1552af"
+    },
+    {
+      "root": "C:/hive-work/cmp",
+      "branch": "build/prototype",
+      "head": "db59862b82d03851416c1711798536837a686247",
+      "dirty": true,
+      "status_bytes": 88,
+      "status_sha256": "1f5438a25ccd16637d8a5f6a299b1adaa8815343223f87617cfe023ee8b72770"
+    },
+    {
+      "root": "D:/Plans/hexGenieOS",
+      "branch": "plan/owner-20261212",
+      "head": "bf4461ab92dba0c39206bcded7e9bd9a1d3c5085",
+      "dirty": true,
+      "status_bytes": 484,
+      "status_sha256": "dfc0d559dff2abb326604a15404f5fec00acd516055e9f771ca6bdaa3a558463"
+    },
+    {
+      "root": "D:/Repos/mominc-mbs.github.io",
+      "branch": "ship-haunt-v7",
+      "head": "37e507d47c7170b6e29d3366ca5daaa42a18f131",
+      "dirty": false,
+      "status_bytes": 0,
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "root": "D:/MBS Pages",
+      "branch": "armie-unlock-chain",
+      "head": "70f787b311fb19b24879665221df6d86910db1c9",
+      "dirty": false,
+      "status_bytes": 0,
+      "status_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "scope": "Snapshot after scheduling release before ledger commit. Status porcelain v1 NUL untracked normal, captured twice without optional locks. No private file content collected.",
+  "site": "D:/Repos/mominc-mbs.github.io",
+  "route_hashes": {
+    "index.html": "2dcf080ceffed849517c4cf6a8f66e45295ce7a5e6fa7002c176edb92c5fb69f",
+    "CNAME": "9b649ac81563d7259692289d821eb1dd2a4294401e09c49c09f6ba774f49c4f6",
+    "sitemap.xml": "9b4251bcf9a388c8fb28433d1b7f29ba715ee26899b175882e1476a566d2cdd0",
+    "hive/index.html": "5034a8a816289ccb2c7c1becfa541312b053dc28e85c6f1e5567c1b1c9d2a640"
+  },
+  "hostname": "mominc.online",
+  "feed_status": "No root RSS/Atom or feed file in tracked source. No network or production checks.",
+  "historical_snapshot_sha256": "8f2e43d6672b08b8fab6b3127016274956bbef26f6b1d2f11afebf636db525cf",
+  "inventory_receipt": "a4cda58b034ae530bc6090507b66b9d52ffd587ed234fa67649113ed23f6228d",
+  "historic_frozen": "b3/b4 output folders absent; no historical never-ran claim. Existing b2/packet/amendment folders and nine named files were hashed without executing their experiments.",
+  "counts": {
+    "detected_repo_entries": 143,
+    "usable_repos": 124,
+    "dirty_repos": 36,
+    "dirty_lines": 803,
+    "frozen_directories": 3,
+    "frozen_directory_files": 63,
+    "named_frozen_files": 9
+  },
+  "host_sha256": "c5762b1b35c7011724ccf1bdf4737c8100aee457bd21a9fa65017c81123d94f8",
+  "protection": {
+    "utc": "2026-12-14T04:11:30+00:00",
+    "continuation_head": "16d92fdec6280b7ea000b25c4bbc48bb4625b722",
+    "resume_sha256": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+    "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+    "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+    "matched": true,
+    "repository_or_fixture_changes": [],
+    "paths_changed": [],
+    "validator_exit": 0,
+    "manifest_drift": [],
+    "manifest_entries": 185,
+    "protected_paths": 29,
+    "coverage": 160,
+    "unresolved": [
+      "VANTA location not established in prior HI-00 inventory"
+    ]
+  },
+  "ram": {
+    "total_bytes": 68617617408,
+    "available_bytes": 33926373376,
+    "reason": null
+  },
+  "storage": {
+    "usage": {
+      "C:/": {
+        "total_bytes": 494106832896,
+        "free_bytes": 62180753408
+      },
+      "D:/": {
+        "total_bytes": 1000068870144,
+        "free_bytes": 358449704960
+      }
+    },
+    "physical": {
+      "ok": true,
+      "value": "[\n    {\n        \"FriendlyName\":  \"WDC WD10EZEX-75WN4A1\",\n        \"MediaType\":  \"HDD\",\n        \"BusType\":  \"SATA\",\n        \"Size\":  1000204886016\n    },\n    {\n        \"FriendlyName\":  \"PM9A1 NVMe Samsung 512GB\",\n        \"MediaType\":  \"SSD\",\n        \"BusType\":  \"NVMe\",\n        \"Size\":  512110190592\n    }\n]",
+      "reason": null
+    },
+    "sustained_read_mb_s": null,
+    "sustained_read_reason": "not measured by this read-only script; S0-01 step 4 measures it on a scratch file"
+  }
+}

@@ -157,8 +157,12 @@ def gate(t):
     saved=read(receipt(t,'protected.json'))
     require(saved['matched'] and saved['continuation_head']==sha1 and saved['baseline_sha256']==sha(LED/'baseline.json'),'Protection receipt mismatch')
     require(protect()['matched'],'Protected-state drift')
+def development():
+    return q.get('development_release')=='ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc' and sha(LED/'owner-release-20261213.json')==q['development_release']
 def rank():
-    return [t['id'] for t in sorted(items.values(),key=lambda x:x['rank']) if t['state']=='READY']
+    # Start the dependency-free live inventory and ownership map before downstream build work.
+    priority={'W00':0,'W01':1,'W02':2} if development() else {}
+    return [t['id'] for t in sorted(items.values(),key=lambda x:(priority.get(x['id'],3),x['rank'])) if t['state']=='READY']
 def summary():
     c=collections.Counter(t['state'] for t in items.values())
     running=sum(c[k] for k in ('DISPATCHED','BUILT','VERIFIED','REVIEWED','INTEGRATED'))
@@ -190,7 +194,7 @@ def change(t,state,reason=None,**extra):
     if state=='BLOCKED_DEP':
         require(t.get('missing_record') or dependencies(t)[0],'Missing record required')
     if state in ('READY','DISPATCHED'):
-        require(not dependencies(t)[1],'Dependencies unfinished')
+        require(development() or not dependencies(t)[1],'Dependencies unfinished')
         if state=='READY': t.pop('failure_class',None)
     if state=='WAITING':
         require(dependencies(t)[1] and not dependencies(t)[0],'No unfinished dependency')
@@ -234,6 +238,11 @@ def unblock():
         if t['state'] not in ('READY','WAITING','BLOCKED_DEP'):
             continue
         missing,need=dependencies(t)
+        if development():
+            if t['state']!='READY':
+                change(t,'READY')
+            t['waiting_on']=[]
+            continue
         if t.get('missing_record'):
             continue
         if missing:
@@ -258,7 +267,7 @@ def ends(key,stack=()):
     return set().union(*(ends(d,stack+(key,)) for d in deps))
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument('cmd',choices=['summary','ready','show','set','split','unblock','gatecheck','protect','mode'])
+    p.add_argument('cmd',choices=['summary','ready','show','set','split','release','unblock','gatecheck','protect','mode'])
     p.add_argument('id',nargs='?')
     p.add_argument('state',nargs='?',choices=STATES)
     p.add_argument('--blocker')
@@ -270,7 +279,25 @@ def main():
         print(json.dumps(result))
         require(result['matched'],'Protected-state change')
         return
-    if a.cmd=='mode':
+    if a.cmd=='release':
+        decision=LED/'owner-release-20261213.json'
+        require(sha(decision)=='ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc' and HEAD==read(decision)['base'] and initial==read(decision)['prior']['queue_sha256'],'Wrong release or snapshot')
+        require(not (LED/'STOP').exists() and not summary()['running'] and protect()['matched'],'Check workers, STOP or protection')
+        q.update(development_release=sha(decision),execution='ACTIVE',reason='Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.')
+        for t in items.values():
+            if t['state']=='DONE':
+                continue
+            require(t['state'].startswith(('BLOCKED_', 'PARKED_')) or t['state']=='WAITING','Unexpected open state')
+            t['prior_hold']={k:t.get(k) for k in ('state','blocker','waiting_on','failure_class','gate_note','disposition','updated')}
+            if t.get('disposition')=='BLOCKED':
+                t['disposition']=None
+            t.pop('gate_note',None)
+            change(t,'READY')
+            t['waiting_on']=[]
+        write(LED/'blocked-chains.json',{})
+        log(event='release',decision=decision.name,sha256=sha(decision),ready=len(rank()))
+        save()
+    elif a.cmd=='mode':
         require(a.id in ('ACTIVE','ROTATE','COOLDOWN','STOP','HALT','BLOCKED','COMPLETE'),'Invalid mode')
         if a.id=='ACTIVE':
             require(not (LED/'STOP').exists() and protect()['matched'],'Check STOP or protection')
@@ -288,7 +315,7 @@ def main():
     elif a.cmd=='split':
         parent=items[a.id]
         m=a.meta
-        require(q['execution']=='ACTIVE' and parent['state'].startswith('BLOCKED') and not (LED/'STOP').exists(),'Not a blocked parent')
+        require(q['execution']=='ACTIVE' and (parent['state'].startswith('BLOCKED') or development() and parent['state']=='READY') and not (LED/'STOP').exists(),'Parent not open')
         require(set(m)=={'id','title','touches','criteria'} and all(m.values()) and re.fullmatch('[A-Z0-9-]+',m['id']) and m['id'] not in items,'Invalid repair')
         child=dict(m,source=parent['source'],parent=a.id,state='WAITING',deps=parent['deps'][:],rank=parent['rank'],attempt=0,updated=now(),blocker=None,
                    builder_family=None,reviewer_family=None,branch=None,worktree=None,evidence=parent['evidence'][:])
@@ -310,7 +337,9 @@ def main():
             gate(t)
             print(t['id'],'gatecheck satisfied')
             return
-        require(a.state and set(a.meta)<=set('attempt worktree branch builder_family reviewer_family built_commit acceptance runtime pilot_receipt failure_class'.split()),'Invalid metadata')
+        require(a.state and set(a.meta)<=set('attempt worktree branch builder_family reviewer_family built_commit acceptance runtime pilot_receipt failure_class touches'.split()),'Invalid metadata')
+        if 'touches' in a.meta:
+            require(a.state=='DISPATCHED' and a.meta['touches'] and not t.get('branch'),'Invalid initial file scope')
         require(not (set(a.meta)&{'attempt','worktree','branch','builder_family','acceptance','runtime'}) or a.state=='DISPATCHED','Immutable scope')
         require('reviewer_family' not in a.meta or a.state=='REVIEWED','Immutable reviewer')
         require('built_commit' not in a.meta or a.state=='BUILT','Immutable revision')

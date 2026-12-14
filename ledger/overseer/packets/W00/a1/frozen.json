@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-14T04:13:24+00:00",
+  "source": "8f2e43d6672b08b8fab6b3127016274956bbef26f6b1d2f11afebf636db525cf",
+  "file_count": 72,
+  "matched": 72,
+  "t4_commit": "3261f5901bb0a4bea0ab0fbd247003a5cb68b298",
+  "archived": {
+    "b3": {
+      "path": "D:/hive-work/tasks/tub-flight-recreation-20261210-b3",
+      "present": false
+    },
+    "b4": {
+      "path": "D:/hive-work/tasks/tub-flight-recreation-20261210-b4",
+      "present": false
+    }
+  },
+  "status": "Archived in place, no claim about unobserved historical activity"
+}

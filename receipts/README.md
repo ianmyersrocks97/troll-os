@@ -4,6 +4,10 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 [Handoff](../ledger/overseer/HANDOFF.md) | [Queue summary](../ledger/overseer/summary.json) | [Owner decisions and blockers](../ledger/overseer/OWNER_QUEUE.md) | [Previous campaign](../../receipts/BUILD_CONTINUATION_2026-12-13.md) | [Run log](../ledger/overseer/RUNLOG.jsonl)
 
+## Current development
+
+[Session 7 release](../ledger/overseer/owner-release-20261213.json) opens all unfinished work. The [live summary](../ledger/overseer/summary.json) and [handoff](../ledger/overseer/HANDOFF.md) take precedence over earlier closure reports.
+
 ## Local repairs after I-03
 
 Session 6 ended with 24 completed tasks, 43 waiting, 7 blocked and no active dispatch. The completed count includes two scoped repairs and 14 target dispositions. The live S0-07 and S0-08 work orders remain open.

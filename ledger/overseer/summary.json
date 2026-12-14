@@ -1,20 +1,29 @@
 {
   "states": {
     "DONE": 24,
-    "BLOCKED_OWNER": 4,
-    "WAITING": 43,
-    "BLOCKED_DEP": 1,
-    "BLOCKED_HARD": 2
+    "READY": 49,
+    "DISPATCHED": 1
   },
   "total": 74,
-  "ready": 0,
+  "ready": 49,
   "done": 24,
-  "waiting": 43,
-  "running": 0,
+  "waiting": 0,
+  "running": 1,
   "parked": 0,
-  "blocked": 7,
-  "next_ready": [],
-  "queue_sha256": "3d14f7c74ea3c488e29e2df0a75d233d4caf89a874079720173d0bb322aab50f",
-  "mode": "BLOCKED",
-  "reason": "Section 9. Every waiting chain ends at documented runtime, execution environment, evidence or isolation gates. See HANDOFF.md and OWNER_QUEUE.md."
+  "blocked": 0,
+  "next_ready": [
+    "W01",
+    "W02",
+    "HX-NEXT-06",
+    "S0-04",
+    "S0-05",
+    "S0-07",
+    "S0-08",
+    "S0-09",
+    "HI-02",
+    "HI-03"
+  ],
+  "queue_sha256": "695ba28581fe16c5772c27257a249cf8502be130245e7674d5aa7bbcb1618141",
+  "mode": "ACTIVE",
+  "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required."
 }
