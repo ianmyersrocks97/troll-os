@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T19:51:01+00:00",
+  "updated": "2026-12-14T19:51:12+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4029,6 +4029,51 @@
       "review.md_sha256": "1a1c1e6483bde1167f3f1a36e7e63fc4aac78f67a3aab7f296250befa89d2149",
       "integration.json_sha256": "9646193dd849b1546fa13abc82ad33bd78fa184a5dd878da79faae8946f0b2e4",
       "protected.json_sha256": "0714d93686808fd9815e93a0f48b8b97a45cc6f39ed44a0ceb1e51cab50f813a"
+    },
+    {
+      "id": "REC-05-SENDER",
+      "title": "Send receipt markers only to the verified local collector",
+      "touches": [
+        "tools/receipt_sender.py",
+        "tools/tests/test_receipt_sender.py",
+        "docs/SCOPED_RECEIPT_SENDER.md"
+      ],
+      "criteria": "Connect the existing collector_scope receipt_sender callback to a trusted, independently owned Windows loopback collector. Accept only an explicit live host-owned child handle and an ephemeral 127.0.0.1 port, never port 4318. Check kernel ownership of the exact established server connection before sending any bytes and reject ambiguous, replaced, unowned or dead endpoints. Keep executable and configuration verification with the existing trusted launcher. Send the two fixed OTLP receipt marker signals within a single absolute monotonic deadline. No arbitrary URL, redirects, proxies or retries. Return exact True only for a bounded complete successful JSON acknowledgement without partial success. Fail closed on malformed, partial, oversized, truncated or slow responses, preserving unknown usage and privacy. Release sockets on all paths and preserve existing ledger and verdict semantics. Exercise the actual callback with local, owned throwaway peers, wrong ownership, missing or late confirmations and no duplicate sends. Verify both marker pipelines over the real pinned collector with synthetic inputs in both role orders, exact 40 input and 16 output, and no raw canary or changes to the original 4318 listener. Real client export and S0-05 measurements remain separate.",
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T19:51:12+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-05-SENDER-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json",
+        "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
+        "ledger/overseer/packets/REC-05-SENDER/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Connect the existing collector_scope receipt_sender callback to a trusted, independently owned Windows loopback collector. Accept only an explicit live host-owned child handle and an ephemeral 127.0.0.1 port, never port 4318. Check kernel ownership of the exact established server connection before sending any bytes and reject ambiguous, replaced, unowned or dead endpoints. Keep executable and configuration verification with the existing trusted launcher.",
+        "Send the two fixed OTLP receipt marker signals within a single absolute monotonic deadline. No arbitrary URL, redirects, proxies or retries. Return exact True only for a bounded complete successful JSON acknowledgement without partial success. Fail closed on malformed, partial, oversized, truncated or slow responses, preserving unknown usage and privacy. Release sockets on all paths and preserve existing ledger and verdict semantics.",
+        "Exercise the actual callback with local, owned throwaway peers, wrong ownership, missing or late confirmations and no duplicate sends. Verify both marker pipelines over the real pinned collector with synthetic inputs in both role orders, exact 40 input and 16 output, and no raw canary or changes to the original 4318 listener. Real client export and S0-05 measurements remain separate."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

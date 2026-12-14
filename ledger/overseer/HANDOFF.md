@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T19:51:01+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T19:51:12+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 376d88fb4f3c8b8f594a3a5a1f69c72c2176cb14. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:50:40+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation df0d760e440a27258e03e8c4ad15d484dcd3429d. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:51:12+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-35 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+35 DONE, 1 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. S0-09 historical evidence reconciled. No execution against images or the protected collector. Next, verify the S0-07 scoped marker sender.
+Prepared REC-05-SENDER a1. Serial builder on hive/REC-05-SENDER-a1. See [REC-05-SENDER brief](packets/REC-05-SENDER/a1/brief.md). Confirm branch and packet before resuming.
 
 Session 9 gatechecked [REC-01-PEER](packets/REC-01-PEER/a1/integration.json) at fb8b384. Eight Linux peer checks, 14 Linux protocol checks and 33 Windows tests passed with synthetic peers. Still no dedicated engine or VERIFY boundary. [All 24 acquisition receipts](packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json) and 770 recorded manifest blobs matched. See [image evidence](packets/S0-09/a1/s9-gates.json) before OS work.
 

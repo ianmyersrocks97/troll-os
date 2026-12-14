@@ -1,0 +1,9 @@
+{
+  "id": "REC-05-SENDER",
+  "criteria": [
+    "Connect the existing collector_scope receipt_sender callback to a trusted, independently owned Windows loopback collector. Accept only an explicit live host-owned child handle and an ephemeral 127.0.0.1 port, never port 4318. Check kernel ownership of the exact established server connection before sending any bytes and reject ambiguous, replaced, unowned or dead endpoints. Keep executable and configuration verification with the existing trusted launcher.",
+    "Send the two fixed OTLP receipt marker signals within a single absolute monotonic deadline. No arbitrary URL, redirects, proxies or retries. Return exact True only for a bounded complete successful JSON acknowledgement without partial success. Fail closed on malformed, partial, oversized, truncated or slow responses, preserving unknown usage and privacy. Release sockets on all paths and preserve existing ledger and verdict semantics.",
+    "Exercise the actual callback with local, owned throwaway peers, wrong ownership, missing or late confirmations and no duplicate sends. Verify both marker pipelines over the real pinned collector with synthetic inputs in both role orders, exact 40 input and 16 output, and no raw canary or changes to the original 4318 listener. Real client export and S0-05 measurements remain separate."
+  ],
+  "runtime": false
+}
