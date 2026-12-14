@@ -1,8 +1,8 @@
-# Overseer handoff | 2026-12-14T04:31:48+00:00 | Session 7 | interactive
+# Overseer handoff | 2026-12-14T04:32:38+00:00 | Session 7 | interactive
 
 Execution ACTIVE | [owner release](owner-release-20261213.json) | [evidence requirements](OWNER_QUEUE.md)
 
-Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD a5230515454144c2b6369f8ded5e1ef5d14f402a. Resolve HEAD again after a ledger commit. Ledger ledger/overseer/. The [owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this run. Do not run Git at the drive root. Preserve the [exact Ruflo hashes](resume-I-03.json) and original baselines. Latest [protection check](protected-exit.json) 2026-12-14T04:25:51+00:00 matched=True. VANTA location unconfirmed.
+Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD 35201aac0078093d5bd82d05b1c457ae87c3ed79. Resolve HEAD again after a ledger commit. Ledger ledger/overseer/. The [owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this run. Do not run Git at the drive root. Preserve the [exact Ruflo hashes](resume-I-03.json) and original baselines. Latest [protection check](protected-exit.json) 2026-12-14T04:32:35+00:00 matched=True. VANTA location unconfirmed.
 
 ## Owner direction
 
@@ -10,9 +10,9 @@ Ian said "No I authorize removals of all blocks and halts and waits". The previo
 
 ## Queue
 
-25 DONE, 1 in progress, 48 READY, 0 WAITING, 0 parked, 0 blocked. Next ranked work W02, HX-NEXT-06, S0-04, S0-05, S0-07. READY permits development. DONE requires gatecheck. Historical PASS supplies prior evidence. Target dispositions describe decisions, with runtime acceptance recorded separately.
-W01 fc03e01f26974231f555479075f2cb61f3acb354 accepted by claude. Awaiting post-merge gates.
-Serial method 3. Receipt in ledger/overseer/packets/W01/a1.
+26 DONE, 0 in progress, 48 READY, 0 WAITING, 0 parked, 0 blocked. Next ranked work W02, HX-NEXT-06, S0-04, S0-05, S0-07. READY permits development. DONE requires gatecheck. Historical PASS supplies prior evidence. Target dispositions describe decisions, with runtime acceptance recorded separately.
+W01 DONE at merge 35201aac0078093d5bd82d05b1c457ae87c3ed79. The [ownership map](../reports/W01_OWNERSHIP.md) links 80 symbols in 26 files. The coordinator compared the HIVE checkout and local files with the captured ranges and [checked call sites](../ledger/overseer/packets/W01/a1/observed-calls.json). Source ownership does not establish runtime health.
+Reviewed work orders are linked in [receipts](../../receipts/README.md). Independent [review](packets/W01/a1/review.md) and [evidence](packets/W01/a1/integration.json).
 
 ## Resume
 

@@ -1,0 +1,329 @@
+{
+  "orchestrator": {
+    "file": "src/hive/orchestrator.py",
+    "sha256": "3342a5bffe1821c85f2e6878604ba460e08b3307472af1e48f049d7dfed6e4b9",
+    "symbols": {
+      "_route_checks": {
+        "first": 189,
+        "last": 236,
+        "docstring": "",
+        "calls": {
+          "task_routes": 191,
+          "dict.fromkeys": 192,
+          "self.config.get": 207,
+          "self.barrier": 196,
+          "route_scope_reason": 200,
+          "route.startswith": 204,
+          "self.store.get": 227,
+          "model_registry.discover": 220,
+          "runtime.get": 222,
+          "type": 211,
+          "m.get": 221
+        }
+      },
+      "_decision": {
+        "first": 238,
+        "last": 295,
+        "docstring": "",
+        "calls": {
+          "list": 239,
+          "config_hash": 287,
+          "govern": 284,
+          "dict.fromkeys": 239,
+          "candidates.append": 241,
+          "validate_task": 243,
+          "self._route_checks": 248,
+          "code_version": 251,
+          "policy.snapshot": 283,
+          "task.get": 257,
+          "p2_source_context": 275,
+          "verify": 276,
+          "self.config.get": 256,
+          "feedback_partition_key": 266,
+          "ValueError": 278,
+          "TaskContractV1.from_task": 255,
+          "route_checks.get": 263,
+          "route_scope_reason": 263,
+          "candidate.startswith": 265,
+          "isinstance": 277,
+          "probe.get": 277,
+          "task_routes": 256,
+          "type": 280
+        }
+      },
+      "run_one": {
+        "first": 425,
+        "last": 450,
+        "docstring": "",
+        "calls": {
+          "config_hash": 430,
+          "self.store.get": 431,
+          "self.barrier": 436,
+          "self.store.claim": 440,
+          "self._admit": 444,
+          "self._run_claimed": 445,
+          "self._settle": 446,
+          "self.store.db.execute": 449,
+          "ValueError": 433,
+          "self.store.set": 442,
+          "self.config.items": 428,
+          "key.startswith": 429
+        }
+      }
+    },
+    "imports": [
+      "from .governor import P2_EXACT_TOOL_CATEGORIES, decide as govern, route_scope_reason, task_routes, validate_task, p2_source_context",
+      "from .verifier import verify"
+    ],
+    "verify_calls": [
+      840,
+      596,
+      276
+    ]
+  },
+  "governor": {
+    "file": "src/hive/governor.py",
+    "sha256": "9a54fc5ff6a208bda90b70eda1c6eb0942178a25a306ebb2feeae7f3a6396996",
+    "symbols": {
+      "decide": {
+        "first": 99,
+        "last": 206,
+        "docstring": "Filter every route through hard gates before applying fixed ordering.",
+        "calls": {
+          "validate_task": 103,
+          "task_routes": 122,
+          "dict.fromkeys": 124,
+          "route_scope_reason": 132,
+          "route_checks.get": 135,
+          "alternatives.append": 151,
+          "getattr": 161,
+          "receipt.update": 180,
+          "record_hash": 193,
+          "dict": 194,
+          "receipt.get": 206,
+          "isinstance": 111,
+          "reasons.append": 137,
+          "route.startswith": 138,
+          "any": 150,
+          "p2_source_context": 187,
+          "policy.confidence_provenance": 195,
+          "prior_summary": 153,
+          "policy.choose": 161,
+          "int": 198,
+          "row.get": 199,
+          "sorted": 159,
+          "task.get": 131
+        }
+      }
+    }
+  },
+  "selection_pipeline": {
+    "file": "src/hive/selection_pipeline.py",
+    "sha256": "db33926faeb7661a27ae2a33c95c0be52d2753db8140f5617636302e9bb8e802",
+    "symbols": {
+      "evaluate": {
+        "first": 441,
+        "last": 507,
+        "docstring": "Pure read: the decision the frozen evidence supports. No writes.",
+        "calls": {
+          "frozen": 443,
+          "_pin_problems": 444,
+          "any": 446,
+          "_need": 458,
+          "reports.append": 459,
+          "spec.get": 472,
+          "reasons.append": 451,
+          "group_scores": 504,
+          "len": 487,
+          "sorted": 486,
+          "B.validate_report_history": 449,
+          "_readable": 456,
+          "rep.get": 458,
+          "_case_verdict": 469,
+          "all": 497,
+          "L.metadata_of": 446,
+          "_outcome_refs": 454,
+          "latest.get": 469,
+          "unknown.append": 471,
+          "sum": 495,
+          "g.items": 478,
+          "component_groups.setdefault": 480,
+          "set": 480,
+          "component_groups.items": 485,
+          "table.items": 486,
+          "str": 451,
+          "g.setdefault": 477
+        }
+      },
+      "decide": {
+        "first": 510,
+        "last": 528,
+        "docstring": "Persist the decision (comparison run -> ACCEPTED with the decision ref). Winner ACCEPTED, dominated challengers REJECTED,\ninconclusive leaves candidates untouched. Returns the decision record including its ref.",
+        "calls": {
+          "RunStates": 513,
+          "rs.resume": 526,
+          "evaluate": 518,
+          "store.put_artifact": 519,
+          "rs.transition": 521,
+          "frozen": 523,
+          "_readable": 517,
+          "L.record_result": 527,
+          "s.lower": 521,
+          "rs.events": 516
+        }
+      },
+      "incumbent_route_decision": {
+        "first": 590,
+        "last": 596,
+        "docstring": "The ACTUAL production incumbent decision: orchestrator.Executor._decision (its real _route_checks + governor.decide) in the\ncaller's real execution context (config, store, barriers, model identity probe), plus measured selection overhead.\nI",
+        "calls": {
+          "time.perf_counter": 596,
+          "executor._decision": 595
+        }
+      }
+    }
+  },
+  "verifier": {
+    "file": "src/hive/verifier.py",
+    "sha256": "1ee3853546b98d31337be7aeb5d5d0af5bb565ad34ca1ee361a84965f0886bce",
+    "symbols": {
+      "verify": {
+        "first": 99,
+        "last": 169,
+        "docstring": "",
+        "calls": {
+          "result.get": 105,
+          "_parse": 102,
+          "_task_ok": 100,
+          "bool": 157,
+          "int": 137,
+          "verify_output": 116,
+          "parsed.get": 141,
+          "set": 162,
+          "type": 141,
+          "all": 162,
+          "isinstance": 162,
+          "len": 162,
+          "sorted": 149,
+          "_srt_records": 145,
+          "max": 150,
+          "normalized.append": 154,
+          "verify_code_task_output": 165
+        }
+      }
+    }
+  },
+  "capcontract": {
+    "file": "src/hive/capcontract.py",
+    "sha256": "6e71fa7af3ec852748fdaa8350248fdcf766f7764b24b6d6badc988e9695aa3c",
+    "symbols": {
+      "verify": {
+        "first": 465,
+        "last": 481,
+        "docstring": "Independent output check: the contract's oracle in a separate `python -I` process (mirrors operator_runtime.independent_verify).",
+        "calls": {
+          "pin": 468,
+          "tempfile.TemporaryDirectory": 469,
+          "job.write_text": 471,
+          "dict": 475,
+          "Path": 470,
+          "json.dumps": 471,
+          "run_bounded": 473,
+          "json.loads": 479,
+          "str": 473,
+          "min": 473,
+          "_rel": 473,
+          "out.strip": 479,
+          "type": 475
+        }
+      }
+    }
+  },
+  "pantheon_verification": {
+    "file": "src/hive/pantheon_verification.py",
+    "sha256": "cd65f589e6d15401f42e888f8780eac4f0e82066a875b2cd680caff0171178fd",
+    "symbols": {
+      "verify": {
+        "first": 310,
+        "last": 332,
+        "docstring": "Execute check, validate claim, journal immutable verdict. No outcome input.\n\nA failed property is a durable REF verdict. Unsupported/missing/counterfeit\ninputs raise and never create acceptance. Call with an existing host Store.\nRepeated/re",
+        "calls": {
+          "_need": 324,
+          "_derive": 318,
+          "store.db.execute": 330,
+          "copy.deepcopy": 318,
+          "isinstance": 317,
+          "list": 319,
+          "store.get": 323,
+          "store.commit_in_txn": 326,
+          "_owned": 324,
+          "row.update": 327
+        }
+      },
+      "verify_bound_step": {
+        "first": 335,
+        "last": 370,
+        "docstring": "Verify one JSON output of an already accepted canonical work-order step.\n\nDoes not run tools or change job state. The output is snapshotted as canonical\nJSON in the existing Store. The claim explicitly addresses that snapshot;\nevidence also",
+        "calls": {
+          "_need": 361,
+          "store.get": 344,
+          "job.get": 358,
+          "store.put_artifact": 362,
+          "scope_for": 363,
+          "verify": 369,
+          "isinstance": 345,
+          "_artifact": 354,
+          "historical.get": 358,
+          "store.events_after": 348,
+          "_producer_step": 359,
+          "_sha": 365,
+          "type": 347,
+          "len": 356,
+          "ev.get": 348
+        }
+      }
+    }
+  },
+  "operator_runtime": {
+    "file": "src/hive/operator_runtime.py",
+    "sha256": "d3a4885f1d35b066f748c6b0cb7bd24243eb6a2c29cc7a08689504ee875da91e",
+    "symbols": {
+      "independent_verify": {
+        "first": 317,
+        "last": 336,
+        "docstring": "",
+        "calls": {
+          "evaluator_path": 319,
+          "load_policy": 318,
+          "evaluator_pin": 320,
+          "dict": 330,
+          "tempfile.TemporaryDirectory": 323,
+          "job.write_text": 325,
+          "Path": 324,
+          "json.dumps": 325,
+          "run_bounded": 328,
+          "json.loads": 334,
+          "str": 328,
+          "out.strip": 334,
+          "type": 330
+        }
+      }
+    }
+  },
+  "hive_pipeline": {
+    "file": "scaffold/durable/hive_pipeline.py",
+    "sha256": "ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab",
+    "symbols": {
+      "verify": {
+        "first": 151,
+        "last": 154,
+        "docstring": "",
+        "calls": {
+          "DBOS.step": 150,
+          "_enter": 152,
+          "sqlcheck.check": 153
+        }
+      }
+    }
+  }
+}

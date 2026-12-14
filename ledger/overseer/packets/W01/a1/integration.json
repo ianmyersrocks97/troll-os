@@ -1,0 +1,103 @@
+{
+  "id": "W01",
+  "built_commit": "fc03e01f26974231f555479075f2cb61f3acb354",
+  "commit": "35201aac0078093d5bd82d05b1c457ae87c3ed79",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "test"
+      ],
+      "revision": "fc03e01f26974231f555479075f2cb61f3acb354",
+      "branch": "hive/W01-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+      "seconds": 0.109
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "fc03e01f26974231f555479075f2cb61f3acb354",
+      "branch": "hive/W01-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.078
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "security"
+      ],
+      "revision": "fc03e01f26974231f555479075f2cb61f3acb354",
+      "branch": "hive/W01-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7",
+      "seconds": 0.094
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "test"
+      ],
+      "revision": "35201aac0078093d5bd82d05b1c457ae87c3ed79",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+      "seconds": 0.109
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "35201aac0078093d5bd82d05b1c457ae87c3ed79",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.079
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "security"
+      ],
+      "revision": "35201aac0078093d5bd82d05b1c457ae87c3ed79",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7",
+      "seconds": 0.093
+    }
+  },
+  "evidence": {
+    "Map Registry, Store, graph, selector, Executor, current verifier, permissions, UI and model adapters to actual source symbols and owners. Include the development runner and durable and gateway boundaries.": "after-test.log",
+    "Assign REUSE, EXTEND or NEW to each responsibility, give the source to contract link, keep the live implementation and development layers distinct and forbid duplicate owners.": "after-contract.log",
+    "Verify the current symbol evidence, catch tampering, missing ownership, alias confusion and stale ranges without execution, owner writes or new services.": "after-security.log"
+  },
+  "hashes": {
+    "Map Registry, Store, graph, selector, Executor, current verifier, permissions, UI and model adapters to actual source symbols and owners. Include the development runner and durable and gateway boundaries.": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+    "Assign REUSE, EXTEND or NEW to each responsibility, give the source to contract link, keep the live implementation and development layers distinct and forbid duplicate owners.": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+    "Verify the current symbol evidence, catch tampering, missing ownership, alias confusion and stale ranges without execution, owner writes or new services.": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7"
+  }
+}

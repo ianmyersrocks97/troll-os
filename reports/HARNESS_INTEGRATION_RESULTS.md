@@ -2,17 +2,19 @@
 
 PRODUCTION_UNCHANGED. [Previous results](../../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md) remain historical. [Ownership](HARNESS_OWNERSHIP_MAP.md) and the [current queue](../ledger/overseer/summary.json) distinguish source review, local integration and admission.
 
+The [owner release](../ledger/overseer/owner-release-20261213.json) opened the six remaining lanes for local development. READY records scheduling eligibility. Runtime admission still requires the evidence below.
+
 | Order | State and tests | Scope and review or blocker |
 |---|---|---|
 | HI-00 | [DONE](../ledger/overseer/packets/HI-00/a1/integration.json) | [Capability ownership and overlap audit](../ledger/overseer/packets/HI-00/a1/result.md) ? [Review](../ledger/overseer/packets/HI-00/a1/review.md) |
 | HI-01 | [DONE](../ledger/overseer/packets/HI-01/a1/integration.json) | [Adapter contract + Omnigent vs thin direct runner](../ledger/overseer/packets/HI-01/a1/result.md) ? [Review](../ledger/overseer/packets/HI-01/a1/review.md) |
-| HI-02 | WAITING | Waiting for S0-04 |
-| HI-03 | BLOCKED_HARD | Three isolation variants exhausted. Configuration access denied. No relaxed containment. |
-| HI-04 | WAITING | Waiting for S0-04 |
-| HI-05 | WAITING | Waiting for S0-04 |
-| HI-06 | WAITING | Waiting for HI-02 |
+| HI-02 | READY | Measure recovery in the existing durable job lifecycle. S0-04 supplies independent verification. |
+| HI-03 | READY | Three earlier attempts lacked isolation. Recheck containment before any memory operation. |
+| HI-04 | READY | Test the formula on a disposable project. Reuse S0-04 evidence for independent acceptance. |
+| HI-05 | READY | Compare a specialist against an independently scored S0-04 task after admission. |
+| HI-06 | READY | Compare the planner where HI-02 shows a gap. Preserve Store and DBOS ownership. |
 | HI-07 | [DONE](../ledger/overseer/packets/HI-07/a1/integration.json) | [Paperclip UI projection](../ledger/overseer/packets/HI-07/a1/result.md) ? [Review](../ledger/overseer/packets/HI-07/a1/review.md) |
-| HI-08 | WAITING | Waiting for W11, W25 |
+| HI-08 | READY | Use isolated offline evaluation with W11 and W25 evidence. No automatic promotion. |
 | HI-09 | [DONE](../ledger/overseer/packets/HI-09/a1/integration.json) | [Remaining challengers and archive](../ledger/overseer/packets/HI-09/a1/result.md) ? [Review](../ledger/overseer/packets/HI-09/a1/review.md) |
 | HI-10 | [DONE](../ledger/overseer/packets/HI-10/a1/integration.json) | [Independent decision + plan delta](../ledger/overseer/packets/HI-10/a1/result.md) ? [Review](../ledger/overseer/packets/HI-10/a1/review.md) |
 

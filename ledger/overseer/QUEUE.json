@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:31:48+00:00",
+  "updated": "2026-12-14T04:32:36+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -435,7 +435,7 @@
         "reports/W01_OWNERSHIP.md"
       ],
       "rank": 51,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -445,10 +445,12 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/W01/a1/before.json",
-        "ledger/overseer/packets/W01/a1/review.md"
+        "ledger/overseer/packets/W01/a1/review.md",
+        "ledger/overseer/packets/W01/a1/integration.json",
+        "ledger/overseer/packets/W01/a1/protected.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:31:48+00:00",
+      "updated": "2026-12-14T04:32:35+00:00",
       "canonical_dependency": "W00",
       "criteria": "actual source symbols and owners, REUSE/EXTEND/NEW disposition; no duplicates.",
       "record": "06_Build.md section 5",
@@ -472,7 +474,9 @@
       ],
       "runtime": false,
       "built_commit": "fc03e01f26974231f555479075f2cb61f3acb354",
-      "review.md_sha256": "e3c1ed331b507964346fba288b47fe050b30c4cf2d7dc717b6b960ab846111a2"
+      "review.md_sha256": "e3c1ed331b507964346fba288b47fe050b30c4cf2d7dc717b6b960ab846111a2",
+      "integration.json_sha256": "82d66ced70541d88ade3660f26ecd728f2e6e3d9264f91451ac8cdbbb009e4bb",
+      "protected.json_sha256": "a7d432f36916ee2e7d11e3c9664bb51c3ba1cf9c76b2616ade05652bf27725c5"
     },
     {
       "id": "W02",

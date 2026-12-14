@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**W01** at local merge 35201aac0078093d5bd82d05b1c457ae87c3ed79. The [ownership map](../reports/W01_OWNERSHIP.md) links 80 symbols in 26 files. The coordinator compared the HIVE checkout and local files with the captured ranges and [checked call sites](../ledger/overseer/packets/W01/a1/observed-calls.json). Source ownership does not establish runtime health. [Builder](../ledger/overseer/packets/W01/a1/result.md) | [Review](../ledger/overseer/packets/W01/a1/review.md) | [Checks](../ledger/overseer/packets/W01/a1/integration.json) | [Protection](../ledger/overseer/packets/W01/a1/protected.json)
+
 **W00** at local merge 7408967e2271059e3ccb0e9259c6b992397e5174. Inventory checked against 29 protected paths, 160 repositories, 72 frozen files and nine evidence links. The reviewer checked the figures. The checker covers selected report claims and needs the two local baseline files and the original CRLF host capture. VANTA, sustained read speed, service health and live site responses remain unverified. [Builder](../ledger/overseer/packets/W00/a2/result.md) | [Review](../ledger/overseer/packets/W00/a2/review.md) | [Checks](../ledger/overseer/packets/W00/a2/integration.json) | [Protection](../ledger/overseer/packets/W00/a2/protected.json)
 
 [Session 7 release](../ledger/overseer/owner-release-20261213.json) opens all unfinished work. The [live summary](../ledger/overseer/summary.json) and [handoff](../ledger/overseer/HANDOFF.md) take precedence over earlier closure reports.
@@ -24,13 +26,13 @@ The pinned collector received synthetic records over a temporary loopback port. 
 
 ## Previous checkpoint at cd7aa81
 
-Section 9 stopped this run with 22 tasks complete, 43 waiting on dependencies and 7 blocked. No task was ready or running. The [handoff](../ledger/overseer/HANDOFF.md) maps all waiting chains to their blockers. The two release pins changed locally after checksum verification. The [direct runner pilot](../ledger/overseer/packets/HI-01/a1/pilot.json) tested bounded local Python tasks with simulated Git and configuration. The candidate decisions did not install or launch new runtimes. Nothing was pushed or deployed.
+Section 9 stopped this run with 22 tasks complete, 43 waiting on dependencies and 7 blocked. No task was ready or running. The [release record](../ledger/overseer/owner-release-20261213.json) preserves the earlier dependency chains. The two release pins changed locally after checksum verification. The [direct runner pilot](../ledger/overseer/packets/HI-01/a1/pilot.json) tested bounded local Python tasks with simulated Git and configuration. The candidate decisions did not install or launch new runtimes. Nothing was pushed or deployed.
 
 The final check linked all 22 local merges to independent reviews, exact builder parents, protected-state receipts and 138 logged command results. The 14 target records rejected all 115 individual evidence-hash changes. The owner inventory identified one change since HI-00, the runner. Its three current files match the independently reviewed HI-01 revision ba8d6b7e7f916c301e4aea85c58014efa8d7cd83. All 11 [runner tests](../ledger/overseer/packets/HI-01/a1/final-runner.log) succeeded again. Raw logs remain in the continuation checkout. The VANTA location is still unconfirmed.
 
 ## HX-NEXT-06 and the remaining gates
 
-HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 remains blocked on runtime admission. The coordinator uses serial task branches under section 6. The [current queue](../ledger/overseer/summary.json) records live totals and the [ledger](../ledger/overseer/QUEUE.json) records dependencies. Preflight findings below do not grant runtime access.
+HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 is open for development. No new runtime has cleared admission. The coordinator uses serial task branches under section 6. The [current queue](../ledger/overseer/summary.json) records live totals and the [ledger](../ledger/overseer/QUEUE.json) records dependencies. Preflight findings below do not grant runtime access.
 
 ### Reviewed local integrations
 
@@ -124,6 +126,8 @@ The [batch-file advisory](https://github.com/moxystudio/node-cross-spawn/securit
 
 ## Target register
 
+The recorded dispositions below describe the earlier candidate assessments. The [release](../ledger/overseer/owner-release-20261213.json) reopened development on all unfinished targets. The [integration report](../reports/HARNESS_INTEGRATION_RESULTS.md) lists the next checks for each lane.
+
 All 24 pins match their acquisition receipts. All 23 stored Git revisions resolve. Ruflo is an existing installation. Labels are licence leads only. The [owner spans](../ledger/overseer/packets/HI-00/a1/current-owners.json) and [per-target gate evidence](../ledger/overseer/packets/HI-09/a1/challengers.json) retain source paths, full pins, ownership, admissions, rollback and test limits. No new adapter, runtime invocation or fallback test was accepted.
 
 | Target | Pin | Lane | Licence lead | Disposition | Reason |
@@ -157,7 +161,7 @@ All 24 pins match their acquisition receipts. All 23 stored Git revisions resolv
 
 [Ownership map](../reports/HARNESS_OWNERSHIP_MAP.md) | [Integration results](../reports/HARNESS_INTEGRATION_RESULTS.md) | [Reviewed proposal](../reports/HARNESS_PLAN_DELTA.md)
 
-The 14 records below cover dependency-ready decisions. A completed record establishes the decision only. Other targets retain their earlier source evidence and wait for the named capability or remain blocked. No acquired runtime was activated.
+The 14 records below cover dependency-ready decisions. A completed record establishes the decision only. The other ten targets are open for development using their existing source evidence. No acquired runtime was activated.
 
 | Record | Build order | Candidate | Evidence |
 |---|---|---|---|
