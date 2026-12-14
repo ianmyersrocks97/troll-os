@@ -251,7 +251,7 @@ def _attempt_tokens(wid, attempt, steps, complete):
                     or last['role'] != role or last['attempt_id'] != attempt
                     or last['run_id'] != run or last['work_id'] != wid):
                 return unknown, 'Incomplete or inconsistent Class A step identity.'
-        days = _ledger_snapshot()
+        days = telemetry.receipt_snapshot(_ledger_snapshot, ledger_rollup)
         if not days:
             return unknown, 'Sanitized S0-07 ledger unavailable.'
         _check_measurements(days, wid, set(runs))
