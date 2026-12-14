@@ -58,25 +58,55 @@ def repair_provider(acquire):
                 raise Rejected("sample_scope")
             sb = cls()
             sb.lock = asyncio.Lock()
-            sb.stack = AsyncExitStack()
             sb.closed = False
+            sb._release = asyncio.Event()
+            ready = asyncio.Event()
+            sb._owner = asyncio.create_task(sb._hold_lease(ready))
             try:
-                sb.connect, sb.cid = await sb.stack.enter_async_context(acquire())
+                await ready.wait()
+                if sb._owner.done():
+                    sb._owner.result()  # entry failed
+                sb.connect, sb.cid = sb._binding
                 # Validate the identifier before handing the environment to Inspect.
                 ExecCore(sb.connect, sb.cid, IMAGE)
                 return {"default": sb}
-            except BaseException:
-                with CancelScope(shield=True):
-                    await sb.stack.aclose()
+            except BaseException as exc:
+                # Only interrupt an unfinished entry. Keep AnyIO's cancellation tag.
+                if not ready.is_set():
+                    sb._owner.cancel(exc.args[0] if exc.args else None)
+                await sb._close(exc if isinstance(exc, asyncio.CancelledError) else None)
                 raise
+
+        async def _hold_lease(self, ready):
+            # Context managers (including AnyIO scopes) can require task affinity.
+            stack = AsyncExitStack()
+            try:
+                self._binding = await stack.enter_async_context(acquire())
+            finally:
+                ready.set()
+            try:
+                await self._release.wait()
+            finally:
+                async with self.lock:
+                    await stack.aclose()
 
         @classmethod
         async def sample_cleanup(cls, task_name, config, environments, interrupted):
-            sb = environments["default"]
-            sb.closed = True
+            await environments["default"]._close()
+
+        async def _close(self, cancelled=None):
+            self.closed = True
+            self._release.set()
             with CancelScope(shield=True):
-                async with sb.lock:
-                    await sb.stack.aclose()
+                while not self._owner.done():
+                    try:
+                        await asyncio.shield(self._owner)
+                    except asyncio.CancelledError as exc:
+                        cancelled = cancelled or exc
+                # Every waiter observes teardown failure before pending cancellation.
+                self._owner.result()
+            if cancelled:
+                raise cancelled
 
         async def _run(self, cmd, stdin=None, timeout=5):
             if self.closed:
