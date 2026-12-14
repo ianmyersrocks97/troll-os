@@ -1,0 +1,50 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "14",
+      "receipts/targets/TGT-14.json"
+    ],
+    "revision": "0302069874b1bc65e2a9f2281c9cb02572971386",
+    "branch": "hive/TGT-14-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "083d6b4e3ae86f8079360b5dc3a5807e4f1854a441e28b074810bc5e8498798b",
+    "seconds": 0.05
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "14",
+      "receipts/targets/TGT-14.json"
+    ],
+    "revision": "0302069874b1bc65e2a9f2281c9cb02572971386",
+    "branch": "hive/TGT-14-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "083d6b4e3ae86f8079360b5dc3a5807e4f1854a441e28b074810bc5e8498798b",
+    "seconds": 0.06
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "14",
+      "receipts/targets/TGT-14.json"
+    ],
+    "revision": "0302069874b1bc65e2a9f2281c9cb02572971386",
+    "branch": "hive/TGT-14-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "083d6b4e3ae86f8079360b5dc3a5807e4f1854a441e28b074810bc5e8498798b",
+    "seconds": 0.06
+  }
+}
