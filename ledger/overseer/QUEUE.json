@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T05:10:08+00:00",
+  "updated": "2026-12-14T06:00:03+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3708,6 +3708,42 @@
       "review.md_sha256": "614c84c9e7f44a9e991c05db57fdf6276b2acc2f17bc20771dd5ea1adf8a0a9c",
       "integration.json_sha256": "c9a246ef30ee2d4be976e8139ff168ffc752a5e3d92016e2aee5152f92339028",
       "protected.json_sha256": "d79d5c9e4136109f5455cc60ee81365fb67c3b95e6dec27e9f34d284a37aa849"
+    },
+    {
+      "id": "W03-EXTRACT",
+      "title": "Bound verification for HIVE-429 extraction results",
+      "touches": [
+        "scaffold/durable/extract_verifier.py",
+        "scaffold/durable/test_extract_verifier.py",
+        "reports/W03_EXTRACT.md"
+      ],
+      "criteria": "Bind the existing HIVE-429 extraction scorer, route version, typed input, expected facts and completion to a host-side check, reusing the existing durable output shape. No separate truth store. Use only bounded data for candidate output. The producer cannot select or change verifier, target, policy or input through that contract. Return a minimal bound verdict with no raw text, answer material or unconstrained errors. Exercise the real pinned scorer for correct, plausible wrong, malformed, boundary and fault cases. Demonstrate no false pass or disclosure on a tampered pin or untrusted fields. No claim of OS isolation or live inference.",
+      "source": "W03",
+      "parent": "W03",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01"
+      ],
+      "rank": 53,
+      "attempt": 1,
+      "updated": "2026-12-14T06:00:03+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W03-EXTRACT-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W03-EXTRACT/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Bind the existing HIVE-429 extraction scorer, route version, typed input, expected facts and completion to a host-side check, reusing the existing durable output shape. No separate truth store.",
+        "Use only bounded data for candidate output. The producer cannot select or change verifier, target, policy or input through that contract. Return a minimal bound verdict with no raw text, answer material or unconstrained errors.",
+        "Exercise the real pinned scorer for correct, plausible wrong, malformed, boundary and fault cases. Demonstrate no false pass or disclosure on a tampered pin or untrusted fields. No claim of OS isolation or live inference."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

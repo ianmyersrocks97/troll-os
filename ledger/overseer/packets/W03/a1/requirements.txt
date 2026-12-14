@@ -1,0 +1,6 @@
+06_Build.md line 109
+| W03 Verifier spine | W01 | BUILD + VERIFY; route-level independent acceptance, typed inputs and output contract; exact, schema, test, metric, anchored rubric, composite policy | positive/negative/invalid fixtures, producer cannot access gold or modify verifier, actual wrong result rejected. |
+
+05_Consolidate.md lines 62 and 102
+| Verifier | host-side exact/metric/rubric/device/composite checks | producer cannot modify verifier/holdout; wrong output rejected |
+V0 smoke/prototype only; V1 exact; V2 schema or named exact semantics; V3 tests; V4 measured threshold; V5 anchored calibrated independent review; V6 simulation + authorized hardware-in-loop and safety; V7 all required child checks plus end-to-end oracle. Bind independent route-specific verifier versions to shared capability acceptance semantics. Run positive, negative, boundary, malformed and failure-injection fixtures. Holdout/evaluator unavailable to candidate workers. Fixed verified routes can run immediately under grants; learning promotion is a separate controlled experiment with matched retries, held-out transfer, critical regression checks, and rollback under owner policy.

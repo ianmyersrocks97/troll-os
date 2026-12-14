@@ -1,0 +1,9 @@
+{
+  "id": "W03-EXTRACT",
+  "criteria": [
+    "Bind the existing HIVE-429 extraction scorer, route version, typed input, expected facts and completion to a host-side check, reusing the existing durable output shape. No separate truth store.",
+    "Use only bounded data for candidate output. The producer cannot select or change verifier, target, policy or input through that contract. Return a minimal bound verdict with no raw text, answer material or unconstrained errors.",
+    "Exercise the real pinned scorer for correct, plausible wrong, malformed, boundary and fault cases. Demonstrate no false pass or disclosure on a tampered pin or untrusted fields. No claim of OS isolation or live inference."
+  ],
+  "runtime": false
+}

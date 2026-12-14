@@ -1,0 +1,34 @@
+{
+  "utc": "2026-12-14T04:54:29+00:00",
+  "worktree_snapshot": "db59862b82d03851416c1711798536837a686247",
+  "source_ownership": "See reports/W01_OWNERSHIP.md. Public signatures only. No import, invocation, private data access or live verdict authority.",
+  "symbols": {
+    "capcontract": {
+      "file": "src/hive/capcontract.py",
+      "sha256": "6e71fa7af3ec852748fdaa8350248fdcf766f7764b24b6d6badc988e9695aa3c",
+      "public_signatures": {
+        "validate": "c",
+        "contracts": "",
+        "verify": "c, env, output, timeout=VERIFY_TIMEOUT_S"
+      }
+    },
+    "verifier": {
+      "file": "src/hive/verifier.py",
+      "sha256": "1ee3853546b98d31337be7aeb5d5d0af5bb565ad34ca1ee361a84965f0886bce",
+      "public_signatures": {
+        "verify": "task: dict, result: dict"
+      }
+    },
+    "pantheon_verification": {
+      "file": "src/hive/pantheon_verification.py",
+      "sha256": "cd65f589e6d15401f42e888f8780eac4f0e82066a875b2cd680caff0171178fd",
+      "public_signatures": {
+        "verify": "store, *, verifier_id, claim, artifact_ref, input_refs=(), acceptance_ref, producer_receipt_ref",
+        "verify_bound_step": "store, job_id, step, output_name, *, verifier_id, acceptance_ref, input_refs=()",
+        "authority": "store_or_root"
+      }
+    }
+  },
+  "pin": "0.3.297",
+  "lock_sha256": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1"
+}

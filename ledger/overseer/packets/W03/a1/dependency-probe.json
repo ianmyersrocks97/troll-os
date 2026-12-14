@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-14T05:00:16+00:00",
+  "scope": "Preflight only. No code imports, evaluator, gold data, live route or model invocation. Local RECORD is not an independent archive proof.",
+  "existing_s0_02_verifier_artifact_sha256": "fcf95a0cffd974a0680f3697a06dc885ee5ad4e366b29a54d74eb296175a1546",
+  "matched_lock_versions": 178,
+  "lock_sha256": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+  "inspect_version": "0.3.297",
+  "record_sha256": "dce093bd6904e67a518f34c994ec621c788396b8e1f43f763fe58fae615fd4de",
+  "inspect_files_excluding_pyc": 974,
+  "package_bytes": 53397129,
+  "local_record_mismatches": 0,
+  "requirements_sha256": "7484e42d2ddde63d1ae2d93f419d6d34e0d2c24b75711fbe2e15c82273e0e858",
+  "interfaces_sha256": "d6f36bac5c4bd5a98f0e1ff64b675c7cd47400c5b2b8100ca0a1221dc8d516f2"
+}

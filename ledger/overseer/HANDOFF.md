@@ -1,22 +1,18 @@
-# Overseer handoff | 2026-12-14T05:10:08+00:00 | Session 7 | interactive
+# Overseer handoff | 2026-12-14T06:00:04+00:00 | Session 8 | interactive
 
-Execution ACTIVE | [owner release](owner-release-20261213.json) | [evidence requirements](OWNER_QUEUE.md)
+Local development ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) in force. Root D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed integration HEAD eae8497b7188fb58f7f09bb58712cbd722e12c3d. Resolve again after ledger commits. Never run git at drive root. Preserve [I-03 hashes](resume-I-03.json), original baselines and all owner assets. [Protection check](protected-exit.json). VANTA location still unconfirmed.
 
-Worktree D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed HEAD 161c353903cfb2a5273f65f834c070ef010c0033. Resolve HEAD again after a ledger commit. Ledger ledger/overseer/. The [owner mode exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this run. Do not run Git at the drive root. Preserve the [exact Ruflo hashes](resume-I-03.json) and original baselines. Latest [protection check](protected-exit.json) 2026-12-14T05:10:08+00:00 matched=True. VANTA location unconfirmed.
+## Queue
+
+29 DONE, 1 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Top five READY HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits local development only. See [receipt index](../../receipts/README.md) and [remaining evidence](OWNER_QUEUE.md).
+
+W03-EXTRACT a1 allocated to codex on hive/W03-EXTRACT-a1 in the serial slot. Reconcile [packet](packets/W03-EXTRACT/a1/brief.md) and actual process or agent state before any action. No other worker. Earlier development scopes remain open. Do not switch if dirty. The continuation must be clean before review.
+
+Session 7 integrated W00, W01, W02, REC-05-SCOPE and REC-06-TEMP. All 60 logs intact at prior handoff. W00 needs original local captures. W02 staged and reversed 802 records and 2,354 links. Seven proposed IDs inactive. New threads need their own collector scope. Keep protected port 4318 untouched. Image checker uses unique report directories. Its fake tools do not establish image, boot or rollback success. Private source, data, live model and VERIFY gates remain separate. No deployment or push requested.
 
 ## Owner direction
 
 Ian said "No I authorize removals of all blocks and halts and waits". The previous seven task holds and 43 dependency waits are released. Local development can proceed on all unfinished work. Dependencies describe engineering inputs, not scheduler stops. Missing hardware, licenses, live measurements, isolation evidence or acceptance remain visible. Never count an authorization as a successful check. Do not reapply the old Slice 0 blanket hold or prior retry freezes. Respect STOP, current host permissions, owner assets and independent review. No push or deployment requested.
-
-## Queue
-
-29 DONE, 0 in progress, 47 READY, 0 WAITING, 0 parked, 0 blocked. Next ranked work HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits development. DONE requires gatecheck. Historical PASS supplies prior evidence. Target dispositions describe decisions, with runtime acceptance recorded separately.
-No running workers. Current development remains open. The coordinator verified all 60 command logs across five local integrations, with no drift in their product files. The [receipt index](../../receipts/README.md) contains reviewed merges. W00 inventory, W01 ownership and W02 catalog rehearsal cleared gatecheck. The 802 staged records and 2,354 links rolled back exactly. All seven new IDs remain inactive. W00 requires the two untracked local protection captures plus the original host snapshot bytes. Real HIVE contracts, 80 symbol ranges and the four relation sets were separately checked. The dry run does not admit a runtime or inspect private Store state.
-
-REC-05-SCOPE enables trusted opt-in high loopback ports. Tests on both branches used the real pinned collector with synthetic traffic. Both probes terminated after flush and did not touch the existing listener. New threads need their own scope. Keep copied contexts inside collector lifetime. Live two-way subscription, held-out data, VERIFY isolation and model evidence are outstanding. The [new cache observation](packets/HX-NEXT-06/a1/ruflo-3.88-preflight.json) matched 621 manifests but 336 archive entries lack local corroboration. Keep earlier incident notes as history.
-REC-06-TEMP uses a separate gate-<release>.<suffix> evidence directory per invocation. Read its final review and use stderr for the report directory. It is a staged script with offline fake-tool checks. Upstream image and workflow were untouched. No physical boot or system configuration changes. A signal between successful creation and ID capture can still strand a container. The stored report paths are unique per invocation.
-
-Next work. Pursue the missing HX-NEXT-06 dependency and isolation evidence and the S0 and W03/W04 work unlocked by W01. The production registry and image remain unchanged. Image gates still need full scan, rights evidence, private package and verification, VM boot and rollback. The original 59-file S0-09 source set matched its pinned manifest. Use only the local continuation for new edits. See the latest receipt before acting. W03/a1 contains requirements.txt, interfaces.json and dependency-probe.json prepared for the next brief. Inspect AI 0.3.297 metadata matches the approved lock. Local RECORD matched 974 non-pyc inspect_ai files. This is no independent archive proof. Keep gold private.
 
 ## Resume
 
