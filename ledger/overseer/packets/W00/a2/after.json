@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_live_baseline.py",
+      "test"
+    ],
+    "revision": "7408967e2271059e3ccb0e9259c6b992397e5174",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "5576486b7c0f5498dcb50cb5c0486ccd38e87e988575d353ce50a177a42c93f0",
+    "seconds": 0.094
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_live_baseline.py",
+      "contract"
+    ],
+    "revision": "7408967e2271059e3ccb0e9259c6b992397e5174",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "013dc81c67d08bfd5f1347eba2c10960af5f4c2c3a278510b11d5dd543a80048",
+    "seconds": 0.062
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_live_baseline.py",
+      "security"
+    ],
+    "revision": "7408967e2271059e3ccb0e9259c6b992397e5174",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "74bd01883d3dc3a18da34324f1f34e33b0b86cd941c1da4c6fd7387edef91c7a",
+    "seconds": 0.047
+  }
+}

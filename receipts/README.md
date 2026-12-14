@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**W00** at local merge 7408967e2271059e3ccb0e9259c6b992397e5174. Inventory checked against 29 protected paths, 160 repositories, 72 frozen files and nine evidence links. The reviewer checked the figures. The checker covers selected report claims and needs the two local baseline files and the original CRLF host capture. VANTA, sustained read speed, service health and live site responses remain unverified. [Builder](../ledger/overseer/packets/W00/a2/result.md) | [Review](../ledger/overseer/packets/W00/a2/review.md) | [Checks](../ledger/overseer/packets/W00/a2/integration.json) | [Protection](../ledger/overseer/packets/W00/a2/protected.json)
+
 [Session 7 release](../ledger/overseer/owner-release-20261213.json) opens all unfinished work. The [live summary](../ledger/overseer/summary.json) and [handoff](../ledger/overseer/HANDOFF.md) take precedence over earlier closure reports.
 
 ## Local repairs after I-03
