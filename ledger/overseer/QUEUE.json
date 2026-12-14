@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:21:02+00:00",
+  "updated": "2026-12-14T04:24:32+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -370,10 +370,10 @@
         "reports/W00_BASELINE.md"
       ],
       "rank": 50,
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "attempt": 2,
       "builder_family": "claude",
-      "reviewer_family": null,
+      "reviewer_family": "codex",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/W00-a2",
       "evidence": [
@@ -381,10 +381,12 @@
         "BUILD_PLAN.md",
         "../../hexgenie-continuation-20261212/receipts/W00.continuation.json",
         "ledger/overseer/packets/W00/a1/before.json",
-        "ledger/overseer/packets/W00/a1/review.md"
+        "ledger/overseer/packets/W00/a1/review.md",
+        "ledger/overseer/packets/W00/a2/before.json",
+        "ledger/overseer/packets/W00/a2/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:21:02+00:00",
+      "updated": "2026-12-14T04:24:32+00:00",
       "canonical_dependency": "none",
       "criteria": "hashed inventory, evidence map, protected roots, baseline tests and exact blockers. No destructive mutation.",
       "record": "06_Build.md section 5",
@@ -411,10 +413,11 @@
         "Exercise baseline tests and fail closed on missing, inconsistent or tampered evidence without destructive mutation."
       ],
       "runtime": false,
-      "built_commit": "f7cdb0214cd9efbfbfc8df5338b299e0a4e4eed5",
+      "built_commit": "46068e7db0d9d35b48b915c73bd88c84b2f1b7ba",
       "retired_attempts": {
         "1": "f7cdb0214cd9efbfbfc8df5338b299e0a4e4eed5"
-      }
+      },
+      "review.md_sha256": "9bd52fc77fcb648c70284fc649678d8efc74084c904a73bd4266210608b8dea5"
     },
     {
       "id": "W01",
