@@ -73,3 +73,40 @@ unsupported, publication stops and the installer removes only its own temporary
 file. Use a private cache per job. Establish ownership and writer state before
 handling stale files. These checks assume no hostile process runs under the
 same account.
+
+## W05 Windows development pilot
+
+**EXTEND** the existing DBOS workflow, HIVE checkpoint bridge, create-only
+receipt effect and Windows Job owner. The direct S0-06 path is unchanged.
+Under the checked S0-02 Windows runtime, `owned_pipeline.allocate()` reserves
+a new private packet directory and work ID. Call `run(id, cancel=event)`
+with that same ID for a bounded attempt. A Windows file lock excludes another
+supervisor, an attempt token pairs the worker with its owner, and a second
+lock excludes an overlapping worker during Job teardown. Check `stop_reason`
+even on exit code 0. Cancellation closes this Job and leaves unfinished DBOS
+work recoverable on an explicit retry.
+
+DBOS starts pending recovery **at launch**, before `list_workflows`. The
+launcher checks the reserved SQLite file identity, fixed public SQL inputs
+and fixture hash before launch. It requires a private, trusted local directory
+throughout. File identity cannot detect malicious in-place writes. Never copy
+in an existing store or share this directory with other writers. DBOS is
+private infrastructure. The HIVE boundary still owns checkpoint history.
+
+Run `python -IB scaffold/durable/test_owned_pipeline.py` with one group
+from the worktree root under the W05 development grant.
+
+- `test` interrupts the worker just after the real receipt publication.
+  Recovery completes the fifth DBOS step, preserves the first four HIVE
+  checkpoints, reconciles the original file and validates the checkpoint
+  digest. A further replay leaves the effect log and receipt unchanged.
+- `contract` runs normally, repeats the same work and rejects changed
+  question or expected rows before another launch.
+- `security` rejects a substituted store and invalid IDs, checks environment
+  isolation, and cancels before publication. Both interruption cases use
+  open Windows process handles and a separate surviving control process.
+
+This covers the local receipt effect only. Inference remains stub
+`NOT_RUN`. Remote fencing, other external effects, Linux process ownership,
+power loss, live routes and production controller integration remain outside
+this pilot.
