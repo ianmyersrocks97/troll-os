@@ -64,6 +64,7 @@ def _plain(path, *, file=False):
             raise ValueError("expected a directory")
     if path == Path(path.anchor):
         raise ValueError("drive root is not a workspace")
+    return info
 
 
 @contextmanager
@@ -243,13 +244,23 @@ def scoped_collector(root: Path):
     """Route the calling context to one private collector during the with block."""
     if sys.platform != "win32":
         raise OSError("Windows required")
-    _plain(root)
+    directories = {root: _plain(root)}
     if any(root.iterdir()):
         raise ValueError("expected a fresh empty work root")
     scratch = root / "scratch"
     scratch.mkdir()
     folder = root / "ledger/otel"
-    folder.mkdir(parents=True)
+    for path in (folder.parent, folder):
+        path.mkdir()
+        directories[path] = _plain(path)
+
+    def check_workspace():
+        for path, original in directories.items():
+            if not original.st_ino or not os.path.samestat(original, _plain(path)):
+                raise ValueError("collector workspace changed")
+        if os.path.lexists(root / "STOP"):
+            raise InterruptedError("collector workspace stopped")
+
     day = dt.datetime.now(dt.timezone.utc).date()
     ledger = folder / f"{day}.jsonl"
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
@@ -259,12 +270,33 @@ def scoped_collector(root: Path):
         raw = Context().run(_config, ledger, port)
         with (scratch / "collector.json").open("xb") as stream:
             stream.write(raw)
+        check_workspace()
         with _child(root, raw, validate=True) as check:
             if check.wait(timeout=30):
                 raise RuntimeError("collector validation failed")
+        check_workspace()
         with _child(root, raw, validate=False, probe=probe) as process:
             send = _ready(process, port)
-            with telemetry.collector_scope(port, receipt_sender=send):
-                yield Collector(root, ledger, port, process.pid, hashlib.sha256(raw).hexdigest())
-                if process.poll() is not None or not receipt_sender._owned(port, process.pid, time.monotonic() + 2):
+            pid, handle = process.pid, process._handle
+            active = True
+
+            def binding():
+                # Context copies share this lifetime even after the original resets.
+                if (not active or telemetry._receipt_sender.get() is not send
+                        or telemetry._collector_endpoint.get() != f"http://127.0.0.1:{port}"):
+                    raise ValueError("inactive or mismatched collector scope")
+                if (process._handle is not handle or handle.closed or process.pid != pid
+                        or process.poll() is not None or not receipt_sender._owned(port, pid, time.monotonic() + 2)):
                     raise RuntimeError("lost scoped collector")
+                check_workspace()
+                return root, ledger.name
+
+            with telemetry.collector_scope(port, receipt_sender=send):
+                token = telemetry._private_ledger.set(binding)
+                try:
+                    binding()
+                    yield Collector(root, ledger, port, pid, hashlib.sha256(raw).hexdigest())
+                    binding()
+                finally:
+                    active = False
+                    telemetry._private_ledger.reset(token)
