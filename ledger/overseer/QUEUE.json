@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T02:01:14+00:00",
+  "updated": "2026-12-14T02:02:49+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2459,10 +2459,10 @@
         "Letta"
       ],
       "rank": 115,
-      "state": "VERIFIED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-15-a1",
       "evidence": [
@@ -2472,10 +2472,11 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "../acquisition/review/15/scan.json",
         "ledger/overseer/packets/TGT-15/a1/result.md",
-        "ledger/overseer/packets/TGT-15/a1/before.json"
+        "ledger/overseer/packets/TGT-15/a1/before.json",
+        "ledger/overseer/packets/TGT-15/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:00:06+00:00",
+      "updated": "2026-12-14T02:02:49+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "Ruflo 3.87.0 / getEntry, storage.py / Store",
@@ -2499,7 +2500,8 @@
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
       "runtime": false,
-      "built_commit": "036c0f52b62050f0d5309908429505bbca02ab76"
+      "built_commit": "036c0f52b62050f0d5309908429505bbca02ab76",
+      "review.md_sha256": "88267b3de1c244067cfc5eaff017284895f98ba59a29d276b27b192e85557d5c"
     },
     {
       "id": "TGT-16",
@@ -2512,7 +2514,7 @@
         "Letta Code"
       ],
       "rank": 116,
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -2523,10 +2525,12 @@
         "../acquisition/reports/16.md",
         "../acquisition/recipes/16.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
-        "../acquisition/review/16/scan.json"
+        "../acquisition/review/16/scan.json",
+        "ledger/overseer/packets/TGT-16/a1/result.md",
+        "ledger/overseer/packets/TGT-16/a1/before.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T02:01:14+00:00",
+      "updated": "2026-12-14T02:02:36+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, Ruflo 3.87.0 / getEntry",
@@ -2549,7 +2553,8 @@
         "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
         "Reject unsupported admission, wrong identity or altered evidence under the offline check."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "7550da1adf0da6f4717e0ed4d20a7e9de416adda"
     },
     {
       "id": "TGT-17",
