@@ -1,12 +1,14 @@
-# Overseer handoff | 2026-12-14T19:43:09+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T19:43:27+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 7059cf00c3fa3875b609c3167bc01cb972101c73. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:43:09+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 85a0fea49900329a9ac1270eb3e90c5abdc4e6ba. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T19:43:27+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-34 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+34 DONE, 1 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. A-03 integrated at 7059cf00c3fa3875b609c3167bc01cb972101c73. The [Ruflo audit](../reports/RUFLO_OUTPUTS.md) reproduced all four binary hashes and five unresolved package records. One local cache match and three build outputs lack independent provenance. Five READMEs label MIT without manifest declarations. Fourteen input controls, [supplemental drift checks](../ledger/overseer/packets/A-03/a1/independent-controls.json) and A-02 regressions ran. No package ran. HX-NEXT-06, HI-03 and TGT-02 remain open. See [integration](packets/A-03/a1/integration.json).
+Prepared REC-01-PEER a1. Serial builder on hive/REC-01-PEER-a1. See [REC-01-PEER brief](packets/REC-01-PEER/a1/brief.md). Confirm branch and packet before resuming.
+
+Session 9 gatechecked [A-03](packets/A-03/a1/integration.json) at 7059cf0. Four native modules and five unresolved terms records audited offline. No runtime admission. [Dedicated engine inventory](packets/S0-04/a1/s9-engine-inventory.json) found no engine on the dedicated distro PATH.
 
 Session 8 closed W03-EXTRACT, REC-01-RELEASE, REC-05-FLUSH and W01-FLUSH at 66c2a92 including ledger. Keep W01 byte-level source checks intact. The 542 distinct Ruflo archive hashes matched locally. Runtime and independent provenance remain unverified. W03 still needs hosting and integrated evaluation. S0-04 needs an authenticated per-sample lease and independent VERIFY. S0-07/08 still need isolated live export confirmation. Do not touch the protected collector on 4318. W05 needs integrated durable recovery proof. Keep the W04 permission and data-boundary requirements. No release, publication or deployment.
 

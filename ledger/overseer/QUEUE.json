@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T19:43:09+00:00",
+  "updated": "2026-12-14T19:43:27+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3973,6 +3973,50 @@
       "review.md_sha256": "81ac37e3beebcc53f17216f6ba4c5d8c79ff18c0a01fa4fea8395f1dd191e214",
       "integration.json_sha256": "c576941952bfe2668a27727af100fd39c01742c06ec83fb325d3e41f65dad7eb",
       "protected.json_sha256": "81a15f173ef77899441199a9bd9a8594b7a288a42e604c58386c9ca6842fcbff"
+    },
+    {
+      "id": "REC-01-PEER",
+      "title": "Authenticate the dedicated Linux repair transport peer on every connection",
+      "touches": [
+        "scaffold/transport/repair_peer.py",
+        "scaffold/transport/test_repair_peer.py",
+        "docs/REPAIR_PEER.md"
+      ],
+      "criteria": "Implement the missing local Linux peer check at the existing ExecCore connector(deadline) boundary. Bind only to a trusted host-owned, unprivileged, live dedicated child and its expected Unix socket. Verify kernel PID, UID and GID and process lifetime on each fresh stream before returning it. No sample-controlled identity, arbitrary TCP endpoint, existing owner engine, or data sent before authentication. Bound opening by the absolute monotonic deadline. Refuse malformed or expired inputs, missing or replaced peers, identity mismatches, dead or reused processes and closed scopes. Clean up failed and owned resources without leaking descriptors or touching unrelated processes. Never claim container ownership, complete isolation or descendant teardown from peer identity. Exercise the real kernel socket boundary in the owned unprivileged hexgenie distro with ephemeral synthetic peers. Drive a successful existing ExecCore exchange over authenticated local streams and prove peer substitution is refused before payload transmission. Preserve the existing transport and Inspect tests and keep the candidate unregistered. Live engine, scoring and holdout use remain NOT_RUN.",
+      "source": "S0",
+      "parent": "S0-04",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-01"
+      ],
+      "rank": 24,
+      "attempt": 1,
+      "updated": "2026-12-14T19:43:27+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-01-PEER-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-04.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-04.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/S0-04/a1/engine-gates.json",
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/S0-04/a1/lease-audit.json",
+        "ledger/overseer/packets/S0-04/a1/s8-cleanup-preflight.json",
+        "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json",
+        "ledger/overseer/packets/REC-01-PEER/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Implement the missing local Linux peer check at the existing ExecCore connector(deadline) boundary. Bind only to a trusted host-owned, unprivileged, live dedicated child and its expected Unix socket. Verify kernel PID, UID and GID and process lifetime on each fresh stream before returning it. No sample-controlled identity, arbitrary TCP endpoint, existing owner engine, or data sent before authentication.",
+        "Bound opening by the absolute monotonic deadline. Refuse malformed or expired inputs, missing or replaced peers, identity mismatches, dead or reused processes and closed scopes. Clean up failed and owned resources without leaking descriptors or touching unrelated processes. Never claim container ownership, complete isolation or descendant teardown from peer identity.",
+        "Exercise the real kernel socket boundary in the owned unprivileged hexgenie distro with ephemeral synthetic peers. Drive a successful existing ExecCore exchange over authenticated local streams and prove peer substitution is refused before payload transmission. Preserve the existing transport and Inspect tests and keep the candidate unregistered. Live engine, scoring and holdout use remain NOT_RUN."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

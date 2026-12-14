@@ -1,0 +1,9 @@
+{
+  "id": "REC-01-PEER",
+  "criteria": [
+    "Implement the missing local Linux peer check at the existing ExecCore connector(deadline) boundary. Bind only to a trusted host-owned, unprivileged, live dedicated child and its expected Unix socket. Verify kernel PID, UID and GID and process lifetime on each fresh stream before returning it. No sample-controlled identity, arbitrary TCP endpoint, existing owner engine, or data sent before authentication.",
+    "Bound opening by the absolute monotonic deadline. Refuse malformed or expired inputs, missing or replaced peers, identity mismatches, dead or reused processes and closed scopes. Clean up failed and owned resources without leaking descriptors or touching unrelated processes. Never claim container ownership, complete isolation or descendant teardown from peer identity.",
+    "Exercise the real kernel socket boundary in the owned unprivileged hexgenie distro with ephemeral synthetic peers. Drive a successful existing ExecCore exchange over authenticated local streams and prove peer substitution is refused before payload transmission. Preserve the existing transport and Inspect tests and keep the candidate unregistered. Live engine, scoring and holdout use remain NOT_RUN."
+  ],
+  "runtime": false
+}
