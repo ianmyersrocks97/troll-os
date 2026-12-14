@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T00:59:08+00:00",
+  "updated": "2026-12-14T00:59:54+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -20,7 +20,7 @@
         "Raven admission"
       ],
       "rank": 1,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -36,10 +36,11 @@
         "ledger/overseer/OVERSEER.md",
         "ledger/overseer/packets/A-01/a1/result.md",
         "ledger/overseer/packets/A-01/a1/before.json",
-        "ledger/overseer/packets/A-01/a1/review.md"
+        "ledger/overseer/packets/A-01/a1/review.md",
+        "ledger/overseer/packets/A-01/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T00:59:08+00:00",
+      "updated": "2026-12-14T00:59:42+00:00",
       "criteria": "Separate optional plugins from the 41 direct dependencies. Check Python 3.12, lock coverage, terms and isolation without executing the source.",
       "waiting_on": [],
       "acceptance": [
@@ -49,7 +50,9 @@
       ],
       "runtime": false,
       "built_commit": "1055de947e7f4337138b80bbbe91bf8a50802e0b",
-      "review.md_sha256": "bffe2cb0d07f3adc8853d718287799cdf5cdaaeff55a712a3f9fa533b71a8a6c"
+      "review.md_sha256": "bffe2cb0d07f3adc8853d718287799cdf5cdaaeff55a712a3f9fa533b71a8a6c",
+      "integration.json_sha256": "b8585a16a339950d2941b1c47810e4cb9f3521bad25e18db5ad5787337a3a158",
+      "protected.json_sha256": "55e699390fa7b2a4c648000f0e81955084cd1c17782d86ca73a4c6fcc2cf8545"
     },
     {
       "id": "A-02",
@@ -62,12 +65,12 @@
         "cross-spawn lock graph"
       ],
       "rank": 2,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/A-02-a1",
       "evidence": [
         "ledger/overseer/sources.json",
         "../acquisition/index.json",
@@ -76,9 +79,15 @@
         "ledger/overseer/OVERSEER.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T00:46:12+00:00",
+      "updated": "2026-12-14T00:59:54+00:00",
       "criteria": "Section 8.1 item 3. Verify affected paths against the three upstream advisories. Preserve frozen source and installed copies. Patch only proven affected authorized task worktrees and retest.",
-      "waiting_on": []
+      "waiting_on": [],
+      "acceptance": [
+        "Identify the Windows cross-spawn advisories, affected version ranges, fixes and exact affected dependency paths.",
+        "Verify all 24 evidence records, immutable input digests and applicability to tracked continuation lockfiles. Patch only a confirmed affected authorized file and retest.",
+        "Run clean, vulnerable and malformed lock tests without acquired code or hooks."
+      ],
+      "runtime": false
     },
     {
       "id": "HX-NEXT-06",
@@ -121,7 +130,6 @@
       },
       "criteria": "Process the 24 authorized source rows. Separate runtime admission and integration gates.",
       "waiting_on": [
-        "A-01",
         "A-02"
       ],
       "gate_note": "Runtime and integration require admission and isolation evidence. See per-source receipts."

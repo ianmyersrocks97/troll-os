@@ -12,6 +12,8 @@ HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 remains ope
 
 - **CLI-REPIN** Verify and update the two installed subscription release checksums. Merge 91d3f2ed22098a21c1372b3606f22612d676b867. [Result](../ledger/overseer/packets/CLI-REPIN/a1/result.md) | [Independent review](../ledger/overseer/packets/CLI-REPIN/a1/review.md) | [Verification](../ledger/overseer/packets/CLI-REPIN/a1/integration.json) | [Protection](../ledger/overseer/packets/CLI-REPIN/a1/protected.json)
 
+- **A-01** Raven core dependency and isolation triage. Merge a714ca88e882721d8518fb3ddbdaa0bf10e42fdf. [Result](../ledger/overseer/packets/A-01/a1/result.md) | [Independent review](../ledger/overseer/packets/A-01/a1/review.md) | [Verification](../ledger/overseer/packets/A-01/a1/integration.json) | [Protection](../ledger/overseer/packets/A-01/a1/protected.json)
+
 ### Preflight
 
 - [A-01](../ledger/overseer/packets/A-01/a1/static-closure.json) 41 declared direct names, 125 names in the marker union. Thirteen critical scanner matches in that union can overlap. Python 3.12 or newer is required. The admitted Windows runtime and restricted DBOS environment do not establish a compatible Raven closure.

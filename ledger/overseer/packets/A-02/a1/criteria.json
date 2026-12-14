@@ -1,0 +1,9 @@
+{
+  "id": "A-02",
+  "criteria": [
+    "Identify the Windows cross-spawn advisories, affected version ranges, fixes and exact affected dependency paths.",
+    "Verify all 24 evidence records, immutable input digests and applicability to tracked continuation lockfiles. Patch only a confirmed affected authorized file and retest.",
+    "Run clean, vulnerable and malformed lock tests without acquired code or hooks."
+  ],
+  "runtime": false
+}

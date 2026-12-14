@@ -1,0 +1,103 @@
+{
+  "id": "A-01",
+  "built_commit": "1055de947e7f4337138b80bbbe91bf8a50802e0b",
+  "commit": "a714ca88e882721d8518fb3ddbdaa0bf10e42fdf",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_raven_core.py",
+        "test"
+      ],
+      "revision": "1055de947e7f4337138b80bbbe91bf8a50802e0b",
+      "branch": "hive/A-01-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "81fff27fa6fb545b46e3c84a3cf8c0ab75683e4f115285b3597fed021e8c39c2",
+      "seconds": 0.19
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_raven_core.py",
+        "contract"
+      ],
+      "revision": "1055de947e7f4337138b80bbbe91bf8a50802e0b",
+      "branch": "hive/A-01-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "9c7c9e1083858f9229dba5ef4f12b0d4a04e4f5dfec37ce34e144b94805fbba0",
+      "seconds": 0.19
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_raven_core.py",
+        "security"
+      ],
+      "revision": "1055de947e7f4337138b80bbbe91bf8a50802e0b",
+      "branch": "hive/A-01-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "21be0c3a2cc1cc0a19d7cc9443caca95e4410943d3f4383bd4e1c15542ed0993",
+      "seconds": 0.19
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_raven_core.py",
+        "test"
+      ],
+      "revision": "a714ca88e882721d8518fb3ddbdaa0bf10e42fdf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "81fff27fa6fb545b46e3c84a3cf8c0ab75683e4f115285b3597fed021e8c39c2",
+      "seconds": 0.25
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_raven_core.py",
+        "contract"
+      ],
+      "revision": "a714ca88e882721d8518fb3ddbdaa0bf10e42fdf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "9c7c9e1083858f9229dba5ef4f12b0d4a04e4f5dfec37ce34e144b94805fbba0",
+      "seconds": 0.22
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_raven_core.py",
+        "security"
+      ],
+      "revision": "a714ca88e882721d8518fb3ddbdaa0bf10e42fdf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "21be0c3a2cc1cc0a19d7cc9443caca95e4410943d3f4383bd4e1c15542ed0993",
+      "seconds": 0.19
+    }
+  },
+  "evidence": {
+    "Separate Raven core and optional plugins, match all 41 direct declarations to the verified lock, and preserve version-dependent paths.": "after-contract.log",
+    "Check Python, lock and wheel coverage, dependency advisories, terms and isolation. Treat missing admission as blocking runtime execution.": "after-security.log",
+    "Produce repeatable offline verification with negative tests. No package launch or installation.": "after-test.log"
+  },
+  "hashes": {
+    "Separate Raven core and optional plugins, match all 41 direct declarations to the verified lock, and preserve version-dependent paths.": "9c7c9e1083858f9229dba5ef4f12b0d4a04e4f5dfec37ce34e144b94805fbba0",
+    "Check Python, lock and wheel coverage, dependency advisories, terms and isolation. Treat missing admission as blocking runtime execution.": "21be0c3a2cc1cc0a19d7cc9443caca95e4410943d3f4383bd4e1c15542ed0993",
+    "Produce repeatable offline verification with negative tests. No package launch or installation.": "81fff27fa6fb545b46e3c84a3cf8c0ab75683e4f115285b3597fed021e8c39c2"
+  }
+}
