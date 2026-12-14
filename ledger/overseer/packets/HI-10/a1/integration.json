@@ -1,0 +1,103 @@
+{
+  "id": "HI-10",
+  "built_commit": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+  "commit": "720b7ca8538006f8efa75999934329e118123c8b",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_delta.py",
+        "test"
+      ],
+      "revision": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+      "branch": "hive/HI-10-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "3f06bc121bd5a9e38609a7f6aeeac820f1dcaf47e76477eb4a6b84aca63ea0a2",
+      "seconds": 0.08
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_delta.py",
+        "contract"
+      ],
+      "revision": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+      "branch": "hive/HI-10-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "e7348154f0abbd42f7436f9fec1940c317585562a47680b977b7109578dee123",
+      "seconds": 0.08
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_delta.py",
+        "security"
+      ],
+      "revision": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+      "branch": "hive/HI-10-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "bba0b7d8552694dc6a8df6836f732e84f724391f27bd261dc35102d7d0dffdfa",
+      "seconds": 0.12
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_delta.py",
+        "test"
+      ],
+      "revision": "720b7ca8538006f8efa75999934329e118123c8b",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "3f06bc121bd5a9e38609a7f6aeeac820f1dcaf47e76477eb4a6b84aca63ea0a2",
+      "seconds": 0.11
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_delta.py",
+        "contract"
+      ],
+      "revision": "720b7ca8538006f8efa75999934329e118123c8b",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "e7348154f0abbd42f7436f9fec1940c317585562a47680b977b7109578dee123",
+      "seconds": 0.08
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/audit_harness_delta.py",
+        "security"
+      ],
+      "revision": "720b7ca8538006f8efa75999934329e118123c8b",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "bba0b7d8552694dc6a8df6836f732e84f724391f27bd261dc35102d7d0dffdfa",
+      "seconds": 0.14
+    }
+  },
+  "evidence": {
+    "Reconcile a completed local pilot to the existing 24-target evidence and HI-00 through HI-10, explicitly separating tested incumbent paths, blocked candidates and unrun comparisons.": "after-test.log",
+    "Propose exact adopt, reuse, wrap, keep and defer decisions with file and symbol anchors and rollback. Preserve original gates and omit duplicate work only with evidence.": "after-contract.log",
+    "Verify the proposed change offline and reject unsupported adoption, spurious performance claims or production modifications. Require different-family review.": "after-security.log"
+  },
+  "hashes": {
+    "Reconcile a completed local pilot to the existing 24-target evidence and HI-00 through HI-10, explicitly separating tested incumbent paths, blocked candidates and unrun comparisons.": "3f06bc121bd5a9e38609a7f6aeeac820f1dcaf47e76477eb4a6b84aca63ea0a2",
+    "Propose exact adopt, reuse, wrap, keep and defer decisions with file and symbol anchors and rollback. Preserve original gates and omit duplicate work only with evidence.": "e7348154f0abbd42f7436f9fec1940c317585562a47680b977b7109578dee123",
+    "Verify the proposed change offline and reject unsupported adoption, spurious performance claims or production modifications. Require different-family review.": "bba0b7d8552694dc6a8df6836f732e84f724391f27bd261dc35102d7d0dffdfa"
+  }
+}

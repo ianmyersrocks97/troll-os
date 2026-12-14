@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:39:08+00:00",
+  "updated": "2026-12-14T01:40:02+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1684,7 +1684,7 @@
         "Independent decision + plan delta"
       ],
       "rank": 40,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -1696,10 +1696,11 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "ledger/overseer/packets/HI-10/a1/result.md",
         "ledger/overseer/packets/HI-10/a1/before.json",
-        "ledger/overseer/packets/HI-10/a1/review.md"
+        "ledger/overseer/packets/HI-10/a1/review.md",
+        "ledger/overseer/packets/HI-10/a1/integration.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:39:08+00:00",
+      "updated": "2026-12-14T01:39:47+00:00",
       "criteria": "Different-family PASS review; propose exact adopt/reuse/wrap/keep/defer changes; no production merges.",
       "canonical_dependency": "Completed pilot receipts",
       "waiting_on": [],
@@ -1712,7 +1713,9 @@
       ],
       "runtime": false,
       "built_commit": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
-      "review.md_sha256": "b1da67a741784a807332a9cdafffe31e6609b1e557cc79fd8d4884594e355432"
+      "review.md_sha256": "b1da67a741784a807332a9cdafffe31e6609b1e557cc79fd8d4884594e355432",
+      "integration.json_sha256": "8d40514fcfd65cc644e0d0b223c0942088c7085f9d15bd8742067110e3699728",
+      "protected.json_sha256": "6cedcc88dee385c13a24d8e55c7e911060963c0537a38fe2c53b0187a1807742"
     },
     {
       "id": "TGT-01",
@@ -1958,12 +1961,12 @@
         "Paperclip"
       ],
       "rank": 106,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/TGT-06-a1",
       "evidence": [
         "../acquisition/receipts/06.json",
         "../acquisition/reports/06.md",
@@ -1972,7 +1975,7 @@
         "../acquisition/review/06/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:23:57+00:00",
+      "updated": "2026-12-14T01:40:02+00:00",
       "disposition": "DEFERRED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "pantheon_runtime.py / execution_binding, storage.py / Store",
@@ -1989,7 +1992,13 @@
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
       "waiting_on": [],
-      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
+      "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
+      "acceptance": [
+        "Reconcile this target's exact pinned source and receipt, existing owner, current admission, licensing evidence and build order to the reviewed manifest.",
+        "Record its justified final disposition, gap, comparison gate and rollback using only the approved data. No candidate invocation.",
+        "Reject unsupported admission, wrong identity or altered evidence under the offline check."
+      ],
+      "runtime": false
     },
     {
       "id": "TGT-07",
