@@ -1,0 +1,58 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_ownership_map.py",
+      "test"
+    ],
+    "revision": "ae2a8de681cc5ef0dbd23d01bfaa1971e0123e15",
+    "branch": "hive/W01-ROOT-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+    "seconds": 0.11
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_ownership_map.py",
+      "contract"
+    ],
+    "revision": "ae2a8de681cc5ef0dbd23d01bfaa1971e0123e15",
+    "branch": "hive/W01-ROOT-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+    "seconds": 0.078
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_ownership_map.py",
+      "security"
+    ],
+    "revision": "ae2a8de681cc5ef0dbd23d01bfaa1971e0123e15",
+    "branch": "hive/W01-ROOT-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7",
+    "seconds": 0.094
+  },
+  "integrity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport ast,copy,json,hashlib,subprocess\nr=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==r and not (r/'ledger/overseer/STOP').exists()\ndef git(*args):\n return subprocess.check_output(['git','--no-optional-locks',*args])\nassert Path(git('rev-parse','--show-toplevel').decode().strip())==r\np=r/'ledger/overseer/packets'\nn='verified-symbols.json'\na=(p/'W01-FLUSH/a1'/n).read_bytes()\nb=(p/'W01-ROOT/a1'/n).read_bytes()\nold,new=json.loads(a),json.loads(b)\nassert hashlib.sha256(a).hexdigest()==new['previous_sha256']=='e2cdaecbd8ed4825be9f0ba2e8168554bfde5df54bcf0d36f94b9925c731b8d4'\ndef normalized(source):\n parsed=ast.parse(source)\n names=[]\n for node in parsed.body:\n  if isinstance(node,ast.Assign) and getattr(node.targets[0],'id',None) in ['PACKET','PIN','REPORT']:\n   names.append(node.targets[0].id)\n   assert len(node.targets)==1 and isinstance(node.value,ast.Constant) and type(node.value.value) is str\n   node.value.value='checked'\n assert sorted(names)==['PACKET','PIN','REPORT']\n return ast.dump(parsed)\nbase=json.loads((p/'REC-05-ROOT/a3/integration.json').read_bytes())['commit']\nassert new['roots']['continuation']['head']==base\nassert git('merge-base',base,'HEAD').decode().strip()==base\nf='tools/check_ownership_map.py'\nassert normalized(git('show',base+':'+f))==normalized((r/f).read_bytes())\nf='reports/W01_OWNERSHIP.md'\ndef rows(text):return [s for s in text.decode('utf8').splitlines() if s.startswith('|')]\nassert rows(git('show',base+':'+f))==rows((r/f).read_bytes())\nassert len(old['files'])==26 and sum(len(v['symbols']) for v in old['files'])==80\nold['roots']['continuation']['head']=base\nfor k in ['scope','utc','previous_sha256']:old[k]=new[k]\nrunner='scaffold/runner/run_workorder.py'\nprior,=[v for v in old['files'] if v['file']==runner]\nassert prior['sha256']=='4d33b953e69b7de69ff054335295753d5abd487de5ffbc1b144b8ca90c48945a'\nprior['sha256']=hashlib.sha256((r/runner).read_bytes()).hexdigest()\nassert old==new\nprint(json.dumps(dict(owners=26,symbols=80,changes='runner file digest and provenance only',same_checker_ast_excluding_3_pins=True,unchanged_rows=True,anchor=base)))"
+    ],
+    "revision": "ae2a8de681cc5ef0dbd23d01bfaa1971e0123e15",
+    "branch": "hive/W01-ROOT-a1",
+    "exit": 0,
+    "log": "before-integrity.log",
+    "sha256": "adf6e0c6d18541d5f1325f49682dd66db6de20dc990fe7f517a1e6ba69129288",
+    "seconds": 0.203
+  }
+}

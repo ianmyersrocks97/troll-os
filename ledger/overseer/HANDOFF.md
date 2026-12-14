@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T23:35:41+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T23:38:50+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 97584e177718b548c5b58348a22a8403a5541c1e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:35:41+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 12869b0b211ef1adf4ae2117fcd728923e167a76. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:38:50+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-59 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+60 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W01-ROOT a1. Serial builder on hive/W01-ROOT-a1. See [W01-ROOT brief](packets/W01-ROOT/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W01-ROOT integrated at 12869b0b211ef1adf4ae2117fcd728923e167a76. Remeasured the runner after REC-05-ROOT at f9d051c. All seven local source owners and 15 anchored definitions were rechecked. The [capture](packets/W01-ROOT/a1/verified-symbols.json) retains all 80 definition hashes and ranges across 26 sources. The 19 external sources remain historical. No decision, authority or runtime change. See [integration](packets/W01-ROOT/a1/integration.json).
 
 ## Session 9
 
