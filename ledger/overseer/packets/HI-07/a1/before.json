@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_pantheon_usage.py",
+      "test"
+    ],
+    "revision": "3b15d95a9a4f908c4781e86448a798015703d56a",
+    "branch": "hive/HI-07-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "c8f7d635cf93f2f296da6f4681d3004f628d4886b33424ffb275c7d59e001f88",
+    "seconds": 0.06
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_pantheon_usage.py",
+      "contract"
+    ],
+    "revision": "3b15d95a9a4f908c4781e86448a798015703d56a",
+    "branch": "hive/HI-07-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "610c3384117c124ddb0545f33161ca4e97e1334ed397b862bbd8513fa7e06eff",
+    "seconds": 0.05
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_pantheon_usage.py",
+      "security"
+    ],
+    "revision": "3b15d95a9a4f908c4781e86448a798015703d56a",
+    "branch": "hive/HI-07-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "5353fcd96405e89f7586743eac2d436ad5eb821672e50d1dfe7776d84c13694c",
+    "seconds": 0.05
+  }
+}
