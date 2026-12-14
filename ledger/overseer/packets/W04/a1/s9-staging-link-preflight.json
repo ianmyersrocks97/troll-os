@@ -1,0 +1,23 @@
+{
+  "utc": "2026-12-14T20:22:44+00:00",
+  "base": "c10f5ca01a7f3738aa28b3928e2f367e89910290",
+  "scope": "Native stdlib symlink and hardlink availability in a throwaway folder confined to this development packet. No elevated privileges, production files or changes to system settings. Cleanup checked.",
+  "kinds": {
+    "symlink": {
+      "available": false,
+      "error": "OSError",
+      "winerror": 1314
+    },
+    "directory-symlink": {
+      "available": false,
+      "error": "OSError",
+      "winerror": 1314
+    },
+    "hardlink": {
+      "available": true,
+      "symlink": false,
+      "reparse": false,
+      "links": 2
+    }
+  }
+}

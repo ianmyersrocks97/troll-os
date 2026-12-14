@@ -1,0 +1,37 @@
+{
+  "utc": "2026-12-14T20:23:07+00:00",
+  "base": "c10f5ca01a7f3738aa28b3928e2f367e89910290",
+  "scope": "Native Linux symlinks in the same worktree via unprivileged hexgenie DrvFS, throwaway synthetic file and directory, Windows stdlib lstat observation before Linux cleanup. No settings changes.",
+  "command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "-c",
+    "import os,sys,tempfile,json,pathlib\nfrom pathlib import Path\nhere=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\npacket=here/'ledger/overseer/packets/W04/a1'\nassert os.geteuid()!=0 and Path.cwd()==here and packet.resolve()==packet and not (here/'ledger/overseer/STOP').exists()\nwith tempfile.TemporaryDirectory(dir=packet,prefix='linux-links-') as tmp:\n t=Path(tmp)\n (t/'fixture').mkdir()\n f=t/'fixture/stand-in.txt'\n f.write_bytes(b'public control')\n (t/'from-file').symlink_to('fixture/stand-in.txt')\n (t/'from-dir').symlink_to('fixture',target_is_directory=True)\n assert (t/'from-file').is_symlink() and (t/'from-dir').is_symlink()\n print(t.name,flush=True)\n sys.stdin.readline()\n assert f.read_bytes()==b'public control'\nassert not t.exists()"
+  ],
+  "exit": 0,
+  "kinds": {
+    "from-file": {
+      "available": true,
+      "symlink": false,
+      "reparse": true,
+      "tag": "0xa000001d",
+      "links": 1
+    },
+    "from-dir": {
+      "available": true,
+      "symlink": false,
+      "reparse": true,
+      "tag": "0xa000001d",
+      "links": 1
+    }
+  },
+  "error": ""
+}

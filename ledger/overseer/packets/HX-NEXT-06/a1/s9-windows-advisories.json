@@ -1,0 +1,124 @@
+{
+  "utc": "2026-12-14T20:24:54+00:00",
+  "base": "c10f5ca01a7f3738aa28b3928e2f367e89910290",
+  "scope": "Windows cross-spawn package-level comparison. Three maintainer advisories rechecked on GitHub against A-02. Package metadata and locked direct parent paths only, no execution, inference on runtime reachability or complete dependency security conclusion.",
+  "maintainer": {
+    "GHSA-ghv9-86vm-4v8m": {
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-ghv9-86vm-4v8m",
+      "ranges": [
+        ">= 7.0.0, < 7.1.0",
+        ">= 6.0.0, < 6.0.7",
+        "< 6.0.0"
+      ],
+      "patches": [
+        "7.1.0",
+        "6.0.7"
+      ]
+    },
+    "GHSA-w3gc-668g-rf8f": {
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-w3gc-668g-rf8f",
+      "ranges": [
+        ">= 7.0.0, < 7.1.1",
+        ">= 6.0.0, < 6.0.8",
+        "< 6.0.0"
+      ],
+      "patches": [
+        "7.1.1",
+        "6.0.8"
+      ]
+    },
+    "GHSA-m6qr-m48x-3xhh": {
+      "source": "https://github.com/moxystudio/node-cross-spawn/security/advisories/GHSA-m6qr-m48x-3xhh",
+      "ranges": [
+        ">= 7.0.4, < 7.1.0",
+        "= 6.0.6"
+      ],
+      "patches": [
+        "7.1.0",
+        "6.0.7"
+      ]
+    }
+  },
+  "prior_reference": "b9990607b710fc5a71ae0d251e3ed1f167f05b95a85c303293e38db679a9f5cf",
+  "checked_boundaries": [
+    "6.0.7",
+    "6.0.8",
+    "7.0.6",
+    "7.1.0",
+    "7.1.1",
+    "7.1.2"
+  ],
+  "snapshot_check": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "contract"
+    ],
+    "exit": 0,
+    "log": "s9-spawn-audit.log",
+    "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a",
+    "js_locks": 54,
+    "snapshots": 773,
+    "affected_files": 17,
+    "affected_targets": [
+      "01",
+      "04",
+      "06",
+      "07",
+      "09",
+      "10",
+      "11",
+      "16",
+      "17",
+      "24"
+    ],
+    "limits": "Direct lock edges only. Target 02 uses a supplemental cache lock. No full source tree or transitive root paths were verified."
+  },
+  "current_ruflo": {
+    "version": "3.88.0",
+    "lock_sha256": "f2f1dde45c578750f75634f61c8f87e0ff32d9152bf6ef569812d70d4ce328a0",
+    "manifest_sha256": "850ebd56954d0f17e10835c7c733e2a2d49bfa6db5ae53853994ede1cd70e7f5",
+    "resolved": {
+      "node_modules/cross-spawn": {
+        "version": "7.1.2",
+        "line": 4358,
+        "parents": [
+          {
+            "parent": "node_modules/@modelcontextprotocol/client",
+            "scope": "dependencies",
+            "request": "^7.0.5",
+            "parent_manifest": "70a0b65bc82bb70da3c5afae44286951cd9ba47bff5548a9e3c6b9a5ec42a096",
+            "parent_version": "2.5.0"
+          },
+          {
+            "parent": "node_modules/@modelcontextprotocol/sdk",
+            "scope": "dependencies",
+            "request": "^7.0.5",
+            "parent_manifest": "7a8d6f79ee52e2bf7cfe23f2d79f7e3c0ab6a3912a340ec345d6ff014534d59d",
+            "parent_version": "1.32.2"
+          },
+          {
+            "parent": "node_modules/cross-env",
+            "scope": "dependencies",
+            "request": "^7.0.6",
+            "parent_manifest": "9713a4eb2d553643a8df26ca9c5f6ae9773cf68446da77cc59db77682ca4dd35",
+            "parent_version": "10.1.0"
+          },
+          {
+            "parent": "node_modules/execa",
+            "scope": "dependencies",
+            "request": "^7.0.6",
+            "parent_manifest": "3ca5fd4c3b34a479924daad05ba54084ef16dadd39c9b91a4c594690d584c2db",
+            "parent_version": "9.6.1"
+          }
+        ]
+      }
+    },
+    "matching_advisories": [],
+    "runtime": "NOT_RUN",
+    "admission": "WITHHELD"
+  },
+  "patches": [],
+  "reason": "No applicable tracked dependency lock in the authorized continuation. Affected historical snapshots remain quarantined. The protected installation resolves all four direct edges to 7.1.2. No owner changes."
+}
