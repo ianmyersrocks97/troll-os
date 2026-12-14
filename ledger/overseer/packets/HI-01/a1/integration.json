@@ -1,0 +1,187 @@
+{
+  "id": "HI-01",
+  "built_commit": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+  "commit": "76ebed965a45feacc934ffc25c0175b4266db773",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "4533e4397c4202997dc04c16b019c6faf5c2c0975db2b2c973837a1e2b8f3839",
+      "seconds": 4.45
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "contract"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "ba122f7da91c6152fdc31f451cf4cc90f12c9e5135e3ee15317883567be941e0",
+      "seconds": 0.33
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "security"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "cacd3625e68304f5864f6bf4e82834115b649eb3562c21ddc837f90e96c925aa",
+      "seconds": 0.48
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "fallback"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "f6f9b1443a2fe6748b2d7bddaf0519dc85ba24c5db8ddf29fa109b0d2b55528a",
+      "seconds": 0.67
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_effects"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "33d83da6709bae66e753903316d3e219e9993b047524ffd93b16388b776d6c53",
+      "seconds": 2.44
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_receipts"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "48ba0c9dce132b6cf7373775247eaf9c4bf2ba8c3e710eb3d56d5e2f25d09155",
+      "seconds": 0.86
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "d57115f9009f5e72f29325bba7704bb268910746f4ae4068501f311708b8fc7b",
+      "seconds": 5.33
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "contract"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "3045bd20b055f2a108a7dd28ebef9e747dbf151af2de4ecfa1315c4ccc562317",
+      "seconds": 0.41
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "security"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "8c43d2e5d57a1212c5719fcc107535f12b295e329ab7404535ed6242bd4dec0f",
+      "seconds": 0.89
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "fallback"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "eada9aadeaaf718a9bf9de8aead8d8c7136521807f7a5f1df56093e9f7017018",
+      "seconds": 0.88
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_effects"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "33454abe46229e4abd76807a85f6624cdad1c1491573c900348afab0152dfbff",
+      "seconds": 2.52
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_receipts"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "aa58fa6390ca06faa3fd31654279bb223cef9ef4f4885b91176eb96f20bdaada",
+      "seconds": 0.91
+    }
+  },
+  "evidence": {
+    "Exercise two fake adapters and the same runner boundary with real bounded local process events, cancellation and measurable teardown. No live CLI smoke or unadmitted executor.": "after-test.log",
+    "Connect a thin common harness on the existing runner preserving normalization, identity, permissions, existing guards and review authority. Keep the direct path when Omnigent is unavailable.": "after-contract.log",
+    "Validate rejection paths, fallback and no duplicate effects or receipts under failures, timeouts and cancellation.": "after-security.log"
+  },
+  "hashes": {
+    "Exercise two fake adapters and the same runner boundary with real bounded local process events, cancellation and measurable teardown. No live CLI smoke or unadmitted executor.": "d57115f9009f5e72f29325bba7704bb268910746f4ae4068501f311708b8fc7b",
+    "Connect a thin common harness on the existing runner preserving normalization, identity, permissions, existing guards and review authority. Keep the direct path when Omnigent is unavailable.": "3045bd20b055f2a108a7dd28ebef9e747dbf151af2de4ecfa1315c4ccc562317",
+    "Validate rejection paths, fallback and no duplicate effects or receipts under failures, timeouts and cancellation.": "8c43d2e5d57a1212c5719fcc107535f12b295e329ab7404535ed6242bd4dec0f"
+  }
+}

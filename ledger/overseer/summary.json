@@ -1,25 +1,26 @@
 {
   "states": {
-    "DONE": 4,
+    "DONE": 5,
     "BLOCKED_OWNER": 4,
-    "WAITING": 58,
+    "WAITING": 56,
     "BLOCKED_DEP": 1,
-    "REVIEWED": 1,
     "BLOCKED_HARD": 2,
     "VERIFIED": 1,
-    "READY": 1
+    "READY": 3
   },
   "total": 72,
-  "ready": 1,
-  "done": 4,
-  "waiting": 58,
-  "running": 2,
+  "ready": 3,
+  "done": 5,
+  "waiting": 56,
+  "running": 1,
   "parked": 0,
   "blocked": 7,
   "next_ready": [
-    "HI-09"
+    "HI-09",
+    "HI-10",
+    "TGT-04"
   ],
-  "queue_sha256": "e4b58ba17db1ae6d536f2d926ec5391fcde55af0b5d06a997714c5bade0596c2",
+  "queue_sha256": "d67e09230d38e56b3da26fe523f1059c7a48588c00bb19047a1cfe4738716973",
   "mode": "ACTIVE",
   "reason": null
 }

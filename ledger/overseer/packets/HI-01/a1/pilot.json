@@ -1,0 +1,249 @@
+{
+  "id": "HI-01",
+  "scope": "Incumbent direct runner pilot with synthetic data. No replacement or model-quality acceptance.",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "4533e4397c4202997dc04c16b019c6faf5c2c0975db2b2c973837a1e2b8f3839",
+      "seconds": 4.45
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "contract"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "ba122f7da91c6152fdc31f451cf4cc90f12c9e5135e3ee15317883567be941e0",
+      "seconds": 0.33
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "security"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "cacd3625e68304f5864f6bf4e82834115b649eb3562c21ddc837f90e96c925aa",
+      "seconds": 0.48
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "fallback"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "f6f9b1443a2fe6748b2d7bddaf0519dc85ba24c5db8ddf29fa109b0d2b55528a",
+      "seconds": 0.67
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_effects"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "33d83da6709bae66e753903316d3e219e9993b047524ffd93b16388b776d6c53",
+      "seconds": 2.44
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_receipts"
+      ],
+      "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "branch": "hive/HI-01-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "48ba0c9dce132b6cf7373775247eaf9c4bf2ba8c3e710eb3d56d5e2f25d09155",
+      "seconds": 0.86
+    }
+  },
+  "built_commit": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+  "policy": "PRODUCTION_UNCHANGED",
+  "baseline": "scaffold/runner/processes.py owned_run under the same Class A runner. No new service, acquisition or model.",
+  "implementation": "scaffold/runner/harness_adapter.py direct_step in run_workorder.execute",
+  "disposition": "KEEP_INCUMBENT",
+  "adoption": false,
+  "unadmitted": "Omnigent 19841e21189790ff0b3608f6c4d9d3366e3be7ee. No S0-02 admission, no launch.",
+  "evidence": {
+    "events": [
+      {
+        "work_id": "HX-FIXTURE",
+        "attempt_id": "4dd9a01f32db43288d028b98aaf26490",
+        "run_id": "4dd9a01f32db43288d028b98aaf26490-builder",
+        "event_id": "4dd9a01f32db43288d028b98aaf26490-builder-1",
+        "sequence": 1,
+        "event": "start",
+        "state": "RUNNING",
+        "utc": "2026-12-14T01:18:24.186862+00:00",
+        "role": "builder",
+        "family": "one",
+        "provider": "direct",
+        "provider_pin": "UNKNOWN"
+      },
+      {
+        "work_id": "HX-FIXTURE",
+        "attempt_id": "4dd9a01f32db43288d028b98aaf26490",
+        "run_id": "4dd9a01f32db43288d028b98aaf26490-builder",
+        "event_id": "4dd9a01f32db43288d028b98aaf26490-builder-2",
+        "sequence": 2,
+        "event": "cancel",
+        "state": "CANCELLING",
+        "utc": "2026-12-14T01:18:24.397710+00:00",
+        "role": "builder",
+        "family": "one",
+        "provider": "direct",
+        "provider_pin": "UNKNOWN"
+      },
+      {
+        "work_id": "HX-FIXTURE",
+        "attempt_id": "4dd9a01f32db43288d028b98aaf26490",
+        "run_id": "4dd9a01f32db43288d028b98aaf26490-builder",
+        "event_id": "4dd9a01f32db43288d028b98aaf26490-builder-3",
+        "sequence": 3,
+        "event": "finish",
+        "state": "CANCELLED",
+        "utc": "2026-12-14T01:18:24.400710+00:00",
+        "role": "builder",
+        "family": "one",
+        "provider": "direct",
+        "provider_pin": "UNKNOWN",
+        "exit_code": 0,
+        "elapsed_seconds": 0.219,
+        "artifacts": {
+          "stdout": "5bd17a4a66c4126008a147278511f1fb55774b443fa32bf571a0ffd5a8efc073",
+          "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "usage": {
+      "input_tokens": null,
+      "output_tokens": null,
+      "paid_usd": null,
+      "wall_minutes": 0.004
+    },
+    "cancel_to_receipt_seconds": 0.031
+  },
+  "measurements": "Per-command seconds in before/after. Builder peak in result.md. Peak child RAM and VRAM, CPU, model tokens and quality are unknown. No paid API calls.",
+  "limits": "Mock Git and test-only configuration. Bounded real local Python processes. No acquired code, live smoke, model, shared service, deployment or comparison to Omnigent.",
+  "rollback": "Retain the prior direct owned_run path on the original base. Preserve attempt markers, receipts, executor pins, logs and independent-verdict checks. No live promotion.",
+  "merge": "76ebed965a45feacc934ffc25c0175b4266db773",
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "d57115f9009f5e72f29325bba7704bb268910746f4ae4068501f311708b8fc7b",
+      "seconds": 5.33
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "contract"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "3045bd20b055f2a108a7dd28ebef9e747dbf151af2de4ecfa1315c4ccc562317",
+      "seconds": 0.41
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "security"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "8c43d2e5d57a1212c5719fcc107535f12b295e329ab7404535ed6242bd4dec0f",
+      "seconds": 0.89
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "fallback"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "eada9aadeaaf718a9bf9de8aead8d8c7136521807f7a5f1df56093e9f7017018",
+      "seconds": 0.88
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_effects"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "33454abe46229e4abd76807a85f6624cdad1c1491573c900348afab0152dfbff",
+      "seconds": 2.52
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "no_duplicate_receipts"
+      ],
+      "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "aa58fa6390ca06faa3fd31654279bb223cef9ef4f4885b91176eb96f20bdaada",
+      "seconds": 0.91
+    }
+  },
+  "protection": "protected.json",
+  "review": "review.md",
+  "receipt": "integration.json"
+}

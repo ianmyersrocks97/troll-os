@@ -1,0 +1,86 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "test"
+    ],
+    "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "d57115f9009f5e72f29325bba7704bb268910746f4ae4068501f311708b8fc7b",
+    "seconds": 5.33
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "contract"
+    ],
+    "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "3045bd20b055f2a108a7dd28ebef9e747dbf151af2de4ecfa1315c4ccc562317",
+    "seconds": 0.41
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "security"
+    ],
+    "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "8c43d2e5d57a1212c5719fcc107535f12b295e329ab7404535ed6242bd4dec0f",
+    "seconds": 0.89
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "fallback"
+    ],
+    "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "eada9aadeaaf718a9bf9de8aead8d8c7136521807f7a5f1df56093e9f7017018",
+    "seconds": 0.88
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "no_duplicate_effects"
+    ],
+    "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "33454abe46229e4abd76807a85f6624cdad1c1491573c900348afab0152dfbff",
+    "seconds": 2.52
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "no_duplicate_receipts"
+    ],
+    "revision": "76ebed965a45feacc934ffc25c0175b4266db773",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "aa58fa6390ca06faa3fd31654279bb223cef9ef4f4885b91176eb96f20bdaada",
+    "seconds": 0.91
+  }
+}

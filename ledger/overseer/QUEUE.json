@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T01:22:21+00:00",
+  "updated": "2026-12-14T01:23:11+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1358,7 +1358,7 @@
         "Adapter contract + Omnigent vs thin direct runner"
       ],
       "rank": 31,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -1370,10 +1370,12 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "ledger/overseer/packets/HI-01/a1/result.md",
         "ledger/overseer/packets/HI-01/a1/before.json",
-        "ledger/overseer/packets/HI-01/a1/review.md"
+        "ledger/overseer/packets/HI-01/a1/review.md",
+        "ledger/overseer/packets/HI-01/a1/integration.json",
+        "ledger/overseer/packets/HI-01/a1/pilot.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T01:22:21+00:00",
+      "updated": "2026-12-14T01:23:10+00:00",
       "criteria": "Two fake adapters, normalized events, cancellation/permission/identity checks. If no usable boundary, keep thin runner, no forced Omnigent.",
       "canonical_dependency": "HI-00, S0-02, existing runner fixture",
       "waiting_on": [],
@@ -1385,7 +1387,10 @@
       ],
       "runtime": true,
       "built_commit": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
-      "review.md_sha256": "ae65c2c41ee0bc38abc176158c86e9afd6bd2e3dcf7a0ab26fe7aae00b6414c5"
+      "review.md_sha256": "ae65c2c41ee0bc38abc176158c86e9afd6bd2e3dcf7a0ab26fe7aae00b6414c5",
+      "pilot_receipt": "ledger/overseer/packets/HI-01/a1/pilot.json",
+      "integration.json_sha256": "c480ce2dbe9948a34b05b3b14d83c078d64e6b182f5596991e714f1391e1faaf",
+      "protected.json_sha256": "d980097b2c83c4e25f349e908549026717f77da51c3801f9372e6fc9ba83f07c"
     },
     {
       "id": "HI-02",
@@ -1660,7 +1665,7 @@
         "Independent decision + plan delta"
       ],
       "rank": 40,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1672,12 +1677,10 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T01:23:11+00:00",
       "criteria": "Different-family PASS review; propose exact adopt/reuse/wrap/keep/defer changes; no production merges.",
       "canonical_dependency": "Completed pilot receipts",
-      "waiting_on": [
-        "Completed pilot receipts"
-      ],
+      "waiting_on": [],
       "receipt_condition": "Review completed pilot receipts as they become available from HI-01 through HI-09. No obligation to complete optional pilots.",
       "gate_note": "Needs completed pilot receipts and different-family acceptance."
     },
@@ -1826,7 +1829,7 @@
         "Omnigent"
       ],
       "rank": 104,
-      "state": "WAITING",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1840,7 +1843,7 @@
         "../acquisition/review/04/scan.json"
       ],
       "blocker": null,
-      "updated": "2026-12-13T23:34:34+00:00",
+      "updated": "2026-12-14T01:23:11+00:00",
       "disposition": "BLOCKED",
       "justification": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation.",
       "current_owner": "scaffold/runner/run_workorder.py / run_order, m2_model.py / source_call",
@@ -1856,9 +1859,7 @@
       "lane": "HI-01",
       "adapter": null,
       "comparison": "NOT_RUN for new candidates",
-      "waiting_on": [
-        "HI-01"
-      ],
+      "waiting_on": [],
       "gate_note": "No runtime pin in S0-02. Review the dependency manifests, term files and advisory results before admission. No activation."
     },
     {
