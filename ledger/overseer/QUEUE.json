@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T00:53:26+00:00",
+  "updated": "2026-12-14T00:59:08+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -20,10 +20,10 @@
         "Raven admission"
       ],
       "rank": 1,
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/A-01-a1",
       "evidence": [
@@ -33,10 +33,13 @@
         "ledger/overseer/sources.json",
         "ledger/overseer/isolation.json",
         "ledger/overseer/packets/A-01/a1/static-closure.json",
-        "ledger/overseer/OVERSEER.md"
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/A-01/a1/result.md",
+        "ledger/overseer/packets/A-01/a1/before.json",
+        "ledger/overseer/packets/A-01/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T00:53:26+00:00",
+      "updated": "2026-12-14T00:59:08+00:00",
       "criteria": "Separate optional plugins from the 41 direct dependencies. Check Python 3.12, lock coverage, terms and isolation without executing the source.",
       "waiting_on": [],
       "acceptance": [
@@ -44,7 +47,9 @@
         "Check Python, lock and wheel coverage, dependency advisories, terms and isolation. Treat missing admission as blocking runtime execution.",
         "Produce repeatable offline verification with negative tests. No package launch or installation."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "1055de947e7f4337138b80bbbe91bf8a50802e0b",
+      "review.md_sha256": "bffe2cb0d07f3adc8853d718287799cdf5cdaaeff55a712a3f9fa533b71a8a6c"
     },
     {
       "id": "A-02",
@@ -132,7 +137,7 @@
         "scaffold/repair"
       ],
       "rank": 24,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -145,12 +150,14 @@
         "BUILD_PLAN.md",
         "ledger/overseer/isolation.json",
         "ledger/overseer/packets/S0-04/a1/engine-gates.json",
-        "ledger/overseer/OVERSEER.md"
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/S0-04/a1/lease-audit.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T00:46:14+00:00",
+      "blocker": "No authorized isolated engine with an authenticated per-sample lease or separate VERIFY boundary. Live teardown, holdouts and fresh-clone scoring require those resources.",
+      "updated": "2026-12-14T00:58:22+00:00",
       "remaining": "Verify REC-01 lease, remote termination and real engine acceptance. Do not attach an engine without admission.",
-      "waiting_on": []
+      "waiting_on": [],
+      "failure_class": "isolation failure"
     },
     {
       "id": "S0-05",

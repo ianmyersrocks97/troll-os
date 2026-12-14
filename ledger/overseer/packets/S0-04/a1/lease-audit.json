@@ -1,0 +1,43 @@
+{
+  "utc": "2026-12-14T00:58:22+00:00",
+  "base": "3f73551e0420b650d6dd7edf03b09f14fd3fe73c",
+  "hashes": {
+    "docs/REPAIR_INSPECT_CANDIDATE.md": "9f107d6bb486f0053c4424145ad7b5ac0c86ced8ca92547ac6a9579b18254dbe",
+    "docs/REPAIR_TRANSPORT.md": "187086c08957971ffd83d25ac327b5cb977be68b477c33081ab112e557a7d3b2",
+    "scaffold/transport/capture_controls.py": "182397744aa798929e4aa295651c706a94398d5edab856cef168a1f00835d233",
+    "scaffold/transport/check_linux_transfer.py": "b51e8dfcea155b34e6df3cc1cf3b40046e6e9c49a3355896b00ce9fba78c111e",
+    "scaffold/transport/exec_core.py": "1946e97075ec800adb28f4e4deb7f89913d84be3dce67d6880dff9c26f73f668",
+    "scaffold/transport/inspect_repair.py": "46f79cffe4a0a96a890aa6536844920a883184829d6acb125a2b369d3f8d80ad",
+    "scaffold/transport/test_exec_core.py": "8f9d87d3544ba2e4b81f4e80cd61b76a784cc3ea415873d7c11bb606d6781f2f",
+    "scaffold/transport/test_inspect_repair.py": "6180cdcae88e575700210738138db00ddbf47a5d7d0da43e15f96165f095d5df"
+  },
+  "registration": [
+    "scaffold/transport/inspect_repair.py:47:def repair_provider(acquire):",
+    "scaffold/transport/test_inspect_repair.py:27:        self.provider = repair_provider(self.acquire)"
+  ],
+  "source": "docs/REPAIR_INSPECT_CANDIDATE.md",
+  "source_sha256": "9f107d6bb486f0053c4424145ad7b5ac0c86ced8ca92547ac6a9579b18254dbe",
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-B",
+    "-s",
+    "-E",
+    "-S",
+    "-m",
+    "unittest",
+    "-v",
+    "test_exec_core"
+  ],
+  "cwd": "D:\\hive-work\\hx-resume-20261213\\integration\\scaffold\\transport",
+  "exit": 0,
+  "log": "protocol-rerun.log",
+  "sha256": "98791081355a3725903b8da1b75143ee0336b2f4b65ec239ecec1736368bed25",
+  "blocker": "No reviewed engine connector, attached stdin proof on Podman, remote process teardown or live Docker scorer.",
+  "pending": [
+    "Attested exclusive per-sample lease, dedicated isolated runtime and real engine access.",
+    "Separate VERIFY transcript and holdout containment.",
+    "Real repair and teardown including descendants.",
+    "Fresh clone suite acceptance by independent family."
+  ],
+  "scope": "Synthetic protocol only. No authenticated per-sample acquire implementation in the continuation. No shared socket, engine, scorer, hidden data or VERIFY transcript accessed."
+}

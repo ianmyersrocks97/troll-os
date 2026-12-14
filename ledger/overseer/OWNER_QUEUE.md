@@ -15,3 +15,7 @@ The 2026-12-13 directive authorizes serial in-place branches. Do not request add
 - HI-03 has exhausted three containment attempts. Preserve Ruflo and its data. No retry by weakening confinement.
 - S0-09, W20 and W24 retain image, signing, rollback, counsel and owner release gates. Physical boot and streaming remain on hold.
 - The absent S0-01_review_and_plan_delta.md section 5 remains out of scope. See evidence/owner-2026-12-12/missing-review-delta.json.
+
+## S0-04 | Isolated execution and verifier boundary
+
+The [engine audit](packets/S0-04/a1/lease-audit.json) found the per-sample provider only in a synthetic test. Completion needs a dedicated authenticated engine and a trusted per-sample lease with verified teardown. Holdout handling and fresh-clone acceptance need a separate VERIFY boundary. Do not use an owner socket, existing container or visible fixtures to fill these gaps.
