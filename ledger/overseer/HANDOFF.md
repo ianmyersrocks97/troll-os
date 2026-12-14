@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T23:39:13+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T23:48:45+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation fd7c931071905f5f3c4c7bbdd5b8b414011cd199. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:39:13+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation b3560b8e3117b8c9c9410e096213585fe81ad603. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:48:45+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-60 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+61 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared S0-05-ROUTES a1. Serial builder on hive/S0-05-ROUTES-a1. See [S0-05-ROUTES brief](packets/S0-05-ROUTES/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. S0-05-ROUTES integrated at b3560b8e3117b8c9c9410e096213585fe81ad603. Offline public metadata check only. All six command groups passed on both revisions. Fifteen synthetic switch points held and 88 inconsistencies were refused, including 55 swaps preserving the counts. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) are tracked with the dispatch despite the earlier description in the [guide](../docs/S0_05_ROUTES.md). The 16/16 SQL default used both models. No attribution per sample, trusted raw projector, new live fault, repair or VERIFY acceptance. See [integration](packets/S0-05-ROUTES/a1/integration.json).
 
 ## Session 9
 

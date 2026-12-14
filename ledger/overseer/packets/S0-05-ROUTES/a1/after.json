@@ -1,0 +1,86 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "test"
+    ],
+    "revision": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "0f6ca590e04626587fda8c2e145f010e304903bc51646dece5e7a6212925d703",
+    "seconds": 0.234
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "contract"
+    ],
+    "revision": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "0ab1c0b15d75ea1a4b51654cc3b06e69a2a3e8c6fd08c9119cd9132604c7c431",
+    "seconds": 0.438
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "security"
+    ],
+    "revision": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "700df80e325c61b6c9e2160c02fcfe6ce3a42d0406b074e773b2eb48aa22fead",
+    "seconds": 0.109
+  },
+  "history": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport ast,hashlib,sys,json,subprocess\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/S0-05/a1/s9-public-route-evidence.json'\nassert p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()=='00702de20919f122f97426495709d6ea624d5db944914214e274a0aea574db55'\nprior=json.loads(p.read_bytes())\nfor f,d in prior['inputs'].items():\n assert (root/f).resolve(strict=True)==root/f and hashlib.sha256((root/f).read_bytes()).hexdigest()==d\ndata=prior['public_dev_results']\nassert len(data)==len({r['run_id'] for r in data})==6\nassert all(r['split']=='dev' and r['suite'] in ['hive_sql','hive_extract'] for r in data)\nassert all(r['samples']==sum(r['served_by'].values()) and r['accuracy']==r['correct']/r['samples'] for r in data)\nassert all(r['inspect_status']==['success'] and r['incumbent_state_identical'] is True for r in data)\nmixed,fault=[next(r['served_by'] for r in data if r['run_id']==key) for key in ['sql-dev-incumbent-v1','sql-fault-v1']]\nassert mixed=={'openai/openai/gpt-oss-20b':13,'openai/nanbeige4.3-3b':3}\nassert fault=={'openai/openai/gpt-oss-20b':5,'openai/nanbeige4.3-3b':11}\nassert prior['status']=='BLOCKED' and prior['new_execution']=='NOT_RUN'\nprint(json.dumps(dict(inputs=len(prior['inputs']),public_aggregate_rows=len(data),requested_default_baseline=mixed,reported_fault=fault,scope='Aggregate comparison only, no attribution to a particular sample or request, no model test or deployment.')) )"
+    ],
+    "revision": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-history.log",
+    "sha256": "c0e126c6fb5ee70320e73a3d9c229214febcefb69a02e76b1a836f2bc6f7a2ee",
+    "seconds": 0.125
+  },
+  "shape": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport hashlib,ast,json\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nf=root/'ops/run_s0_05_eval.py'\nassert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()=='fe1b5475061f7a40d2a12a8985259da8acf222e7164f858d688fc01d370afad9'\nsource=ast.parse(f.read_bytes())\nfields={}\nfor node in ast.walk(source):\n if isinstance(node,ast.Assign) and isinstance(node.value,ast.Dict) and len(node.targets)==1:\n  name=getattr(node.targets[0],'id',None)\n  if name in ('report','row','record','request_tags','log_summary'):\n   assert name not in fields\n   fields[name]=[ast.literal_eval(v) for v in node.value.keys]\nassert set(fields['request_tags'])=={'work_id','lane','run_id'}\nassert fields['row']==['sample_id','status','backend_model','backend_api_base','deployment_id','after_fault','received_at']\nassert set(fields['record'])==set('id sample_id served_by response_alias backend_api_base input_tokens output_tokens elapsed_seconds after_fault scores error_type'.split())\nassert set(fields['report']) >= set('work_id run_id suite split requested_route limited_diagnostic serving_models hook_errors logs failure samples accuracy fault post_fault_samples restore incumbent_state_identical'.split())\nprint(json.dumps({'source_only':True,'bundled_header_fields':fields['row'],'samples':fields['record'],'report_fields':len(fields['report']),'missing_in_both':sorted(set(fields['request_tags'])-set(fields['row'])-set(fields['record'])),'conclusion':'Header and sample rows lack run ID. Scope must come from host-owned membership evidence. No per-run OTLP reconciliation.'}))"
+    ],
+    "revision": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-shape.log",
+    "sha256": "b645285ab623dcda2a7d1be2a871b9ba24742be91c14fda3bc4625e532edc610",
+    "seconds": 0.062
+  },
+  "exhaustive": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib,json,sys\nfrom pathlib import Path\nfrom collections import Counter\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nbranch='hive/S0-05-ROUTES-a1'\nimport subprocess\ndef blob(name):\n return subprocess.check_output(['git','--no-optional-locks','show',branch+':ops/'+name])\nassert Path(subprocess.check_output(['git','--no-optional-locks','rev-parse','--show-toplevel']).decode().strip())==root\nfor name in ('check_s0_05_routes.py','test_s0_05_routes.py'):\n f=root/'ops'/name\n assert f.resolve()==f and f.read_bytes().replace(b'\\r\\n',b'\\n')==blob(name)\nsys.path.insert(0,str(root/'ops'))\nfrom test_s0_05_routes import Fixture,INC,ALT\ndenials=Counter()\ndef denied(instance,family):\n try:instance.verify()\n except ValueError as ex:denials[(family,str(ex))]+=1\n else:raise AssertionError(family)\nfor i in range(1,16):\n x=Fixture(fault=i,prefix=i).verify()\n assert x['served_by']=={INC:i,ALT:16-i} and x['post_fault_samples']==16-i\nfor ix in range(16):\n f=Fixture()\n f.events.insert(ix,f.events[ix].copy())\n denied(f,'two successes')\n f=Fixture()\n f.log.samples[ix].gateway_backend['deployment_id']=f.events[ix]['deployment_id']='third'\n denied(f,'deployment')\n for j in range(5,16) if ix<5 else ():\n  f=Fixture()\n  x,y=f.events[ix],f.events[j]\n  for fld in ('backend_model','backend_api_base','deployment_id'):x[fld],y[fld]=y[fld],x[fld]\n  for i in (ix,j):\n   f.log.samples[i].gateway_backend.update(f.events[i])\n   f.rows[i].update(served_by=f.events[i]['backend_model'],backend_api_base=f.events[i]['backend_api_base'])\n  assert Counter(z['served_by'] for z in f.rows)==f.result['serving_models']=={INC:5,ALT:11}\n  denied(f,'cross-boundary swap')\nf=Fixture();f.result['restore']['exit']=1\ndenied(f,'failed restore')\nassert sum(denials.values())==88 and denials[('cross-boundary swap','wrong serving route')]==55\nprint(json.dumps(dict(valid_synthetic_boundaries=15,refused_synthetic_cases=sum(denials.values()),reasons=[[*k,v] for k,v in sorted(denials.items())],live='NOT_RUN'))) "
+    ],
+    "revision": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-exhaustive.log",
+    "sha256": "563afe55ec4e1ea230a95309b49f960c90c7ceaca84b54e1474e389ab027f840",
+    "seconds": 0.234
+  }
+}
