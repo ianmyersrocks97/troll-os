@@ -202,10 +202,24 @@ Break ties with the smaller, cheaper task. Follow actual dependencies, not table
 - Never run two tasks at once whose `touches[]` overlap.
 - Respect existing RAM, disk and host guardrails. Use on-demand workers, never idle daemons.
 
-**Worktrees:** one per task attempt: `git worktree add <tasks_root>/<id>-a<n> -b hive/<id>-a<n> <continuation HEAD>`.
+**Builder isolation:** use the first method below that works on this host and record it in HANDOFF. An unavailable method is never a reason to block; drop to the next one.
+
+Never use a host checkout/worktree tool that branches from the drive root (e.g. T3's separate-checkout tool when the project is `D:\`).
+
+1. **Worktree:** `git worktree add <tasks_root>/<id>-a<n> -b hive/<id>-a<n> <continuation HEAD>`.
+2. **Local clone** (if worktree creation is blocked):
+   1. `git clone --local <worktree> <tasks_root>/<id>-a<n>`
+   2. In the clone, `git switch -c hive/<id>-a<n> origin/<continuation branch>`
+   3. To integrate, from the continuation worktree run `git fetch <clone path> hive/<id>-a<n>`, then merge `FETCH_HEAD`.
+   - If the repo is large, keep one clone per builder slot and start each task on a fresh `hive/` branch from the current continuation commit.
+3. **Sequential in place** (if clones are blocked too):
+   - Exactly 1 builder at a time, on branch `hive/<id>-a<n>` inside the continuation worktree.
+   - Commit ledger changes before dispatch.
+   - Don't write `QUEUE.json` or `HANDOFF.md` while a builder is on its task branch. Keep `RUNLOG.jsonl` untracked.
+   - The builder must commit before returning. Switch back to the continuation branch before merging.
 - Merge only: no rebase, reset or force on any shared branch.
 - **Git toplevel guard:** before any git write, confirm `git rev-parse --show-toplevel` is the continuation worktree or a worktree under `<tasks_root>`. If it resolves to `D:\` or anything else, abort that command. A wrong path under `D:` silently resolves to the protected drive-root repo.
-- After DONE and evidence archival, you may remove worktrees you created yourself (path under `<tasks_root>`, branch prefix `hive/`). Nothing else.
+- After DONE and evidence archival, you may remove worktrees or clones you created yourself (path under `<tasks_root>`, branch prefix `hive/`). Nothing else.
 
 **Failure classes.** Classify every failure as exactly one of:
 - missing dependency

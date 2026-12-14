@@ -1,0 +1,9 @@
+{
+  "id": "CLI-REPIN",
+  "criteria": [
+    "Match each installed binary and version to official Windows x64 release metadata, including the signed Anthropic manifest.",
+    "Update exactly the two authorized SHA-256 pins in scaffold/runner/lanes.yaml and keep all executor settings, grants and gates intact.",
+    "Verify both pinned files and reject a modified executable or digest offline without running a live lane."
+  ],
+  "runtime": false
+}

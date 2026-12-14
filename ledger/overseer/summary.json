@@ -1,19 +1,27 @@
 {
   "states": {
-    "BLOCKED_HARD": 7,
+    "READY": 5,
     "WAITING": 61,
     "BLOCKED_OWNER": 2,
-    "BLOCKED_DEP": 1
+    "BLOCKED_DEP": 1,
+    "BLOCKED_HARD": 2,
+    "DISPATCHED": 1
   },
-  "total": 71,
-  "ready": 0,
+  "total": 72,
+  "ready": 5,
   "done": 0,
   "waiting": 61,
-  "running": 0,
+  "running": 1,
   "parked": 0,
-  "blocked": 10,
-  "next_ready": [],
-  "queue_sha256": "a3c528508aaa29c340ad153b507949fa7ac0bb6589491d6614447ae7611e9452",
-  "mode": "BLOCKED",
-  "reason": "I-02 prevents isolated task worktrees. Other lanes have recorded holds."
+  "blocked": 5,
+  "next_ready": [
+    "A-01",
+    "A-02",
+    "HI-00",
+    "S0-04",
+    "HI-09"
+  ],
+  "queue_sha256": "0c499983d3b517de49c78e60338c999479b2403721f932363129fed352b80dc5",
+  "mode": "ACTIVE",
+  "reason": null
 }

@@ -23,7 +23,7 @@ def sha(path):
 def write(path, obj):
     require(path.resolve()==path and path.parent==LED, 'Bad output path')
     tmp = path.with_name(path.name+'.'+os.urandom(8).hex()+'.tmp')
-    with tmp.open('x',encoding='utf8') as f:
+    with tmp.open('x',encoding='utf8',newline='\n') as f:
         json.dump(obj,f,ensure_ascii=True,indent=2)
         f.write('\n')
     os.replace(tmp,path)
@@ -165,7 +165,7 @@ def dependencies(t):
     return unknown,need
 def save():
     require(sha(QUEUE)==initial,'Concurrent ledger update')
-    q['updated']=now()
+    q.update(updated=now(),directive_sha256=sha(LED/'OVERSEER.md'))
     write(QUEUE,q)
     write(LED/'summary.json',summary())
 def change(t,state,reason=None,**extra):
@@ -180,6 +180,7 @@ def change(t,state,reason=None,**extra):
         require(t.get('missing_record') or dependencies(t)[0],'Missing record required')
     if state in ('READY','DISPATCHED'):
         require(not dependencies(t)[1],'Dependencies unfinished')
+        if state=='READY': t.pop('failure_class',None)
     if state=='WAITING':
         require(dependencies(t)[1] and not dependencies(t)[0],'No unfinished dependency')
     if state=='DISPATCHED':
@@ -190,9 +191,17 @@ def change(t,state,reason=None,**extra):
         require(not (extra['builder_family'].startswith('local:') and any(r['builder_family'].startswith('local:') for r in active)),'GPU busy')
         require(type(extra.get('runtime')) is bool and extra.get('acceptance'),'Missing scope')
         require(all(k not in t or t[k]==extra[k] for k in ('acceptance','runtime')),'Scope changed across attempts')
-        wt=TASKS/(t['id']+'-a'+str(extra['attempt']))
-        require(Path(extra['worktree'])==wt==wt.resolve() and Path(git(wt,'rev-parse','--show-toplevel'))==wt and git(wt,'branch','--show-current')==extra['branch']=='hive/'+wt.name,'Task isolation')
+        name=t['id']+'-a'+str(extra['attempt'])
+        wt=Path(extra['worktree'])
+        require(extra['branch']=='hive/'+name and wt==wt.resolve() and wt in (ROOT,TASKS/name),'Task isolation')
+        if wt==ROOT:
+            require(not active and not git(ROOT,'branch','--list',extra['branch']),'Serial slot or branch occupied')
+        else:
+            require(not any(Path(r['worktree'])==ROOT for r in active) and git(wt,'branch','--show-current')==extra['branch'],'Wrong task branch')
+        require(Path(git(wt,'rev-parse','--show-toplevel'))==wt,'Incorrect task root')
         require(git(wt,'rev-parse','HEAD')==HEAD and protect()['matched'],'Base or protection changed')
+    if state=='BUILT':
+        require(extra.get('built_commit')==git(ROOT,'rev-parse','--verify',t['branch']) and git(ROOT,'merge-base',HEAD,t['branch'])==HEAD and HEAD!=extra['built_commit'],'Uncommitted or stale builder')
     if state in ('BUILT','VERIFIED','REVIEWED','INTEGRATED'):
         require(prev==STATES[STATES.index(state)-1],'Invalid transition')
     if state=='REVIEWED':

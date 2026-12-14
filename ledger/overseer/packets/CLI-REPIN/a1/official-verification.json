@@ -1,0 +1,50 @@
+{
+  "utc": "2026-12-14T00:44:32+00:00",
+  "base": "c49e476a29494d755eb47b913a620bd92cc1f95f",
+  "pins": {
+    "claude": {
+      "path": "C:/Users/ianmy/.local/bin/claude.exe",
+      "old_version": "2.1.332 (Claude Code)",
+      "old_sha256": "e6652f9170a07df45f1db3e0520f1df0f7b385181ff74f70f49398a67b5fd320",
+      "new_version": "2.1.346 (Claude Code)",
+      "new_sha256": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a",
+      "release_url": "https://downloads.claude.ai/claude-code-releases/2.1.346/manifest.json",
+      "size": 309195424,
+      "checksum_reference": "platforms.win32-x64.checksum",
+      "installed_sha256": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a"
+    },
+    "codex": {
+      "path": "C:/Users/ianmy/AppData/Roaming/npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe",
+      "old_version": "codex-cli 0.159.2",
+      "old_sha256": "52f75c649bebb8001102a1dd129c1ea6d02b0940321e6d7e82ee0526753bd58a",
+      "new_version": "codex-cli 0.177.4",
+      "new_sha256": "a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b",
+      "release_url": "https://api.github.com/repos/openai/codex/releases/tags/rust-v0.177.4",
+      "size": 389464880,
+      "checksum_reference": "codex-x86_64-pc-windows-msvc.exe",
+      "installed_sha256": "a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b"
+    }
+  },
+  "anthropic_signer": "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE",
+  "signature_command": [
+    "--homedir",
+    ".",
+    "--keyring",
+    "./release.gpg",
+    "--status-fd",
+    "1",
+    "manifest.json.sig",
+    "manifest.json"
+  ],
+  "signature_exit": 0,
+  "keys": "https://downloads.claude.ai/keys/claude-code.asc",
+  "codex_release": "https://github.com/openai/codex/releases/tag/rust-v0.177.4",
+  "asset": "https://github.com/openai/codex/releases/download/rust-v0.177.4/codex-x86_64-pc-windows-msvc.exe",
+  "metadata": {
+    "manifest.json": "f163870946678dae1a93b7361df2a312e90a81a5cd0f35b8eec02df7cc0eeb13",
+    "manifest.json.sig": "787343ab2720f48f40574add6298b534d04d56b66c6d8f2776587a3480e8a6d9",
+    "claude-code.asc": "bd70a5e4a268002704024ceba7f8446024114e94f3f0bdd11c23a9e592be81c6",
+    "codex-release.json": "3cc10d27ba32290d30523535dd375cec1813814d7aff8ff33fb700230042a170",
+    "codex-package.json": "5a53de66b603b9945a4f46344ca386c98a7f015d9385b4c1702aa49b9c39c57d"
+  }
+}

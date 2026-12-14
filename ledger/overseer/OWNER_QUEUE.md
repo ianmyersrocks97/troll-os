@@ -4,11 +4,9 @@
 
 [Ian's decision](../../decisions/OWNER_2026-12-13_full_access.md) accepts the existing host mode and project folder for this run only. No permission or service setting was changed. See [previous incident](OWNER_QUEUE.md.session2). All other limits remain.
 
-## I-02 | Builder checkout isolation | A-01, A-02, HI-00, S0-04, HI-09
+## I-02 | Resolved by section 6 method 3
 
-The owner exception is active. No change to access mode is requested. The T3 project has the protected drive repository as its parent. Its child checkout tool inherits the parent commit and has no field for a task destination or a local base. The host prevents manual shell checkout creation for delegated children. The registered owner repository is also the wrong base. The existing HIVE runner places the task outside the authorized root, requires external receipts and rejects both installed CLI hashes. See [exact evidence](isolation.json).
-
-Resume on a host able to bind isolated worktrees to D:/hive-work/hexgenie-tasks/<id>-a1 and hive/<id>-a1 from the verified local hx/next03-20261213 head. Keep the owner checkout, drive root and existing worktrees untouched. No implementation attempts have been spent. Keep the family-independence and post-merge gates.
+The 2026-12-13 directive authorizes serial in-place branches. Do not request additional permission or use any separate checkout tool for this project. The original [isolation evidence](isolation.json) explains the rejected routes. All five previously blocked rows were reopened. A policy decision allows the verified CLI pin updates. It does not renew CLI smoke attempts or change owner assets.
 
 ## Existing holds
 

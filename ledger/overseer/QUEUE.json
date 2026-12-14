@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-13T23:57:54+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-14T00:46:51+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -20,7 +20,7 @@
         "Raven admission"
       ],
       "rank": 1,
-      "state": "BLOCKED_HARD",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -32,13 +32,13 @@
         "../acquisition/review/01/scan.json",
         "ledger/overseer/sources.json",
         "ledger/overseer/isolation.json",
-        "ledger/overseer/packets/A-01/a1/static-closure.json"
+        "ledger/overseer/packets/A-01/a1/static-closure.json",
+        "ledger/overseer/OVERSEER.md"
       ],
-      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/A-01-a1 from the continuation base. No implementation attempt charged.",
-      "updated": "2026-12-13T23:54:34+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T00:46:12+00:00",
       "criteria": "Separate optional plugins from the 41 direct dependencies. Check Python 3.12, lock coverage, terms and isolation without executing the source.",
-      "waiting_on": [],
-      "failure_class": "isolation failure"
+      "waiting_on": []
     },
     {
       "id": "A-02",
@@ -51,7 +51,7 @@
         "cross-spawn lock graph"
       ],
       "rank": 2,
-      "state": "BLOCKED_HARD",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -61,13 +61,13 @@
         "ledger/overseer/sources.json",
         "../acquisition/index.json",
         "ledger/overseer/isolation.json",
-        "ledger/overseer/packets/A-02/a1/windows-advisories.json"
+        "ledger/overseer/packets/A-02/a1/windows-advisories.json",
+        "ledger/overseer/OVERSEER.md"
       ],
-      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/A-02-a1 from the continuation base. No implementation attempt charged.",
-      "updated": "2026-12-13T23:54:34+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T00:46:12+00:00",
       "criteria": "Section 8.1 item 3. Verify affected paths against the three upstream advisories. Preserve frozen source and installed copies. Patch only proven affected authorized task worktrees and retest.",
-      "waiting_on": [],
-      "failure_class": "isolation failure"
+      "waiting_on": []
     },
     {
       "id": "HX-NEXT-06",
@@ -126,7 +126,7 @@
         "scaffold/repair"
       ],
       "rank": 24,
-      "state": "BLOCKED_HARD",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -138,13 +138,13 @@
         "../../hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json",
         "BUILD_PLAN.md",
         "ledger/overseer/isolation.json",
-        "ledger/overseer/packets/S0-04/a1/engine-gates.json"
+        "ledger/overseer/packets/S0-04/a1/engine-gates.json",
+        "ledger/overseer/OVERSEER.md"
       ],
-      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/S0-04-a1 from the continuation base. No implementation attempt charged.",
-      "updated": "2026-12-13T23:54:39+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T00:46:14+00:00",
       "remaining": "Verify REC-01 lease, remote termination and real engine acceptance. Do not attach an engine without admission.",
-      "waiting_on": [],
-      "failure_class": "isolation failure"
+      "waiting_on": []
     },
     {
       "id": "S0-05",
@@ -1282,7 +1282,7 @@
         "Capability ownership and overlap audit"
       ],
       "rank": 10,
-      "state": "BLOCKED_HARD",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1293,14 +1293,14 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "ledger/overseer/isolation.json",
-        "ledger/overseer/packets/HI-00/a1/current-owners.json"
+        "ledger/overseer/packets/HI-00/a1/current-owners.json",
+        "ledger/overseer/OVERSEER.md"
       ],
-      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/HI-00-a1 from the continuation base. No implementation attempt charged.",
-      "updated": "2026-12-13T23:54:35+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T00:46:14+00:00",
       "criteria": "Map current file/symbol/interface owners, register receipts for existing Ruflo, Laya, runner and DBOS. Mark exact custom planned/implemented lines to avoid.",
       "canonical_dependency": "S0-01 evidence or read-only discovery",
-      "waiting_on": [],
-      "failure_class": "isolation failure"
+      "waiting_on": []
     },
     {
       "id": "HI-01",
@@ -1570,7 +1570,7 @@
         "Remaining challengers and archive"
       ],
       "rank": 39,
-      "state": "BLOCKED_HARD",
+      "state": "READY",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1581,16 +1581,16 @@
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
         "ledger/overseer/isolation.json",
-        "ledger/overseer/packets/HI-09/a1/challengers.json"
+        "ledger/overseer/packets/HI-09/a1/challengers.json",
+        "ledger/overseer/OVERSEER.md"
       ],
-      "blocker": "I-02: host cannot create an isolated builder checkout at D:/hive-work/hexgenie-tasks/HI-09-a1 from the continuation base. No implementation attempt charged.",
-      "updated": "2026-12-13T23:54:40+00:00",
+      "blocker": null,
+      "updated": "2026-12-14T00:46:15+00:00",
       "criteria": "Source/recipe only unless a measured unmet capability triggers an isolated runtime pilot.",
       "canonical_dependency": "Any necessary admissions",
       "scope": "Static gap and recipe assessment only, subject to admission before runtime.",
       "gate_note": "No verified gap or admissions for runtime challengers. Keep Gas Town archived.",
-      "waiting_on": [],
-      "failure_class": "isolation failure"
+      "waiting_on": []
     },
     {
       "id": "HI-10",
@@ -2724,8 +2724,37 @@
       ],
       "scope": "HI-09 archive record only. Preserve existing Gas Town archive and receipt. No acquisition or runtime.",
       "gate_note": "Source order specifies archive only. No runtime launch."
+    },
+    {
+      "id": "CLI-REPIN",
+      "source": "A",
+      "title": "Verify and update the two installed subscription release checksums",
+      "deps": [],
+      "rank": 0,
+      "touches": [
+        "scaffold/runner/lanes.yaml"
+      ],
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/CLI-REPIN-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "blocker": null,
+      "updated": "2026-12-14T00:46:51+00:00",
+      "evidence": [
+        "decisions/OWNER_2026-12-13_cli_repin.md",
+        "ledger/overseer/packets/CLI-REPIN/a1/official-verification.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Match each installed binary and version to official Windows x64 release metadata, including the signed Anthropic manifest.",
+        "Update exactly the two authorized SHA-256 pins in scaffold/runner/lanes.yaml and keep all executor settings, grants and gates intact.",
+        "Verify both pinned files and reject a modified executable or digest offline without running a live lane."
+      ],
+      "runtime": false
     }
   ],
-  "reason": "I-02 prevents isolated task worktrees. Other lanes have recorded holds.",
-  "directive_sha256": "23f48ee81e83b686efee2bfcf5711bae7461b1ce3dcd7f9264950c322e6c2641"
+  "reason": null,
+  "directive_sha256": "61f526311ec22abb50ebbe4f18e0040640dc0c010649819eeef8787b14f709b8"
 }
