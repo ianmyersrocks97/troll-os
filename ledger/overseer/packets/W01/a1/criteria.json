@@ -1,0 +1,9 @@
+{
+  "id": "W01",
+  "criteria": [
+    "Map Registry, Store, graph, selector, Executor, current verifier, permissions, UI and model adapters to actual source symbols and owners. Include the development runner and durable and gateway boundaries.",
+    "Assign REUSE, EXTEND or NEW to each responsibility, give the source to contract link, keep the live implementation and development layers distinct and forbid duplicate owners.",
+    "Verify the current symbol evidence, catch tampering, missing ownership, alias confusion and stale ranges without execution, owner writes or new services."
+  ],
+  "runtime": false
+}

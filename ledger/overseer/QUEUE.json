@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:25:05+00:00",
+  "updated": "2026-12-14T04:25:51+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -431,21 +431,22 @@
         "W00"
       ],
       "touches": [
-        "Existing ownership map"
+        "tools/check_ownership_map.py",
+        "reports/W01_OWNERSHIP.md"
       ],
       "rank": 51,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W01-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-14T04:25:51+00:00",
       "canonical_dependency": "W00",
       "criteria": "actual source symbols and owners, REUSE/EXTEND/NEW disposition; no duplicates.",
       "record": "06_Build.md section 5",
@@ -461,7 +462,13 @@
         "gate_note": "Requires W00",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Map Registry, Store, graph, selector, Executor, current verifier, permissions, UI and model adapters to actual source symbols and owners. Include the development runner and durable and gateway boundaries.",
+        "Assign REUSE, EXTEND or NEW to each responsibility, give the source to contract link, keep the live implementation and development layers distinct and forbid duplicate owners.",
+        "Verify the current symbol evidence, catch tampering, missing ownership, alias confusion and stale ranges without execution, owner writes or new services."
+      ],
+      "runtime": false
     },
     {
       "id": "W02",
