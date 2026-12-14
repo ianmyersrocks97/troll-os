@@ -5,7 +5,7 @@
     "WAITING": 43,
     "BLOCKED_DEP": 1,
     "BLOCKED_HARD": 2,
-    "DISPATCHED": 1
+    "REVIEWED": 1
   },
   "total": 73,
   "ready": 0,
@@ -15,7 +15,7 @@
   "parked": 0,
   "blocked": 7,
   "next_ready": [],
-  "queue_sha256": "a20bb76099775d4938fc32fc66f1f84a3e7b2f0ff1c66cd347e92acf73b4c4f1",
+  "queue_sha256": "52f6bad44d29b882315c4751c481412787d43e96283980287ebfb43418938b3c",
   "mode": "ACTIVE",
   "reason": "Owner resumed local work after I-03. Use the exact 3.88.0 reference in resume-I-03.json."
 }
