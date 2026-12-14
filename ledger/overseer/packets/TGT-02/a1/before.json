@@ -1,0 +1,150 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "02",
+      "receipts/targets/TGT-02.json"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "421a3ec722c3859f306047cac91b7d73a2fb2c47096005df13830f703e294e88",
+    "seconds": 0.063
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "02",
+      "receipts/targets/TGT-02.json"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "421a3ec722c3859f306047cac91b7d73a2fb2c47096005df13830f703e294e88",
+    "seconds": 0.062
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "02",
+      "receipts/targets/TGT-02.json"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "421a3ec722c3859f306047cac91b7d73a2fb2c47096005df13830f703e294e88",
+    "seconds": 0.078
+  },
+  "all": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "all"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-all.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.094
+  },
+  "strict": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "all"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-strict.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.485
+  },
+  "identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,sys,subprocess\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve()\np=root/'ledger/overseer'\nprior=p/'packets/A-05/a1'\nassert not (p/'STOP').exists()\nkey='02'\nname='receipts/targets/TGT-'+key+'.json'\nf=Path(name)\nassert f.resolve()==root/f and f.stat().st_nlink==1\nraw=f.read_bytes()\nassert len(raw)<1000000\ndef unique(items):\n d=dict(items)\n assert len(d)==len(items)\n return d\ndef canonical(row):\n return json.dumps(row,sort_keys=True,allow_nan=False)\nrecords=prior/'after-contract.log'\nassert hashlib.sha256(records.read_bytes()).hexdigest()==json.loads((prior/'integration.json').read_bytes())['after']['contract']['sha256']\nrow=json.loads(raw,object_pairs_hook=unique)\nassert canonical(row)==canonical(json.loads(records.read_bytes())[int(key)-1]) and row['id']==key\nassert row['eligible'] is False and row['runtime']=='NOT_RUN' and row['tested_fallback'] is False\nfor cmd in [['contract',key,'receipts/targets/TGT-04.json'],['security',key,'./'+name],['test','all',name]]:\n r=subprocess.run([sys.executable,'-IB','tools/audit_challengers.py',*cmd],capture_output=True,timeout=20)\n assert r.returncode!=0 and b'challenger audit failed:' in r.stderr and not r.stdout\nassert raw==f.read_bytes()\nprint(json.dumps(dict(id=key,sha256=hashlib.sha256(raw).hexdigest(),projection_matches=True,mismatched_requests_refused=3,disposition=row['disposition'],eligible=False,execution='NOT_RUN')))"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-identity.log",
+    "sha256": "c42210867c5977d906a5a955c9f8175d61eaf806c2fca32cca65e62f068d395e",
+    "seconds": 0.203
+  },
+  "native": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_outputs.py",
+      "contract"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-native.log",
+    "sha256": "dd99422daa2e652b1c0e3b5d609cc8c6f21cead627dd084675113ddf7a6af126",
+    "seconds": 0.109
+  },
+  "lifecycle": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_ruflo_lifecycle.py",
+      "contract"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-lifecycle.log",
+    "sha256": "abb136c2a632bd7a45aadcaf9790a0acb66dfbadc546df336d2804705b7df9fa",
+    "seconds": 0.313
+  },
+  "windows-locks": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "contract"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-windows-locks.log",
+    "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a",
+    "seconds": 0.578
+  },
+  "supplement": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport os,json,hashlib,sys,tempfile,stat\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\np=root/'ledger/overseer/packets/TGT-02/a1'\nassert root==Path.cwd().resolve() and p.resolve()==p and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root))\nfrom tools import audit_ruflo_outputs as a\nassert Path(a.__file__).resolve()==root/'tools/audit_ruflo_outputs.py'\nref,lock,rows,_=a.audit()\ncounts=dict(readme=0,license_file=0,config=0,project=0)\norigins=[]\ndef changed(key,path,digest,payload=None):\n data=a.pinned(path,digest)\n if payload is None:payload=data[:-1]+bytes([data[-1]^1])\n try:a.verify(payload,digest,path)\n except ValueError as exc:assert str(exc).startswith('digest:')\n else:raise AssertionError(key)\n counts[key]+=1\nfor row in rows:\n folder=a.ROOT.parent/row['key']\n assert folder.resolve()==folder and folder.is_relative_to(a.ROOT)\n if row.get('terms')=='unresolved':\n  assert not any(f.name.lower().startswith(('licen','copying','notice')) for f in folder.iterdir())\n  f=folder/'README.md'\n  data=a.pinned(f,row['readme_sha256'])\n  lines=data.splitlines(keepends=True)\n  assert lines[row['line']-1].strip()==b'MIT'\n  lines[row['line']-1]=lines[row['line']-1].replace(b'MIT',b'XXX')\n  changed('readme',f,row['readme_sha256'],b''.join(lines))\n else:\n  changed('license_file',folder/row['license_file'],row['license_sha256'])\n  origin='local cache match only' if row['sha256']==ref['local_prebuild']['matches'] else 'unverified local build'\n  assert row['origin']==origin\n  origins.append(origin)\n  if origin=='unverified local build':\n   changed('config',folder/'build/config.gypi',row['config_sha256'])\n   changed('project',folder/'build'/(Path(row['file']).stem+'.vcxproj'),row['project_sha256'])\nassert counts=={'readme':5,'license_file':4,'config':3,'project':3}\nassert origins.count('unverified local build')==3 and len(origins)==4\nwith tempfile.TemporaryDirectory(dir=p,prefix='pin-check-') as scratch:\n d=Path(scratch)\n src=d/'plain'\n with src.open('xb') as new:new.write(b'fixture')\n pin=hashlib.sha256(b'fixture').hexdigest()\n assert a.pinned(src,pin)==b'fixture'\n got=[]\n import subprocess\n (d/'fixture-dir').mkdir()\n with (d/'fixture-dir/plain').open('xb') as new:new.write(b'fixture')\n def links(action):\n  cmd=['C:/Windows/System32/wsl.exe','--distribution','hexgenie','--user','hexgenie','--cd','/mnt/d/hive-work/hx-resume-20261213/integration','--exec','/usr/bin/python3','-IB','-c',\"import sys,re,os\\nfrom pathlib import Path\\nroot=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\\nassert Path.cwd()==root and os.geteuid()==1000\\ntoken,action=sys.argv[1:]\\nassert re.fullmatch('pin-check-[a-z0-9_]{8}',token)\\nd=root/'ledger/overseer/packets/TGT-02/a1'/token\\nassert d.resolve(strict=True)==d\\nfor name,dest in [('linked-file','plain'),('linked-dir','fixture-dir')]:\\n path=d/name\\n if action=='create':\\n  assert not (root/'ledger/overseer/STOP').exists()\\n  assert (d/dest).resolve(strict=True)==d/dest\\n  path.symlink_to(dest,target_is_directory=dest=='fixture-dir')\\n  assert path.is_symlink() and path.samefile(d/dest)\\n else:\\n  assert action=='cleanup'\\n  if path.is_symlink() and os.readlink(path)==dest:path.unlink()\",d.name,action]\n  subprocess.run(cmd,timeout=20,check=True,capture_output=True)\n try:\n  links('create')\n  for name in ['linked-file','linked-dir']:\n   link=d/name\n   assert link.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT\n   try:a.pinned(link/'plain' if name=='linked-dir' else link,pin)\n   except ValueError as exc:assert str(exc).startswith('redirect:')\n   else:raise AssertionError('redirect')\n   got.append(dict(name=name,refused=True))\n finally:links('cleanup')\n assert src.read_bytes()==b'fixture'\nassert not Path(scratch).exists()\nprint(json.dumps(dict(read_only_package_scope=True,reviewed_paths=5,no_separate_top_level_terms=5,mutations_refused=counts,origins=origins,redirect_controls=got,execution='NOT_RUN')))"
+    ],
+    "revision": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+    "branch": "hive/TGT-02-a1",
+    "exit": 0,
+    "log": "before-supplement.log",
+    "sha256": "f4e90ce8d1662f534431848e5b6818780b020e285230d1bd31a573fed179179e",
+    "seconds": 3.563
+  }
+}

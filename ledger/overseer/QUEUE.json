@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T22:12:40+00:00",
+  "updated": "2026-12-14T22:17:41+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -2270,10 +2270,10 @@
         "receipts/targets/TGT-02.json"
       ],
       "rank": 102,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/TGT-02-a1",
       "evidence": [
@@ -2285,12 +2285,15 @@
         "ledger/overseer/resume-I-03.json",
         "ledger/overseer/packets/A-03/a1/integration.json",
         "reports/RUFLO_OUTPUTS.md",
-        "ledger/overseer/packets/TGT-02/a1/criteria.json"
+        "ledger/overseer/packets/TGT-02/a1/criteria.json",
+        "ledger/overseer/packets/TGT-02/a1/integration.json",
+        "ledger/overseer/packets/TGT-02/a1/review.md",
+        "receipts/targets/TGT-02.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T22:12:40+00:00",
-      "disposition": null,
-      "justification": "Keep the installed copy and defer the HI-03 pilot. All three prior attempts are exhausted.",
+      "updated": "2026-12-14T22:17:40+00:00",
+      "disposition": "BLOCKED",
+      "justification": "HI-03 exhausted containment checks. No retry or live memory access.",
       "current_owner": "Ruflo 3.87.0 / getEntry, side_tasks.py / advise",
       "source_pin": "c509778f9c44eae601d848232682de4aa850a4b1",
       "source_status": "REUSE_INSTALLED",
@@ -2319,7 +2322,11 @@
         "Provide a justified static decision, measurable comparison gate and incumbent fallback. Preserve the distinction between admission and scheduling, and make no live or candidate execution claim.",
         "Reject unsupported admission, path substitution, wrong identity, ineligible runtime and altered evidence under the accepted offline checker."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+      "review.md_sha256": "159e541838c47b4d2b0d952f26fb2d99565976eb9996f9f8c866e7361d056af3",
+      "integration.json_sha256": "5e61f1f8026492811b32c09e526322f7cdd19d5937858931c2ba480d62bf6d6c",
+      "protected.json_sha256": "59dd4ec9984971756f269443fce032fcce96b0ab8ede04c8a12a006874da2e6e"
     },
     {
       "id": "TGT-03",

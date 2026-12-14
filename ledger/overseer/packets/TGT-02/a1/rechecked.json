@@ -1,0 +1,50 @@
+{
+  "utc": "2026-12-14T22:17:41+00:00",
+  "merge": "39a94c8280a7386e7a7fb7327500d01177fd8cc8",
+  "scope": "Byte identity of rerun offline outputs before and after merge. No execution or admission of Ruflo.",
+  "mirror": {
+    "A-03": {
+      "merge": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+      "log": "after-native.log",
+      "sha256": "dd99422daa2e652b1c0e3b5d609cc8c6f21cead627dd084675113ddf7a6af126"
+    },
+    "A-04": {
+      "merge": "dd1f1eed4b0798766c36e7173de4edca2e731be1",
+      "log": "after-lifecycle.log",
+      "sha256": "abb136c2a632bd7a45aadcaf9790a0acb66dfbadc546df336d2804705b7df9fa"
+    },
+    "A-02": {
+      "merge": "49ef201b4cee54c2e3bd213fdbde8e8830ae3c45",
+      "log": "after-windows-locks.log",
+      "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a"
+    }
+  },
+  "controls": {
+    "read_only_package_scope": true,
+    "reviewed_paths": 5,
+    "no_separate_top_level_terms": 5,
+    "mutations_refused": {
+      "readme": 5,
+      "license_file": 4,
+      "config": 3,
+      "project": 3
+    },
+    "origins": [
+      "unverified local build",
+      "unverified local build",
+      "local cache match only",
+      "unverified local build"
+    ],
+    "redirect_controls": [
+      {
+        "name": "linked-file",
+        "refused": true
+      },
+      {
+        "name": "linked-dir",
+        "refused": true
+      }
+    ],
+    "execution": "NOT_RUN"
+  }
+}
