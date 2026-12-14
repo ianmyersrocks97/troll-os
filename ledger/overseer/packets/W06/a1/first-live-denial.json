@@ -1,0 +1,49 @@
+{
+  "utc": "2026-12-14T20:55:18+00:00",
+  "revision": "016669318c7e1aec26e73cd0a1d0d80d25c108bb",
+  "command": [
+    "python",
+    "-IB",
+    "scaffold/runner/test_resource_window.py",
+    "test"
+  ],
+  "exit": 1,
+  "log": "after-test-initial.log",
+  "sha256": "12f1662cfa5fe41649e661bf808dd4aded073a2f1539b0f56ab2bfe05da4e4e7",
+  "trusted_packet": "HX-W06-e0c2752d01c66cbc",
+  "checkpoint": "ledger/overseer/packets/W06/a1/profile-6b3b535307160af1/HX-W06-e0c2752d01c66cbc/artifacts/c541a7d9f39b3103954bd61a815350bf7fd34c78476d95b5cd19fd559a11d490.json",
+  "checkpoint_sha256": "c541a7d9f39b3103954bd61a815350bf7fd34c78476d95b5cd19fd559a11d490",
+  "reason": "UNKNOWN/ValueError",
+  "elapsed_seconds": 6.342999999993481,
+  "valid_samples": 5,
+  "last_good_at": 279794.14,
+  "time_from_last_good_sample_start_until_stop_seconds": 3.406,
+  "child_end_to_stop": 1.312,
+  "frames": [
+    {
+      "activeFps": 60.0000024000001,
+      "renderTotalFrames": 9628073,
+      "renderSkippedFrames": 58,
+      "outputTotalFrames": 0,
+      "outputSkippedFrames": 0
+    },
+    {
+      "activeFps": 60.0000024000001,
+      "renderTotalFrames": 9628193,
+      "renderSkippedFrames": 58,
+      "outputTotalFrames": 0,
+      "outputSkippedFrames": 0
+    },
+    {
+      "activeFps": 60.0000024000001,
+      "renderTotalFrames": 9628268,
+      "renderSkippedFrames": 58,
+      "outputTotalFrames": 0,
+      "outputSkippedFrames": 0
+    }
+  ],
+  "receipt": false,
+  "pending": false,
+  "lease": null,
+  "scope": "Live guard denied an unknown reading. The last assessment failed after a long sample gap. The precise failing reading was not retained. No model or external effects. Fail closed, no receipt, no retry of this job. A separate fresh independent trial uses the unchanged merge and all the same limits."
+}

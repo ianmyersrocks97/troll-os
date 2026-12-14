@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T20:40:57+00:00",
+  "updated": "2026-12-14T20:57:12+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -723,19 +723,21 @@
         "reports/W06_RESOURCES.md"
       ],
       "rank": 56,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/W06-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W06/a1/criteria.json"
+        "ledger/overseer/packets/W06/a1/criteria.json",
+        "ledger/overseer/packets/W06/a1/integration.json",
+        "ledger/overseer/packets/W06/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T20:40:57+00:00",
+      "updated": "2026-12-14T20:57:12+00:00",
       "canonical_dependency": "W01,W05",
       "criteria": "admitted mixed workload within measured bounds, pause/yield, child budget exhaustion handled, accurate usage counters or explicit unknown.",
       "record": "06_Build.md section 5",
@@ -758,7 +760,11 @@
         "Extend the existing Windows HIVE execution path. Retain a single Store and usage owner for job, budget and evidence. Verify fresh CPU, RAM, disk, VRAM, GPU temperature and authenticated OBS GetStats during the representative workflow. Retain existing context handoff and child process ownership, finite budgets and no duplicate effects or receipts on replay.",
         "Exercise real bounded local subprocesses, resource admission before launch and monitoring while working, scoped job cancellation, malformed or unavailable samples, stale ownership and pause/recovery. Preserve the incumbent path, owner assets, original policy, measurement semantics, protected collector and live routing. No live inference or service changes."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "8a97ee15eb8f426a8527be6700692beccffca194",
+      "review.md_sha256": "90399ba25d152836415c0236656dda90d44797b7228488fa31e48253177f1baf",
+      "integration.json_sha256": "f0f3a60a49ddf7c44b1f03ffad820c384b85eb3edd5e15e1dd8d95e201888fe5",
+      "protected.json_sha256": "3f62e7a4ff17d0efa5d9a374292b2ccfb0a73c1e4d8ddf0433d8beefe9e111fa"
     },
     {
       "id": "W07",
