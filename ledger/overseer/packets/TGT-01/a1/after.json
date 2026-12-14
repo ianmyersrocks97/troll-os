@@ -1,0 +1,136 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "01",
+      "receipts/targets/TGT-01.json"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "f9b8dd3cd8911984a00c902bb9ba1e18f603eb218f6ea1b163803f4fd6933342",
+    "seconds": 0.062
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "contract",
+      "01",
+      "receipts/targets/TGT-01.json"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "f9b8dd3cd8911984a00c902bb9ba1e18f603eb218f6ea1b163803f4fd6933342",
+    "seconds": 0.078
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "01",
+      "receipts/targets/TGT-01.json"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "f9b8dd3cd8911984a00c902bb9ba1e18f603eb218f6ea1b163803f4fd6933342",
+    "seconds": 0.125
+  },
+  "all": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "test",
+      "all"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-all.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.11
+  },
+  "strict": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_challengers.py",
+      "security",
+      "all"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-strict.log",
+    "sha256": "ebf7929ce6681aa2e5d316a2f2ce2e0164cb21b7e5f508e4d29124d5a1f7ff91",
+    "seconds": 0.765
+  },
+  "identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,sys,subprocess\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve()\np=root/'ledger/overseer'\nprior=p/'packets/A-05/a1'\nassert not (p/'STOP').exists()\nkey='01'\nname='receipts/targets/TGT-'+key+'.json'\nf=Path(name)\nassert f.resolve()==root/f and f.stat().st_nlink==1\nraw=f.read_bytes()\nassert len(raw)<1000000\ndef unique(items):\n d=dict(items)\n assert len(d)==len(items)\n return d\ndef canonical(row):\n return json.dumps(row,sort_keys=True,allow_nan=False)\nrecords=prior/'after-contract.log'\nassert hashlib.sha256(records.read_bytes()).hexdigest()==json.loads((prior/'integration.json').read_bytes())['after']['contract']['sha256']\nrow=json.loads(raw,object_pairs_hook=unique)\nassert canonical(row)==canonical(json.loads(records.read_bytes())[int(key)-1]) and row['id']==key\nassert row['eligible'] is False and row['runtime']=='NOT_RUN' and row['tested_fallback'] is False\nfor cmd in [['contract',key,'receipts/targets/TGT-04.json'],['security',key,'./'+name],['test','all',name]]:\n r=subprocess.run([sys.executable,'-IB','tools/audit_challengers.py',*cmd],capture_output=True,timeout=20)\n assert r.returncode!=0 and b'challenger audit failed:' in r.stderr and not r.stdout\nassert raw==f.read_bytes()\nprint(json.dumps(dict(id=key,sha256=hashlib.sha256(raw).hexdigest(),projection_matches=True,mismatched_requests_refused=3,disposition=row['disposition'],eligible=False,execution='NOT_RUN')))"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-identity.log",
+    "sha256": "4261fd65832bc05c9e84ca17776cbbbc03d055d58340d29ab889557837f0ebad",
+    "seconds": 0.407
+  },
+  "raven-core": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_raven_core.py",
+      "contract"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-raven-core.log",
+    "sha256": "9c7c9e1083858f9229dba5ef4f12b0d4a04e4f5dfec37ce34e144b94805fbba0",
+    "seconds": 0.203
+  },
+  "raven-denials": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_raven_core.py",
+      "security"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-raven-denials.log",
+    "sha256": "21be0c3a2cc1cc0a19d7cc9443caca95e4410943d3f4383bd4e1c15542ed0993",
+    "seconds": 0.234
+  },
+  "windows-locks": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/audit_spawn_locks.py",
+      "contract"
+    ],
+    "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-windows-locks.log",
+    "sha256": "e06e63b1a52ac137d5328a70309145600d147bc5e82076a0409446b8e25c881a",
+    "seconds": 0.719
+  }
+}

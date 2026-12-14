@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-14T22:11:53+00:00",
+  "revision": "3a892799ee1fd36e725756d53863aab350a62c06",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "from pathlib import Path\nimport copy,sys,json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve()==Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root))\nfrom tools import audit_challengers as c\nassert Path(c.__file__).resolve()==root/'tools/audit_challengers.py'\nrecords=root/'ledger/overseer/packets/A-05/a1/after-contract.log'\nassert hashlib.sha256(records.read_bytes()).hexdigest()==json.loads((records.parent/'integration.json').read_bytes())['after']['contract']['sha256']\nrows=json.loads(records.read_bytes())\ncounts={}\nfor row in rows:\n data=json.dumps(row)\n c.verify(data,row)\n bad=[dict(row,eligible=True),dict(row,runtime='PASS'),dict(row,owner=[]),dict(row,pin='0'*40),dict(row,reason=''),dict(row,disposition='INTEGRATED_DEV'),dict(row,evidence={}),dict(row,advisory_matches=0.0),dict(row,tested_fallback=True),dict(row,terms_status='granted')]\n checks=[json.dumps(x) for x in bad]+[data[:-1]+',\"eligible\":false}']\n for payload in checks:\n  try:c.verify(payload,row)\n  except ValueError:pass\n  else:raise AssertionError(row['id'])\n counts[row['id']]=len(checks)\nassert len(counts)==24\nprint(json.dumps(dict(good=len(counts),refused=sum(counts.values()),counts=counts,scope='In-memory equality and strict JSON only. No candidate, live file or queue changes.')))"
+  ],
+  "exit": 0,
+  "output": {
+    "good": 24,
+    "refused": 264,
+    "counts": {
+      "01": 11,
+      "02": 11,
+      "03": 11,
+      "04": 11,
+      "05": 11,
+      "06": 11,
+      "07": 11,
+      "08": 11,
+      "09": 11,
+      "10": 11,
+      "11": 11,
+      "12": 11,
+      "13": 11,
+      "14": 11,
+      "15": 11,
+      "16": 11,
+      "17": 11,
+      "18": 11,
+      "19": 11,
+      "20": 11,
+      "21": 11,
+      "22": 11,
+      "23": 11,
+      "24": 11
+    },
+    "scope": "In-memory equality and strict JSON only. No candidate, live file or queue changes."
+  }
+}

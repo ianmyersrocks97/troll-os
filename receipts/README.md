@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**TGT-01** at local merge 3a892799ee1fd36e725756d53863aab350a62c06. [Raven](targets/TGT-01.json) remains withheld. Require a measured planning gap after HI-02 and a verified Python 3.12 dependency set. No scheduler, memory or agent takeover. The editable build requires unpinned hatchling. [Additional in-memory checks](../ledger/overseer/packets/TGT-01/a1/extra-controls.json) accepted the 24 issued projections and refused 264 changed or ambiguous records. [Builder](../ledger/overseer/packets/TGT-01/a1/result.md) | [Review](../ledger/overseer/packets/TGT-01/a1/review.md) | [Checks](../ledger/overseer/packets/TGT-01/a1/integration.json) | [Protection](../ledger/overseer/packets/TGT-01/a1/protected.json)
+
 **W10** at local merge 2444b068f79efe82edd605e556be0abc8ae4f467. [Private Syft provisioning](../reports/W10_PROVISIONER.md) for four locked rows. [Paired scans](../ledger/overseer/packets/W10/a1/paired-checks.json) agreed except for private cache paths. Two replays denied and 753-byte interrupted copy removed. Preserved conflicting synthetic files intentionally. [Three same-size changes](../ledger/overseer/packets/W10/a1/member-control.json) rejected. The driver needs the checkout and scaffold/runner on the import path. [First control error](../ledger/overseer/packets/W10/a1/driver-preflight.json) retained. Configured offline, no network confinement claim. [Builder](../ledger/overseer/packets/W10/a1/result.md) | [Review](../ledger/overseer/packets/W10/a1/review.md) | [Checks](../ledger/overseer/packets/W10/a1/integration.json) | [Protection](../ledger/overseer/packets/W10/a1/protected.json)
 
 **S0-09** [Two wheel comparisons](../ledger/overseer/packets/S0-09/a1/s9-litellm-wheel-records.json), [review](../ledger/overseer/packets/S0-09/a1/s9-litellm-wheel-review.md) and [three historical inventories](../ledger/overseer/packets/S0-09/a1/s9-coverage-groups.json). The detect-secrets license file matches the upstream hash. ddtrace-internal remains unresolved. All original image gates stand. [Details](../ledger/overseer/OWNER_QUEUE.md#session-9--current-evidence-for-local-work).
@@ -217,10 +219,11 @@ All 24 pins match their acquisition receipts. All 23 stored Git revisions resolv
 
 [Ownership map](../reports/HARNESS_OWNERSHIP_MAP.md) | [Integration results](../reports/HARNESS_INTEGRATION_RESULTS.md) | [Reviewed proposal](../reports/HARNESS_PLAN_DELTA.md)
 
-Reviewed individual decisions cover 15 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
+Reviewed individual decisions cover 16 of 24 records. The [admission report](../reports/HARNESS_ADMISSION.md) separates the original assessment from current evidence. BLOCKED here describes candidate execution. Development remains open. No candidate was activated.
 
 | Record | Build order | Candidate | Evidence |
 |---|---|---|---|
+| [TGT-01 Raven](targets/TGT-01.json) | W05/W07/W11/W15/W25 | BLOCKED | [Review](../ledger/overseer/packets/TGT-01/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-01/a1/integration.json) |
 | [TGT-04 Omnigent](targets/TGT-04.json) | S0-08/W07/W08 | BLOCKED | [Review](../ledger/overseer/packets/TGT-04/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-04/a1/integration.json) |
 | [TGT-05 LongHorizon-Harness](targets/TGT-05.json) | S0-06/S0-08/W05/W25 | BLOCKED | [Review](../ledger/overseer/packets/TGT-05/a1/review.md) / [Checks](../ledger/overseer/packets/TGT-05/a1/integration.json) |
 | [TGT-06 Paperclip](targets/TGT-06.json) | W06/W15 | DEFERRED | [Review](../ledger/overseer/packets/TGT-06/a1/review.md) ? [Checks](../ledger/overseer/packets/TGT-06/a1/integration.json) |
