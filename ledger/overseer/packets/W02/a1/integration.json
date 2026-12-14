@@ -1,0 +1,187 @@
+{
+  "id": "W02",
+  "built_commit": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+  "commit": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "test"
+      ],
+      "revision": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "branch": "hive/W02-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "a4d7c6982c1d260f12e5d566ef247e2e1f3c1524af76b562537c0536441fbf71",
+      "seconds": 0.281
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "branch": "hive/W02-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "06fa5f1712538320e8e8c4eced6524ff8138b6d80b2ed0d6946ed7c915bee4b5",
+      "seconds": 0.235
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "security"
+      ],
+      "revision": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "branch": "hive/W02-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "8f2c9bb30094cee2a58a756cfc96fd77536139f8cdaa06f87eedec06d1f473d1",
+      "seconds": 0.25
+    },
+    "dry-run": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/catalog_migration.py",
+        "dry-run"
+      ],
+      "revision": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "branch": "hive/W02-a1",
+      "exit": 0,
+      "log": "before-dry-run.log",
+      "sha256": "3be82b3358e632eed68f8d7a1706cbc2b0f6e5f546f461479850455b5c025461",
+      "seconds": 0.109
+    },
+    "W00-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "contract"
+      ],
+      "revision": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "branch": "hive/W02-a1",
+      "exit": 0,
+      "log": "before-W00-contract.log",
+      "sha256": "013dc81c67d08bfd5f1347eba2c10960af5f4c2c3a278510b11d5dd543a80048",
+      "seconds": 0.062
+    },
+    "W01-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "branch": "hive/W02-a1",
+      "exit": 0,
+      "log": "before-W01-contract.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.063
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "test"
+      ],
+      "revision": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "7cfa88e18e0831a087085cc9c5959e5ca87714724a99405ad92ccb24fcd6eb79",
+      "seconds": 0.297
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "8758f14b741cc43b63a035c6cb84340108c372e1924797f2bc8657d8fc078ba4",
+      "seconds": 0.235
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "security"
+      ],
+      "revision": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "2b047a0f43a7eca943072f6f42aece30981b995716f83ac017a3f6202bad2fde",
+      "seconds": 0.25
+    },
+    "dry-run": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/catalog_migration.py",
+        "dry-run"
+      ],
+      "revision": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-dry-run.log",
+      "sha256": "3be82b3358e632eed68f8d7a1706cbc2b0f6e5f546f461479850455b5c025461",
+      "seconds": 0.109
+    },
+    "W00-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "contract"
+      ],
+      "revision": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-W00-contract.log",
+      "sha256": "013dc81c67d08bfd5f1347eba2c10960af5f4c2c3a278510b11d5dd543a80048",
+      "seconds": 0.391
+    },
+    "W01-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ],
+      "revision": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-W01-contract.log",
+      "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+      "seconds": 0.062
+    }
+  },
+  "evidence": {
+    "Rehearse migration of the checked S06 and v2 design catalog, all S03 ALT and track links and recorded S02 amendments with original identities, source and evidence hashes preserved.": "after-test.log",
+    "Report a reproducible dry run with forward and reverse parity, correct conditional additions after collision checks and a real isolated rollback rehearsal.": "after-contract.log",
+    "Reject identity collisions, bad links and altered evidence. Keep production untouched and segregate unactivated additions, design catalog, existing contracts and runtime admissions.": "after-security.log"
+  },
+  "hashes": {
+    "Rehearse migration of the checked S06 and v2 design catalog, all S03 ALT and track links and recorded S02 amendments with original identities, source and evidence hashes preserved.": "7cfa88e18e0831a087085cc9c5959e5ca87714724a99405ad92ccb24fcd6eb79",
+    "Report a reproducible dry run with forward and reverse parity, correct conditional additions after collision checks and a real isolated rollback rehearsal.": "8758f14b741cc43b63a035c6cb84340108c372e1924797f2bc8657d8fc078ba4",
+    "Reject identity collisions, bad links and altered evidence. Keep production untouched and segregate unactivated additions, design catalog, existing contracts and runtime admissions.": "2b047a0f43a7eca943072f6f42aece30981b995716f83ac017a3f6202bad2fde"
+  }
+}

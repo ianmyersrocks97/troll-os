@@ -6,6 +6,8 @@ Local integrations on hx/next03-20261213. The owner exception covers the existin
 
 ## Current development
 
+**W02** at local merge a65b964b4789368f2578dc26bcab4d087a546ed1. [Migration rehearsal](../reports/W02_CATALOG.md) staged and rolled back 802 catalog records. All 2,354 links matched the [independent source comparison](../ledger/overseer/packets/W02/a1/independent.json) in both directions, and the full dry-run result was byte-identical after merge. The four packet inputs are tracked at 250e6e3, verified with git ls-files after review. Seven proposals remain inactive. No production registry or private Store access. [Builder](../ledger/overseer/packets/W02/a1/result.md) | [Review](../ledger/overseer/packets/W02/a1/review.md) | [Checks](../ledger/overseer/packets/W02/a1/integration.json) | [Protection](../ledger/overseer/packets/W02/a1/protected.json)
+
 **W01** at local merge 35201aac0078093d5bd82d05b1c457ae87c3ed79. The [ownership map](../reports/W01_OWNERSHIP.md) links 80 symbols in 26 files. The coordinator compared the HIVE checkout and local files with the captured ranges and [checked call sites](../ledger/overseer/packets/W01/a1/observed-calls.json). Source ownership does not establish runtime health. [Builder](../ledger/overseer/packets/W01/a1/result.md) | [Review](../ledger/overseer/packets/W01/a1/review.md) | [Checks](../ledger/overseer/packets/W01/a1/integration.json) | [Protection](../ledger/overseer/packets/W01/a1/protected.json)
 
 **W00** at local merge 7408967e2271059e3ccb0e9259c6b992397e5174. Inventory checked against 29 protected paths, 160 repositories, 72 frozen files and nine evidence links. The reviewer checked the figures. The checker covers selected report claims and needs the two local baseline files and the original CRLF host capture. VANTA, sustained read speed, service health and live site responses remain unverified. [Builder](../ledger/overseer/packets/W00/a2/result.md) | [Review](../ledger/overseer/packets/W00/a2/review.md) | [Checks](../ledger/overseer/packets/W00/a2/integration.json) | [Protection](../ledger/overseer/packets/W00/a2/protected.json)
@@ -41,6 +43,8 @@ HX-NEXT-01 through HX-NEXT-05 are historical completions. HX-NEXT-06 is open for
 - **A-01** Raven core dependency and isolation triage. Merge a714ca88e882721d8518fb3ddbdaa0bf10e42fdf. [Result](../ledger/overseer/packets/A-01/a1/result.md) | [Independent review](../ledger/overseer/packets/A-01/a1/review.md) | [Verification](../ledger/overseer/packets/A-01/a1/integration.json) | [Protection](../ledger/overseer/packets/A-01/a1/protected.json)
 
 ### Source eligibility
+
+The [Ruflo 3.88.0 cache check](../ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-preflight.json) updates the earlier 3.87.0 observations. The lock matched 621 installed names and versions. The local cache corroborated 280 archives by SHA-512, five packages were bundled and 336 lacked local archive evidence. Ten install flags and 61 manifests with lifecycle hooks were observed. No script ran. The installed tree and isolation remain unverified.
 
 The [runtime gate](../ledger/overseer/packets/HX-NEXT-06/a1/admission.json) reconciles 24 pinned source receipts to the installed build. No new candidate has a runtime pin in S0-02. Keep the current owners and isolation boundaries. Ten receipt labels differ from the index, including eight scope or precision differences. Hermes Agent and Agent Zero carry NOASSERTION in the upstream metadata despite an MIT lead. No licence clearance is inferred.
 

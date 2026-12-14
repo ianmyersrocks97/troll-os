@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-14T04:38:35+00:00",
+  "archive": "f07bda3de5d5127cb33a9d15a49e2439631d832912fe57699902c0fb45e7de55",
+  "source": "cdc9a8fcd28adba6fe69958a5acffd27db2ab6f0636e2d8efb1c57d06ed075a8",
+  "catalog": "81db63e5a176721b4f42cdc749f71877553788736ea2792e579b3af90230caae",
+  "hive_head": "db59862b82d03851416c1711798536837a686247",
+  "live_contract_manifest": "53a339c62db3acb1a24abda69f331c666a63e6ab5c3d30e8b71ad33e90a18fba",
+  "pairs": {
+    "catalog_tracks": {
+      "count": 1951,
+      "sha256": "0f77e171a839f8636568576f44bbd0283bcbec69f7896f0edf7b2a10be79d0b0"
+    },
+    "alternate_capabilities": {
+      "count": 286,
+      "sha256": "0cf73f02212326b9fb0840b213999dd78298ef3d6a87abc0663646f8efc49a71"
+    },
+    "alternate_tracks": {
+      "count": 110,
+      "sha256": "eff80f1b5c118f5c2de78120e0f71b3681c03c7e778c918870e34c93786cd3a6"
+    },
+    "proposed": {
+      "count": 7,
+      "sha256": "9f697cac9872169be63849b8748962f6185acbbe71006f22101a063e374c642b"
+    }
+  },
+  "normalization": "Unique (source, target) lexical order. Join each pair with TAB and terminate each with LF, UTF-8.",
+  "equality": "Compared the actual forward and reversed output sets to a separate reading of 05_Consolidate.md in the source archive, across all four relations.",
+  "dry_run": "3be82b3358e632eed68f8d7a1706cbc2b0f6e5f546f461479850455b5c025461"
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:39:47+00:00",
+  "updated": "2026-12-14T04:40:32+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -491,7 +491,7 @@
         "reports/W02_CATALOG.md"
       ],
       "rank": 52,
-      "state": "REVIEWED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -501,10 +501,12 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/W02/a1/before.json",
-        "ledger/overseer/packets/W02/a1/review.md"
+        "ledger/overseer/packets/W02/a1/review.md",
+        "ledger/overseer/packets/W02/a1/integration.json",
+        "ledger/overseer/packets/W02/a1/protected.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:39:47+00:00",
+      "updated": "2026-12-14T04:40:32+00:00",
       "canonical_dependency": "W01",
       "criteria": "dry-run migration report, source hashes, alias/track links, forward/reverse parity, preserved evidence hashes, rollback rehearsal; production activation separately scoped.",
       "record": "06_Build.md section 5",
@@ -528,7 +530,9 @@
       ],
       "runtime": false,
       "built_commit": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
-      "review.md_sha256": "60fa724757e56c148d743a7c46f3a7ae9d9dfe8dbf7b33912c19ee5cf66536de"
+      "review.md_sha256": "60fa724757e56c148d743a7c46f3a7ae9d9dfe8dbf7b33912c19ee5cf66536de",
+      "integration.json_sha256": "00b1ee854349106bb399a2e8fc3e84f91e04597799489c31624edf2dd267a637",
+      "protected.json_sha256": "caa45be3e1753e5b6b640e07d4d905560de1df67aa6962a3f2320c640588edd5"
     },
     {
       "id": "W03",

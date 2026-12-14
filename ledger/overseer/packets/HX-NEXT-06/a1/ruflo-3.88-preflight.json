@@ -1,0 +1,46 @@
+{
+  "utc": "2026-12-14T04:38:52+00:00",
+  "version": "3.88.0",
+  "scope": "Read-only check of the three I-03 pins, installed package manifests relative to that npm hidden lock and content-addressed cache under D:/Caches/npm. No hooks, module loads, network, private memory, installation or runtime exercise.",
+  "reference": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+  "lock_sha256": "f2f1dde45c578750f75634f61c8f87e0ff32d9152bf6ef569812d70d4ce328a0",
+  "lock_version": 3,
+  "counts": {
+    "manifest": 621,
+    "uncorroborated": 336,
+    "match": 280,
+    "total_bytes": 38235046,
+    "hooks": 61,
+    "bundled": 5,
+    "missing terms": 5
+  },
+  "names_and_versions_matching": 621,
+  "archive_mismatches": 0,
+  "cache_probe": "Check registry.npmjs.org entries against SHA-512 integrity. A cache miss does not establish an altered package. Five nested inBundle entries lack independent archives. Cached bytes do not attest the full installed tree.",
+  "install_flags": [
+    "node_modules/@claude-flow/cli",
+    "node_modules/@google/genai",
+    "node_modules/agentdb",
+    "node_modules/agentic-flow",
+    "node_modules/agentic-flow/node_modules/better-sqlite3",
+    "node_modules/argon2",
+    "node_modules/better-sqlite3",
+    "node_modules/hnswlib-node",
+    "node_modules/onnxruntime-node",
+    "node_modules/protobufjs"
+  ],
+  "lifecycle_definition": "Manifest declares any of preinstall, install, postinstall or prepare. No script executed.",
+  "terms_definition": "Missing terms means no scalar license field in the installed package manifest. No legal conclusion.",
+  "cross_spawn": [
+    {
+      "key": "node_modules/cross-spawn",
+      "version": "7.1.2",
+      "manifest_sha256": "850ebd56954d0f17e10835c7c733e2a2d49bfa6db5ae53853994ede1cd70e7f5"
+    }
+  ],
+  "raw_log": "ruflo-3.88-package-probe.log",
+  "raw_sha256": "5cf111a9704503a43f5c0edd4eef135e033f8ea014b0ed1723783e9a259cc028",
+  "canonical_observation_sha256": "7356f30d4a870f0afed761623cbc809ac9ec8ea544e518eeabfe713595b8abd6",
+  "closure": "Incomplete offline corroboration and isolation. Runtime remains unverified. No permission change, live access or configuration action.",
+  "runtime": "NOT_RUN"
+}
