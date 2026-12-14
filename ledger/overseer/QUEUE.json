@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T20:57:12+00:00",
+  "updated": "2026-12-14T20:57:24+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4233,6 +4233,54 @@
       "review.md_sha256": "78e9b3f2f9afe8504a1b34424a38cc833a72fdcde0890ac98cebf42edd5469a8",
       "integration.json_sha256": "7e78d58fe18e847c425c65458f9e6087752a7cb2f28f0c1abf96847a98116a61",
       "protected.json_sha256": "d4bab3d40f2ce990912516326071caa4321e264dd22c4b0b0042ef6a1c980af6"
+    },
+    {
+      "id": "REC-05-LAUNCH",
+      "title": "Own a pinned private collector for measured Class A receipts",
+      "touches": [
+        "tools/scoped_collector.py",
+        "tools/tests/test_scoped_collector.py",
+        "docs/SCOPED_COLLECTOR.md"
+      ],
+      "criteria": "Provide a callable Windows lifecycle for one private, pinned OpenTelemetry collector. Before launch verify the exact archive, unique binary, installed executable, generated file-only privacy config, validation and empty trusted destination. Select an OS-assigned loopback port, require unique process ownership and expose the existing collector scope and marker sender only while the owned process is ready. Demonstrate the existing runner receipt calculation with that real collector and synthetic local data in both role orders, stable separate raw JSONL retained with hashes and recomputable exact 40 input / 16 output. Prove no synthetic canary in the exported or retained material. Never send to or change the existing owner listener on 4318, never call a real provider and never claim real CLI export. Test failure cleanup, identity/config drift, unsafe workspace, early process loss and reversible default routing. Reap only the scoped child on success or failure. No retry of an uncertain send, no arbitrary exec path or launch options and no secrets, service registration, package changes, scorer or live runner edits.",
+      "source": "S0",
+      "parent": "S0-07",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03"
+      ],
+      "rank": 27,
+      "attempt": 1,
+      "updated": "2026-12-14T20:57:24+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-05-LAUNCH-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json",
+        "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
+        "ledger/overseer/packets/S0-07/a1/s9-pinned-ack.json",
+        "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
+        "docs/SCOPED_RECEIPT_SENDER.md",
+        "ledger/overseer/packets/REC-05-LAUNCH/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Provide a callable Windows lifecycle for one private, pinned OpenTelemetry collector. Before launch verify the exact archive, unique binary, installed executable, generated file-only privacy config, validation and empty trusted destination. Select an OS-assigned loopback port, require unique process ownership and expose the existing collector scope and marker sender only while the owned process is ready.",
+        "Demonstrate the existing runner receipt calculation with that real collector and synthetic local data in both role orders, stable separate raw JSONL retained with hashes and recomputable exact 40 input / 16 output. Prove no synthetic canary in the exported or retained material. Never send to or change the existing owner listener on 4318, never call a real provider and never claim real CLI export.",
+        "Test failure cleanup, identity/config drift, unsafe workspace, early process loss and reversible default routing. Reap only the scoped child on success or failure. No retry of an uncertain send, no arbitrary exec path or launch options and no secrets, service registration, package changes, scorer or live runner edits."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

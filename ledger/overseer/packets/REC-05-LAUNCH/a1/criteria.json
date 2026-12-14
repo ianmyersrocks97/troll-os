@@ -1,0 +1,9 @@
+{
+  "id": "REC-05-LAUNCH",
+  "criteria": [
+    "Provide a callable Windows lifecycle for one private, pinned OpenTelemetry collector. Before launch verify the exact archive, unique binary, installed executable, generated file-only privacy config, validation and empty trusted destination. Select an OS-assigned loopback port, require unique process ownership and expose the existing collector scope and marker sender only while the owned process is ready.",
+    "Demonstrate the existing runner receipt calculation with that real collector and synthetic local data in both role orders, stable separate raw JSONL retained with hashes and recomputable exact 40 input / 16 output. Prove no synthetic canary in the exported or retained material. Never send to or change the existing owner listener on 4318, never call a real provider and never claim real CLI export.",
+    "Test failure cleanup, identity/config drift, unsafe workspace, early process loss and reversible default routing. Reap only the scoped child on success or failure. No retry of an uncertain send, no arbitrary exec path or launch options and no secrets, service registration, package changes, scorer or live runner edits."
+  ],
+  "runtime": true
+}

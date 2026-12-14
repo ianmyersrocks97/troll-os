@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T20:57:12+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T20:57:24+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 016669318c7e1aec26e73cd0a1d0d80d25c108bb. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:57:12+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0637fe70bdd5ff29ef1814d2562ec18cb67fb4ef. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T20:57:24+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-41 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+41 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W06 integrated at 016669318c7e1aec26e73cd0a1d0d80d25c108bb. The [Windows monitor](../reports/W06_RESOURCES.md) observed an owned SQL and SHA-256 job. Before merge, 11 host samples and four portable GetStats reads showed 239 rendered frames, no skips and idle output. The [initial post-merge trial](../ledger/overseer/packets/W06/a1/first-live-denial.json) safely withheld a receipt on UNKNOWN/ValueError. There was a 3.406 s gap from the last good sample start to the stop. The precise invalid reading was not retained. The post-merge records cover a fresh job on unchanged code and thresholds. Controls covered replay, pressure, cancellation, timeout and 23 sensor refusals. Reviewer line numbers refer to the combined diff. Fixed limits for trusted CPU work only, no model use or inference capacity claim. Stale completion requires reconciliation. See [integration](packets/W06/a1/integration.json).
+Prepared REC-05-LAUNCH a1. Serial builder on hive/REC-05-LAUNCH-a1. See [REC-05-LAUNCH brief](packets/REC-05-LAUNCH/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9 checked integrations
 
