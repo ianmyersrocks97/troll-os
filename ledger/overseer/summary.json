@@ -1,30 +1,29 @@
 {
   "states": {
-    "DONE": 14,
+    "DONE": 15,
     "BLOCKED_OWNER": 4,
     "WAITING": 43,
     "BLOCKED_DEP": 1,
     "BLOCKED_HARD": 2,
-    "REVIEWED": 1,
     "VERIFIED": 1,
-    "READY": 6
+    "DISPATCHED": 1,
+    "READY": 5
   },
   "total": 72,
-  "ready": 6,
-  "done": 14,
+  "ready": 5,
+  "done": 15,
   "waiting": 43,
   "running": 2,
   "parked": 0,
   "blocked": 7,
   "next_ready": [
-    "TGT-16",
     "TGT-18",
     "TGT-19",
     "TGT-20",
     "TGT-23",
     "TGT-24"
   ],
-  "queue_sha256": "3738e915e66ab58691ce555c41c95d86bec88d949084fbd4bdd2f44122e10e9f",
+  "queue_sha256": "2c6c149c7d0ee4f9e191a52d86e05196f1243f0af88f6d9a0fe0665140cad451",
   "mode": "ACTIVE",
   "reason": null
 }

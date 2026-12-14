@@ -1,0 +1,69 @@
+{
+  "id": "TGT-14",
+  "revision": "0302069874b1bc65e2a9f2281c9cb02572971386",
+  "command": "audit_challengers.py verify lines 199-203 compares whole JSON dictionaries by sorted serialization. It uses the same mismatch text with expected ID for any field. One changed field per independent test. controls lines 213-238 also executed.",
+  "validator_sha256": "3687c6561108e9b30ec8d44b5b03f879bd9fdb5381aa7f66634e941c813834d9",
+  "blob_sha256": "59b40ad0fca32c8904cf1fac56883224be0f4ecde62a56c807edfc1fdfb6c1a8",
+  "valid_row": true,
+  "refused": {
+    "identity": {
+      "field": "id",
+      "old": "14",
+      "new": "00",
+      "id_preserved": false,
+      "reason": "14 target mismatch"
+    },
+    "source": {
+      "field": "pin",
+      "old": "288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db",
+      "new": "0000000000000000000000000000000000000000",
+      "id_preserved": true,
+      "reason": "14 target mismatch"
+    },
+    "terms": {
+      "field": "terms_status",
+      "old": "REVIEW_REQUIRED",
+      "new": "CLEARED",
+      "id_preserved": true,
+      "reason": "14 target mismatch"
+    },
+    "admission": {
+      "field": "eligible",
+      "old": false,
+      "new": true,
+      "id_preserved": true,
+      "reason": "14 target mismatch"
+    },
+    "owner": {
+      "field": "owner",
+      "old": [
+        "scaffold/durable/hive_pipeline.py / pipeline",
+        "work_orders.py / run_job"
+      ],
+      "new": [],
+      "id_preserved": true,
+      "reason": "14 target mismatch"
+    },
+    "evidence": {
+      "field": "evidence",
+      "old": "adcc489f4bf6e97476da7ddf2da544451ca4713e06b3858600b0886db8a79b97",
+      "new": "0000000000000000000000000000000000000000000000000000000000000000",
+      "id_preserved": true,
+      "reason": "14 target mismatch"
+    },
+    "decision": {
+      "field": "disposition",
+      "old": "DEFERRED",
+      "new": "INTEGRATED_DEV",
+      "id_preserved": true,
+      "reason": "14 target mismatch"
+    },
+    "rollback": {
+      "field": "fallback",
+      "old": "No activation. Quarantine source directory in place. Incumbent unchanged.",
+      "new": "activate",
+      "id_preserved": true,
+      "reason": "14 target mismatch"
+    }
+  }
+}
