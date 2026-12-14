@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:32:51+00:00",
+  "updated": "2026-12-14T04:39:47+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -491,18 +491,20 @@
         "reports/W02_CATALOG.md"
       ],
       "rank": 52,
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/W02-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W02/a1/before.json",
+        "ledger/overseer/packets/W02/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:32:51+00:00",
+      "updated": "2026-12-14T04:39:47+00:00",
       "canonical_dependency": "W01",
       "criteria": "dry-run migration report, source hashes, alias/track links, forward/reverse parity, preserved evidence hashes, rollback rehearsal; production activation separately scoped.",
       "record": "06_Build.md section 5",
@@ -524,7 +526,9 @@
         "Report a reproducible dry run with forward and reverse parity, correct conditional additions after collision checks and a real isolated rollback rehearsal.",
         "Reject identity collisions, bad links and altered evidence. Keep production untouched and segregate unactivated additions, design catalog, existing contracts and runtime admissions."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "review.md_sha256": "60fa724757e56c148d743a7c46f3a7ae9d9dfe8dbf7b33912c19ee5cf66536de"
     },
     {
       "id": "W03",
