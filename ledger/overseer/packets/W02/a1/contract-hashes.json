@@ -1,0 +1,159 @@
+{
+  "hive_head": "db59862b82d03851416c1711798536837a686247",
+  "scope": "Read-only working files at the HIVE checkout. Contracts, typed capabilities, policy operations, seed IDs and revocation references only. No private Store, signing data, held-out records or live event chain access. No activation authority.",
+  "contracts": [
+    {
+      "id": "asset.properties",
+      "version": "1.0.0",
+      "contract_sha256": "7f8adb24dadb2466eee24a36cc82b3fd3bf98fd92156187187a9c3d8fceca329"
+    },
+    {
+      "id": "image.asset-match",
+      "version": "2.0.0",
+      "contract_sha256": "4819b4fc6d08d6b69b1903636c6d607efab2c6d9530b1fa43763e54771c7e063"
+    },
+    {
+      "id": "inventory-diff",
+      "version": "1.0.0",
+      "contract_sha256": "267b5c8db680c583d6d006f4e475cf16dc72f139eb6ee0e430fa1a847833086f"
+    },
+    {
+      "id": "report.reconcile",
+      "version": "1.0.0",
+      "contract_sha256": "36593648ffd5b963c574863215d240a6165422f1c7d2b03cfa53720b9c52ad11"
+    },
+    {
+      "id": "site.change-impact",
+      "version": "1.0.0",
+      "contract_sha256": "33b1334f2a8b3de5f8599396f7b19ff3aacae9121c732542d578dee2c436c777"
+    },
+    {
+      "id": "site.ref-check",
+      "version": "1.0.0",
+      "contract_sha256": "4cbbd7810d2887556e0cae215f763eced9e2f43d20b4894ded7b422eea1c5994"
+    },
+    {
+      "id": "site.ref-check-alt",
+      "version": "1.0.0",
+      "contract_sha256": "cd4b8f157a8fc26f97d6f7e4d317eebdc600ae62f1c4aefce93a758f7dd2fc81"
+    },
+    {
+      "id": "site.ref-extract",
+      "version": "1.0.0",
+      "contract_sha256": "da3a38cb004a5f10e6351610bc8e9cec3c890749fcb756246ee36d32a5b6a957"
+    },
+    {
+      "id": "site.ref-resolve",
+      "version": "1.1.0",
+      "contract_sha256": "11d09c3826a5c0f36ccfa027829b8bba2024990b2efa4aede3cc61f03a277234"
+    },
+    {
+      "id": "site.release-diff",
+      "version": "1.0.0",
+      "contract_sha256": "bdad74b51422e4f2f9b463487e51039fdebc6896a0ed2c843735884032fe606b"
+    },
+    {
+      "id": "text.interval-merge",
+      "version": "1.0.0",
+      "contract_sha256": "21c7b021b4ee30e74f29c960f346b50881eb84057b05ee523b347d46c99db93e"
+    }
+  ],
+  "configs": {
+    "capability_types.json": "7af9a68a1eb28bed6109781d1250f874c9fb95666afeeec249a563f62b0dce10",
+    "operator_policy.json": "fedb57ddc6d80821509ef84fc64d99c1e69942d2ae8ebb59402362086a0ff3fd",
+    "pantheon-capabilities.yaml": "97757a95443e49ae9a7f4a34ef0c690c91f3b48c6ecd50453fa392a3909ac6b4",
+    "capability_revocations.json": "e41140abeed79435f9ac0be55a7bc8f26510acd44ad2ad4929b42120228123c0"
+  },
+  "typed_ids": [
+    "convert",
+    "merge",
+    "site.pack-manifest",
+    "site.pack-pages",
+    "snapshot"
+  ],
+  "operations": [
+    "convert",
+    "merge"
+  ],
+  "seed_ids": [
+    "hive:cap:C01",
+    "hive:cap:C02",
+    "hive:cap:C03",
+    "hive:cap:C04",
+    "hive:cap:C05",
+    "hive:cap:C06",
+    "hive:cap:C07",
+    "hive:cap:C08",
+    "hive:cap:C09",
+    "hive:cap:C10",
+    "hive:cap:C11",
+    "hive:cap:C12",
+    "hive:cap:C13",
+    "hive:cap:C14",
+    "hive:cap:C15",
+    "hive:cap:C16",
+    "hive:cap:C17",
+    "hive:cap:C18",
+    "hive:cap:C19",
+    "hive:cap:C20",
+    "hive:cap:C21",
+    "hive:cap:C22",
+    "hive:cap:C23",
+    "hive:cap:C24",
+    "hive:cap:C25",
+    "hive:cap:C26",
+    "hive:sys:SYS01",
+    "hive:sys:SYS02",
+    "hive:sys:SYS03",
+    "hive:sys:SYS04",
+    "hive:sys:SYS05",
+    "hive:sys:SYS06",
+    "hive:sys:SYS07",
+    "hive:sys:SYS08",
+    "hive:sys:SYS09",
+    "hive:sys:SYS10",
+    "hive:sys:SYS11",
+    "hive:rcp:RCP01",
+    "hive:rcp:RCP02",
+    "hive:rcp:RCP03",
+    "hive:rcp:RCP04",
+    "hive:rcp:RCP05",
+    "hive:rcp:RCP06",
+    "hive:rcp:RCP07",
+    "hive:rcp:RCP08",
+    "hive:rcp:RCP09",
+    "hive:rcp:RCP10",
+    "hive:family:language@v1",
+    "hive:family:structured_data@v1",
+    "hive:family:retrieval@v1",
+    "hive:family:numeric@v1",
+    "hive:family:software@v1",
+    "hive:family:visual@v1",
+    "hive:family:speech@v1",
+    "hive:family:multimodal@v1",
+    "hive:family:media@v1",
+    "hive:family:orchestration@v1"
+  ],
+  "revocation_references": [
+    {
+      "id": "image.asset-match",
+      "impl_sha256": "5d5a6fbd3fc356dd1d8519940097d6c06bbd8e083d4512429d59763cea3f2bb8"
+    },
+    {
+      "id": "site.ref-check",
+      "impl_sha256": "f0237c5af49827b0316549cfa60747234b1c9ff987f616fddf74fb0f60bc5cb8"
+    },
+    {
+      "id": "site.release-diff",
+      "impl_sha256": null
+    },
+    {
+      "id": "site.release-diff",
+      "impl_sha256": null
+    },
+    {
+      "id": "site.release-diff",
+      "impl_sha256": "74c26b1f1970c5486b44dd80cf777265c0d0d7331d53ac7179597e2fd820e3e2"
+    }
+  ]
+}

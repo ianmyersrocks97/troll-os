@@ -1,0 +1,12 @@
+{
+  "pack_sha256": "f07bda3de5d5127cb33a9d15a49e2439631d832912fe57699902c0fb45e7de55",
+  "member": "05_Consolidate.md",
+  "member_sha256": "cdc9a8fcd28adba6fe69958a5acffd27db2ab6f0636e2d8efb1c57d06ed075a8",
+  "lines_inclusive": [
+    174,
+    1003
+  ],
+  "slice_sha256": "67797bfeeca0787bdfc3a36f69925439d92cdb8157aa8c3ad9d7aba35ed008c3",
+  "catalog_sha256": "81db63e5a176721b4f42cdc749f71877553788736ea2792e579b3af90230caae",
+  "scope": "Original appendices A through E only. S02 amendments as recorded in the supplied consolidation, no standalone S02 attached. Current v2 CSV retains review flags. No runtime admission."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "W02",
+  "criteria": [
+    "Rehearse migration of the checked S06 and v2 design catalog, all S03 ALT and track links and recorded S02 amendments with original identities, source and evidence hashes preserved.",
+    "Report a reproducible dry run with forward and reverse parity, correct conditional additions after collision checks and a real isolated rollback rehearsal.",
+    "Reject identity collisions, bad links and altered evidence. Keep production untouched and segregate unactivated additions, design catalog, existing contracts and runtime admissions."
+  ],
+  "runtime": false
+}
