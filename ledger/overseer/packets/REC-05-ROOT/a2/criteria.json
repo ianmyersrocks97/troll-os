@@ -1,0 +1,9 @@
+{
+  "id": "REC-05-ROOT",
+  "criteria": [
+    "Bind the actual runner receipt reader to the active isolated collector without changing ROOT or using an ambient ledger. Require the scoped directory identity, active lifetime and existing path and process checks. No new configured ledger, service, caller override, duplicated reader or global patch. Preserve all default behavior outside scope.",
+    "Exercise both role orders through the real pinned Windows collector and existing runner with synthetic exporter data. Confirm 40/16 including a late correction and confirm independent raw counts, exact work and role, canary absence, no duplicate effects or double counting, and unchanged ambient routing. Preserve explicit nulls and reasons for unusable evidence.",
+    "Prove refusal and cleanup under directory changes, stale context after exit, incomplete evidence and failure. No checkout ledger access, owner port traffic, credentials or CLI activity. Preserve all incumbent protections including W01 source symbols and existing regression tests. Document limits and fallback."
+  ],
+  "runtime": true
+}
