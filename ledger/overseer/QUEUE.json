@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T04:14:36+00:00",
+  "updated": "2026-12-14T04:21:02+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -371,18 +371,20 @@
       ],
       "rank": 50,
       "state": "DISPATCHED",
-      "attempt": 1,
+      "attempt": 2,
       "builder_family": "claude",
       "reviewer_family": null,
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
-      "branch": "hive/W00-a1",
+      "branch": "hive/W00-a2",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "../../hexgenie-continuation-20261212/receipts/W00.continuation.json"
+        "../../hexgenie-continuation-20261212/receipts/W00.continuation.json",
+        "ledger/overseer/packets/W00/a1/before.json",
+        "ledger/overseer/packets/W00/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:14:36+00:00",
+      "updated": "2026-12-14T04:21:02+00:00",
       "canonical_dependency": "none",
       "criteria": "hashed inventory, evidence map, protected roots, baseline tests and exact blockers. No destructive mutation.",
       "record": "06_Build.md section 5",
@@ -408,7 +410,11 @@
         "Check runtime, services, hardware, frozen run evidence and site route/feed base. Separate exact outstanding evidence gaps from measured results.",
         "Exercise baseline tests and fail closed on missing, inconsistent or tampered evidence without destructive mutation."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "f7cdb0214cd9efbfbfc8df5338b299e0a4e4eed5",
+      "retired_attempts": {
+        "1": "f7cdb0214cd9efbfbfc8df5338b299e0a4e4eed5"
+      }
     },
     {
       "id": "W01",

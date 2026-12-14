@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_live_baseline.py",
+      "test"
+    ],
+    "revision": "f7cdb0214cd9efbfbfc8df5338b299e0a4e4eed5",
+    "branch": "hive/W00-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "1c1634906aa671eaac9b0fc60502782fdb9c9343231c2d7790b728a8cd073628",
+    "seconds": 0.156
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_live_baseline.py",
+      "contract"
+    ],
+    "revision": "f7cdb0214cd9efbfbfc8df5338b299e0a4e4eed5",
+    "branch": "hive/W00-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "156cbf51a292f0da9079680bebac892c4757afbf6392907e0b870553ff292107",
+    "seconds": 0.078
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_live_baseline.py",
+      "security"
+    ],
+    "revision": "f7cdb0214cd9efbfbfc8df5338b299e0a4e4eed5",
+    "branch": "hive/W00-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "74bd01883d3dc3a18da34324f1f34e33b0b86cd941c1da4c6fd7387edef91c7a",
+    "seconds": 0.063
+  }
+}

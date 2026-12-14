@@ -1,0 +1,9 @@
+{
+  "id": "W00",
+  "criteria": [
+    "Verify the hashed inventory, current checkout and branch states, evidence references and protected roots.",
+    "Check runtime, services, hardware, frozen run evidence and site route/feed base. Separate exact outstanding evidence gaps from measured results.",
+    "Exercise baseline tests and fail closed on missing, inconsistent or tampered evidence without destructive mutation."
+  ],
+  "runtime": false
+}
