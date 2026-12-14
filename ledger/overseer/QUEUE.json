@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T05:07:44+00:00",
+  "updated": "2026-12-14T05:09:31+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3665,13 +3665,13 @@
       ],
       "source": "S0",
       "parent": "S0-09",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "S0-01"
       ],
       "rank": 29,
       "attempt": 3,
-      "updated": "2026-12-14T05:07:44+00:00",
+      "updated": "2026-12-14T05:09:31+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -3689,7 +3689,9 @@
         "ledger/overseer/packets/REC-06-TEMP/a2/posix-before.json",
         "ledger/overseer/packets/REC-06-TEMP/a2/review.md",
         "ledger/overseer/packets/REC-06-TEMP/a3/before.json",
-        "ledger/overseer/packets/REC-06-TEMP/a3/review.md"
+        "ledger/overseer/packets/REC-06-TEMP/a3/review.md",
+        "ledger/overseer/packets/REC-06-TEMP/a3/integration.json",
+        "ledger/overseer/packets/REC-06-TEMP/a3/protected.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -3703,7 +3705,9 @@
         "1": "ad9ebdaab2b782a4e54976ddda05bb60ef29a69b",
         "2": "51315de5066b664b5ce5dd24986527eb26dc2da0"
       },
-      "review.md_sha256": "614c84c9e7f44a9e991c05db57fdf6276b2acc2f17bc20771dd5ea1adf8a0a9c"
+      "review.md_sha256": "614c84c9e7f44a9e991c05db57fdf6276b2acc2f17bc20771dd5ea1adf8a0a9c",
+      "integration.json_sha256": "c9a246ef30ee2d4be976e8139ff168ffc752a5e3d92016e2aee5152f92339028",
+      "protected.json_sha256": "d79d5c9e4136109f5455cc60ee81365fb67c3b95e6dec27e9f34d284a37aa849"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
