@@ -1,12 +1,14 @@
-# Overseer handoff | 2026-12-14T06:21:24+00:00 | Session 8 | interactive
+# Overseer handoff | 2026-12-14T06:30:14+00:00 | Session 8 | interactive
 
-Local development ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) in force. Root D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed integration HEAD 86365d4accc7e87d56ac8e9ceed30201928061ef. Resolve again after ledger commits. Never run git at drive root. Preserve [I-03 hashes](resume-I-03.json), original baselines and all owner assets. [Protection check](protected-exit.json). VANTA location still unconfirmed.
+Local development ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) in force. Root D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Last observed integration HEAD dbe2356968dcabf768d26edd99350dfbecc2abed. Resolve again after ledger commits. Never run git at drive root. Preserve [I-03 hashes](resume-I-03.json), original baselines and all owner assets. [Protection check](protected-exit.json). VANTA location still unconfirmed.
 
 ## Queue
 
-31 DONE, 1 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Top five READY HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits local development only. See [receipt index](../../receipts/README.md) and [remaining evidence](OWNER_QUEUE.md).
+32 DONE, 0 in progress, 47 READY, 0 waiting, 0 parked, 0 blocked. Top five READY HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. READY permits local development only. See [receipt index](../../receipts/README.md) and [remaining evidence](OWNER_QUEUE.md).
 
-REC-05-FLUSH a1 allocated to codex on hive/REC-05-FLUSH-a1 in the serial slot. Reconcile [packet](packets/REC-05-FLUSH/a1/brief.md) and actual process or agent state before any action. No other worker. Earlier development scopes remain open. Do not switch if dirty. The continuation must be clean before review.
+No running workers. REC-05-FLUSH integrated locally at dbe2356968dcabf768d26edd99350dfbecc2abed after independent review, post-merge reruns, protection and gatecheck. The [scoped receipt check](../docs/SCOPED_RECEIPT_FLUSH.md) waits for fresh markers in the trace and log pipelines, then measures both roles from one snapshot. Synthetic events on the actual pinned collector reproduced the premature 37/14 counts. Scoped accounting recovered 40/16 in both role orders. Missing confirmation leaves both counts unknown. The default listener and configuration were untouched. This is a host callback for ordered, owned collectors. It cannot recover events a client did not export. S0-07 and S0-08 remain open. See the receipt index for other work this session.
+
+Session 8 has [Ruflo archive and dependency evidence](packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json) for all 542 unique archives. Four extra native binaries and five package entries missing terms need further review. No runtime admitted. The [Windows restart control](packets/W05/a1/owned-restart-s8.json) stopped owned descendants on cancellation and driver exit and verified a single local receipt on replay. See S0-04, W03, and usage evidence in the receipt index.
 
 Session 7 integrated W00, W01, W02, REC-05-SCOPE and REC-06-TEMP. All 60 logs intact at prior handoff. W00 needs original local captures. W02 staged and reversed 802 records and 2,354 links. Seven proposed IDs inactive. New threads need their own collector scope. Keep protected port 4318 untouched. Image checker uses unique report directories. Its fake tools do not establish image, boot or rollback success. Private source, data, live model and VERIFY gates remain separate. No deployment or push requested.
 

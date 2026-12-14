@@ -1,0 +1,54 @@
+{
+  "source": "ee4813bf696a7995528670075e226a40731d813a",
+  "command": [
+    "python",
+    "-IB",
+    "-c",
+    "import sys,json,pathlib,os,hashlib,subprocess as sp,time,ctypes as ct,secrets,datetime\nfrom ctypes import wintypes as w\np=pathlib.Path\nroot=p('D:/hive-work/hx-resume-20261213/integration')\nassert p.cwd()==root==root.resolve() and os.name=='nt'\nled=root/'ledger/overseer'\nassert not (led/'STOP').exists()\nstage=led/'packets/W05/a1'\nstage.mkdir(parents=True,exist_ok=True)\nhere=stage/('job-'+secrets.token_hex(8))\nhere.mkdir();assert here.resolve()==here\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\nenv.update({k:str(here) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME']})\nenv['PATH']=str(p(sys.executable).parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\nk=ct.WinDLL('kernel32',use_last_error=True)\nk.OpenProcess.argtypes=[w.DWORD,w.BOOL,w.DWORD];k.OpenProcess.restype=w.HANDLE\nk.WaitForSingleObject.argtypes=[w.HANDLE,w.DWORD];k.WaitForSingleObject.restype=w.DWORD\nk.CloseHandle.argtypes=[w.HANDLE]\nworker=r\"\"\"\nimport sys,os,pathlib,time,hashlib,json,types,subprocess as sp\np=pathlib.Path\nr=p(sys.argv[1])\nmode=sys.argv[2]\nassert p.cwd().is_relative_to(r/'ledger/overseer/packets/W05/a1')\nfor path,digest in [('scaffold/runner/processes.py','af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'),('scaffold/durable/receipt_effect.py','3711d8cf1512ad5ddd8256f8556fb64997c1847c2b4ae2e40f80e421e3f8dc0d')]:\n f=r/path\n assert f.resolve()==f and hashlib.sha256(f.read_bytes()).hexdigest()==digest\nsys.path[:0]=[str(r/'scaffold/runner'),str(r/'scaffold/durable')]\n# This isolation probe has no CLI output or quota interface.\nsys.modules['run_workorder']=types.SimpleNamespace(quota_message=lambda text:False)\nimport processes,receipt_effect\nreceipt=dict(work_id='HX-W05-CONTROL',input_digest='c'*64,status='NOT_RUN',routes_used=['local-fixture'],verdict={'passed':False},usage={'input_tokens':None,'output_tokens':None})\neffect=p('receipt.json')\nif mode=='resume':\n assert receipt_effect.write_once(effect,receipt)=='exists_identical'\n assert receipt_effect.write_once(effect,receipt)=='exists_identical'\n try:receipt_effect.write_once(effect,dict(receipt,input_digest='d'*64))\n except receipt_effect.Conflict:pass\n else:raise AssertionError('different receipt accepted')\n print('reconciled twice and refused conflict')\n sys.exit()\nchild='''import os,sys,time,subprocess as sp,pathlib\ncode=\"import time,pathlib,os;pathlib.Path('grandchild.pid').write_text(str(os.getpid()));time.sleep(22)\"\nsp.Popen([sys.executable,'-IB','-c',code],creationflags=sp.CREATE_NO_WINDOW)\npathlib.Path(\"child.pid\").write_text(str(os.getpid()))\ntime.sleep(22)\n'''\ndef guard():\n if p('ack').is_file():\n  if mode=='crash':\n   assert receipt_effect.write_once(effect,receipt)=='created'\n   os._exit(83)\n  return 'CANCEL'\nresult=processes.owned_run([sys.executable,'-IB','-c',child],p.cwd(),dict(os.environ),'',p('stdout.log'),p('stderr.log'),12,guard)\nassert mode=='cancel' and result['stop_reason']=='CANCEL'  ,result\nprint(json.dumps(dict(exit_code=result['exit_code'],stop_reason=result['stop_reason'],tree_control=result['tree_control'])))\n\"\"\"\ndef start(folder,mode):\n return sp.Popen([sys.executable,'-IB','-c',worker,str(root),mode],cwd=folder,env=env,creationflags=sp.CREATE_NO_WINDOW,stdout=sp.PIPE,stderr=sp.PIPE,stdin=sp.DEVNULL)\nproof=[]\nctrl=sp.Popen([sys.executable,'-IB','-c','import sys;sys.stdin.read(1)'],cwd=here,env=env,creationflags=sp.CREATE_NO_WINDOW,stdin=sp.PIPE,stderr=sp.DEVNULL,stdout=sp.DEVNULL)\ntry:\n for mode in ('cancel','crash'):\n  work=here/mode;work.mkdir()\n  handles=[];ids=[]\n  proc=start(work,mode)\n  try:\n   for f in ('child.pid','grandchild.pid'):\n    t=time.monotonic()\n    while not (work/f).exists() or not (work/f).stat().st_size:\n     assert proc.poll() is None and time.monotonic()-t<8\n     time.sleep(.03)\n    pid=int((work/f).read_text())\n    h=k.OpenProcess(0x100000,False,pid)\n    assert h and k.WaitForSingleObject(h,0)==258\n    ids.append(pid);handles.append(h)\n   assert ctrl.poll() is None\n   (work/'ack').touch(exist_ok=False)\n   out,err=proc.communicate(timeout=15)\n   assert proc.returncode==(83 if mode=='crash' else 0),err[:320]\n   assert all(k.WaitForSingleObject(h,5000)==0 for h in handles)\n   assert ctrl.poll() is None\n   info=dict(mode=mode,driver=proc.pid,exit=proc.returncode,fixture_only=True,owned_pids=ids,both_exited=True,unrelated_control_alive=True)\n   if mode=='cancel':info['cancel_result']=json.loads(out)\n   if mode=='crash':\n    dst=work/'receipt.json';initial=dst.read_bytes();stamp=dst.stat().st_mtime_ns\n    restarted=start(work,'resume');rout,rerr=restarted.communicate(timeout=10)\n    assert restarted.returncode==0 and b'reconciled twice' in rout,rerr[:280]\n    assert dst.read_bytes()==initial and dst.stat().st_mtime_ns==stamp and len(list(work.glob('*receipt*')))==1\n    info.update(restarted=restarted.pid,replays=2,conflicting_input_refused=True,receipts=1,receipt_sha256=hashlib.sha256(initial).hexdigest(),original_preserved=True)\n   proof.append(info)\n  finally:\n   for h in handles:k.CloseHandle(h)\n   if proc.poll() is None:proc.wait(timeout=25)\nfinally:\n ctrl.stdin.close();ctrl.wait(timeout=5)\nassert ctrl.returncode==0\nprint(json.dumps(dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),directory=here.name,checks=proof,unrelated_control_clean_exit=True,scope='Existing Windows Job Object and receipt effect. Real processes and local files. Controlled fixtures and disabled CLI quota predicate. No DBOS, live models, external calls or proof of remote effect ownership.')))\n"
+  ],
+  "exit": 0,
+  "results": {
+    "utc": "2026-12-14T06:24:09.308311+00:00",
+    "directory": "job-f689ab40b44da206",
+    "checks": [
+      {
+        "mode": "cancel",
+        "driver": 276,
+        "exit": 0,
+        "fixture_only": true,
+        "owned_pids": [
+          19532,
+          28780
+        ],
+        "both_exited": true,
+        "unrelated_control_alive": true,
+        "cancel_result": {
+          "exit_code": 0,
+          "stop_reason": "CANCEL",
+          "tree_control": "Windows kill-on-close Job assigned before child resumes"
+        }
+      },
+      {
+        "mode": "crash",
+        "driver": 28240,
+        "exit": 83,
+        "fixture_only": true,
+        "owned_pids": [
+          29596,
+          29660
+        ],
+        "both_exited": true,
+        "unrelated_control_alive": true,
+        "restarted": 6744,
+        "replays": 2,
+        "conflicting_input_refused": true,
+        "receipts": 1,
+        "receipt_sha256": "eee3360cb2de974ddac5c7b033c27d9a8a8342db48359d7e6b5b7c6936aa6d31",
+        "original_preserved": true
+      }
+    ],
+    "unrelated_control_clean_exit": true,
+    "scope": "Existing Windows Job Object and receipt effect. Real processes and local files. Controlled fixtures and disabled CLI quota predicate. No DBOS, live models, external calls or proof of remote effect ownership."
+  },
+  "diagnostic": "Initial probe assumed killed children report nonzero. This variant records the exit and requires CANCEL and both pre-opened process handles signalled."
+}

@@ -1,0 +1,479 @@
+{
+  "id": "REC-05-FLUSH",
+  "built_commit": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+  "commit": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_receipt_flush.py",
+        "test"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "9cf86054877a55a7ff30a11d7b552c94b024aab7bb55db2210f8afab28ad7f2c",
+      "seconds": 0.187
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_receipt_flush.py",
+        "contract"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "81cd001c8744427392f2b84ab713e36937092022895928e616227ce482f40bef",
+      "seconds": 0.281
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_receipt_flush.py",
+        "security"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "1934d93fb7c8c717e2c7eeef5ff8ad3efd2af492fe6a878424b9a4aa44dbedcf",
+      "seconds": 0.203
+    },
+    "regression-test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_collector_scope.py",
+        "test"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-test.log",
+      "sha256": "f8d596d52a7d0d2485edb9a98008a8debe34084a3a1e347c41a539e79b8a6e45",
+      "seconds": 0.203
+    },
+    "regression-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_collector_scope.py",
+        "contract"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-contract.log",
+      "sha256": "b8887d802d503d5509a0ca693b7e3567b85078deb1c854d6875bee9bd9fcb1b2",
+      "seconds": 0.188
+    },
+    "regression-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_collector_scope.py",
+        "security"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-security.log",
+      "sha256": "8e8f25fd5c21de88e22024b8e59cd7f3e3c4f3e217faa4db4b1ce31b02b57179",
+      "seconds": 0.203
+    },
+    "regression-previous-test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "test"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-test.log",
+      "sha256": "99f4ec2889c9467eb0bdc0ec06e2eabe7576b1e1733ad25d0a9b255583dd69cc",
+      "seconds": 1.156
+    },
+    "regression-previous-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "contract"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-contract.log",
+      "sha256": "a8bce1facad2542754070929676e874b64010631c2fd1a1a81d0fb2166dd56a0",
+      "seconds": 2.5
+    },
+    "regression-previous-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "security"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-security.log",
+      "sha256": "4ac69022c21da6618078bde69ff2fc4ad99e826b61014de254db76c9710833d2",
+      "seconds": 1.047
+    },
+    "regression-previous-incumbent_runner": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-incumbent_runner.log",
+      "sha256": "191a60f9fcb3770ae68b19569326ef37bfdec8acbfb567ba4051ab554dc4609f",
+      "seconds": 4.25
+    },
+    "regression-previous-child_environment": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/tests",
+        "-p",
+        "test_environment.py",
+        "-v"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-child_environment.log",
+      "sha256": "42779a0b5877a35d9948f37d2087320e29f89bbae3a2fd93f55a067a88cce3b6",
+      "seconds": 0.39
+    },
+    "regression-previous-rollup": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "test"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-rollup.log",
+      "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+      "seconds": 0.109
+    },
+    "regression-previous-rollup_contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "contract"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-rollup_contract.log",
+      "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+      "seconds": 1.078
+    },
+    "regression-previous-rollup_security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "security"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-regression-previous-rollup_security.log",
+      "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+      "seconds": 0.344
+    },
+    "collector": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import datetime as dt,http.client,hashlib,json,os,pathlib,secrets,subprocess,sys,tarfile,time,tomllib\nfrom pathlib import Path\nimport socket,struct,ctypes as ct\ndef listeners(port):\n n=ct.c_ulong()\n get=ct.windll.iphlpapi.GetExtendedTcpTable\n args=(False,socket.AF_INET,3,0)\n code=get(None,ct.byref(n),*args)\n assert code==122 and 4<=n.value<16777216\n buf=ct.create_string_buffer(n.value)\n if get(buf,ct.byref(n),*args):raise RuntimeError('cannot verify collector PID')\n rows=[struct.unpack_from('<6I',buf,4+i*24) for i in range(struct.unpack_from('<I',buf)[0])]\n return sorted((socket.inet_ntoa(struct.pack('<I',ip)),pid) for state,ip,num,_,_,pid in rows if socket.ntohs(num&65535)==port)\nroot=Path.cwd()\nassert root.resolve()==root==Path('D:/hive-work/hx-resume-20261213/integration')\nd=root/'ledger/overseer/packets/REC-05-FLUSH/a1'\nassert d.resolve()==d and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root/'tools'))\nimport telemetry as t, ledger_rollup as ledger\ndef digest(path):\n assert path.resolve()==path and path.is_file()\n with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(root/'pins.yaml')=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\npin=json.loads((root/'pins.yaml').read_bytes())['tools']['otel-collector']\nbinary=Path(pin['runtime_path'])/'otelcol-contrib.exe'\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads')/pin['url'].rsplit('/',1)[-1]\nassert digest(archive)==pin['sha256']\nwith tarfile.open(archive,'r:gz') as tf:\n members=[m for m in tf if Path(m.name).name==binary.name and m.isfile()]\n assert len(members)==1\n with tf.extractfile(members[0]) as f:expected=hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(binary)==expected=='fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826'\nold=listeners(4318)\nrun='probe-'+secrets.token_hex(8)\nhere=d/run\nhere.mkdir()\nassert here.resolve()==here\ndest=here/'ledger/otel/2026-12-13.jsonl'\ndest.parent.mkdir(parents=True)\nconf=here/'config.json'\nwid='HX-SCOPE-LOCAL'\nwith socket.socket() as probe:\n probe.bind(('127.0.0.1',0))\n port=probe.getsockname()[1]\nassert 49152<=port<=65535 and not listeners(port)\nbase='http://127.0.0.1:'+str(port)\ncanary='TEST ONLY '+secrets.token_hex(16)\nwith t.collector_scope(port):\n cfg=t.collector_config(dest)\n assert cfg['receivers']=={'otlp':{'protocols':{'http':{'endpoint':base[7:]}}}}\n assert cfg['exporters']['file']['path']==str(dest) and cfg['exporters']['file']['append']\n assert set(cfg['exporters'])=={'file'} and cfg['service']['telemetry']['metrics']['level']=='none'\n env=t.environment(wid,'BUILD','A',run)\n assert env['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n codex=tomllib.loads('\\n'.join(t.codex_config_args(wid,'BUILD',run)[1::2]))['otel']\n assert codex['trace_exporter']['otlp-http']['endpoint']==base+'/v1/traces'\n conf.write_text(json.dumps(cfg),encoding='utf8')\nassert t.environment(wid,'BUILD','A',run)['OTEL_EXPORTER_OTLP_ENDPOINT']=='http://127.0.0.1:4318'\nchild=t.os_environment()\nchild.update(TEMP=str(here),TMP=str(here),HOME=str(here),USERPROFILE=str(here))\nflags=subprocess.CREATE_NO_WINDOW\nwith (here/'validate.log').open('xb') as log:\n check=subprocess.run([str(binary),'validate','--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,timeout=30,creationflags=flags)\nassert check.returncode==0\nwith (here/'collector.log').open('xb') as log:\n proc=subprocess.Popen([str(binary),'--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,creationflags=flags)\n try:\n  for i in range(120):\n   assert proc.poll() is None\n   if listeners(port)==[('127.0.0.1',proc.pid)]:break\n   time.sleep(.1)\n  else:raise RuntimeError('no owned listener')\n\n  from unittest.mock import patch\n  from types import SimpleNamespace\n  sys.path.insert(0,str(root/'scaffold/runner'))\n  with patch.dict(sys.modules,yaml=SimpleNamespace()):\n   import run_workorder as runner\n  def attr(k,v):return {'key':k,'value':{'stringValue':v} if type(v)==str else {'intValue':str(v)}}\n  attempt=secrets.token_hex(16)\n  steps=[]\n  for role in ['builder','verifier']:\n   steps.append(dict(role=role,exit_code=0,stop_reason=None,events=[dict(event='finish',state='WAITING_VERIFICATION',role=role,attempt_id=attempt,run_id=attempt+'-'+role,work_id=wid)],**{'class':'A'}))\n  def measure():\n   with patch.object(runner,'ROOT',here):\n    return runner._attempt_tokens(wid,attempt,steps,True)\n  def send(role,sequence,inp,out):\n   with t.collector_scope(port):\n    e=runner.child_env(wid,'BUILD',attempt+'-'+role)\n   assert e['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n   attrs=[attr(k,v) for k,v in (x.split('=',1) for x in e['OTEL_RESOURCE_ATTRIBUTES'].split(','))]\n   init=time.time_ns()\n   if role=='builder':\n    span=dict(traceId=secrets.token_hex(16),spanId=secrets.token_hex(8),name=canary,startTimeUnixNano=str(init),endTimeUnixNano=str(init+1000000),attributes=[attr('gen_ai.usage.input_tokens',inp),attr('gen_ai.usage.output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceSpans=[dict(resource=dict(attributes=attrs),scopeSpans=[dict(scope=dict(name=canary),spans=[span])])]);signal='traces'\n   else:\n    entry=dict(timeUnixNano=str(init),body=dict(stringValue=canary),attributes=[attr('event.name','api_request'),attr('event.sequence',sequence),attr('session.id',attempt),attr('input_tokens',inp),attr('output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceLogs=[dict(resource=dict(attributes=attrs),scopeLogs=[dict(scope=dict(name=canary),logRecords=[entry])])]);signal='logs'\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=5)\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    reply=conn.getresponse()\n    assert reply.status==200\n    ack=reply.read(4096)\n    assert not any(json.loads(ack or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  def observe(x,y):\n   for _ in range(120):\n    assert proc.poll() is None\n    counts,err=measure()\n    if counts==dict(input_tokens=x,output_tokens=y) and not err:return counts\n    time.sleep(.05)\n   raise AssertionError((counts,err))\n  send('builder',1,17,9)\n  send('verifier',1,20,5)\n  before=observe(37,14)\n  send('verifier',2,3,2)\n  start=time.monotonic()\n  immediate=measure()\n  seen_signals=[]\n  def sender(signal,payload,deadline):\n   assert signal in ('traces','logs') and signal not in seen_signals\n   seen_signals.append(signal)\n   assert time.monotonic()<deadline and listeners(port)==[('127.0.0.1',proc.pid)]\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=min(3,deadline-time.monotonic()))\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    resp=conn.getresponse()\n    return resp.status==200 and not any(json.loads(resp.read(4096) or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  with t.collector_scope(port,receipt_sender=sender):\n   confirmed=measure()\n  assert set(seen_signals)=={'logs','traces'} and len(seen_signals)==2\n  assert confirmed==({'input_tokens':40,'output_tokens':16},None),confirmed\n  with t.collector_scope(port):\n   incomplete=measure()\n  assert incomplete[0]=={'input_tokens':None,'output_tokens':None} and incomplete[1]\n  after=observe(40,16)\n  elapsed=round(time.monotonic()-start,4)\n  assert dest.resolve()==dest and dest.stat().st_nlink==1 and canary.encode() not in dest.read_bytes()\n  saved=digest(dest)\n finally:\n  if proc.poll() is None:proc.terminate()\n  proc.wait(timeout=8)\nassert saved==digest(dest) and not listeners(port) and old==listeners(4318)\nassert all(canary.encode() not in f.read_bytes() for f in here.rglob('*') if f.is_file())\nassert measure()==(after,None)\nprint(json.dumps(dict(packet=run,synthetic=True,source='synthetic local Class A trace and two log events, all acknowledged',pin=pin['sha256'],binary=expected,pid=proc.pid,endpoint=base,config=digest(conf),ledger=saved,validation=check.returncode,canary_absent=True,owner_listener_unchanged=True,process_ended=True,prior=before,immediate_after_ack=immediate,final=after,through_confirmation_seconds=elapsed,confirmed=confirmed,marker_pipelines=seen_signals,no_sender_unknown=True)))\n"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-collector.log",
+      "sha256": "cca7636f19f26d38d83026f3714d659c1551730ba0a8eab4b13d4f68829684e0",
+      "seconds": 7.046
+    },
+    "collector-reverse": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import datetime as dt,http.client,hashlib,json,os,pathlib,secrets,subprocess,sys,tarfile,time,tomllib\nfrom pathlib import Path\nimport socket,struct,ctypes as ct\ndef listeners(port):\n n=ct.c_ulong()\n get=ct.windll.iphlpapi.GetExtendedTcpTable\n args=(False,socket.AF_INET,3,0)\n code=get(None,ct.byref(n),*args)\n assert code==122 and 4<=n.value<16777216\n buf=ct.create_string_buffer(n.value)\n if get(buf,ct.byref(n),*args):raise RuntimeError('cannot verify collector PID')\n rows=[struct.unpack_from('<6I',buf,4+i*24) for i in range(struct.unpack_from('<I',buf)[0])]\n return sorted((socket.inet_ntoa(struct.pack('<I',ip)),pid) for state,ip,num,_,_,pid in rows if socket.ntohs(num&65535)==port)\nroot=Path.cwd()\nassert root.resolve()==root==Path('D:/hive-work/hx-resume-20261213/integration')\nd=root/'ledger/overseer/packets/REC-05-FLUSH/a1'\nassert d.resolve()==d and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root/'tools'))\nimport telemetry as t, ledger_rollup as ledger\ndef digest(path):\n assert path.resolve()==path and path.is_file()\n with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(root/'pins.yaml')=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\npin=json.loads((root/'pins.yaml').read_bytes())['tools']['otel-collector']\nbinary=Path(pin['runtime_path'])/'otelcol-contrib.exe'\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads')/pin['url'].rsplit('/',1)[-1]\nassert digest(archive)==pin['sha256']\nwith tarfile.open(archive,'r:gz') as tf:\n members=[m for m in tf if Path(m.name).name==binary.name and m.isfile()]\n assert len(members)==1\n with tf.extractfile(members[0]) as f:expected=hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(binary)==expected=='fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826'\nold=listeners(4318)\nrun='probe-'+secrets.token_hex(8)\nhere=d/run\nhere.mkdir()\nassert here.resolve()==here\ndest=here/'ledger/otel/2026-12-13.jsonl'\ndest.parent.mkdir(parents=True)\nconf=here/'config.json'\nwid='HX-SCOPE-LOCAL'\nwith socket.socket() as probe:\n probe.bind(('127.0.0.1',0))\n port=probe.getsockname()[1]\nassert 49152<=port<=65535 and not listeners(port)\nbase='http://127.0.0.1:'+str(port)\ncanary='TEST ONLY '+secrets.token_hex(16)\nwith t.collector_scope(port):\n cfg=t.collector_config(dest)\n assert cfg['receivers']=={'otlp':{'protocols':{'http':{'endpoint':base[7:]}}}}\n assert cfg['exporters']['file']['path']==str(dest) and cfg['exporters']['file']['append']\n assert set(cfg['exporters'])=={'file'} and cfg['service']['telemetry']['metrics']['level']=='none'\n env=t.environment(wid,'BUILD','A',run)\n assert env['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n codex=tomllib.loads('\\n'.join(t.codex_config_args(wid,'BUILD',run)[1::2]))['otel']\n assert codex['trace_exporter']['otlp-http']['endpoint']==base+'/v1/traces'\n conf.write_text(json.dumps(cfg),encoding='utf8')\nassert t.environment(wid,'BUILD','A',run)['OTEL_EXPORTER_OTLP_ENDPOINT']=='http://127.0.0.1:4318'\nchild=t.os_environment()\nchild.update(TEMP=str(here),TMP=str(here),HOME=str(here),USERPROFILE=str(here))\nflags=subprocess.CREATE_NO_WINDOW\nwith (here/'validate.log').open('xb') as log:\n check=subprocess.run([str(binary),'validate','--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,timeout=30,creationflags=flags)\nassert check.returncode==0\nwith (here/'collector.log').open('xb') as log:\n proc=subprocess.Popen([str(binary),'--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,creationflags=flags)\n try:\n  for i in range(120):\n   assert proc.poll() is None\n   if listeners(port)==[('127.0.0.1',proc.pid)]:break\n   time.sleep(.1)\n  else:raise RuntimeError('no owned listener')\n\n  from unittest.mock import patch\n  from types import SimpleNamespace\n  sys.path.insert(0,str(root/'scaffold/runner'))\n  with patch.dict(sys.modules,yaml=SimpleNamespace()):\n   import run_workorder as runner\n  def attr(k,v):return {'key':k,'value':{'stringValue':v} if type(v)==str else {'intValue':str(v)}}\n  attempt=secrets.token_hex(16)\n  steps=[]\n  for role in ['builder','verifier']:\n   steps.append(dict(role=role,exit_code=0,stop_reason=None,events=[dict(event='finish',state='WAITING_VERIFICATION',role=role,attempt_id=attempt,run_id=attempt+'-'+role,work_id=wid)],**{'class':'A'}))\n  def measure():\n   with patch.object(runner,'ROOT',here):\n    return runner._attempt_tokens(wid,attempt,steps,True)\n  def send(role,sequence,inp,out):\n   with t.collector_scope(port):\n    e=runner.child_env(wid,'BUILD',attempt+'-'+role)\n   assert e['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n   attrs=[attr(k,v) for k,v in (x.split('=',1) for x in e['OTEL_RESOURCE_ATTRIBUTES'].split(','))]\n   init=time.time_ns()\n   if role=='verifier':\n    span=dict(traceId=secrets.token_hex(16),spanId=secrets.token_hex(8),name=canary,startTimeUnixNano=str(init),endTimeUnixNano=str(init+1000000),attributes=[attr('gen_ai.usage.input_tokens',inp),attr('gen_ai.usage.output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceSpans=[dict(resource=dict(attributes=attrs),scopeSpans=[dict(scope=dict(name=canary),spans=[span])])]);signal='traces'\n   else:\n    entry=dict(timeUnixNano=str(init),body=dict(stringValue=canary),attributes=[attr('event.name','api_request'),attr('event.sequence',sequence),attr('session.id',attempt),attr('input_tokens',inp),attr('output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceLogs=[dict(resource=dict(attributes=attrs),scopeLogs=[dict(scope=dict(name=canary),logRecords=[entry])])]);signal='logs'\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=5)\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    reply=conn.getresponse()\n    assert reply.status==200\n    ack=reply.read(4096)\n    assert not any(json.loads(ack or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  def observe(x,y):\n   for _ in range(120):\n    assert proc.poll() is None\n    counts,err=measure()\n    if counts==dict(input_tokens=x,output_tokens=y) and not err:return counts\n    time.sleep(.05)\n   raise AssertionError((counts,err))\n  send('verifier',1,17,9)\n  send('builder',1,20,5)\n  before=observe(37,14)\n  send('verifier',2,3,2)\n  start=time.monotonic()\n  immediate=measure()\n  seen_signals=[]\n  def sender(signal,payload,deadline):\n   assert signal in ('traces','logs') and signal not in seen_signals\n   seen_signals.append(signal)\n   assert time.monotonic()<deadline and listeners(port)==[('127.0.0.1',proc.pid)]\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=min(3,deadline-time.monotonic()))\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    resp=conn.getresponse()\n    return resp.status==200 and not any(json.loads(resp.read(4096) or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  with t.collector_scope(port,receipt_sender=sender):\n   confirmed=measure()\n  assert set(seen_signals)=={'logs','traces'} and len(seen_signals)==2\n  assert confirmed==({'input_tokens':40,'output_tokens':16},None),confirmed\n  with t.collector_scope(port):\n   incomplete=measure()\n  assert incomplete[0]=={'input_tokens':None,'output_tokens':None} and incomplete[1]\n  after=observe(40,16)\n  elapsed=round(time.monotonic()-start,4)\n  assert dest.resolve()==dest and dest.stat().st_nlink==1 and canary.encode() not in dest.read_bytes()\n  saved=digest(dest)\n finally:\n  if proc.poll() is None:proc.terminate()\n  proc.wait(timeout=8)\nassert saved==digest(dest) and not listeners(port) and old==listeners(4318)\nassert all(canary.encode() not in f.read_bytes() for f in here.rglob('*') if f.is_file())\nassert measure()==(after,None)\nprint(json.dumps(dict(packet=run,synthetic=True,reverse_roles=True,source='synthetic local Class A trace and two log events, all acknowledged',pin=pin['sha256'],binary=expected,pid=proc.pid,endpoint=base,config=digest(conf),ledger=saved,validation=check.returncode,canary_absent=True,owner_listener_unchanged=True,process_ended=True,prior=before,immediate_after_ack=immediate,final=after,through_confirmation_seconds=elapsed,confirmed=confirmed,marker_pipelines=seen_signals,no_sender_unknown=True)))\n"
+      ],
+      "revision": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "branch": "hive/REC-05-FLUSH-a1",
+      "exit": 0,
+      "log": "before-collector-reverse.log",
+      "sha256": "bfae4783a3a1cdf83ec6806a0b75bba56edd141edfba49820e597fe418938e9b",
+      "seconds": 7.063
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_receipt_flush.py",
+        "test"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "3a018b1433dc3bff06a77d4739df1b110b93ca71b1520f0d32f4dd8567c0c8fb",
+      "seconds": 0.234
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_receipt_flush.py",
+        "contract"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "60f2f5ca2739c0b9801e3239de1847ee8ec2da57a89ee9668f346788afafe236",
+      "seconds": 1.187
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_receipt_flush.py",
+        "security"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "46bf1670d5749d89b29beb70669c972d3f17731e37b53ce8f888a17f939b83bb",
+      "seconds": 0.25
+    },
+    "regression-test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_collector_scope.py",
+        "test"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-test.log",
+      "sha256": "3b86c6ed12ac15f6b3698d6ca66dc19caa300470cc3153607d9ab22873068255",
+      "seconds": 0.328
+    },
+    "regression-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_collector_scope.py",
+        "contract"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-contract.log",
+      "sha256": "0542784104f2324c31393f41117ad5a9868c6710b95577c64ac91d77ffdb2d0a",
+      "seconds": 0.281
+    },
+    "regression-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_collector_scope.py",
+        "security"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-security.log",
+      "sha256": "8e8f25fd5c21de88e22024b8e59cd7f3e3c4f3e217faa4db4b1ce31b02b57179",
+      "seconds": 0.203
+    },
+    "regression-previous-test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "test"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-test.log",
+      "sha256": "4c15b2514590b77537d828e64b977254c05391a5b41c3fd74c491f7bb9404a09",
+      "seconds": 11.016
+    },
+    "regression-previous-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "contract"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-contract.log",
+      "sha256": "bed1c9ce0b3572032cd2f133b03d895d300d7bdd7c685f7ae73b0753b6dae741",
+      "seconds": 10.609
+    },
+    "regression-previous-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_usage_receipts.py",
+        "security"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-security.log",
+      "sha256": "d96ce881c8000b5b29d675c9035f7bbfca84032e42060b866aa14290062d9249",
+      "seconds": 4.047
+    },
+    "regression-previous-incumbent_runner": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_harness_adapter.py",
+        "test"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-incumbent_runner.log",
+      "sha256": "feeab413fa32c3d32e472dccd1ab6db9d95c1169440d6572154f40a585d5bab7",
+      "seconds": 11.219
+    },
+    "regression-previous-child_environment": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/tests",
+        "-p",
+        "test_environment.py",
+        "-v"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-child_environment.log",
+      "sha256": "b398233da442d2f3984a2b81ab1d14a24e0c9d1c37af2af5b2c3052a00d1e063",
+      "seconds": 0.469
+    },
+    "regression-previous-rollup": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "test"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-rollup.log",
+      "sha256": "ceaf75406129266db6ffa27d387596dc5bab8a081167f4cd51d951fe9cae396d",
+      "seconds": 0.093
+    },
+    "regression-previous-rollup_contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "contract"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-rollup_contract.log",
+      "sha256": "013b8761b4fa8de9cf64323d26515b780c5e71f876cfec75a03ae667bc7957ae",
+      "seconds": 1.25
+    },
+    "regression-previous-rollup_security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_ledger_rollup.py",
+        "security"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-regression-previous-rollup_security.log",
+      "sha256": "6e088c14f0ab7a4d3aa1eb2376a8e800cb78b776cbd0bb1061d04e0b81e80720",
+      "seconds": 0.375
+    },
+    "collector": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import datetime as dt,http.client,hashlib,json,os,pathlib,secrets,subprocess,sys,tarfile,time,tomllib\nfrom pathlib import Path\nimport socket,struct,ctypes as ct\ndef listeners(port):\n n=ct.c_ulong()\n get=ct.windll.iphlpapi.GetExtendedTcpTable\n args=(False,socket.AF_INET,3,0)\n code=get(None,ct.byref(n),*args)\n assert code==122 and 4<=n.value<16777216\n buf=ct.create_string_buffer(n.value)\n if get(buf,ct.byref(n),*args):raise RuntimeError('cannot verify collector PID')\n rows=[struct.unpack_from('<6I',buf,4+i*24) for i in range(struct.unpack_from('<I',buf)[0])]\n return sorted((socket.inet_ntoa(struct.pack('<I',ip)),pid) for state,ip,num,_,_,pid in rows if socket.ntohs(num&65535)==port)\nroot=Path.cwd()\nassert root.resolve()==root==Path('D:/hive-work/hx-resume-20261213/integration')\nd=root/'ledger/overseer/packets/REC-05-FLUSH/a1'\nassert d.resolve()==d and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root/'tools'))\nimport telemetry as t, ledger_rollup as ledger\ndef digest(path):\n assert path.resolve()==path and path.is_file()\n with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(root/'pins.yaml')=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\npin=json.loads((root/'pins.yaml').read_bytes())['tools']['otel-collector']\nbinary=Path(pin['runtime_path'])/'otelcol-contrib.exe'\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads')/pin['url'].rsplit('/',1)[-1]\nassert digest(archive)==pin['sha256']\nwith tarfile.open(archive,'r:gz') as tf:\n members=[m for m in tf if Path(m.name).name==binary.name and m.isfile()]\n assert len(members)==1\n with tf.extractfile(members[0]) as f:expected=hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(binary)==expected=='fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826'\nold=listeners(4318)\nrun='probe-'+secrets.token_hex(8)\nhere=d/run\nhere.mkdir()\nassert here.resolve()==here\ndest=here/'ledger/otel/2026-12-13.jsonl'\ndest.parent.mkdir(parents=True)\nconf=here/'config.json'\nwid='HX-SCOPE-LOCAL'\nwith socket.socket() as probe:\n probe.bind(('127.0.0.1',0))\n port=probe.getsockname()[1]\nassert 49152<=port<=65535 and not listeners(port)\nbase='http://127.0.0.1:'+str(port)\ncanary='TEST ONLY '+secrets.token_hex(16)\nwith t.collector_scope(port):\n cfg=t.collector_config(dest)\n assert cfg['receivers']=={'otlp':{'protocols':{'http':{'endpoint':base[7:]}}}}\n assert cfg['exporters']['file']['path']==str(dest) and cfg['exporters']['file']['append']\n assert set(cfg['exporters'])=={'file'} and cfg['service']['telemetry']['metrics']['level']=='none'\n env=t.environment(wid,'BUILD','A',run)\n assert env['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n codex=tomllib.loads('\\n'.join(t.codex_config_args(wid,'BUILD',run)[1::2]))['otel']\n assert codex['trace_exporter']['otlp-http']['endpoint']==base+'/v1/traces'\n conf.write_text(json.dumps(cfg),encoding='utf8')\nassert t.environment(wid,'BUILD','A',run)['OTEL_EXPORTER_OTLP_ENDPOINT']=='http://127.0.0.1:4318'\nchild=t.os_environment()\nchild.update(TEMP=str(here),TMP=str(here),HOME=str(here),USERPROFILE=str(here))\nflags=subprocess.CREATE_NO_WINDOW\nwith (here/'validate.log').open('xb') as log:\n check=subprocess.run([str(binary),'validate','--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,timeout=30,creationflags=flags)\nassert check.returncode==0\nwith (here/'collector.log').open('xb') as log:\n proc=subprocess.Popen([str(binary),'--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,creationflags=flags)\n try:\n  for i in range(120):\n   assert proc.poll() is None\n   if listeners(port)==[('127.0.0.1',proc.pid)]:break\n   time.sleep(.1)\n  else:raise RuntimeError('no owned listener')\n\n  from unittest.mock import patch\n  from types import SimpleNamespace\n  sys.path.insert(0,str(root/'scaffold/runner'))\n  with patch.dict(sys.modules,yaml=SimpleNamespace()):\n   import run_workorder as runner\n  def attr(k,v):return {'key':k,'value':{'stringValue':v} if type(v)==str else {'intValue':str(v)}}\n  attempt=secrets.token_hex(16)\n  steps=[]\n  for role in ['builder','verifier']:\n   steps.append(dict(role=role,exit_code=0,stop_reason=None,events=[dict(event='finish',state='WAITING_VERIFICATION',role=role,attempt_id=attempt,run_id=attempt+'-'+role,work_id=wid)],**{'class':'A'}))\n  def measure():\n   with patch.object(runner,'ROOT',here):\n    return runner._attempt_tokens(wid,attempt,steps,True)\n  def send(role,sequence,inp,out):\n   with t.collector_scope(port):\n    e=runner.child_env(wid,'BUILD',attempt+'-'+role)\n   assert e['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n   attrs=[attr(k,v) for k,v in (x.split('=',1) for x in e['OTEL_RESOURCE_ATTRIBUTES'].split(','))]\n   init=time.time_ns()\n   if role=='builder':\n    span=dict(traceId=secrets.token_hex(16),spanId=secrets.token_hex(8),name=canary,startTimeUnixNano=str(init),endTimeUnixNano=str(init+1000000),attributes=[attr('gen_ai.usage.input_tokens',inp),attr('gen_ai.usage.output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceSpans=[dict(resource=dict(attributes=attrs),scopeSpans=[dict(scope=dict(name=canary),spans=[span])])]);signal='traces'\n   else:\n    entry=dict(timeUnixNano=str(init),body=dict(stringValue=canary),attributes=[attr('event.name','api_request'),attr('event.sequence',sequence),attr('session.id',attempt),attr('input_tokens',inp),attr('output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceLogs=[dict(resource=dict(attributes=attrs),scopeLogs=[dict(scope=dict(name=canary),logRecords=[entry])])]);signal='logs'\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=5)\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    reply=conn.getresponse()\n    assert reply.status==200\n    ack=reply.read(4096)\n    assert not any(json.loads(ack or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  def observe(x,y):\n   for _ in range(120):\n    assert proc.poll() is None\n    counts,err=measure()\n    if counts==dict(input_tokens=x,output_tokens=y) and not err:return counts\n    time.sleep(.05)\n   raise AssertionError((counts,err))\n  send('builder',1,17,9)\n  send('verifier',1,20,5)\n  before=observe(37,14)\n  send('verifier',2,3,2)\n  start=time.monotonic()\n  immediate=measure()\n  seen_signals=[]\n  def sender(signal,payload,deadline):\n   assert signal in ('traces','logs') and signal not in seen_signals\n   seen_signals.append(signal)\n   assert time.monotonic()<deadline and listeners(port)==[('127.0.0.1',proc.pid)]\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=min(3,deadline-time.monotonic()))\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    resp=conn.getresponse()\n    return resp.status==200 and not any(json.loads(resp.read(4096) or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  with t.collector_scope(port,receipt_sender=sender):\n   confirmed=measure()\n  assert set(seen_signals)=={'logs','traces'} and len(seen_signals)==2\n  assert confirmed==({'input_tokens':40,'output_tokens':16},None),confirmed\n  with t.collector_scope(port):\n   incomplete=measure()\n  assert incomplete[0]=={'input_tokens':None,'output_tokens':None} and incomplete[1]\n  after=observe(40,16)\n  elapsed=round(time.monotonic()-start,4)\n  assert dest.resolve()==dest and dest.stat().st_nlink==1 and canary.encode() not in dest.read_bytes()\n  saved=digest(dest)\n finally:\n  if proc.poll() is None:proc.terminate()\n  proc.wait(timeout=8)\nassert saved==digest(dest) and not listeners(port) and old==listeners(4318)\nassert all(canary.encode() not in f.read_bytes() for f in here.rglob('*') if f.is_file())\nassert measure()==(after,None)\nprint(json.dumps(dict(packet=run,synthetic=True,source='synthetic local Class A trace and two log events, all acknowledged',pin=pin['sha256'],binary=expected,pid=proc.pid,endpoint=base,config=digest(conf),ledger=saved,validation=check.returncode,canary_absent=True,owner_listener_unchanged=True,process_ended=True,prior=before,immediate_after_ack=immediate,final=after,through_confirmation_seconds=elapsed,confirmed=confirmed,marker_pipelines=seen_signals,no_sender_unknown=True)))\n"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-collector.log",
+      "sha256": "4b8a4cbbb4cf45d6d80554dfefcbafc631147d394800860a4013571b383d57a8",
+      "seconds": 7.062
+    },
+    "collector-reverse": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "import datetime as dt,http.client,hashlib,json,os,pathlib,secrets,subprocess,sys,tarfile,time,tomllib\nfrom pathlib import Path\nimport socket,struct,ctypes as ct\ndef listeners(port):\n n=ct.c_ulong()\n get=ct.windll.iphlpapi.GetExtendedTcpTable\n args=(False,socket.AF_INET,3,0)\n code=get(None,ct.byref(n),*args)\n assert code==122 and 4<=n.value<16777216\n buf=ct.create_string_buffer(n.value)\n if get(buf,ct.byref(n),*args):raise RuntimeError('cannot verify collector PID')\n rows=[struct.unpack_from('<6I',buf,4+i*24) for i in range(struct.unpack_from('<I',buf)[0])]\n return sorted((socket.inet_ntoa(struct.pack('<I',ip)),pid) for state,ip,num,_,_,pid in rows if socket.ntohs(num&65535)==port)\nroot=Path.cwd()\nassert root.resolve()==root==Path('D:/hive-work/hx-resume-20261213/integration')\nd=root/'ledger/overseer/packets/REC-05-FLUSH/a1'\nassert d.resolve()==d and not (root/'ledger/overseer/STOP').exists()\nsys.path.insert(0,str(root/'tools'))\nimport telemetry as t, ledger_rollup as ledger\ndef digest(path):\n assert path.resolve()==path and path.is_file()\n with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(root/'pins.yaml')=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\npin=json.loads((root/'pins.yaml').read_bytes())['tools']['otel-collector']\nbinary=Path(pin['runtime_path'])/'otelcol-contrib.exe'\narchive=Path('D:/Plans/hexGenieOS/runtime/downloads')/pin['url'].rsplit('/',1)[-1]\nassert digest(archive)==pin['sha256']\nwith tarfile.open(archive,'r:gz') as tf:\n members=[m for m in tf if Path(m.name).name==binary.name and m.isfile()]\n assert len(members)==1\n with tf.extractfile(members[0]) as f:expected=hashlib.file_digest(f,'sha256').hexdigest()\nassert digest(binary)==expected=='fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826'\nold=listeners(4318)\nrun='probe-'+secrets.token_hex(8)\nhere=d/run\nhere.mkdir()\nassert here.resolve()==here\ndest=here/'ledger/otel/2026-12-13.jsonl'\ndest.parent.mkdir(parents=True)\nconf=here/'config.json'\nwid='HX-SCOPE-LOCAL'\nwith socket.socket() as probe:\n probe.bind(('127.0.0.1',0))\n port=probe.getsockname()[1]\nassert 49152<=port<=65535 and not listeners(port)\nbase='http://127.0.0.1:'+str(port)\ncanary='TEST ONLY '+secrets.token_hex(16)\nwith t.collector_scope(port):\n cfg=t.collector_config(dest)\n assert cfg['receivers']=={'otlp':{'protocols':{'http':{'endpoint':base[7:]}}}}\n assert cfg['exporters']['file']['path']==str(dest) and cfg['exporters']['file']['append']\n assert set(cfg['exporters'])=={'file'} and cfg['service']['telemetry']['metrics']['level']=='none'\n env=t.environment(wid,'BUILD','A',run)\n assert env['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n codex=tomllib.loads('\\n'.join(t.codex_config_args(wid,'BUILD',run)[1::2]))['otel']\n assert codex['trace_exporter']['otlp-http']['endpoint']==base+'/v1/traces'\n conf.write_text(json.dumps(cfg),encoding='utf8')\nassert t.environment(wid,'BUILD','A',run)['OTEL_EXPORTER_OTLP_ENDPOINT']=='http://127.0.0.1:4318'\nchild=t.os_environment()\nchild.update(TEMP=str(here),TMP=str(here),HOME=str(here),USERPROFILE=str(here))\nflags=subprocess.CREATE_NO_WINDOW\nwith (here/'validate.log').open('xb') as log:\n check=subprocess.run([str(binary),'validate','--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,timeout=30,creationflags=flags)\nassert check.returncode==0\nwith (here/'collector.log').open('xb') as log:\n proc=subprocess.Popen([str(binary),'--config',str(conf)],stdin=subprocess.DEVNULL,stdout=log,stderr=log,cwd=here,env=child,creationflags=flags)\n try:\n  for i in range(120):\n   assert proc.poll() is None\n   if listeners(port)==[('127.0.0.1',proc.pid)]:break\n   time.sleep(.1)\n  else:raise RuntimeError('no owned listener')\n\n  from unittest.mock import patch\n  from types import SimpleNamespace\n  sys.path.insert(0,str(root/'scaffold/runner'))\n  with patch.dict(sys.modules,yaml=SimpleNamespace()):\n   import run_workorder as runner\n  def attr(k,v):return {'key':k,'value':{'stringValue':v} if type(v)==str else {'intValue':str(v)}}\n  attempt=secrets.token_hex(16)\n  steps=[]\n  for role in ['builder','verifier']:\n   steps.append(dict(role=role,exit_code=0,stop_reason=None,events=[dict(event='finish',state='WAITING_VERIFICATION',role=role,attempt_id=attempt,run_id=attempt+'-'+role,work_id=wid)],**{'class':'A'}))\n  def measure():\n   with patch.object(runner,'ROOT',here):\n    return runner._attempt_tokens(wid,attempt,steps,True)\n  def send(role,sequence,inp,out):\n   with t.collector_scope(port):\n    e=runner.child_env(wid,'BUILD',attempt+'-'+role)\n   assert e['OTEL_EXPORTER_OTLP_ENDPOINT']==base\n   attrs=[attr(k,v) for k,v in (x.split('=',1) for x in e['OTEL_RESOURCE_ATTRIBUTES'].split(','))]\n   init=time.time_ns()\n   if role=='verifier':\n    span=dict(traceId=secrets.token_hex(16),spanId=secrets.token_hex(8),name=canary,startTimeUnixNano=str(init),endTimeUnixNano=str(init+1000000),attributes=[attr('gen_ai.usage.input_tokens',inp),attr('gen_ai.usage.output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceSpans=[dict(resource=dict(attributes=attrs),scopeSpans=[dict(scope=dict(name=canary),spans=[span])])]);signal='traces'\n   else:\n    entry=dict(timeUnixNano=str(init),body=dict(stringValue=canary),attributes=[attr('event.name','api_request'),attr('event.sequence',sequence),attr('session.id',attempt),attr('input_tokens',inp),attr('output_tokens',out),attr('prompt',canary)])\n    payload=dict(resourceLogs=[dict(resource=dict(attributes=attrs),scopeLogs=[dict(scope=dict(name=canary),logRecords=[entry])])]);signal='logs'\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=5)\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    reply=conn.getresponse()\n    assert reply.status==200\n    ack=reply.read(4096)\n    assert not any(json.loads(ack or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  def observe(x,y):\n   for _ in range(120):\n    assert proc.poll() is None\n    counts,err=measure()\n    if counts==dict(input_tokens=x,output_tokens=y) and not err:return counts\n    time.sleep(.05)\n   raise AssertionError((counts,err))\n  send('verifier',1,17,9)\n  send('builder',1,20,5)\n  before=observe(37,14)\n  send('verifier',2,3,2)\n  start=time.monotonic()\n  immediate=measure()\n  seen_signals=[]\n  def sender(signal,payload,deadline):\n   assert signal in ('traces','logs') and signal not in seen_signals\n   seen_signals.append(signal)\n   assert time.monotonic()<deadline and listeners(port)==[('127.0.0.1',proc.pid)]\n   conn=http.client.HTTPConnection('127.0.0.1',port,timeout=min(3,deadline-time.monotonic()))\n   try:\n    conn.connect()\n    assert proc.poll() is None and listeners(port)==[('127.0.0.1',proc.pid)]\n    conn.request('POST','/v1/'+signal,json.dumps(payload),{'Content-Type':'application/json'})\n    resp=conn.getresponse()\n    return resp.status==200 and not any(json.loads(resp.read(4096) or b'{}').get('partialSuccess',{}).values())\n   finally:conn.close()\n  with t.collector_scope(port,receipt_sender=sender):\n   confirmed=measure()\n  assert set(seen_signals)=={'logs','traces'} and len(seen_signals)==2\n  assert confirmed==({'input_tokens':40,'output_tokens':16},None),confirmed\n  with t.collector_scope(port):\n   incomplete=measure()\n  assert incomplete[0]=={'input_tokens':None,'output_tokens':None} and incomplete[1]\n  after=observe(40,16)\n  elapsed=round(time.monotonic()-start,4)\n  assert dest.resolve()==dest and dest.stat().st_nlink==1 and canary.encode() not in dest.read_bytes()\n  saved=digest(dest)\n finally:\n  if proc.poll() is None:proc.terminate()\n  proc.wait(timeout=8)\nassert saved==digest(dest) and not listeners(port) and old==listeners(4318)\nassert all(canary.encode() not in f.read_bytes() for f in here.rglob('*') if f.is_file())\nassert measure()==(after,None)\nprint(json.dumps(dict(packet=run,synthetic=True,reverse_roles=True,source='synthetic local Class A trace and two log events, all acknowledged',pin=pin['sha256'],binary=expected,pid=proc.pid,endpoint=base,config=digest(conf),ledger=saved,validation=check.returncode,canary_absent=True,owner_listener_unchanged=True,process_ended=True,prior=before,immediate_after_ack=immediate,final=after,through_confirmation_seconds=elapsed,confirmed=confirmed,marker_pipelines=seen_signals,no_sender_unknown=True)))\n"
+      ],
+      "revision": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-collector-reverse.log",
+      "sha256": "c451e05de1c93cdc623ffe6aa2c250ad68751714dcbcc88472b4b7eae2015044",
+      "seconds": 7.235
+    }
+  },
+  "evidence": {
+    "After both steps finish on a scoped collector, bind a fresh host-controlled marker to each metered OTLP pipeline (traces and logs). Accept measured usage only from a single safe snapshot containing both markers, never an earlier partial role sum.": "after-collector.log",
+    "Require bounded validation. Missing, stale, one-sided, invalid, duplicated or failed marker delivery, timeout or a missing scoped sender must leave both counts unknown with a reason. Preserve all existing receipt and privacy checks, the unscoped default, caller isolation and verdict handling.": "after-security.log",
+    "Demonstrate the previously reproduced last-event race and correct totals over the pinned collector with synthetic events. Run offline tests for both roles, isolation, marker rejection and no duplicate counting. No live CLI, owner collector or provider calls.": "after-contract.log"
+  },
+  "hashes": {
+    "After both steps finish on a scoped collector, bind a fresh host-controlled marker to each metered OTLP pipeline (traces and logs). Accept measured usage only from a single safe snapshot containing both markers, never an earlier partial role sum.": "4b8a4cbbb4cf45d6d80554dfefcbafc631147d394800860a4013571b383d57a8",
+    "Require bounded validation. Missing, stale, one-sided, invalid, duplicated or failed marker delivery, timeout or a missing scoped sender must leave both counts unknown with a reason. Preserve all existing receipt and privacy checks, the unscoped default, caller isolation and verdict handling.": "46bf1670d5749d89b29beb70669c972d3f17731e37b53ce8f888a17f939b83bb",
+    "Demonstrate the previously reproduced last-event race and correct totals over the pinned collector with synthetic events. Run offline tests for both roles, isolation, marker rejection and no duplicate counting. No live CLI, owner collector or provider calls.": "60f2f5ca2739c0b9801e3239de1847ee8ec2da57a89ee9668f346788afafe236"
+  }
+}
