@@ -1,0 +1,9 @@
+{
+  "id": "A-04",
+  "criteria": [
+    "Match installed manifest identities and lifecycle evidence for all 621 pinned 3.88.0 lock paths. Account separately for all 64 preinstall, install, postinstall and prepare declarations on 61 paths and all ten install flags. Explain the differing sets, including hnswlib-node and @google/genai, without implying that a script ran.",
+    "Bind the direct install-stage entry files, native build inputs and observed missing prepare file to their specific package identities. Report the concrete local filesystem, process or download actions supported by source lines, coupled with conservative unknowns for delegated or uninspected behavior. Retain the two distinct better-sqlite3 paths and identify script-level failures that can be hidden.",
+    "Provide an offline check and meaningful negative controls for changed scope, hook/flag drift, altered or missing direct inputs and unsafe paths. Never install, execute a package, invoke npm, modify protected assets, access private data, infer a license, or lift the admission hold."
+  ],
+  "runtime": false
+}
