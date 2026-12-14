@@ -1,0 +1,9 @@
+{
+  "id": "W03-HOST",
+  "criteria": [
+    "Run a real fixed-function, unprivileged Linux producer with narrowly restricted file access. Before receiving a synthetic task prove it cannot read a host-only test target or scorer, change verifier files or access inherited handles. Send only the document. Keep the key, target, verdict, raw ownership and binding on the host. Demonstrate denials in the real dedicated distribution, not only Python mocks.",
+    "Connect the resulting completion to the existing HIVE-429 extract_verifier on the trusted host. Demonstrate correct span extraction, a genuine plausible wrong result at another valid quote rejected by the real scorer, malformed output, tampered replay, input, target and key mismatch. Verify an identical replay with no repeated effect or new receipt. No changes to evaluator, templates, original fixtures or Store.",
+    "Enforce bounded process and data handling, explicit timeout, cancellation, denial on missing restrictions and complete cleanup. No shell, general user commands, other worker choices, external code, network, credentials, real gold, holdout, hidden suites, models or live integration. Keep pre-existing verification callable and document proof limits."
+  ],
+  "runtime": true
+}

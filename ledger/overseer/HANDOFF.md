@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T21:23:07+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-14T21:23:20+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 1bd7216dc927c68c0993b8af17ed18c1bf079004. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:23:07+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 5640417da951905dad1a0b78e33260de746941a6. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T21:23:20+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-43 DONE, 0 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+43 DONE, 1 in progress, 44 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank HX-NEXT-06, S0-04, S0-05, S0-07, S0-08. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. HI-02-BASE integrated at 1bd7216dc927c68c0993b8af17ed18c1bf079004. [Incumbent Windows baseline](../reports/HI02_BASELINE.md) with a surviving supervisor. The first four accepted steps, checkpoint hashes and receipt identity survived worker exit 83 and fresh-context recovery. Nine refusals before retry. Independent reconciliation read the Store, retained file and DBOS diagnostics. The [measurement records](../ledger/overseer/packets/HI-02-BASE/a1/observations.json) distinguish the builder runs cited in the report from the separate reviewer inputs and post-merge runs. Only synthetic SQL and trusted local custody. A digest is not proof against a hostile writer. LongHorizon and real inference remain untested. See [integration](packets/HI-02-BASE/a1/integration.json).
+Prepared W03-HOST a1. Serial builder on hive/W03-HOST-a1. See [W03-HOST brief](packets/W03-HOST/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9 checked integrations
 
