@@ -1,0 +1,86 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "test"
+    ],
+    "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+    "branch": "hive/HI-01-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "4533e4397c4202997dc04c16b019c6faf5c2c0975db2b2c973837a1e2b8f3839",
+    "seconds": 4.45
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "contract"
+    ],
+    "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+    "branch": "hive/HI-01-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "ba122f7da91c6152fdc31f451cf4cc90f12c9e5135e3ee15317883567be941e0",
+    "seconds": 0.33
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "security"
+    ],
+    "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+    "branch": "hive/HI-01-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "cacd3625e68304f5864f6bf4e82834115b649eb3562c21ddc837f90e96c925aa",
+    "seconds": 0.48
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "fallback"
+    ],
+    "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+    "branch": "hive/HI-01-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "f6f9b1443a2fe6748b2d7bddaf0519dc85ba24c5db8ddf29fa109b0d2b55528a",
+    "seconds": 0.67
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "no_duplicate_effects"
+    ],
+    "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+    "branch": "hive/HI-01-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "33d83da6709bae66e753903316d3e219e9993b047524ffd93b16388b776d6c53",
+    "seconds": 2.44
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "no_duplicate_receipts"
+    ],
+    "revision": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+    "branch": "hive/HI-01-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "48ba0c9dce132b6cf7373775247eaf9c4bf2ba8c3e710eb3d56d5e2f25d09155",
+    "seconds": 0.86
+  }
+}

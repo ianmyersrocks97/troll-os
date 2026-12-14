@@ -4,9 +4,9 @@
     "BLOCKED_OWNER": 4,
     "WAITING": 58,
     "BLOCKED_DEP": 1,
-    "VERIFIED": 1,
+    "REVIEWED": 1,
     "BLOCKED_HARD": 2,
-    "DISPATCHED": 1,
+    "VERIFIED": 1,
     "READY": 1
   },
   "total": 72,
@@ -19,7 +19,7 @@
   "next_ready": [
     "HI-09"
   ],
-  "queue_sha256": "0c55780c4eebc60a0a5ebc2c5a5afb3c52e371efc69aaac22203995f43d1ffa2",
+  "queue_sha256": "e4b58ba17db1ae6d536f2d926ec5391fcde55af0b5d06a997714c5bade0596c2",
   "mode": "ACTIVE",
   "reason": null
 }
