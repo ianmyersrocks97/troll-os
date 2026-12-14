@@ -4,6 +4,11 @@ Use one owner per contract. REUSE means keep the existing implementation (REUSE_
 EXTEND means change that owner in place if later work requires it. No NEW implementation
 is justified by this inventory. Neither disposition activates a route.
 
+The [W01-ROOT source capture](../ledger/overseer/packets/W01-ROOT/a1/verified-symbols.json)
+reflects the reviewed REC-05-ROOT change that binds the runner's ledger reader to
+the active private collector. Since W01-FLUSH only the runner's full-file hash
+changed. All symbol hashes and line ranges remain unchanged.
+
 The [W01-FLUSH source capture](../ledger/overseer/packets/W01-FLUSH/a1/verified-symbols.json)
 reflects the reviewed REC-05-FLUSH change to the runner's receipt snapshot.
 The [original W01 capture](../ledger/overseer/packets/W01/a1/verified-symbols.json),
@@ -43,7 +48,7 @@ external sources. This checkout contains the evidence only.
 | Operator prototype | REUSE | `src/hive/operator_runtime.py` | `load_policy 32-32, resolve 216-258, independent_verify 317-336, contained 391-399` | Resolve retained M2 capabilities for owner inputs on the normal task path. Prototype verification checks the evaluator pin and runs a bounded evaluation. |
 | Model bindings | REUSE | `src/hive/model_registry.py` | `discover 16-31, validate_binding 81-88, adapter_record 118-128, verify_candidate 162-185, Registry 188-239` | Cached loopback Ollama discovery and adapter bindings. `Registry` here cannot admit general capabilities. |
 
-## continuation | 1819bc601224
+## continuation | f9d051c1bf8d
 
 Development and infrastructure, 7 files and 15 definitions. These are checked
 against the current checkout, including the corrected runner ranges.

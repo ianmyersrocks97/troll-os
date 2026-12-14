@@ -7,10 +7,10 @@ from hashlib import sha256
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKET = "ledger/overseer/packets/W01-FLUSH/a1/verified-symbols.json"
-PIN = "e2cdaecbd8ed4825be9f0ba2e8168554bfde5df54bcf0d36f94b9925c731b8d4"
+PACKET = "ledger/overseer/packets/W01-ROOT/a1/verified-symbols.json"
+PIN = "56ff94efdc9f1bc7863292c63a70c5ed76820a5cb25c4af756938f79f784c402"
 # Also bind the reviewed decisions and narrative, which AST evidence cannot infer.
-REPORT = "7886cb8e3fad168ca3772aa4553f15115a69e09054a23da335604e0aeda66a63"
+REPORT = "2a39074cdd15ba72c2687cb2151e4f5b77a9beb3e18b6a1b1165f079e6645751"
 
 
 def require(ok, message):
