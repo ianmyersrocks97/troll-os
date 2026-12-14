@@ -1,0 +1,9 @@
+{
+  "id": "S0-05-ROUTES",
+  "criteria": [
+    "Implement a bounded read-only companion to ops/run_s0_05_eval.py for the public dev route records. Use host-trusted sample IDs and order, expected fault boundary, distinct model and backend identities and gateway deployment bindings. Require agreement of per-sample, response header, Inspect backend metadata and report. Show both requested route and actual serving counts. Never infer success from the alias, exit, or producer summary alone.",
+    "Exercise one synthetic fault transition across the exact existing data shapes (5 incumbent, 11 alternate). Require successful fault and restoration evidence, every post-fault sample on local-second, no gaps or ambiguous successes and a nonempty prefix. Report direct and mixed baselines accurately by suite. Validate the six real historical public aggregates independently, leaving the per-sample verdict unknown for those aggregates. Report measurement and privacy limits explicitly.",
+    "Reject contradictory routing, request identity, order, duplicate IDs, wrong deployment, bad boundary, partial or failed Inspect, unsafe or malformed data, ambiguous retry, empty fallback and incomplete restoration. Distinguish missing metrics from zeros. No holdout, evaluation invocation, production change, model access, activation, paid route or live operation."
+  ],
+  "runtime": false
+}

@@ -1,0 +1,213 @@
+{
+  "utc": "2026-12-14T23:38:54+00:00",
+  "base": "fd7c931071905f5f3c4c7bbdd5b8b414011cd199",
+  "inputs": {
+    "pins.yaml": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+    "workorders/S0-05.md": "766433fc8fb29fa5d341b47ff051d7393a3fac3cca3f62387aaaf89af6ea6174",
+    "scaffold/config/litellm.config.yaml": "5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583",
+    "scaffold/config/llama-swap.yaml": "15d622d606f25222468ab65581b82d3c249cf4c21608cd64579e45277ac69339",
+    "ops/run_s0_05_eval.py": "fe1b5475061f7a40d2a12a8985259da8acf222e7164f858d688fc01d370afad9",
+    "docs/TELEMETRY.md": "e56706171dcfe9829b0fdd00175706b86e3eff1467babb975ae0cd91c42353e2",
+    "scaffold/gateway/measure_s003.py": "3aed705322784d9e10868687da06aaf37228b193ae207739e65267fe2d28811c"
+  },
+  "historical_sha256": {
+    "S0-03": {
+      "receipt": "554139a9372ce829d555223b2d932244d121f34bdee7fb6798eb55f37375d53a",
+      "scope": "3a98cab10bed3af946a320c56ae323170b216dccda9ebd47ff7cacbd012e311f"
+    },
+    "S0-05": {
+      "receipt": "4777ea7ed07e87a8a56babea75ef0071b8578a0193465805b36bdb16b19aea79",
+      "scope": "dc010317cb18247f1c832b6afb3bd1b32c75437bdc210f16ea29c195c78dcca4"
+    }
+  },
+  "scope": "Historical public dev only. Six aggregate observations, no raw records or hidden data. Never a new run, model hash remeasurement, independent per-sample join, verified S0-05, usage recovery, quality claim or change of policy. Do not average suites or count the metadata rerun as a new task.",
+  "pins_metadata": {
+    "nanbeige": {
+      "filename": "Nanbeige4.3-3B-Q4_K_M.gguf",
+      "sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+      "size_bytes": 2793675360,
+      "revision": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+      "license": "apache-2.0",
+      "status": "ADMITTED"
+    },
+    "incumbent": {
+      "filename": "gpt-oss-20b-MXFP4.gguf",
+      "sha256": "65d06d31a3977d553cb3af137b5c26b5f1e9297a6aaa29ae7caa98788cde53ab",
+      "size_bytes": 12109565632,
+      "revision": "21f8a86825e36be34d24601e6d5ab45e2d366f4b",
+      "license": "apache-2.0",
+      "status": "ADMITTED"
+    }
+  },
+  "tools_metadata": {
+    "llama-swap": {
+      "version": "282",
+      "sha256": "d5d2eea487f06311119a2add87243cb5d2e309ae0ecf199813d6cdaa76f26ef4",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED"
+    },
+    "litellm": {
+      "version": "1.113.3",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED"
+    },
+    "llama.cpp": {
+      "version": "b12977",
+      "sha256": "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e",
+      "license": "MIT",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "revision": "1579b02545274244eb159d204218d8dfab37baf0"
+    },
+    "llama.cpp-cudart": {
+      "version": "b12977",
+      "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+      "license": "NVIDIA CUDA runtime EULA (host-only; no license sign-off)",
+      "status": "HASH_VERIFIED_INSTALLED"
+    },
+    "inspect-ai": {
+      "version": "0.3.297",
+      "license": "MIT License",
+      "status": "HASH_VERIFIED_INSTALLED"
+    }
+  },
+  "second_route_config": {
+    "line": 18,
+    "configured_context": 4096,
+    "configured_parallel": 1,
+    "configured_reasoning": "off",
+    "actual_process": "not inspected"
+  },
+  "incumbent_thinking": null,
+  "public_dev_results": [
+    {
+      "run_id": "sql-dev-incumbent-v1",
+      "suite": "hive_sql",
+      "split": "dev",
+      "route": "hive-default",
+      "samples": 16,
+      "correct": 16,
+      "accuracy": 1.0,
+      "served_by": {
+        "openai/nanbeige4.3-3b": 3,
+        "openai/openai/gpt-oss-20b": 13
+      },
+      "wall_seconds": 33.46089243888855,
+      "gpu_minutes_whole_device": 0.08453503135840099,
+      "vram_peak_bytes": 16419938304,
+      "incumbent_state_identical": true,
+      "inspect_status": [
+        "success"
+      ]
+    },
+    {
+      "run_id": "sql-dev-second-v1",
+      "suite": "hive_sql",
+      "split": "dev",
+      "route": "local-second",
+      "samples": 16,
+      "correct": 11,
+      "accuracy": 0.6875,
+      "served_by": {
+        "openai/nanbeige4.3-3b": 16
+      },
+      "wall_seconds": 11.922730922698975,
+      "gpu_minutes_whole_device": 0.09472446370124815,
+      "vram_peak_bytes": 16419938304,
+      "incumbent_state_identical": true,
+      "inspect_status": [
+        "success"
+      ]
+    },
+    {
+      "run_id": "extract-dev-incumbent-v1",
+      "suite": "hive_extract",
+      "split": "dev",
+      "route": "hive-default",
+      "samples": 14,
+      "correct": 0,
+      "accuracy": 0.0,
+      "served_by": {
+        "openai/openai/gpt-oss-20b": 14
+      },
+      "wall_seconds": 59.494312047958374,
+      "gpu_minutes_whole_device": 0.4448127867778142,
+      "vram_peak_bytes": 16411090944,
+      "incumbent_state_identical": true,
+      "inspect_status": [
+        "success"
+      ]
+    },
+    {
+      "run_id": "extract-dev-second-v1",
+      "suite": "hive_extract",
+      "split": "dev",
+      "route": "local-second",
+      "samples": 14,
+      "correct": 0,
+      "accuracy": 0.0,
+      "served_by": {
+        "openai/nanbeige4.3-3b": 14
+      },
+      "wall_seconds": 37.24380040168762,
+      "gpu_minutes_whole_device": 0.4537907200654348,
+      "vram_peak_bytes": 16468828160,
+      "incumbent_state_identical": true,
+      "inspect_status": [
+        "success"
+      ]
+    },
+    {
+      "run_id": "sql-fault-v1",
+      "suite": "hive_sql",
+      "split": "dev",
+      "route": "hive-default",
+      "samples": 16,
+      "correct": 11,
+      "accuracy": 0.6875,
+      "served_by": {
+        "openai/openai/gpt-oss-20b": 5,
+        "openai/nanbeige4.3-3b": 11
+      },
+      "wall_seconds": 27.175923824310303,
+      "gpu_minutes_whole_device": 0.139788409392039,
+      "vram_peak_bytes": 16475840512,
+      "incumbent_state_identical": true,
+      "inspect_status": [
+        "success"
+      ]
+    },
+    {
+      "run_id": "sql-dev-second-metadata-v2",
+      "suite": "hive_sql",
+      "split": "dev",
+      "route": "local-second",
+      "samples": 16,
+      "correct": 11,
+      "accuracy": 0.6875,
+      "served_by": {
+        "openai/nanbeige4.3-3b": 16
+      },
+      "wall_seconds": 11.947377681732178,
+      "gpu_minutes_whole_device": 0.1028413923184077,
+      "vram_peak_bytes": 16423542784,
+      "incumbent_state_identical": true,
+      "inspect_status": [
+        "success"
+      ]
+    }
+  ],
+  "fault": {
+    "type": "graceful lms server stop after sample 5; not a crash/hang/VRAM loss",
+    "sample_sequence": "First 5 gpt-oss-20b (:1234); next 11 nanbeige4.3-3b (:8080)",
+    "all_responses_200": true,
+    "incumbent_restored_identically": true,
+    "request_tags": "Original raw OTLP has gateway startup tag, not this run ID; no raw per-run reconciliation claim."
+  },
+  "status": "BLOCKED",
+  "new_execution": "NOT_RUN",
+  "limitations": [
+    "Mixed baseline. The requested alias does not identify the actual backend.",
+    "Fault sequence stated in receipt only. Original startup tags do not identify this run in OTLP.",
+    "Use only approved fresh fixtures for future runs. Independent VERIFY and repair isolation outstanding. No incumbent changes."
+  ]
+}

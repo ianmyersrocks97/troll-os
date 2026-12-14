@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T23:38:50+00:00",
+  "updated": "2026-12-14T23:39:13+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4766,6 +4766,45 @@
       "review.md_sha256": "e68873e618952772eeca025342c99d5f0e5a2f970d613f14cd3e3c839d3c3dc6",
       "integration.json_sha256": "cd7209fed18077139d0f7d1bf3693e4bf560b5fd9f1d3c865a95ac413b371a26",
       "protected.json_sha256": "654c9b6b4c459601fd4ceecd9a63277ae0d9670bf2b0e8570c369348ca641a74"
+    },
+    {
+      "id": "S0-05-ROUTES",
+      "title": "Independent per-sample serving-route evidence check",
+      "touches": [
+        "ops/check_s0_05_routes.py",
+        "ops/test_s0_05_routes.py",
+        "docs/S0_05_ROUTES.md"
+      ],
+      "criteria": "Implement a bounded read-only companion to ops/run_s0_05_eval.py for the public dev route records. Use host-trusted sample IDs and order, expected fault boundary, distinct model and backend identities and gateway deployment bindings. Require agreement of per-sample, response header, Inspect backend metadata and report. Show both requested route and actual serving counts. Never infer success from the alias, exit, or producer summary alone. Exercise one synthetic fault transition across the exact existing data shapes (5 incumbent, 11 alternate). Require successful fault and restoration evidence, every post-fault sample on local-second, no gaps or ambiguous successes and a nonempty prefix. Report direct and mixed baselines accurately by suite. Validate the six real historical public aggregates independently, leaving the per-sample verdict unknown for those aggregates. Report measurement and privacy limits explicitly. Reject contradictory routing, request identity, order, duplicate IDs, wrong deployment, bad boundary, partial or failed Inspect, unsafe or malformed data, ambiguous retry, empty fallback and incomplete restoration. Distinguish missing metrics from zeros. No holdout, evaluation invocation, production change, model access, activation, paid route or live operation.",
+      "source": "S0",
+      "parent": "S0-05",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03",
+        "S0-04"
+      ],
+      "rank": 25,
+      "attempt": 1,
+      "updated": "2026-12-14T23:39:13+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/S0-05-ROUTES-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-05.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-05.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/S0-05-ROUTES/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Implement a bounded read-only companion to ops/run_s0_05_eval.py for the public dev route records. Use host-trusted sample IDs and order, expected fault boundary, distinct model and backend identities and gateway deployment bindings. Require agreement of per-sample, response header, Inspect backend metadata and report. Show both requested route and actual serving counts. Never infer success from the alias, exit, or producer summary alone.",
+        "Exercise one synthetic fault transition across the exact existing data shapes (5 incumbent, 11 alternate). Require successful fault and restoration evidence, every post-fault sample on local-second, no gaps or ambiguous successes and a nonempty prefix. Report direct and mixed baselines accurately by suite. Validate the six real historical public aggregates independently, leaving the per-sample verdict unknown for those aggregates. Report measurement and privacy limits explicitly.",
+        "Reject contradictory routing, request identity, order, duplicate IDs, wrong deployment, bad boundary, partial or failed Inspect, unsafe or malformed data, ambiguous retry, empty fallback and incomplete restoration. Distinguish missing metrics from zeros. No holdout, evaluation invocation, production change, model access, activation, paid route or live operation."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
