@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T06:09:28+00:00",
+  "updated": "2026-12-14T06:10:11+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -3753,6 +3753,48 @@
       "review.md_sha256": "f916b4e9dc65d666be047d6fd8d7628fff8d80c04717ebd15652baa2531677c0",
       "integration.json_sha256": "db311158ac095dcd53d85132d90129396564f0b8d902ae6c13eb16708a8a3e3d",
       "protected.json_sha256": "ba0c68d6f3acf869d39fb53b4c4a8f1d9360357589aea10c58d0d255d5f58e63"
+    },
+    {
+      "id": "REC-01-RELEASE",
+      "title": "Complete Inspect sample lease release under cancellation",
+      "touches": [
+        "scaffold/transport/inspect_repair.py",
+        "scaffold/transport/test_lease_release.py",
+        "docs/REPAIR_LEASE_RELEASE.md"
+      ],
+      "criteria": "For an entered sample lease, a native cancellation while waiting on the sample lock or during asynchronous release must never detach cleanup. Release exactly once after any worker joins, then propagate cancellation. Apply the same rule to invalid-ID rollback after acquisition. Concurrent and repeated cleanup must observe the same completion or teardown failure. Do not suppress teardown failures or let a cancelled waiter cancel release. Keep new operations closed and preserve existing AnyIO and worker cancellation behavior. Reproduce the interruption, repeated cancellation, cleanup contention, init rollback, teardown failure and clean success on the real adapter with deterministic in-memory leases. Keep the real Inspect protocol tests, pinned engine policy and owner assets unchanged. No live-engine or holdout claims.",
+      "source": "S0",
+      "parent": "S0-04",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-01"
+      ],
+      "rank": 24,
+      "attempt": 1,
+      "updated": "2026-12-14T06:10:11+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/REC-01-RELEASE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-04.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-04.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/S0-04/a1/engine-gates.json",
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/S0-04/a1/lease-audit.json",
+        "ledger/overseer/packets/REC-01-RELEASE/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "For an entered sample lease, a native cancellation while waiting on the sample lock or during asynchronous release must never detach cleanup. Release exactly once after any worker joins, then propagate cancellation. Apply the same rule to invalid-ID rollback after acquisition.",
+        "Concurrent and repeated cleanup must observe the same completion or teardown failure. Do not suppress teardown failures or let a cancelled waiter cancel release. Keep new operations closed and preserve existing AnyIO and worker cancellation behavior.",
+        "Reproduce the interruption, repeated cancellation, cleanup contention, init rollback, teardown failure and clean success on the real adapter with deterministic in-memory leases. Keep the real Inspect protocol tests, pinned engine policy and owner assets unchanged. No live-engine or holdout claims."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

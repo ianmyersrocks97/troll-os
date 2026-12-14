@@ -1,0 +1,9 @@
+{
+  "id": "REC-01-RELEASE",
+  "criteria": [
+    "For an entered sample lease, a native cancellation while waiting on the sample lock or during asynchronous release must never detach cleanup. Release exactly once after any worker joins, then propagate cancellation. Apply the same rule to invalid-ID rollback after acquisition.",
+    "Concurrent and repeated cleanup must observe the same completion or teardown failure. Do not suppress teardown failures or let a cancelled waiter cancel release. Keep new operations closed and preserve existing AnyIO and worker cancellation behavior.",
+    "Reproduce the interruption, repeated cancellation, cleanup contention, init rollback, teardown failure and clean success on the real adapter with deterministic in-memory leases. Keep the real Inspect protocol tests, pinned engine policy and owner assets unchanged. No live-engine or holdout claims."
+  ],
+  "runtime": false
+}
