@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "test"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+    "seconds": 1.781
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "contract"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "5bd19534d2af8689ae2fbd084e005d86f4fd7a8ec38653b8c57470b10377bb8c",
+    "seconds": 1.781
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "security"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "7018b7cba5de5c0e4ffa6d21c59accf2ff85d3698445dbd70b10da0ddb810326",
+    "seconds": 1.859
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "test"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+    "seconds": 1.657
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "contract"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "5bd19534d2af8689ae2fbd084e005d86f4fd7a8ec38653b8c57470b10377bb8c",
+    "seconds": 1.718
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "009a3f6782076b6a00418fc5badf98949e4bda9562da0755200a2db4e7a9f577",
+    "seconds": 0.719
+  },
+  "catalog-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_catalog_migration.py",
+      "contract"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-catalog-contract.log",
+    "sha256": "06fa5f1712538320e8e8c4eced6524ff8138b6d80b2ed0d6946ed7c915bee4b5",
+    "seconds": 0.219
+  },
+  "prior-permissions": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-prior-permissions.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.375
+  },
+  "workflow": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W08-FILES/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\",\"scaffold/runner/file_primitives.py\":\"ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08-FILES/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nfrom scaffold.runner import file_primitives as fp\\nhost=fp.FileHost(here)\\nimport zipfile,binascii\\ndigest=lambda data:hashlib.sha256(data).hexdigest()\\ndef make(rows):\\n folder=here/('files-'+secrets.token_hex(8))\\n source=folder/'source'\\n source.mkdir(parents=True)\\n for n,data in rows:\\n  p=source/n\\n  if data is None:p.mkdir()\\n  else:\\n   with p.open('xb') as f:f.write(data)\\n return folder,tuple((n,None if data is None else digest(data)) for n,data in rows)\\nops={'file_list':'021','file_find':'022','file_pack':'023','file_unpack':'023','file_checksum':'024','file_duplicates':'025','file_usage':'026'}\\nattempts=0\\ndef exercise(scope,op,arg='',valid=True):\\n global attempts\\n folder,m=scope\\n req=dict(operation=op,work_id='HX-W08-CONTROL',capability='HIVE-'+ops[op],argument=arg)\\n wire=json.dumps(dict(request=req,scope=folder.name,manifest=m),sort_keys=True,separators=(',',':')).encode('ascii')\\n g=stage.Grant(req['work_id'],op,folder/'result',digest(wire),time.time_ns()+60_000_000_000)\\n submit=host.bind_files(directory=folder,grant=g,manifest=m,argument=arg)\\n assert submit(dict(req,work_id='HX-WRONG'))=='denied'\\n v=submit(req)\\n attempts+=1\\n assert not (folder/'result').exists()\\n if not valid:\\n  assert v=='denied'\\n  return\\n assert type(v) is fp.Result and v.capability==req['capability'] and v.operation==op\\n assert v==submit(req)\\n g.revoke()\\n assert submit(req)=='denied'\\n return v.value\\nrecords=[]\\nfor step in (1,2,3):\\n a=b'abc'\\n b=b'abc' if step==1 else b'abd'\\n other=bytes(range(256))*(1 if step<=2 else 2)\\n members=(('a',None),('a/data.bin',a),('b',None),('b/data.bin',b),('empty',None),('zero.txt',b''),('zulu.bin',other))\\n scope=make(members)\\n assert exercise(scope,'file_list')==scope[1]\\n assert exercise(scope,'file_find','data.bin')==('a/data.bin','b/data.bin')\\n assert exercise(scope,'file_checksum','a/data.bin')=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'\\n assert exercise(scope,'file_duplicates')==((('a/data.bin','b/data.bin'),) if step==1 else ())\\n u=exercise(scope,'file_usage')\\n assert (u.logical_bytes,u.allocated_bytes,u.inaccessible)==(6+len(other),None,())\\n archive=exercise(scope,'file_pack')\\n with zipfile.ZipFile(io.BytesIO(archive)) as z:\\n  assert z.testzip() is None and z.namelist()==['a/','a/data.bin','b/','b/data.bin','empty/','zero.txt','zulu.bin']\\n  for info,(name,d) in zip(z.infolist(),members,strict=True):\\n   assert info.is_dir()==(d is None) and z.read(info)==(d or b'') and info.CRC==binascii.crc32(d or b'')\\n assert exercise(make((('archive.zip',archive),)),'file_unpack')==members\\n for problem in [archive[:-1],archive+b'\\\\x00',archive.replace(b'a/data.bin',b'b/data.bin')]:\\n  exercise(make((('archive.zip',problem),)),'file_unpack',valid=False)\\n assert all((scope[0]/'source'/name).read_bytes()==d for name,d in members if d is not None)\\n records.append(dict(logical=u.logical_bytes,zip=digest(archive),duplicate_groups=int(step==1),stored_members=7))\\nassert len({x['zip'] for x in records})==3 and attempts==30\\nprint(json.dumps(dict(inputs=records,scope='file operations on private fixture only',operations=len(ops),successful=21,replays=21,revocations=21,rejected_archives=9,identity_denials=30,published=0)))\"],cwd=d,env=env,timeout=55,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+    ],
+    "revision": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+    "branch": "hive/W08-FILES-a1",
+    "exit": 0,
+    "log": "before-workflow.log",
+    "sha256": "34dd689bfa5f7fd4d7eddd8f96a8dfed5cf2787e2c924ed4b2a5dc043881dc64",
+    "seconds": 1.937
+  }
+}
