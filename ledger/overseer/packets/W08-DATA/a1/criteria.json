@@ -1,0 +1,9 @@
+{
+  "id": "W08-DATA",
+  "criteria": [
+    "Extend the existing HIVE runner for a bounded public data workflow using existing catalog IDs 070, 141, 143, 145, 146 and 147. Exercise real read-only SQLite and typed in-memory CSV and JSON conversion, validation, sort/filter, join, deduplication and summary. Show exactly which subsets were supported and keep activation separate.",
+    "Use the existing pinned read-only SQL owner on a fixed public data file. Accept only finite reviewed host operations. No arbitrary SQL, paths, executable data, production access, file writes or network. Keep W04 grant, gateway, stop, revocation, expiry, operation and input binding and verify with realistic invalid inputs.",
+    "Prove correct and incorrect cases independently, including omitted zero-count customers, cardinality inflation, type or null drift, altered sort tie order and malformed data. Count usage and unknowns honestly. Demonstrate reproducible retry with no extra effect and fallback. Never modify fixtures, validators or production policy."
+  ],
+  "runtime": true
+}

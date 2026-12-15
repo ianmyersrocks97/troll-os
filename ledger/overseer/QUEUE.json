@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T01:19:33+00:00",
+  "updated": "2026-12-15T01:19:47+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5126,6 +5126,45 @@
       "review.md_sha256": "64164de7e9de561ff671181f859e51186589b5bd3f10cda9ca8d6e54fbc80b96",
       "integration.json_sha256": "61bef4700af0e999eccb66a9c0d0722ff24bf0829c9b8ea1ef8ed1e0738f4643",
       "protected.json_sha256": "2a83fc04dc5f8dc875b59fc4befbd6785161cc6f25cc64076f9a89fcc7bb77bf"
+    },
+    {
+      "id": "W08-DATA",
+      "title": "Read-only shop SQL and typed data operations",
+      "touches": [
+        "scaffold/runner/data_primitives.py",
+        "scaffold/runner/test_data_primitives.py",
+        "reports/W08_DATA.md"
+      ],
+      "criteria": "Extend the existing HIVE runner for a bounded public data workflow using existing catalog IDs 070, 141, 143, 145, 146 and 147. Exercise real read-only SQLite and typed in-memory CSV and JSON conversion, validation, sort/filter, join, deduplication and summary. Show exactly which subsets were supported and keep activation separate. Use the existing pinned read-only SQL owner on a fixed public data file. Accept only finite reviewed host operations. No arbitrary SQL, paths, executable data, production access, file writes or network. Keep W04 grant, gateway, stop, revocation, expiry, operation and input binding and verify with realistic invalid inputs. Prove correct and incorrect cases independently, including omitted zero-count customers, cardinality inflation, type or null drift, altered sort tie order and malformed data. Count usage and unknowns honestly. Demonstrate reproducible retry with no extra effect and fallback. Never modify fixtures, validators or production policy.",
+      "source": "W08",
+      "parent": "W08",
+      "state": "DISPATCHED",
+      "deps": [
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "rank": 58,
+      "attempt": 1,
+      "updated": "2026-12-15T01:19:47+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W08-DATA-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W08-DATA/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Extend the existing HIVE runner for a bounded public data workflow using existing catalog IDs 070, 141, 143, 145, 146 and 147. Exercise real read-only SQLite and typed in-memory CSV and JSON conversion, validation, sort/filter, join, deduplication and summary. Show exactly which subsets were supported and keep activation separate.",
+        "Use the existing pinned read-only SQL owner on a fixed public data file. Accept only finite reviewed host operations. No arbitrary SQL, paths, executable data, production access, file writes or network. Keep W04 grant, gateway, stop, revocation, expiry, operation and input binding and verify with realistic invalid inputs.",
+        "Prove correct and incorrect cases independently, including omitted zero-count customers, cardinality inflation, type or null drift, altered sort tie order and malformed data. Count usage and unknowns honestly. Demonstrate reproducible retry with no extra effect and fallback. Never modify fixtures, validators or production policy."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T01:19:33+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T01:19:47+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation a6d24a95fa99c8278e1496f84f82bbc31bb5822e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:19:33+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 652930021357f5ef153fe24459cb039403efe600. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:19:47+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-68 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+68 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W08-FILES integrated at a6d24a95fa99c8278e1496f84f82bbc31bb5822e. [Seven file operations](../../reports/W08_FILES.md) used the W04 permission gateway on synthetic Windows fixtures. An independent trial checked 21 operations and replays, 21 revocations, 30 wrong IDs, nine malformed archives and three distinct ZIP digests, with no publication. One changed byte removed the duplicate group at the same logical length. Listing verifies approved names. A real Windows hardlink was refused. File-specific symlinks were simulated, prior W04 checks used real DrvFS links. Private stable scope only. See [integration](packets/W08-FILES/a1/integration.json).
+Prepared W08-DATA a1. Serial builder on hive/W08-DATA-a1. See [W08-DATA brief](packets/W08-DATA/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
