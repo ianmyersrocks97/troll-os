@@ -22,8 +22,8 @@ PACKET = LEDGER / "packets/W16-CONTAINED/a1"
 READER = WORK / "contained_preview.py"
 LAUNCHER = WORK / "test_contained_preview.py"
 PINS = {
-    WORK / "pantheon_desk.py": "34c33821b42f6d60d3de9805f7c8a29a34d9b99efbd066fbfad64210dbab9b10",
-    WORK / "test_pantheon_desk.py": "ebdbe40c241d9297e973177a3db4ca6f141ea7318a8169b5686bda4692104f83",
+    WORK / "pantheon_desk.py": "8d4a0a9c1b5219cdac42dac66cdc1c64bf70927261337c42fd5a6e0184c5467e",
+    WORK / "test_pantheon_desk.py": "4f5dca8c2327f529fe925bff5fbc070f536e3dcb10dc7f657e73418c718cbad5",
     READER: "c5314c4633a0d8779243c42a06d55cb32b1df71c820cc9db3aab772a6c83f797",
 }
 GROUPS = {"test": "prints", "contract": "glass", "security": "prints"}

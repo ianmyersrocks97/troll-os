@@ -366,7 +366,7 @@ class Preview(App, inherit_bindings=False):
     #copy { height: auto; }
     #hint { height: 2; color: #ffdf90; text-style: bold; padding: 0 1; }
     Horizontal { height: 1; }
-    Button { min-width: 0; width: 1fr; height: 1; border: none; padding: 0;
+    Button { width: 1fr; height: 1; border: none; padding: 0;
              background: #24384e; color: #e3ebfa; text-style: none; }
     Button:focus, Button:focus:hover { background: #80e5d8; color: #081321; text-style: bold underline; }
     #help { color: #bccde2; height: 2; padding: 1 0 0 1; }
@@ -391,7 +391,10 @@ class Preview(App, inherit_bindings=False):
         for row in ACTIONS:
             with Horizontal():
                 for item in row:
-                    yield Button(item, id="key" + item[0].lower())
+                    button = Button(item, id="key" + item[0].lower())
+                    # Keep room for the focus marker and a space on either side.
+                    button.styles.min_width = len(item) + 4
+                    yield button
         yield Static("Tab to move   Enter to choose   PgUp/PgDn to scroll", id="help", markup=False)
 
     def on_mount(self):
