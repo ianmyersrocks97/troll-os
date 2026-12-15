@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "test"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "edcea4fe8f9974e9a81b36ba616944569fdcd133e180143bef7b659634b906ba",
+    "seconds": 0.406
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "contract"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "eee571a82fdb433c5997d88933c902c188b30aa620b0eba119e178af1e7996d1",
+    "seconds": 0.594
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "security"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "d272f65674df80b1c10aa17b3c5454868cd6efb6d87a1985e018a0e63c51b993",
+    "seconds": 65.609
+  },
+  "source-identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import hashlib, json, stat, os, re\nfrom pathlib import Path\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd()==base and not (L/'STOP').exists()\nhome=Path('D:/Plans/hexGenieOS')\ndef digest(path,maximum=20000000,expected=None):\n assert path==path.resolve(strict=True) and path.is_file() and path.stat().st_nlink==1 and path.stat().st_size<=maximum and all((p.lstat().st_file_attributes&1024)==0 for p in (path,*path.parents))\n s=path.stat()\n with path.open('rb') as f:\n  value=hashlib.file_digest(f,'sha256').hexdigest()\n  assert os.path.samestat(os.fstat(f.fileno()),s)\n assert s.st_mtime_ns==path.stat().st_mtime_ns and os.path.samestat(path.stat(),s) and (not expected or value==expected)\n return value\ndef pinned(path,h):\n digest(path,100000,h)\n return json.loads(path.read_bytes())\nw=pinned(L/'packets/W20/a1/s9-source-history.json','aa3d42592d42478001ef4344b1a612ab0e761314fb29dc3bc4fc14d39c1c5cce')\ng=pinned(L/'packets/S0-09/a1/s9-gates.json','6fdd7a049c639476700d23aab83dea41223d37748baff96178e2cd8e71c275fe')\nm=pinned(home/'evidence/s0-09-continuation/source-hashes.json','8c52fe934611732f4ac53080b4b362d5f5156930f650bfa0da7f9c615c334baf')\nassert len(m)==59 and set(m)==set(w['historical']['files'])\nfor n,v in m.items():\n assert re.fullmatch('[A-Za-z0-9._/-]+',n) and '..' not in n and n[0]!='/'\n assert digest(home/'os-image'/n,500000,v)==w['historical']['files'][n]['sha256']\ndef canonical(rows):\n return hashlib.sha256(('{'+','.join('\"%s\":\"%s\"' % (k,rows[k]) for k in sorted(rows))+'}').encode('ascii')).hexdigest()\noriginal=canonical(m)\nassert original==w['historical']['canonical_sha256']\nnow={k:v for r in w['continuation'].values() for k,v in r['entries'].items()}\nassert len(now)==5 and set(m).intersection(now)=={'.gitattributes','scripts/image_gates.sh'}\nfor n,v in now.items():digest(base/'os-image'/n,100000,v['checkout']['sha256'])\nassert now['scripts/image_gates.sh']['mode']=='100755'\nm['scripts/image_gates.sh']=now['scripts/image_gates.sh']['lf']['sha256']\ntrial=canonical(m)\nassert trial==w['one_change_only']['canonical_sha256']!=original\nd=home/'evidence/s0-09-cycle2-parent-closeout-20261213'\nr=pinned(d/'sbom-source-binding.json','2592bc81b54add2421a59126f0a84b89482ca1ff7431561b2d92736f6dc1ab3b')\nassert [x['file'] for x in r]==['sbom-os-v1.json','sbom-litellm.json','sbom-llama-swap.json']\nfor x,item,profile in zip(r,g['files'][:3],['os','litellm','llama_swap'],strict=True):\n p=d/x['file']\n assert p==home/item['path'] and p.stat().st_size==item['bytes']\n digest(p,90000000,item['sha256'])\n a=x['source_metadata']\n assert x['artifact_count']==g['gates'][profile]['components'] and 'sha256:'+x['source_id']==a['manifestDigest'] and len({a['manifestDigest'],a['imageID'],a['repoDigests'][0].split('@')[1]})==3\nprint(json.dumps(dict(original=original,gate_only=trial,applied=False,source_files=len(m),checkout=len(now),historical_inventory_bytes=sum(x['bytes'] for x in g['files'][:3]),release=False)))"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-source-identity.log",
+    "sha256": "29175294698da795259ceeb231eb8c1d62a5af5d586956ef269dee71b6c8f32a",
+    "seconds": 0.156
+  },
+  "determinism": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "contract"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-determinism.log",
+    "sha256": "e0968e14a1ae03b49effebc453be8dfea5557cde649a4fca35197bc6022fac2d",
+    "seconds": 0.594
+  },
+  "raw-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/scripts/check_source_identity.py"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-raw-contract.log",
+    "sha256": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "seconds": 0.25
+  },
+  "raw-replay": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/scripts/check_source_identity.py"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-raw-replay.log",
+    "sha256": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "seconds": 0.266
+  },
+  "retained-tests": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import ast,hashlib,difflib,json,os\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\np=root/'ledger/overseer/packets/W20-SOURCE/a2'\nassert root==Path.cwd().resolve() and not os.path.lexists(p.parents[2]/'STOP')\nz=p/'delta.patch'\nassert z.resolve(strict=True)==z and z.stat().st_nlink==1 and z.stat().st_size<80000\npatch=z.read_bytes()\nassert hashlib.sha256(patch).hexdigest()=='d5511f079275500a294c5208277adb15c275271552f5bb66940f40dd4e341442'\npath='os-image/tests/test_source_identity.py'\npart=patch.decode().split('+++ b/'+path+'\\n')[1].split('diff --git ')[0].splitlines()\nsource='\\n'.join(x[1:] for x in part if x.startswith('+'))\ndef mark(s):\n a=ast.parse(s)\n cases={n.name:ast.dump(n) for n in ast.walk(a) if isinstance(n,ast.FunctionDef) and n.name.startswith('test_')}\n return cases\nfirst=mark(source)\nf=root/path\nassert f.resolve()==f and f.stat().st_nlink==1 and f.stat().st_size<200000\ncurrent=mark(f.read_bytes())\nprint('previous test names',sorted(first),'new names',sorted(set(current)-set(first)),'edited',sorted(k for k in first if first[k]!=current.get(k)))\nassert first and set(current)>set(first)\nassert all(current[k]==v for k,v in first.items())\nprint('Every previous test body retained, unchanged AST.')"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-retained-tests.log",
+    "sha256": "8fb2642b069734547fef45ccaafd5ecd74fe3e7c6ac89bed290b8c929e4a593c",
+    "seconds": 0.093
+  },
+  "direct-controls": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import unittest,importlib.util,hashlib\nfrom pathlib import Path\nfrom unittest.mock import patch\nr=Path.cwd()\nassert r.resolve()==r==Path('D:/hive-work/hx-resume-20261213/integration') and not (r/'ledger/overseer/STOP').exists()\nfor n,d in [('scripts/check_source_identity.py','ffcb553406ce8e3a4603e75c43f16a0c68bf6473dd96c96a173e6f900f27751f'), ('tests/test_source_identity.py','f23b1d119fe42d8f0bbb2f6e01ea9e742d6ce7937e1f3c4b0c6b14946fd66ab2')]:\n p=r/'os-image'/n\n assert p.resolve(strict=True)==p and p.stat().st_size<128000 and p.stat().st_nlink==1\n raw=p.read_bytes()\n assert hashlib.sha256(raw.replace(b'\\r\\n',b'\\n')).hexdigest()==d\nspec=importlib.util.spec_from_file_location('sample',p)\nt=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(t)\na=t.Security\na.setUpClass()\ng=t.check\ncases={'historical_direct':['historical content'],'manifest_direct':['historical map','historical sizes'],'image_bindings_direct':['component count','manifest association','subject source','image platform','image identity','repo identity','image reference','binding type','binding fields','gate record litellm','gate record llama_swap'],'inventory_and_report_paths_direct':['inventory content'],'gate_records_and_scope_direct':['gate record os','gate record secret_scan','S0-09 scope'],'recalculated_comparison':['comparison source','comparison gate']}\nold=g.require\ncount=0\nfor key,guards in cases.items():\n name='test_'+key\n assert a(name).run().wasSuccessful()\n for guard in guards:\n  seen=[]\n  def variant(ok,reason=\"W20 evidence mismatch\"):\n   if not ok and reason==guard:\n    seen.append(True)\n    return\n   return old(ok,reason)\n  with patch.object(g,'require',variant):\n   result=a(name).run()\n  assert seen and result.failures and not result.errors,(name,guard,len(result.failures),len(result.errors))\n  count+=1\n print(name,len(guards),'guards detected')\nassert count==20\nprint('All 20 in-memory omissions detected. Six corresponding intact direct tests passed. No edited outputs.')\nimport copy,json\nrecords=json.loads(a.inputs[(r/'ledger/overseer/packets/W20/a1/s9-source-history.json').as_posix()][3])['continuation']\ndef trial(name=None,stage=None,k=None,v=None,review=False):\n def route(path,*args,**kw):\n  raw=a.inputs[path.as_posix()][3]\n  if name==path.parent.parent.name and path.name==('review.md' if review else 'integration.json'):\n   if review:return raw.replace(k,v,1)\n   x=json.loads(raw)\n   if stage is None:x[k]=v\n   elif v is None:del x[stage][k]\n   elif type(v)==str:x[stage][k]['revision']=v\n   else:x[stage][k]['exit']=v\n   return json.dumps(x).encode()\n  return raw\n with patch.object(g,'read',route),patch.object(g,'verify_contract',side_effect=AssertionError()):\n  try:y=g.reviewed(copy.deepcopy(records))\n  except ValueError:\n   assert name\n   return 1\n  assert not name and len(y)==5\n  return 0\nassert not trial()\nfor name,info in records.items():\n built=info['built']\n alt=next(x['built'] for n,x in records.items() if n!=name)\n count=sum(trial(name,None,k,v) for k,v in [('id','OTHER'),('built_commit',alt),('commit',built)])\n count+=sum(trial(name,None,k,v,True) for k,v in [(b'ACCEPT',b'REJECT'),(b'family=claude',b'family=codex'),(built.encode(),alt.encode())])\n for stage in ['before','after']:\n  for k in ['test','contract','security']:\n   count+=sum(trial(name,stage,k,v) for v in [False,0.0,None,1,alt])\n assert count==36\n print(name,count,'direct provenance substitutions refused independent of the output digest')\n"
+    ],
+    "revision": "91124a8d5ba790a9714f75315bb080724832e784",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-direct-controls.log",
+    "sha256": "b26e30eac522c4265896a82d768a2aa02b2ad76a55e3f3b143fe986d5610d8a6",
+    "seconds": 0.594
+  }
+}

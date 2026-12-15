@@ -1,17 +1,17 @@
-# Overseer handoff | 2026-12-15T10:13:06+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T10:32:48+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation c4a78305bcfd5c018c98da1646eae8ae94197446. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:13:06+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 91124a8d5ba790a9714f75315bb080724832e784. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:32:47+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-96 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+97 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W20-SOURCE a3. Serial builder on hive/W20-SOURCE-a3. See [W20-SOURCE brief](packets/W20-SOURCE/a3/brief.md). Confirm branch and packet before resuming.
+No active worker. W20-SOURCE integrated at 91124a8d5ba790a9714f75315bb080724832e784. Checked 59 historical files and five development files without packaging. All 132 omission variants detected, including by test errors. Two earlier rejections retained. Independently rejected 72 receipt substitutions. Three historical inventory subjects remain unbound to a current build. No signing or release. [Reproduce](../../reports/W20_SOURCE.md). See [integration](packets/W20-SOURCE/a3/integration.json).
 
 ## Session 9
 
 - [W21-STAGE](packets/W21-STAGE/a1/integration.json) 9f39797. Detached preview. No browser, release or deployment. See [source](../../scaffold/website/hex-genesis/index.html).
-- W20-SOURCE a2 [review](packets/W20-SOURCE/a2/review.md) rejected on reviewed() provenance coverage after correcting a1. Third attempt must use Claude builder.
+- [W20-SOURCE](packets/W20-SOURCE/a3/integration.json) 91124a8. 59 source files, 132 guard omissions, 72 provenance substitutions. [a1](packets/W20-SOURCE/a1/review.md) and [a2](packets/W20-SOURCE/a2/review.md) rejected. No OS release.
 - [W19-PAIR](packets/W19-PAIR/a1/integration.json) 9bff54a. Same-host TLS. [Five trials](packets/W19-PAIR/a1/s9-repeated-comparison.json). One receipt after reconnect.
 - [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. [Eight jobs](packets/W18-LOCAL/a1/s9-continuity.json), disabled, real refusal and held-job restart. No provider trial.
 - [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.
