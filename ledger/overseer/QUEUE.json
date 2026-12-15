@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T02:20:54+00:00",
+  "updated": "2026-12-15T02:21:21+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5320,6 +5320,43 @@
       "review.md_sha256": "60db25d8c75ded9ae7f8020a98579f9dc916f4ec9ee6d2b530db29e26b82e8b4",
       "integration.json_sha256": "366221520cf88d600df44e727cf5c7b91e46bd86b669f1528a032ea63df292fc",
       "protected.json_sha256": "9483176b5d79ff6a42f89aad9df544c96dcbaa715892c4b112cdc607e1059588"
+    },
+    {
+      "id": "W09-DEV",
+      "title": "Checked public SQL, trace repair and provenance development cases",
+      "touches": [
+        "scaffold/durable/checked_families.py",
+        "scaffold/durable/test_checked_families.py",
+        "reports/W09_DEV.md"
+      ],
+      "criteria": "Demonstrate HIVE-156, 173, 429 on the development path with existing W03 verifiers. Include an actual read-only result against the pinned public SQLite database and real Inspect measurement, a stack trace explained and matched to a real repair with the same before/after reproducer, and source-accurate extraction with missing, conflicting and changed evidence. Use truthful, bounded operational scope. Use established owners. Pin hosts and job, evidence and family identity. Refuse producer scores, changed targets, swapped claims, forged or stale verdicts, unknown policy and unauthorized execution before effects. Distinguish rejected evidence from a genuine negative. Replay without producer, command or publication duplicates. No arbitrary SQL, git ref, repository, patch execution, programs or inference. Test plausible but wrong, malformed, unavailable and changed-input cases. No positive by shape or count. Keep public development separate from live, hidden and sealed evidence, enforce STOP and bounded scratch, clean up real children. Verify previous authorities, fallback, fixture and scorer digests. Document reproduction, coverage and missing gates for W09.",
+      "source": "W09",
+      "parent": "W09",
+      "state": "DISPATCHED",
+      "deps": [
+        "W07",
+        "W08"
+      ],
+      "rank": 59,
+      "attempt": 1,
+      "updated": "2026-12-15T02:21:21+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W09-DEV-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W09-DEV/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Demonstrate HIVE-156, 173, 429 on the development path with existing W03 verifiers. Include an actual read-only result against the pinned public SQLite database and real Inspect measurement, a stack trace explained and matched to a real repair with the same before/after reproducer, and source-accurate extraction with missing, conflicting and changed evidence. Use truthful, bounded operational scope.",
+        "Use established owners. Pin hosts and job, evidence and family identity. Refuse producer scores, changed targets, swapped claims, forged or stale verdicts, unknown policy and unauthorized execution before effects. Distinguish rejected evidence from a genuine negative. Replay without producer, command or publication duplicates. No arbitrary SQL, git ref, repository, patch execution, programs or inference.",
+        "Test plausible but wrong, malformed, unavailable and changed-input cases. No positive by shape or count. Keep public development separate from live, hidden and sealed evidence, enforce STOP and bounded scratch, clean up real children. Verify previous authorities, fallback, fixture and scorer digests. Document reproduction, coverage and missing gates for W09."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

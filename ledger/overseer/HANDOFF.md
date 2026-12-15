@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T02:20:54+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T02:21:21+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation a383c943cc261d7e8977eef67413ce7fc14d3704. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:20:54+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 7d0e6d96d20d02cb9c4ed426a8ec9094c65da93e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:21:21+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-73 DONE, 0 in progress, 31 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+73 DONE, 1 in progress, 31 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W08 integrated at a383c943cc261d7e8977eef67413ce7fc14d3704. Verified 26 development operations across 21 W02 IDs and five families. Independent reference matched CSV, index, both page streams, PDF and ZIP for 40 customers and 120 orders and the changed 36/168 case. Equal-frequency false tables rejected. One private NOT_RUN preview receipt per sample, replay and conflict preserved. Four tool cases ran under an outer Windows Job. No registration, live model or publication. See [integration](packets/W08/a1/integration.json).
+Prepared W09-DEV a1. Serial builder on hive/W09-DEV-a1. See [W09-DEV brief](packets/W09-DEV/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

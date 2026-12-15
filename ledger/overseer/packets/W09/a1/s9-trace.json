@@ -1,0 +1,45 @@
+{
+  "utc": "2026-12-15T02:21:04+00:00",
+  "branch": "hx/next03-20261213",
+  "commit": "7d0e6d96d20d02cb9c4ed426a8ec9094c65da93e",
+  "scope": "W09 public historical W05 receipt regression, fixed reviewed pair and fixed case. Trace fields from actual assertion, no full stack or arbitrary code inputs. No model or new patch.",
+  "exit": 0,
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "import os,sys,subprocess as sp,hashlib,ast,io,zipfile,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndef h(b): return hashlib.sha256(b).hexdigest()\ngit=Path('C:/Program Files/Git/mingw64/bin/git.exe')\npy=Path(sys.executable)\nassert h(git.read_bytes())=='1a0043555d254618f2d56c936c3d9a1fbfb878bc878416a133c346bc7835eda9'\nassert h(py.read_bytes())=='5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec'\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\nenv.update(PATH=str(py.parent)+';'+str(git.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),GIT_NO_LAZY_FETCH='1',GIT_ALLOW_PROTOCOL='',GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL='NUL',GIT_TERMINAL_PROMPT='0')\ndef run(*a):\n assert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\n cmd=[str(git),'--no-optional-locks','--no-replace-objects','--no-pager']\n assert Path(sp.check_output(cmd+['rev-parse','--show-toplevel'],env=env,stdin=sp.DEVNULL,timeout=8).decode().strip())==root\n return sp.check_output(cmd+list(a),env=env,stdin=sp.DEVNULL,timeout=10)\nassert run('--version').strip()==b'git version 2.55.0.windows.3' and sys.version_info[:3]==(3,11,9)\n\nimport tempfile,time\nL=root/'ledger/overseer'\ndef sha(data):return hashlib.sha256(data).hexdigest()\ninitial='4c00967e87a87ce4ae0ec2e1d6af29be9cfdf494'\naccepted='3b7f94fac0e037a74a08b2287929e246251d2780'\nassert run('merge-base',initial,accepted).decode().strip()==initial\nassert run('merge-base',accepted,'HEAD').decode().strip()==accepted\nexpect=['3711d8cf1512ad5ddd8256f8556fb64997c1847c2b4ae2e40f80e421e3f8dc0d','bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8','441f9f7a1fdbb98cfb504c3cbd295d78f1131e917170a443597a38c8b2280a6f']\nprod='scaffold/durable/receipt_effect.py'\nsuite='scaffold/durable/test_receipt_effect.py'\nblobs=[run('cat-file','blob',revision+':'+filename) for revision,filename in [(initial,prod),(accepted,prod),(accepted,suite)]]\nassert list(map(sha,blobs))==expect\nsandbox=L/'packets/W09/a1'\nassert sandbox.resolve(strict=True)==sandbox\nchild=\"\"\"from pathlib import Path\nimport os,sys,unittest,json,types,hashlib\nroot=Path.cwd().resolve()\nassert root.parent==Path('D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W09/a1')\nassert not list(root.iterdir())\ndef inside(f):\n if isinstance(f,int):return\n assert Path(f).resolve().is_relative_to(root)\ndef monitor(event,a):\n if event.startswith(('subprocess','os.system','os.exec','os.spawn','socket.')):raise PermissionError\n if event=='open' and a[2]&(os.O_CREAT|os.O_TRUNC|os.O_APPEND|os.O_RDWR|os.O_WRONLY):inside(a[0])\n if event in ('os.remove','os.rmdir','os.mkdir','os.chmod'):inside(a[0])\n if event in ('os.rename','os.link','os.symlink'):inside(a[0]);inside(a[1])\nsys.addaudithook(monitor)\npacket=root/'ledger/overseer/packets/W05-RECEIPT/a1'\npacket.mkdir(parents=True)\nmodules=json.loads(sys.stdin.buffer.read(24000))\nfor name,txt in zip(('receipt_effect','test_receipt_effect'),modules,strict=True):\n m=types.ModuleType(name)\n sys.modules[name]=m\n m.__file__=str(root/'scaffold/durable'/(name+'.py'))\n exec(compile(txt,m.__file__,'exec'),m.__dict__)\nrc=unittest.TestResult()\nm.Publication('test_replay_and_conflict').run(rc)\nassert rc.testsRun==1 and not rc.errors and not rc.skipped and not rc.unexpectedSuccesses and not rc.expectedFailures\nassert not any(packet.iterdir())\nif rc.failures:assert len(rc.failures)==1 and 'Conflict not raised' in rc.failures[0][1]\ntrace=None\nif rc.failures:\n text=rc.failures[0][1]\n assert 'test_receipt_effect.py\", line 38, in test_replay_and_conflict' in text and 'AssertionError: Conflict not raised' in text\n trace={'frame':'test_receipt_effect.py','line':38,'test':'test_replay_and_conflict','exception':'AssertionError','observed':'Conflict not raised'}\nprint(json.dumps(dict(trace=trace,tests=rc.testsRun,missed_conflict=len(rc.failures),success=rc.wasSuccessful(),remaining=0)))\nsys.exit(0 if rc.wasSuccessful() else 1)\"\"\"\nout=[]\nfor source in blobs[:2]:\n assert not (L/'STOP').exists()\n with tempfile.TemporaryDirectory(dir=sandbox,prefix='conflict-check-') as d:\n  env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE')}\n  env.update(TEMP=d,TMP=d,APPDATA=d,LOCALAPPDATA=d,USERPROFILE=d,HOME=d)\n  r=sp.run([sys.executable,'-IB','-S','-c',child],input=json.dumps([source.decode('utf8'),blobs[2].decode('utf8')]).encode(),env=env,capture_output=True,timeout=12,cwd=d)\n  assert not r.stderr\n  result=json.loads(r.stdout)\n  out.append({'sha256':sha(source),'exit':r.returncode,**result})\n assert not Path(d).exists()\nassert [(v['exit'],v['missed_conflict'],v['success']) for v in out]==[(1,1,False),(0,0,True)]\nprint(json.dumps(dict(oracle=expect[2],trials=out,profile_removed=True,activation='NOT_RUN')))"
+  ],
+  "evidence": {
+    "oracle": "441f9f7a1fdbb98cfb504c3cbd295d78f1131e917170a443597a38c8b2280a6f",
+    "trials": [
+      {
+        "sha256": "3711d8cf1512ad5ddd8256f8556fb64997c1847c2b4ae2e40f80e421e3f8dc0d",
+        "exit": 1,
+        "trace": {
+          "frame": "test_receipt_effect.py",
+          "line": 38,
+          "test": "test_replay_and_conflict",
+          "exception": "AssertionError",
+          "observed": "Conflict not raised"
+        },
+        "tests": 1,
+        "missed_conflict": 1,
+        "success": false,
+        "remaining": 0
+      },
+      {
+        "sha256": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
+        "exit": 0,
+        "trace": null,
+        "tests": 1,
+        "missed_conflict": 0,
+        "success": true,
+        "remaining": 0
+      }
+    ],
+    "profile_removed": true,
+    "activation": "NOT_RUN"
+  }
+}

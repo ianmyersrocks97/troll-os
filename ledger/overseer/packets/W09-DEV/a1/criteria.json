@@ -1,0 +1,9 @@
+{
+  "id": "W09-DEV",
+  "criteria": [
+    "Demonstrate HIVE-156, 173, 429 on the development path with existing W03 verifiers. Include an actual read-only result against the pinned public SQLite database and real Inspect measurement, a stack trace explained and matched to a real repair with the same before/after reproducer, and source-accurate extraction with missing, conflicting and changed evidence. Use truthful, bounded operational scope.",
+    "Use established owners. Pin hosts and job, evidence and family identity. Refuse producer scores, changed targets, swapped claims, forged or stale verdicts, unknown policy and unauthorized execution before effects. Distinguish rejected evidence from a genuine negative. Replay without producer, command or publication duplicates. No arbitrary SQL, git ref, repository, patch execution, programs or inference.",
+    "Test plausible but wrong, malformed, unavailable and changed-input cases. No positive by shape or count. Keep public development separate from live, hidden and sealed evidence, enforce STOP and bounded scratch, clean up real children. Verify previous authorities, fallback, fixture and scorer digests. Document reproduction, coverage and missing gates for W09."
+  ],
+  "runtime": true
+}
