@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T00:00:19+00:00",
+  "updated": "2026-12-15T00:00:47+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4863,6 +4863,45 @@
       "review.md_sha256": "d809a4219b14b67ec6d4995c87c0997140cd5ab3607ab1f66d3323c608dfcc97",
       "integration.json_sha256": "5199a3b64ade99b95acdf0cacf937dd497f241e5810017a97dc8234232ba2cdc",
       "protected.json_sha256": "ddd75bfbb76007d6fa5cd523b0128e7b7b4024e04347365f2021ce90bc30a034"
+    },
+    {
+      "id": "S0-05-PROJECT",
+      "title": "Bind the real Inspect log shape to the route checker",
+      "touches": [
+        "ops/project_s0_05_routes.py",
+        "ops/test_s0_05_projection.py",
+        "docs/S0_05_ROUTES.md"
+      ],
+      "criteria": "Build the missing host-side projection for the reviewed route checker. Use a complete bounded result.json and a host-owned Inspect EvalLog object from the pinned version with order, run identities, expected route, independent digest bindings and deployment IDs. Call the original check unchanged. Never infer the Inspect run ID from the outer run name, or synthesize gateway_backend from the response headers. Exercise real Inspect 0.3.297 object shapes in memory with synthetic data, a full 16-sample 5/11 switch, mixed and direct controls, and a 14-sample extraction projection. Match the log score, actual backend, sample ID, cache-inclusive input count, output count, timing, alias and completion. Check both body-free and failed-command projections. Preserve prior offline results. No new evaluator, service, command, credentials, exposure of discarded fields, or host changes. Refuse stale, mismatched or reordered logs even with success totals, invalidated or partial results, error retries, altered deployments, missing metadata and nonfinite or duplicate JSON. Validate trusted raw binding before projection. No path following, real records, prompts, CLI use, inference, private data, acceptance or activation. Demonstrate that canaries in excluded data do not escape via output or exception text and that repeated checks have no effects.",
+      "source": "S0",
+      "parent": "S0-05",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03",
+        "S0-04"
+      ],
+      "rank": 25,
+      "attempt": 1,
+      "updated": "2026-12-15T00:00:47+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/S0-05-PROJECT-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-05.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-05.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/S0-05-PROJECT/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Build the missing host-side projection for the reviewed route checker. Use a complete bounded result.json and a host-owned Inspect EvalLog object from the pinned version with order, run identities, expected route, independent digest bindings and deployment IDs. Call the original check unchanged. Never infer the Inspect run ID from the outer run name, or synthesize gateway_backend from the response headers.",
+        "Exercise real Inspect 0.3.297 object shapes in memory with synthetic data, a full 16-sample 5/11 switch, mixed and direct controls, and a 14-sample extraction projection. Match the log score, actual backend, sample ID, cache-inclusive input count, output count, timing, alias and completion. Check both body-free and failed-command projections. Preserve prior offline results. No new evaluator, service, command, credentials, exposure of discarded fields, or host changes.",
+        "Refuse stale, mismatched or reordered logs even with success totals, invalidated or partial results, error retries, altered deployments, missing metadata and nonfinite or duplicate JSON. Validate trusted raw binding before projection. No path following, real records, prompts, CLI use, inference, private data, acceptance or activation. Demonstrate that canaries in excluded data do not escape via output or exception text and that repeated checks have no effects."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

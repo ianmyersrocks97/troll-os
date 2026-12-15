@@ -1,0 +1,9 @@
+{
+  "id": "S0-05-PROJECT",
+  "criteria": [
+    "Build the missing host-side projection for the reviewed route checker. Use a complete bounded result.json and a host-owned Inspect EvalLog object from the pinned version with order, run identities, expected route, independent digest bindings and deployment IDs. Call the original check unchanged. Never infer the Inspect run ID from the outer run name, or synthesize gateway_backend from the response headers.",
+    "Exercise real Inspect 0.3.297 object shapes in memory with synthetic data, a full 16-sample 5/11 switch, mixed and direct controls, and a 14-sample extraction projection. Match the log score, actual backend, sample ID, cache-inclusive input count, output count, timing, alias and completion. Check both body-free and failed-command projections. Preserve prior offline results. No new evaluator, service, command, credentials, exposure of discarded fields, or host changes.",
+    "Refuse stale, mismatched or reordered logs even with success totals, invalidated or partial results, error retries, altered deployments, missing metadata and nonfinite or duplicate JSON. Validate trusted raw binding before projection. No path following, real records, prompts, CLI use, inference, private data, acceptance or activation. Demonstrate that canaries in excluded data do not escape via output or exception text and that repeated checks have no effects."
+  ],
+  "runtime": true
+}

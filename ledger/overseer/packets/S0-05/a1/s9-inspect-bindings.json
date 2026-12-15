@@ -1,0 +1,134 @@
+{
+  "utc": "2026-12-15T00:00:24+00:00",
+  "base": "f61a00e4fdde9b79311bad5232624459bb3df10e",
+  "route_checker_merge": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+  "source_sha256": {
+    "ops/run_s0_05_eval.py": "fe1b5475061f7a40d2a12a8985259da8acf222e7164f858d688fc01d370afad9",
+    "ops/check_s0_05_routes.py": "0121fb94829d30e282beaa57d0947f67954abe2f8e51b3fb5a7ad46b763cda45",
+    "ops/test_s0_05_routes.py": "260f7016ed65397880b41efa93621391aa61dfb6a17bf4093d96d8bc271ccc71"
+  },
+  "record_sha256": "dce093bd6904e67a518f34c994ec621c788396b8e1f43f763fe58fae615fd4de",
+  "inspect_sha256": {
+    "inspect_ai/_eval/task/run.py": "10ea29dfaf1b737dc64ceba85aa503048431f9dcb8dcc22b621241b62dedb5ee",
+    "inspect_ai/hooks/_hooks.py": "3ec68e2b390b7d7d989ef704e0663b4b830121e8daffaf224036dff34aadf1a4",
+    "inspect_ai/log/_log.py": "ea4e16ac5ad85c1caffdae58ae8e6ce5829d99fb6388b1b0651e5c64f0a5c25c",
+    "inspect_ai/model/_openai.py": "fc9070b7911a3d905baf9b5d968982e4c9171866604d15985c1020297fbbd995",
+    "inspect_ai/model/_model_output.py": "3acb69a3c72eb5883eacdd8ab248ca448887202eb204cbf377e96aaf3d046395"
+  },
+  "inspect_fields": {
+    "EvalSpec": {
+      "task": 1187,
+      "run_id": 1181,
+      "eval_id": 1178,
+      "task_id": 1190,
+      "task_args": 1211,
+      "model": 1235
+    },
+    "EvalSample": {
+      "id": 483,
+      "epoch": 486,
+      "output": 513,
+      "uuid": 607,
+      "scores": 516,
+      "error": 613,
+      "error_retries": 616,
+      "model_fallbacks": 574,
+      "invalidation": 610,
+      "limit": 629
+    },
+    "EvalResults": {
+      "total_samples": 935,
+      "completed_samples": 938,
+      "logged_samples": 945,
+      "early_stopping": 957
+    },
+    "SampleEnd": {
+      "run_id": 187,
+      "sample_id": 191,
+      "sample": 193
+    },
+    "ModelOutput": {
+      "model": 277,
+      "usage": 286,
+      "metadata": 304,
+      "time": 301
+    },
+    "EvalLog": {
+      "status": 1403,
+      "eval": 1406,
+      "results": 1412,
+      "error": 1418,
+      "invalidated": 1421,
+      "log_updates": 1424,
+      "config_updates": 1427,
+      "total_samples": 1430,
+      "samples": 1445
+    }
+  },
+  "harness_fields": {
+    "row": [
+      "sample_id",
+      "status",
+      "backend_model",
+      "backend_api_base",
+      "deployment_id",
+      "after_fault",
+      "received_at"
+    ],
+    "record": [
+      "id",
+      "sample_id",
+      "served_by",
+      "response_alias",
+      "backend_api_base",
+      "input_tokens",
+      "output_tokens",
+      "elapsed_seconds",
+      "after_fault",
+      "scores",
+      "error_type"
+    ],
+    "report": [
+      "work_id",
+      "run_id",
+      "suite",
+      "split",
+      "requested_route",
+      "limited_diagnostic",
+      "comparison_parameters",
+      "backend_identity_source",
+      "started_at",
+      "wall_seconds",
+      "logs",
+      "failure",
+      "hook_errors",
+      "serving_models",
+      "budget_remaining_seconds_at_start",
+      "samples",
+      "accuracy",
+      "accuracy_null_reason",
+      "fault",
+      "post_fault_samples",
+      "restore",
+      "incumbent_state_identical",
+      "obs",
+      "gpu_evidence",
+      "gpu_minutes",
+      "vram_peak_bytes",
+      "ttft_seconds",
+      "decode_tokens_per_second",
+      "unknowns"
+    ],
+    "request_tags": [
+      "work_id",
+      "lane",
+      "run_id"
+    ]
+  },
+  "bindings": {
+    "sample_hook": "emit_sample_start at 3640 and emit_sample_end at 4050 use state.uuid. EvalSample at 4231 uses uuid=state.uuid. Its id is the dataset identity. Inspect run_id differs in provenance from the outer run_id. Require host binding.",
+    "model": "_openai.py:1144 ModelOutput.model comes from completion.model. A body alias cannot establish deployment.",
+    "input_tokens": "usage_input_tokens includes input_tokens, input_tokens_cache_read and input_tokens_cache_write. No usage gives None. The output count is usage.output_tokens."
+  },
+  "scope": "Inspect 0.3.297 local source and public route checker only. Verified against the installed RECORD. No model, environment settings, evals, dataset, logs, output, transcript or protected files inspected. No runtime assurance."
+}
