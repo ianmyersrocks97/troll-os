@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T08:17:44+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T08:18:09+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 95110a638747b6906acab9f40b96513bb8b5f634. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:17:43+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 57b3296a4dac80f249153e940fb610e10306b36a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:18:09+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-91 DONE, 0 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+91 DONE, 1 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W13-TRACK integrated at 95110a638747b6906acab9f40b96513bb8b5f634. Four original synthetic turns, 174,123 samples and 243 VRM keys. Activity smoothing leads the sound threshold by 38?41 ms. Intensity only. No playback or phoneme accuracy result. Reviewer disclosed one shell read of allowed logs. Protection matched. [Reproduce](../../reports/W13_TRACK.md). See [integration](packets/W13-TRACK/a1/integration.json).
+Prepared W03-ROUTE a2. Serial builder on hive/W03-ROUTE-a2. See [W03-ROUTE brief](packets/W03-ROUTE/a2/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
