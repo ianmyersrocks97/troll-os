@@ -1,0 +1,301 @@
+{
+  "utc": "2026-12-15T04:30:30+00:00",
+  "base": "9a1297ffe6aff41981491efb8a94fc3c8148a40c",
+  "scope": "W22 read-only offline public source inputs for a MOM channel report. Exact 2 active channels, 4 pages, direct local external JS/CSS only, URL path resolution using base, excludes HTML fragment-only links. No semantics, dynamic fetch, APK, browser, network, content reproduction, owner changes or device checks. No inference about unmeasured pages, asset completeness or live availability.",
+  "directory": "D:/Repos/mominc-mbs.github.io",
+  "source_sha256": "3aa94e44b5f5b6e31555f7c68a8623d7bae14db78197cd6f4775eef1a27d5629",
+  "manifest_sha256": "72d9560e9b24e548e6d00a4f12aa0f1972b32853c76678bffaa2588351a3b980",
+  "channels": {
+    "corgi": {
+      "id": "corgi",
+      "title": "The School Hunt",
+      "route": "?ch=corgi",
+      "gameRoute": "/games/corgi/",
+      "active": true,
+      "pages": {
+        "/play/corgi/": {
+          "found": true,
+          "bytes": 1779,
+          "sha256": "5c8cd014a44daf8c9a18102adbaa58bdd43ede3ec17a315f95acedf381db93e2",
+          "base": [
+            "https://mominc.online/tv/"
+          ],
+          "script_links": [
+            "/tv/game-loader.js",
+            "/tv/retro-pointer.js",
+            "/tv/phone-layout.js",
+            "/tv/mbs-channels.js",
+            "/tv/state.js",
+            "/tv/dj-identity.js",
+            "/tv/run-progress.js",
+            "/tv/mbs-runtime.js",
+            "/tv/channel-runtime.js",
+            "/tv/mbs-shim.js",
+            "/tv/atmosphere.js",
+            "/tv/mount.js",
+            "/tv/network-flow.js"
+          ],
+          "stylesheet_links": [
+            "/tv/play.css",
+            "/tv/atmosphere.css",
+            "/tv/network-flow.css"
+          ],
+          "anchors": [
+            "/tv/",
+            "/tv/"
+          ],
+          "fragment_count": 0,
+          "indicators": {
+            "endless": 0,
+            "corgi": 3,
+            "apk": 0,
+            "manifest": 0,
+            "unlock": 0
+          }
+        },
+        "/games/corgi/": {
+          "found": true,
+          "bytes": 7146,
+          "sha256": "d1b145bd7d104c5496b4c8f8dfcf8f1c2d4307b04739e6cb450c8802e77e2e6f",
+          "base": [],
+          "script_links": [
+            "/tv/game-loader.js",
+            "/tv/retro-pointer.js",
+            "/tv/phone-layout.js",
+            "/tv/mbs-channels.js",
+            "/tv/state.js",
+            "/tv/dj-identity.js",
+            "/tv/run-progress.js",
+            "/tv/card.js",
+            "/tv/network-flow.js",
+            "/tv/atmosphere.js"
+          ],
+          "stylesheet_links": [
+            "/tv/landing.css",
+            "/tv/identity.css",
+            "/tv/network-flow.css"
+          ],
+          "anchors": [
+            "/tv/",
+            "/play/corgi/",
+            "/tv/",
+            "/files/",
+            "/tv/",
+            "/tv/",
+            "/files/"
+          ],
+          "fragment_count": 3,
+          "indicators": {
+            "endless": 0,
+            "corgi": 30,
+            "apk": 0,
+            "manifest": 0,
+            "unlock": 2
+          }
+        }
+      }
+    },
+    "djscratch": {
+      "id": "djscratch",
+      "title": "The Music Desk",
+      "route": "?ch=djscratch",
+      "gameRoute": "/games/djscratch/",
+      "active": true,
+      "pages": {
+        "/play/djscratch/": {
+          "found": true,
+          "bytes": 2015,
+          "sha256": "f473e72df5edb9545bdfaada7327a7944a63d84784221962f7ba13859ed0af5e",
+          "base": [
+            "https://mominc.online/tv/"
+          ],
+          "script_links": [
+            "/tv/game-loader.js",
+            "/tv/retro-pointer.js",
+            "/tv/phone-layout.js",
+            "/tv/mbs-channels.js",
+            "/tv/state.js",
+            "/tv/dj-identity.js",
+            "/tv/run-progress.js",
+            "/tv/mbs-runtime.js",
+            "/tv/channel-runtime.js",
+            "/tv/mbs-shim.js",
+            "/tv/atmosphere.js",
+            "/tv/mount.js",
+            "/tv/network-flow.js"
+          ],
+          "stylesheet_links": [
+            "/tv/play.css",
+            "/tv/atmosphere.css",
+            "/tv/network-flow.css",
+            "/tv/dj-booth.css"
+          ],
+          "anchors": [
+            "/tv/",
+            "/tv/"
+          ],
+          "fragment_count": 0,
+          "indicators": {
+            "endless": 0,
+            "corgi": 0,
+            "apk": 0,
+            "manifest": 0,
+            "unlock": 0
+          }
+        },
+        "/games/djscratch/": {
+          "found": true,
+          "bytes": 7611,
+          "sha256": "fb6549360f7c33016a03e4a1e68d56f09b11192a31765ccb0bef106bd643a942",
+          "base": [],
+          "script_links": [
+            "/tv/game-loader.js",
+            "/tv/retro-pointer.js",
+            "/tv/phone-layout.js",
+            "/tv/mbs-channels.js",
+            "/tv/state.js",
+            "/tv/dj-identity.js",
+            "/tv/run-progress.js",
+            "/tv/card.js",
+            "/tv/network-flow.js",
+            "/tv/atmosphere.js"
+          ],
+          "stylesheet_links": [
+            "/tv/landing.css",
+            "/tv/identity.css",
+            "/tv/network-flow.css"
+          ],
+          "anchors": [
+            "/tv/",
+            "/play/djscratch/",
+            "/tv/",
+            "/files/",
+            "/tv/",
+            "/tv/",
+            "/files/"
+          ],
+          "fragment_count": 3,
+          "indicators": {
+            "endless": 0,
+            "corgi": 1,
+            "apk": 0,
+            "manifest": 0,
+            "unlock": 2
+          }
+        }
+      }
+    }
+  },
+  "assets": {
+    "/tv/game-loader.js": {
+      "found": true,
+      "bytes": 12752,
+      "sha256": "a2afbcc6294ef7878175af0a1a52ac0fa8c74701f897c0a7a9a39ce9e0465313"
+    },
+    "/tv/retro-pointer.js": {
+      "found": true,
+      "bytes": 9817,
+      "sha256": "75fd21f5b7f61f5eddb71c85175b5158646bfce2b49d26621242f7ad6bf22c18"
+    },
+    "/tv/phone-layout.js": {
+      "found": true,
+      "bytes": 935,
+      "sha256": "9858c5ef3f839a3709d1d5edb2fe014e5224aa014dc2f7a044c3e9f877632346"
+    },
+    "/tv/mbs-channels.js": {
+      "found": true,
+      "bytes": 2839,
+      "sha256": "555f87166c51454479dbdf567fb29d0ce4bd467a8eb0d625c1b55df4a2fa98de"
+    },
+    "/tv/state.js": {
+      "found": true,
+      "bytes": 27376,
+      "sha256": "179dd8bc5c8f00ecf24909a3e84bca0c3c19eed2dee5c5a8afd998a92aa6bf1d"
+    },
+    "/tv/dj-identity.js": {
+      "found": true,
+      "bytes": 2148,
+      "sha256": "d0216bff0e039bd8d475d6196e7b619559de9056afabedc42787a90274a535cf"
+    },
+    "/tv/run-progress.js": {
+      "found": true,
+      "bytes": 8285,
+      "sha256": "83a5652ff59fb877ad2282b6d102f804f3082e42c32001168b62ea9276eb09c6"
+    },
+    "/tv/mbs-runtime.js": {
+      "found": true,
+      "bytes": 6801,
+      "sha256": "1c0008c9ea0d30979c907a6482375e384af02a19b29bd432e918d2f27c18aa72"
+    },
+    "/tv/channel-runtime.js": {
+      "found": true,
+      "bytes": 13737,
+      "sha256": "be05737de6b3169e6a3ca82cb3e678e68b3b1a49d3a9e7ea6e3478feb6f8cf0d"
+    },
+    "/tv/mbs-shim.js": {
+      "found": true,
+      "bytes": 13773,
+      "sha256": "084b28b53dd07ceaced0ca7c497fb652f236bc87fc1f6712b2fd844f87d1d8d9"
+    },
+    "/tv/atmosphere.js": {
+      "found": true,
+      "bytes": 2890,
+      "sha256": "f8a7e44bf316c68c0b984f054facc990849d78e6ba16230445e49cf2760e11f7"
+    },
+    "/tv/mount.js": {
+      "found": true,
+      "bytes": 8300,
+      "sha256": "6718f625f55adc95ff21a48df586f1accb26fd3d71a4199379004890300ccc45"
+    },
+    "/tv/network-flow.js": {
+      "found": true,
+      "bytes": 8615,
+      "sha256": "efa75eb3ecad134a61e9c36dc6d6ef70325f614e648c796902776ca64fc9ebf0"
+    },
+    "/tv/play.css": {
+      "found": true,
+      "bytes": 4710,
+      "sha256": "4c314b481f7306bc1edfed5a874fcbd44575e0ae444d5ecf048a536a9df77454"
+    },
+    "/tv/atmosphere.css": {
+      "found": true,
+      "bytes": 5778,
+      "sha256": "6c738f462ece587afdbebd8b743b53c0329c7da461071becc6f88bdcdc292990"
+    },
+    "/tv/network-flow.css": {
+      "found": true,
+      "bytes": 12153,
+      "sha256": "2aef39c882881f7a46546e8d0b7f3a370aa731564070d389c5e6c14d97f276ce"
+    },
+    "/tv/card.js": {
+      "found": true,
+      "bytes": 8536,
+      "sha256": "dcde403367146de1f666e005cfd575c5cd3f5a9e06fa4dbdf45d78d149ddcdf1"
+    },
+    "/tv/landing.css": {
+      "found": true,
+      "bytes": 22565,
+      "sha256": "43273be46b4bad5f88325d4f750a3a002b2a1ba99686e603873e0a309aa28cb8"
+    },
+    "/tv/identity.css": {
+      "found": true,
+      "bytes": 11115,
+      "sha256": "98262fa2a1583e199ee83dbbdf6435b8e7c91197e4382986f3b139a1453205d7"
+    },
+    "/tv/dj-booth.css": {
+      "found": true,
+      "bytes": 20818,
+      "sha256": "ecfe856bcbd2b3354260b77e72ec638b267ed9a67e091f226de838568e2ff0d2"
+    }
+  },
+  "tool_path_presence_only": {
+    "gradle": false,
+    "adb": true,
+    "sdkmanager": false,
+    "godot": false,
+    "java": false,
+    "apksigner": false,
+    "jarsigner": false
+  },
+  "apk": "NOT_RUN. The School Hunt is labeled corgi in the public channel list. No proof that it is the requested Endless Corgi Android source. No keys, tool execution, SDK or device access."
+}

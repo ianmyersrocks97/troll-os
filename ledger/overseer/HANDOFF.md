@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T10:48:41+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T10:48:54+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cf38ba11353d713b2fb49b1aebcb5a5e182d3c5f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:48:41+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 65cdbf95d16d8b8408199f6315608bfe1868df26. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:48:54+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-98 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+98 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W07-PREFLIGHT integrated at cf38ba11353d713b2fb49b1aebcb5a5e182d3c5f. The synthetic 4,096-token window leaves room for 3,072 inputs after the output reserve. Of 4,097 inputs, 204 proposals exceeded that bound. Historical profiles yield NO_ALTERNATIVE. Verification is host-side. The report mentions a lease, but the check binds fixture observations and deadlines only. No lease, live eligibility, model launch or failover. [Reproduce](../../reports/W07_PREFLIGHT.md). See [integration](packets/W07-PREFLIGHT/a1/integration.json).
+Prepared W22-CHANNELS a1. Serial builder on hive/W22-CHANNELS-a1. See [W22-CHANNELS brief](packets/W22-CHANNELS/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

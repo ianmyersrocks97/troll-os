@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T10:48:41+00:00",
+  "updated": "2026-12-15T10:48:54+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6274,6 +6274,45 @@
       "review.md_sha256": "c105e9c7be87665359bea089c41c9e8ef07c3e7a44d67e140978ab74345ce571",
       "integration.json_sha256": "51547a3f0c0b0b9faeba70ef74aa658d9c23482978d5a910f46b9d0ac2071ee5",
       "protected.json_sha256": "c2a35f2a821e1ac42e77604e9cc4ea97b9b0c66a365779a1917ce394c21d46f6"
+    },
+    {
+      "id": "W22-CHANNELS",
+      "title": "Produce and independently check two real MOM channel reports",
+      "touches": [
+        "scaffold/workspace/channel_report.py",
+        "scaffold/workspace/test_channel_report.py",
+        "reports/W22_CHANNELS.md"
+      ],
+      "criteria": "Demonstrate an actual local Make, Plan, Research, Do operator journey producing a readable offline MOM website report. Use actual W15 headless keyboard actions, the existing HIVE Store and authority. Resolve Corgi and DJ Scratch inputs against the W21 records and the W22 independent source projection. Run the same reviewed recipe on a changed channel with distinct content and a materially different asset list, then open and inspect each completed ZIP and report. Bind the real local source identity, declared HTML base and references, goal, task, evidence, approved working destination, persisted result and verification. Independently rederive the meaningful observations, catch a plausible wrong result with unchanged totals, bad base, channel substitution, static dependencies or receipt drift and an untrusted claim despite plausible output. Do not interpret source script or content. No edits, activation, secret scanning or collection, borrowed code, source reproduction or site access outside fixed local reads. Enforce STOP, scope, revocation, duplicate prevention, owner gates, bounded teardown, interruption, recovery and fallback. Reopened evidence must survive a fresh interpreter without running the job twice. Separate measured development proof from unrun components, browser, game correctness, pairing, public release and the distinct Endless Corgi Android project. No service, device, APK, signing or live change.",
+      "source": "W22",
+      "parent": "W22",
+      "state": "DISPATCHED",
+      "deps": [
+        "W09",
+        "W11",
+        "W15",
+        "W19"
+      ],
+      "rank": 72,
+      "attempt": 1,
+      "updated": "2026-12-15T10:48:54+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W22-CHANNELS-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W22-CHANNELS/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Demonstrate an actual local Make, Plan, Research, Do operator journey producing a readable offline MOM website report. Use actual W15 headless keyboard actions, the existing HIVE Store and authority. Resolve Corgi and DJ Scratch inputs against the W21 records and the W22 independent source projection. Run the same reviewed recipe on a changed channel with distinct content and a materially different asset list, then open and inspect each completed ZIP and report.",
+        "Bind the real local source identity, declared HTML base and references, goal, task, evidence, approved working destination, persisted result and verification. Independently rederive the meaningful observations, catch a plausible wrong result with unchanged totals, bad base, channel substitution, static dependencies or receipt drift and an untrusted claim despite plausible output. Do not interpret source script or content. No edits, activation, secret scanning or collection, borrowed code, source reproduction or site access outside fixed local reads.",
+        "Enforce STOP, scope, revocation, duplicate prevention, owner gates, bounded teardown, interruption, recovery and fallback. Reopened evidence must survive a fresh interpreter without running the job twice. Separate measured development proof from unrun components, browser, game correctness, pairing, public release and the distinct Endless Corgi Android project. No service, device, APK, signing or live change."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
