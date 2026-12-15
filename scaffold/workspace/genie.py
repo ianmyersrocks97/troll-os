@@ -44,10 +44,13 @@ def safe_tree(home):
                  stat.S_ISREG(s.st_mode) and s.st_nlink == 1), "indirect profile entry")
 
 
-def boot(home):
+PROFILES = r"desk|local|(?:trial|check)-[a-z0-9_]{8}"
+
+
+def boot(home, *, viewer=False):
     need(Path(__file__).resolve() == HERE and Path.cwd() == ROOT and sys.flags.isolated and not sys.flags.optimize
          and Path(sys.executable) == PYTHON and sys.dont_write_bytecode and home.parent == BASE
-         and re.fullmatch("desk|trial-[a-z0-9_]{8}", home.name), "run pinned Python -IB from integration")
+         and re.fullmatch(PROFILES, home.name), "run pinned Python -IB from integration")
     need(not stopped(home), "STOP")
     pin(RUNNER / "test_paired_trial.py", "66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6")
     sys.path[:0] = [str(ROOT), str(RUNNER)]
@@ -62,6 +65,7 @@ def boot(home):
     trusted.plain(BASE.parent)
     for path in (BASE, home):
         if not path.exists():
+            need(not viewer, "profile unavailable")
             need(not stopped(home), "STOP")
             try:
                 trusted.create_home(path)
@@ -90,7 +94,7 @@ def boot(home):
             raise PermissionError("offline only")
         if event == "subprocess.Popen":
             from subprocess import list2cmdline
-            need(not stopped(home) and args[0] in (None, str(PYTHON)), "spawn denied")
+            need(not viewer and not stopped(home) and args[0] in (None, str(PYTHON)), "spawn denied")
             worker = [str(PYTHON), "-IB", str(HERE), "_worker", home.name]
             if args[1] != list2cmdline(worker):
                 allowed = [list2cmdline([str(PYTHON), "-I", str(HIVE / "pantheon_operator_adapter.py"),
@@ -114,6 +118,7 @@ def boot(home):
     sys.addaudithook(audit)
     policy = home / "policy.yaml"
     if not policy.exists():
+        need(not viewer, "policy unavailable")
         need(not stopped(home), "STOP")
         with policy.open("xb") as out:
             out.write(b"policy_version: 1\n")
@@ -137,6 +142,7 @@ def exclusive(home, worker=False):
 
 
 def drain(journey, fault=None):
+    need(fault is None or journey.home.name.startswith("trial-"), "fault denied")
     import processes
     from scaffold.durable import genie_workflow as wf
     home = journey.home
@@ -181,7 +187,7 @@ def worker(journey, active):
     jid, owner, fault = json.loads(sys.stdin.read(256))
     with exclusive(journey.home, True):
         ticket = journey.get(jid)
-        need(ticket["lease"]["owner"] == owner and (not fault or journey.home.name.startswith("trial-")),
+        need(ticket["lease"]["owner"] == owner and (fault is None or journey.home.name.startswith("trial-")),
              "unapproved worker")
         journey.fence(ticket)
         active[0] = lambda: journey.permit(ticket, "lexrank", journey.home / jid)
@@ -227,7 +233,9 @@ def desk(journey):
         ids = [jid for jid in journey.ids() if journey.get(jid)["spec"]["recipe"] == name]
         return ids[0] if ids else None
 
-    print("\nPANTHEON   /   Ask Genie\nProject fixtures only. Offline CPU. No model or network.")
+    scope = "D1 / Owner-approved local documents" if journey.local else "Project fixtures only"
+    print("\nPANTHEON   /   Ask Genie")
+    paragraph(scope + ". Offline CPU. No model or network.")
     paragraph("1  Research recovery and cancellation     2  Compare CSV and PDF contracts")
     paragraph("R Sources   P Plan   M Make request   D Do queued work   O Open   T Status")
     paragraph("H Hold   U Resume   C Cancel   W Withdraw   Q Close and keep work")
@@ -252,11 +260,11 @@ def desk(journey):
                     docs.source(spec)
                     paragraph(f"{spec[2]}  /  {spec[0]}  /  SHA-256 {spec[1]}")
             elif key == "p":
-                spec = plan(name)
+                spec = plan(name, journey.scope)
                 docs.prepare(name, journey.home / ("inputs-" + name))
                 paragraph("Plan / BM25 per source, two S05 verdicts, Markdown and printable HTML. "
                           "Review both cited passages with O. D runs every queued request.")
-                paragraph("Local fixture permission only. Two files. No internet or embeddings.")
+                paragraph(scope + ". Two files. No internet or embeddings.")
                 paragraph(" / ".join(c["id"] for c in spec["capabilities"]))
             elif key == "m":
                 result = command(journey, ["submit", name])
@@ -280,6 +288,12 @@ def desk(journey):
                 paragraph("Edit a copy to preserve the verified original.")
             elif key in ("h", "u", "c", "w") and jid:
                 action = {"h":"hold", "u":"resume", "c":"cancel", "w":"withdraw"}[key]
+                if key in ("c", "w"):
+                    paragraph(f"{action.upper()} {name} / {jid} is permanent. "
+                              "Matching generated files will be removed. Type " + action + " to confirm.")
+                    if sys.stdin.readline().strip() != action:
+                        paragraph("No change.")
+                        continue
                 paragraph(journey.control(jid, action)["state"])
             else:
                 paragraph("Unavailable. Choose a recipe and make a request first.")
@@ -291,9 +305,15 @@ def main():
     args = sys.argv[1:] or ["desk"]
     internal = args[0] in ("_worker", "_trial")
     if internal:
-        pattern = "desk|trial-[a-z0-9_]{8}" if args[0] == "_worker" else "trial-[a-z0-9_]{8}"
+        pattern = PROFILES if args[0] == "_worker" else "trial-[a-z0-9_]{8}"
         need(len(args) >= 2 and re.fullmatch(pattern, args[1]), "private profile only")
     home = BASE / (args[1] if internal else "desk")
+    if args[0] == "local":
+        home = BASE / "local"
+        args = args[1:] or ["desk"]
+        count = 1 if args[0] in ("desk", "status", "drain", "restart") else 2
+        need(len(args) == count and args[0] in ("desk", "status", "drain", "restart", "submit", "open",
+                                             "hold", "resume", "withdraw", "cancel"), "invalid local command")
     journey, active = boot(home)
     if args[0] == "_worker":
         worker(journey, active)

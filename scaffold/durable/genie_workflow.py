@@ -10,7 +10,7 @@ import time
 from threading import local
 
 from hive import pantheon_runtime as pan, task_control, work_orders, operator_runtime, pantheon_operators
-from hive.storage import Store
+from hive.storage import Fenced, Store
 from scaffold.runner import file_primitives as files, genie_documents as doc, stage_receipt as stage
 from scaffold.runner.genie_documents import sha, digest, read, require, encode
 from scaffold.durable import receipt_effect
@@ -18,6 +18,12 @@ from scaffold.durable import receipt_effect
 STOP = doc.ROOT / "ledger/overseer/STOP"
 APP = (doc.ROOT / "scaffold/workspace/genie.py", Path(__file__), Path(doc.__file__))
 CONSENT = "offline-project-documents-v1"
+LOCAL = "D1:hexGenieOS:docs+reports:brief+compare:offline:md+html:v1"
+# Read-only compatibility for the W28 desk, before D1. Never pin a new job to these.
+ORIGINAL_APP = "0fb01a66512d6f537d6a77effbb25640284ccdb46dd472aab23532ad93695267"
+ORIGINAL_DOCUMENTS = "a61417c42b744015645c53093a87f24a1c8e2170b22eb3108031f0de4c51f124"
+D1_APP = "1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e"
+D1_DOCUMENTS = "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec"
 WORKER_SECONDS = 90  # W05 owner bound. Pantheon still enforces 40 active seconds.
 FINAL = {"ACCEPTED", "CANCELLED", "WITHDRAWN", "PARKED"}
 BUSY = {"CLAIMED", "STAGED"}
@@ -35,24 +41,29 @@ def version():
     return digest([sha(read(p).replace(b"\r\n", b"\n")) for p in APP])
 
 
-def plan(name):
-    require(name in doc.SOURCES, "unknown fixture")
+def plan(name, scope=CONSENT):
+    return _binding(name, scope, version(), sha(read(Path(doc.__file__)).replace(b"\r\n", b"\n")))
+
+
+def _binding(name, scope, application, documents):
+    require(name in doc.SOURCES and scope in (LOCAL, CONSENT), "unknown recipe or scope")
     capabilities = [
         dict(id="hive:cap:C07", adapter=doc.TOOL, digest=pantheon_operators.tool_metadata(doc.TOOL)["spec_sha256"],
              inputs="schema:rank_candidates@v1", outputs="schema:ranked_evidence@v1", verifier=doc.CHECK),
-        dict(id="HIVE-049", adapter="genie_documents", digest=sha(read(Path(doc.__file__)).replace(b"\r\n", b"\n")),
+        dict(id="HIVE-049", adapter="genie_documents", digest=documents,
              inputs="genie-evidence-v1", outputs="md+static-html-v1", verifier="genie_documents.verify"),
         dict(id="HIVE-023", adapter="file_pack", digest=sha(read(Path(files.__file__))),
              inputs="sorted-manifest-v1", outputs="canonical-zip-v1", verifier="file_primitives._unpack"),
     ]
     for c in capabilities:
-        c.update(version=1, devices=["Windows local"], rights="project fixtures", permission=CONSENT,
+        c.update(version=1, devices=["Windows local"], permission=scope,
+                 rights="D1 owner-approved local documents" if scope == LOCAL else "project fixtures",
                  resources="CPU only / 20 MiB", cancel="stop at barrier", probe="pins + Pantheon support",
                  fallback="open verified result only", rollback="W15 desk")
     inputs = {row[0]: row[1] for row in doc.SOURCES[name]}
-    binding = dict(recipe=name, plan_version=1, inputs=inputs, capabilities=capabilities, scope=CONSENT,
+    binding = dict(recipe=name, plan_version=1, inputs=inputs, capabilities=capabilities, scope=scope,
                    chunker="utf8-lines-v1", embedder=None, attention=None, dimensions=None)
-    return dict(binding, intent=digest(binding), application=version())
+    return dict(binding, intent=digest(binding), application=application)
 
 
 def awake(home):
@@ -96,6 +107,8 @@ class Journey:
     def __init__(self, home, host):
         self.home, self.host, self.state = home, host, home / "state"
         self.thread = local()
+        self.local = home.name == "local" or bool(re.fullmatch(r"check-[a-z0-9_]{8}", home.name))
+        self.scope = LOCAL if self.local else CONSENT
 
     @contextmanager
     def store(self):
@@ -133,13 +146,27 @@ class Journey:
         with self.store() as s:
             return [row["job_id"] for row in pan.list_bound(s)]
 
+    def previous_delivery(self, rec):
+        """Recognize only the two pinned releases, restricted to their original persistent profile."""
+        spec = rec["spec"]
+        if self.home.name == "desk":
+            old = _binding(spec["recipe"], CONSENT, ORIGINAL_APP, ORIGINAL_DOCUMENTS)
+        elif self.home.name == "local":
+            old = _binding(spec["recipe"], LOCAL, D1_APP, D1_DOCUMENTS)
+        else:
+            return False
+        return spec["scope"] == self.scope and encode(spec) == encode(old) and rec["checkpoint"] == "committed"
+
     def submit(self, name):
-        spec = plan(name)
+        spec = plan(name, self.scope)
         for prior in self.ids():
             rec = self.get(prior)
             if rec["spec"]["recipe"] == name:
-                require(not rec.get("tombstone"), "cancelled or withdrawn fixture")
-                require(rec["spec"] == spec, "workflow or capability version changed")
+                require(not rec.get("tombstone"), "cancelled or withdrawn report")
+                if rec["state"] == "ACCEPTED" and self.local:
+                    self.reopen(prior)  # Includes exact version and input checks. Never re-submit an old identity.
+                    return dict(job=prior, duplicate=True, recipe=name)
+                require(encode(rec["spec"]) == encode(spec), "workflow or capability version changed")
         path = self.home / ("inputs-" + name)
         docs, payloads = doc.prepare(name, path)
         check = lambda: self.allow("submit", path, spec["intent"])
@@ -198,6 +225,10 @@ class Journey:
     def control(self, jid, action):
         rec = self.get(jid)
         target = {"hold":"HELD", "resume":"QUEUED", "cancel":"CANCELLED", "withdraw":"WITHDRAWN"}[action]
+        spec = rec["spec"]
+        require(encode(spec) == encode(plan(spec["recipe"], self.scope))
+                or action == "withdraw" and rec["state"] in {"ACCEPTED", "WITHDRAWN"} and self.previous_delivery(rec),
+                "workflow or capability version changed")
         if target == rec["state"] == "WITHDRAWN":
             return self.purge(rec)
         require(target in LEGAL[rec["state"]], "action unavailable")
@@ -209,12 +240,37 @@ class Journey:
             pan.resume(self.state, jid, pause_intent=held, **opts)
         elif action == "hold" and status["state"] != "VERIFIED":
             pan.halt(self.state, jid, intent_id=f"hold-{jid}-{rec['event_cursor']}", **opts)
-        elif action in ("cancel", "withdraw") and status["state"] not in ("VERIFIED", "BLOCKED"):
-            task_control.intent(self.state, dict(kind="cancel", task_id=jid, intent_id="stop-" + jid,
-                                                reason="Operator " + action, **opts))
-        rec = self.update(rec, target, {"hold":"resume", "resume":"recover"}.get(action, "none"),
-                          lease=None, tombstone=action in ("withdraw", "cancel"), committed=False, artifact=None)
-        return self.purge(rec) if rec["tombstone"] else dict(job=jid, state=target)
+        elif action in ("cancel", "withdraw"):
+            if status["state"] not in ("VERIFIED", "BLOCKED") and status["controls"]["desired_state"] != "CANCELLED":
+                task_control.intent(self.state, dict(kind="cancel", task_id=jid, intent_id="stop-" + jid,
+                                                    reason="Operator " + action, **opts))
+                require(self.view(jid)["controls"]["desired_state"] == "CANCELLED", "cancel not applied")
+            return self.finish_stop(rec, target)
+        self.update(rec, target, {"hold":"resume", "resume":"recover"}[action], lease=None,
+                    tombstone=False, committed=False, artifact=None)
+        return dict(job=jid, state=target)
+
+    def finish_stop(self, original, target):
+        """A worker may have advanced since native cancellation. Retry only the delivery checkpoint."""
+        jid = original["job"]
+        for _ in range(6):
+            try:
+                current = self.get(jid)
+                require(all(encode(current[k]) == encode(original[k])
+                            for k in ("job", "spec", "payloads", "database", "requirement_revision")),
+                        "control identity changed")
+                if current["state"] in {target, "WITHDRAWN"} and current.get("tombstone"):
+                    return self.purge(current)
+                require(target in LEGAL[current["state"]], "action unavailable")
+                final = self.update(current, target, "none", lease=None, tombstone=True,
+                                    committed=False, artifact=None)
+                return self.purge(final)
+            except Fenced:
+                continue
+            except ValueError as exc:
+                if str(exc) not in ("stale checkpoint", "checkpoint missing or torn"):
+                    raise
+        raise ValueError("stop pending, retry control")
 
     def purge(self, rec):
         """Only exact generated bytes. Preserve user changes and unrelated files. Re-entrant after STOP."""
@@ -242,10 +298,21 @@ class Journey:
             removed.append(path.name)
         return dict(job=jid, state=rec["state"], removed=removed, preserved=preserved)
 
-    def healthy(self, rec):
+    def healthy(self, rec, *, reopening=False):
         self.guard()
-        require(rec["spec"] == plan(rec["spec"]["recipe"]), "workflow or capability version changed")
-        require(rec["spec"]["scope"] == CONSENT and not rec.get("tombstone"), "consent withdrawn")
+        spec = rec["spec"]
+        name = spec["recipe"]
+        if encode(spec) != encode(plan(name, self.scope)):
+            require(reopening and rec["state"] == "ACCEPTED" and rec["committed"] is True
+                    and self.previous_delivery(rec),
+                    "workflow or capability version changed")
+        require(spec["scope"] == self.scope and not rec.get("tombstone"), "consent withdrawn")
+        if reopening:
+            source = self.home / ("inputs-" + name)
+            _, payloads = doc.prepare(name, source)
+            require(rec["payloads"] == [sha(raw) for raw in payloads]
+                    and all(read(source / pan.input_name(i)) == raw for i, raw in enumerate(payloads, 1)),
+                    "accepted inputs changed")
         jid = rec["job"]
         db = self.home / jid / "dbos.sqlite"
         info = db.lstat()
@@ -343,15 +410,21 @@ class Journey:
     def stage(self, ticket, fault):
         jid, name = ticket["job"], ticket["spec"]["recipe"]
         rows, attestation = self.accepted(ticket)
-        members = doc.render(name, jid, rows)
-        scope = self.home / ("files-" + secrets.token_hex(8))
+        members = doc.render(name, jid, rows, local=self.local)
+        # A retried seal must reconcile the same create-only bytes, even after process death.
+        scope = self.home / ("files-" + jid.removeprefix("wo-"))
         folder = scope / "source"
         gate = lambda: self.permit(ticket, "stage", folder)
         rec = gate()
-        self.update(rec, "CLAIMED", "make", stages={**rec.get("stages", {}),
-                    scope.name:{n:sha(v) for n,v in members.items()}})
+        stages = {scope.name: {n:sha(v) for n,v in members.items()}}
+        require(not (self.home / jid / "saved").exists(), "already published, reconcile delivery")
+        if "stages" in rec:
+            require(rec["stages"] == stages, "stage identity changed")
+        else:
+            require(not os.path.lexists(scope), "stage conflict")
+            self.update(rec, "CLAIMED", "make", stages=stages)
         gate()
-        folder.mkdir(parents=True)
+        folder.mkdir(parents=True, exist_ok=True)
         if fault == "invalid":
             members["report.html"] += b"<script/>"
         for filename, raw in members.items():
@@ -359,7 +432,7 @@ class Journey:
                 raise OSError(28, "injected disk full")
             create(folder / filename, raw, gate)
         checked = {n:read(folder/n) for n in doc.FILES}
-        require(doc.verify(name, jid, checked) == rows, "staged data mismatch")
+        require(doc.verify(name, jid, checked, local=self.local) == rows, "staged data mismatch")
         manifest = tuple((n, sha(checked[n])) for n in doc.FILES)
         request = dict(work_id="HX-W28", operation="file_pack", capability="HIVE-023", argument="")
         token = files.input_digest(scope, manifest, request)
@@ -367,7 +440,8 @@ class Journey:
         gate()
         result = self.host.bind_files(directory=scope, grant=grant, manifest=manifest)(request)
         require(isinstance(result, files.Result) and dict(files._unpack(result.value)) == checked, "pack refused")
-        receipt = dict(work_id=jid, status="PASS", scope="project fixture", verdict=attestation,
+        receipt = dict(work_id=jid, status="PASS", scope=LOCAL if self.local else "project fixture",
+                       verdict=attestation,
                        routes_used=[doc.TOOL, "HIVE-049", "HIVE-023"], input_digest=ticket["spec"]["intent"],
                        artifact=sha(result.value), members=dict(manifest), application=ticket["spec"]["application"],
                        usage=dict(model_calls=0, paid_usd=0, input_tokens=None, output_tokens=None,
@@ -384,12 +458,13 @@ class Journey:
         require(sha(raw) == proposal["digest"], "receipt changed")
         ok, _, receipt = receipt_effect.validate_text(raw.decode(), rec["job"])
         require(ok and receipt["status"] == "PASS" and receipt["input_digest"] == rec["spec"]["intent"]
-                and receipt["application"] == rec["spec"]["application"], "wrong receipt")
+                and receipt["application"] == rec["spec"]["application"]
+                and receipt["scope"] == (LOCAL if self.local else "project fixture"), "wrong receipt")
         rows, attestation = self.accepted(rec)
         members = {n:read(path/n) for n in doc.FILES}
         require(receipt["verdict"] == attestation and receipt["members"] == {n:sha(v) for n,v in members.items()}
                 and receipt["artifact"] == proposal["artifact"] == sha(files._pack(tuple(members.items())))
-                and doc.verify(rec["spec"]["recipe"], rec["job"], members) == rows, "export drift")
+                and doc.verify(rec["spec"]["recipe"], rec["job"], members, local=self.local) == rows, "export drift")
         return rows, receipt
 
     def commit(self, ticket, proposal, fault):
@@ -418,7 +493,7 @@ class Journey:
     def reopen(self, jid):
         rec = self.get(jid)
         require(rec["committed"] and rec["state"] == "ACCEPTED", "output unavailable " + rec["state"])
-        self.healthy(rec)
+        self.healthy(rec, reopening=True)
         target = self.home / jid / "saved"
         self.allow("reopen", target, rec["spec"]["intent"])
         rows, receipt = self.inspect(rec, target, rec["proposal"])
@@ -428,6 +503,7 @@ class Journey:
 
 def execute(journey, ticket, fault):
     """One isolated DBOS owner per job. Tokens and current generation are never replayed as workflow inputs."""
+    require(fault is None or journey.home.name.startswith("trial-"), "fault denied")
     from dbos import DBOS, SetWorkflowID
     from dbos._serialization import DBOSPortableJSON
     jid = ticket["job"]

@@ -52,7 +52,7 @@ def read(path, limit=131072):
 
 def source(spec):
     raw = read(ROOT / spec[0])
-    require(sha(raw) == spec[1], "fixture input hash changed")
+    require(sha(raw) == spec[1], "source input hash changed")
     return raw
 
 
@@ -117,10 +117,14 @@ def location(r):
     return f"{r['path']} L{r['line']}  |  byte {r['offset']} + {r['length']}  |  SHA-256 {r['sha256']}"
 
 
-def render(name, jid, rows):
+def provenance(jid, local):
+    return ("D1 / HexGenieOS / Owner-approved local documents / " if local else "Project fixtures / ") + jid
+
+
+def render(name, jid, rows, *, local=False):
     """Editable Markdown plus a self-contained, scriptless, printable UTF-8 document."""
     title = TITLES[name]
-    note = f"Project fixtures / {jid}"
+    note = provenance(jid, local)
     md = [f"# {title}", note]
     html = ET.Element("html", lang="en")
     head = ET.SubElement(html, "head")
@@ -147,7 +151,7 @@ def render(name, jid, rows):
             "evidence.json": encode(dict(schema="genie-evidence-v1", job=jid, recipe=name, citations=rows))}
 
 
-def verify(name, jid, files):
+def verify(name, jid, files, *, local=False):
     """Parse the frozen output independently. No call to the renderer or the ranker."""
     require(tuple(sorted(files)) == FILES and all(type(v) is bytes and len(v) <= 65536 for v in files.values()),
             "document manifest")
@@ -163,7 +167,8 @@ def verify(name, jid, files):
                              line=n, offset=start, length=len(quote), sha256=pin))
     require(files["evidence.json"] == encode(data) == encode(dict(schema="genie-evidence-v1", job=jid,
             recipe=name, citations=expected)), "citation bytes or schema")
-    title, note = TITLES[name], "Project fixtures / " + jid
+    title = TITLES[name]
+    note = ("D1 / HexGenieOS / Owner-approved local documents / " if local else "Project fixtures / ") + jid
     md = files["report.md"].decode().splitlines()
     require(md[:3] == ["# " + title, "", note] and len(md) == 15, "Markdown structure")
     raw = files["report.html"]
