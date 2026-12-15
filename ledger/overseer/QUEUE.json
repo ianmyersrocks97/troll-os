@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T12:14:13+00:00",
+  "updated": "2026-12-15T12:28:06+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6486,23 +6486,25 @@
       "criteria": "Show a real opt-in, low-resource development trial over W11's two accepted synthetic sightings. Derive an inert local candidate, use W08 and W04 to verify a sanitized round trip in memory and import to quarantine only. Bind actual content and evidence to a fresh test signer, independently check provenance and prevent implicit authority, grant, installation, publication, credit or promotion. Require a live explicit grant, affirmative idle input, no foreground pressure, no STOP, only pinned public development materials and no private memory per operation. Demonstrate interruption while processing, resumed authorization, idempotent replay and revocation without extra effects. Preserve original skill and fallback. Show bounded size, time, cost, process teardown and no user state, shell, device or network activity. Reject altered content, attribution substitution, signature changes, revoked, stale and unknown issuers, nested archives, hostile names, keys, unapproved instructions, excess resources, overclaims and cross-scope evidence. Export no raw source, keys, prompt text, secret, account, logs or identifiers. Disclose synthetic provenance, separate quarantine, trust and use, and report all gaps. No live activity, financial, public or release claim.",
       "source": "W26",
       "parent": "W26",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W23",
         "W24"
       ],
       "rank": 76,
       "attempt": 1,
-      "updated": "2026-12-15T12:14:13+00:00",
+      "updated": "2026-12-15T12:28:06+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W26-QUARANTINE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W26-QUARANTINE/a1/criteria.json"
+        "ledger/overseer/packets/W26-QUARANTINE/a1/criteria.json",
+        "ledger/overseer/packets/W26-QUARANTINE/a1/integration.json",
+        "ledger/overseer/packets/W26-QUARANTINE/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6510,7 +6512,11 @@
         "Require a live explicit grant, affirmative idle input, no foreground pressure, no STOP, only pinned public development materials and no private memory per operation. Demonstrate interruption while processing, resumed authorization, idempotent replay and revocation without extra effects. Preserve original skill and fallback. Show bounded size, time, cost, process teardown and no user state, shell, device or network activity.",
         "Reject altered content, attribution substitution, signature changes, revoked, stale and unknown issuers, nested archives, hostile names, keys, unapproved instructions, excess resources, overclaims and cross-scope evidence. Export no raw source, keys, prompt text, secret, account, logs or identifiers. Disclose synthetic provenance, separate quarantine, trust and use, and report all gaps. No live activity, financial, public or release claim."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "de0e2f17182261598f023140968d8113f2f57735",
+      "review.md_sha256": "03d1d139970adffc913a6b1e88155a0a025ba7409b7ff0c8943864f23a88e9ec",
+      "integration.json_sha256": "75c8369fee1a5b513de96786ec2a5dbca864b853930252488fb51bc069352f55",
+      "protected.json_sha256": "2cb6efece298a4e4300fe93e0659b1929e5cead63992a8e5b951d60374e4bfa2"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
