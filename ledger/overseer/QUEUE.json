@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T09:12:02+00:00",
+  "updated": "2026-12-15T09:12:22+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6085,6 +6085,45 @@
       "review.md_sha256": "7859129ef5e6ab0d5f734717749b4126981e3312b9ccd53eb96ced90029b0b88",
       "integration.json_sha256": "3c5b8b1d7159dadd352e6a9ce0eae3a93bdf74c2cf30a48d257c9e85ccbb307d",
       "protected.json_sha256": "02e361441eb516910717abeca32612da08cd942610c379e3877efbc7280980a9"
+    },
+    {
+      "id": "W19-PAIR",
+      "title": "Private worker pairing and lease recovery across local processes",
+      "touches": [
+        "scaffold/runner/paired_trial.py",
+        "scaffold/runner/test_paired_trial.py",
+        "reports/W19_PAIR.md"
+      ],
+      "criteria": "Exercise the existing HIVE Store and driver with a real, explicitly paired offline worker in a separate owned process. Bind fresh test identities, role, operation and task authorization. Use standard mutual TLS. Show a real useful hash or checksum job on approved synthetic bytes and independent local verification. No remote host, real device or LAN claim. Prove one commit under one current lease. Test withdrawal, cancellation, disconnect, re-pair, duplicate, expired or stale generations, changed output, malformed data, cross-peer and non-public material denial. Show bounded process teardown and no leakage of credentials, contents or private paths. Preserve prior local fallback. Measure direct and forwarded local exchanges with equivalent payloads and outcomes. Reconcile accepted results, bytes, attempts and errors with no duplicate receipts. Preserve authority, token accounting, setup and cleanup. Distinguish this same-machine test from a second PC, actual relay, hardware guardrails and release.",
+      "source": "W19",
+      "parent": "W19",
+      "state": "DISPATCHED",
+      "deps": [
+        "W04",
+        "W05",
+        "W06",
+        "W08"
+      ],
+      "rank": 69,
+      "attempt": 1,
+      "updated": "2026-12-15T09:12:22+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W19-PAIR-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W19-PAIR/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Exercise the existing HIVE Store and driver with a real, explicitly paired offline worker in a separate owned process. Bind fresh test identities, role, operation and task authorization. Use standard mutual TLS. Show a real useful hash or checksum job on approved synthetic bytes and independent local verification. No remote host, real device or LAN claim.",
+        "Prove one commit under one current lease. Test withdrawal, cancellation, disconnect, re-pair, duplicate, expired or stale generations, changed output, malformed data, cross-peer and non-public material denial. Show bounded process teardown and no leakage of credentials, contents or private paths. Preserve prior local fallback.",
+        "Measure direct and forwarded local exchanges with equivalent payloads and outcomes. Reconcile accepted results, bytes, attempts and errors with no duplicate receipts. Preserve authority, token accounting, setup and cleanup. Distinguish this same-machine test from a second PC, actual relay, hardware guardrails and release."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

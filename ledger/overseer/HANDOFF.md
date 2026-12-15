@@ -1,16 +1,16 @@
-# Overseer handoff | 2026-12-15T09:12:02+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T09:12:22+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 37d757ff1f6c48cf948d30fa39254c57b57a430a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:12:02+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation fda0deaf18d883f728b544d6f13a074f90f761ac. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:12:22+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-94 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+94 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W18-LOCAL integrated at 37d757ff1f6c48cf948d30fa39254c57b57a430a. Keyboard review stays disabled under D16. The real gateway refused the unregistered route. A held job resumed without duplicating work. Prints and Glass ran by separate local choice, with zero model calls. No provider activation, live billing or registered paid-route test. [Reproduce](../../reports/W18_LOCAL.md). See [integration](packets/W18-LOCAL/a1/integration.json).
+Prepared W19-PAIR a1. Serial builder on hive/W19-PAIR-a1. See [W19-PAIR brief](packets/W19-PAIR/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
-- [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. Cloud disabled, real gateway refusal, held-job restart and two offline samples. No provider trial.
+- [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. [Eight jobs](packets/W18-LOCAL/a1/s9-continuity.json), disabled, real refusal and held-job restart. No provider trial.
 - [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.
 - [W13-TRACK](packets/W13-TRACK/a1/integration.json) 95110a6. Four motion clips, 243 keys, activity leads sound threshold by 38-41 ms. See [review methods](packets/W13-TRACK/a1/review.md).
 - [W03-ROUTE](packets/W03-ROUTE/a2/integration.json) c865e0a. Two public Inspect scores, 1 and 0. Lost replies and expired waits refused. [Prior failure](packets/W03-ROUTE/a1/failure.json) remains unexplained.

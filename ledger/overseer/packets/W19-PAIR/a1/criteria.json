@@ -1,0 +1,9 @@
+{
+  "id": "W19-PAIR",
+  "criteria": [
+    "Exercise the existing HIVE Store and driver with a real, explicitly paired offline worker in a separate owned process. Bind fresh test identities, role, operation and task authorization. Use standard mutual TLS. Show a real useful hash or checksum job on approved synthetic bytes and independent local verification. No remote host, real device or LAN claim.",
+    "Prove one commit under one current lease. Test withdrawal, cancellation, disconnect, re-pair, duplicate, expired or stale generations, changed output, malformed data, cross-peer and non-public material denial. Show bounded process teardown and no leakage of credentials, contents or private paths. Preserve prior local fallback.",
+    "Measure direct and forwarded local exchanges with equivalent payloads and outcomes. Reconcile accepted results, bytes, attempts and errors with no duplicate receipts. Preserve authority, token accounting, setup and cleanup. Distinguish this same-machine test from a second PC, actual relay, hardware guardrails and release."
+  ],
+  "runtime": true
+}

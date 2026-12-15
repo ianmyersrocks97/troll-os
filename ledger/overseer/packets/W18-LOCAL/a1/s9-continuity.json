@@ -1,0 +1,115 @@
+{
+  "utc": "2026-12-15T09:12:07+00:00",
+  "merge": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+  "integration_sha256": "3c5b8b1d7159dadd352e6a9ce0eae3a93bdf74c2cf30a48d257c9e85ccbb307d",
+  "scope": "Supplement to the single-file gate anchors. The three requirements use overlapping checks. Prior checker error assumed the usage hash was per-step. W15 journal hashes entire files. First-step policy and outputs stay fixed while the usage ledger grows and the terminal ledger appears.",
+  "verified_jobs": 8,
+  "measurements": "Distinct ephemeral jobs across four trials, same identity through each restart. Per-step attempt counts stayed at one. No provider activated. The counts exclude the subscription workers.",
+  "evidence": [
+    {
+      "criterion": "Start from W15 in local mode with cloud disabled, explain scope, cost, terms and cancellation in ordinary language. Exercise explicit review, disabled, denied and cancelled states through the real UI. Prove no cloud configuration or egress across restart, including for a nominal free API key and unknown cost.",
+      "logs": [
+        {
+          "stage": "before",
+          "log": "before-test.log",
+          "sha256": "9abe9a509998bdf10031f0e7c40c3f735707172ec116ece61a8f8bdcb7574416"
+        },
+        {
+          "stage": "before",
+          "log": "before-contract.log",
+          "sha256": "1dedbf916698e39d2cffe983f47622f3dccdaa308caea7904c102b1474cd2023"
+        },
+        {
+          "stage": "after",
+          "log": "after-test.log",
+          "sha256": "f381b260e794569460f9f2129af8ad57da756ca5564b72c16e77a4c891272b04"
+        },
+        {
+          "stage": "after",
+          "log": "after-contract.log",
+          "sha256": "758e03807297e67de8127e4ee28b1cb323b8e16159a46cc35639262c3a31e02b"
+        }
+      ]
+    },
+    {
+      "criterion": "Use existing HIVE policy and real gateway refusal for an unregistered route. Verify actual local bindings and D16. Enforce the spend ceiling independently of consent or client-supplied claims and refuse unsupported provider, stale authority or changed policy. No credential reads, account, external data, network, shell, real model, fake provider success or live registration.",
+      "logs": [
+        {
+          "stage": "before",
+          "log": "before-security.log",
+          "sha256": "5439f0223bd7d0fdf091b4ca2e6d6cc97f722090cdd8c1a914220ae846e7cc21"
+        },
+        {
+          "stage": "before",
+          "log": "before-local-bindings.log",
+          "sha256": "5d955e264651c2dda79ef32a501b2296750c368f7f68aee1b51f4181029bd8d1"
+        },
+        {
+          "stage": "after",
+          "log": "after-security.log",
+          "sha256": "3297ab756f89cf267843c08d66580a89d1839f629ce1866ec0e50c8a88238e14"
+        },
+        {
+          "stage": "after",
+          "log": "after-local-bindings.log",
+          "sha256": "5d955e264651c2dda79ef32a501b2296750c368f7f68aee1b51f4181029bd8d1"
+        }
+      ]
+    },
+    {
+      "criterion": "After a refusal, let the operator separately choose a real permitted local task and verify the output. No automatic retry, duplicate effect, reused approval or authority change from a persona. Validate failure, cleanup, mock transport and disclosure controls. No fabricated measurements and no claims of a cloud success.",
+      "logs": [
+        {
+          "stage": "before",
+          "log": "before-test.log",
+          "sha256": "9abe9a509998bdf10031f0e7c40c3f735707172ec116ece61a8f8bdcb7574416"
+        },
+        {
+          "stage": "before",
+          "log": "before-no_duplicate_effects.log",
+          "sha256": "30edc22f19d88d0ffa4ff22e03abf47733e68192000841502cad7fa2e8285c6b"
+        },
+        {
+          "stage": "before",
+          "log": "before-contract.log",
+          "sha256": "1dedbf916698e39d2cffe983f47622f3dccdaa308caea7904c102b1474cd2023"
+        },
+        {
+          "stage": "before",
+          "log": "before-security.log",
+          "sha256": "5439f0223bd7d0fdf091b4ca2e6d6cc97f722090cdd8c1a914220ae846e7cc21"
+        },
+        {
+          "stage": "before",
+          "log": "before-fallback.log",
+          "sha256": "01d2912ec1eb573e1adc49946fe2c253648c99b4b52db3bfae9c29d878b95bd4"
+        },
+        {
+          "stage": "after",
+          "log": "after-test.log",
+          "sha256": "f381b260e794569460f9f2129af8ad57da756ca5564b72c16e77a4c891272b04"
+        },
+        {
+          "stage": "after",
+          "log": "after-no_duplicate_effects.log",
+          "sha256": "cd1ec884da9e3e5d816c77671747691f1cf9befe3cdbfe6740322d4437e9a2fc"
+        },
+        {
+          "stage": "after",
+          "log": "after-contract.log",
+          "sha256": "758e03807297e67de8127e4ee28b1cb323b8e16159a46cc35639262c3a31e02b"
+        },
+        {
+          "stage": "after",
+          "log": "after-security.log",
+          "sha256": "3297ab756f89cf267843c08d66580a89d1839f629ce1866ec0e50c8a88238e14"
+        },
+        {
+          "stage": "after",
+          "log": "after-fallback.log",
+          "sha256": "500c43b5dc73fff6a3472c6d41597ea1e3fa9680fb3c163967013da8365e6585"
+        }
+      ]
+    }
+  ]
+}

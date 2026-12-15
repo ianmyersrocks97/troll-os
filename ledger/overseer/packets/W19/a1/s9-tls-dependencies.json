@@ -1,0 +1,80 @@
+{
+  "utc": "2026-12-15T04:20:30+00:00",
+  "base": "0597a4aa5188e0484cc7836811ae4fef9a085207",
+  "scope": "S0-02-fix Windows CPython 3.11 expected RECORD coverage for three installed distributions for test-only certificate generation. No imports, install, signing, file creation by probe, private keys, provider or network traffic. Historical advisory snapshot, no current assurance or licensing conclusion. No entry point or launcher permitted. Independent local test identities only. No live PC pair.",
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "from email.parser import BytesHeaderParser\nfrom pathlib import Path,PurePosixPath\nimport sys,csv,base64,hashlib,io,json,stat,os,re\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\ndef get(path):\n assert path.resolve(strict=True)==path and all(not (p.lstat().st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT) for p in (path,*path.parents))\n assert path.is_file() and path.stat().st_size<16_000_000\n return path.read_bytes()\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef checked(path,digest):\n raw=get(path)\n assert sha(raw)==digest\n return json.loads(raw)\npins=checked(root/'pins.yaml','5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef')\nenv=checked(root/'ledger/overseer/packets/W05/a1/s9-dbos-preflight.json','a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7')\nosv=checked(Path('D:/Plans/hexGenieOS/evidence/s0-02/lock-osv.json'),'337e42db73d5b1870216c95dce211bb16736c0aaafd03b14c18e4acc7f991624')\nlock=get(root/'requirements.lock')\nassert sha(lock)==env['lock_sha256']==osv['lock_sha256']==pins['python_lock']['sha256']\ninterpreter=Path(env['python'])\nvenv=interpreter.parents[1]\nassert sha(get(interpreter))==env['interpreter_sha256'] and venv==Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix')\nsite=venv/'Lib/site-packages'\ndeps={}\nfor name in ('cryptography','cffi','pycparser'):\n info=pins['tools'][name]\n version,=re.findall(r'(?m)^'+name+r'==([0-9.]+) ',lock.decode())\n assert version==info['version'] and info['sha256_manifest_digest']==sha(lock)\n assert info['status']=='HASH_VERIFIED_INSTALLED' and info['advisories']['status']=='NO_MATCH'\n idx,=[i for i,q in enumerate(osv['request']['queries']) if q=={'package':{'name':name,'ecosystem':'PyPI'},'version':version}]\n assert osv['response']['results'][idx]=={}\n folder=site/(name+'-'+version+'.dist-info')\n meta=BytesHeaderParser().parsebytes(get(folder/'METADATA'))\n assert meta['Name'].lower()==name and meta['Version']==version\n edges=[e for e in meta.get_all('Requires-Dist',[]) if 'extra' not in e]\n assert all(e.split('>')[0].split(';')[0].strip() in ('cffi','pycparser') or e==\"typing-extensions>=4.13.2 ; python_full_version < '3.11'\" for e in edges)\n record=get(folder/'RECORD')\n native={};notices={};seen=set();excluded=[];size=0\n for label,digest,n in csv.reader(io.StringIO(record.decode('utf8'))):\n  rel=PurePosixPath(label.replace('\\\\','/'))\n  if rel.as_posix()=='../../Scripts/cffi-gen-src.exe':\n   assert name=='cffi';excluded.append('cffi-gen-src.exe');continue\n  assert not rel.is_absolute() and ':' not in label and '..' not in rel.parts and rel.suffix not in {'.exe','.pth','.bat','.ps1'}\n  if not digest:\n   assert rel.as_posix()==folder.name+'/RECORD' or rel.suffix=='.pyc'\n   continue\n  assert rel not in seen\n  raw=get(site/rel)\n  assert int(n)==len(raw) and digest=='sha256='+base64.urlsafe_b64encode(bytes.fromhex(sha(raw))).decode().rstrip('='),label\n  if rel.suffix.lower() in ('.pyd','.dll'):native[rel.as_posix()]=sha(raw)\n  if '.dist-info/' in label and 'license' in label.lower():notices[label]=sha(raw)\n  seen.add(rel);size+=len(raw)\n assert len(seen)>2 and notices\n deps[name]=dict(version=version,record_sha256=sha(record),records=len(seen),bytes=size,native=native,excluded_entrypoints=excluded,labels=edges,terms_lead=info['license'],notices=notices,osv_index=idx,osv_capture_time=osv['checked_at'],osv_matches_then=0)\nprint(json.dumps(deps,sort_keys=True))"
+  ],
+  "exit": 0,
+  "evidence": {
+    "cffi": {
+      "bytes": 563631,
+      "excluded_entrypoints": [
+        "cffi-gen-src.exe"
+      ],
+      "labels": [
+        "pycparser; implementation_name != \"PyPy\""
+      ],
+      "native": {
+        "_cffi_backend.cp311-win_amd64.pyd": "0b5c05bf3e9da14c33566d2c546fb7618ac7fc2b89365a66cfb1082ffe3d898d"
+      },
+      "notices": {
+        "cffi-2.1.1.dist-info/licenses/LICENSE": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+      },
+      "osv_capture_time": "2026-12-13T00:12:02.013411+00:00",
+      "osv_index": 23,
+      "osv_matches_then": 0,
+      "record_sha256": "69a406753cc4f146600b3d9a4c3d7c3ef595fa0399b8b2b97ee16968bb7cdab1",
+      "records": 32,
+      "terms_lead": "MIT-0",
+      "version": "2.1.1"
+    },
+    "cryptography": {
+      "bytes": 10450464,
+      "excluded_entrypoints": [],
+      "labels": [
+        "cffi>=2.0.0 ; platform_python_implementation != 'PyPy'",
+        "typing-extensions>=4.13.2 ; python_full_version < '3.11'"
+      ],
+      "native": {
+        "cryptography/hazmat/bindings/_rust.pyd": "1d4332a447cab13dec8e3a533ad579e0e562b79e40822c931f33769758fc7156"
+      },
+      "notices": {
+        "cryptography-50.0.2.dist-info/licenses/LICENSE": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb",
+        "cryptography-50.0.2.dist-info/licenses/LICENSE.APACHE": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe",
+        "cryptography-50.0.2.dist-info/licenses/LICENSE.BSD": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+      },
+      "osv_capture_time": "2026-12-13T00:12:02.013411+00:00",
+      "osv_index": 28,
+      "osv_matches_then": 0,
+      "record_sha256": "b5abd31a698af29b948a1d2e1d0826ce4efffb32884b121d51397df32d0e0b1a",
+      "records": 121,
+      "terms_lead": "Apache-2.0 OR BSD-3-Clause",
+      "version": "50.0.2"
+    },
+    "pycparser": {
+      "bytes": 261078,
+      "excluded_entrypoints": [],
+      "labels": [],
+      "native": {},
+      "notices": {
+        "pycparser-3.12.dist-info/licenses/LICENSE": "0a9e78156ae8b96caf1b4f11ac2df424b83de29736f9e757630548a6272fdf90"
+      },
+      "osv_capture_time": "2026-12-13T00:12:02.013411+00:00",
+      "osv_index": 124,
+      "osv_matches_then": 0,
+      "record_sha256": "82e22bb4a55fcfb3e999c69dcbf31cadd864bfdb818b530dbef6e4d9528bb1f7",
+      "records": 14,
+      "terms_lead": "BSD-3-Clause",
+      "version": "3.12"
+    }
+  },
+  "references": [
+    "https://docs.python.org/3.11/library/ssl.html#ssl.SSLContext.wrap_bio",
+    "https://cryptography.io/en/latest/x509/tutorial/"
+  ]
+}
