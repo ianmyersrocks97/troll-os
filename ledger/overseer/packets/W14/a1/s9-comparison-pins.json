@@ -1,0 +1,52 @@
+{
+  "utc": "2026-12-15T03:29:04+00:00",
+  "base": "e2b6dd1c76ffb6c091406b68fe534028d56d64ac",
+  "scope": "W14 comparison planning data only. Public Debian source descriptor and package page, prior checked S0-09 hashes of two named sources from the original 59-file record. No live image retrieved. No Debian archive downloaded, package signature verification, code execution, installation, rebuild, hardware, guest, signing or deployment. Source refs alone do not pin full dependency closure or prove provenance, safety, compatibility or release readiness.",
+  "host_and_fixture": {
+    "reports/W00_BASELINE.md": "a53c0085e916f2c534813e69cf7891178a0280fc6e872ae1603b58ab8eb50e86",
+    "reports/W01_OWNERSHIP.md": "2c58fe394252729a532b2845b174c4f6474d400f6c85f94984264bb109e4efa8",
+    "evals/hive_sql/data/shop.sqlite": "ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392",
+    "evals/hive_sql/sqlcheck.py": "f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac"
+  },
+  "debian": {
+    "series": "Debian 13 trixie",
+    "arch": "amd64",
+    "tool": "live-build",
+    "version": "1:20250505+deb13u1",
+    "binary": "live-build_20250505+deb13u1_all.deb",
+    "binary_bytes": 204276,
+    "binary_sha256": "58e09779881cbcc631c49ceb703413e0247a87db01823e597b2a1c40a2afd8f4",
+    "source": "https://packages.debian.org/source/trixie/live-build",
+    "listing": "https://packages.debian.org/trixie/all/live-build/download",
+    "manual": "https://live-team.pages.debian.net/live-manual/html/live-manual/the-basics.en.html",
+    "dsc_sha256": "06a47dd5b8f1d451b3fa71d4ec9efeb85633dc4eae57478d8439621011214e49",
+    "source_manifest": "https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1.dsc",
+    "source_archive": "live-build_20250505+deb13u1.tar.xz",
+    "source_archive_sha256": "1aad324e433d6cb6d038193252b74fd0ed1c1e1d7e1c6cf410c8fb09c5225b9e",
+    "source_archive_bytes": 254340,
+    "signature": "PRESENT_NOT_VERIFIED",
+    "retrieved": "source descriptor metadata only"
+  },
+  "bootc": {
+    "arch": "amd64",
+    "series": "Fedora 44",
+    "base": "ghcr.io/ublue-os/base-main@sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+    "akmods": "ghcr.io/ublue-os/akmods-nvidia-open@sha256:ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35",
+    "kernel": "7.3.6-200.fc44.x86_64",
+    "driver": "620.85.02",
+    "builder": "quay.io/centos-bootc/bootc-image-builder@sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+    "builder_amd64": "sha256:f37d62fbfa007ef8f072610f9c7ddf6a06fa4d7a2991187cd943743b7e3e832e",
+    "template": "https://github.com/ublue-os/image-template",
+    "template_revision": "3f57ac2815cc499b3895f6d5cb4c24e1e128cebf",
+    "source_manifest_sha256": "8c52fe934611732f4ac53080b4b362d5f5156930f650bfa0da7f9c615c334baf",
+    "source_files": {
+      "Containerfile": "9ed84fab6d28de1d39683a5146a4267bcf3ad0cc4fd6beaf34241d54cfa7189c",
+      "pins/os-pins.yaml": "de609e85ee71eaa0e266cf7f70535fa15d08d3c9862aa66d3c061bff89fdfecd"
+    },
+    "builder_compatibility": "NOT_RUN",
+    "image_binding": "UNKNOWN"
+  },
+  "historical_receipt_sha256": "3797828bbf2912ac108412b0125d39d02c6a887b0bc47a2b63ec32f7112380b3",
+  "historical_linux_vm_qemu": "8.2.2+ds-0ubuntu1.20",
+  "selected": null
+}

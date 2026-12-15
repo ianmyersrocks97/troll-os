@@ -1,0 +1,9 @@
+{
+  "id": "W14-FIXTURE",
+  "criteria": [
+    "Use existing W00 and W01 interfaces and evidence. Bind exact Debian and bootc source versions, URLs, digest and architecture. Prepare an identical runnable, byte-reproducible public offline workload for both branches with independently verified source, acceptance and archive hashes. Run locally in both Windows and the non-root dedicated Linux distro to measure portability without claiming a guest, OS installation or route execution.",
+    "Prove correct read-only SQLite content, a plausible wrong result, a changed database, corrupt or replaced checker, archive substitution, mismatched trial, duplicated result and unsupported claims. Reuse existing acceptance policy, deterministic input bytes and no external command dispatch from the guest fixture. Separate guest identity from host trust. Unmeasured hardware, signing, update and rollback remain unmeasured. No promotion or selection.",
+    "Supply the two-arm VM test protocol and interfaces, resource and evidence requirements, recovery, negative controls, privacy and hardware safety gates. Enforce stop, isolation, bounds and cleanup. Demonstrate independent local replay and fallback using actual pre-existing public owners. No touching guests, physical disks, system files, stored images, sensitive data, untrusted payloads, signing, release or boot actions."
+  ],
+  "runtime": true
+}

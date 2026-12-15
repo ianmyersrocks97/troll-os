@@ -1,0 +1,172 @@
+{
+  "utc": "2026-12-15T03:29:00+00:00",
+  "base": "e2b6dd1c76ffb6c091406b68fe534028d56d64ac",
+  "task": "W14",
+  "scope": "Dedicated hexgenie distro and non-root account. Bounded metadata and SHA256 of named conventional paths only. Local QEMU path from historical guest ownership evidence. Permissions do not establish KVM operation or dependency admission. Only standard Python ran, no KVM device open, guest, socket, image, VM disk or privileged tool access. No global search or absence claim.",
+  "exit": 0,
+  "command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "-S",
+    "-c",
+    "import os,sys,json,stat,hashlib\nfrom pathlib import Path\nroot=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\nassert os.getuid()!=0 and os.getuid()==os.geteuid() and sys.flags.no_site and sys.flags.isolated and sys.dont_write_bytecode\ndef sha(p):\n h=hashlib.sha256()\n with p.open('rb') as f:\n  for block in iter(lambda:f.read(131072),b''):h.update(block)\n return h.hexdigest()\ndef info(p):\n p=Path(p)\n if not p.exists():return {'present':False}\n real=p.resolve(strict=True)\n assert (real.is_relative_to('/usr') or (real==p and real.parent==Path('/home/hexgenie/hx-probe/root/usr/bin'))) and real.stat().st_size<200_000_000\n return dict(present=True,executable=os.access(p,os.X_OK),bytes=real.stat().st_size,sha256=sha(real))\npaths=['/usr/bin/'+x for x in ['lb','debootstrap','mmdebstrap','mkosi','simple-cdd','qemu-system-x86_64','qemu-img','podman','docker','buildah','bootc','skopeo','cosign','mksquashfs','xorriso','grub-mkrescue','systemd-repart','ukify','bwrap','unshare','proot','nix','syft','grype']]+['/usr/sbin/'+x for x in ('debootstrap','mksquashfs','mkfs.ext4','losetup')]+['/usr/bin/python3','/usr/lib/bootc/bootc-image-builder']\npaths += ['/home/hexgenie/hx-probe/root/usr/bin/'+i for i in ('qemu-system-x86_64','qemu-img')]\nrelease={k:v.strip('\"') for k,v in (line.split('=',1) for line in Path('/etc/os-release').read_text().splitlines() if '=' in line) if k in ('ID','VERSION_ID')}\nkvm=Path('/dev/kvm')\nbootable=dict(exists=kvm.exists(),character_device=kvm.exists() and stat.S_ISCHR(kvm.stat().st_mode),rw_permission=os.access(kvm,os.R_OK|os.W_OK))\nprint(json.dumps(dict(release=release,uid=os.getuid(),kernel=os.uname().release,platform=os.uname().machine,kvm_metadata_only=bootable,paths={p:info(p) for p in paths},probed_executables_run=False,boot_attempted=False)))"
+  ],
+  "result": {
+    "release": {
+      "VERSION_ID": "24.04",
+      "ID": "ubuntu"
+    },
+    "uid": 1000,
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "platform": "x86_64",
+    "kvm_metadata_only": {
+      "exists": true,
+      "character_device": true,
+      "rw_permission": true
+    },
+    "paths": {
+      "/usr/bin/lb": {
+        "present": false
+      },
+      "/usr/bin/debootstrap": {
+        "present": false
+      },
+      "/usr/bin/mmdebstrap": {
+        "present": false
+      },
+      "/usr/bin/mkosi": {
+        "present": false
+      },
+      "/usr/bin/simple-cdd": {
+        "present": false
+      },
+      "/usr/bin/qemu-system-x86_64": {
+        "present": false
+      },
+      "/usr/bin/qemu-img": {
+        "present": false
+      },
+      "/usr/bin/podman": {
+        "present": false
+      },
+      "/usr/bin/docker": {
+        "present": false
+      },
+      "/usr/bin/buildah": {
+        "present": false
+      },
+      "/usr/bin/bootc": {
+        "present": false
+      },
+      "/usr/bin/skopeo": {
+        "present": false
+      },
+      "/usr/bin/cosign": {
+        "present": false
+      },
+      "/usr/bin/mksquashfs": {
+        "present": true,
+        "executable": true,
+        "bytes": 293832,
+        "sha256": "47d5c1af3da11864e64c9dc6bb4e568719dcc315e6a744e79381ce3374fb7393"
+      },
+      "/usr/bin/xorriso": {
+        "present": false
+      },
+      "/usr/bin/grub-mkrescue": {
+        "present": false
+      },
+      "/usr/bin/systemd-repart": {
+        "present": true,
+        "executable": true,
+        "bytes": 199912,
+        "sha256": "5e731ad1322a7badc6a57001622ddb8ff2b5a665f293a19781f91a86c6db219d"
+      },
+      "/usr/bin/ukify": {
+        "present": false
+      },
+      "/usr/bin/bwrap": {
+        "present": false
+      },
+      "/usr/bin/unshare": {
+        "present": true,
+        "executable": true,
+        "bytes": 43624,
+        "sha256": "b1c4c685b5b3967076692dc0525894bf975b2b743284374ab591fd326f373043"
+      },
+      "/usr/bin/proot": {
+        "present": false
+      },
+      "/usr/bin/nix": {
+        "present": false
+      },
+      "/usr/bin/syft": {
+        "present": false
+      },
+      "/usr/bin/grype": {
+        "present": false
+      },
+      "/usr/sbin/debootstrap": {
+        "present": false
+      },
+      "/usr/sbin/mksquashfs": {
+        "present": false
+      },
+      "/usr/sbin/mkfs.ext4": {
+        "present": true,
+        "executable": true,
+        "bytes": 133752,
+        "sha256": "07cd24ce58a410cc9cee93c55ae5ac95986df016c5907dc7a49b55389bd41ed2"
+      },
+      "/usr/sbin/losetup": {
+        "present": true,
+        "executable": true,
+        "bytes": 76304,
+        "sha256": "34ec30accb820f4efee093e0af58f8c660cde5e0ae32f95117329d2f4f200346"
+      },
+      "/usr/bin/python3": {
+        "present": true,
+        "executable": true,
+        "bytes": 8025024,
+        "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
+      },
+      "/usr/lib/bootc/bootc-image-builder": {
+        "present": false
+      },
+      "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64": {
+        "present": true,
+        "executable": true,
+        "bytes": 26419720,
+        "sha256": "774bfda7b6e41beece5b3abff3568b08b268e0df126eb3b301c1d533a25f2510"
+      },
+      "/home/hexgenie/hx-probe/root/usr/bin/qemu-img": {
+        "present": true,
+        "executable": true,
+        "bytes": 2480872,
+        "sha256": "2009372c8d815295cb54d3866cf55b045433e478fef971475b863ac3dbfb9682"
+      }
+    },
+    "probed_executables_run": false,
+    "boot_attempted": false
+  },
+  "history": {
+    "receipt_sha256": "3797828bbf2912ac108412b0125d39d02c6a887b0bc47a2b63ec32f7112380b3",
+    "ownership_file_sha256": "08c20ac264c0c06fe1867750db9070ec8d351fe2fef4cedef0b266c908acd685",
+    "shutdown": "PASS",
+    "source_files": 59,
+    "prior_image_bound_to_source": null,
+    "prior_lane_time": "EXCEEDED",
+    "prior_extension": false
+  },
+  "debian_live_build": "NOT_RUN",
+  "bootc": "NOT_RUN",
+  "selection": null
+}
