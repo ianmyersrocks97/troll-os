@@ -1,0 +1,21 @@
+[Unit]
+Description=HexGenie local HIVE worker
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/workspace/linux_genie.py serve --state /var/lib/hexgenie/work
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=512M
+CPUQuota=150%
+TasksMax=24
+KillMode=control-group
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

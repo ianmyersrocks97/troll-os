@@ -1,0 +1,10 @@
+{"test": "source_stage", "files": 88, "manifest_sha256": "469e419291d3fc0984d6d1cfdea0d6bf8328a3632849ac287b493a941fef7cdd", "payload_sha256": "634e7fe9fc8a547b5259068103698a9a54dfff018c8d6a0fdf98d442b33c09e3"}
+{"test": "refusals", "duplicate_worker": true, "absent_state": true, "malformed": 5, "paths": true, "scope": true, "stop": true, "no_work_admitted": true}
+{"test": "checkpoint_restart", "before": 101442, "after": 101465, "job": "wo-e337e9577c7293ee", "proof": {"result": "b09da1e416dadc3db9b8f0b95c3740bc1a234f31b9939a8de32fd2c2b00eac5a", "permissions": ["hive:policy:7ca5abf13bf86b255f616f411b07837a71c2f6e0aa21a9ae4034e9abfc5e2fcc", "hive:policy:4668a4f5dea5192130ee06e3d1639e69c8e70018806688c73f9c0a949a34738c"], "verdicts": ["hive:verdict:370a68babca233e885451ff5263b5204e973c44f0386a213bf5d7834dd16c595", "hive:verdict:ca2c75685741cadddb5ae055e5779220ad0f9b9f2c3dc31c4f301e9e2d9d9a4d"]}, "passages": [{"text": "Booking closes on Friday at 17:00 for the following week.", "offset": 54, "length": 57, "line": 3, "path": "os-image/hive/notes/v1.md", "sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798", "section": "April \u00b7 before"}, {"text": "Booking closes on Thursday at 12:00 for the following week.", "offset": 52, "length": 59, "line": 3, "path": "os-image/hive/notes/v2.md", "sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0", "section": "May \u00b7 after"}]}
+{"test": "resume_and_replay", "attempts": 2, "digest": "993d46c0659105ec7e3aa8569eac3004a541b67ab0def78d36078b3142b50933", "job": "wo-e337e9577c7293ee", "no_duplicate_effects": true, "no_duplicate_receipts": true, "fallback": "source_backed_recipe"}
+{"test": "edited_reopen", "revision": 1, "sha256": "0bd60b9dd2c38f76a8a02685f8bda4ef7746cd82309adf518cf6af3ef282adf9"}
+{"test": "checklist", "job": "wo-cefc8d6816804a30", "digest": "f380508ed628b2edb0891eec5102457be3e1e3129077c8fefe446a2a2fb9fb58"}
+{"test": "corrupt_edit_refused"}
+{"test": "cancel", "job": "wo-e337e9577c7293ee", "after_restart": true}
+{"test": "tampered_operator_refused"}
+{"test": "finished", "private_lab_removed": true}
