@@ -1,0 +1,9 @@
+{
+  "id": "W11",
+  "criteria": [
+    "Use the actual pinned HIVE work_orders and workflow_graph paths, fresh Store and explicit fixture accounting, unmodified code. A successful two-step site audit and preview must produce a versioned typed graph with retained evidence. Submit that graph with changed parameters and new inputs, re-open and verify different real artifacts. Run no owner service or model. No copied answer or forked engine. Use the repository\u2019s Agent Skills contract with sidecar, HIVE-437 and X02 candidate-only promotion policy.",
+    "Use independently authorized synthetic fixtures only and check the actual audit coverage, references, byte identity, ZIP entries against the expected output, job identity, provenance and descriptor preconditions on resume. Confirm independent acceptance fails on a plausible but wrong result even where the incumbent considers the audit performed. Refuse stale descriptors, unresolved/escaping references, changed input after submission, links, substitution, tamper, unauthorized or uncertain state before further effects. No arbitrary registry, path or command.",
+    "Prove unverified jobs cannot become recipes, fresh-context transfer works, and replay of the finished job is effect-free. Check cancellation or STOP between steps, no repeated attempt or duplicate receipt during recovery, and original built-in workflow fallback. Bound time, disk usage and outputs, demonstrate cleanup, state resource counts and limits. Preserve existing gates and isolation."
+  ],
+  "runtime": true
+}

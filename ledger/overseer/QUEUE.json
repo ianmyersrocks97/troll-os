@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T02:42:09+00:00",
+  "updated": "2026-12-15T02:45:02+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -998,21 +998,26 @@
         "W10"
       ],
       "touches": [
-        "Reusable recipe transfer"
+        "scaffold/runner/site_recipe.py",
+        "scaffold/runner/test_site_recipe.py",
+        "reports/W11_RECIPE.md",
+        "scaffold/skills/site-preview-transfer/SKILL.md",
+        "scaffold/skills/site-preview-transfer/hive.capability.yaml"
       ],
       "rank": 61,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W11-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W11/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-15T02:45:02+00:00",
       "canonical_dependency": "W08,W09,W10",
       "criteria": "original successful task and independent changed-input task without engine fork or copied answer.",
       "record": "06_Build.md section 5",
@@ -1030,7 +1035,13 @@
         "gate_note": "Requires W08,W09,W10",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Use the actual pinned HIVE work_orders and workflow_graph paths, fresh Store and explicit fixture accounting, unmodified code. A successful two-step site audit and preview must produce a versioned typed graph with retained evidence. Submit that graph with changed parameters and new inputs, re-open and verify different real artifacts. Run no owner service or model. No copied answer or forked engine. Use the repository\u2019s Agent Skills contract with sidecar, HIVE-437 and X02 candidate-only promotion policy.",
+        "Use independently authorized synthetic fixtures only and check the actual audit coverage, references, byte identity, ZIP entries against the expected output, job identity, provenance and descriptor preconditions on resume. Confirm independent acceptance fails on a plausible but wrong result even where the incumbent considers the audit performed. Refuse stale descriptors, unresolved/escaping references, changed input after submission, links, substitution, tamper, unauthorized or uncertain state before further effects. No arbitrary registry, path or command.",
+        "Prove unverified jobs cannot become recipes, fresh-context transfer works, and replay of the finished job is effect-free. Check cancellation or STOP between steps, no repeated attempt or duplicate receipt during recovery, and original built-in workflow fallback. Bound time, disk usage and outputs, demonstrate cleanup, state resource counts and limits. Preserve existing gates and isolation."
+      ],
+      "runtime": true
     },
     {
       "id": "W12",
