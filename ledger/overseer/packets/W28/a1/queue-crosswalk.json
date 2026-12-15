@@ -1,0 +1,532 @@
+{
+  "utc": "2026-12-15T16:35:13.483364+00:00",
+  "base": "9464adc516f60921238ec7d98c92df84e2790299",
+  "session9_summary_sha256": "51e28b97345e4c4a211f127232f5567c6b88893e9ec9a68fca4e45ce3d48053f",
+  "original": {
+    "total": 129,
+    "done": 105,
+    "open": {
+      "S0-04": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Inspect AI suites: hive_sql (HIVE-156), hive_repair (HIVE-173), hive_extract (HIVE-429)",
+        "dependencies": [
+          "S0-01"
+        ],
+        "unblock": "No authenticated disposable repair engine or separate VERIFY environment for sealed suites.",
+        "evidence": {
+          "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json": "beea81919029ad439ff8c289085131dd986e030fabf7bdc7d35e3eec3b39efd6",
+          "docs/REPAIR_LEASE_RELEASE.md": "96da800d46c41a9a08ca718abd63eba3ad0e33f97dfdcc072a3c3b486fd8671b"
+        }
+      },
+      "S0-07": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Usage ledger for both executor classes (unknown stays null)",
+        "dependencies": [
+          "S0-03"
+        ],
+        "unblock": "Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.",
+        "evidence": {
+          "docs/SCOPED_COLLECTOR.md": "050930d9e24fb95e8e99ea4c2a5610171fb1cc421ba22de0f2a05ca37c2e5f63",
+          "ledger/overseer/packets/S0-07/a1/s9-root-boundary.json": "63c7ea899eb34b03c287abe957c97266d4909f59c4408a0f0925dc083a48c4d1"
+        }
+      },
+      "S0-08": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Work-order runner (worktrees, builder \u2260 verifier family, receipts) + nightly mode",
+        "dependencies": [
+          "S0-02"
+        ],
+        "unblock": "Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.",
+        "evidence": {
+          "ledger/overseer/isolation.json": "cb78f898a678b49722de18b23dab99be401d90919cac3cc68a45d742253f780a",
+          "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json": "9c42c8906e50452e587715c8dff34a944cbbe2ff611a75a9f530e738248226b4"
+        }
+      },
+      "W09": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Three checked task families",
+        "dependencies": [
+          "W07",
+          "W08"
+        ],
+        "unblock": "Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.",
+        "evidence": {
+          "reports/W09_DEV.md": "6fdbdc9882e7a544f0fee5df319d37613cb3afa75384a96761337c9649f054a4",
+          "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json": "beea81919029ad439ff8c289085131dd986e030fabf7bdc7d35e3eec3b39efd6"
+        }
+      },
+      "HI-03": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Existing Ruflo reuse",
+        "dependencies": [
+          "HI-00",
+          "S0-02"
+        ],
+        "unblock": "Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.",
+        "evidence": {
+          "reports/RUFLO_OUTPUTS.md": "88fcddd9845ef34c8303698a15e89280523e3b96f86f6a7765fbdd9ae2333414",
+          "reports/HI03_SCOPE.md": "29bfabe91c0c3313a19f4941dc4bfadef0dea49f7d4cfc5e604f6dc3a44d1c42"
+        }
+      },
+      "HI-04": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Gas City formula",
+        "dependencies": [
+          "S0-02",
+          "S0-04"
+        ],
+        "unblock": "Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.",
+        "evidence": {
+          "receipts/targets/TGT-09.json": "7aa2949d0e30f445a97310d91cb6504356b4fdb79118ec81db4799e9c1865ab0",
+          "ledger/overseer/isolation.json": "cb78f898a678b49722de18b23dab99be401d90919cac3cc68a45d742253f780a"
+        }
+      },
+      "HI-05": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Specialist worker",
+        "dependencies": [
+          "S0-02",
+          "S0-04",
+          "S0-03"
+        ],
+        "unblock": "No admitted, isolated DeerFlow, Hermes or OpenHands build for a verified specialist trial.",
+        "evidence": {
+          "reports/HARNESS_ADMISSION.md": "7fcc620a9a3f18222fa3ff7fb8a1e075b58a56488720daa12b8aa1df46ca736f",
+          "receipts/targets/TGT-07.json": "76f194d2906de953c87558e105150654ef625424431f01fa52742e6c42b686eb",
+          "receipts/targets/TGT-08.json": "0fe31ce8ebe507ac7539975db2952eb2fc16724e5f56c661e80dca1b815984c7",
+          "receipts/targets/TGT-17.json": "d67b02802a3f8b6e679b6c829b8c1542b4ef2568aa492683a8d624fb7f42d10e"
+        }
+      },
+      "HI-06": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Raven/Aden workflow challenger",
+        "dependencies": [
+          "HI-02",
+          "S0-02"
+        ],
+        "unblock": "Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.",
+        "evidence": {
+          "reports/HI06_DAG.md": "6210102e15c89d456a2f25d24e79c0d62df38d9d38398e510bb1b0abbf73b22f",
+          "receipts/targets/TGT-01.json": "6b11452b4eee2aa9bf710f51ec0cbc3aadf3adb18e48635711d28b9eec7eb303",
+          "receipts/targets/TGT-03.json": "09204fc09071507d0bc43ef55a93db6d5fc5c3da4db0bb44406d9e288db039d0"
+        }
+      },
+      "HI-08": {
+        "package": "W31",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "MetaHarness, Raven Evolver, Harness\u00b2",
+        "dependencies": [
+          "W11",
+          "W25",
+          "S0-02"
+        ],
+        "unblock": "No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness\u00b2.",
+        "evidence": {
+          "reports/HARNESS_ADMISSION.md": "7fcc620a9a3f18222fa3ff7fb8a1e075b58a56488720daa12b8aa1df46ca736f",
+          "reports/W25_SHADOW.md": "cf2c4683a233dfe63d75795a661da8d94020bd245ec8aafb6f0573f53b7acc1a"
+        }
+      },
+      "S0-05": {
+        "package": "W31",
+        "category": "data",
+        "state": "BLOCKED_OWNER",
+        "title": "Second route proven by an injected failure (L12 receipt)",
+        "dependencies": [
+          "S0-03",
+          "S0-04"
+        ],
+        "unblock": "Requires separately resealed suites and a controlled failover and restore on two eligible live routes.",
+        "evidence": {
+          "reports/W07_PREFLIGHT.md": "ab68b2f0b744e0bc50d368bc7a2c862bf91c8305d7c2b112704f8e5e3c7e8732",
+          "workorders/S0-05.md": "766433fc8fb29fa5d341b47ff051d7393a3fac3cca3f62387aaaf89af6ea6174"
+        }
+      },
+      "W03": {
+        "package": "W31",
+        "category": "data",
+        "state": "BLOCKED_OWNER",
+        "title": "Verifier spine",
+        "dependencies": [
+          "W01"
+        ],
+        "unblock": "No independent human references and held-out ratings for the anchored rubric.",
+        "evidence": {
+          "reports/W03_RUBRIC.md": "26cf6642f5c32e20409ab4836bcf8686f60b9e2f9ad40441f418650405d5880c"
+        }
+      },
+      "W25": {
+        "package": "W31",
+        "category": "data",
+        "state": "BLOCKED_OWNER",
+        "title": "Controlled learning lane",
+        "dependencies": [
+          "W03",
+          "W06",
+          "W09",
+          "W11"
+        ],
+        "unblock": "No independently sealed retention set for evaluating the development-only correction experiment.",
+        "evidence": {
+          "reports/W25_SHADOW.md": "cf2c4683a233dfe63d75795a661da8d94020bd245ec8aafb6f0573f53b7acc1a"
+        }
+      },
+      "W07": {
+        "package": "W31",
+        "category": "hardware",
+        "state": "BLOCKED_OWNER",
+        "title": "Local model profiles and second route",
+        "dependencies": [
+          "W03",
+          "W04",
+          "W06"
+        ],
+        "unblock": "Live route identity, resource headroom and tested failover to a second model are unproven.",
+        "evidence": {
+          "reports/W07_PREFLIGHT.md": "ab68b2f0b744e0bc50d368bc7a2c862bf91c8305d7c2b112704f8e5e3c7e8732",
+          "reports/W07_PROFILES.md": "edc988a709e996e7b0c952273a813d3b8388f1ee806fd06c0bb6261c048732c8"
+        }
+      },
+      "W18": {
+        "package": "W31",
+        "category": "owner_decision",
+        "state": "BLOCKED_OWNER",
+        "title": "Cloud-oriented profile",
+        "dependencies": [
+          "W04",
+          "W06",
+          "W07",
+          "W15"
+        ],
+        "unblock": "D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.",
+        "evidence": {
+          "reports/W18_LOCAL.md": "8fb778cc575e323a6c7d803d7501ed11363a3715fd1886c6fc28ce6ca2bcc037",
+          "decisions/OWNER_2026-12-12.md": "43b52da1807bd761f32a681b2b009d03f4aa85f2bc2b2f2a816a92007cf935cd"
+        }
+      },
+      "W19": {
+        "package": "W32",
+        "category": "hardware",
+        "state": "BLOCKED_OWNER",
+        "title": "Private paired-device worker",
+        "dependencies": [
+          "W04",
+          "W05",
+          "W06",
+          "W08"
+        ],
+        "unblock": "No second authorized PC or relay for independent pairing, disconnect and power measurements.",
+        "evidence": {
+          "reports/W19_PAIR.md": "c71b5e6d096ed29294f89aaef8db8a9391a9e33da9b7da47d8152e620074bf80"
+        }
+      },
+      "W22": {
+        "package": "W32",
+        "category": "hardware",
+        "state": "BLOCKED_OWNER",
+        "title": "Real integrated campaigns",
+        "dependencies": [
+          "W09",
+          "W11",
+          "W15",
+          "W19"
+        ],
+        "unblock": "No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.",
+        "evidence": {
+          "reports/W22_CHANNELS.md": "2f2cb0e724a03f4499141bc4e5b7dad887d9bfc2b4ecd3b51b6fef6fc0f7a8f4",
+          "ledger/overseer/packets/W22/a1/s9-channel-projection.json": "aa97d4ae0c17362410788517f543229faafd90fe499b79b49360e1bc8eef1fe3"
+        }
+      },
+      "W21": {
+        "package": "W32",
+        "category": "data",
+        "state": "BLOCKED_OWNER",
+        "title": "MOM website staging",
+        "dependencies": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "unblock": "Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs.",
+        "evidence": {
+          "reports/W21_STAGE.md": "d2043b2ca1c84e22e3258376d140be3186ec623c2325bac46538e2dd65dfda29",
+          "ledger/overseer/packets/W21/a1/s9-static-routes.json": "8efb2b125feb69b4c6347be7fbb6d1a42198d4544547af76ae5ed6546f8f0063"
+        }
+      },
+      "W26": {
+        "package": "W33",
+        "category": "data",
+        "state": "BLOCKED_OWNER",
+        "title": "Community and dreaming",
+        "dependencies": [
+          "W23",
+          "W24"
+        ],
+        "unblock": "No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.",
+        "evidence": {
+          "reports/W26_QUARANTINE.md": "8580dc249910ea89ce37c8cf219d118458c7939f01ca63196f3c69f887551e28"
+        }
+      },
+      "W27": {
+        "package": "W33",
+        "category": "hardware",
+        "state": "BLOCKED_OWNER",
+        "title": "Wider devices/public compute/economy",
+        "dependencies": [
+          "W19",
+          "W26"
+        ],
+        "unblock": "Cross-owner devices, public isolation and separate security and economic decisions are unavailable.",
+        "evidence": {
+          "reports/W27_SIM.md": "025e040385429c660905362850c905c211c88f1a3edf22f8bacdeb51d73a791c"
+        }
+      },
+      "S0-09": {
+        "package": "W34",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "OS image spike: bootc + nvidia-open, signed, booted in a VM, rollback proven",
+        "dependencies": [
+          "S0-01"
+        ],
+        "unblock": "Prior spike budget exhausted. Image provenance, terms and scan findings unresolved. Signed VM rollback unproven.",
+        "evidence": {
+          "ledger/overseer/packets/S0-09/a1/s9-gates.json": "6fdd7a049c639476700d23aab83dea41223d37748baff96178e2cd8e71c275fe",
+          "reports/W20_SOURCE.md": "3cf42be88079559c22615a53d4ff9fd73ff3cbab62bed728c26fa5b576280df2"
+        }
+      },
+      "W14": {
+        "package": "W34",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "OS-base comparison",
+        "dependencies": [
+          "W00",
+          "W01"
+        ],
+        "unblock": "No admitted live-build and bootc build hosts or matched disposable guests for update and rollback tests.",
+        "evidence": {
+          "ledger/overseer/packets/W14/a1/s9-local-tools.json": "0722e6d7f261e79b3d38e1ac6ee1d5eb2aee7a652beb90b289a8d50177cc8305",
+          "reports/W14_FIXTURE.md": "a6da0cb9f00d53c42d01fe5660e48c01790c4b6c62729922ddae43d656cbbaa6"
+        }
+      },
+      "W20": {
+        "package": "W34",
+        "category": "owner_decision",
+        "state": "BLOCKED_OWNER",
+        "title": "OS release packaging",
+        "dependencies": [
+          "W10",
+          "W14",
+          "W15"
+        ],
+        "unblock": "Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.",
+        "evidence": {
+          "reports/W20_SOURCE.md": "3cf42be88079559c22615a53d4ff9fd73ff3cbab62bed728c26fa5b576280df2",
+          "decisions/OWNER_2026-12-12.md": "43b52da1807bd761f32a681b2b009d03f4aa85f2bc2b2f2a816a92007cf935cd"
+        }
+      },
+      "W24": {
+        "package": "W34",
+        "category": "owner_decision",
+        "state": "BLOCKED_OWNER",
+        "title": "Combined public launch",
+        "dependencies": [
+          "W23"
+        ],
+        "unblock": "No signed OS and packaged previews with the site, rollback proof and public launch approval.",
+        "evidence": {
+          "receipts/staged-release.json": "0eae65690fc4e38ce53afe0514050807cd6d54e4afefb3cf460182f594bd92ca",
+          "reports/W24_STAGE.md": "0125da0cb99b2224e9a8bf3fd2366e2d980c18aab562e95f3b66edb7da4d2d7c"
+        }
+      },
+      "W23": {
+        "package": "W35",
+        "category": "engineering",
+        "state": "BLOCKED_HARD",
+        "title": "Integrated release candidate",
+        "dependencies": [
+          "W16",
+          "W17",
+          "W18",
+          "W19",
+          "W20",
+          "W21",
+          "W22",
+          "W03",
+          "W04",
+          "W05",
+          "W06"
+        ],
+        "unblock": "No common release candidate for twenty journeys. Ten blocked and ten unrun.",
+        "evidence": {
+          "receipts/release-readiness.json": "a52b670b8b241cfb1643a3dbb083cfa394e0c5604b5f24140361bf8d4e3fff11",
+          "reports/W23_EVIDENCE.md": "9548cc8baf444539d948305119fae3494fe2b03de35bb9b801f320ed85ca4f43"
+        }
+      }
+    }
+  },
+  "separate_targets": {
+    "TGT-01": {
+      "name": "Raven",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-01.json",
+      "sha256": "6b11452b4eee2aa9bf710f51ec0cbc3aadf3adb18e48635711d28b9eec7eb303"
+    },
+    "TGT-02": {
+      "name": "Ruflo",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-02.json",
+      "sha256": "19ded1600369c228c7ba5049df61f4f7ec9f43777060767689b81d07841d3dc2"
+    },
+    "TGT-03": {
+      "name": "Aden Hive",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-03.json",
+      "sha256": "09204fc09071507d0bc43ef55a93db6d5fc5c3da4db0bb44406d9e288db039d0"
+    },
+    "TGT-04": {
+      "name": "Omnigent",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-04.json",
+      "sha256": "e5e021ae5f984c117a87b8bce0c2ecd75f04f6cd0e036bc40bd513581db4e5dc"
+    },
+    "TGT-05": {
+      "name": "LongHorizon-Harness",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-05.json",
+      "sha256": "d2e5d8fffb29a753f5f7cb3d4136b7f21c1cf8b5da0be5779fff7c0541e2e5a3"
+    },
+    "TGT-06": {
+      "name": "Paperclip",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-06.json",
+      "sha256": "1374a732bf581e4ad9e3c82a3dccda1121081d33a374aa9578a692d7250f1a1a"
+    },
+    "TGT-07": {
+      "name": "DeerFlow",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-07.json",
+      "sha256": "76f194d2906de953c87558e105150654ef625424431f01fa52742e6c42b686eb"
+    },
+    "TGT-08": {
+      "name": "Hermes Agent",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-08.json",
+      "sha256": "0fe31ce8ebe507ac7539975db2952eb2fc16724e5f56c661e80dca1b815984c7"
+    },
+    "TGT-09": {
+      "name": "Gas City",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-09.json",
+      "sha256": "7aa2949d0e30f445a97310d91cb6504356b4fdb79118ec81db4799e9c1865ab0"
+    },
+    "TGT-10": {
+      "name": "OpenClaw",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-10.json",
+      "sha256": "7ada19883aaeccff2ffa8bfdc9b2b24c2396549bfa4f93422ad21db82d90bb95"
+    },
+    "TGT-11": {
+      "name": "Kiro Crew",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-11.json",
+      "sha256": "9f0ff3c611dcaa631e2cbb625f9e421a76308c9ae1bc4431ba6d1cd9e44f888f"
+    },
+    "TGT-12": {
+      "name": "Agent Zero",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-12.json",
+      "sha256": "78417ba5b9d940fe7a8c1e8cce104cbbb4fd9b02d12e3ba1a4d9a744122596b3"
+    },
+    "TGT-13": {
+      "name": "Microsoft Agent Framework",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-13.json",
+      "sha256": "34c0ee8481938baca96bc7e17357e2089ccb6d01ab9b187d4ff32e8654d5262a"
+    },
+    "TGT-14": {
+      "name": "LangGraph",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-14.json",
+      "sha256": "b90e056de1336da90ed750f722fd3cf1791bc4bf7f47c73c2055b625ee011f1c"
+    },
+    "TGT-15": {
+      "name": "Letta",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-15.json",
+      "sha256": "cdb14314cad37101d7592a7ca9141a8ad7b2e5d93ef7d5b5afa37c1129a95eb0"
+    },
+    "TGT-16": {
+      "name": "Letta Code",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-16.json",
+      "sha256": "ed882580aa2e24d1a8e581bd71160ce75bd336ff6f9a88ce2f0386de2588d2c7"
+    },
+    "TGT-17": {
+      "name": "OpenHands",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-17.json",
+      "sha256": "d67b02802a3f8b6e679b6c829b8c1542b4ef2568aa492683a8d624fb7f42d10e"
+    },
+    "TGT-18": {
+      "name": "Google ADK",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-18.json",
+      "sha256": "deccaff5d913e3875339570947ce66aa805d49a571d1e1cfd25eba07f65bd9ff"
+    },
+    "TGT-19": {
+      "name": "OpenAI Agents SDK",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-19.json",
+      "sha256": "5d299cdf3648a11a4d74b34bb78ef3552da9b1c8d2a44974085d4c31f65263c9"
+    },
+    "TGT-20": {
+      "name": "CrewAI",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-20.json",
+      "sha256": "0d1a8069f14141074b0603b29fe44c8e074f736b1a450486e0c4464ff8ac23bf"
+    },
+    "TGT-21": {
+      "name": "Google Harness\u00b2",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-21.json",
+      "sha256": "3c30e0ef0cb1d879c892bc375e1d2c517e92e126bcfc42e48c876b7328844a6c"
+    },
+    "TGT-22": {
+      "name": "MetaHarness",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-22.json",
+      "sha256": "02e41e306f81462f7e0d27ae590c0cb004061b08b3f150d6f4963bf45dc269e1"
+    },
+    "TGT-23": {
+      "name": "Temporal Agent Kit",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-23.json",
+      "sha256": "9e827100fc93c9efdcbb3cc46c456f024d5862e1b895b4504a77b5bd52c61498"
+    },
+    "TGT-24": {
+      "name": "Gas Town",
+      "disposition": "ARCHIVE",
+      "receipt": "receipts\\targets\\TGT-24.json",
+      "sha256": "888fabc33cceb927299ee39d518bc62ee49c67c0be1a39d163f5624f79a62818"
+    }
+  },
+  "delta": "W28 split from W23 as a new development task. W29-W35 are work packages. W32 layout is new scope against W15, not another original completion. HI-05/TGT-07 overlaps DeerFlow only. Separate 20 release gates."
+}

@@ -1,0 +1,54 @@
+{
+  "utc": "2026-12-15T16:47:13.580588+00:00",
+  "profile": "Disposable in-place restore. All application bytes removed then restored from the independent archive. Empty DB file identity preserved. No migration to a different file or computer.",
+  "empty_storage_verified": true,
+  "db_file_retained": true,
+  "job": "wo-d8536b6c6bbd3ffb",
+  "interruption": {
+    "exit_code": 0,
+    "stop_reason": "TEST_TERMINATE_CONTROLLER_AND_WORKERS",
+    "elapsed_seconds": 10.532,
+    "stdout": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W28\\a1\\crash3-tree.out",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W28\\a1\\crash3-tree.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tree_control": "Windows kill-on-close Job assigned before child resumes"
+  },
+  "state": {
+    "job": "wo-d8536b6c6bbd3ffb",
+    "recipe": "brief",
+    "state": "CLAIMED",
+    "action": "continue DBOS",
+    "attempts": 1,
+    "generation": 1,
+    "committed": false,
+    "digest": null,
+    "reason": null,
+    "step": 0
+  },
+  "recovery": {
+    "job": "wo-d8536b6c6bbd3ffb",
+    "state": "ACCEPTED",
+    "attempts": 2,
+    "exit": 0,
+    "seconds": 23.625,
+    "action": "open",
+    "problem": null
+  },
+  "second_replay": {
+    "job": "wo-d8536b6c6bbd3ffb",
+    "state": "ACCEPTED",
+    "attempts": 2,
+    "action": "open"
+  },
+  "backup_files": 80,
+  "verified_after_restore": true,
+  "archive_sha256": "9d00b08afbbe8bbb7279aef016a6de116962f88d4176dd1405ea85adfbcd99af",
+  "bundle": "c6b07bacf1e3afa518a1a61ef44fb3d6e191696ffeedb51a0c7420820c73578f"
+}

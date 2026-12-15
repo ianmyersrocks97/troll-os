@@ -1,0 +1,52 @@
+{
+  "utc": "2026-12-15T16:32:28.583530+00:00",
+  "profile": "disposable authored data only, same profile and DBOS file retained",
+  "job": "wo-d7e2d0ef6c8e5fcf",
+  "interruption": {
+    "exit_code": 0,
+    "stop_reason": "TEST_TERMINATE_CONTROLLER_AND_WORKERS",
+    "elapsed_seconds": 7.422,
+    "stdout": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W28\\a1\\crash2-tree.out",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W28\\a1\\crash2-tree.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tree_control": "Windows kill-on-close Job assigned before child resumes"
+  },
+  "state": {
+    "job": "wo-d7e2d0ef6c8e5fcf",
+    "recipe": "brief",
+    "state": "CLAIMED",
+    "action": "continue DBOS",
+    "attempts": 1,
+    "generation": 1,
+    "committed": false,
+    "digest": null,
+    "reason": null,
+    "step": 0
+  },
+  "recovery": {
+    "job": "wo-d7e2d0ef6c8e5fcf",
+    "state": "ACCEPTED",
+    "attempts": 2,
+    "exit": 0,
+    "seconds": 34.078,
+    "action": "open",
+    "problem": null
+  },
+  "second_replay": {
+    "job": "wo-d7e2d0ef6c8e5fcf",
+    "state": "ACCEPTED",
+    "attempts": 2,
+    "action": "open"
+  },
+  "backup_files": 4,
+  "verified_after_restore": true,
+  "archive_sha256": "a0610376a1a927ee466a1352f91dd0368efc6905c71f0bd4653b3a40cb1880bb",
+  "bundle": "a5567b0660149cb0ea2c79db7163261f9600fb4722d97f641788db77d812b0ee"
+}

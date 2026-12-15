@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T16:08:37+00:00",
+  "updated": "2026-12-15T16:50:27+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6643,6 +6643,67 @@
       ],
       "source": "W23",
       "parent": "W23",
+      "state": "DONE",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "rank": 73,
+      "attempt": 1,
+      "updated": "2026-12-15T16:50:02+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": "claude",
+      "branch": "hive/W28-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md",
+        "ledger/overseer/packets/W28/a1/integration.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Launch a usable local Pantheon route through the existing HIVE authority and DBOS. Share retrieval and export between a cited brief and a comparison. Show exact citations, editable reports and independently parsed exports in a persistent project profile. Project fixtures count only as engineering evidence pending corpus scope.",
+        "Recover a controller interruption using the same job ID. Demonstrate idempotent commit and reopen, duplicate delivery, fenced stale results, pre/post-publication faults and cancellation, with no second job authority or uncontrolled side effects.",
+        "Refuse invalid output, missing verifier, lost consent, out-of-scope inputs and injected commands. Show STOP, safe rollback, working fallback and precise unavailable states. Exercise visible keyboard actions. Record test scope and limits separately from release."
+      ],
+      "runtime": true,
+      "built_commit": "0c2531f67402bccf37c6e3cc9c62c6d95b11ca29",
+      "review.md_sha256": "df291ea1dc3c10b42eb6c91bca7f8ffb4c8ee5aafb27bbdd2672eb6602382568",
+      "integration.json_sha256": "421ad6ca0afd319a561d5b967a3012a334b8d052ffdd07ca3d6b604906d5cb0b",
+      "protected.json_sha256": "6efb790c17f69a760c474f975d1fdbabb7dc5dbee83304387c1e56df3c2b0142"
+    },
+    {
+      "id": "W32-UI",
+      "title": "Approved local reports and A2UI views on the same Pantheon jobs",
+      "touches": [
+        "scaffold/workspace/genie_dashboard.py",
+        "scaffold/workspace/genie_surface.py",
+        "scaffold/workspace/test_genie_dashboard.py",
+        "reports/W32_DASHBOARD.md",
+        "scaffold/workspace/genie.py",
+        "scaffold/durable/genie_workflow.py",
+        "scaffold/runner/genie_documents.py"
+      ],
+      "criteria": [
+        "Persist a reusable research dashboard as A2UI 1.0 messages in a separate layout file. Enforce a closed client catalog and schema. Reject unknown components, actions and invalid graphs, with no dynamic code or unsafe URI. Survive restart with identical layout and no new job authority.",
+        "Show sources, progress, actions and verified preview from the same W28 profile in keyboard, desktop and phone-sized layouts. Switching size or view, refreshing and reopening must not dispatch jobs or duplicate receipts. Show unavailable, offline, revoked and unsupported states. No LAN, remote calls or secrets.",
+        "Demonstrate keyboard operation at 80x24 and 62x20, accessible web roles, readable contrast, focus and reduced motion. Prove fallback to W28 with original accepted reports still reopening. Record scope and live limits.",
+        "Use Ian-approved docs/ and reports/ in a fresh durable owner profile for both real local recipes with Markdown and HTML. Bind explicit scope to identity, retain all W28 verifier and restart guarantees, separate legacy fixtures and refuse test faults on the approved path. Reopen original accepted jobs without weakening version checks for new work."
+      ],
+      "source": "W23",
+      "parent": "W23",
       "state": "DISPATCHED",
       "deps": [
         "W16",
@@ -6659,11 +6720,11 @@
       ],
       "rank": 73,
       "attempt": 1,
-      "updated": "2026-12-15T16:08:37+00:00",
+      "updated": "2026-12-15T16:50:27+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": null,
-      "branch": "hive/W28-a1",
+      "branch": "hive/W32-UI-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
@@ -6673,9 +6734,10 @@
       ],
       "waiting_on": [],
       "acceptance": [
-        "Launch a usable local Pantheon route through the existing HIVE authority and DBOS. Share retrieval and export between a cited brief and a comparison. Show exact citations, editable reports and independently parsed exports in a persistent project profile. Project fixtures count only as engineering evidence pending corpus scope.",
-        "Recover a controller interruption using the same job ID. Demonstrate idempotent commit and reopen, duplicate delivery, fenced stale results, pre/post-publication faults and cancellation, with no second job authority or uncontrolled side effects.",
-        "Refuse invalid output, missing verifier, lost consent, out-of-scope inputs and injected commands. Show STOP, safe rollback, working fallback and precise unavailable states. Exercise visible keyboard actions. Record test scope and limits separately from release."
+        "Persist a reusable research dashboard as A2UI 1.0 messages in a separate layout file. Enforce a closed client catalog and schema. Reject unknown components, actions and invalid graphs, with no dynamic code or unsafe URI. Survive restart with identical layout and no new job authority.",
+        "Show sources, progress, actions and verified preview from the same W28 profile in keyboard, desktop and phone-sized layouts. Switching size or view, refreshing and reopening must not dispatch jobs or duplicate receipts. Show unavailable, offline, revoked and unsupported states. No LAN, remote calls or secrets.",
+        "Demonstrate keyboard operation at 80x24 and 62x20, accessible web roles, readable contrast, focus and reduced motion. Prove fallback to W28 with original accepted reports still reopening. Record scope and live limits.",
+        "Use Ian-approved docs/ and reports/ in a fresh durable owner profile for both real local recipes with Markdown and HTML. Bind explicit scope to identity, retain all W28 verifier and restart guarantees, separate legacy fixtures and refuse test faults on the approved path. Reopen original accepted jobs without weakening version checks for new work."
       ],
       "runtime": true
     }

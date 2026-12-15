@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-15T16:47:08.574432+00:00",
+  "scope": "Direct local HTML references only, no remote fetch, script or package execution. Missing conventional file paths can be redirects or server routes. No canonical Android source or unlock behavior inferred.",
+  "targets": 528,
+  "missing": {},
+  "packages": [
+    "/hive/downloads/HIVE_Readiness_v0_3_0_dev4.zip",
+    "/hive/downloads/HIVE_Operational_Prototype_v0_4_0_dev1.zip",
+    "/hive/downloads/HIVE_Framework_Research_Vault.zip",
+    "/hive/downloads/HIVE_Adaptive_Controller_v0.2.1.zip",
+    "/hive/downloads/HIVE_Adaptive_Controller_v0.2.zip",
+    "/hive/downloads/HIVE_Integration_v0_3_0_dev3.zip",
+    "/hive/downloads/HIVE_Integration_Run_Source_28239ab.zip",
+    "/hive/downloads/HIVE_Objective_Testing_v0_3_0_dev5.zip",
+    "/hive/downloads/HIVE_Autonomous_Local_v0.1_9c6c331.zip",
+    "/hive/evidence/caption-pilot-1/reproduce.zip",
+    "/hive/downloads/HIVE_v0.3_Foundation_dev1.zip",
+    "/hive/downloads/HIVE_Working_Prototype_dev2.zip"
+  ],
+  "external_ignored": 79,
+  "unresolved": 0
+}

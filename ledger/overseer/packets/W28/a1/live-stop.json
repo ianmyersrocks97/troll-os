@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-15T16:41:40.225441+00:00",
+  "profile": "trial-na5p6o2s",
+  "action": "stop",
+  "job": "wo-152d8609817a3eee",
+  "after_dbos_launch": true,
+  "terminal": "STOP",
+  "published": false,
+  "scope": "profile only"
+}

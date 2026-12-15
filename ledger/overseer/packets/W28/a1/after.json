@@ -1,0 +1,94 @@
+{
+  "test": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie.py",
+      "test"
+    ],
+    "revision": "19db9df59bcb6f14b7bef5d7e27198a73c96c547",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "b8add3af70b945c16060eaf72558b83c6e4820113ae0a8fc8c0aa9fe5ad072a5",
+    "seconds": 112.594,
+    "utc": "2026-12-15T16:38:25.479328+00:00"
+  },
+  "contract": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie.py",
+      "contract"
+    ],
+    "revision": "19db9df59bcb6f14b7bef5d7e27198a73c96c547",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "ce962e205cc82b8dd868bd1aa7e55fdc67cc7da40b0c5a15ec5ca88e3eae1c75",
+    "seconds": 120.094,
+    "utc": "2026-12-15T16:38:25.479328+00:00"
+  },
+  "security": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie.py",
+      "security"
+    ],
+    "revision": "19db9df59bcb6f14b7bef5d7e27198a73c96c547",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "061f012530b43361fe1c40b709809d6f50c3e7d10d1f580930c8a6ab44ee0c90",
+    "seconds": 173.672,
+    "utc": "2026-12-15T16:38:25.479328+00:00"
+  },
+  "fallback": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "contract"
+    ],
+    "revision": "19db9df59bcb6f14b7bef5d7e27198a73c96c547",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "603f5b73a1478025ead7538263bc7d849a86f4cf5a6e463c72550ba036c87609",
+    "seconds": 45.531,
+    "utc": "2026-12-15T16:40:18.134958+00:00"
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "-S",
+      "ledger/overseer/packets/W28/a1/unique.py",
+      "no_duplicate_effects"
+    ],
+    "revision": "19db9df59bcb6f14b7bef5d7e27198a73c96c547",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "c77ed3d7a6ee4e6be31cb8b7d4fb88216f9c060a2178a8bea979d137245ae3ed",
+    "seconds": 56.641,
+    "utc": "2026-12-15T16:40:25.625089+00:00"
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "-S",
+      "ledger/overseer/packets/W28/a1/unique.py",
+      "no_duplicate_receipts"
+    ],
+    "revision": "19db9df59bcb6f14b7bef5d7e27198a73c96c547",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "9078c6a149647129fcfe0db2075733b8758627f759500eadb16c621b4c0a5332",
+    "seconds": 65.579,
+    "utc": "2026-12-15T16:41:03.726454+00:00"
+  }
+}

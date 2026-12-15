@@ -1,0 +1,65 @@
+{
+  "utc": "2026-12-15T16:13:23.854012+00:00",
+  "source_sha256": "66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6",
+  "mode": "W19 fresh synthetic direct disconnect and re-pair only",
+  "observations": [
+    {
+      "calls": 12,
+      "eligible": 8,
+      "independent_bytes": 0,
+      "copied": 0
+    },
+    {
+      "calls": 14,
+      "eligible": 10,
+      "independent_bytes": 0,
+      "copied": 0
+    }
+  ],
+  "measurements": [
+    "COUNT disconnect 1 attempts 2 accepted 1 receipts 1 bytes 256 retry 1 stale_rejected 1",
+    "PASS cross_peer",
+    "PASS withdraw",
+    "PASS cancel",
+    "PASS pressure",
+    "PASS expiry",
+    "PASS stale",
+    "PASS withdraw_at_commit",
+    "PASS contract"
+  ],
+  "operations": 2,
+  "distinct": 1,
+  "receipts": 1,
+  "synthetic_counter_controls": [
+    {
+      "known_ticks": 4,
+      "total_ticks": 4,
+      "remaining": 44,
+      "shortfall": 0,
+      "observations": 1,
+      "distinct_inputs": 1,
+      "repeat_references": 1
+    },
+    {
+      "known_ticks": 6,
+      "total_ticks": 6,
+      "remaining": 42,
+      "shortfall": 0,
+      "observations": 1,
+      "distinct_inputs": 1,
+      "repeat_references": 1
+    },
+    {
+      "known_ticks": 4,
+      "total_ticks": null,
+      "remaining": null,
+      "shortfall": null,
+      "observations": 1,
+      "distinct_inputs": 1,
+      "repeat_references": 1
+    }
+  ],
+  "credit": 0,
+  "historical_copies": null,
+  "alternate_owner": "rejected"
+}

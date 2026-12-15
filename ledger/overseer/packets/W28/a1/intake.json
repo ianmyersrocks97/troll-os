@@ -1,0 +1,1097 @@
+{
+  "utc": "2026-12-15T16:41:06.414353+00:00",
+  "root": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "candidates": [
+    {
+      "group": "Watch",
+      "id": "specter",
+      "name": "Ai2 SPECTER3-small",
+      "upstream": "https://huggingface.co/api/models/allenai/specter3-small?blobs=true",
+      "revision": "8a5075f072373099637dddf69e66e4d9c1ab5e16",
+      "published_or_updated": "2026-12-09T17:43:54.000Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "Source weights, tokenizer and configuration",
+      "notices_and_limits": "Apache-2.0 card. Harrier/Gemma licensing chain unverified.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/1_Pooling/config.json",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/1_Pooling/config.json",
+          "bytes": 95,
+          "sha256": "ed3fb647b7df6cf6c4f9a3f829cf46aeaf32ca350022d7973d28d19d9f8a3eab",
+          "verified": "git blob oid",
+          "pin": "6922407555cbcc4835cb06cbb55ee1ccb71894da",
+          "seconds": 0.282
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/README.md",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/README.md",
+          "bytes": 21184,
+          "sha256": "7d3d54591f903aa581678b9b92d00d437906172478f02af963207fc0986f99d5",
+          "verified": "git blob oid",
+          "pin": "590531b1a7376189178eab61ef9c8c97960ac278",
+          "seconds": 0.36
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/config.json",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/config.json",
+          "bytes": 1533,
+          "sha256": "4ea1ea40a158ce9a93b8042134e5f57717ac92e915f94ac12dbc6a7106302940",
+          "verified": "git blob oid",
+          "pin": "fa0bce529605d2789268ac2446298ea6b11eb532",
+          "seconds": 0.344
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/config_sentence_transformers.json",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/config_sentence_transformers.json",
+          "bytes": 283,
+          "sha256": "d7c0e29b745652bda9d7705960a9fa87a99c5b7c439b1718367b66abbdd8af49",
+          "verified": "git blob oid",
+          "pin": "a2fa74d98100f8fabb77918bde61bbdba438286f",
+          "seconds": 0.39
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/modules.json",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/modules.json",
+          "bytes": 429,
+          "sha256": "fa7d796a215e1b2416773062891923b191fc5a4849bc44e322997433c90f459c",
+          "verified": "git blob oid",
+          "pin": "0de5a64717df8bf17171bd792d02296e76b83c06",
+          "seconds": 0.36
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/sentence_bert_config.json",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/sentence_bert_config.json",
+          "bytes": 241,
+          "sha256": "3084164002c0bca01b0259c5327123803fce32e660a57feb93184ffead186fc8",
+          "verified": "git blob oid",
+          "pin": "d2cd15826913bba6e43310063d75883bb0b7b842",
+          "seconds": 0.359
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/tokenizer.json",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/tokenizer.json",
+          "bytes": 33385106,
+          "sha256": "4bae037f6cfe038a6f99249195e1d7b14e6c949cb0dbb0c261ae8ae260a09872",
+          "verified": "sha256",
+          "pin": "4bae037f6cfe038a6f99249195e1d7b14e6c949cb0dbb0c261ae8ae260a09872",
+          "seconds": 1.75
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/metadata/tokenizer_config.json",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/tokenizer_config.json",
+          "bytes": 705,
+          "sha256": "c21dcc71399a44961c9f68ea08f0b10c40a36adaede8652b217a6849033e48b1",
+          "verified": "git blob oid",
+          "pin": "2a0d71aaba4d1cb92a8e485984a84bbe24d81761",
+          "seconds": 0.218
+        },
+        {
+          "local": "runtime/w28-intake/specter/8a5075f072373099637dddf69e66e4d9c1ab5e16/weights/model.safetensors",
+          "url": "https://huggingface.co/allenai/specter3-small/resolve/8a5075f072373099637dddf69e66e4d9c1ab5e16/model.safetensors",
+          "bytes": 536221640,
+          "sha256": "67ba22a32b384f2be087187800dd2c251015337187d9177f3a60bd04adb3fe32",
+          "verified": "sha256",
+          "pin": "67ba22a32b384f2be087187800dd2c251015337187d9177f3a60bd04adb3fe32",
+          "seconds": 17.484
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 569631216,
+      "expanded_payload_bytes": 569631216,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "Pantheon tokenized BM25",
+      "hold": "No S0-02 admission for PyTorch, Transformers and sentence-transformers here. Needs isolated CPU runtime, 20 singleton vs mixed cosine checks >=0.999 with eager attention, SPECTER-Bench and 50 independent in-domain owner questions. No generalization from the four fixtures.",
+      "admission_test": "AI2 scientific title/abstracts, max 4096 tokens. Query Instruct and Query lines. 640 and 256 dimensions. Exact scope filtering and dedup before scoring. Compare scope, nDCG@10, recall@5, latency, index bytes, context."
+    },
+    {
+      "group": "Watch",
+      "id": "langchain",
+      "name": "LangChain 1.7.0",
+      "upstream": "https://pypi.org/pypi/langchain/1.7.0/json",
+      "revision": "1.7.0",
+      "published_or_updated": "2026-12-15T00:01:11.119728Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "Wheel, 1.6.0 comparator, core and graph wheels, two 39-package hash locks",
+      "notices_and_limits": "MIT for LangChain. Transitive terms and wheel review pending.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/langchain/1.7.0/wheels/langchain-1.7.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/a4/ae/ed36e09dd08013b2b84fd723eeab04e4b7d49518543390aeb32bf463e9ba/langchain-1.7.0-py3-none-any.whl",
+          "bytes": 192789,
+          "sha256": "5ba88989e2d3f06e25f82f71bbf9f62f1a7813a9363ff532416f21d23552c89e",
+          "verified": "sha256",
+          "pin": "5ba88989e2d3f06e25f82f71bbf9f62f1a7813a9363ff532416f21d23552c89e",
+          "expanded": 745739,
+          "seconds": 0.437,
+          "members": 49,
+          "terms": [
+            "langchain-1.7.0.dist-info/licenses/LICENSE"
+          ],
+          "pth": []
+        },
+        {
+          "path": "runtime\\w28-intake\\langchain\\1.7.0\\dependency-review\\1.6.0.lock",
+          "sha256": "d34a4ac488edfdc9e730c34e7ecc9a5b72cb98821ff8173844142302eb9d5828",
+          "bytes": 91677,
+          "packages": 39
+        },
+        {
+          "path": "runtime\\w28-intake\\langchain\\1.7.0\\dependency-review\\1.7.0.lock",
+          "sha256": "15703394b4fa10ddbececcfbde8b0e90d5f004071b53c41454dabd08154552b4",
+          "bytes": 91677,
+          "packages": 39
+        }
+      ],
+      "associated_material": [
+        {
+          "local": "runtime/w28-intake/lang16/1.6.0/wheels/langchain-1.6.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/d5/3c/5e2d122785bdbe2f17676efe166acb53a1acb067262f5d2baa36a70c3fc0/langchain-1.6.0-py3-none-any.whl",
+          "bytes": 189926,
+          "sha256": "adf42e8cd619311b518ca8a1a588ad39d2fa89e05bad9187b3a9cb06d84d97b1",
+          "verified": "sha256",
+          "pin": "adf42e8cd619311b518ca8a1a588ad39d2fa89e05bad9187b3a9cb06d84d97b1",
+          "expanded": 734315,
+          "seconds": 0.328,
+          "members": 49,
+          "terms": [
+            "langchain-1.6.0.dist-info/licenses/LICENSE"
+          ],
+          "pth": []
+        },
+        {
+          "local": "runtime/w28-intake/core/1.9.4/wheels/langchain_core-1.9.4-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/e1/c4/bfd725d6082c4b736d804933c0aae5fdd15fdf8bdbc347b228ddc4719180/langchain_core-1.9.4-py3-none-any.whl",
+          "bytes": 597262,
+          "sha256": "15d69607b6f25561d4c2ff3655d7a83e236af228fefc45814f4301f930ab720b",
+          "verified": "sha256",
+          "pin": "15d69607b6f25561d4c2ff3655d7a83e236af228fefc45814f4301f930ab720b",
+          "expanded": 2530070,
+          "seconds": 0.422,
+          "members": 193,
+          "terms": [
+            "langchain_core-1.9.4.dist-info/licenses/LICENSE"
+          ],
+          "pth": []
+        },
+        {
+          "local": "runtime/w28-intake/graph/1.3.2/wheels/langgraph-1.3.2-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/ee/98/e73c1f5906e71e770f7d8a39c5829372b271bf980545cb9f59b67459e327/langgraph-1.3.2-py3-none-any.whl",
+          "bytes": 276434,
+          "sha256": "b138b2a4194982d4f4f22cd8650b4ec2f8d942cf3008979cea009d96fe60f1d0",
+          "verified": "sha256",
+          "pin": "b138b2a4194982d4f4f22cd8650b4ec2f8d942cf3008979cea009d96fe60f1d0",
+          "expanded": 1143144,
+          "seconds": 0.235,
+          "members": 85,
+          "terms": [
+            "langgraph-1.3.2.dist-info/licenses/LICENSE"
+          ],
+          "pth": []
+        }
+      ],
+      "bytes_on_file": 376143,
+      "expanded_payload_bytes": 929093,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "HIVE native allowed lookup",
+      "hold": "Both versions and multiple dependencies were under seven days old. No S0-02 install or Windows credential-free offline runtime. Need independently labeled frozen 500-entry registry with permitted decoys and actual tools, never loading=native.",
+      "admission_test": "Compare HIVE, BM25 and embedding tool search. Return <=5 summaries, inspect schemas only on selection and recheck authority at dispatch. Same success, >=50% token reduction and accuracy interval required."
+    },
+    {
+      "group": "Watch",
+      "id": "kanana",
+      "name": "Kakao Kanana-2-o-1.3B w4a16",
+      "upstream": "https://huggingface.co/api/models/kakaocorp/kanana-2-o-1.3b/revision/w4a16?blobs=true",
+      "revision": "183742962bc66e7900ecb3250541bda00767eecb",
+      "published_or_updated": "2026-12-10T14:03:44.000Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "Quantized safetensors, local loader source, configuration and notices",
+      "notices_and_limits": "Custom Kanana license sections 2\u20135. Responsible use terms, attribution, output-derived naming and third-party API, on-prem and device integration restrictions need review. AI-Hub disclosure retained.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/AIHUB_DATASETS.md",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/AIHUB_DATASETS.md",
+          "bytes": 4589,
+          "sha256": "9c7783fa7b7f8a7127e62aca52545161786ef60f797a7da45f3b595839f4ab27",
+          "verified": "git blob oid",
+          "pin": "c3279a9458647c9f0677583770f07032582aaf21",
+          "seconds": 0.328
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/LICENSE",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/LICENSE",
+          "bytes": 11490,
+          "sha256": "80745468c3213787d08ae8c3b1bc1ffb6b3563d6214ba53626547c39dfcdffd8",
+          "verified": "git blob oid",
+          "pin": "4c1b1a86cb22ad3d6079bd8cb05dc06edc79b6d8",
+          "seconds": 0.422
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/README.md",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/README.md",
+          "bytes": 24400,
+          "sha256": "3a8d80d4f06acbd6bb79b3fcc2345845c72986052a13569ada5a64b4212785c9",
+          "verified": "git blob oid",
+          "pin": "9f1155e1b33fa6845b36ed302cc746a44d9b8b6e",
+          "seconds": 0.344
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/audio_features.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/audio_features.py",
+          "bytes": 3009,
+          "sha256": "dca3ddd6d0b18bc5336b9911710accd5bd38aa268fca90ac493a14a41edcd908",
+          "verified": "git blob oid",
+          "pin": "a8ae487e2a8224aa872de33550382ec9b3b1286e",
+          "seconds": 0.375
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/chat_template.jinja",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/chat_template.jinja",
+          "bytes": 8840,
+          "sha256": "30d1c04dab7a30deba10156ef6ce6ca13dbdbc7f443c6a638d501d0b41c00702",
+          "verified": "git blob oid",
+          "pin": "7309ce0e760895ae6f1347a0340991df5ab5e9f0",
+          "seconds": 0.359
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/config.json",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/config.json",
+          "bytes": 37283,
+          "sha256": "fae335d365b7cf47f9a7ea370564dc3e30aab7c90805be7f1a09c8e20366c505",
+          "verified": "git blob oid",
+          "pin": "8719d76db6c5f99a338078c3cd2adae12c397099",
+          "seconds": 0.485
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/configuration.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/configuration.py",
+          "bytes": 20124,
+          "sha256": "4ca304ab8f0c250d78f273337216855566043e84a20b14c3186ddc48833ce6a8",
+          "verified": "git blob oid",
+          "pin": "b08386c798caded6d94f29b641708d9f657f39a7",
+          "seconds": 0.516
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/feature_extractor_config.json",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/feature_extractor_config.json",
+          "bytes": 316,
+          "sha256": "fb756618aa3d336b02d8200880203afa9e16b1208ddd9231ebafdef822c02538",
+          "verified": "git blob oid",
+          "pin": "0a2a4a7a4849c90ce98294ce6e8593fbb0d7310b",
+          "seconds": 0.343
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/generation_config.json",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/generation_config.json",
+          "bytes": 165,
+          "sha256": "2866a9d33145fb0d93bf51a92a2d09d00a84d9738ee72f3823cda13354b58306",
+          "verified": "git blob oid",
+          "pin": "8250a66cba7a82dfcf2381d0eb12147b162a9e01",
+          "seconds": 0.313
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/modeling.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/modeling.py",
+          "bytes": 11840,
+          "sha256": "f97f1aacf9466cc514f7748e8a47584c8c14433f8caf50c4fb523e6c23f0342b",
+          "verified": "git blob oid",
+          "pin": "e4339518e1e3a71e4c8eb79dc1402f95a3ca27d8",
+          "seconds": 0.344
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/modeling_audio.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/modeling_audio.py",
+          "bytes": 15394,
+          "sha256": "00b9b01ecdeb21bf69b63c57e15eb46f1ed0c8d67269df23bd676ad5390ec343",
+          "verified": "git blob oid",
+          "pin": "b36794285bde47a027fcde853847eb021ddeecd7",
+          "seconds": 0.391
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/modeling_text.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/modeling_text.py",
+          "bytes": 9862,
+          "sha256": "b264d5b98ffd904752fe65aaa9f82a2320a164fd23f69b605cfb84a8061333d9",
+          "verified": "git blob oid",
+          "pin": "7527def83875ff0366fd3566170084028fafdc76",
+          "seconds": 0.39
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/modeling_vision.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/modeling_vision.py",
+          "bytes": 11402,
+          "sha256": "424f78b721c10731ad29d8ceed8fce6734e3e5647d900a55bc0dfca70e245511",
+          "verified": "git blob oid",
+          "pin": "6264d9f1f81393169c2107ff74f37517674d4bea",
+          "seconds": 0.422
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/preprocessor_config.json",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/preprocessor_config.json",
+          "bytes": 492,
+          "sha256": "d46986c8a50f1583133b3c291d05fd54afc069503f69c44b904cd1f64e193c3f",
+          "verified": "git blob oid",
+          "pin": "ac7de0b2673589e2a110f25cd76a81a8ecc3826f",
+          "seconds": 0.516
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/processing.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/processing.py",
+          "bytes": 13828,
+          "sha256": "5747b3b45b534034fc9a58b93eb6421b3587ce1bc3de4396d12c39e98cd6d62f",
+          "verified": "git blob oid",
+          "pin": "92fbdefa8ffb16ff1315358d82ff379eddc702d3",
+          "seconds": 0.438
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/processor_config.json",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/processor_config.json",
+          "bytes": 382,
+          "sha256": "ede9bb94f01d172b987840bdf26234248b64da129ef1918cd58517a2a5309cd7",
+          "verified": "git blob oid",
+          "pin": "b850f237559d47ed6ba6062d59f3c3b2b3208781",
+          "seconds": 0.391
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/requirements.txt",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/requirements.txt",
+          "bytes": 157,
+          "sha256": "79d3aca68a6d68ccd7843702cdb7d374754cbad3ad5c2dd62abf6365b3da6c85",
+          "verified": "git blob oid",
+          "pin": "99da137f6bdd9c04163fc2a23b512c994536b265",
+          "seconds": 0.422
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/source/rope.py",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/rope.py",
+          "bytes": 3603,
+          "sha256": "5fc3519e98b332e0cf841ca03999ac15c744230fac04dd7e5c1ce512a91777d0",
+          "verified": "git blob oid",
+          "pin": "833bec29c1900cf37ba8876c7835868ea02e6887",
+          "seconds": 0.437
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/tokenizer.json",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/tokenizer.json",
+          "bytes": 10058687,
+          "sha256": "7ac395dbae00c96c901b7e4e8b2f4698bb6546964e46e3ccf122ab69481e3338",
+          "verified": "git blob oid",
+          "pin": "2b316688d1a88b113b75bf03d1b028465a6d12e7",
+          "seconds": 0.937
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/metadata/tokenizer_config.json",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/tokenizer_config.json",
+          "bytes": 376,
+          "sha256": "b5b5abb39b2f97ad68ef4753598aa7ac2faa9f1dac189b4015a2b335ed3b7c6d",
+          "verified": "git blob oid",
+          "pin": "e84351f354b498b600a27b829042062d213f92b7",
+          "seconds": 0.437
+        },
+        {
+          "local": "runtime/w28-intake/kanana/183742962bc66e7900ecb3250541bda00767eecb/weights/model.safetensors",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b/resolve/183742962bc66e7900ecb3250541bda00767eecb/model.safetensors",
+          "bytes": 1163046352,
+          "sha256": "37062801dafad5f994686f7f5422b0b43d66737d36588cee7990fbcbe7514045",
+          "verified": "sha256",
+          "pin": "37062801dafad5f994686f7f5422b0b43d66737d36588cee7990fbcbe7514045",
+          "seconds": 38.594
+        }
+      ],
+      "associated_material": [
+        {
+          "local": "runtime/w28-intake/lfm/8a1db8d1217a2d50931d2b2e65038c9b362e2a83/metadata/LICENSE",
+          "url": "https://huggingface.co/LiquidAI/LFM3-Omni-2B/resolve/8a1db8d1217a2d50931d2b2e65038c9b362e2a83/LICENSE",
+          "bytes": 10574,
+          "sha256": "4d28ca14dedc0b3d0fcc2b3339f0e79931faa33874f3d24f522183a8fc70068c",
+          "verified": "git blob oid",
+          "pin": "25e731c697c4fe4c52ee654cedf7106a827748d2",
+          "seconds": 0.313
+        }
+      ],
+      "bytes_on_file": 1173282591,
+      "expanded_payload_bytes": 1173282591,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "No perception specialist measured. Preserve incumbent.",
+      "hold": "Do not run repository code. Vendored Python needs independent review and an offline approved environment. Pinned stack in model requirements includes local vLLM plugin. No admission, GPU lease or approved multilingual media.",
+      "admission_test": "Korean and English speech/image to text only. Pair with LFM3-Omni-2B after its commercial threshold review. Measure field accuracy, WER, incremental VRAM <=5 GB and total host peak."
+    },
+    {
+      "group": "Watch",
+      "id": "llama",
+      "name": "llama.cpp b13267",
+      "upstream": "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b13267",
+      "revision": "fe1563f36b91a9c99b99e1a347e43edde8e5f880",
+      "published_or_updated": "2026-12-14T15:03:36Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "Windows x64 CUDA 13.5 runtime and build ZIPs",
+      "notices_and_limits": "MIT core, OpenMP and NVIDIA runtime distribution need separate review.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/llama/fe1563f36b91a9c99b99e1a347e43edde8e5f880/metadata/LICENSE",
+          "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/fe1563f36b91a9c99b99e1a347e43edde8e5f880/LICENSE",
+          "bytes": 1078,
+          "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+          "verified": "git blob oid",
+          "pin": "e7dca554bcb802f98408383a864404e3aa4eacca",
+          "seconds": 0.25
+        },
+        {
+          "local": "runtime/w28-intake/llama/fe1563f36b91a9c99b99e1a347e43edde8e5f880/binary/cudart-llama-bin-win-cuda-13.5-x64.zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13267/cudart-llama-bin-win-cuda-13.5-x64.zip",
+          "bytes": 426314199,
+          "sha256": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+          "verified": "sha256",
+          "pin": "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
+          "expanded": 554866512,
+          "seconds": 31.125,
+          "members": 3,
+          "terms": [],
+          "pth": []
+        },
+        {
+          "local": "runtime/w28-intake/llama/fe1563f36b91a9c99b99e1a347e43edde8e5f880/binary/llama-b13267-bin-win-cuda-13.5-x64.zip",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13267/llama-b13267-bin-win-cuda-13.5-x64.zip",
+          "bytes": 249168451,
+          "sha256": "279713af21bac6d4d254b9d6639bdb0d1f64f69e2d86febec71e1d084647647c",
+          "verified": "sha256",
+          "pin": "279713af21bac6d4d254b9d6639bdb0d1f64f69e2d86febec71e1d084647647c",
+          "expanded": 312490269,
+          "seconds": 13.422,
+          "members": 53,
+          "terms": [
+            "LICENSE-LLVM-OpenMP"
+          ],
+          "pth": []
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 675483728,
+      "expanded_payload_bytes": 867357859,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "Preserve S0-02 b12977 and LM Studio without repin.",
+      "hold": "Unadmitted binaries within quarantine. GPU already occupied. No lease, no verified current LM Studio kernel, effective window or approved reviewed GGUF template. Stable v1.1.1 identified separately, no matching release assets in inspected listing.",
+      "admission_test": "Matched GGUF/context/seed/offload and cache, then KV f16/q8_0/q4_0/f8_e4m3 where supported. Verify kernel, quality and cancel before five warm speed trials."
+    },
+    {
+      "group": "Watch",
+      "id": "longcat",
+      "name": "LongCat-AudioDiT2 AR 2.5B DMDR",
+      "upstream": "https://huggingface.co/api/models/meituan-longcat/LongCat-AudioDiT2-AR-2.5B?blobs=true",
+      "revision": "c4be98d96c6761c1a21e30a5eae24d27bd3adef9",
+      "published_or_updated": "2026-12-14T07:05:04.000Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "Only dmdr, no full AR, reference speech or nft",
+      "notices_and_limits": "MIT and Google UMT5 Apache-2.0 notices retained.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/LICENSE",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/LICENSE",
+          "bytes": 1064,
+          "sha256": "d10632fe6d4bb5760a610dda4151c3c8a40ef7db9989cf6cf4a4d458bfecfea0",
+          "verified": "git blob oid",
+          "pin": "c9aca9d44c8b00a3ee75691d6bf198a75b052e74",
+          "seconds": 0.438
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/LICENSE-APACHE-2.0",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/LICENSE-APACHE-2.0",
+          "bytes": 11418,
+          "sha256": "77fd4710def9ec3c0f6225800e0235f15a425abd4a8b03559127fcd782612049",
+          "verified": "git blob oid",
+          "pin": "68b7d66c97d66c58de883ed0c451af2b3183e6f3",
+          "seconds": 0.359
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/README.md",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/README.md",
+          "bytes": 933,
+          "sha256": "9817da4b063fc46003dd26b80f23f8a25980bd508de22e976eb9b4531572df2d",
+          "verified": "git blob oid",
+          "pin": "7303b4e8ccf58c80e8798889040aae503e2790bf",
+          "seconds": 0.375
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/THIRD_PARTY_NOTICES.txt",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/THIRD_PARTY_NOTICES.txt",
+          "bytes": 260,
+          "sha256": "0ba4f56e4f7f53453caf711e4d384747235689a63174a179de7b764c767d9195",
+          "verified": "git blob oid",
+          "pin": "7fbd83e7d7a67caf6e0826f6fe756e1c14051f74",
+          "seconds": 0.328
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/config.json",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/config.json",
+          "bytes": 5802,
+          "sha256": "7a8ae04a1ca796a4f110dc71e7252ffe6d3de0951a201455af42466864daea3a",
+          "verified": "git blob oid",
+          "pin": "ee696fce963aac0fd30778598dd9959752cc84e2",
+          "seconds": 0.25
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/model.safetensors.index.json",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/model.safetensors.index.json",
+          "bytes": 103270,
+          "sha256": "24dfc8fd2ccd71ee863d5c2165a701c29b9dc4239d275e345ba4549389c033ad",
+          "verified": "git blob oid",
+          "pin": "20562417766f8d12a74333cba40dc96ada578f42",
+          "seconds": 0.265
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/special_tokens_map.json",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/special_tokens_map.json",
+          "bytes": 7079,
+          "sha256": "456b58fd240a06c743a7c2cf8008bec501240d68ebd1fc4018ea569505fea270",
+          "verified": "git blob oid",
+          "pin": "2ed25bf989a28d20b5d4b5822fbc24666d12a6f7",
+          "seconds": 0.281
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/tokenizer_config.json",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/tokenizer_config.json",
+          "bytes": 61786,
+          "sha256": "89bef11d01c80a229079666dd470d536aba87b8eaa00b51cc481ba625be59269",
+          "verified": "git blob oid",
+          "pin": "847870cb2653176fbb3d4661b7ca971c1251ce55",
+          "seconds": 0.266
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/weights/dmdr/model-00001-of-00003.safetensors",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/model-00001-of-00003.safetensors",
+          "bytes": 4989610472,
+          "sha256": "6fad71729884e35a9142f2595cefc9e66bb41306bdb6b62f7c28936c3c58be44",
+          "verified": "sha256",
+          "pin": "6fad71729884e35a9142f2595cefc9e66bb41306bdb6b62f7c28936c3c58be44",
+          "seconds": 205.063
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/weights/dmdr/model-00002-of-00003.safetensors",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/model-00002-of-00003.safetensors",
+          "bytes": 4974094536,
+          "sha256": "cfc445f50f57725d60f4b6dc08c71ef78a224d6bcd6fc23843643d6cc3b275e4",
+          "verified": "sha256",
+          "pin": "cfc445f50f57725d60f4b6dc08c71ef78a224d6bcd6fc23843643d6cc3b275e4",
+          "seconds": 197.422
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/weights/dmdr/model-00003-of-00003.safetensors",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/model-00003-of-00003.safetensors",
+          "bytes": 1909406868,
+          "sha256": "edd7c05c13f91f73827ce817d5bb8e5922eefb9e5325352f9dee8272abf8921c",
+          "verified": "sha256",
+          "pin": "edd7c05c13f91f73827ce817d5bb8e5922eefb9e5325352f9dee8272abf8921c",
+          "seconds": 890.11
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/spiece.model",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/spiece.model",
+          "bytes": 4548313,
+          "sha256": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458",
+          "verified": "sha256",
+          "pin": "e3909a67b780650b35cf529ac782ad2b6b26e6d1f849d3fbb6a872905f452458",
+          "seconds": 2.437
+        },
+        {
+          "local": "runtime/w28-intake/longcat/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/metadata/dmdr/tokenizer.json",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B/resolve/c4be98d96c6761c1a21e30a5eae24d27bd3adef9/dmdr/tokenizer.json",
+          "bytes": 16837459,
+          "sha256": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef",
+          "verified": "sha256",
+          "pin": "20a46ac256746594ed7e1e3ef733b83fbc5a6f0922aa7480eda961743de080ef",
+          "seconds": 7.938
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 11894689260,
+      "expanded_payload_bytes": 11894689260,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "W13 file speech, nine prior tests. Kokoro-82M comparator unadmitted.",
+      "hold": "No admitted isolated synthesis dependencies, GPU lease or independent speech timing holdout. Synthetic voices only.",
+      "admission_test": "Measure both generation seconds over audio seconds and reciprocal, warm RTF <=1, drift and cancellation. No output to playback or OBS."
+    },
+    {
+      "group": "Screenshot",
+      "id": "deerflow",
+      "name": "DeerFlow 2.2.0",
+      "upstream": "https://github.com/bytedance/deer-flow",
+      "revision": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+      "published_or_updated": null,
+      "release_timestamp_known": false,
+      "source_status": "REUSE_EXACT",
+      "scope": "Prior TGT-07 Git store rechecked without refetch",
+      "notices_and_limits": "MIT source. Extensions, lock and sandbox images need their own reviews.",
+      "artifacts": [
+        {
+          "path": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\07",
+          "tree_sha256": "ab5532914f5d68a36ea8b509e973f5eba8297e353aa5bffbbe212c8f2c10f736",
+          "bytes": 33340166,
+          "verified": "Git fsck + tree SHA256 + original receipt and dependency manifest digests",
+          "receipt_sha256": "5a368a656cd88d0461056776c703a6dc82c3aae540afd622305fac7d62cde1ad"
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 33340166,
+      "expanded_payload_bytes": 33340166,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "HIVE local research",
+      "hold": "HI-05 still lacks admitted Python 3.12, Node, dependency set and isolated sandbox image by digest. Docker Desktop present but no authorized project engine. No host execution, messaging or private memory.",
+      "admission_test": "One isolated gateway worker only, measure progressive skills, context, tools, cancellation and restart."
+    },
+    {
+      "group": "Screenshot",
+      "id": "layergen",
+      "name": "LayerGen",
+      "upstream": "https://api.github.com/repos/cocktailpeanut/layergen/commits/HEAD",
+      "revision": "73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12",
+      "published_or_updated": "2026-12-09T04:18:55Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "Launcher source matched to Git objects. Three model hashes cross-checked with Hub.",
+      "notices_and_limits": "MIT launcher. Ming metadata MIT. ComfyUI GPL-3.0 redistribution decision open.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/metadata/LICENSE",
+          "url": "https://raw.githubusercontent.com/cocktailpeanut/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/LICENSE",
+          "bytes": 1071,
+          "sha256": "4fbdb09d0cb7814a3f8a7c1a6f0f0b3e6c0f44f41eea29dd25b6cc63d87547e4",
+          "verified": "git blob oid",
+          "pin": "2340d51cb0bad85c623befeb7893a83263ceeee5",
+          "seconds": 0.235
+        },
+        {
+          "local": "runtime/w28-intake/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/metadata/README.md",
+          "url": "https://raw.githubusercontent.com/cocktailpeanut/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/README.md",
+          "bytes": 13629,
+          "sha256": "1f16e023d7071495838f36a71757585d919eb029e586133de73f4ec992a7cfa9",
+          "verified": "git blob oid",
+          "pin": "974cf4fcb388aa4adecf3a4b2d8b5c95f50d2074",
+          "seconds": 0.203
+        },
+        {
+          "local": "runtime/w28-intake/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/metadata/app/models.json",
+          "url": "https://raw.githubusercontent.com/cocktailpeanut/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/models.json",
+          "bytes": 623,
+          "sha256": "74b25dfc4313fd8eed1934902d9a7babc8fcfca0a3b58b7a5af791973063b07a",
+          "verified": "git blob oid",
+          "pin": "2f2a8421073ca75d90f40ba116081a6c045f9fed",
+          "seconds": 0.297
+        },
+        {
+          "local": "runtime/w28-intake/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/metadata/install.js",
+          "url": "https://raw.githubusercontent.com/cocktailpeanut/layergen/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/install.js",
+          "bytes": 261,
+          "sha256": "1ef5e80b42689ed309b954e7e2e01957d762d1c253f32baf2713f59f2368da98",
+          "verified": "git blob oid",
+          "pin": "2c19ff2874e638f1fa56b1caa0e76ee3bc87bad4",
+          "seconds": 0.218
+        },
+        {
+          "path": "runtime\\w28-intake\\layergen\\73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12\\source\\source-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12.zip",
+          "url": "https://codeload.github.com/cocktailpeanut/layergen/zip/73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12",
+          "bytes": 2424827,
+          "sha256": "74e75522be86e211f620b2938222c7ed47ebff4e093e103bcc9beb489db00c51",
+          "expanded": 2691828
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 2440411,
+      "expanded_payload_bytes": 2707412,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "Existing local static graphics only",
+      "hold": "Three models total 19,242,646,516 bytes. No reviewed ComfyUI v0.47.0 stack or GPU lease, no owned test image. Installer clones and downloads. No Pinokio script or model execution.",
+      "admission_test": "Compare RGBA order, dimensions, masks, composite error and ZIP integrity in two recipes."
+    },
+    {
+      "group": "Screenshot",
+      "id": "picoclaw",
+      "name": "PicoClaw v0.3.1",
+      "upstream": "https://api.github.com/repos/sipeed/picoclaw/releases/latest",
+      "revision": "2cf030d2fd3b871d7ec17e3be34c24688aac76da",
+      "published_or_updated": "2026-07-03T07:37:06Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "Windows x86_64 binary archive and checksum, Go manifests",
+      "notices_and_limits": "MIT source. Native dependency provenance not cleared.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/metadata/LICENSE",
+          "url": "https://raw.githubusercontent.com/sipeed/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/LICENSE",
+          "bytes": 1078,
+          "sha256": "c9c1a0955ab365663dce7d5911c1d9e5aa13a1f497cebd5bbacc15bb353a1beb",
+          "verified": "git blob oid",
+          "pin": "b38d9340d1566c447e4a06c242189e1f69fdad6b",
+          "seconds": 0.297
+        },
+        {
+          "local": "runtime/w28-intake/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/metadata/README.md",
+          "url": "https://raw.githubusercontent.com/sipeed/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/README.md",
+          "bytes": 31672,
+          "sha256": "97f323708fdde04eb4d7900f7a18ef55db5bc18fa247d0344e5b2952bded6d6c",
+          "verified": "git blob oid",
+          "pin": "3ba152c898c1fe4c4f5b7a68a8e1458b68c43bf0",
+          "seconds": 0.25
+        },
+        {
+          "local": "runtime/w28-intake/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/metadata/go.mod",
+          "url": "https://raw.githubusercontent.com/sipeed/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/go.mod",
+          "bytes": 7081,
+          "sha256": "6a21a3a94dd9917a6f007e9dd378ae8d04999378fd496818dc2a3ae2f09ce853",
+          "verified": "git blob oid",
+          "pin": "1335640771f7391dfd407e8b01163871e23b9913",
+          "seconds": 0.266
+        },
+        {
+          "local": "runtime/w28-intake/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/metadata/go.sum",
+          "url": "https://raw.githubusercontent.com/sipeed/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/go.sum",
+          "bytes": 47344,
+          "sha256": "1a2afdd266ef641fc8e0be84ca5332fc67c2bcd6849f3e40f4eb621e35247acf",
+          "verified": "git blob oid",
+          "pin": "b0b51d2433f3831110f87c4aa62206b69b278878",
+          "seconds": 0.296
+        },
+        {
+          "local": "runtime/w28-intake/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/binary/picoclaw_0.3.1_checksums.txt",
+          "url": "https://github.com/sipeed/picoclaw/releases/download/v0.3.1/picoclaw_0.3.1_checksums.txt",
+          "bytes": 3088,
+          "sha256": "a60e0242f72508f5fbd8ab5976661d0d183c76d8f7863a383e60f3262e976acf",
+          "verified": "sha256",
+          "pin": "a60e0242f72508f5fbd8ab5976661d0d183c76d8f7863a383e60f3262e976acf",
+          "seconds": 1.75
+        },
+        {
+          "local": "runtime/w28-intake/picoclaw/2cf030d2fd3b871d7ec17e3be34c24688aac76da/binary/picoclaw_Windows_x86_64.zip",
+          "url": "https://github.com/sipeed/picoclaw/releases/download/v0.3.1/picoclaw_Windows_x86_64.zip",
+          "bytes": 22385616,
+          "sha256": "c76e4b9f3f95137b8cb58229e756538b12ed0fee0e4301a01b531626bf740af1",
+          "verified": "sha256",
+          "pin": "c76e4b9f3f95137b8cb58229e756538b12ed0fee0e4301a01b531626bf740af1",
+          "expanded": 62157806,
+          "seconds": 11.453,
+          "members": 4,
+          "terms": [
+            "LICENSE"
+          ],
+          "pth": []
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 22475879,
+      "expanded_payload_bytes": 62248069,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "Native HIVE client",
+      "hold": "OSV reported GO-2026-5187, GO-2026-5867 and CVE-2026-16081 at the selected release or commit. No proof that independent tools, channels and web launcher can be removed. No execution.",
+      "admission_test": "Only reconsider after fixed binary and demonstrable client-only path. Measure RSS, reconnect, duplicate and withdrawal. No second controller."
+    },
+    {
+      "group": "Screenshot",
+      "id": "origin",
+      "name": "Origin Pilot",
+      "upstream": "https://qcloud.originqc.com.cn/en/programming/pilotos",
+      "revision": "b13e87ebceff21087e7668e007863cb7d84b2c0f2a2c3ee96739e11306ac7fdd",
+      "published_or_updated": null,
+      "release_timestamp_known": false,
+      "source_status": "METADATA_ONLY",
+      "scope": "Documentation and requirements only",
+      "notices_and_limits": "Community edition needs a license. No redistribution grant established.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/origin/b13e87ebceff21087e7668e007863cb7d84b2c0f2a2c3ee96739e11306ac7fdd/metadata/pilot.html",
+          "url": "https://qcloud.originqc.com.cn/en/programming/pilotos",
+          "bytes": 143513,
+          "sha256": "b13e87ebceff21087e7668e007863cb7d84b2c0f2a2c3ee96739e11306ac7fdd",
+          "verified": "sha256",
+          "pin": "b13e87ebceff21087e7668e007863cb7d84b2c0f2a2c3ee96739e11306ac7fdd",
+          "seconds": 1.735
+        },
+        {
+          "path": "runtime\\w28-intake\\origin\\980af64ea6152118459f7d8aac76b7f9153675496a64fb8bff5aafc9f9f878d2\\metadata\\01_Introduction.html",
+          "url": "https://qcloud.originqc.com.cn/document/origin-pilotos-en/rst/01_Introduction.html",
+          "bytes": 27277,
+          "sha256": "980af64ea6152118459f7d8aac76b7f9153675496a64fb8bff5aafc9f9f878d2"
+        },
+        {
+          "path": "runtime\\w28-intake\\origin\\5218830bb2aa2c665cf4f92269427ad8a38a5318cfb46142d8ea89328abc7f06\\metadata\\02_Installation_and_Deployment.html",
+          "url": "https://qcloud.originqc.com.cn/document/origin-pilotos-en/rst/02_Installation_and_Deployment.html",
+          "bytes": 22365,
+          "sha256": "5218830bb2aa2c665cf4f92269427ad8a38a5318cfb46142d8ea89328abc7f06"
+        },
+        {
+          "path": "runtime\\w28-intake\\origin\\4cbeb51a3e78d1f824932084538da0d8f83ba7d030ae6b41c0db4865960cbf09\\metadata\\02.1_Hardware_Requirements.html",
+          "url": "https://qcloud.originqc.com.cn/document/origin-pilotos-en/rst/02.1_Hardware_Requirements.html",
+          "bytes": 22548,
+          "sha256": "4cbeb51a3e78d1f824932084538da0d8f83ba7d030ae6b41c0db4865960cbf09"
+        },
+        {
+          "path": "runtime\\w28-intake\\origin\\0cf0c43c4ecf11667fe17812aa8598d2e1202c69e3274cc0c792a807d4a06b13\\metadata\\02.2_Software_Dependencies.html",
+          "url": "https://qcloud.originqc.com.cn/document/origin-pilotos-en/rst/02.2_Software_Dependencies.html",
+          "bytes": 21979,
+          "sha256": "0cf0c43c4ecf11667fe17812aa8598d2e1202c69e3274cc0c792a807d4a06b13"
+        },
+        {
+          "path": "runtime\\w28-intake\\origin\\5545fd029fe2fde2f5b7143b5ef85de2e257ef8bdfa6c82bd54af0a85e737781\\metadata\\02.3_Deployment_Preparation.html",
+          "url": "https://qcloud.originqc.com.cn/document/origin-pilotos-en/rst/02.3_Deployment_Preparation.html",
+          "bytes": 24728,
+          "sha256": "5545fd029fe2fde2f5b7143b5ef85de2e257ef8bdfa6c82bd54af0a85e737781"
+        },
+        {
+          "path": "runtime\\w28-intake\\origin\\36d3ba5f402ef06bb97f7a8bae45fa165efea28e6c32e427739634d3c60e5dc7\\metadata\\04.6_License_Verification.html",
+          "url": "https://qcloud.originqc.com.cn/document/origin-pilotos-en/rst/04.6_License_Verification.html",
+          "bytes": 25278,
+          "sha256": "36d3ba5f402ef06bb97f7a8bae45fa165efea28e6c32e427739634d3c60e5dc7"
+        },
+        {
+          "path": "runtime\\w28-intake\\origin\\9c1d8d0da7ff61403e726e6ce35b59c0bc0545d305dc16fb6e681b8fea01d0c3\\metadata\\15_License.html",
+          "url": "https://qcloud.originqc.com.cn/document/origin-pilotos-en/rst/15_License.html",
+          "bytes": 20992,
+          "sha256": "9c1d8d0da7ff61403e726e6ce35b59c0bc0545d305dc16fb6e681b8fea01d0c3"
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 308680,
+      "expanded_payload_bytes": 308680,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "No quantum backend",
+      "hold": "Free activation requires obtaining a license through the vendor. Ubuntu Server, Docker Compose, MySQL and MongoDB requirements exceed the permitted environment. Recommended storage 1 TB. No signed-in package acquisition. pyqpanda3 0.5.1 listed separately, no S0-02 pin.",
+      "admission_test": "Simulator NOT_RUN. Hardware unavailable. No host replacement. Compare Bell probabilities against Qiskit Aer only if separately admitted."
+    },
+    {
+      "group": "Screenshot",
+      "id": "openjutsu",
+      "name": "Openjutsu",
+      "upstream": "https://api.github.com/repos/D3voz/openjutsu/commits/HEAD",
+      "revision": "7fe118bb5a61fcfac0148e1bfea3dd29884dbf26",
+      "published_or_updated": "2026-10-30T07:49:48Z",
+      "release_timestamp_known": true,
+      "source_status": "VERIFIED_DOWNLOAD",
+      "scope": "App source and lock only. All Git blob IDs rechecked after CRLF discrepancy.",
+      "notices_and_limits": "MIT app. MiniMax H3 territory excludes USA, UK, EU and Republic of Korea. Separate commercial and derivative terms. SAM has its own license.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/metadata/LICENSE",
+          "url": "https://raw.githubusercontent.com/D3voz/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/LICENSE",
+          "bytes": 1062,
+          "sha256": "114ead42f3d0b493d0f8182f92bb0b280a45e33a0add68cdd532843e3bf30275",
+          "verified": "git blob oid",
+          "pin": "ba75aad90e5ee07097027dabf3f82fb98d182c20",
+          "seconds": 0.25
+        },
+        {
+          "local": "runtime/w28-intake/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/metadata/README.md",
+          "url": "https://raw.githubusercontent.com/D3voz/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/README.md",
+          "bytes": 29451,
+          "sha256": "b19aaa0ec5b75b5ad56195a501190c0392a6e82d3d2ba4bb0faaf921fbae4652",
+          "verified": "git blob oid",
+          "pin": "f7d6a6e47ac1d85d43b72ff02a4b547744c6b323",
+          "seconds": 0.234
+        },
+        {
+          "local": "runtime/w28-intake/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/metadata/package-lock.json",
+          "url": "https://raw.githubusercontent.com/D3voz/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/package-lock.json",
+          "bytes": 46722,
+          "sha256": "d27c1980e5bd938e35ab0de8862c185a1fbbefe9a2fa527c24bb28dd2b63ce03",
+          "verified": "git blob oid",
+          "pin": "dc2dc070f5a0884ec630da104e3422d94ed80eb4",
+          "seconds": 0.313
+        },
+        {
+          "local": "runtime/w28-intake/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/metadata/package.json",
+          "url": "https://raw.githubusercontent.com/D3voz/openjutsu/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/package.json",
+          "bytes": 631,
+          "sha256": "28660e68e20e74fbca8d55558b5777fab6c6fe6ba41484864e96440119215918",
+          "verified": "git blob oid",
+          "pin": "69e2959e74c0dd2ca6061d87d20e9439893ddfe9",
+          "seconds": 0.235
+        },
+        {
+          "path": "runtime\\w28-intake\\openjutsu\\7fe118bb5a61fcfac0148e1bfea3dd29884dbf26\\source\\source-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26.zip",
+          "url": "https://codeload.github.com/D3voz/openjutsu/zip/7fe118bb5a61fcfac0148e1bfea3dd29884dbf26",
+          "bytes": 10442698,
+          "sha256": "33feb9fca1d468db0504e4b66e65200496b5c9d06cd414e9ff7c49ea1d560d8d",
+          "expanded": 11107032
+        }
+      ],
+      "associated_material": [
+        {
+          "local": "runtime/w28-intake/h3/12253298adb81e36757eabebb81d2ba1c0cc70cc/metadata/LICENSE",
+          "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/resolve/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE",
+          "bytes": 17604,
+          "sha256": "59b99642b95ea21630e311198ddbfffbfe05aadba0c2f5d884cbdf4efcc90f44",
+          "verified": "git blob oid",
+          "pin": "c389b45855337ccec8ddeb389f4fe902abcd0b19",
+          "seconds": 0.515
+        },
+        {
+          "local": "runtime/w28-intake/sam/daa63191845a41281374e725f4c9e51c7a824460/metadata/LICENSE",
+          "url": "https://huggingface.co/facebook/sam3.1/resolve/daa63191845a41281374e725f4c9e51c7a824460/LICENSE",
+          "bytes": 7352,
+          "sha256": "bec48f70bd37bf8280a9d1ebf01642d26086f6122ba735baa08fe03c5a6e7448",
+          "verified": "git blob oid",
+          "pin": "16ee5f6318102430087a4a779f04417a21d7cd18",
+          "seconds": 0.203
+        }
+      ],
+      "bytes_on_file": 10520564,
+      "expanded_payload_bytes": 11184898,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "No video replacement admitted",
+      "hold": "Territory eligibility not established. No H3 download. Seven Next 16.4.2 OSV matches. Proxy patch edits installed files. ComfyUI, Qwen3-VL, SAM, FLUX, node packs and original footage require independent admission.",
+      "admission_test": "Synthetic objects only. Check audio, frames, duration, mask error, resource limits and cancellation."
+    },
+    {
+      "group": "Screenshot",
+      "id": "deepseek",
+      "name": "DeepSeek-V4.1-Flash-1214",
+      "upstream": "https://huggingface.co/api/models/deepseek-ai/DeepSeek-V4.1-Flash-1214?blobs=true",
+      "revision": "1589ebaad349c28fa53ee02584ff0b48c1728522",
+      "published_or_updated": "2026-12-14T15:00:11.000Z",
+      "release_timestamp_known": true,
+      "source_status": "METADATA_ONLY",
+      "scope": "Metadata only. Card, configuration, license and shard index.",
+      "notices_and_limits": "MIT file retained. No redistribution approval.",
+      "artifacts": [
+        {
+          "local": "runtime/w28-intake/deepseek/1589ebaad349c28fa53ee02584ff0b48c1728522/metadata/LICENSE",
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/resolve/1589ebaad349c28fa53ee02584ff0b48c1728522/LICENSE",
+          "bytes": 1084,
+          "sha256": "f2c6c602815669d292889e5be8c802f2ed950653b77999b1584e8e6aed25d040",
+          "verified": "git blob oid",
+          "pin": "d62e3bef9f054f21b7fc616365850fbf879a99ff",
+          "seconds": 0.25
+        },
+        {
+          "local": "runtime/w28-intake/deepseek/1589ebaad349c28fa53ee02584ff0b48c1728522/metadata/README.md",
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/resolve/1589ebaad349c28fa53ee02584ff0b48c1728522/README.md",
+          "bytes": 5784,
+          "sha256": "7bbd2351cfab0b658fa449b00d7a8c6b776484cf4dcd7cafc08924a972945263",
+          "verified": "git blob oid",
+          "pin": "2b9b45d637175e7ebb534cd10939a5c743f5f44f",
+          "seconds": 0.25
+        },
+        {
+          "local": "runtime/w28-intake/deepseek/1589ebaad349c28fa53ee02584ff0b48c1728522/metadata/config.json",
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/resolve/1589ebaad349c28fa53ee02584ff0b48c1728522/config.json",
+          "bytes": 3311,
+          "sha256": "8be45ce0476004a3f529fd896115a4a2e800a129ad2d3ec05b16050f52e21879",
+          "verified": "git blob oid",
+          "pin": "09917a9139b22d5bf8be52132787f435147b1020",
+          "seconds": 0.266
+        },
+        {
+          "local": "runtime/w28-intake/deepseek/1589ebaad349c28fa53ee02584ff0b48c1728522/metadata/model.safetensors.index.json",
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/resolve/1589ebaad349c28fa53ee02584ff0b48c1728522/model.safetensors.index.json",
+          "bytes": 7470294,
+          "sha256": "defec104573adef334cdd62afa003f4b939dbfdd5b027c1b429b040a6972e05e",
+          "verified": "git blob oid",
+          "pin": "7c538bca9818b46aadcfd97986417d1848ac1d7f",
+          "seconds": 0.641
+        }
+      ],
+      "associated_material": [],
+      "bytes_on_file": 7480473,
+      "expanded_payload_bytes": 7480473,
+      "staging": "Same-volume private download, verify then rename. Archives not installed. No existing runtime replaced.",
+      "rollback": "Keep quarantine, use incumbent. No deployment, retained cold copies only.",
+      "install": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "measurements": null,
+      "admitted": false,
+      "redistribution": "WITHHELD",
+      "fallback": "Pinned local models only",
+      "hold": "CAPACITY_BLOCK. Listed repository 510,311,320,090 bytes. 552B at two bits alone needs 138 GB, above 64 GiB host plus 16 GiB GPU. No shards or cloud fallback.",
+      "admission_test": "Reserve a separate small-model comparison when there is a GPU lease and live eligible routes."
+    }
+  ],
+  "limitations": "No admission, code execution, install, benchmark, redistribution approval or provider use. HF smaller files use publisher Git blob IDs and local SHA256. Model weights use upstream SHA256. Git archives verified per-blob. Origin website is an HTTPS snapshot only. Foreign code and licenses are data. Extra license snapshots do not count as additional targets.",
+  "audit": "advisories.json",
+  "aggregate_download_bytes": 14357604743,
+  "workflow": {
+    "cli_help": "Pinned Claude shows doctor, --restricted, --safe-mode, and --output-format. No slash command executed.",
+    "ab": "NOT_RUN: no quota-measured matched arm or prior output token counters. No claimed savings.",
+    "cli_sha256": [
+      {
+        "Path": "C:\\Users\\ianmy\\.local\\bin\\claude.exe",
+        "Hash": "04BB534359956E47BD24441143FA86687B55054B6FC4ED7951AE7428589A655A"
+      },
+      {
+        "Path": "C:\\Users\\ianmy\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\bin\\codex.exe",
+        "Hash": "A7E945068D6EEE4C2F6FFBAF0E7532FB1F2FBEE787F87C967C0303D81A19B03B"
+      }
+    ]
+  }
+}

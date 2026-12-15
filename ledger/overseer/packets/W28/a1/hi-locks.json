@@ -1,0 +1,1412 @@
+{
+  "utc": "2026-12-15T16:41:13.950912+00:00",
+  "rows": {
+    "TGT-01": {
+      "link": "HI-06, HI-08",
+      "receipt_hash": "3f74788387cdb56c02a3c8174f3251b08856f1e1f3178fda93c2c1f500318c2b",
+      "project": "Raven",
+      "pin": "40e6276f587dbfc399724e481a32998c5287c450",
+      "lead": "Apache-2.0",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "8cbab84222cba3f5c6a7559f05cf7951881e9d7c387306647c209845ae09f055",
+      "manifests": {
+        "bridge/package-lock.json": "8e167b4ad9a0cbfce102e57927312512bcb466f5c4078ecdc96033db266aed1c",
+        "bridge/package.json": "0cd3b9c8a31870b03d3be339d406dad401a92f122316585a652d69f1bf6a7f8b",
+        "package-lock.json": "982e73652d04dd7c34b4d97300cf7d556ec036a986679c924502532175b8a9b3",
+        "package.json": "75f8e309f063f23542690357f39d61e9cf06f6ec215a07f033a350c89822e313",
+        "plugins-dist/design-engine/pyproject.toml": "9a26e53c226ae449dd334250c76280321eb43794f5bd1b952567a8e71423666d",
+        "plugins-dist/everos-cloud-memory/pyproject.toml": "50f539c1eaf522c05f1bb37c023de587dd5242536f0768e77ffe1857d68b4d42",
+        "plugins-dist/everos-memory/pyproject.toml": "45e0076720ebcfc72b1f32274ca8edf38f4b43b93264fdd40c4b4c65459f79e8",
+        "plugins-dist/ppt-engine/pyproject.toml": "ece663f4862bb3bf04b12cced8913986a9e493e803e1ebafd3421786c7f26dc5",
+        "pyproject.toml": "a153ea84e4cf9b6cdaa3912f2559ec0c37250e46000e15462ac0c3c9b8fc1392",
+        "raven/templates/agents_scaffold/engine/pyproject.toml": "f4ffc9d082b60681eaccbcae9b36f28947e561ea113a9aa168edc80777a369dd",
+        "skills/git-story-film/engine/package.json": "95fb22c39d29bca804eb37113fed17fc42ad2b95aea48f12bf23b3597a4a8801",
+        "ui-tui/package-lock.json": "febdd572fd7d1379f74014080630596b85ce327cba190a39b9462966a41d04d0",
+        "ui-tui/package.json": "294e9271e5e630d7844fa8e0266ceaf17bb0468324e2a86f6ef4fb14b02a5c28",
+        "ui-tui/packages/hermes-ink/package-lock.json": "4b9d57b4f1ca5e138b5dd3f96ba6ce890ca6bcf0dca553f88954e9560074233f",
+        "ui-tui/packages/hermes-ink/package.json": "adce2ee95d4b2602cebfe27ad7bb471f60e5c3c5f2de0764ca5430e0152c678c",
+        "ui-web/package-lock.json": "8edea59ad28d0d0b6b0779ac0d683d0c00192508153a51e44173a5a8bf5fffe4",
+        "ui-web/package.json": "c3c3aabcbbc0266688a8e7fdf1e69e1be2427c779a8f84f69e79fb7c50f7f0a7",
+        "uv.lock": "3c36fe1a221ce3f3f73798802f8f527a47afd6b97b04dbd696ddcb34b4337286"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "548514ced381fbde2164196f44680dbd27593e23e0773fba12b42bddb1ce6437",
+          "markers": [
+            "Apache-2.0"
+          ]
+        },
+        "plugins-dist/ppt-engine/raven_ppt/services/assets/fonts/LICENSE-DejaVu.txt": {
+          "sha256": "63d3ba759d12804c5b31a9d5940d855c1820d1f5999e6b0872eb1c7ff045fbc9",
+          "markers": [
+            "MIT",
+            "GPL"
+          ]
+        },
+        "schemas/agent-plugins/1.0.0/NOTICE.md": {
+          "sha256": "83f9ac65fc88478cfc0a9b8220faf7fc6ce3ea8fe027be281ab33934812e2f2c",
+          "markers": [
+            "Apache-2.0"
+          ]
+        },
+        "skills/git-story-film/engine/LICENSE.hand-drawn-canvas-animation": {
+          "sha256": "828a9526a04041530b420d5fcd84cbfff0faefd0b35aac4f3fed846c0954ebd5",
+          "markers": [
+            "MIT"
+          ]
+        }
+      },
+      "lock_summary": {
+        "bridge/package-lock.json": {
+          "version": 3,
+          "entries": 99,
+          "requires_install_script": 2,
+          "remote_without_integrity": 0,
+          "terms": {
+            "Apache-2.0": 17,
+            "MIT": 49,
+            "BSD-3-Clause": 13,
+            "LGPL-3.0-or-later": 10,
+            "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+            "Apache-2.0 AND LGPL-3.0-or-later": 3,
+            "GPL-3.0": 1,
+            "BlueOak-1.0.0": 1,
+            "UNSPECIFIED": 1,
+            "ISC": 2,
+            "0BSD": 1
+          }
+        },
+        "package-lock.json": {
+          "version": 3,
+          "entries": 77,
+          "requires_install_script": 0,
+          "remote_without_integrity": 0,
+          "terms": {
+            "Apache-2.0": 2,
+            "MIT": 64,
+            "Python-2.0": 1,
+            "ISC": 9,
+            "BSD-3-Clause": 1
+          }
+        },
+        "ui-tui/package-lock.json": {
+          "version": 3,
+          "entries": 506,
+          "requires_install_script": 4,
+          "remote_without_integrity": 0,
+          "terms": {
+            "Apache-2.0": 20,
+            "MIT": 427,
+            "ISC": 32,
+            "UNSPECIFIED": 2,
+            "Python-2.0": 1,
+            "CC-BY-4.0": 1,
+            "BSD-2-Clause": 6,
+            "BSD-3-Clause": 2,
+            "(MIT OR CC0-1.0)": 2,
+            "MPL-2.0": 12,
+            "BlueOak-1.0.0": 1
+          }
+        },
+        "ui-tui/packages/hermes-ink/package-lock.json": {
+          "version": 3,
+          "entries": 59,
+          "requires_install_script": 1,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 1,
+            "MIT": 55,
+            "ISC": 2,
+            "(MIT OR CC0-1.0)": 1
+          }
+        },
+        "ui-web/package-lock.json": {
+          "version": 3,
+          "entries": 316,
+          "requires_install_script": 1,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 1,
+            "MIT": 255,
+            "ISC": 16,
+            "Apache-2.0": 19,
+            "Python-2.0": 1,
+            "CC-BY-4.0": 1,
+            "BSD-2-Clause": 7,
+            "BSD-3-Clause": 2,
+            "MPL-2.0": 12,
+            "BlueOak-1.0.0": 1,
+            "0BSD": 1
+          }
+        },
+        "uv.lock": {
+          "entries": 275,
+          "wheels": 2669,
+          "wheel_hashes": 2669,
+          "no_wheels": 8,
+          "registry_only": 270,
+          "source_distributions": 262
+        }
+      }
+    },
+    "TGT-02": {
+      "link": "HI-03",
+      "receipt_hash": "dad0057f227d505662520540751e0d0223475fcd1496af14685c7ba1d9e354b0",
+      "project": "Ruflo",
+      "pin": "c509778f9c44eae601d848232682de4aa850a4b1",
+      "lead": "MIT",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "Verified Ruflo 3.87.0 in incumbent cache. HI-03 exhausted. No replacement or pilot."
+    },
+    "TGT-03": {
+      "link": "HI-06",
+      "receipt_hash": "8ce95e036693de8e07860512ed4582330b434aae9dc78324d56a034593b65ef1",
+      "project": "Aden Hive",
+      "pin": "5ce5c5c218c97bd21f38f1d5baddf7ef009a3661",
+      "lead": "Apache-2.0",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "f17a87e6d8df5a2078a0f49e8acb4b4cb97e85b8922e19539c50d8f40b9c5e09",
+      "manifests": {
+        "core/frontend/package-lock.json": "9e993a12821833d974a053d7f47942566605390d111cb4df21f8a2890432931c",
+        "core/frontend/package.json": "06f2fafe8e46a1fbfab4774fa9c83c2120efad701e0a54f459bb5c77074d30da",
+        "core/pyproject.toml": "5d395c9cda4731e474d810895964a2610c4e72b207a8877b0e7a539abdf6c4ed",
+        "core/uv.lock": "f9bb295e2c9042ef44cde0528e4e283cb5720a5e19d122103b2f5a911f8e6402",
+        "package-lock.json": "1e86949f64244c2776b62729cd11b2021d2bb7d95d271f39f5d6b2a4d28d2411",
+        "package.json": "90b1a48c630498e08b079c0725d5de078922058779257141a6837651fdb76a5b",
+        "pyproject.toml": "5e1aca2c2319d4caf0c9a8cf2213b3364d181e0acc52fd76e0b2b0f793539b2c",
+        "tools/pyproject.toml": "a7119234a763eb75b9001e4f1e24fc81138b7f0dbf29a4271757c10199bab15c",
+        "tools/src/pyproject.toml": "683ed6e1f60042b047b029bde59f112dbc4fa20cd0e744a998bd7ede1e8096fc",
+        "tools/uv.lock": "b17af2b9a9493a02531feb63bdcce416e5f9d59d5b632a649f0a7a943d38ef70",
+        "uv.lock": "ecf1d147b9bcc9ad69cf6139f81f24ef2c2713712226d4292032ac47148aa5f8"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "2cda9484e54c0e82b0f5ea2b5ba372f5875ed260234718c94e70b622d59748de",
+          "markers": [
+            "Apache-2.0"
+          ]
+        }
+      },
+      "lock_summary": {
+        "core/frontend/package-lock.json": {
+          "version": 3,
+          "entries": 509,
+          "requires_install_script": 2,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 2,
+            "MIT": 420,
+            "ISC": 44,
+            "Apache-2.0": 13,
+            "MIT-0": 1,
+            "OFL-1.1": 2,
+            "CC-BY-4.0": 1,
+            "BSD-3-Clause": 9,
+            "(MPL-2.0 OR Apache-2.0)": 1,
+            "BSD-2-Clause": 2,
+            "MPL-2.0": 12,
+            "Unlicense": 1,
+            "0BSD": 1
+          }
+        },
+        "core/uv.lock": {
+          "entries": 128,
+          "wheels": 1551,
+          "wheel_hashes": 1551,
+          "no_wheels": 1,
+          "registry_only": 127,
+          "source_distributions": 126
+        },
+        "package-lock.json": {
+          "version": 3,
+          "entries": 6,
+          "requires_install_script": 0,
+          "remote_without_integrity": 0,
+          "terms": {
+            "Apache-2.0": 2,
+            "UNSPECIFIED": 2,
+            "MIT": 2
+          }
+        },
+        "tools/uv.lock": {
+          "entries": 141,
+          "wheels": 1835,
+          "wheel_hashes": 1835,
+          "no_wheels": 1,
+          "registry_only": 140,
+          "source_distributions": 138
+        },
+        "uv.lock": {
+          "entries": 142,
+          "wheels": 1915,
+          "wheel_hashes": 1915,
+          "no_wheels": 3,
+          "registry_only": 140,
+          "source_distributions": 136
+        }
+      }
+    },
+    "TGT-07": {
+      "link": "HI-05",
+      "receipt_hash": "5a368a656cd88d0461056776c703a6dc82c3aae540afd622305fac7d62cde1ad",
+      "project": "DeerFlow",
+      "pin": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+      "lead": "MIT",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "ab5532914f5d68a36ea8b509e973f5eba8297e353aa5bffbbe212c8f2c10f736",
+      "manifests": {
+        "backend/packages/extension-api/pyproject.toml": "bf71a01fb8d79ba34808bae813bcec57175f8d79d363425ebb33bb21cd78e324",
+        "backend/packages/harness/pyproject.toml": "9a56e7d78589a34d2fb16c4a968a3c0dd40c671da5be80ccc5e80b1fd4347aac",
+        "backend/pyproject.toml": "bb9b34b8b52f878e841b5cd84947793887c0dea73ae569f13e360bc4ac737b39",
+        "backend/tests/monocle/requirements.txt": "f58253bcff99ea0acb22c4eeae7351c9c0023a89c77628551445401c10f1f172",
+        "backend/uv.lock": "94bf2c5c0d136d8632775f899b65afa8992d68117771ee70dc61cfaebe9e4eb5",
+        "examples/deerflow-extension-agent-teams/pyproject.toml": "0146f39c53ccb8208c208f3576948a72f79df0f9c2c408d66e85f4447a0fc49d",
+        "examples/deerflow-extension-bookmarks/pyproject.toml": "2079689ca19ab4e4aca0b5f47bc6c67752ae168a9c1643318fa11684413da932",
+        "examples/deerflow-extension-example/pyproject.toml": "7f93b7744436cfdb59ccb7aa54f17f1cd33c1763fcae06143de056289cbb9261",
+        "examples/deerflow-extension-jev-classify/pyproject.toml": "83f9beadde37cb9f2bd5bedd78d161112eba3c051bcf4209de06f91f260ef9de",
+        "examples/deerflow-extension-jev-context/pyproject.toml": "6bbb5a004cd4914aafd84f7f7207303bc08136ce9fe13c2c4cf88c3a67fc36b6",
+        "examples/deerflow-extension-jev-screening/pyproject.toml": "ad3e4e295748266c76bc882389aaeba3ee0cbf1e4ababbb0225b53bca90082f5",
+        "examples/deerflow-extension-knowledge-management/pyproject.toml": "39278e6cd30faae4708a961179632f0bd4331789febe3ad4493ff787877fb58f",
+        "examples/deerflow-extension-knowledge-platform/pyproject.toml": "be2b19abfc4fd1cfbdae8cfd0a7ba6222679d6e318501dbeab618b7cce710a9e",
+        "examples/deerflow-extension-knowledge/pyproject.toml": "5e21126d144da16e9abf5de02ca369538fe680f4af5c2655288ea6e91be076a9",
+        "examples/deerflow-extension-lightrag/pyproject.toml": "8ebe9b1c354013d6f14b355bb046c1e257a3507e9e5db281f2c8bd1675c629fa",
+        "examples/deerflow-extension-report-sections/pyproject.toml": "35d05252276403b1f54d702155f2c1eb3eccb096c7c2387517d619eb88a3a328",
+        "examples/deerflow-extension-retrieval/pyproject.toml": "61ba22efe9adb88ac59f9ead7261fdeb8a9b1d1f2ec39cd6287d8852b6591e8c",
+        "examples/deerflow-extension-weknora/pyproject.toml": "0bda2d4c305f457527d917d867f868644b367ceaf9b34429499da74f8657082d",
+        "examples/deerflow-extension-workflows/pyproject.toml": "2f80eab9601836052bf166724936b231e75855f1386892a0b4825b2e5ede8e01",
+        "frontend/package.json": "271e68d1ba7a696e0efe259a34d1fc90619863cb8acccb0dd5299c5ba6505668",
+        "frontend/pnpm-lock.yaml": "9be09570336b0a30b33fcce301341d31564292d2892fd5f3b81f18486914527d",
+        "tests/skills/requirements.txt": "feef436e66f383ca4e105fcebfe2a2b9167ea43dea5e7f75145d537753a7b74c"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "b23dff4d4bac8d17b6efaaa7e88c2b730149c4dda45699ce676b719cfdffe7e1",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples/deerflow-extension-bookmarks/THIRD_PARTY_NOTICES.md": {
+          "sha256": "2cb2a9110c03eae67915b4db89bf4140b7be177ee5afb35df4e1be125c3f0ea4",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples/deerflow-extension-jev-context/LICENSE": {
+          "sha256": "b23dff4d4bac8d17b6efaaa7e88c2b730149c4dda45699ce676b719cfdffe7e1",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples/deerflow-extension-knowledge/LICENSE": {
+          "sha256": "b23dff4d4bac8d17b6efaaa7e88c2b730149c4dda45699ce676b719cfdffe7e1",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples/deerflow-extension-lightrag/LICENSE": {
+          "sha256": "b23dff4d4bac8d17b6efaaa7e88c2b730149c4dda45699ce676b719cfdffe7e1",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples/deerflow-extension-retrieval/LICENSE": {
+          "sha256": "b23dff4d4bac8d17b6efaaa7e88c2b730149c4dda45699ce676b719cfdffe7e1",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "skills/public/frontend-design/LICENSE.txt": {
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "markers": [
+            "Apache-2.0"
+          ]
+        },
+        "skills/public/skill-creator/LICENSE.txt": {
+          "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "markers": [
+            "Apache-2.0"
+          ]
+        }
+      },
+      "lock_summary": {
+        "backend/uv.lock": {
+          "entries": 251,
+          "wheels": 2443,
+          "wheel_hashes": 2443,
+          "no_wheels": 5,
+          "registry_only": 248,
+          "source_distributions": 238
+        },
+        "frontend/pnpm-lock.yaml": {
+          "declared_integrity": 1251,
+          "parser": "raw count"
+        }
+      }
+    },
+    "TGT-08": {
+      "link": "HI-05",
+      "receipt_hash": "d49eecaed0cd3937da5558ec6d6849cd362c113fc567c14ff0db2c312a952bc9",
+      "project": "Hermes Agent",
+      "pin": "0d1146454c1f98757ec420f14ab480c29dc8367e",
+      "lead": "MIT",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "7db1063ea02b64d63ab5e8dba480343504edfdc4fe24933a9ef2daa18b15f2fd",
+      "manifests": {
+        ".github/codeql/canaries/rust/Cargo.toml": "0a0f06f0d8b1213987853f644b231306e61fc061d26183d66dbc266c7de1f741",
+        "apps/bootstrap-installer/package.json": "e1aa75007095126920bafcf06cb705644a09ee5f5f21dbad92b1e59707487b99",
+        "apps/bootstrap-installer/src-tauri/Cargo.toml": "124c39fb1f66c22c195452897a5ac5e0c021be54f0fe71183487e2c45931df73",
+        "apps/desktop/electron/find-in-page-native-fixture/package.json": "da9097004f97547f07cf0dc25ae0e3d75931627229bfabbd2ac229227d29b771",
+        "apps/desktop/electron/preview-activity-native-fixture/package.json": "b2bd51cb6d63eb103daa72ac32b15e6373a5190282457969a71efc2451d7d586",
+        "apps/desktop/package.json": "528a318732b6085903f0d8188ab6ceb43bc4d9a49a86439654a56a1e34d66a0c",
+        "apps/docs/package-lock.json": "386a312d10905983e49ef38fd43c1b286a1439c1492c13be0bb7f434ed2de89e",
+        "apps/docs/package.json": "53ffc4050cb93e5f9f4433f3fe75aaa8d3f7b26e276958dcff0ee98689e4ce1f",
+        "apps/shared/package.json": "c3f2206eb3abc114667e96bf31abb51e4610a645004f0a6d2b2ba5a1b5f586a2",
+        "optional-skills/finance/dcf-model/requirements.txt": "c007f21b5659d4a29dfde17ad586b31ace9e2c5cdb2aeaa39950a7f7c6a75a8f",
+        "package.json": "1d5c547eb9b000e00c3a83c02157f6f4b00bd10d9bb2d88b3a74ef49f390c057",
+        "plugins/platforms/photon/sidecar/package-lock.json": "040e4c1a38446bfb709d56057c8f67d52ebfc9aefb667195531985b5be614b20",
+        "plugins/platforms/photon/sidecar/package.json": "f933c3c21ee1a26d90da9f1b7fa15819d2110205651f3eb01899f438eba7fca1",
+        "pm/pyproject.toml": "c7a066c5cff1e06c02b7eb87c248dd190eda04bb0a99657326b4e52e4e4f65fc",
+        "pm/uv.lock": "7cd886aebd40548efa8285f88e97394b74afca9df94cda6f12513219c8d6d03c",
+        "pnpm-lock.yaml": "aa0fd73c48e1ab865cf558de9e75d54db37b5bfd53f145a9d2f225be6293feff",
+        "pyproject.toml": "02693768252add0d93b86145c01663d66aa63f82313d71f5d2ec7ff242c88913",
+        "scripts/whatsapp-bridge/package-lock.json": "3f372bc35e8545a464c014755018a03dbffe0a6ec00e9d0958bacdecd9748673",
+        "scripts/whatsapp-bridge/package.json": "1b7a937d2ce176896228df8476abfbfee6d3409720e07ff1ee29d74f4b46d2a4",
+        "tests-js/package.json": "c722f0f90cd7fcbc29b1310b934c25354624f820ffe40c40396095cecb74ecc5",
+        "ui-tui/package.json": "50d749895953cee11ca0be9a8d3aec5106e88e75a2d268f828900a286445be04",
+        "ui-tui/packages/hermes-ink/package.json": "c40afc65045a63c6513f1d41edac96226326fc117cf7fa3e6025ac4bd79394a2",
+        "uv.lock": "d62b333e2f7dd30426cfe25f4d03edb3b9bca63253a48c00e68926c188af7494",
+        "web/package.json": "427f4c0bd3965cc1c5287c214e0504916adfa8842c007fb69c085e9161cf71da"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "15557f5853f3906298ffc1da1b977def39b65bd7f7c63d6cc3d5161ea5c505e3",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "agent/notice_clear.py": {
+          "sha256": "f1ae2f4debdff874ca4cfdb06147f25beefd3e115d4d84c696f831629e355abc",
+          "markers": []
+        },
+        "apps/desktop/src/components/free-tier/notice-owner.test.tsx": {
+          "sha256": "9770479fd0e8f877b20d9a967e522fb426259e810a8bebd37b047a186f8d5f4b",
+          "markers": []
+        },
+        "apps/desktop/src/components/free-tier/notice-strip.tsx": {
+          "sha256": "9d980c5c8dde9ac320f7785876ee0c788c60cf403cd5a7c18951d0cc7e9b9f5e",
+          "markers": []
+        },
+        "apps/desktop/src/plugins/hermes-bots/LICENSE": {
+          "sha256": "5f79d321c17de8ef6e5f34967dc5b484afebeeefd87180890d9741941f6b815f",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "evals/postmortem/review_probes/notice_delivery_probe.py": {
+          "sha256": "8166f1b4ad67b34926216eb626e646531e583fc3331b2524799a974b8b533d81",
+          "markers": []
+        },
+        "optional-skills/creative/ai-presenter-video/LICENSE": {
+          "sha256": "5ee4e300085ba144aae1ec5b72774ef5408bd933c1f02f429359313a4251bfad",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/creative/anatomy/LICENSE.txt": {
+          "sha256": "87c078ab9d90a3044f359e6b563d4e6afea7aa060897cf4f21618687b3856796",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/creative/auteur/LICENSE": {
+          "sha256": "bf05f978d8f8023c8eca67afdcac26fdbaf793fbe3b742a06a74d04c793d9cf2",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/creative/dream-loop/LICENSE.txt": {
+          "sha256": "1607e9149a254c619d0ceb4119ed9346e13048c28c1d437d80ff2837e40159da",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/creative/ip-as-logo/LICENSE": {
+          "sha256": "ff717ba18c263ade5fdaf25a9e7545a34796af984fadcb8f01e91672abe4229e",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/creative/mono-color/LICENSE.txt": {
+          "sha256": "2025880f6441e121c76c01bc5996e84a7498d9d5aa7222a10400d303bdd043cb",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/creative/system-atlas/LICENSE.txt": {
+          "sha256": "28d538f4ce6d517ea6f04a67fc4a2bf60f69254f696ba21fa1946cc668c21767",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/software-development/ast-grep/LICENSE": {
+          "sha256": "b083425948376611de9b92b0aeb7377e604505756ea427e541a34d9b030d4dc1",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/software-development/pr-lens/LICENSE.txt": {
+          "sha256": "f95e90af396c71c9a94648bd58e4f5bb2dcab4f6ac3ab7d3d2ca3f4e4f4a1ae7",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "optional-skills/web-development/scrollcraft/LICENSE.txt": {
+          "sha256": "dd471a27eca72488a53e6ea6fbe9392d81aa3f01e950e63fe328affb2ddfa6e3",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "plugins/hermes-achievements/LICENSE": {
+          "sha256": "5c6bbd852eeff017e73830408977d26e4379c5f9bb6edb03fce171f81db5fe43",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "plugins/security-guidance/LICENSE": {
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "markers": [
+            "Apache-2.0"
+          ]
+        },
+        "plugins/security-guidance/NOTICE": {
+          "sha256": "adc3dd09b90dd9240f56d5b9c782986028a312ab150c84a208de1a5d2b948227",
+          "markers": [
+            "Apache-2.0"
+          ]
+        },
+        "scripts/releases/authors.py": {
+          "sha256": "0ae182b2ce6dabbd10540c2a4777a02aaea7c269582fc7eca47b995d68b6106b",
+          "markers": []
+        },
+        "scripts/releases/authors_legacy.py": {
+          "sha256": "721765a5fc6fbc713d5498fe657071f589f58ef268df40b76296f9bf6b02478f",
+          "markers": []
+        },
+        "skills/creative/humanizer/LICENSE": {
+          "sha256": "4ac4810254ab36d45419141aeb8e69bf50652cfafe5b2dab947d06d44e5cbf96",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "skills/productivity/microsoft-office/LICENSE": {
+          "sha256": "8aa3c7717d57a68490c31eef4b57b6887e892f0566ff866078ebd76113d357e2",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "skills/productivity/pdf/LICENSE": {
+          "sha256": "8aa3c7717d57a68490c31eef4b57b6887e892f0566ff866078ebd76113d357e2",
+          "markers": [
+            "MIT"
+          ]
+        }
+      },
+      "lock_summary": {
+        "apps/docs/package-lock.json": {
+          "version": 3,
+          "entries": 545,
+          "requires_install_script": 1,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 2,
+            "Apache-2.0": 27,
+            "MIT": 433,
+            "LGPL-3.0-or-later": 10,
+            "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+            "Apache-2.0 AND LGPL-3.0-or-later": 3,
+            "0BSD": 2,
+            "ISC": 41,
+            "CC-BY-4.0": 1,
+            "BSD-3-Clause": 8,
+            "(MPL-2.0 OR Apache-2.0)": 1,
+            "EPL-2.0": 1,
+            "BSD-2-Clause": 1,
+            "(AFL-2.1 OR BSD-3-Clause)": 1,
+            "MPL-2.0": 12,
+            "Unlicense": 1
+          }
+        },
+        "plugins/platforms/photon/sidecar/package-lock.json": {
+          "version": 3,
+          "entries": 111,
+          "requires_install_script": 1,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 3,
+            "(Apache-2.0 AND BSD-3-Clause)": 1,
+            "Apache-2.0": 30,
+            "MIT": 60,
+            "ISC": 5,
+            "BSD-2-Clause": 10,
+            "BlueOak-1.0.0": 1,
+            "BSD-3-Clause": 1
+          }
+        },
+        "pm/uv.lock": {
+          "entries": 5,
+          "wheels": 4,
+          "wheel_hashes": 4,
+          "no_wheels": 1,
+          "registry_only": 4,
+          "source_distributions": 4
+        },
+        "pnpm-lock.yaml": {
+          "declared_integrity": 1237,
+          "parser": "raw count"
+        },
+        "scripts/whatsapp-bridge/package-lock.json": {
+          "version": 3,
+          "entries": 168,
+          "requires_install_script": 2,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 2,
+            "MIT": 115,
+            "BSD-3-Clause": 14,
+            "Apache-2.0": 16,
+            "LGPL-3.0-or-later": 10,
+            "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+            "Apache-2.0 AND LGPL-3.0-or-later": 3,
+            "ISC": 4,
+            "GPL-3.0": 1,
+            "BlueOak-1.0.0": 1,
+            "0BSD": 1
+          }
+        },
+        "uv.lock": {
+          "entries": 335,
+          "wheels": 3291,
+          "wheel_hashes": 3291,
+          "no_wheels": 5,
+          "registry_only": 331,
+          "source_distributions": 304
+        }
+      }
+    },
+    "TGT-09": {
+      "link": "HI-04",
+      "receipt_hash": "a49efbae90ccf20a797395389a0dbd3938e52091416e5d7fac75f63fe0a6778a",
+      "project": "Gas City",
+      "pin": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+      "lead": "MIT",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "2e8564733131df275d635946fa6f2149f96c208b2503e6224e96746ecc6e11e6",
+      "manifests": {
+        "contrib/mayor-chat/package-lock.json": "08cd81f6faea34b0ac5c19a171f579823f24241347b59524ea79f286b729f558",
+        "contrib/mayor-chat/package.json": "e19701af9c5ea6406af099c2d0be4c38b59149b46559ce1afd6e601dd76f4250",
+        "contrib/openclaw-bridge/package-lock.json": "1c923cecca78340fb48af93709062109110d8ec3a4db03eeb0ebedb7547d511f",
+        "contrib/openclaw-bridge/package.json": "7b33ce88ad540e5019c2e7669cc95eac6f8cf7d036a491b9b5725044fa87032e",
+        "go.mod": "32f7b7c810e01678ed26e5520d1a5416811c5b51258fd7bca9a6eb38a68a88ae",
+        "go.sum": "6ab8f02a594a088b6139fcf05c817c9d347efb266d870588651ae22f4be6326b",
+        "internal/api/dashboardspa/web/frontend/package.json": "e99c562fab60246632df3a679a0afab6c944780f4f808675d6ce1f13844fa1f0",
+        "internal/api/dashboardspa/web/package-lock.json": "779a7e8c49c2c9f464d08e2dc085b7f164da48e52d2852986bfe9ac7e2df2369",
+        "internal/api/dashboardspa/web/package.json": "d617fa57487e604d26380533716fabf64969bc7b646360bbedd28309b741b82e",
+        "internal/api/dashboardspa/web/shared/package.json": "649b2dffd4ea35f2000a5c02febb7d371f79706fc1c0a948a330fd4f45d71819"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "8bab40f7557b5ed6936f146436bb10d07f7688c1b1cb83e009ef0376565e31dc",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "internal/productmetrics/notice.go": {
+          "sha256": "86c22d352de9c1a879324561d7090f7a58eabdcdb1ce3ab087df97a214564336",
+          "markers": []
+        },
+        "internal/productmetrics/notice_content.go": {
+          "sha256": "eb9fa72db3baf59c800e2db68cfb8526ecf527a9d49ce07329f0dd8914a17786",
+          "markers": []
+        },
+        "internal/productmetrics/notice_state_unix_test.go": {
+          "sha256": "35547e3714c9be53768c91998c41e2b9beea5290b52884bd167e81cbac5e5150",
+          "markers": []
+        },
+        "internal/rollout/notice.go": {
+          "sha256": "30047e90cf70052a2d99164b10606cb6f55415f6107b78e6bc7852227683aa12",
+          "markers": []
+        }
+      },
+      "lock_summary": {
+        "contrib/mayor-chat/package-lock.json": {
+          "version": 3,
+          "entries": 157,
+          "requires_install_script": 0,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 1,
+            "MIT": 127,
+            "SEE LICENSE IN README.md": 1,
+            "Apache-2.0": 7,
+            "LGPL-3.0-or-later": 7,
+            "Apache-2.0 AND LGPL-3.0-or-later": 2,
+            "BSD-3-Clause": 2,
+            "ISC": 8,
+            "BSD-2-Clause": 1,
+            "(MIT OR CC0-1.0)": 1
+          }
+        },
+        "contrib/openclaw-bridge/package-lock.json": {
+          "version": 3,
+          "entries": 295,
+          "requires_install_script": 4,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 1,
+            "MIT": 216,
+            "Apache-2.0": 14,
+            "ISC": 26,
+            "BSD-3-Clause": 8,
+            "BlueOak-1.0.0": 8,
+            "BSD-2-Clause": 11,
+            "Unlicense": 1,
+            "(MIT OR GPL-3.0-or-later)": 1,
+            "(MIT AND Zlib)": 1,
+            "MIT OR Apache": 6,
+            "0BSD": 1,
+            "MPL-2.0": 1
+          }
+        },
+        "go.sum": {
+          "lines": 1782,
+          "h1": 1782
+        },
+        "internal/api/dashboardspa/web/package-lock.json": {
+          "version": 3,
+          "entries": 557,
+          "requires_install_script": 3,
+          "remote_without_integrity": 0,
+          "terms": {
+            "MIT": 488,
+            "ISC": 22,
+            "MIT-0": 2,
+            "Apache-2.0": 25,
+            "OFL-1.1": 1,
+            "BlueOak-1.0.0": 2,
+            "Python-2.0": 1,
+            "CC-BY-4.0": 1,
+            "BSD-2-Clause": 9,
+            "BSD-3-Clause": 3,
+            "UNSPECIFIED": 2,
+            "CC0-1.0": 1
+          }
+        }
+      }
+    },
+    "TGT-17": {
+      "link": "HI-05",
+      "receipt_hash": "2fbcbe3c2bd711858d26571eccadeebeb0d50c0204cb031281190ad05dced894",
+      "project": "OpenHands",
+      "pin": "720355c9b4bab9f5b9ffad5f133d886819f193c8",
+      "lead": "MIT for open-source edition; component terms may differ",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "0b05000e897d1127fb788293c22d726c96998fd83be8fbdae043e8e79f455c2d",
+      "manifests": {
+        ".agents/skills/verify-openhands/scripts/fixtures/library-host/package.json": "f2955c442c28ca24e11861209988f6ddfbdaa30a880cb3dac630801a045f9ef5",
+        "electron/package.json": "799aa9ebc9663db923dc552cacc66943d0462ee36685b2ed6919e1a572a52aaf",
+        "package-lock.json": "578fb9f3de2a8ec935cd2d67421bbea3ef88edd22ad2e93b6fffb2ba07271c3d",
+        "package.json": "60321287e2d4f1db5f9f170336acdb84360dda497baf2be7056b041c262fe8c8"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "e1d1fa9f3a8d7bef24449d488fcd8f00f8f272cac297bb9bed161eb6175b876a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "__tests__/components/features/alerts/license-banner.test.tsx": {
+          "sha256": "41da0ab004672f97bd90f439d13684dde2984235e8fa898d54c58bb5620adb16",
+          "markers": []
+        },
+        "src/api/cloud/license-service.api.ts": {
+          "sha256": "3cf105ba9308dcfff8208d39e9fa163d19e8fe0ed577fe393fccde143650b37c",
+          "markers": []
+        },
+        "src/components/features/alerts/license-banner.tsx": {
+          "sha256": "eec98898a96e3a88139e088db450b567b81e5a376e8bb263cfd3d77be8e4fbd1",
+          "markers": []
+        }
+      },
+      "lock_summary": {
+        "package-lock.json": {
+          "version": 3,
+          "entries": 1446,
+          "requires_install_script": 5,
+          "remote_without_integrity": 1,
+          "terms": {
+            "MIT": 1158,
+            "Apache-2.0": 110,
+            "ISC": 89,
+            "BSD-2-Clause": 18,
+            "BlueOak-1.0.0": 14,
+            "UNSPECIFIED": 8,
+            "BSD-3-Clause": 20,
+            "0BSD": 2,
+            "Python-2.0": 1,
+            "MPL-2.0": 13,
+            "CC-BY-4.0": 1,
+            "(MPL-2.0 OR Apache-2.0)": 1,
+            "EPL-2.0 OR GPL-3.0-or-later": 1,
+            "CC0-1.0": 2,
+            "Unlicense": 2,
+            "(Apache-2.0 AND MIT)": 1,
+            "WTFPL OR ISC": 1,
+            "(MIT OR CC0-1.0)": 2,
+            "WTFPL": 1,
+            "(WTFPL OR MIT)": 1
+          }
+        }
+      }
+    },
+    "TGT-21": {
+      "link": "HI-08",
+      "receipt_hash": "fcdec873e01b8dd589508f8e94d5930028f946eed15c3b2a97dc2b3ca1e00d21",
+      "project": "Google Harness\u00b2",
+      "pin": "6868817518876de8fd170c6a8354daca273b6191",
+      "lead": "Apache-2.0",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "07ed2c85a3bd50af95a384f30176de9ac6eca3bd3992e297d272785145de4466",
+      "manifests": {
+        "pyproject.toml": "c78fd0d09d2f92bf796871c168b548dd4d33e21566dbb582e343266e24a0bada"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "markers": [
+            "Apache-2.0"
+          ]
+        },
+        "tests/fixtures/harvey-labs/LICENSE": {
+          "sha256": "f92627d2ebe80fc0add3b171b2d7eee5e28a98dd0d0a4a5ee5829314243bb3b9",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "third_party/jb_runner/LICENSE": {
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "markers": [
+            "Apache-2.0"
+          ]
+        },
+        "third_party/lab_runner/LICENSE": {
+          "sha256": "f92627d2ebe80fc0add3b171b2d7eee5e28a98dd0d0a4a5ee5829314243bb3b9",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "third_party/wb_runner/LICENSE": {
+          "sha256": "b466fc7a63acc5cac4275fc4b0f1e22f332ad188ea600b217076ea3a8e040956",
+          "markers": []
+        }
+      },
+      "lock_summary": {}
+    },
+    "TGT-22": {
+      "link": "HI-08",
+      "receipt_hash": "d77b26f1a70aeab8946efa0566bcd872009a0c35840dd72c4dcd737db0bf58cb",
+      "project": "MetaHarness",
+      "pin": "5706d0c757431a85214670d20873d70eb3c2cbab",
+      "lead": "MIT",
+      "scope": "Static only. No transitive clearance, installation, activation or benchmark.",
+      "hold": "No S0-02 runtime pin or closed dependency and isolation review. No execution.",
+      "tree_sha256": "32d1cbeb91eafd959f41d50bef6db22a89f3ba7534c63867f76f658fff4f105b",
+      "manifests": {
+        "Cargo.toml": "54e979e69a2f1df31a43c2abe2889dba9916d8d37497e9c7e5fcf28189b57824",
+        "apps/web-ui/package-lock.json": "318751d7790dcdee7a3325c9b4cb3fb3afc5ed3ab31a66cb4002cee2021b3406",
+        "apps/web-ui/package.json": "790586095c51bdf640c0652657c949a2a380c6c0bd9e558b88d673b64e8a4a62",
+        "crates/kernel-napi/Cargo.toml": "1a74316cfd54ee2720483b28523e0bd2da0dad935720a0c7da0c02850324cca6",
+        "crates/kernel-napi/package.json": "b7ac9a8f936fc63e7a1fa8cc9c317493108968f79cfe8e665a05c0d805a9629a",
+        "crates/kernel-wasm/Cargo.toml": "424a7a78ea7ea6fcf5747874cd7c4c4fdd2bdcc899817a2740fe7ffb80a6c82e",
+        "crates/kernel/Cargo.toml": "132266e89991c98ec33b790a86b685ffb9af55a238acd87c82cf44f1e0387c6a",
+        "crates/poker-darwin/Cargo.toml": "5748a00b40d1dc4811cf6fed4cff6bc8d83c9a3fa8fbe126bcd5141b66d37c7c",
+        "crates/template-catalog/Cargo.toml": "25b1c56d20b27a0ba7d1e08ca9a18cbcf1ba494ffcc0cbd0861e80ab37e83865",
+        "examples-packages/claude-code/package.json": "ba5a16bbf8607420ba2fd40f07f36146b4a6e12abf8e2e9e74aecce5bd63b077",
+        "examples-packages/codex/package.json": "b78ac483251e95a2ac48cd0e12c549b5e5e2ef427d1e825d2275c2a5479cbbf0",
+        "examples-packages/coding/package.json": "6684cd167036ec10b59f282f70ed2c156286660d741eef8e8e138dc9e16f26bb",
+        "examples-packages/copilot/package.json": "c0bdea0a0e9db39b8d2f6f1a5297811b7ddc4828171ec9508e3aff1cfbd65f52",
+        "examples-packages/devops/package.json": "4479f74e3c38c0426d49240fd4414fb6548a6668803e37d5862bda1c88d74f3b",
+        "examples-packages/education/package.json": "11100c0b4997c307112107a1319f6ffeabb492a6eafe9e1bd357a0fc50547bba",
+        "examples-packages/example-ads/package.json": "f3489fb987d9099fc52ffdc9ca08588288bd633c01f1ba1273aff6be8a00f24f",
+        "examples-packages/example-aws/package.json": "000f301e223c6a93be19c694702fad6197c2cd2fd73044d24052d55dd1cd1160",
+        "examples-packages/example-azure/package.json": "1164baa58bb7a9e5a438486799181d1f606986e38e825681b96d31b6bd7dd450",
+        "examples-packages/example-bio/package.json": "9b86e678d25154a112ea43a66499f0b75bf2a4a89060f323889808005c7909b1",
+        "examples-packages/example-datadog/package.json": "449bb475895aa5b6964bbd0e5c99490666177d9e769c8a17168d62c4002a98f1",
+        "examples-packages/example-fhir/package.json": "90b648cf50a3d8b310bf536fa54036b04e973b9a5c67a6dbcf0bf323411c1739",
+        "examples-packages/example-gcp/package.json": "54a16f45cb331e35f2cd687281112d6851fb625f48a309026342a459c92937b0",
+        "examples-packages/example-github/package.json": "0e7cc1fbfdb378e9c7912ab6a67326c06bbde0d550ca4af4727a0bc22fe72e00",
+        "examples-packages/example-huggingface/package.json": "ebd91f6ab8e477479abd179b0f1902dc621b47221a5b92d5d58231e40157104c",
+        "examples-packages/example-iot/package.json": "978688fa6ba5e7867409b2985ac1b70c48315167b4adca28cb41b512a1d2a047",
+        "examples-packages/example-nasa/package.json": "59445aa4a52610583f55d5320d4d4b746c731eb671945ee01b022cdd0e1f5f51",
+        "examples-packages/example-pinecone/package.json": "501cc2f80bb0c911468093af7f20fa6aaaed546f3c25c2c0dbcf2da44e57b8c9",
+        "examples-packages/example-qiskit/package.json": "04bf550e1310cbf1cd8208c2e36537f2585384186ee1dc6da87b81d18e201f43",
+        "examples-packages/example-slack/package.json": "6f985d90c91adbe950133ed9628fec2f635b2f54dc66ef389b65a55d847f789d",
+        "examples-packages/example-stripe/package.json": "74dceb5ffd3120607eab7e65bc02beeb09f5ca45821068c76e165275773c8119",
+        "examples-packages/example-supabase/package.json": "4c62a32ac1ab60eb504b1e73c031dee6b11270797f028560c9a99f1a76032089",
+        "examples-packages/example-twilio/package.json": "796388616037192420e20bcce858c8452819e00b1a88f60475502b37fc851667",
+        "examples-packages/example-web3/package.json": "eb9b16e1dd399e6a12fcc2f4919e10386071046ff7974f79446e5f6cd79212d5",
+        "examples-packages/gaming/package.json": "3052bb0e01e1dbf4b9ff7d3a52ca2ee394079b394463638bcbafdc7d8ef4d3f1",
+        "examples-packages/github-actions/package.json": "76cbf92350c140a73d41df69c56eb0713e2ad92c198cea3bd13416e7ec5d408d",
+        "examples-packages/hermes/package.json": "080e462c9a2e6d79f8346c3f8386e965a0898ecf7fb99877a70fd97046dce169",
+        "examples-packages/legal/package.json": "44aad1fba1d2377b2ad31386cc81c6bc94251b26c53743d67bbee4b8655ebb71",
+        "examples-packages/openclaw/package.json": "68d62be2b784ea291e3f93123f4115e01226128654aed02c253585a69113d745",
+        "examples-packages/opencode/package.json": "6cf6147a3ed9bbe926bb99f59391bcf1b8967ffca5b05f1fb69496c875ac8f88",
+        "examples-packages/pi-dev/package.json": "95b2d6f465b93fda2b8239898be40a5b55604c19c90b992f4f010d0a723ba378",
+        "examples-packages/repo-maintainer/package.json": "28ab6d833ed15f56423aebf3b1fb4869e299e883c67454a856a37e8fb4f05b22",
+        "examples-packages/research/package.json": "99b9e9a8e4af49dc5415bfa7238c11a4287461880af0760e78dc9b73eb71a3d7",
+        "examples-packages/rvm/package.json": "232d847b56572fcdb2590193663e6670e57e73690ad8e780973ae873d6b6e46a",
+        "examples-packages/sales/package.json": "73a2fb7b1377214b24a3defdc801e42a99a5de3c40ed977a18013aff677b9f2e",
+        "examples-packages/support/package.json": "a15ae15ece8274ab4309927de00e89d7074641b9d41cb07d9458a7d03dc605b5",
+        "examples-packages/trading/package.json": "d5e71036c03df9e8d600980f5c3050e98b83e3c25d0bf393da8eb2cae5777f42",
+        "kimi-k3-harness/crates/k3-kernel-bench/Cargo.toml": "01336fcc1e0e99c3bf6d2bd15cf183d097e8df5c79c7dd55069c35d07beb4814",
+        "kimi-k3-harness/crates/k3rs/Cargo.toml": "4a5f696101534b66d27ce920114ad3132b14c11af714e0e510a3f6522616c6c0",
+        "kimi-k3-harness/package.json": "63a5d0651592d7f7515600d47ca1ee8bd99989f7fecddfa1cb1482ab6eb73413",
+        "package-lock.json": "c71d3d155cd9ee16302321ad00762eb19f48256ef1bd205e618b2709d85986cb",
+        "package.json": "9a4b1b85fc981212e47526e8266c3d51fc95cf48768dc16e070f75ad09dfeb3c",
+        "packages/agent-harness-generator-lib/package.json": "78d45807352308a3fd9c6a8b492aa700efeb744ca6a081844ad8ae27888fd129",
+        "packages/agntcy/package.json": "ff33c748f53409a1b9bdf3684882d0f8983fd1b12ab54c43d41d0278d90c61cb",
+        "packages/arc-agi-3-bench/package.json": "d06a008ae712652af213d102fff0db6fe4bded1783c43396f38d1e0c62d8e238",
+        "packages/arc-agi-3-chatgpt/package.json": "de3decf1cbfa8ab509fd8721b372bd1ba834c314bcb0e53ecc1ea3bbb7b930db",
+        "packages/arc-agi-3/package.json": "dcb437c797c0450a47baf6ebbdae5c107fa0cc1838adfb02adc20abebe272a0f",
+        "packages/arc-agi-3/python/requirements.txt": "ccfad3e8dfb072054203ff61cf154156f452015e9efe96f3d2fbc21b9d8d3b4e",
+        "packages/artex-defense/package.json": "5fa8660736b678ec6f7df9b330a6d31021560e685537bac0b11e416248e2be0d",
+        "packages/autogenous/package.json": "e14244c417282d9a16f46bf1d784e908435bef460cd6c96f76e497ae9c0147bc",
+        "packages/avo/package.json": "b991411476828deeb8a83cba6dce4a2f5e1363f9102ef275f9b22d2fe607b821",
+        "packages/aws-finops/package.json": "e4975513cfdcd96074afe4c6277a3ad945e23aedf4e5917db53e98b950a07643",
+        "packages/bench/package.json": "01c508890e4f7db3a539d0b6f09459bbbe78591c2bbae7400ed9fa0b916645e4",
+        "packages/create-agent-harness/package.json": "4e6f295352764fd6ad418a9d11ff55fa52f56b7d6d206a7e22dccd49ed670428",
+        "packages/darwin-mode/bench/terminal-bench/requirements.txt": "2f2bd8c2e63e4ef7b52d4178826206bcde4b015d9a0bcb734fbc9875688f0412",
+        "packages/darwin-mode/package.json": "71fecb826dfbb02adf31f469fc25015ef12b424814506fb81dc858bfe8fbf806",
+        "packages/energy/package.json": "6c228bc1aadc871a32368d2dbae325b91e9d63e0a933f7417085b1badc7add4f",
+        "packages/evals-extract/package.json": "03ac74fe4a87b2e28cb7c08cb752c68abd53eba80e3486307e95ed979adb5a12",
+        "packages/evals-hle/package.json": "ab5da86f3b715785a9c8f0b5f63b6a7ea5f1ee70db2fd1974b21577fee3a73f8",
+        "packages/evals-math/package.json": "d3a62d7295fcb10fdffc7779fddd49872a24ac248fd7f7b1b259d201eeeb5402",
+        "packages/evals-servedmodel/package.json": "2c2e53e116b9fbc963012fb8479b28bd472f3f7c0de59856a6f61667b6eedece",
+        "packages/evals-sql/package.json": "fb6d7765b3cc321198dde0015df3e20b37a776ace67fd4f5b0cf76a9db58fb19",
+        "packages/evals-toolcall/package.json": "b50bdbf9f0d26165ea0f8958174b40b56977437deefe3755e74b0e2ebdde0a9c",
+        "packages/field-memory/package.json": "a58a8dcae830e22fcd33e0734fffd5a0f6573b509e99664c7aef3016c279e697",
+        "packages/flywheel/package.json": "91810d32a918031fe7c6030d4a9dc71e904fdb660145b77926936c0ac7ee5747",
+        "packages/harness/package.json": "f43d43e204af4085f512824b9b9c85a30bc8b64e188ab3ac02d4df37ae6ec0c7",
+        "packages/horizon/crate/Cargo.toml": "2a5779e9c54f8d0821388f2c45769cc1fd89866bdc1e7fdcccd1bf1c1dcea6f9",
+        "packages/horizon/package.json": "7343707d7df9a2332bced35729a991d9ec647de7f28ab67994b9cbf56f2d971b",
+        "packages/host-claude-code/package.json": "e8b63d346594e439f7c2f0998ba90a3e1fb7ec46402ad0937a5ca8bd368c2d5b",
+        "packages/host-codex/package.json": "fa871e6cb8e20be57efc740633f8de5c6cca8d0657c752023a0574845bb8eb84",
+        "packages/host-copilot/package.json": "ffe48dfd5d85f4090026c084b3c467ded2b1260adb9374ddb9716b1566a74603",
+        "packages/host-github-actions/package.json": "a441236f4a514f83a3497a65846110fcb3fe59698b4ddf451d28115a2085468f",
+        "packages/host-hermes/package.json": "c3dbc16851b688133713d0392c8e46f7c9aa5db46db4448421b58835271a19c0",
+        "packages/host-openclaw/package.json": "134cb608dd85ec68139c0a3d5f598292156354f49a13f49806e9caea76f67732",
+        "packages/host-opencode/package.json": "e3dd3bd0265b5ee69dac7637e08156546284117d8a83e6b610684d319aa02b00",
+        "packages/host-pi-dev/package.json": "9809c2f6a5665fb0bc6cc5b90483c28310c3b08c81494d17bba6961e97d71692",
+        "packages/host-prime-agent/package.json": "ba7a28c1a81a45faac39fcb747aece2176556542316ebd3fd85ad3513cbd7cdb",
+        "packages/host-rvm/package.json": "d0f61e77dec6acb0c69f2aecd09b420e04b3aa9f79445a808b28b84f8f03c36b",
+        "packages/jujutsu/package.json": "da8359bba043b202f3b0500798ade00861ef05bc1f129e56143b44b3643350d1",
+        "packages/kernel-js/package.json": "896793f2581822f20de1e3674a5b0282a3149f7ba0394b34b1a9a43b60b42bc5",
+        "packages/oo-agents/crate/Cargo.toml": "edc808fae90f0424b3a18a01652c2d05f558987e08cd889463eb66ae70ed5c8d",
+        "packages/oo-agents/package.json": "0c96a9c27461db8160ed2bbf4a58961e6527b7347b7df86dbefb3e584dea4cfd",
+        "packages/projects/package.json": "658ac70a7b6cb4870875a002eb0d612cdaa1d4a64adcb305845dcb19f575c820",
+        "packages/radio/package.json": "482af874c0538b0fd702164a09bfc95c9955d8eaaf97f09ac8d6ab638a69c650",
+        "packages/redblue/package.json": "21de4c503bd879b29127327c6ebc7b22d58a21c7a0b4df8fe4a0ea9d83be20fd",
+        "packages/router/package.json": "ef1e3a5298a591158577e880c6071044318cf05d52ae641dc66dca29166dd8c8",
+        "packages/sdk/package.json": "b7e6e9e41549f2471e2638977134a445a5ca7f94065677586e124ee6b79eeae9",
+        "packages/turn-credit/package.json": "4dee03aee453a1da6cd781d4fae434e6d46a91ae3252e2fffd55be2fc7659e85",
+        "packages/vertical-base/package.json": "f0611c9aec952f5819722fdd377c7a807a12fbe694693f8527882e5d36db2f77",
+        "packages/vertical-trading/package.json": "46aa27b803432c2e8869163202bf3cf97369fdebe2f8852484b1a96141c63f15",
+        "packages/weight-eft/package.json": "662190905968859b5e067a2042b8f520df48b47167330f0c1a06d6dbcdb4d011",
+        "packages/workspace-lens/package.json": "d6f9b7516e25bc215ae9d305325ea95ba884cea1e89211b4e11300004ded62fb",
+        "packages/workspace-probe/package.json": "3c63b21ce16751641c5c04f414036a0a4621e1742e41159933182df7fcee931a",
+        "services/apicompletions/package-lock.json": "34f9ad71e27fab3c3b2c56e2c0f04db68062d0e225979c34ee6d2caa7a400875",
+        "services/apicompletions/package.json": "2a08719cc162e86bde12cc6ef731e0793c4e7c1bbca189ac3d8991361b163729"
+      },
+      "notices": {
+        "LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/claude-code/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/codex/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/coding/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/copilot/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/devops/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/education/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-ads/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-aws/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-azure/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-bio/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-datadog/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-fhir/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-gcp/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-github/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-huggingface/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-iot/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-nasa/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-pinecone/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-qiskit/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-slack/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-stripe/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-supabase/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-twilio/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/example-web3/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/gaming/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/github-actions/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/hermes/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/legal/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/openclaw/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/opencode/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/pi-dev/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/repo-maintainer/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/research/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/rvm/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/sales/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/support/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "examples-packages/trading/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "kimi-k3-harness/LICENSE": {
+          "sha256": "b25d61a1285f8a3976aaaf2f419a2bf8df463fc5441ca838aa96b19f6cbb3808",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/agent-harness-generator-lib/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/agntcy/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/arc-agi-3-chatgpt/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/arc-agi-3/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/artex-defense/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/avo/LICENSE": {
+          "sha256": "b8c383f976b61d25ad6acceb9769ed7fc6f46fc8acb709f43b26baf778c5899a",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/aws-finops/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/create-agent-harness/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/darwin-mode/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/energy/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/field-memory/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/harness/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-claude-code/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-codex/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-copilot/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-github-actions/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-hermes/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-openclaw/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-opencode/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-pi-dev/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-prime-agent/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/host-rvm/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/jujutsu/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/kernel-js/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/redblue/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/router/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/sdk/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/vertical-base/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/vertical-trading/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        },
+        "packages/weight-eft/LICENSE": {
+          "sha256": "09ed6717912f408da29e15b55170cd56c9658218a540b7c72e70909b9101274c",
+          "markers": [
+            "MIT"
+          ]
+        }
+      },
+      "lock_summary": {
+        "apps/web-ui/package-lock.json": {
+          "version": 3,
+          "entries": 241,
+          "requires_install_script": 4,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 1,
+            "MIT": 159,
+            "Apache-2.0": 26,
+            "LGPL-3.0-or-later": 10,
+            "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+            "Apache-2.0 AND LGPL-3.0-or-later": 3,
+            "BSD-3-Clause": 12,
+            "ISC": 12,
+            "CC-BY-4.0": 1,
+            "(MIT OR GPL-3.0-or-later)": 1,
+            "MPL-2.0": 12,
+            "(MIT AND Zlib)": 1,
+            "0BSD": 1,
+            "(MIT OR CC0-1.0)": 1
+          }
+        },
+        "package-lock.json": {
+          "version": 3,
+          "entries": 566,
+          "requires_install_script": 2,
+          "remote_without_integrity": 3,
+          "terms": {
+            "MIT": 409,
+            "UNSPECIFIED": 50,
+            "Apache-2.0": 26,
+            "(Apache-2.0 AND BSD-3-Clause)": 2,
+            "BlueOak-1.0.0": 7,
+            "ISC": 33,
+            "BSD-3-Clause": 15,
+            "MIT OR Apache-2.0": 7,
+            "PSF-2.0": 1,
+            "BSD-2-Clause": 2,
+            "MPL-2.0": 12,
+            "0BSD": 2
+          }
+        },
+        "services/apicompletions/package-lock.json": {
+          "version": 3,
+          "entries": 231,
+          "requires_install_script": 2,
+          "remote_without_integrity": 0,
+          "terms": {
+            "UNSPECIFIED": 1,
+            "MIT": 202,
+            "Apache-2.0": 3,
+            "ISC": 8,
+            "BSD-3-Clause": 5,
+            "MPL-2.0": 12
+          }
+        }
+      }
+    }
+  }
+}

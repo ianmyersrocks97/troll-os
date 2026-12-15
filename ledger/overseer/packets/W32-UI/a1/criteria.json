@@ -1,0 +1,10 @@
+{
+  "id": "W32-UI",
+  "criteria": [
+    "Persist a reusable research dashboard as A2UI 1.0 messages in a separate layout file. Enforce a closed client catalog and schema. Reject unknown components, actions and invalid graphs, with no dynamic code or unsafe URI. Survive restart with identical layout and no new job authority.",
+    "Show sources, progress, actions and verified preview from the same W28 profile in keyboard, desktop and phone-sized layouts. Switching size or view, refreshing and reopening must not dispatch jobs or duplicate receipts. Show unavailable, offline, revoked and unsupported states. No LAN, remote calls or secrets.",
+    "Demonstrate keyboard operation at 80x24 and 62x20, accessible web roles, readable contrast, focus and reduced motion. Prove fallback to W28 with original accepted reports still reopening. Record scope and live limits.",
+    "Use Ian-approved docs/ and reports/ in a fresh durable owner profile for both real local recipes with Markdown and HTML. Bind explicit scope to identity, retain all W28 verifier and restart guarantees, separate legacy fixtures and refuse test faults on the approved path. Reopen original accepted jobs without weakening version checks for new work."
+  ],
+  "runtime": true
+}

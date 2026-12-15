@@ -1,0 +1,77 @@
+{
+  "utc": "2026-12-15T16:44:04.458634+00:00",
+  "observations": [
+    {
+      "id": "specter",
+      "shards": [
+        {
+          "file": "model.safetensors",
+          "sha256_at_download": "67ba22a32b384f2be087187800dd2c251015337187d9177f3a60bd04adb3fe32",
+          "entries": 236,
+          "bytes_by_storage_type": {
+            "BF16": 536196352
+          },
+          "header_bytes": 25280
+        }
+      ],
+      "payload_bytes": 536196352,
+      "entries": 236,
+      "index_match": null
+    },
+    {
+      "id": "kanana",
+      "shards": [
+        {
+          "file": "model.safetensors",
+          "sha256_at_download": "37062801dafad5f994686f7f5422b0b43d66737d36588cee7990fbcbe7514045",
+          "entries": 2398,
+          "bytes_by_storage_type": {
+            "I64": 8272,
+            "I32": 688038912,
+            "BF16": 474690304
+          },
+          "header_bytes": 308856
+        }
+      ],
+      "payload_bytes": 1162737488,
+      "entries": 2398,
+      "index_match": null
+    },
+    {
+      "id": "longcat",
+      "shards": [
+        {
+          "file": "model-00001-of-00003.safetensors",
+          "sha256_at_download": "6fad71729884e35a9142f2595cefc9e66bb41306bdb6b62f7c28936c3c58be44",
+          "entries": 265,
+          "bytes_by_storage_type": {
+            "F32": 4989575168
+          },
+          "header_bytes": 35296
+        },
+        {
+          "file": "model-00002-of-00003.safetensors",
+          "sha256_at_download": "cfc445f50f57725d60f4b6dc08c71ef78a224d6bcd6fc23843643d6cc3b275e4",
+          "entries": 261,
+          "bytes_by_storage_type": {
+            "F32": 4974059776
+          },
+          "header_bytes": 34752
+        },
+        {
+          "file": "model-00003-of-00003.safetensors",
+          "sha256_at_download": "edd7c05c13f91f73827ce817d5bb8e5922eefb9e5325352f9dee8272abf8921c",
+          "entries": 497,
+          "bytes_by_storage_type": {
+            "F32": 1909342724
+          },
+          "header_bytes": 64136
+        }
+      ],
+      "payload_bytes": 11872977668,
+      "entries": 1023,
+      "index_match": true
+    }
+  ],
+  "scope": "Header consistency, length, type sizes, no overlaps or gaps, index coverage. No inference, value validation, code execution or safety/admission claim."
+}

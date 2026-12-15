@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-15T16:42:03.632427+00:00",
+  "profile": "trial-qpdui386",
+  "action": "cancel",
+  "job": "wo-139834ae32ea7da1",
+  "after_dbos_launch": true,
+  "terminal": "CANCELLED",
+  "published": false,
+  "scope": "profile only"
+}
