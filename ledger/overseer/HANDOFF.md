@@ -1,3 +1,7 @@
+# Session 12 | 15 December 2026 | Interactive
+
+W14-GUEST a1 dispatched serially, [new authorization](packets/W14-GUEST/a1/approval.md), [brief](packets/W14-GUEST/a1/brief.md). Start d340d19. 109 done, 24 original items open, one guest trial in progress. No authorization needed again for these local trials. Build evidence still required. Earlier handoff follows.
+
 # hexGenieOS handoff | Session 11 | Interactive | 2026-12-15
 
 **BLOCKED** on the original 24 requirements. 109 local development completions in 133 entries. Zero ready, waiting, parked or running. No service or schedule started. No public deployment, model activity, paid calls, signing, guest or release test. [Current summary](summary.json) / [Next decisions and results](../../receipts/W34-session11.md) / [Detailed open work](packets/W28/a1/remaining.md)

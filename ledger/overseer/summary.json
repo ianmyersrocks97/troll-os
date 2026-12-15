@@ -2,17 +2,18 @@
   "states": {
     "DONE": 109,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12
+    "BLOCKED_OWNER": 12,
+    "DISPATCHED": 1
   },
-  "total": 133,
+  "total": 134,
   "ready": 0,
   "done": 109,
   "waiting": 0,
-  "running": 0,
+  "running": 1,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "d3e477a176649e14c4b503f1031f3318efa28190aa0b87e768da6de50d99a1cf",
-  "mode": "BLOCKED",
-  "reason": "Both W34 offline checks integrated. The original 24 need the resources, decisions or verification listed in packets/W28/a1/remaining.md. No live OS trial or production release."
+  "queue_sha256": "8a563898121dc10eac5db8ffcb218b53fa3b1f87c8eaf94cd46e4496afee8c97",
+  "mode": "ACTIVE",
+  "reason": "Ian authorized planned local tests and additions. Verify independent disposable build guests before product trials."
 }

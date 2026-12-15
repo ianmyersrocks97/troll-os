@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T18:00:55+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-15T18:11:37+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -6841,9 +6841,51 @@
       "review.md_sha256": "7ffc93c82263eeea4b75cd0df7c59f1944bf3625ca641813077ea4a9b357ec13",
       "integration.json_sha256": "2d7612d392a39ebd5501ddebd96b278ace01ad2ba0bb6699f70b8dab95c0ba66",
       "protected.json_sha256": "4022fa2b484f0fc69c7baced17b3cec17ad8ed9dd5ce97bd235f6c1a4c831624"
+    },
+    {
+      "id": "W14-GUEST",
+      "title": "Run the pinned HIVE-156 workload on an offline disposable Fedora build guest",
+      "touches": [
+        "os-image/tests/guest_probe.py",
+        "os-image/tests/test_guest_probe.py",
+        "reports/W14_GUEST.md"
+      ],
+      "criteria": [
+        "Reuse the W14 fixed archive, hashes and six exact SQL observations. Prepare an offline first-boot workload for the pinned Fedora Cloud 44 build guest using only the four public files, a fresh 128-bit challenge and fixed guest instructions. No accounts, credentials, network, host shares or external code. The SQL child must run unprivileged, isolated and bounded.",
+        "Demonstrate one actual disposable Fedora build guest cold boot and one repeat with a different challenge, new guest boot ID and the same verified outputs. Record guest OS, privilege, Python and SQLite identities, absence of non-loopback network devices, clean shutdown, no retained guest writes and the unchanged backing hash. Host preflight and VM launch handled by the coordinator. Do not count the build guest as the product image, Debian comparison, signed update or rollback.",
+        "Reject missing, malformed, duplicate, mismatched, stale or incomplete records, changed inputs and failed checks. Include deterministic contract, negative and security controls. Preserve W14 and W20, previous build disk, app data, hardware and all existing acceptance gates. No promotion or release authority."
+      ],
+      "source": "W14",
+      "parent": "W14",
+      "state": "DISPATCHED",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "rank": 64,
+      "attempt": 1,
+      "updated": "2026-12-15T18:11:37+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W14-GUEST-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Reuse the W14 fixed archive, hashes and six exact SQL observations. Prepare an offline first-boot workload for the pinned Fedora Cloud 44 build guest using only the four public files, a fresh 128-bit challenge and fixed guest instructions. No accounts, credentials, network, host shares or external code. The SQL child must run unprivileged, isolated and bounded.",
+        "Demonstrate one actual disposable Fedora build guest cold boot and one repeat with a different challenge, new guest boot ID and the same verified outputs. Record guest OS, privilege, Python and SQLite identities, absence of non-loopback network devices, clean shutdown, no retained guest writes and the unchanged backing hash. Host preflight and VM launch handled by the coordinator. Do not count the build guest as the product image, Debian comparison, signed update or rollback.",
+        "Reject missing, malformed, duplicate, mismatched, stale or incomplete records, changed inputs and failed checks. Include deterministic contract, negative and security controls. Preserve W14 and W20, previous build disk, app data, hardware and all existing acceptance gates. No promotion or release authority."
+      ],
+      "runtime": false
     }
   ],
-  "reason": "Both W34 offline checks integrated. The original 24 need the resources, decisions or verification listed in packets/W28/a1/remaining.md. No live OS trial or production release.",
+  "reason": "Ian authorized planned local tests and additions. Verify independent disposable build guests before product trials.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

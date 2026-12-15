@@ -1,0 +1,9 @@
+{
+  "id": "W14-GUEST",
+  "criteria": [
+    "Reuse the W14 fixed archive, hashes and six exact SQL observations. Prepare an offline first-boot workload for the pinned Fedora Cloud 44 build guest using only the four public files, a fresh 128-bit challenge and fixed guest instructions. No accounts, credentials, network, host shares or external code. The SQL child must run unprivileged, isolated and bounded.",
+    "Demonstrate one actual disposable Fedora build guest cold boot and one repeat with a different challenge, new guest boot ID and the same verified outputs. Record guest OS, privilege, Python and SQLite identities, absence of non-loopback network devices, clean shutdown, no retained guest writes and the unchanged backing hash. Host preflight and VM launch handled by the coordinator. Do not count the build guest as the product image, Debian comparison, signed update or rollback.",
+    "Reject missing, malformed, duplicate, mismatched, stale or incomplete records, changed inputs and failed checks. Include deterministic contract, negative and security controls. Preserve W14 and W20, previous build disk, app data, hardware and all existing acceptance gates. No promotion or release authority."
+  ],
+  "runtime": false
+}
