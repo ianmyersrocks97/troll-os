@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T03:29:27+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T03:41:19+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation e2b6dd1c76ffb6c091406b68fe534028d56d64ac. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:29:27+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4793f385d3f93172ef88f97fb8b762ed3ba96cf4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:41:19+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-77 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+78 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W12 a1. Serial builder on hive/W12-a1. See [W12 brief](packets/W12/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W12 integrated at 4793f385d3f93172ef88f97fb8b762ed3ba96cf4. Replayed both reviewed comparisons and independently recomputed timing summaries across four fresh paired reports. Retain W08 on exactness and the scalar reference for the three fixed solids. The PCM alternative changed 24,580 values. All three STL hashes matched. Timing observations reflect the measured harness. No installation, general rendering or CAD qualification, release or activation. See [integration](packets/W12/a1/integration.json).
 
 ## Session 9
 

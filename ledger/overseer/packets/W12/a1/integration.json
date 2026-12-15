@@ -1,0 +1,357 @@
+{
+  "id": "W12",
+  "built_commit": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+  "commit": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "test"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "f006ccdbd52f189e4dbe00af5b22f675f248dcefeee8b80a7207cb9783bed260",
+      "seconds": 15.203
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "contract"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "da37665ca452278baec1532d5df19fb10ee278e6360ec94619fe86c115f4d487",
+      "seconds": 0.187
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "security"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "dd972bf25bce118458e626830c95bc559f5652bd90f36e8c2dcd496e38885d46",
+      "seconds": 0.219
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "test"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+      "seconds": 1.828
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "test"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "a9de5302ec6b570ae7ad0f0fe45cc41110896d316f4022092ee352facae0d5cb",
+      "seconds": 15.172
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "87044e02ac6cadb52cece2d43fdc9ae73e497f2066edb932141397ad4cad5408",
+      "seconds": 0.531
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "test"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-authority.log",
+      "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+      "seconds": 1.875
+    },
+    "pcm-ramp": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport sys,hashlib,json,struct,sysconfig\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nassert sys.version_info[:3]==(3,11,9) and sys.byteorder=='little'\npins={'python.exe':'5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec','Lib/wave.py':'5787bc028a48c2b1cc970d603def5190c51cdf0e42daad44c5aadcd6ff4ba971','python311.dll':'0817a2a657a24c0d5fbb60df56960f42fc66b3039d522ec952dab83e2d869364','LICENSE.txt':'e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419'}\ndef h(x):return hashlib.sha256(x).hexdigest()\nbase=Path('C:/Users/ianmy/AppData/Local/Programs/Python/Python311')\nassert Path(sys.executable)==base/'python.exe'\nfor name,digest in pins.items():\n f=base/name\n assert f.resolve(strict=True)==f and h(f.read_bytes())==digest\nassert 'audioop' in sys.builtin_module_names\nimport warnings\nwith warnings.catch_warnings(record=True) as flags:\n warnings.simplefilter('always')\n import audioop\nassert audioop.__spec__.origin=='built-in'\nramp=bytes(range(256))\ntarget=struct.pack('<256h',*range(-32768,32768,256))\nconverted=audioop.lin2lin(audioop.bias(ramp,1,-128),1,2)\nassert converted==target\nsource=(-2,-1,0,1,2)\ntrial=audioop.mul(struct.pack('<5h',*source),2,0.5)\nactual=struct.unpack('<5h',trial)\nexpected=(-1,-1,0,1,1)\nassert actual!=expected and actual==(-1,-1,0,0,1)\nr=struct.pack('<6h',0,256,16384,-16384,8192,-8192)\nassert h(audioop.mul(r,2,0.5))=='75a660c3e16e87bb98cbe7f639a691a6a1896883df9915b21afb3b24c3647de5'\nprint(json.dumps(dict(engine=audioop.__spec__.origin,deprecated=any(issubclass(w.category,DeprecationWarning) for w in flags),pcm8_ramp=256,expansion=h(converted),exact_half_gain_example=True,tie_input=source,tie_reference=expected,tie_candidate=actual,semantic_equivalence=False,activation='NOT_RUN')))"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-pcm-ramp.log",
+      "sha256": "1d1fb97822459b0d0f02dea8c2ecb7cfa34b6b007b8ae7d983bb402341b6f46c",
+      "seconds": 0.063
+    },
+    "pcm-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_pcm.py",
+        "security"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-pcm-security.log",
+      "sha256": "c74e880ec89050584ebc518a2f57e24dec4af888b86da7737bd6ffe4b90ff61b",
+      "seconds": 2.14
+    },
+    "geo-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_geometry.py",
+        "security"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-geo-security.log",
+      "sha256": "436a36e2a63bc16dc7ade976993044ee44a9131fed52a79726dd60b306694c07",
+      "seconds": 3.141
+    },
+    "geo-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_geometry.py",
+        "contract"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-geo-contract.log",
+      "sha256": "13ff776e97c99d96cd124b61875d74ce7d008537fde6486b81573797222e116f",
+      "seconds": 0.5
+    },
+    "pcm-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_pcm.py",
+        "contract"
+      ],
+      "revision": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "branch": "hive/W12-a1",
+      "exit": 0,
+      "log": "before-pcm-contract.log",
+      "sha256": "57644c5c652d222d205060c830bbaa9948c6b449e32b78e131e830613e870c98",
+      "seconds": 0.375
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "test"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "3e8dabde8069ba29e033440e366a2b5317ee5dc3a59e2e93d8b6f7ad3e78344b",
+      "seconds": 15.266
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "contract"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "da37665ca452278baec1532d5df19fb10ee278e6360ec94619fe86c115f4d487",
+      "seconds": 0.203
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "security"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "dd972bf25bce118458e626830c95bc559f5652bd90f36e8c2dcd496e38885d46",
+      "seconds": 0.218
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "test"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+      "seconds": 1.688
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "test"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "2f099943382be973dbd1ab6a420541f0a25fb73640e5437032358ce0426ec00e",
+      "seconds": 15.219
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "caa04420a76a5461ece25440253ce1be25ba7514ad2463ff311a9b7717c52400",
+      "seconds": 0.562
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "test"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-authority.log",
+      "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+      "seconds": 1.656
+    },
+    "pcm-ramp": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport sys,hashlib,json,struct,sysconfig\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nassert sys.version_info[:3]==(3,11,9) and sys.byteorder=='little'\npins={'python.exe':'5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec','Lib/wave.py':'5787bc028a48c2b1cc970d603def5190c51cdf0e42daad44c5aadcd6ff4ba971','python311.dll':'0817a2a657a24c0d5fbb60df56960f42fc66b3039d522ec952dab83e2d869364','LICENSE.txt':'e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419'}\ndef h(x):return hashlib.sha256(x).hexdigest()\nbase=Path('C:/Users/ianmy/AppData/Local/Programs/Python/Python311')\nassert Path(sys.executable)==base/'python.exe'\nfor name,digest in pins.items():\n f=base/name\n assert f.resolve(strict=True)==f and h(f.read_bytes())==digest\nassert 'audioop' in sys.builtin_module_names\nimport warnings\nwith warnings.catch_warnings(record=True) as flags:\n warnings.simplefilter('always')\n import audioop\nassert audioop.__spec__.origin=='built-in'\nramp=bytes(range(256))\ntarget=struct.pack('<256h',*range(-32768,32768,256))\nconverted=audioop.lin2lin(audioop.bias(ramp,1,-128),1,2)\nassert converted==target\nsource=(-2,-1,0,1,2)\ntrial=audioop.mul(struct.pack('<5h',*source),2,0.5)\nactual=struct.unpack('<5h',trial)\nexpected=(-1,-1,0,1,1)\nassert actual!=expected and actual==(-1,-1,0,0,1)\nr=struct.pack('<6h',0,256,16384,-16384,8192,-8192)\nassert h(audioop.mul(r,2,0.5))=='75a660c3e16e87bb98cbe7f639a691a6a1896883df9915b21afb3b24c3647de5'\nprint(json.dumps(dict(engine=audioop.__spec__.origin,deprecated=any(issubclass(w.category,DeprecationWarning) for w in flags),pcm8_ramp=256,expansion=h(converted),exact_half_gain_example=True,tie_input=source,tie_reference=expected,tie_candidate=actual,semantic_equivalence=False,activation='NOT_RUN')))"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-pcm-ramp.log",
+      "sha256": "1d1fb97822459b0d0f02dea8c2ecb7cfa34b6b007b8ae7d983bb402341b6f46c",
+      "seconds": 0.063
+    },
+    "pcm-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_pcm.py",
+        "security"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-pcm-security.log",
+      "sha256": "5173fd950a4a2559b16f57f6315779a72e7005c3d60b5e88f435623abe88b6d6",
+      "seconds": 2.437
+    },
+    "geo-security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_geometry.py",
+        "security"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-geo-security.log",
+      "sha256": "436a36e2a63bc16dc7ade976993044ee44a9131fed52a79726dd60b306694c07",
+      "seconds": 3.157
+    },
+    "geo-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_geometry.py",
+        "contract"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-geo-contract.log",
+      "sha256": "13ff776e97c99d96cd124b61875d74ce7d008537fde6486b81573797222e116f",
+      "seconds": 0.5
+    },
+    "pcm-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/tests/test_compare_pcm.py",
+        "contract"
+      ],
+      "revision": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-pcm-contract.log",
+      "sha256": "57644c5c652d222d205060c830bbaa9948c6b449e32b78e131e830613e870c98",
+      "seconds": 0.375
+    }
+  },
+  "evidence": {
+    "Run both reviewed trials without changing either one. Bind the existing public catalog and incumbent evidence to the tested code, tool and dependency identities. Independently recompute the per-family comparison and a conservative decision, including the sample-level rounding differences, genuine fallback, semantic negatives and performance limits. Scope explicitly to the measured geometry and media workloads.": "after-test.log",
+    "Compare equivalent workloads and costs for both alternatives with fixed fail-closed selection rules, while keeping correctness and authority ahead of time. Report cold and warm variation, end-to-end launch cost, reviewability and material dependency differences. Missing or mixed observations, swapped or stale runs, wrong answers with similar summary metrics and malformed records must never earn credit. Do not select a new default, register a provider or alter runtime ownership.": "after-contract.log",
+    "Demonstrate that activation and duplicate effects are absent, approved real scoped media and scalar fallbacks still work, and damaged evidence is safely rejected without extra launches. Test STOP, pin mismatch and budget controls. Document isolated reproduction, measured limits and unresolved dependencies, especially engines with no pin. This evidence is not Photoshop, Blender, general geometry, arbitrary audio or release qualification.": "after-security.log"
+  },
+  "hashes": {
+    "Run both reviewed trials without changing either one. Bind the existing public catalog and incumbent evidence to the tested code, tool and dependency identities. Independently recompute the per-family comparison and a conservative decision, including the sample-level rounding differences, genuine fallback, semantic negatives and performance limits. Scope explicitly to the measured geometry and media workloads.": "3e8dabde8069ba29e033440e366a2b5317ee5dc3a59e2e93d8b6f7ad3e78344b",
+    "Compare equivalent workloads and costs for both alternatives with fixed fail-closed selection rules, while keeping correctness and authority ahead of time. Report cold and warm variation, end-to-end launch cost, reviewability and material dependency differences. Missing or mixed observations, swapped or stale runs, wrong answers with similar summary metrics and malformed records must never earn credit. Do not select a new default, register a provider or alter runtime ownership.": "da37665ca452278baec1532d5df19fb10ee278e6360ec94619fe86c115f4d487",
+    "Demonstrate that activation and duplicate effects are absent, approved real scoped media and scalar fallbacks still work, and damaged evidence is safely rejected without extra launches. Test STOP, pin mismatch and budget controls. Document isolated reproduction, measured limits and unresolved dependencies, especially engines with no pin. This evidence is not Photoshop, Blender, general geometry, arbitrary audio or release qualification.": "dd972bf25bce118458e626830c95bc559f5652bd90f36e8c2dcd496e38885d46"
+  }
+}
