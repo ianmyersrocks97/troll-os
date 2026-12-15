@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T09:45:40+00:00",
+  "updated": "2026-12-15T09:53:17+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6142,7 +6142,7 @@
       "criteria": "Produce and independently verify a deterministic source identity and a developer-readable report for the 59 named historical inputs. Compare raw bytes to the measured W20 packet and the original file hashes. Distinguish the five reviewed development files, the two overlaps and a hypothetical gate-only replacement, including line endings. Never mutate the historical source, current files or the packaging process. Bind each historical image identity, saved inventory and scope to the prior S0-09 source binding and gate records. Keep the 18 AGPL entries, 1,186 / 2 / 74 missing licences, counsel counts, 53 historical scan findings and unmeasured states explicit. Deny readiness, signing, installation, release or a claimed rebuild on the available evidence. An unchanged source list, tag or manifest is insufficient. No release, registration or legal conclusion. Cover a real complete check, separate replay, independent expected values and targeted substitution controls including path aliases, link metadata, malformed ledger inputs, changed source, omission, accidental merge of the two attribute policies, changed operating system or component identities, missing gates and false promotion. No execution or inspection of image or scanner code, no secret scanner content, Git, network, system, keys or writes from the check.",
       "source": "W20",
       "parent": "W20",
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "deps": [
         "W10",
         "W14",
@@ -6150,7 +6150,7 @@
       ],
       "rank": 70,
       "attempt": 2,
-      "updated": "2026-12-15T09:45:40+00:00",
+      "updated": "2026-12-15T09:53:17+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -6171,7 +6171,7 @@
         "Cover a real complete check, separate replay, independent expected values and targeted substitution controls including path aliases, link metadata, malformed ledger inputs, changed source, omission, accidental merge of the two attribute policies, changed operating system or component identities, missing gates and false promotion. No execution or inspection of image or scanner code, no secret scanner content, Git, network, system, keys or writes from the check."
       ],
       "runtime": false,
-      "built_commit": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+      "built_commit": "4baf5e97a781f26a3df7200366fbef8ca377cf62",
       "retired_attempts": {
         "1": "893cdacca127fcfb68792b2f42104c3ae03ac6d8"
       }

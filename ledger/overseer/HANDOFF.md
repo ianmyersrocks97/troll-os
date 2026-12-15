@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T09:45:40+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T09:53:17+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 7a96ba2d69ad2788c13c25de2d45a3a703dd05a7. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:45:40+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4a3e05e055cd0a1f263c48af918023cba10c0ea6. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:45:40+00:00. VANTA location unconfirmed.
 
 ## Queue
 
 95 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W20-SOURCE a2. Serial builder on hive/W20-SOURCE-a2. See [W20-SOURCE brief](packets/W20-SOURCE/a2/brief.md). Confirm branch and packet before resuming.
+W20-SOURCE builder 4baf5e97a781f26a3df7200366fbef8ca377cf62 has passed local pre-merge checks. Fresh independent review pending. The continuation branch is checked out, and the task branch is hive/W20-SOURCE-a2.
 
 ## Session 9
 
