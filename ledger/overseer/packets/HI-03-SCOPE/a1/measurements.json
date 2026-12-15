@@ -1,0 +1,46 @@
+{
+  "utc": "2026-12-15T05:25:06+00:00",
+  "scope": "Report figures are from builder logs. Local verification is a separate measurement. One fixed query only. Latency in ms for the search alone then for the scoped lookup including grant checks. Wall seconds in test, contract and security order. Logical bytes at close and interruption. No peak estimate.",
+  "samples": {
+    "builder": {
+      "logs": {
+        "builder-test.log": "3f452526c96b7280db87aa5254493cf2eab6897ed48cb5363c9844ac5e5cdfbf",
+        "builder-contract.log": "bc77985a4c9797fa2e3eafff40bc424e21bab4c00a5fdc5657096314a387b483",
+        "builder-security.log": "06fb83efef9133dde7f2365a60bba0297cb54465ededcd1fd21aa8e314f1d36e"
+      },
+      "ms": [
+        2.656,
+        40.419
+      ],
+      "wall_s": [
+        8.39,
+        4.437,
+        5.797
+      ],
+      "logical_bytes": [
+        40538,
+        73303
+      ]
+    },
+    "before": {
+      "logs": {
+        "before-test.log": "9a55075acd196f2a100dc4d6421623e2bd6a2eb5c0fecaf605af9c479502b634",
+        "before-contract.log": "ab62744e8c9eecacde0e389cf43bdf5caca28274145df5ec65708706605cba1d",
+        "before-security.log": "a24595af9260979526983c01d3ebb4a2932d145bbfd871fa198507b8dffc0fa4"
+      },
+      "ms": [
+        2.11,
+        38.889
+      ],
+      "wall_s": [
+        10.484,
+        4.109,
+        6.094
+      ],
+      "logical_bytes": [
+        40539,
+        73301
+      ]
+    }
+  }
+}

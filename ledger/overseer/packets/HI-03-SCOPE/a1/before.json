@@ -1,0 +1,116 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_scoped_recall.py",
+      "test"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "9a55075acd196f2a100dc4d6421623e2bd6a2eb5c0fecaf605af9c479502b634",
+    "seconds": 10.641
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_scoped_recall.py",
+      "contract"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "ab62744e8c9eecacde0e389cf43bdf5caca28274145df5ec65708706605cba1d",
+    "seconds": 4.266
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_scoped_recall.py",
+      "security"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "a24595af9260979526983c01d3ebb4a2932d145bbfd871fa198507b8dffc0fa4",
+    "seconds": 6.25
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import sys,os,tempfile,subprocess as sp,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=root/'ledger/overseer'\nd=L/'packets/HI-03-SCOPE/a1'\nassert Path.cwd()==root and d.resolve()==d and not (L/'STOP').exists()\nsource=L/'packets/HI-03/a1/s9-synthetic-memory.json'\nassert source.resolve()==source and hashlib.sha256(source.read_bytes()).hexdigest()=='6649f0f53c48a2bdbbbdaaed9663dced75668515a8937fa71a366540f4d090eb'\nprobe=\"import os,sys,json,hashlib,stat,pathlib,sqlite3,uuid,time,typing,re\\nfrom pathlib import Path\\nassert sys.flags.isolated and sys.dont_write_bytecode and sys.flags.no_site and sys.version_info[:2]==(3,11)\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nL=root/'ledger/overseer'\\nscratch=Path.cwd()\\nassert not (L/'STOP').exists() and scratch==scratch.resolve() and scratch.parent==L/'packets/HI-03-SCOPE/a1' and re.fullmatch('memcheck-[a-z0-9_]{8}',scratch.name)\\nowner=Path('C:/hive-work/cmp/src/hive')\\ndeps=root/'scaffold/durable/executor_dependencies.json'\\nassert hashlib.sha256(deps.read_bytes()).hexdigest()=='80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce'\\nallpins=json.loads(deps.read_bytes())['files']\\npins={owner/n:allpins['src/hive/'+n] for n in ('__init__.py','storage.py','memory_store.py')}\\nfor p,d in pins.items():\\n assert p.resolve()==p and p.stat().st_nlink==1 and p.stat().st_size<=32768 and hashlib.sha256(p.read_bytes()).hexdigest()==d\\nassert not any(p.lstat().st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT for p in (scratch,*scratch.parents,owner,*owner.parents))\\nsys.pycache_prefix=str(scratch/'empty')\\nsys.path.insert(0,str(owner.parent))\\ndef check(event,args):\\n if event.startswith(('subprocess.','socket.','os.system','os.startfile','os.spawn','os.exec','os.link','os.symlink','os.chdir','sqlite3.load_extension','sqlite3.enable_load_extension')):raise PermissionError()\\n if event=='open' and type(args[0])!=int:\\n  p=Path(args[0]).resolve()\\n  if p.is_relative_to(scratch):return\\n  if (args[2]&(os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND)) or (p not in pins and not p.is_relative_to(Path(sys.base_prefix)/'Lib')):raise PermissionError()\\n if event=='sqlite3.connect' and Path(args[0]).resolve()!=scratch/'state/hive.sqlite3':raise PermissionError()\\n if event in ('os.rename','os.mkdir','os.rmdir','os.remove','os.chmod','os.utime','os.truncate'):\\n  if not all(Path(p).resolve().is_relative_to(scratch) for p in args[:2 if event=='os.rename' else 1]):raise PermissionError()\\nsys.addaudithook(check)\\nfrom hive import storage,memory_store\\nassert Path(memory_store.__file__)==owner/'memory_store.py' and Path(storage.__file__)==owner/'storage.py'\\na='sample/a';b='sample/ab';s=scratch/'state'\\ndef row(name):return {'key':name,'value':'sample swatch','source':'synthetic'}\\ndb=storage.Store(s)\\ntry:\\n m=memory_store.MemoryStore(db)\\n for k in (a,a+'/child',b):m.store_verified(**row(k))\\n m.store_unverified_scratch(**row('sample/scratch'),ttl_seconds=1)\\n values=m.search('swatch',limit=5)\\n assert {v['key'] for v in values}=={a,a+'/child',b}\\n assert m.get_verified('sample/scratch') is None\\n expiry=m.sweep_expired(now=time.time()+600)\\n assert expiry==0 and m.get('sample/scratch') is not None\\n assert m.deindex(a)==2 and m.deindex(a)==0\\n assert m.get_verified(a) is None\\nfinally:db.close()\\ndb=storage.Store(s)\\ntry:\\n m=memory_store.MemoryStore(db)\\n assert [v['key'] for v in m.search('swatch',limit=5)]==[b]\\n artifacts=len(list(db.artifacts.glob('*.json')))\\n logs=db.db.execute(\\\"select count(*) from kv where key like 'audit:%'\\\").fetchone()[0]\\n assert artifacts==4 and logs==6\\n print(json.dumps(dict(shared_query_hits=3,scratch_verified=False,logical_removals=2,repeated_removals=0,reopened_query_hits=1,retained_artifacts=artifacts,audit_rows=logs,swept=expiry,expired_scratch_retained=True,pins={n.name:d for n,d in pins.items()})))\\nfinally:db.close()\"\nassert sys.version_info[:3]==(3,11,9)\nwith tempfile.TemporaryDirectory(prefix='memcheck-',dir=(root/d)) as tmp:\n here=Path(tmp)\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE')}\n env.update(dict.fromkeys(('TMP','TEMP','USERPROFILE','HOME','APPDATA','LOCALAPPDATA'),tmp))\n command=[sys.executable,'-IB','-S','-c',probe]\n run=sp.run(command,cwd=here,env=env,capture_output=True,timeout=15)\n if run.returncode:print(run.stderr.decode('utf8','replace')[-580:])\n assert run.returncode==0 and not run.stderr and len(run.stdout)<1400\n evidence=json.loads(run.stdout)\n assert evidence==json.loads(source.read_bytes())[\"evidence\"]\n print(evidence)\nassert not here.exists()\n\nprint('reproduced synthetic HIVE memory baseline and verified cleanup')"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "5cf0c19eacb0b6aa5d462572f17139d6c46a546d5578edb4b4a02b1a713a67c2",
+    "seconds": 1.187
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_scoped_recall.py",
+      "test"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "36ee486180a3089a9ac39d238c1475c3d575ef0ed356e46f4604663fc01434d1",
+    "seconds": 8.016
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "f4cb4961d8019068baf03b54486df513029233ac87c4a47cfe34137aa5f6ab14",
+    "seconds": 0.797
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.593
+  },
+  "labels": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import ast,json,hashlib\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\npath=root/'scaffold/runner/scoped_recall.py'\nassert path.resolve()==path and path.stat().st_nlink==1 and path.stat().st_size<35000\ndata=path.read_bytes()\nvals={n.targets[0].id:ast.literal_eval(n.value) for n in ast.parse(data).body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and n.targets[0].id in ('SWATCHES','QUERY','LIMIT','RETIRE')}\nassert vals['LIMIT']==5 and vals['QUERY']=='blue swatch' and vals['RETIRE']=='user/a/1'\nlabels=vals['SWATCHES']\nassert set(labels)=={'user/a','user/ab','persona/a','agent/a'}\nrows={(namespace,i+1):color+' swatch' for namespace,colors in labels.items() for i,color in enumerate(colors)}\nassert len(rows)==10 and rows['user/a',1]==rows['user/ab',1] and rows['user/a',2]=='blue gem swatch'\nrank=[k for k in sorted(rows) if set(vals['QUERY'].split())<=set(rows[k].split())]\nassert len(rank)==9\ncontrols=[]\nfor ns,expected in [('user/a',[1,2]),('user/ab',[1]),('persona/a',[1,2,3]),('agent/a',[1,2,3])]:\n truth=[(ns,i) for i in expected]\n allowed=[k for k in rank if k[0]==ns][:5]\n assert truth==allowed\n controls.append([len(set(truth)&set(rank[:5])),len(set(rank[:5])-set(truth)),len(allowed)])\nassert controls[0]==[0,5,2] and [k[1] for k in rank if k[0]=='user/a' and k!=('user/a',1)]==[2]\nprint(json.dumps(dict(scope='Independent fixed-label oracle only, no Store access',rows=len(rows),matching=len(rank),raw_correct_outside_eligible=controls,after_withdrawal=1,source_hash=hashlib.sha256(data).hexdigest())))"
+    ],
+    "revision": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+    "branch": "hive/HI-03-SCOPE-a1",
+    "exit": 0,
+    "log": "before-labels.log",
+    "sha256": "71b5db3c16322e4876412b8948d94c6b3d9e9e21f905841a2080b613e6556499",
+    "seconds": 0.063
+  }
+}
