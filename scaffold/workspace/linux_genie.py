@@ -18,13 +18,18 @@ MOUNT = STATE.parent
 RUNTIME = Path("/run/user/1000")
 LOCK = ROOT / "os-image/hive/payload.json"
 VERSION = 1
-QUESTIONS = {"compare": "Using only these local notes, what changed in the booking deadline?",
+QUESTIONS = {"compare": "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary.",
              "checklist": "Using only these local notes, make a booking deadline checklist."}
 FIELDS = {"health": set(), "start": {"recipe", "sources", "scope"},
           "save": {"job", "revision", "markdown"},
           **{k: {"job"} for k in ("review", "pause", "resume", "cancel", "reopen")}}
 BASE = dict(v=VERSION, model="unavailable", mode="deterministic", model_calls=0, fallback="source_backed_recipe",
             offline=True, dbos="not_run", accounting="isolated_fixture")
+
+
+def approved_question(recipe, question):
+    return (type(recipe) is str and recipe in QUESTIONS
+            and (question == QUESTIONS[recipe] or (recipe == "compare" and question == "Using only these local notes, what changed in the booking deadline?")))
 
 
 def check(ok, message):
@@ -99,8 +104,7 @@ def parse(raw):
     op = req.get("op")
     if op == "start" and "question" in req:
         recipe = req.get("recipe")
-        check(type(recipe) is str and recipe in QUESTIONS and req.pop("question") == QUESTIONS[recipe],
-              "unsupported question")
+        check(approved_question(recipe, req.pop("question")), "unsupported question")
     check(type(op) is str and op in FIELDS and set(req) == {"v", "op"} | FIELDS[op],
           "unsupported request fields")
     if "job" in req:
@@ -187,8 +191,30 @@ class Worker:
     def __init__(self, home, lab):
         self.home = home
         self.lab = lab
+        self.setup_failed = False
+
+    def initialize(self, current, fingerprint):
+        fd = lock_dir(self.home)
+        try:
+            os.chdir(self.home)
+            os.environ.clear()
+            os.environ.update(PATH="/usr/bin", HOME=str(self.home), TMPDIR=str(self.home),
+                              HIVE_RESOURCE_FIXTURE="1", HIVE_STATE_DIR=str(self.home / "state"))
+            tempfile.tempdir = str(self.home)
+            confine(self.home, self)
+            sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
+            from scaffold.durable.linux_journey import connect
+            self.book = connect(self.home, fingerprint)
+        except BaseException:
+            # Process-wide audit hooks and environment changes cannot be rolled back.
+            self.setup_failed = True
+            os.close(fd)
+            raise
+        self.identity, self.fingerprint, self.state_fd = current, fingerprint, fd
 
     def request(self, raw):
+        if self.setup_failed:
+            return error("restart_required", "Setup failed. Restart HIVE before retrying.")
         try:
             req = parse(raw)
         except (ValueError, TypeError, RecursionError) as exc:
@@ -204,20 +230,8 @@ class Worker:
         try:
             fingerprint = release()
             if self.state_fd is None:
-                self.state_fd = lock_dir(self.home)
-                self.identity = current
-                self.fingerprint = fingerprint
-                os.chdir(self.home)
-                os.environ.clear()
-                os.environ.update(PATH="/usr/bin", HOME=str(self.home), TMPDIR=str(self.home),
-                                  HIVE_RESOURCE_FIXTURE="1", HIVE_STATE_DIR=str(self.home / "state"))
-                tempfile.tempdir = str(self.home)
-                confine(self.home, self)
-                sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
+                self.initialize(current, fingerprint)
             check(fingerprint == self.fingerprint, "restart after image change")
-            if self.book is None:
-                from scaffold.durable.linux_journey import connect
-                self.book = connect(self.home, fingerprint)
         except Exception as exc:
             if str(exc) == "worker already running":
                 return error("busy", "Use the active worker.")

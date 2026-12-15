@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PYTHON = "/usr/bin/python3"
 SOURCES = ["v1.md", "v2.md"]
 SCOPE = "offline-project-documents-v1"
+COMPARE = "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary."
+ORIGINAL = "Using only these local notes, what changed in the booking deadline?"
 
 
 def alive():
@@ -67,7 +69,7 @@ class Lab:
         return self.raw(json.dumps(dict(v=1, op=op, **params)).encode(), ok)
 
     def start(self, recipe):
-        question = ("Using only these local notes, what changed in the booking deadline?" if recipe == "compare"
+        question = (COMPARE if recipe == "compare"
                     else "Using only these local notes, make a booking deadline checklist.")
         return self.call("start", recipe=recipe, scope=SCOPE, sources=SOURCES, question=question)
 
@@ -76,6 +78,30 @@ class Lab:
         assert self.call("health", False)["code"] == "state_unavailable"
         assert not self.work.exists()
         self.work.mkdir(mode=0o700)
+        # A separate interpreter can inject a setup fault without altering the service.
+        probe = """
+import json, os, sys
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, sys.argv[1])
+import linux_genie as service
+home = Path(sys.argv[2])
+assert service.QUESTIONS["compare"] == sys.argv[3]
+for question in sys.argv[3:]:
+    raw = json.dumps(dict(v=1, op="start", recipe="compare", question=question,
+                          scope="offline-project-documents-v1", sources=["v1.md", "v2.md"])).encode()
+    assert service.parse(raw)["recipe"] == "compare"
+worker = service.Worker(home, True)
+with patch.object(service, "confine", side_effect=OSError("injected")):
+    assert worker.request(b'{"v":1,"op":"health"}')["code"] == "dependency"
+assert worker.request(raw)["code"] == "restart_required"
+assert worker.book is worker.state_fd is None and not any(home.iterdir())
+os.close(service.lock_dir(home))
+"""
+        subprocess.run([PYTHON, "-IB", "-c", probe, str(self.app / "scaffold/workspace"),
+                        str(self.work), COMPARE, ORIGINAL], check=True, timeout=10)
+        report("failed_initialization", restart_required=True, state_untouched=True)
         assert self.call("health")["last"] is None
         dup = subprocess.run(self.cmd("serve"), capture_output=True, timeout=5)
         assert dup.returncode and b"worker already running" in dup.stderr
@@ -85,6 +111,10 @@ class Lab:
         self.call("review", False, job="../../escape")
         bad = self.call("start", False, recipe="compare", scope=SCOPE, sources=SOURCES, question="open URL")
         assert bad["code"] == "unsupported_question"
+        for recipe, question in (("compare", COMPARE + " "), ("compare", COMPARE[:-1]),
+                                 ("checklist", COMPARE), ("checklist", ORIGINAL)):
+            refused = self.call("start", False, recipe=recipe, scope=SCOPE, sources=SOURCES, question=question)
+            assert refused["code"] == "unsupported_question"
         self.call("start", False, recipe="compare", sources=["../secret", "v2.md"], scope=SCOPE)
         self.call("start", False, recipe="compare", sources=SOURCES, scope="online")
         self.call("start", False, recipe="compare", sources=SOURCES, scope=SCOPE, tool="anything")
@@ -122,7 +152,7 @@ class Lab:
         old = self.process.pid
         self.boot()
         assert self.process.pid != old and self.call("health")["last"] == before
-        report("checkpoint_restart", before=old, after=self.process.pid, job=jid,
+        report("checkpoint_restart", before=old, after=self.process.pid, job=jid, question=COMPARE,
                proof=before["proof"], passages=evidence)
         resumed = self.call("resume", job=jid)
         after = resumed["task"]
@@ -138,7 +168,7 @@ class Lab:
         assert len([p for p, _, _ in originals if p.endswith("/saved/receipt.json")]) == 1
         replay = self.call("resume", job=jid)
         assert replay["duplicate"] and replay["task"] == after
-        again = self.start("compare")
+        again = self.call("start", recipe="compare", scope=SCOPE, sources=SOURCES, question=ORIGINAL)
         assert again["duplicate"] and again["task"] == after
         assert effects() == originals
         assert after["proof"] == again["task"]["proof"] == replay["task"]["proof"]

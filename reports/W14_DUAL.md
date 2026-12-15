@@ -10,7 +10,7 @@ Use a new absolute staging path. Run as the existing unprivileged hexgenie user 
 wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB os-image/hive/stage.py --cmp /mnt/c/hive-work/cmp --target /tmp/new-hive-overlay
 ```
 
-The packager reads the explicit os-image/hive/payload.json whitelist. Original public bytes match the reviewed executor_dependencies.json and W15 s9-pantheon.json source hashes. The pinned pyproject.toml identifies the HIVE source layout. Registry fingerprinting needs windows_speech.ps1 as inert, read-only data. Project files stage with LF endings. The manifest SHA-256 is 469e419291d3fc0984d6d1cfdea0d6bf8328a3632849ac287b493a941fef7cdd. The sorted destination-to-SHA-256 JSON for all 88 files hashes to 634e7fe9fc8a547b5259068103698a9a54dfff018c8d6a0fdf98d442b33c09e3. The image builder should check both values, own the overlay as root, preserve read-only contents and exclude bytecode. A writable image tree fails closed.
+The packager reads the explicit os-image/hive/payload.json whitelist. Original public bytes match the reviewed executor_dependencies.json and W15 s9-pantheon.json source hashes. The pinned pyproject.toml identifies the HIVE source layout. Registry fingerprinting needs windows_speech.ps1 as inert, read-only data. Project files stage with LF endings. The manifest SHA-256 is 424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080. The sorted destination-to-SHA-256 JSON for all 88 files hashes to cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01. The image builder should check both values, own the overlay as root, preserve read-only contents and exclude bytecode. A writable image tree fails closed.
 
 The service is a systemd user unit at /usr/lib/systemd/user/hexgenie-hive.service. The desktop entry goes to /usr/share/applications. Target user hexgenie has uid 1000, private /run/user/1000 and a separately mounted /var/lib/hexgenie with pre-created work/ owned by that user at mode 0700. The service creates no mount or substitute profile. A missing volume permits diagnostic errors only. The socket lives at /run/user/1000/hexgenie.sock and checks both peers. Each command uses one JSON line followed by a write-side shutdown. A single foreground worker serializes actions. Directory locks reject a second worker. Pause and cancellation are barrier controls. An active rank subprocess finishes before the next action can be handled.
 
@@ -23,7 +23,7 @@ echo '{"v":1,"op":"health"}' | /usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/w
 ```
 
 ```json
-{"v":1,"op":"start","recipe":"compare","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, what changed in the booking deadline?"}
+{"v":1,"op":"start","recipe":"compare","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, what changed between the two versions? Cite each change and save an editable summary."}
 {"v":1,"op":"start","recipe":"checklist","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, make a booking deadline checklist."}
 {"v":1,"op":"review","job":"wo-0000000000000000"}
 {"v":1,"op":"pause","job":"wo-0000000000000000"}
@@ -33,7 +33,11 @@ echo '{"v":1,"op":"health"}' | /usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/w
 {"v":1,"op":"cancel","job":"wo-0000000000000000"}
 ```
 
-Question is optional and, when present, must match the selected recipe. Start retrieves and holds. With pause unchecked the GUI also sends resume. Review returns the exact UTF-8 byte ranges, offsets 54 and 52 with lengths 57 and 59 in v1.md and v2.md respectively. Resume checks the evidence, composes and publishes once. Replayed starts return the same task. Cancellation of held work leaves a tombstone for that recipe. Save requires the current integer revision and at most 16384 UTF-8 bytes. An edit is a separate create-only Markdown artifact, linked through the same Store record. Reopen checks the original verified report and the edited bytes. The deterministic verifier makes no claim about the correctness of human edits.
+W14-PROMPT makes the comparison question above the desktop default. The original wording “Using only these local notes, what changed in the booking deadline?” still selects the same job. The question is optional in v1. When supplied it must match an approved string for its recipe exactly, including punctuation and whitespace.
+
+Setup acquires a private lock and installs confinement before opening the notebook. If setup fails after locking, the controller releases that lock and refuses subsequent requests with `restart_required`. Restart the worker after correcting the dependency. The security command injects a confinement failure in a separate test interpreter and checks the refusal and untouched state.
+
+Start retrieves and holds. With pause unchecked the GUI also sends resume. Review returns the exact UTF-8 byte ranges, offsets 54 and 52 with lengths 57 and 59 in v1.md and v2.md respectively. Resume checks the evidence, composes and publishes once. Replayed starts return the same task. Cancellation of held work leaves a tombstone for that recipe. Save requires the current integer revision and at most 16384 UTF-8 bytes. An edit is a separate create-only Markdown artifact, linked through the same Store record. Reopen checks the original verified report and the edited bytes. The deterministic verifier makes no claim about the correctness of human edits.
 
 ## Execution and verification
 
@@ -44,7 +48,7 @@ wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/t
 wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/test_linux_genie.py
 ```
 
-The full command includes the security checks and stages a fresh private lab under /dev/shm. It kills and restarts its own isolated worker, compares exact evidence, verifies one accepted result, unchanged envelope and receipt identities, rejects stale edits and tampering, and checks cancellation after restart. See ledger/overseer/packets/W14-DUAL/a1/linux-contract.log. The lab is ephemeral. This tests process recovery only. On this host an earlier /tmp probe hit the unchanged W28 lease after slow fsync calls.
+The full command includes the security checks and stages a fresh private lab under /dev/shm. It kills and restarts its own isolated worker, compares exact evidence, verifies one accepted result, unchanged envelope and receipt identities, rejects stale edits and tampering, and checks cancellation after restart. The prior W14-DUAL run is in ledger/overseer/packets/W14-DUAL/a1/linux-contract.log. W14-PROMPT logs are under ledger/overseer/packets/W14-PROMPT/a1/. The lab is ephemeral. This tests process recovery only. On this host an earlier /tmp probe hit the unchanged W28 lease after slow fsync calls.
 
 ## Remaining evidence
 
