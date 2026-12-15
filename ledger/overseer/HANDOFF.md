@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T11:31:47+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T11:32:15+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 94bd3d703a696ef6e3c30ba059c761c0ab068b48. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:31:47+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9aa487ac68f3525101880dd81266dda4de74f4ee. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:32:15+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-100 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+100 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W23-EVIDENCE integrated at 94bd3d703a696ef6e3c30ba059c761c0ab068b48. [All 20 release requirements](release-readiness.json) have 60 evidence links to 35 reviewed integrations, 708 command records and 103 files. Ten blocked, ten unrun. Prior failures retained. Narrative hashes detect changes only. No release, signing or approval. [Reproduce](../../reports/W23_EVIDENCE.md). See [integration](packets/W23-EVIDENCE/a1/integration.json).
+Prepared W24-STAGE a1. Serial builder on hive/W24-STAGE-a1. See [W24-STAGE brief](packets/W24-STAGE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

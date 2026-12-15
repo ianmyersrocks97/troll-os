@@ -1,0 +1,155 @@
+{
+  "utc": "2026-12-15T11:31:55+00:00",
+  "base": "9aa487ac68f3525101880dd81266dda4de74f4ee",
+  "scope": "Coordinator checked Git ancestry, source bytes, reviews, logs and matching protection at the development merges. Local rehearsal only. No distribution versions, release, authorization, signing, public traffic or live route proof.",
+  "integrations": {
+    "W16": {
+      "relative_dir": "ledger/overseer/packets/W16/a1",
+      "hashes": {
+        "review.md": "5b0e332c0c725c377afe878c77dd9ae67452492154500e6eccc0a2f85036a178",
+        "protected.json": "dde5ad00b93f8e94b9f6ff58773a4f7dd349b3926fed19293f6a0c55c15930b1",
+        "integration.json": "a9ff06d6329514a6abc566110672d3cf50767df807e211eea57ec7ddb3640a3b"
+      },
+      "accepted_build": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+      "merge": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": true
+    },
+    "W17": {
+      "relative_dir": "ledger/overseer/packets/W17/a1",
+      "hashes": {
+        "review.md": "50d283feef54061eb5acd6be61a772d57b187c8f11f61b25d225999b419cb1d7",
+        "protected.json": "5b768c68b632cdb16562ee98612c9e3f62c281b786ec21e7e8c6d4cdda0becca",
+        "integration.json": "e6b592b7555e626367b52fa19e8a8eeaf04f4fb10a3a93bd468fae99a85ab5d4"
+      },
+      "accepted_build": "77a106737fa7d71033119682460510c786b08e41",
+      "merge": "bab5ae4c884848f8030140a895fe6a89c162b6a7",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true
+    },
+    "W21-STAGE": {
+      "relative_dir": "ledger/overseer/packets/W21-STAGE/a1",
+      "hashes": {
+        "review.md": "07a8769b75dbdc77b93e9c1a6e5c92f77dcbb8a1977d659cef4aae2d1bf7608c",
+        "protected.json": "529e994cdf2664c0ef7cd1599f7132c94fbbcd6967bb7cef39c928d2170b152d",
+        "integration.json": "3e6762c212f47acf07b60344e1c2dad8df40995c4905727097cecea5e424d6a2"
+      },
+      "accepted_build": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+      "merge": "9f3979706d83013fceb392b1351c8549317b9a09",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 5,
+      "runtime": false
+    },
+    "W23-EVIDENCE": {
+      "relative_dir": "ledger/overseer/packets/W23-EVIDENCE/a1",
+      "hashes": {
+        "review.md": "3a06949e209c34a19c4546fa28b4910529bf118ae3e6f2598111b2e32a7da016",
+        "protected.json": "0adc0a4465488765a980064d6b5123490ef90983c8601d97faa2844a6feb03f9",
+        "integration.json": "3b516f648fe012da99aef4bc079d6a5b39bde2900017dc176dbe2c7cd9b272b7"
+      },
+      "accepted_build": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "merge": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 6,
+      "runtime": false
+    }
+  },
+  "paths": {
+    "scaffold/workspace/preview_trial.py": {
+      "id": "W16",
+      "blob": "6b736f6f3bfbace8da96213e07fa478ad0495268",
+      "bytes": 15946,
+      "sha256": "e4c24b07daae2ad8c5104c669b01018b4b1c7469610e5c4b96a95e6b7672c1cd"
+    },
+    "scaffold/workspace/test_preview_trial.py": {
+      "id": "W16",
+      "blob": "3ae08c2c1888065731a58de85a09f55eb76e07ef",
+      "bytes": 11745,
+      "sha256": "24d640225743148ea7ed987e5c7957580a873169e8e530d94fc1592346c775fa"
+    },
+    "reports/W16.md": {
+      "id": "W16",
+      "blob": "98a4c1d8dccc7bff79185f0482ca9ef247cef131",
+      "bytes": 6656,
+      "sha256": "54c0cb07f162636cb4e894d36c816720a6686e8b100302f28d11b3897eaf2b67"
+    },
+    "scaffold/workspace/host_export.py": {
+      "id": "W17",
+      "blob": "4074d69b5c9c7768d05f2a07fa35bded310fdb51",
+      "bytes": 21200,
+      "sha256": "699a7a6ab526a39db50a0bfaab96186acf56ef84beda9b308f961eacd1dcce21"
+    },
+    "scaffold/workspace/test_host_export.py": {
+      "id": "W17",
+      "blob": "6ef60a0c3cddb32f6a452b77b8d61634de6eee40",
+      "bytes": 25338,
+      "sha256": "1f218194ee231deba00a8404244d8c5c035367b344526ba347342f727291914e"
+    },
+    "reports/W17_EXPORT.md": {
+      "id": "W17",
+      "blob": "4b81c50d777effe21c91587f0710d9465dd4db38",
+      "bytes": 7537,
+      "sha256": "135929dfd67fb2bd7a94f258b73e1b58a3505011a1d0bb20c8ee3a0ce5b6edc7"
+    },
+    "scaffold/website/hex-genesis/index.html": {
+      "id": "W21-STAGE",
+      "blob": "853165d77ee89e2aa64dc1825a9c8a3c59f4269d",
+      "bytes": 10244,
+      "sha256": "362ec4e7367613b3a738c510d785b91c3644d78fc28f864d560e00ec0f3c45b0"
+    },
+    "scaffold/website/hex-genesis/preview.css": {
+      "id": "W21-STAGE",
+      "blob": "b0195fc86a1db8aa0edb1cfcb74ffb563ae15fc5",
+      "bytes": 4845,
+      "sha256": "445782760af1cfd1d3b324dbbc5681e85799ab472a257683ccd29557ead0303c"
+    },
+    "scaffold/website/hex-genesis/capabilities.json": {
+      "id": "W21-STAGE",
+      "blob": "30beb1de6f0299791c7425497bdeef0ea7c39d10",
+      "bytes": 2045,
+      "sha256": "d656460f043cafedc0fe4c899b1e8cff59a8e3a8310d54e021dcae8efe89e7b2"
+    },
+    "scaffold/website/test_static_preview.py": {
+      "id": "W21-STAGE",
+      "blob": "b0103e44dac18dfcbd0ce0d4afae2b0942b22d8a",
+      "bytes": 25521,
+      "sha256": "cd548638b7a6aa21efa414f1073a375cd46b14af2904cd5edf13576a820cb1ad"
+    },
+    "reports/W21_STAGE.md": {
+      "id": "W21-STAGE",
+      "blob": "993d4cd5f1be1dc0fa1e92bebf5df8c4483be5f8",
+      "bytes": 6025,
+      "sha256": "d2043b2ca1c84e22e3258376d140be3186ec623c2325bac46538e2dd65dfda29"
+    },
+    "receipts/release-readiness.json": {
+      "id": "W23-EVIDENCE",
+      "blob": "21bdfbb832f8fc2c7d79fda05412f40f9f5d9314",
+      "bytes": 402450,
+      "sha256": "a52b670b8b241cfb1643a3dbb083cfa394e0c5604b5f24140361bf8d4e3fff11"
+    },
+    "tools/check_release_readiness.py": {
+      "id": "W23-EVIDENCE",
+      "blob": "9c2fafb1f44b243e6ab9f3d65eaeef15b3ec02b1",
+      "bytes": 20618,
+      "sha256": "7c6e08fc187325e7e037d4c71272b625537363d51058b3eb63cfd7d89f98b28a"
+    },
+    "reports/W23_EVIDENCE.md": {
+      "id": "W23-EVIDENCE",
+      "blob": "94361d5fa8b03135bfe27473261e693bc88df301",
+      "bytes": 11983,
+      "sha256": "9548cc8baf444539d948305119fae3494fe2b03de35bb9b801f320ed85ca4f43"
+    }
+  },
+  "prior": {
+    "ledger/overseer/packets/W21/a1/s9-static-routes.json": "8efb2b125feb69b4c6347be7fbb6d1a42198d4544547af76ae5ed6546f8f0063",
+    "ledger/overseer/packets/W21/a1/s9-public-links.json": "3aa94e44b5f5b6e31555f7c68a8623d7bae14db78197cd6f4775eef1a27d5629",
+    "ledger/overseer/packets/W23/a1/s9-acceptance.json": "6d9b0168eb760909ce5d6184f46473b2482c79e4d1648786e758f98a21bb8f52",
+    "ledger/overseer/packets/W23/a1/s9-development.json": "8ec2d692b19042d39bae60475346f0016f18fd138b8bfd7620b5126fb6051fa3"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T11:31:47+00:00",
+  "updated": "2026-12-15T11:32:15+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6371,6 +6371,42 @@
       "review.md_sha256": "3a06949e209c34a19c4546fa28b4910529bf118ae3e6f2598111b2e32a7da016",
       "integration.json_sha256": "3b516f648fe012da99aef4bc079d6a5b39bde2900017dc176dbe2c7cd9b272b7",
       "protected.json_sha256": "0adc0a4465488765a980064d6b5123490ef90983c8601d97faa2844a6feb03f9"
+    },
+    {
+      "id": "W24-STAGE",
+      "title": "Rehearse the combined offline release checks without publishing",
+      "touches": [
+        "tools/check_staged_release.py",
+        "reports/W24_STAGE.md",
+        "receipts/staged-release.json"
+      ],
+      "criteria": "Produce a local rehearsal for the combined launch using accepted W23 evidence, W16 and W17 preview paths and the reviewed W21 static sources. Verify exact development versions and checksums and the historical coverage for the legacy route surface, with no touching external trees. List missing image, deliverables, build, support, signing and rollback proof explicitly. No package, identity, release version or URL invented. Exercise the usable local surface and a single documented read-only preflight. Keep staging local. Refuse selective launch, mixed revisions, a fake download or URL, scope/identity drift, hidden failures or purported approval always. No network, credentials, activation, private data, elevation, filesystem changes or publication. Verify meaningful positive evidence, plausible negatives and invalid inputs. Distinguish absent deliverables, unrun tests and failure from historical proof. Bind stages to source, checked bytes, existing receipts, matrix and limitations. Preserve all original assets, tests and release authority. No command to go live.",
+      "source": "W24",
+      "parent": "W24",
+      "state": "DISPATCHED",
+      "deps": [
+        "W23"
+      ],
+      "rank": 74,
+      "attempt": 1,
+      "updated": "2026-12-15T11:32:15+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W24-STAGE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W24-STAGE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Produce a local rehearsal for the combined launch using accepted W23 evidence, W16 and W17 preview paths and the reviewed W21 static sources. Verify exact development versions and checksums and the historical coverage for the legacy route surface, with no touching external trees. List missing image, deliverables, build, support, signing and rollback proof explicitly. No package, identity, release version or URL invented.",
+        "Exercise the usable local surface and a single documented read-only preflight. Keep staging local. Refuse selective launch, mixed revisions, a fake download or URL, scope/identity drift, hidden failures or purported approval always. No network, credentials, activation, private data, elevation, filesystem changes or publication.",
+        "Verify meaningful positive evidence, plausible negatives and invalid inputs. Distinguish absent deliverables, unrun tests and failure from historical proof. Bind stages to source, checked bytes, existing receipts, matrix and limitations. Preserve all original assets, tests and release authority. No command to go live."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

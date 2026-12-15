@@ -1,0 +1,9 @@
+{
+  "id": "W24-STAGE",
+  "criteria": [
+    "Produce a local rehearsal for the combined launch using accepted W23 evidence, W16 and W17 preview paths and the reviewed W21 static sources. Verify exact development versions and checksums and the historical coverage for the legacy route surface, with no touching external trees. List missing image, deliverables, build, support, signing and rollback proof explicitly. No package, identity, release version or URL invented.",
+    "Exercise the usable local surface and a single documented read-only preflight. Keep staging local. Refuse selective launch, mixed revisions, a fake download or URL, scope/identity drift, hidden failures or purported approval always. No network, credentials, activation, private data, elevation, filesystem changes or publication.",
+    "Verify meaningful positive evidence, plausible negatives and invalid inputs. Distinguish absent deliverables, unrun tests and failure from historical proof. Bind stages to source, checked bytes, existing receipts, matrix and limitations. Preserve all original assets, tests and release authority. No command to go live."
+  ],
+  "runtime": false
+}
