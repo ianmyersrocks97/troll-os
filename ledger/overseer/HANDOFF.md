@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T05:39:48+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T05:40:00+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 8f48825f07b205316ce39b922c8a5aecd750c030. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:26:33+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation f464a026a31742f7c75ef3640d8c540cb0a2f05a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:40:00+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-84 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+84 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. [W15 a1](packets/W15/a1/failure.json) independently reproduced a narrow focused-label defect. Repair the display in W15-FOCUS, then run W15 a2 with the exact failing assertions preserved. No failed code integrated.
+Prepared W15-FOCUS a1. Serial builder on hive/W15-FOCUS-a1. See [W15-FOCUS brief](packets/W15-FOCUS/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

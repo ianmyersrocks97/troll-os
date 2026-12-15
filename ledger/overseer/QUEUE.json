@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T05:39:48+00:00",
+  "updated": "2026-12-15T05:40:00+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5759,6 +5759,47 @@
       "review.md_sha256": "f3ab714ed800e6e833f3f1f84bf1f45480159962c544743fed20c59944284f4b",
       "integration.json_sha256": "a54600d6cca022b1863face220ae36efe0788c7f5bb6a7e84589c276c9b88de8",
       "protected.json_sha256": "2ee42cf8c057be386c036e93d16b36532eebf41b80a15a20ceba64f4b84532d7"
+    },
+    {
+      "id": "W15-FOCUS",
+      "title": "Keep the whole focused label visible on the narrow Pantheon desk",
+      "touches": [
+        "scaffold/workspace/pantheon_desk.py",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "scaffold/workspace/test_contained_preview.py",
+        "reports/W15_FOCUS.md"
+      ],
+      "criteria": "Reproduce the lost focused Research label on the accepted desk at 62x20 before the fix. Use an automated regression with the actual Textual renderer. Then show every button simultaneously readable, full active label and unique non-colour > marker for each of 15 focus positions, including Research and Settings. Check 62x20 and 80x24, normal and high contrast and both traversal directions. Keep the advertised keyboard operation and visible names unchanged. Change presentation only, retain all current workflow, trust, control, bound job and temporary data guarantees. Rerun the real original HIVE journey and verify its independent archive proof, replay and emergency controls. HIVE has the sole authority. Preserve all existing assertions. Allow exactly the two changed W15 pins in the W16 launcher, verified from source, with no change to its executable logic, privilege, child or assertion. Retain prior contract and security tests, including fallback, no duplicate effects or receipts, cancellation, refusal and cleanup. No real user input, browser or external service. Record exact root cause, evidence and limits without broader accessibility, containment or activation claims.",
+      "source": "W15",
+      "parent": "W15",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01",
+        "W04",
+        "W05"
+      ],
+      "rank": 65,
+      "attempt": 1,
+      "updated": "2026-12-15T05:40:00+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W15-FOCUS-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W15/a1/criteria.json",
+        "ledger/overseer/packets/W15/a1/failure.json",
+        "ledger/overseer/packets/W15-FOCUS/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Reproduce the lost focused Research label on the accepted desk at 62x20 before the fix. Use an automated regression with the actual Textual renderer. Then show every button simultaneously readable, full active label and unique non-colour > marker for each of 15 focus positions, including Research and Settings. Check 62x20 and 80x24, normal and high contrast and both traversal directions. Keep the advertised keyboard operation and visible names unchanged.",
+        "Change presentation only, retain all current workflow, trust, control, bound job and temporary data guarantees. Rerun the real original HIVE journey and verify its independent archive proof, replay and emergency controls. HIVE has the sole authority. Preserve all existing assertions. Allow exactly the two changed W15 pins in the W16 launcher, verified from source, with no change to its executable logic, privilege, child or assertion.",
+        "Retain prior contract and security tests, including fallback, no duplicate effects or receipts, cancellation, refusal and cleanup. No real user input, browser or external service. Record exact root cause, evidence and limits without broader accessibility, containment or activation claims."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
