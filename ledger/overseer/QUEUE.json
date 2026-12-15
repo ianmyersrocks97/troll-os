@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T11:54:34+00:00",
+  "updated": "2026-12-15T12:13:57+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1953,20 +1953,22 @@
         "ledger/overseer/packets/HI-02-BASE/a1"
       ],
       "rank": 32,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/HI-02-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
-        "ledger/overseer/packets/HI-02/a1/criteria.json"
+        "ledger/overseer/packets/HI-02/a1/criteria.json",
+        "ledger/overseer/packets/HI-02/a1/integration.json",
+        "ledger/overseer/packets/HI-02/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-15T11:54:34+00:00",
+      "updated": "2026-12-15T12:13:57+00:00",
       "criteria": "Synthetic multi-step job, context refresh, injected crash and independent audit. Show accepted checkpoint survives; compare with current runner and DBOS.",
       "canonical_dependency": "HI-00, S0-02, S0-04; S0-03 for local real-model path",
       "waiting_on": [],
@@ -1986,7 +1988,11 @@
         "Prove a new explicit retry after cancellation before publication using a fresh controller with no access to producer-supplied state beyond the verified host-owned handoff. Verify the job, inputs, DBOS progress, HIVE history and effects, output and receipt independently across cancellation, retry and replay. Demonstrate real invalid and substituted evidence refused before launch, absence of implicit retry or automatic revival, STOP and cleanup. Do not modify or duplicate the existing runner, scheduler, Store, pipeline, authority, checkpoints, or production policy.",
         "Make the conditional HI-02 pilot decision only for this exact task. Distinguish the installed recovery result from a candidate run. Keep the incumbent when the measured gap is absent. Account for TGT-05 and actual requirements. Attribute quality, time, attempts, resource, token and rollback limits honestly. Compare to the uninterrupted and interrupted controls, repeat authority, direct fallback and one-effect checks. No new runtime approval, holdout, automatic promotion or live effect."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+      "review.md_sha256": "8b4901e547eb3f8068245088ce7f6a8ac3fd7171bdda34e8997b3e2da75fc727",
+      "integration.json_sha256": "5f24c3703f1006942b0c36323ed24e868d246c0846de1935703dd19504ca698a",
+      "protected.json_sha256": "badf8ea2973cc6df9d3113d259fc03268a3a0884ebff37bc1f517abef4316149"
     },
     {
       "id": "HI-03",

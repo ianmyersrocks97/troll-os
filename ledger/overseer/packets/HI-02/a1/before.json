@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_recovery_decision.py",
+      "test"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "f031bafb5b094e173a57cfd292dd840bf45b845ace54654023ac14e8054decf0",
+    "seconds": 37.063
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_recovery_decision.py",
+      "contract"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "6774e1ad199d9303fd4d6a9213f2cc7ee59e2a30390495d3b503839ff937128c",
+    "seconds": 13.609
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_recovery_decision.py",
+      "security"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "2ba607857abb500ef1fd7ba1f5405ddf78914c24da7cf898ba57cbf09586fe15",
+    "seconds": 19.672
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "fallback"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "2b1ba99540ed173f26037c628e92778a9b6aadad59c4550f9ec69457dad66936",
+    "seconds": 0.75
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "no_duplicate_effects"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "674f1a9cb0f343f4323215e1d01f2ae2c0f7db42eb9bfbe6948f003524128702",
+    "seconds": 2.656
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_harness_adapter.py",
+      "no_duplicate_receipts"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "48ba0c9dce132b6cf7373775247eaf9c4bf2ba8c3e710eb3d56d5e2f25d09155",
+    "seconds": 0.859
+  },
+  "host-cancelled": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport subprocess as sp, time, os, json, hashlib\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef read(p):return json.loads(Path(p).read_bytes())\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\nimport tempfile,stat\np=L/'packets/W05/a1'\npins= L/'packets/W05/a1/s9-dbos-preflight.json'\nassert sha(pins)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npi=read(pins)\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==exe.resolve()==Path(pi['python']) and sha(exe)==pi['interpreter_sha256']\nassert sha('requirements.lock')==pi['lock_sha256']\nfor key,v in pi['records'].items():\n f=exe.parents[1]/'Lib/site-packages'/key/'RECORD'\n assert f.resolve(strict=True)==f and f.is_relative_to(exe.parents[1]) and sha(f)==v['record_hash']\nassert sha('evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nimport sys,json,re,sqlite3,contextlib\nfolders=Path('scaffold/durable')\nfixed={'owned_pipeline.py':'5500d50516dea4d862697c14a47e193adbb7a0088a09d5f7863abad99fc5c267','receipt_effect.py':'bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8','test_owned_pipeline.py':'9ab958b739562607ff7f28b553ca26de5b748585a32f4d39ec431453c97eb5c8','executor_bridge.py':'d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277','executor_boundary.py':'72f562f8c202b9f8be17e341cf2de136e60e1ab36612c4dda655b38900867b6e','hive_pipeline.py':'ecd880aef99f50a914d8a1ca29c666f8a4682d9dc1d4740ff82510789a05fcab','executor_dependencies.json':'80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce'}\nassert p.resolve(strict=True)==root/p\nfor fn,expected in fixed.items():\n f=folders/fn\n assert f.resolve(strict=True)==root/f and sha(f)==expected\nassert sha('scaffold/runner/processes.py')=='af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c'\nassert sha('evals/hive_sql/sqlcheck.py')=='f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac'\nsys.path.insert(0,str(root/folders))\nimport test_owned_pipeline as w\ndemo=w.demo\nassert demo.PACKET==root/p and demo.PYTHON==exe\nwid=demo.allocate()\nstage=demo.PACKET/wid\nassert re.fullmatch('HX-W05-[a-f0-9]{24}',wid) and stage.resolve(strict=True)==stage\nenv=demo._environment(stage)\ndef run(command):\n assert not (L/'STOP').exists() and sha(exe)==pi['interpreter_sha256']\n start=time.monotonic()\n result=sp.run([str(exe),'-IB',*command],cwd=stage,env=env,stdin=sp.DEVNULL,capture_output=True,creationflags=sp.CREATE_NO_WINDOW,timeout=300)\n print(wid,command[0].split('/')[-1] if command[0]=='-c' else 'cancel before publication',result.returncode,round(time.monotonic()-start,3),flush=True)\n if result.returncode:\n  print(re.findall(rb'line (\\d+)',result.stderr)[-10:])\n assert result.returncode==0\n return result.stdout\ndef snapshot(phase):\n rows=4+int(phase!=0)\n with contextlib.closing(sqlite3.connect((stage/'dbos.sqlite').as_uri()+'?mode=ro',uri=True)) as db:\n  assert db.execute(\"select workflow_uuid,status from workflow_status\").fetchall()==[(wid,\"PENDING\" if not phase else \"SUCCESS\")]\n  assert db.execute(\"select count(*) from operation_outputs where workflow_uuid=?\",(wid,)).fetchone()==(rows,)\n job=stage/'executor'/wid\n status=read(job/'state.json')\n hist=status['history']\n assert status['task_id']==wid and status['bridge_mode']=='executor-functions'\n wanted=[(s,\"OK\") for s in w.STEPS[:4]]\n if phase:wanted.extend([(\"store_receipt\",\"INTERRUPTED\"),(\"store_receipt\",\"OK\")])\n assert [(r['step'],r['status']) for r in hist]==wanted\n assert status['in_flight_step']==(None if phase else 'store_receipt')\n files=list((stage/'receipts').iterdir())\n path=stage/'receipts'/(wid+'.json')\n assert files==([path] if phase else [])\n calls=[v.split()[1] for v in (stage/'effects.log').read_text('utf8').splitlines()]\n assert calls==w.STEPS+(['store_receipt','receipt_created'] if phase else []),calls\n cps={x.name:sha(x) for x in (job/'checkpoints').glob('c*.json')}\n assert len(cps)==rows\n if phase:\n  assert w.receipt_effect.validate_file(path,wid)[0] and read(path)['status']=='NOT_RUN'\n  assert read(path)['routes_used']==[dict(kind='stub',model='stub/fixed-answer',url=None)]\n  assert status['invocations']==6 and hist[-1]['checkpoint']['file']=='checkpoints/c6.json' and set(cps)=={'c1.json','c2.json','c3.json','c4.json','c6.json'}\n  assert read(job/'checkpoints/c6.json')['best_sha256']['receipt.json']==sha(path)\n print(phase,rows,len(files),calls[-1],flush=True)\n return cps,hist,(sha(path),path.stat().st_mtime_ns,path.stat().st_ino) if phase else None\nout=run([str(w.TEST),'driver','security'])\nassert b'Cancelled inside HIVE store_receipt before publication' in out and b'unrelated control alive' in out\nbefore=snapshot(0)\ninvoke=['-c','import sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);import test_owned_pipeline as w;w.check_run(Path.cwd())',str(root/folders)]\nrun(invoke);fresh=snapshot(1)\nassert before[0].items()<=fresh[0].items() and before[1]==fresh[1][:4]\nrun(invoke);repeat=snapshot(2)\nassert fresh==repeat\nprint('Fresh explicit retry from cancelled test checkpoint. No first-four repeats, one receipt, stable digest, file identity and timestamp. No automatic resume or live route.')\n"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-host-cancelled.log",
+    "sha256": "e5b63e7f089ac6162f848aef3cf75644c8dc440dc06525a564a45534042b8a5b",
+    "seconds": 14.344
+  },
+  "prior-receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-prior-receipts.log",
+    "sha256": "356e15495e31c2fc321c25286b5b8de430d2861707782f0191739bbf91d99a02",
+    "seconds": 2.687
+  },
+  "prior-context": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_context_recovery.py",
+      "security"
+    ],
+    "revision": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+    "branch": "hive/HI-02-a1",
+    "exit": 0,
+    "log": "before-prior-context.log",
+    "sha256": "f7a56621c11e581cfb5b6696d1cee26ec98d9246e5ec61301fd75bc41a5580e2",
+    "seconds": 16.766
+  }
+}
