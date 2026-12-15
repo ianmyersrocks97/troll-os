@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T07:53:44+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T08:02:28+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 33429a8a1e384c59db0623fca6afa7b5ae4664e8. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:41:34+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 8c57e0d9ff8c1b0007d80bfb2fe4ab960254f1e9. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:02:28+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-90 DONE, 1 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+90 DONE, 2 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-W13-TRACK builder 01fd9e827e0746d5c6ea69eb6bf9efa488c71e2f has passed local pre-merge checks. Fresh independent review pending. The continuation branch is checked out, and the task branch is hive/W13-TRACK-a1.
+Prepared W03-ROUTE a1. Serial builder on hive/W03-ROUTE-a1. See [W03-ROUTE brief](packets/W03-ROUTE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
+- W13-TRACK verified 01fd9e8 on hive/W13-TRACK-a1. Separate read-only review requested. Do not merge before independent ACCEPT and recheck exact diff against 33429a8. W03-ROUTE uses disjoint files with one serial builder.
 - [W16](packets/W16/a1/integration.json) 3bbe201. [Console](packets/W16/a1/s9-console-after.json) approved Glass twice across restart and quit Prints before any read. Trial only.
 - [HI-06-DAG](packets/HI-06-DAG/a1/integration.json) 145913d. Checked 4,096 graphs beyond the baseline, two real jobs verified, parent pending. No candidate run.
 - [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.

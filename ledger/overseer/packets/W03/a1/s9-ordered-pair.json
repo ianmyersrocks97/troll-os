@@ -1,0 +1,38 @@
+{
+  "utc": "2026-12-15T07:58:13+00:00",
+  "base": "33429a8a1e384c59db0623fca6afa7b5ae4664e8",
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "-c",
+    "import sys, os, hashlib, json, subprocess as sp, secrets\nfrom pathlib import Path\nr=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==r\nbase=r/'ledger/overseer'\nassert not (base/'STOP').exists()\npins={'scaffold/durable/inspect_verification.py':'901fd512eadf9fa3362ed1af3cbcb6f24b3f29d0902c9d478d71593d184f8b4a','scaffold/durable/extract_host.py':'194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248','scaffold/durable/extract_verifier.py':'0e9fc6ae6808f6feaf755aa62ad62042de83386f03996fb69a363c02552a0c04','evals/hive_extract/extractcheck.py':'cbd535e44e7f1d07295e6ad7ca6d2986c54b7dbd7fd4d98db586033baded5530'}\ndef check():\n assert sys.dont_write_bytecode and sys.flags.isolated and not (base/'STOP').exists()\n for f,h in pins.items():\n  p=r/f\n  assert p==p.resolve(strict=True) and p.stat().st_size<32768 and hashlib.sha256(p.read_bytes()).hexdigest()==h\ncheck()\nsys.path.insert(0,str(r/'scaffold/durable'))\nimport inspect_verification as v\nv._preflight()\ndistro='/mnt/d/hive-work/hx-resume-20261213/integration'\ncmd=['wsl.exe','--distribution','hexgenie','--user','hexgenie','--cd',distro,'--exec','/usr/bin/python3','-IB','-S','-c',\"\"\"from pathlib import Path\nimport os,sys,hashlib,json\nr=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==r and os.getresuid()==(1000,)*3 and not (r/'ledger/overseer/STOP').exists()\np=r/'scaffold/durable/extract_host.py'\nassert p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()=='194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248'\nsys.path.insert(0,str(p.parent))\nimport extract_host as h\nh._platform()\nfor d in ('    \\\\ncity: Oslo\\\\n     \\\\ncity: Lima\\\\n','     \\\\ncity: Oslo\\\\n    \\\\ncity: Lima\\\\n'):\n print(h._produce(d,None))\n\"\"\"]\nrun=sp.run(cmd,timeout=25,stdin=sp.DEVNULL,capture_output=True)\nassert run.returncode==0 and not run.stderr and len(run.stdout)<4096,(run.returncode,run.stderr[:200])\noutputs=run.stdout.decode().splitlines()\nassert len(outputs)==2\nsummary=[]\nfor i,(document,completion) in enumerate(zip(v._DOCUMENTS,outputs,strict=True)):\n check()\n out={'completion':completion}\n job=dict(work_id='open-route-'+str(i),version='1',route='HIVE-429',document=document)\n span=json.loads(completion)['city']['spans'][0]\n assert span['quote']==document[span['start']:span['end']]=='Oslo'\n result=v.verify(job,out,policy=v._SPAN_POLICY,binding_key=secrets.token_bytes(32))\n assert result is not None and result['passed'] is (i==0) and result['exact'] is (i==0) and result['accuracy']==1-i\n summary.append(dict(public_case=i,bytehash=hashlib.sha256(completion.encode()).hexdigest(),offset=span['start'],matching_span=True,verified=result['passed'],score=result['accuracy']))\ncheck()\nprint(json.dumps(dict(pins=pins,results=summary)))"
+  ],
+  "exit": 0,
+  "result": {
+    "pins": {
+      "scaffold/durable/inspect_verification.py": "901fd512eadf9fa3362ed1af3cbcb6f24b3f29d0902c9d478d71593d184f8b4a",
+      "scaffold/durable/extract_host.py": "194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248",
+      "scaffold/durable/extract_verifier.py": "0e9fc6ae6808f6feaf755aa62ad62042de83386f03996fb69a363c02552a0c04",
+      "evals/hive_extract/extractcheck.py": "cbd535e44e7f1d07295e6ad7ca6d2986c54b7dbd7fd4d98db586033baded5530"
+    },
+    "results": [
+      {
+        "public_case": 0,
+        "bytehash": "5e88b7cfb9f7d85eb48c56789d66253ddec2e20a034b1fbff76051bf49f5a61b",
+        "offset": 11,
+        "matching_span": true,
+        "verified": true,
+        "score": 1.0
+      },
+      {
+        "public_case": 1,
+        "bytehash": "8fca1b5f1723d7a72aa705a23cbb4b86b69f6e6cfe04bd4fcb0908d8091268c7",
+        "offset": 12,
+        "matching_span": true,
+        "verified": false,
+        "score": 0.0
+      }
+    ]
+  },
+  "scope": "Two public W03-INSPECT documents. Synthetic case fixtures mask Fact and Claim into equal-length spaces and LF in the trusted launcher. No response supplied. Restricted W03-HOST receives only an offset-preserving document and picks the first city. Real pinned Inspect scoring on original documents distinguishes fact and claim despite the same literal quote. Coordinator probe only, no general sandbox, sealed evaluation, calibration or promotion."
+}

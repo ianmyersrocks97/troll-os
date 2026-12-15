@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T07:53:44+00:00",
+  "updated": "2026-12-15T08:02:28+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5973,6 +5973,42 @@
       ],
       "runtime": true,
       "built_commit": "01fd9e827e0746d5c6ea69eb6bf9efa488c71e2f"
+    },
+    {
+      "id": "W03-ROUTE",
+      "title": "Bind real restricted production to original-document Inspect scoring",
+      "touches": [
+        "scaffold/durable/verified_city_route.py",
+        "scaffold/durable/test_verified_city_route.py",
+        "reports/W03_ROUTE.md"
+      ],
+      "criteria": "One typed HIVE-429 development path must run the actual W03-HOST restricted child and the existing W03-INSPECT host scoring on the unmodified public documents. Verify two genuine orders, a correct quote at a wrong source position, a measured negative, and a separate invalid case. The original scorer must decide. No supplied result or verdict. Retain the Linux restriction and prove the child receives only offset-preserving text. Preserve private host ownership of target, keys and scoring, existing byte limits, process ownership, timeout and cancellation. Prove changes to the verifier and producer would be detected. No holdouts, network, untrusted code or new registration. Bind the source, projection, route, policy, success, measured negative and replay. Demonstrate missing, stale, conflicting, substituted and altered evidence cannot gain credit, including a rehashed wrong span. Reuse the original fallback and deny unsupported grades. Replay performs no producer launch or duplicate effect. State scope limits.",
+      "source": "W03",
+      "parent": "W03",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01"
+      ],
+      "rank": 53,
+      "attempt": 1,
+      "updated": "2026-12-15T08:02:28+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W03-ROUTE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W03-ROUTE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "One typed HIVE-429 development path must run the actual W03-HOST restricted child and the existing W03-INSPECT host scoring on the unmodified public documents. Verify two genuine orders, a correct quote at a wrong source position, a measured negative, and a separate invalid case. The original scorer must decide. No supplied result or verdict.",
+        "Retain the Linux restriction and prove the child receives only offset-preserving text. Preserve private host ownership of target, keys and scoring, existing byte limits, process ownership, timeout and cancellation. Prove changes to the verifier and producer would be detected. No holdouts, network, untrusted code or new registration.",
+        "Bind the source, projection, route, policy, success, measured negative and replay. Demonstrate missing, stale, conflicting, substituted and altered evidence cannot gain credit, including a rehashed wrong span. Reuse the original fallback and deny unsupported grades. Replay performs no producer launch or duplicate effect. State scope limits."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
