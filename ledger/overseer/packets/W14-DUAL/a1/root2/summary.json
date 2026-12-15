@@ -1,0 +1,15 @@
+{
+  "scope": "Inert builder package files and links. Unpacked control metadata only. No postinst/configuration or final ISO.",
+  "packages": 144,
+  "artifacts": 154,
+  "matches": 355,
+  "severities": {
+    "Negligible": 96,
+    "High": 94,
+    "Medium": 112,
+    "Low": 17,
+    "Unknown": 36
+  },
+  "fixed": 1,
+  "layer_sha256": "82bed4db78a677b2c1d0353fc30c45cc7dd9f5496d0cda83b72863d9eb203b16"
+}

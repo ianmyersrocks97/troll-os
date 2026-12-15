@@ -1,0 +1,56 @@
+{
+  "./usr/share/debootstrap/scripts/debian-common": {
+    "archive": "debootstrap",
+    "archive_sha256": "8c02cb8ad712eb67afb0d23fab175c562804cc97eda70b70cb0f3bc2a21732d7",
+    "file_sha256": "ecec534a61cbc18edfd4fb25c815822f4506a1ac0f0cbed23bfdf6cad62a7dd5",
+    "lines": {
+      "17": "required=\"$(get_debs Priority: required)\"",
+      "22": "required=\"$(get_debs Priority: required)\"",
+      "27": "#required=\"$required $(get_debs Priority: important)\"",
+      "29": "base=\"$(get_debs Priority: important)\"",
+      "39": "*) required=\"mawk $(get_debs Essential: yes)\";;",
+      "41": "elif doing_variant minbase; then",
+      "47": "required=\"$required binutils\"",
+      "76": "required=\"$required usr-is-merged\"",
+      "91": "required=\"$required opensysusers\""
+    }
+  },
+  "./usr/share/debootstrap/scripts/sid": {
+    "archive": "debootstrap",
+    "archive_sha256": "8c02cb8ad712eb67afb0d23fab175c562804cc97eda70b70cb0f3bc2a21732d7",
+    "file_sha256": "6b9cbda309ce1b8fbff227d199c52c72b83c0f309cfd212d57fae117fe64f5dc",
+    "lines": {
+      "5": "variants - buildd fakechroot minbase",
+      "9": "if [ -e \"$DEBOOTSTRAP_DIR/scripts/debian-common\" ]; then",
+      "10": ". \"$DEBOOTSTRAP_DIR/scripts/debian-common\"",
+      "11": "elif [ -e /debootstrap/debian-common ]; then",
+      "12": ". /debootstrap/debian-common",
+      "13": "elif [ -e \"$DEBOOTSTRAP_DIR/debian-common\" ]; then",
+      "14": ". \"$DEBOOTSTRAP_DIR/debian-common\"",
+      "16": "error 1 NOCOMMON \"File not found: debian-common\""
+    }
+  },
+  "./usr/lib/live/build/bootstrap_debootstrap": {
+    "archive": "live-build",
+    "archive_sha256": "58e09779881cbcc631c49ceb703413e0247a87db01823e597b2a1c40a2afd8f4",
+    "file_sha256": "0397f1e77a01f82d83cbf479cf63954c1eb138c8cbba721247f93b03341db8a3",
+    "lines": {
+      "62": "DEBOOTSTRAP_OPTIONS=\"${DEBOOTSTRAP_OPTIONS} --arch=${LB_ARCHITECTURE}\"",
+      "68": "DEBOOTSTRAP_OPTIONS=\"${DEBOOTSTRAP_OPTIONS} --components=$(echo ${LB_PARENT_ARCHIVE_AREAS} | sed -e 's| |,|g')\"",
+      "69": "FOREIGN_DEBOOTSTRAP_OPTIONS=\"--components=$(echo ${LB_PARENT_ARCHIVE_AREAS} | sed -e 's| |,|g')\"",
+      "74": "DEBOOTSTRAP_OPTIONS=\"${DEBOOTSTRAP_OPTIONS} --verbose\"",
+      "80": "DEBOOTSTRAP_OPTIONS=\"${DEBOOTSTRAP_OPTIONS} --no-check-gpg\"",
+      "82": "DEBOOTSTRAP_OPTIONS=\"${DEBOOTSTRAP_OPTIONS} --force-check-gpg\"",
+      "113": "DEBOOTSTRAP_OPTIONS=\"${DEBOOTSTRAP_OPTIONS} --exclude=$(echo ${LB_BOOTSTRAP_QEMU_EXCLUDE} | sed 's|  *|,|g')\""
+    }
+  },
+  "./usr/lib/live/build/config": {
+    "archive": "live-build",
+    "archive_sha256": "58e09779881cbcc631c49ceb703413e0247a87db01823e597b2a1c40a2afd8f4",
+    "file_sha256": "e5f2e6ab7b20e2c02ac3a089c97a5a9c553f485cb26e3511e7df8c485bde5785",
+    "lines": {
+      "471": "DEBOOTSTRAP_OPTIONS=\"${2}\"",
+      "1035": "DEBOOTSTRAP_OPTIONS=\"${DEBOOTSTRAP_OPTIONS}\""
+    }
+  }
+}

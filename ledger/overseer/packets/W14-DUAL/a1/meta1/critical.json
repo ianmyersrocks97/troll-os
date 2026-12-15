@@ -1,0 +1,50 @@
+{
+  "retrieved": "2026-12-15T19:03:26.036560+00:00",
+  "checks": {
+    "CVE-2026-136411": {
+      "url": "https://security-tracker.debian.org/tracker/CVE-2026-136411",
+      "matched": {
+        "busybox": "1:1.37.0-6+b9"
+      },
+      "page_sha256": "22ac4a6c1c0c72c22cea3511f9be880198b738ae54681f9661c2717ea01e3291",
+      "rows": [
+        "trixie 1:1.37.0-6 vulnerable"
+      ]
+    },
+    "CVE-2026-19445": {
+      "url": "https://security-tracker.debian.org/tracker/CVE-2026-19445",
+      "matched": {
+        "libpython3.13-minimal": "3.13.5-2+deb13u5",
+        "libpython3.13-stdlib": "3.13.5-2+deb13u5",
+        "python3.13": "3.13.5-2+deb13u5",
+        "python3.13-minimal": "3.13.5-2+deb13u5"
+      },
+      "page_sha256": "8b737f895b9a977d2faceba9daa59e24a6dec16adcd96aa43f61f6b089c0d1ea",
+      "rows": [
+        "trixie 7.3.19+dfsg-2 vulnerable",
+        "python3.13 ( PTS ) trixie 3.13.5-2+deb13u5 vulnerable"
+      ]
+    },
+    "CVE-2026-52490": {
+      "url": "https://security-tracker.debian.org/tracker/CVE-2026-52490",
+      "matched": {
+        "libtiff6": "4.7.0-3+deb13u3"
+      },
+      "page_sha256": "382f921c76eb5342484e797c6ecac86cffe9f865c256b47fe082444ad5616083",
+      "rows": [
+        "trixie (security), trixie 4.7.0-3+deb13u3 vulnerable"
+      ]
+    },
+    "CVE-2026-6653": {
+      "url": "https://security-tracker.debian.org/tracker/CVE-2026-6653",
+      "matched": {
+        "libxml2": "2.12.7+dfsg+really2.9.14-2.1+deb13u3"
+      },
+      "page_sha256": "e2c617f15c21210bf4b14e3dfba7349a56e335e2cc0cec5a9e5365de711389e7",
+      "rows": [
+        "trixie 2.12.7+dfsg+really2.9.14-2.1+deb13u3 vulnerable",
+        "trixie (security) 2.12.7+dfsg+really2.9.14-2.1+deb13u1 vulnerable"
+      ]
+    }
+  }
+}

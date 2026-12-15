@@ -1,0 +1,1421 @@
+{
+  "schema": "hexgenie.W14.session13/v1",
+  "status": "BLOCKED",
+  "timestamp": "2026-12-15T19:45:52.207046+00:00",
+  "local_root": "D:/hive-work/hx-resume-20261213/integration",
+  "branch": "hx/next03-20261213",
+  "initial_commit": "0476acfcc674a9509a7f3222022186d9f9dba17d",
+  "ancestry": "192755d8543d3786121f84be2496674ab510a43d",
+  "ids": [
+    "W14",
+    "W14-GUEST",
+    "W14-DUAL",
+    "W14-PROMPT",
+    "W28",
+    "W34-ROLLBACK",
+    "W34-RESIDUE",
+    "S0-09",
+    "W20",
+    "W23"
+  ],
+  "development_checks": {
+    "W14-DUAL": {
+      "attempt": 1,
+      "review": "ACCEPT",
+      "review_evidence": "ledger/overseer/packets/W14-DUAL/a1/review.md",
+      "built": "250d1c3f3adfa9367856ccfffdbd33e9b9faa0a1",
+      "integration": "84911573706ac88ccec784b6f1156e922237d132",
+      "measured_command_seconds": {
+        "before": 93.51599999999999,
+        "after": 97.156
+      },
+      "test_evidence": "ledger/overseer/packets/W14-DUAL/a1/integration.json",
+      "input_tokens": null,
+      "cached_tokens": null,
+      "output_tokens": null,
+      "wall_seconds": null
+    },
+    "W14-PROMPT": {
+      "attempt": 1,
+      "review": "ACCEPT",
+      "review_evidence": "ledger/overseer/packets/W14-PROMPT/a1/review.md",
+      "built": "5c497f17f0da652d78f8950163286bf3a7772ce4",
+      "integration": "3c742ae14eaa35d5e16d75c3fd1a19da5d83c4cb",
+      "measured_command_seconds": {
+        "before": 101.25,
+        "after": 97.656
+      },
+      "test_evidence": "ledger/overseer/packets/W14-PROMPT/a1/integration.json",
+      "input_tokens": null,
+      "cached_tokens": null,
+      "output_tokens": null,
+      "wall_seconds": null
+    }
+  },
+  "baseline_replay": "Verified five different boots with six SQL observations each and one rejection before SQL. Evidence replay only.",
+  "product_artifacts": {
+    "fedora": null,
+    "debian_iso": null,
+    "debian_update_disk": null,
+    "state_volumes": []
+  },
+  "screenshots": [],
+  "selected_base": null,
+  "published": false,
+  "release": "WITHHELD",
+  "local_artifacts": [
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/hive-v1-final-a.tar",
+      "bytes": 1822720,
+      "sha256": "fc5a197a923cbc4f788fe685e1834719e904136b41fddcb40b7fc55e08e3fa2a"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/hive-v1-final-b.tar",
+      "bytes": 1822720,
+      "sha256": "fc5a197a923cbc4f788fe685e1834719e904136b41fddcb40b7fc55e08e3fa2a"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/fedora-inputs-a.tar",
+      "bytes": 1843200,
+      "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/fedora-inputs-b.tar",
+      "bytes": 1843200,
+      "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/debian-inputs-a.tar",
+      "bytes": 1832960,
+      "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/debian-inputs-b.tar",
+      "bytes": 1832960,
+      "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/deb1/packages.raw",
+      "bytes": 62238720,
+      "sha256": "3fffe2261211d266888b284397f5012fc0453474a56504892325747860a92451"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/projected1/packages.raw",
+      "bytes": 243005440,
+      "sha256": "7b62a08dd9904e0669a51d7ef562219e396a20eba4d6ea93aa72b22bfe1ed8c9"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/root2/layer.tar",
+      "bytes": 234721280,
+      "sha256": "82bed4db78a677b2c1d0353fc30c45cc7dd9f5496d0cda83b72863d9eb203b16"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/guestroot2/layer.tar",
+      "bytes": 637399040,
+      "sha256": "f884cb329ecfec82895e46c4e7c359dcf733dd76dc5f00d4d0ffc5845ce3f4f4"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/meta1/locks2.json",
+      "bytes": 158149,
+      "sha256": "08c0b66afaa539e0fc72cc9717a13117f700707eaee371b70b1c6538d72e7c59"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/meta1/bootstrap.json",
+      "bytes": 126223,
+      "sha256": "1bdfd227d1737db55ba63a95806f8fcaf9c5b0373891a942769ae88d12471a46"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/mirror1.json",
+      "bytes": 55314,
+      "sha256": "c380f318b868cdf81e10dc1a9b097dcfb5404f88ac7e40a6b6efee3a8ef91e4f"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/sign3/media/inputs.json",
+      "bytes": 534,
+      "sha256": "ffc58e391f0576a4a306d108dcbfd31cabfc202ebaae7870ca562522dc8fce28"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/sign3/media/inputs.sig",
+      "bytes": 96,
+      "sha256": "8a09108c4307572a1119404f5ea08403e301f59314ad856b523eb8a3bd02e3e4"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-DUAL/a1/sign3/verifier/cosign.pub",
+      "bytes": 178,
+      "sha256": "d5fd2a0e4c53a2ad568ec9445c5c34230b70a9020c5af6d1ea9fa751cc265253"
+    }
+  ],
+  "inventory": {
+    "path": "ledger/overseer/packets/W14-DUAL/a1/artifacts.json",
+    "bytes": 154726,
+    "sha256": "167dd8990eec05e315a49390a92446ff952619f072d657399ff4d20525640044"
+  },
+  "inventory_root": "ledger/overseer/packets/W14-DUAL/a1",
+  "prompt_packet": [
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/.gitattributes",
+      "bytes": 21,
+      "sha256": "86ddedff611e41504430c132b76d99570ea6aa48850168d6bab2327da379b75e"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/after-checks.json",
+      "bytes": 2852,
+      "sha256": "d7f2bc7b524a51a8cfe9906234929e05523017da7071ba4fda5beec77a6cc11c"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/after-security.log",
+      "bytes": 501,
+      "sha256": "b2e7087693ed467ef728de46b0af17c261bd5dc5ea20f6766a2c914a721e18d8"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log",
+      "bytes": 2343,
+      "sha256": "428ac2113c34a595a100a796b22f834cbc0d078d77c4bb87eaef34cac40e72e1"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/before-checks.json",
+      "bytes": 2860,
+      "sha256": "d1f53e52d1a9787891a8136ed5e1c216bad157b54469570f952143e51cd3d582"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/before-security.log",
+      "bytes": 501,
+      "sha256": "b2e7087693ed467ef728de46b0af17c261bd5dc5ea20f6766a2c914a721e18d8"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/before-test.log",
+      "bytes": 2343,
+      "sha256": "62421c19056f7ad59d58dae307a9e4f8ae0cc5dcb9a71547ed64cb4dc887df9e"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/brief.md",
+      "bytes": 1816,
+      "sha256": "d9d9cfd1c48dd95a3bc7e2197f42844e8332f364a156569be8bff372b17cd0bc"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/builder-comparison.log",
+      "bytes": 1004,
+      "sha256": "abe1f0b3a2f6b0de925232f3732dae0fb066a89ee3df4ffe726c87d69e4668d2"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/builder-security.log",
+      "bytes": 1012,
+      "sha256": "b3b2c4d190e26212de83d21852309e7485a10661074b68b4f83d9fbc8b75e4bb"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/change.diff",
+      "bytes": 18220,
+      "sha256": "36c80f4dd05e38de8a2aae74dc911e28522d982d5dfcb6b10c61a2935b898639"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/checks.py",
+      "bytes": 2493,
+      "sha256": "a0c69da47e632ce0910b61b9e17c5e921c3a5dcf0a89af915f01baa5f1dd7fba"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/criteria.json",
+      "bytes": 586,
+      "sha256": "e7b4cc07fce270e07125c295e690c238fdd98c1dfb8add1fc1d047dec50efdb0"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/integration.json",
+      "bytes": 7720,
+      "sha256": "209b50818d8dfaaecf955138fb5dae68a53c4da780db6f4b67438792c1fecd6e"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/protected.json",
+      "bytes": 659,
+      "sha256": "ec62fe35f439d4d410b72a6a798066b43328db8eb6e80a8d550ce3db7773053c"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/result.md",
+      "bytes": 1129,
+      "sha256": "f8bb656f4c80ac1a3ebca24a944947852dc441bc0b4ca08a0232cd1728e7b62c"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/review.md",
+      "bytes": 2893,
+      "sha256": "e2532cf7cc82168f7d870f0313ac2029c4a18aaf6a2e2040e0c8be896e5a16d5"
+    },
+    {
+      "path": "ledger/overseer/packets/W14-PROMPT/a1/routing.json",
+      "bytes": 2679,
+      "sha256": "7e454426237965e0794d8d93957898d63fdd26c5418a2cf3e24e470db50d00ce"
+    }
+  ],
+  "session_replay": {
+    "path": "ledger/overseer/packets/W14-DUAL/a1/final-replay.log",
+    "bytes": 134,
+    "sha256": "4e20aee28382d6a2867d5dccc02917244f274e803e538c41db61adaf7ae218a6"
+  },
+  "contexts": {
+    "fedora": {
+      "test_state_uuid": "1f10e3b3-d9f1-582d-aebd-4857b0262343",
+      "inputs": [
+        {
+          "path": "fedora-inputs-a.tar",
+          "size": 1843200,
+          "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+        },
+        {
+          "path": "fedora-inputs-b.tar",
+          "size": 1843200,
+          "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+        }
+      ],
+      "application_files": 88,
+      "status": "BLOCKED",
+      "purpose": "Repeatable staging only. Not bootable. No state volume formatted or attached.",
+      "base": "ghcr.io/ublue-os/base-main@sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "builder": "quay.io/centos-bootc/bootc-image-builder@sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+      "stored": 43002783744,
+      "active_overlay": 5368709120,
+      "minimum_target": 12884901888,
+      "minimum_total": 61256394752,
+      "cap": 60000000000,
+      "container_config": "5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad",
+      "blockers": [
+        "Current recipe allocation before image layers and staging exceeds the approved envelope.",
+        "Builder has Podman, but no admitted signed all-layer replacement for prior license and scanner failures. No SSH or deployment key injected."
+      ]
+    },
+    "debian": {
+      "test_state_uuid": "d17d3409-445e-5f5b-b025-7f75ad236fd5",
+      "inputs": [
+        {
+          "path": "debian-inputs-a.tar",
+          "size": 1832960,
+          "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+        },
+        {
+          "path": "debian-inputs-b.tar",
+          "size": 1832960,
+          "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+        }
+      ],
+      "application_files": 88,
+      "status": "BLOCKED",
+      "purpose": "Repeatable staging only. Not bootable. No state volume formatted or attached.",
+      "builder_packages": 144,
+      "guest_packages": 292,
+      "blockers": [
+        "Missing populated native builder root, complete bootstrap and installer dependency closure, reviewed package configuration and authorized root scan disposition.",
+        "Projected critical matches remain unresolved. ISO and independently selectable update slots absent."
+      ]
+    }
+  },
+  "commands": [
+    "& 'D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe' -IB ledger/overseer/packets/W14-DUAL/a1/verify_final.py",
+    "& 'D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe' -IB ledger/overseer/packets/W14-DUAL/a1/bootstrap.py",
+    "wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB ledger/overseer/packets/W14-DUAL/a1/verify_mirror.py",
+    "wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB ledger/overseer/packets/W14-DUAL/a1/closure.py",
+    "wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/test_linux_genie.py --security",
+    "wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/test_linux_genie.py"
+  ],
+  "observed_lab": {
+    "source_stage": {
+      "test": "source_stage",
+      "files": 88,
+      "manifest_sha256": "424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080",
+      "payload_sha256": "cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01"
+    },
+    "failed_initialization": {
+      "test": "failed_initialization",
+      "restart_required": true,
+      "state_untouched": true
+    },
+    "refusals": {
+      "test": "refusals",
+      "duplicate_worker": true,
+      "absent_state": true,
+      "malformed": 5,
+      "paths": true,
+      "scope": true,
+      "stop": true,
+      "no_work_admitted": true
+    },
+    "checkpoint_restart": {
+      "test": "checkpoint_restart",
+      "before": 102450,
+      "after": 102466,
+      "job": "wo-65370ae3c78fcbdb",
+      "question": "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary.",
+      "proof": {
+        "result": "db039041f620dab72c627d417fc13432d2a9ba3bf1a2cdd87487994f06fcdb0c",
+        "permissions": [
+          "hive:policy:b7bb68f39bdf8b3f2fe59b6a2bd32c4f7e960a9ebcc5c0ad68c051cd5c66b6ef",
+          "hive:policy:d4371c9ad78359d162f3b9a434842708af3955c102c983a04aaca5312a61ce5f"
+        ],
+        "verdicts": [
+          "hive:verdict:a80d92b6593fd51b5a88d497ba94827500e2adadd2b3cc4a6507d3c39787d4ad",
+          "hive:verdict:bb9d47f264157cf6218175ae14b98137e5c2064ffa246ae5472706d90411a8f3"
+        ]
+      },
+      "passages": [
+        {
+          "text": "Booking closes on Friday at 17:00 for the following week.",
+          "offset": 54,
+          "length": 57,
+          "line": 3,
+          "path": "os-image/hive/notes/v1.md",
+          "sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
+          "section": "April · before"
+        },
+        {
+          "text": "Booking closes on Thursday at 12:00 for the following week.",
+          "offset": 52,
+          "length": 59,
+          "line": 3,
+          "path": "os-image/hive/notes/v2.md",
+          "sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
+          "section": "May · after"
+        }
+      ]
+    },
+    "resume_and_replay": {
+      "test": "resume_and_replay",
+      "attempts": 2,
+      "digest": "6eb34a09f5890f7966332b601236d7d88d337cd780ff233732c8895901057591",
+      "job": "wo-65370ae3c78fcbdb",
+      "no_duplicate_effects": true,
+      "no_duplicate_receipts": true,
+      "fallback": "source_backed_recipe"
+    },
+    "edited_reopen": {
+      "test": "edited_reopen",
+      "revision": 1,
+      "sha256": "8f2deff6deb50379a7904a72151086b2c68919823628add174245367a56f8d78"
+    },
+    "checklist": {
+      "test": "checklist",
+      "job": "wo-2052f4e8468f5247",
+      "digest": "668ad77124305176f25d26f1ef0513b4b4e23fb09438f5645189a0ed4e275688"
+    },
+    "corrupt_edit_refused": {
+      "test": "corrupt_edit_refused"
+    },
+    "cancel": {
+      "test": "cancel",
+      "job": "wo-65370ae3c78fcbdb",
+      "after_restart": true
+    },
+    "tampered_operator_refused": {
+      "test": "tampered_operator_refused"
+    },
+    "finished": {
+      "test": "finished",
+      "private_lab_removed": true
+    }
+  },
+  "model_calls": 0,
+  "scanners": {
+    "syft": {
+      "version": "1.57.2",
+      "binary": "D:\\Plans\\hexGenieOS\\runtime\\tools\\syft\\1.57.2\\syft.exe",
+      "sha256": "5c9d2ba5affae29c3c5ba5796ad28fc72780189fafcb893544325902a298b17e",
+      "archive": "0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a"
+    },
+    "grype": {
+      "version": "0.122.1",
+      "binary": "D:\\Plans\\hexGenieOS\\runtime\\tools\\grype\\0.122.1\\grype.exe",
+      "sha256": "663d5d39c88013ef043a159f7ccc3bf6a17a1bb1346edfc2272e2b7e241daf27",
+      "archive": "24e19d6378782d2da343b80c632e342bcdd3bd1bf44e415a0ff81cf85ce1043a"
+    },
+    "database": {
+      "schemaVersion": "v6.1.10",
+      "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-12T00:24:11Z_1797056579.tar.zst?checksum=sha256%3A2d4bbda8d937495a62940a73ccc7a7f960424fa2067ca081289f533424c5fddf",
+      "built": "2026-12-12T06:22:59Z",
+      "path": "D:\\Plans\\hexGenieOS\\runtime\\grype-db\\6\\vulnerability.db",
+      "valid": true
+    }
+  },
+  "unconfigured_root_scans": [
+    {
+      "scope": "Inert builder package files and links. Unpacked control metadata only. No postinst/configuration or final ISO.",
+      "packages": 144,
+      "artifacts": 154,
+      "matches": 355,
+      "severities": {
+        "Negligible": 96,
+        "High": 94,
+        "Medium": 112,
+        "Low": 17,
+        "Unknown": 36
+      },
+      "fixed": 1,
+      "layer_sha256": "82bed4db78a677b2c1d0353fc30c45cc7dd9f5496d0cda83b72863d9eb203b16"
+    },
+    {
+      "scope": "Inert proposed guest package files and links. Unpacked control metadata only. No postinst/configuration or final ISO.",
+      "packages": 292,
+      "artifacts": 4536,
+      "matches": 1507,
+      "severities": {
+        "High": 342,
+        "Medium": 572,
+        "Negligible": 231,
+        "Critical": 32,
+        "Low": 61,
+        "Unknown": 269
+      },
+      "fixed": 756,
+      "layer_sha256": "f884cb329ecfec82895e46c4e7c359dcf733dd76dc5f00d4d0ffc5845ce3f4f4"
+    }
+  ],
+  "bootstrap_projection": {
+    "scope": "Lock metadata projection only. No root filesystem or installation implied.",
+    "plans": {
+      "standard": {
+        "packages": 144,
+        "matches": 383,
+        "severities": {
+          "High": 116,
+          "Medium": 123,
+          "Negligible": 102,
+          "Low": 16,
+          "Unknown": 26
+        },
+        "fixable": 117
+      },
+      "minimal": {
+        "packages": 78,
+        "matches": 214,
+        "severities": {
+          "High": 79,
+          "Medium": 68,
+          "Negligible": 53,
+          "Low": 14
+        },
+        "fixable": 45
+      }
+    }
+  },
+  "reviews": {
+    "builder": [
+      "REJECT",
+      "REJECT",
+      "ACCEPT version and config only"
+    ],
+    "evidence": [
+      "ledger/overseer/packets/W14-DUAL/a1/builder-review.md",
+      "ledger/overseer/packets/W14-DUAL/a1/configuration-gate.md",
+      "ledger/overseer/packets/W14-DUAL/a1/config-review.md"
+    ],
+    "product": "BLOCKED"
+  },
+  "protected": {
+    "before": {
+      "utc": "2026-12-15T18:51:34+00:00",
+      "continuation_head": "0476acfcc674a9509a7f3222022186d9f9dba17d",
+      "resume_sha256": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+      "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+      "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+      "matched": true,
+      "repository_or_fixture_changes": [],
+      "paths_changed": [],
+      "validator_exit": 0,
+      "manifest_drift": [],
+      "manifest_entries": 185,
+      "protected_paths": 29,
+      "coverage": 160,
+      "unresolved": [
+        "VANTA location not established in prior HI-00 inventory"
+      ]
+    },
+    "after_integration": {
+      "utc": "2026-12-15T19:37:11+00:00",
+      "continuation_head": "3c742ae14eaa35d5e16d75c3fd1a19da5d83c4cb",
+      "resume_sha256": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+      "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+      "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+      "matched": true,
+      "repository_or_fixture_changes": [],
+      "paths_changed": [],
+      "validator_exit": 0,
+      "manifest_drift": [],
+      "manifest_entries": 185,
+      "protected_paths": 29,
+      "coverage": 160,
+      "unresolved": [
+        "VANTA location not established in prior HI-00 inventory"
+      ]
+    },
+    "disks": {
+      "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2": {
+        "inode": 49313,
+        "mtime_ns": 1797123639045168019,
+        "size": 583729152,
+        "allocated": 583733248,
+        "sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f"
+      },
+      "/home/hexgenie/hx-vm/build/build.qcow2": {
+        "inode": 50060,
+        "mtime_ns": 1797186703732524532,
+        "size": 20297809920,
+        "allocated": 20298113024,
+        "sha256": "325d9485adfa20275bff22e99378f3ae1ccbef83d82179f6883aed7ef499c5f0"
+      }
+    },
+    "backing_matches": true,
+    "windows_exit": {
+      "utc": "2026-12-15T19:43:06.3020715Z",
+      "free_memory_kb": 11593788,
+      "total_memory_kb": 67009392,
+      "free_D": 339721936896,
+      "free_C": 66092675072,
+      "wsl": "NAME              STATE           VERSION\r\n\r\n* MOM-Postiz        Running         2\r\n\r\n  hexgenie          Running         2\r\n\r\n  docker-desktop    Stopped         2",
+      "wsl_status_matches": true,
+      "wsl_config_present": false,
+      "active_hexgenie_qemu": [],
+      "python": "21BB438C0D4A6F1F164B9A646F6EE000340185E5871180AEC06DB8D3F07C0082",
+      "lock": "EE13041E3FE3907BA983EA052275B3200DFDB00166CFABC105D185B272F20EF1"
+    }
+  },
+  "builders": [
+    {
+      "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder2/host-observed.json",
+      "result": "ledger/overseer/packets/W14-DUAL/a1/builder2/verified.json",
+      "seconds_including_shutdown": 50.054,
+      "overlay_bytes": 43450368,
+      "id": "286b7496-15a7-4270-9022-885f291a0074",
+      "challenge": "b71644d245aecd6f41def3b7087879e8",
+      "profile": "KVM 2 vCPU 2048 MiB no NIC",
+      "warnings": {
+        "denied": 0,
+        "dependency failed": 0,
+        "error": 2,
+        "failed to start": 1,
+        "preset": 8,
+        "sshd": 18,
+        "timed out": 0,
+        "warning": 3
+      },
+      "argv": [
+        "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+        "-no-user-config",
+        "-nodefaults",
+        "-no-reboot",
+        "-machine",
+        "pc,accel=kvm,usb=off",
+        "-cpu",
+        "host",
+        "-smp",
+        "2",
+        "-m",
+        "2048",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-qmp",
+        "stdio",
+        "-nic",
+        "none",
+        "-serial",
+        "file:/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder2/tmp/console",
+        "-sandbox",
+        "on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/share/qemu",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/share/seabios",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/lib/ipxe/qemu",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder2/tmp/only-writable-guest.qcow2,format=qcow2,if=virtio,cache=writeback",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder2/tmp/cidata.raw,format=raw,if=virtio,readonly=on"
+      ]
+    },
+    {
+      "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder4/host-observed.json",
+      "result": "ledger/overseer/packets/W14-DUAL/a1/builder4/verified.json",
+      "seconds_including_shutdown": 103.483,
+      "overlay_bytes": 183762944,
+      "id": "239d800e-7100-4f47-ac6e-9fc83a9cc263",
+      "challenge": "fe469b08cd2f24b35597c932dd4d316a",
+      "profile": "KVM 2 vCPU 2048 MiB no NIC",
+      "warnings": {
+        "denied": 0,
+        "dependency failed": 0,
+        "error": 2,
+        "failed to start": 1,
+        "preset": 8,
+        "sshd": 18,
+        "timed out": 0,
+        "warning": 3
+      },
+      "argv": [
+        "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+        "-no-user-config",
+        "-nodefaults",
+        "-no-reboot",
+        "-machine",
+        "pc,accel=kvm,usb=off",
+        "-cpu",
+        "host",
+        "-smp",
+        "2",
+        "-m",
+        "2048",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-qmp",
+        "stdio",
+        "-nic",
+        "none",
+        "-serial",
+        "file:/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder4/tmp/console",
+        "-sandbox",
+        "on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/share/qemu",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/share/seabios",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/lib/ipxe/qemu",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder4/tmp/only-writable-guest.qcow2,format=qcow2,if=virtio,cache=writeback",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder4/tmp/cidata.raw,format=raw,if=virtio,readonly=on",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/deb1/packages.raw,format=raw,if=virtio,readonly=on"
+      ]
+    },
+    {
+      "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder5/host-observed.json",
+      "result": "ledger/overseer/packets/W14-DUAL/a1/builder5/verified.json",
+      "seconds_including_shutdown": 123.79,
+      "overlay_bytes": 334692352,
+      "id": "c0468295-d38c-48d5-8079-481ffc056073",
+      "challenge": "4ab5d4b6a043ee743ce4dbad92f7a3c6",
+      "profile": "KVM 2 vCPU 2048 MiB no NIC",
+      "warnings": {
+        "denied": 0,
+        "dependency failed": 0,
+        "error": 2,
+        "failed to start": 1,
+        "preset": 8,
+        "sshd": 18,
+        "timed out": 0,
+        "warning": 3
+      },
+      "argv": [
+        "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+        "-no-user-config",
+        "-nodefaults",
+        "-no-reboot",
+        "-machine",
+        "pc,accel=kvm,usb=off",
+        "-cpu",
+        "host",
+        "-smp",
+        "2",
+        "-m",
+        "2048",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-qmp",
+        "stdio",
+        "-nic",
+        "none",
+        "-serial",
+        "file:/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder5/tmp/console",
+        "-sandbox",
+        "on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/share/qemu",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/share/seabios",
+        "-L",
+        "/home/hexgenie/hx-probe/root/usr/lib/ipxe/qemu",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder5/tmp/only-writable-guest.qcow2,format=qcow2,if=virtio,cache=writeback",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/builder5/tmp/cidata.raw,format=raw,if=virtio,readonly=on",
+        "-drive",
+        "file=/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-DUAL/a1/deb1/packages.raw,format=raw,if=virtio,readonly=on"
+      ]
+    }
+  ],
+  "retries": [
+    "builder1 checker host corrected in builder2",
+    "builder3 serial error corrected by unprivileged readback and supervisor in builder4",
+    "new file census for root2 and guestroot2",
+    "comparison fixture interpreter corrected in regression/fixture.json",
+    "initial stage missing expected digest rejected",
+    "Openbox plan replaced by evilwm before lock",
+    "two rejected trial designs revised before narrow acceptance"
+  ],
+  "costs": {
+    "start_observed": "2026-12-15T18:51:34+00:00",
+    "elapsed_since_first_protection_s": 3258,
+    "new_paid_spend_usd": 0,
+    "provider_tokens": null,
+    "cached_reads": null,
+    "provider_billing": null,
+    "profile": "D16. No new paid API, no model swap. Unknowns remain null."
+  },
+  "product_metrics": {
+    "boot_hive_s": null,
+    "interactive_s": null,
+    "idle_ram": null,
+    "peak_ram": null,
+    "disk_bytes": null,
+    "task_latency_s": null,
+    "inference_tokens": null,
+    "citation_score": null,
+    "recovery_s": null
+  },
+  "queue": [
+    {
+      "id": "W14/Fedora",
+      "owner": "OS builder and independent reviewer",
+      "attempts": {
+        "metadata": 1,
+        "stock_probes": 2,
+        "product_builds": 0
+      },
+      "dependencies": [
+        "S0-09",
+        "D13"
+      ],
+      "blocker": "Conservative 61,256,394,752-byte minimum exceeds 60 GB before new layers. Stock root lacks bootc and bootc-image-builder. Prior inventory holds remain.",
+      "next": "Reconcile actual reservations without deleting disks. Review a smaller isolated layout or revised allocation. Verify layer signatures and scan a clean D13-compatible root before conversion.",
+      "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+    },
+    {
+      "id": "W14/Debian",
+      "owner": "Debian builder and independent reviewer",
+      "attempts": {
+        "media_attempts": 2,
+        "configuration_trials": 1,
+        "product_builds": 0
+      },
+      "dependencies": [
+        "D13",
+        "S0-09"
+      ],
+      "blocker": "Only configuration ran. Unresolved findings, no populated native root, reviewed maintainer script run, live-build dynamic dependencies or update slots.",
+      "next": "Refresh expiring locks, replay mirror, then reconcile bootstrap-only versions to updated locks. Review script and mount scope, native offline build dependencies and root findings before installation.",
+      "evidence": "ledger/overseer/packets/W14-DUAL/a1/bootstrap-inspection.json"
+    },
+    {
+      "id": "W28/HIVE",
+      "owner": "Linux runtime builder",
+      "attempts": {
+        "reviewed_tasks": 2,
+        "guest_runs": 0
+      },
+      "dependencies": [
+        "W14",
+        "W03"
+      ],
+      "blocker": "Pinned PyYAML 6.0.3 differs from WSL 6.0.1 and Debian 6.0.2. No admitted CPU runtime or model adapter.",
+      "next": "Resolve the lock with matching reviewed Linux dependencies. Wire read-only instruction weights, disabled network fallback, real accounting and explicit model health.",
+      "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+    },
+    {
+      "id": "W14/Pantheon",
+      "owner": "Desktop builder",
+      "attempts": {
+        "source_reviews": 2,
+        "guest_runs": 0
+      },
+      "dependencies": [
+        "W14",
+        "W28"
+      ],
+      "blocker": "No approved session, user, formatted state disk or graphical guest.",
+      "next": "Provision uid 1000, mount each UUID before the private work directory and service, validate v1 migration and launch the GTK client. Test keyboard and both recipes across reboots.",
+      "evidence": "reports/W14_DUAL.md"
+    },
+    {
+      "id": "W34/recovery",
+      "owner": "OS verification",
+      "attempts": {
+        "input_signature_series": 3,
+        "product_switches": 0
+      },
+      "dependencies": [
+        "W14",
+        "W20"
+      ],
+      "blocker": "No healthy v1 target, signed v2 or independent boot selector.",
+      "next": "Verify an independent guest trust key. Reuse W34 negative checks on actual bootc deployments and Debian slots. Test healthy v2, return, signed fault, automatic v1 and data hash.",
+      "evidence": "receipts/W34-session11.md"
+    },
+    {
+      "id": "W23/release",
+      "owner": "Independent custodian and release owner",
+      "attempts": {
+        "product_trials": 0
+      },
+      "dependencies": [
+        "W14",
+        "W20",
+        "D5"
+      ],
+      "blocker": "No shared release build or external evaluation.",
+      "next": "Custodian retains at least 20 unseen cases outside the workspace. Hardware, production trust, legal review and launch remain separate.",
+      "evidence": "receipts/release-readiness.json"
+    }
+  ],
+  "release_matrix": "receipts/release-readiness-session13.json",
+  "gate_cells": [
+    {
+      "gate": "Current base digest or release hash",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/meta1/verified.json"
+      }
+    },
+    {
+      "gate": "Upstream base signature or signed distribution indexes",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/meta1/verified.json"
+      }
+    },
+    {
+      "gate": "Proposed package or layer inventory with file scan",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/guestroot2/summary.json"
+      }
+    },
+    {
+      "gate": "Final installed filesystem, provenance and license review",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/meta1/audit2/scope.json"
+      }
+    },
+    {
+      "gate": "Prior Fedora product gates or current Debian finding disposition",
+      "fedora": {
+        "status": "FAIL",
+        "evidence": "ledger/overseer/packets/S0-09/a1/s9-gates.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/scan-delta.json"
+      }
+    },
+    {
+      "gate": "Stock KVM builder has bootc tooling or runs Debian configuration",
+      "fedora": {
+        "status": "FAIL",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder2/host-observed.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder5/verified.json"
+      }
+    },
+    {
+      "gate": "Builder boot free of SSH and preset errors",
+      "fedora": {
+        "status": "FAIL",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder2/host-observed.json"
+      },
+      "debian": {
+        "status": "FAIL",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder5/host-observed.json"
+      }
+    },
+    {
+      "gate": "Product build admission",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/configuration-gate.md"
+      }
+    },
+    {
+      "gate": "Shared application packaged twice with identical bytes",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/hive-v1-final.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/hive-v1-final.json"
+      }
+    },
+    {
+      "gate": "Per-base packaging fragments staged twice with identical bytes",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Two clean v1 image builds",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Boot artifact comparison and any conversion checks",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Offline stock Fedora builder SQL and marker controls",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder2/verified.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/builder5/verified.json"
+      }
+    },
+    {
+      "gate": "Two fresh offline product boots using own boot chain",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Product identity, challenge, service account and six SQL cases",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Linux process startup and injected setup failure",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-security.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-security.log"
+      }
+    },
+    {
+      "gate": "Guest HIVE activation and dedicated state volume",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Local weights rehashed",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      }
+    },
+    {
+      "gate": "CPU inference admission and settings",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      }
+    },
+    {
+      "gate": "Real in-guest model request and output",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json"
+      }
+    },
+    {
+      "gate": "GTK source and v1 contract review",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/review.md"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/review.md"
+      }
+    },
+    {
+      "gate": "WSL exact request, cited passages and deterministic checklist",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      }
+    },
+    {
+      "gate": "Graphical Pantheon, keyboard, focus and screenshots in guest",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "reports/W14_DUAL.md"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "reports/W14_DUAL.md"
+      }
+    },
+    {
+      "gate": "Guest recipe reuse and citation navigation",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "reports/W14_DUAL.md"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "reports/W14_DUAL.md"
+      }
+    },
+    {
+      "gate": "Linux retrieval pause, process restart and one resume",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      }
+    },
+    {
+      "gate": "Replayed start without duplicate publication or receipts",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      }
+    },
+    {
+      "gate": "Edited Markdown save and reopen across process restart",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      }
+    },
+    {
+      "gate": "Guest reboot, same task, volume persistence and edit hash",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Linux cancellation after restart",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      }
+    },
+    {
+      "gate": "Linux path, scope and missing-state denials",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-security.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-security.log"
+      }
+    },
+    {
+      "gate": "Linux corrupted edit and operator tamper denials",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      }
+    },
+    {
+      "gate": "Guest cancellation and access control checks",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Guest missing model and state volume recovery",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "v1 state migration compatibility",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Disposable signed input manifest verified",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      }
+    },
+    {
+      "gate": "Unsigned input manifest refused",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      }
+    },
+    {
+      "gate": "Modified input manifest refused",
+      "fedora": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      },
+      "debian": {
+        "status": "PASS",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      }
+    },
+    {
+      "gate": "Deployment trust, read-only update media and selectable targets",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Unsigned OS switch refused with targets unchanged",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      }
+    },
+    {
+      "gate": "Tampered OS switch refused with targets unchanged",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      }
+    },
+    {
+      "gate": "Signed healthy v2 upgrade retaining saved work",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Supported return to healthy v1",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Signed fault deployment, health detection and automatic rollback",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Recovered v1 task, history, edited file and loop prevention",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Firmware Secure Boot",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Product timing, memory, disk, task, tokens and recovery",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json"
+      }
+    },
+    {
+      "gate": "Independent unseen evaluation",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/OWNER_QUEUE.md"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "ledger/overseer/OWNER_QUEUE.md"
+      }
+    },
+    {
+      "gate": "Physical hardware",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/OWNER_QUEUE.md"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "ledger/overseer/OWNER_QUEUE.md"
+      }
+    },
+    {
+      "gate": "Production signing",
+      "fedora": {
+        "status": "UNRUN",
+        "evidence": "receipts/release-readiness.json"
+      },
+      "debian": {
+        "status": "UNRUN",
+        "evidence": "receipts/release-readiness.json"
+      }
+    },
+    {
+      "gate": "Release",
+      "fedora": {
+        "status": "BLOCKED",
+        "evidence": "receipts/release-readiness.json"
+      },
+      "debian": {
+        "status": "BLOCKED",
+        "evidence": "receipts/release-readiness.json"
+      }
+    }
+  ]
+}

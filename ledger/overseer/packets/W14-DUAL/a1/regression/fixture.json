@@ -1,0 +1,38 @@
+[
+  {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "test"
+    ],
+    "exit": 0,
+    "elapsed": 1.172,
+    "log": "base-python-fixture-test.log",
+    "sha256": "b3d0b639c7ece6c658a3327ed7d0b0b4504b16c8cfc28eb756ee7bfa8312d241"
+  },
+  {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "contract"
+    ],
+    "exit": 0,
+    "elapsed": 0.172,
+    "log": "base-python-fixture-contract.log",
+    "sha256": "2bebe3f2f975d943cb83facfde3caaa4a810009dc602918659c4681e70cc2ec8"
+  },
+  {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "security"
+    ],
+    "exit": 0,
+    "elapsed": 0.203,
+    "log": "base-python-fixture-security.log",
+    "sha256": "500a4fe3cb814dc4cbcf84b98b73a844a450bdbc531309ace469faa83986fc63"
+  }
+]

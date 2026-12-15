@@ -1,0 +1,255 @@
+{
+  "root2": {
+    "distinct_advisories_by_severity": {
+      "Negligible": 44,
+      "High": 24,
+      "Medium": 49,
+      "Low": 9,
+      "Unknown": 9
+    },
+    "critical": [],
+    "fixed_version_matches_by_type": {
+      "binary": 1
+    }
+  },
+  "guestroot2": {
+    "distinct_advisories_by_severity": {
+      "High": 270,
+      "Medium": 425,
+      "Negligible": 108,
+      "Critical": 28,
+      "Low": 34,
+      "Unknown": 269
+    },
+    "critical": [
+      {
+        "id": "CVE-2026-136411",
+        "package": "busybox",
+        "version": "1:1.37.0-6+b9",
+        "state": "wont-fix",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-139120",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-43185",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-115557",
+        "package": "python",
+        "version": "3.13.5",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-19445",
+        "package": "libpython3.13-minimal",
+        "version": "3.13.5-2+deb13u5",
+        "state": "wont-fix",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-19445",
+        "package": "libpython3.13-stdlib",
+        "version": "3.13.5-2+deb13u5",
+        "state": "wont-fix",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-19445",
+        "package": "python",
+        "version": "3.13.5",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-19445",
+        "package": "python3.13",
+        "version": "3.13.5-2+deb13u5",
+        "state": "wont-fix",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-19445",
+        "package": "python3.13-minimal",
+        "version": "3.13.5-2+deb13u5",
+        "state": "wont-fix",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-72355",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-43414",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-53246",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-43083",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-89637",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-43197",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-43465",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-53224",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-52490",
+        "package": "libtiff6",
+        "version": "4.7.0-3+deb13u3",
+        "state": "wont-fix",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-31609",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-31608",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-31536",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-64216",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-80670",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-46325",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-53010",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-64066",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-89675",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-64068",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-6653",
+        "package": "libxml2",
+        "version": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+        "state": "wont-fix",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-64067",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-64160",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      },
+      {
+        "id": "CVE-2026-53260",
+        "package": "linux-kernel",
+        "version": "6.12.121+deb13-amd64",
+        "state": "fixed",
+        "count": 1
+      }
+    ],
+    "fixed_version_matches_by_type": {
+      "linux-kernel": 697,
+      "binary": 59
+    }
+  }
+}

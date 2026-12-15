@@ -1,0 +1,41 @@
+{
+  "base-files": [
+    {
+      "context": [
+        " from Perl and its SPDX name is \"Artistic License 1.0 (Perl)\".",
+        "",
+        "Files: licenses/AGPL-*",
+        "       licenses/GFDL-*",
+        "       licenses/GPL-*"
+      ],
+      "line": 29,
+      "sha256": "851b8a82bc5c831cd7e603af8d07a78e1b5e564c6bfa212ac7d4d11f52db83f8"
+    }
+  ],
+  "ca-certificates": [
+    {
+      "context": [
+        " 1.12. \"Secondary License\"",
+        "     means either the GNU General Public License, Version 2.0, the GNU",
+        "     Lesser General Public License, Version 2.1, the GNU Affero General",
+        "     Public License, Version 3.0, or any later versions of those",
+        "     licenses."
+      ],
+      "line": 110,
+      "sha256": "887cc4b9d1650ae9c158593bf9b87187c9b6c94286fcb402101e834fd480ea72"
+    }
+  ],
+  "python3-certifi": [
+    {
+      "context": [
+        " 1.12. \"Secondary License\"",
+        "     means either the GNU General Public License, Version 2.0, the GNU",
+        "     Lesser General Public License, Version 2.1, the GNU Affero General",
+        "     Public License, Version 3.0, or any later versions of those",
+        "     licenses."
+      ],
+      "line": 67,
+      "sha256": "887cc4b9d1650ae9c158593bf9b87187c9b6c94286fcb402101e834fd480ea72"
+    }
+  ]
+}

@@ -1,0 +1,409 @@
+{
+  "CVE-2026-115557": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-115557",
+    "matched": [
+      "python"
+    ],
+    "page_sha256": "a8d82c0a66a3397828e4e3f9c4b159a98909c77c0e2739348d7587294ed22875",
+    "trixie": [
+      "python3.13 ( PTS ) trixie 3.13.5-2+deb13u5 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-136411": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-136411",
+    "matched": [
+      "busybox"
+    ],
+    "page_sha256": "22ac4a6c1c0c72c22cea3511f9be880198b738ae54681f9661c2717ea01e3291",
+    "trixie": [
+      "trixie 1:1.37.0-6 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-139120": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-139120",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "dfe89b45844110a9578be7b5e5de1986a118f2268d0deb621c66682453629a26",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-19445": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-19445",
+    "matched": [
+      "libpython3.13-minimal",
+      "libpython3.13-stdlib",
+      "python",
+      "python3.13",
+      "python3.13-minimal"
+    ],
+    "page_sha256": "8b737f895b9a977d2faceba9daa59e24a6dec16adcd96aa43f61f6b089c0d1ea",
+    "trixie": [
+      "trixie 7.3.19+dfsg-2 vulnerable",
+      "python3.13 ( PTS ) trixie 3.13.5-2+deb13u5 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-31536": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-31536",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "11a0a7c0bf94b7457afd5032e04098f6a5e1b8115bb135a1daf8ec996b454168",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-31608": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-31608",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "28697a58eecff48289ada682ebb4165fb4c1bf5fa1ece1003fb5da7c72199d2b",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie (not affected)"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-31609": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-31609",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "4b40c05198565aa78b759735e0e62e99cd033ca6daf7cb7f694a5f24ed7e849c",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie (not affected)"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-43083": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-43083",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "0c81c28e76af7fa689f97f880f92741ca5171c400287e533cded787b30d0c119",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-2 DSA-6602-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-43185": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-43185",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "3b62d91d591d9261b9286d9f2ec150515dcbde06ffb2c0ceca93aa9d4be62567",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-2 DSA-6602-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-43197": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-43197",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "11fa07f9edf264dfb006b20adb68db19589032d3f508bb52ef503eaba0185892",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.105-1 DSA-6466-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-43414": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-43414",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "a4aa12657379125279daba6ef1139df75268a5a05c9699ae31b036accd53880a",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-2 DSA-6602-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-43465": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-43465",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "05505b06469d3f36e8105ae83993962e84bec1b1232e552b83b731a370bcca9c",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-2 DSA-6602-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-46325": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-46325",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "d16ef24137fed66a7e5d762f60d407e1aae938f71d0eba4c59b66ad0805e81d8",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-2 DSA-6602-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-52490": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-52490",
+    "matched": [
+      "libtiff6"
+    ],
+    "page_sha256": "382f921c76eb5342484e797c6ecac86cffe9f865c256b47fe082444ad5616083",
+    "trixie": [
+      "trixie (security), trixie 4.7.0-3+deb13u3 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-53010": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-53010",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "b2e83378c9bb85cbb4191cbb7e742a1645c356b24eecc9d7d18ef7ffeb55adbb",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.111-1 DSA-6528-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-53224": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-53224",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "92ad01931f50dd4065e8d4fc148f9c918874679c75148d13da014475beb28556",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-2 DSA-6602-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-53246": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-53246",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "86f1b8ca0dc2403337083d75152c921dc87914d6172abd0bfcef2ca881150419",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-53260": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-53260",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "76f979358a9efb12ee5d1002a715b381b855d698c289b3fa6325b3d290349445",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.100-1 DSA-6405-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-64066": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-64066",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "fae8f6614db77a9039d25b1e1270aa9ab56790b70b69ec7394d1159f852f5db5",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-64067": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-64067",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "89169c05a6575859d321e307af1fe9f44257606ea8986b1c73b4c692cfeb85bc",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-64068": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-64068",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "48940bef785668afe91c67f48d2d277e0facfd7b49c84cb03b2017077086ffab",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.115-2 DSA-6602-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-64160": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-64160",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "91dba2628c4cde5b827b57e54211f320b0ebae331095d5c3b891140f467ed213",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-64216": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-64216",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "c7855f0c69a3f386fcd43c1ccb9247385713a481b2c2577a5024c86cef27dde1",
+    "trixie": [
+      "trixie 6.12.117-1 fixed",
+      "trixie (security) 6.12.121-1 fixed",
+      "linux source trixie 6.12.107-1 DSA-6477-1"
+    ],
+    "labels": [
+      "fixed"
+    ]
+  },
+  "CVE-2026-6653": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-6653",
+    "matched": [
+      "libxml2"
+    ],
+    "page_sha256": "e2c617f15c21210bf4b14e3dfba7349a56e335e2cc0cec5a9e5365de711389e7",
+    "trixie": [
+      "trixie 2.12.7+dfsg+really2.9.14-2.1+deb13u3 vulnerable",
+      "trixie (security) 2.12.7+dfsg+really2.9.14-2.1+deb13u1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-72355": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-72355",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "022e7aa1e13be9a702e89e52dc95711eae62e5640214259f64e3b2c31170112e",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-80670": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-80670",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "439bf1441b15ef8e2057fb289264aaf757c87c7a55e28b49cb60f0cfed71f57a",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-89637": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-89637",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "1517319918f59b29b698ee339b20c23bdc2eb9db5b19763e86ffeb22986ab7d5",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  },
+  "CVE-2026-89675": {
+    "url": "https://security-tracker.debian.org/tracker/CVE-2026-89675",
+    "matched": [
+      "linux-kernel"
+    ],
+    "page_sha256": "0bae0f90c642a43fc5fdc002a1c950d1166f97c3f143042317fcb6593fb8f2b8",
+    "trixie": [
+      "trixie 6.12.117-1 vulnerable",
+      "trixie (security) 6.12.121-1 vulnerable"
+    ],
+    "labels": [
+      "vulnerable"
+    ]
+  }
+}

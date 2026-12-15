@@ -1,0 +1,40 @@
+{
+  "scope": "Input digests only. This verifies a disposable offline blob signature. No OS image, deployment, update, guest trust or firmware verification.",
+  "version": "3.1.6",
+  "cosign_sha256": "0a5abb35f16b18266d6f3991cb69f8933c4449c1eafb475ae57bde554b273ddf",
+  "signed_file_sha256": "ffc58e391f0576a4a306d108dcbfd31cabfc202ebaae7870ca562522dc8fce28",
+  "operations": {
+    "generate": {
+      "exit": 0,
+      "stderr_hash": "681236b2a3da3c3b865891597bbb74f6b2abf955cef562b8a22b89ca4836d1d7",
+      "stdout_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sign": {
+      "exit": 0,
+      "stderr_hash": "716a31c7c87dfdb5e85bde164b07a6246aa199bc4c7f3ab16891e381939032b8",
+      "stdout_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "valid": {
+      "exit": 0,
+      "stderr_hash": "4aa6b45240cb52551081df547df0dc4445312d1a63237c6fc9b276aa4a19f9a8",
+      "stdout_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "unsigned": {
+      "exit": 1,
+      "stderr_hash": "e518a7d3ab5c257c5175619c618fddebb9a03d89e275dacf10d67b0cfaa37ebb",
+      "stdout_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tampered": {
+      "exit": 1,
+      "stderr_hash": "a6c879690a44e572d9201fc956ba8725b61681366b17004fc388e423c40524ad",
+      "stdout_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "valid_again": {
+      "exit": 0,
+      "stderr_hash": "4aa6b45240cb52551081df547df0dc4445312d1a63237c6fc9b276aa4a19f9a8",
+      "stdout_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "key_sha256": "d5fd2a0e4c53a2ad568ec9445c5c34230b70a9020c5af6d1ea9fa751cc265253",
+  "private_material_removed": true
+}

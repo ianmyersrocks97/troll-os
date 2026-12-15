@@ -1,0 +1,87 @@
+{
+  "2025_ring": "9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac",
+  "bootstrap": {
+    "exit": 2,
+    "file": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+    "key": "0ae76038c1b1c9dd42647f0d71733523a7633b371d2f2ce9b7ea39b1a95e53ce",
+    "valid": [
+      "4CB50190207B4758A3F73A796ED0E7B82643E131"
+    ]
+  },
+  "full": {
+    "trixie": {
+      "date": "Sat, 21 Nov 2026 09:15:44 UTC",
+      "files": {
+        "main/binary-amd64/Packages": [
+          "2efd6103f013081f8118f4c9f228739bc97bff2e4e1de496f80458c7e72a24ac",
+          56634892
+        ],
+        "main/binary-amd64/Packages.xz": [
+          "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+          9679304
+        ]
+      },
+      "keys": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017",
+      "release": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+      "signers": [
+        "4CB50190207B4758A3F73A796ED0E7B82643E131",
+        "B8E5F13176D2A7A75220028078DBA3BC47EF2265",
+        "41587F7DB8C774BCCF131416762F67A0B2C39DE4"
+      ],
+      "until": null,
+      "url": "https://deb.debian.org/debian/dists/trixie/"
+    },
+    "trixie-security": {
+      "date": "Tue, 15 Dec 2026 16:44:19 UTC",
+      "files": {
+        "main/binary-amd64/Packages": [
+          "35776ad4ffb9e37cce8412e00d4aad5ccdd2d42669c9042932e7e5c55dad4404",
+          2351368
+        ],
+        "main/binary-amd64/Packages.xz": [
+          "9f7ebbcdfbc988e3ec0f096aa4760af609a3fedd8867e9781ebd130d172fdb6e",
+          329236
+        ]
+      },
+      "keys": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017",
+      "release": "1d3346b5c374be3f433e7f37d0723ee2972eae960b24ca051c7d34f8dcbf124d",
+      "signers": [
+        "B0CAB9266E8C3929798B3EEEBDE6D2B9216EC7A8",
+        "89C87ACEA5DD6B8E6A7068808E9F831205B4BA95"
+      ],
+      "until": "Tue, 22 Dec 2026 16:44:19 UTC",
+      "url": "https://deb.debian.org/debian-security/dists/trixie-security/"
+    },
+    "trixie-updates": {
+      "date": "Tue, 15 Dec 2026 14:12:13 UTC",
+      "files": {
+        "main/binary-amd64/Packages": [
+          "7f1dd99bbd1a0416d39499892ec12ff38d80637029114d234c38972bba8ae041",
+          2351
+        ],
+        "main/binary-amd64/Packages.xz": [
+          "eea860c5dea11680e64299adb2736c2367c4235763a66f2b70ca61ce1b51978a",
+          1108
+        ]
+      },
+      "keys": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017",
+      "release": "bb602794349ba5dab1e77e059291969e84f0c99cae6e080e09084539622af64e",
+      "signers": [
+        "4CB50190207B4758A3F73A796ED0E7B82643E131",
+        "B8E5F13176D2A7A75220028078DBA3BC47EF2265"
+      ],
+      "until": "Tue, 22 Dec 2026 14:12:13 UTC",
+      "url": "https://deb.debian.org/debian/dists/trixie-updates/"
+    }
+  },
+  "older_ring": "569ff79d0f53744f46ef22cc5f88b88180f95a21fd03c065d416b8de4d58efa0",
+  "scope": "Historical Ubuntu trust path, one historical verifiable Debian signer and two unknown keys. The verified 2025 keyring then validates all current signatures.",
+  "ubuntu": {
+    "exit": 0,
+    "file": "cdb2f31d809f589719a53c6ad15f255b27569c4059542ada282aaa21b8e164b0",
+    "key": "80a36b0a6de2f69f49d2df75ef473ccde121e9e190b9ea01d20a4f63778d5c31",
+    "valid": [
+      "F6ECB3762474EDA9D21B7022871920D1991BC93C"
+    ]
+  }
+}

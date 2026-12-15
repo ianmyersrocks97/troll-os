@@ -1,0 +1,16 @@
+﻿{
+    "free_memory_kb":  31588488,
+    "total_memory_kb":  67009392,
+    "free_D":  343211274240,
+    "free_C":  63115304960,
+    "WSL_config":  {
+
+                   },
+    "wsl":  "  NAME              STATE           VERSION\r\n\r\n* MOM-Postiz        Running         2\r\n\r\n  hexgenie          Running         2\r\n\r\n  docker-desktop    Stopped         2\r\n\r\n\r\n",
+    "cli_pins":  [
+                     "04BB534359956E47BD24441143FA86687B55054B6FC4ED7951AE7428589A655A",
+                     "A7E945068D6EEE4C2F6FFBAF0E7532FB1F2FBEE787F87C967C0303D81A19B03B"
+                 ],
+    "python":  "21BB438C0D4A6F1F164B9A646F6EE000340185E5871180AEC06DB8D3F07C0082",
+    "lock":  "EE13041E3FE3907BA983EA052275B3200DFDB00166CFABC105D185B272F20EF1"
+}

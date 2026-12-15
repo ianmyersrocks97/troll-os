@@ -1,0 +1,70 @@
+{
+  "utc": "2026-12-15T19:24:26Z",
+  "uid": 1000,
+  "root": "/mnt/d/hive-work/hx-resume-20261213/integration",
+  "kvm": true,
+  "disk_free": {
+    "/mnt/d/hive-work/hx-resume-20261213/integration": 340197961728,
+    "/home/hexgenie": 1002801602560
+  },
+  "memory": [
+    "MemTotal:       32814724 kB",
+    "MemFree:         6088712 kB",
+    "MemAvailable:   28524548 kB"
+  ],
+  "reserved": 43002783744,
+  "cap": 60000000000,
+  "disks": {
+    "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2": {
+      "inode": 49313,
+      "mtime_ns": 1797123639045168019,
+      "size": 583729152,
+      "allocated": 583733248,
+      "sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f"
+    },
+    "/home/hexgenie/hx-vm/build/build.qcow2": {
+      "inode": 50060,
+      "mtime_ns": 1797186703732524532,
+      "size": 20297809920,
+      "allocated": 20298113024,
+      "sha256": "325d9485adfa20275bff22e99378f3ae1ccbef83d82179f6883aed7ef499c5f0"
+    }
+  },
+  "tools": {
+    "python3": {
+      "path": "/usr/bin/python3",
+      "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
+    },
+    "gpgv": {
+      "path": "/usr/bin/gpgv",
+      "sha256": "f14d026b9eae172c432e015bce227483293b4966f2f3fdcfa582f71d3dbb2ae8"
+    },
+    "apt-get": {
+      "path": "/usr/bin/apt-get",
+      "sha256": "87279ca48820a0423c2ee8b25dba48af0ad7d9f46c16f1e3cfdc07934dcf5ae1"
+    },
+    "dpkg-deb": {
+      "path": "/usr/bin/dpkg-deb",
+      "sha256": "fc9dde782ca8309b65ab92e61d13318bf463cd1aa71daa8967b87b81b48b63d2"
+    },
+    "cosign": null,
+    "skopeo": null,
+    "podman": null,
+    "bootc": null,
+    "bootc-image-builder": null,
+    "lb": null,
+    "debootstrap": null,
+    "xorriso": null,
+    "qemu-img": {
+      "path": "/home/hexgenie/hx-probe/root/usr/bin/qemu-img",
+      "sha256": "2009372c8d815295cb54d3866cf55b045433e478fef971475b863ac3dbfb9682"
+    },
+    "qemu-system-x86_64": {
+      "path": "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+      "sha256": "774bfda7b6e41beece5b3abff3568b08b268e0df126eb3b301c1d533a25f2510"
+    },
+    "grype": null,
+    "syft": null,
+    "Xvfb": null
+  }
+}

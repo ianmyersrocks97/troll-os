@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T19:39:55+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-15T19:46:36+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -1208,10 +1208,12 @@
         "ledger/overseer/packets/W14/a1/s9-local-tools.json",
         "reports/W14_FIXTURE.md",
         "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
-        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json"
+        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json",
+        "receipts/W14-session13.json",
+        "receipts/W14-session13.md"
       ],
-      "blocker": "Disposable tests authorized. Stock Fedora guest verified and 189 Debian inputs cached. Need a checked build environment, current security updates, two actual artifacts and signed update, failure and recovery evidence.",
-      "updated": "2026-12-15T18:34:22+00:00",
+      "blocker": "Fedora exceeds the reviewed allocation and lacks verified clean layers. Debian configuration passed, but native root, dynamic build inputs and findings remain open. Neither has a bootable image, admitted model or signed recovery.",
+      "updated": "2026-12-15T19:46:35+00:00",
       "canonical_dependency": "W00,W01; early staging allowed",
       "criteria": "two comparable disposable artifacts where feasible; same task, boot/hardware/recovery evidence, select one production chain by measured fit; no live disk writes.",
       "record": "06_Build.md section 5",
@@ -1685,10 +1687,11 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "receipts/release-readiness.json",
-        "reports/W23_EVIDENCE.md"
+        "reports/W23_EVIDENCE.md",
+        "receipts/release-readiness-session13.json"
       ],
-      "blocker": "No common release candidate for twenty journeys. Ten blocked and ten unrun.",
-      "updated": "2026-12-15T12:41:06+00:00",
+      "blocker": "No common release candidate. Ten blocked and ten unrun journeys after W14 Linux development checks.",
+      "updated": "2026-12-15T19:46:35+00:00",
       "canonical_dependency": "W16\u2013W22 + relevant W03\u2013W06 gates",
       "criteria": "PASS/FAIL/BLOCKED/NOT_RUN by gate, exact commit/artifact hashes and limitations; no untested public claim.",
       "record": "06_Build.md section 5",
@@ -6987,7 +6990,7 @@
       "protected.json_sha256": "ec62fe35f439d4d410b72a6a798066b43328db8eb6e80a8d550ce3db7773053c"
     }
   ],
-  "reason": "W14 dual image development. Separate W28 Linux port, current input checks and offline builders.",
+  "reason": "All 24 original gaps remain. W14-DUAL and W14-PROMPT are reviewed development work. Neither base has cleared inputs, guest trials or signed recovery.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

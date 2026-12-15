@@ -1,0 +1,240 @@
+{
+  "schema": "hexgenie.w23.session13/v1",
+  "work_id": "W23",
+  "status": "BLOCKED",
+  "evidence": "receipts/W14-session13.json",
+  "baseline": {
+    "path": "receipts/release-readiness.json",
+    "bytes": 402450,
+    "sha256": "a52b670b8b241cfb1643a3dbb083cfa394e0c5604b5f24140361bf8d4e3fff11"
+  },
+  "counts": {
+    "BLOCKED": 10,
+    "NOT_RUN": 10
+  },
+  "gates": [
+    {
+      "id": "L01",
+      "journey": "Bootable OS",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No selected, license-cleared signed image, disposable guest trial or spare-drive approval. Unknown acceleration, dependency closure, first run and GPU support.",
+        "next_test": "Reconcile the complete source and inventory, clear D13 and signature gates, boot each authorized VM, then repeat on owner-supplied declared hardware. Record first task, input, display, audio, network, GPU and recovery."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json",
+        "ledger/overseer/packets/W14-DUAL/a1/builder5/verified.json"
+      ]
+    },
+    {
+      "id": "L02",
+      "journey": "Contained preview",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "Only the desk process restarted under a surviving trusted supervisor. Synthetic ZIP to plain text, no browser, general process or network isolation, machine restart or retained production profile.",
+        "next_test": "Restart both the packaged desk and its supervisor on a supported platform. Reopen the task under new consent, deny sibling access and stale replies, then compare state and cleanup."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L03",
+      "journey": "Integrated preview",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "Trusted parent survived Pilot restart. Esc or C cancelled review without undoing a saved file. Trial exit removed the temporary folder. No persistent owner folder, general app control, machine crash or hostile-writer isolation.",
+        "next_test": "On an authorized supported desktop, scope one ordinary host folder and app. Deny sibling access, revoke during readback, cancel and verify the authorized file and cleanup independently."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L04",
+      "journey": "Local default",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No packaged offline setup, full task inventory, network audit or established current local model eligibility. Audit hooks do not prove network confinement.",
+        "next_test": "After approved setup disconnect network on a declared machine, repeat each advertised task and audit traffic and backend attribution. Require useful output and explicit unavailable states."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json",
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L05",
+      "journey": "Cloud option/profile",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "D16 permits no paid or API-key provider setup by this task. There is no authorized account, registered route, verified cost boundary or actual fallback.",
+        "next_test": "Only with owner authorization and setup, test consent, redaction and disablement through LiteLLM. Verify task, fault, explicit fallback or refusal and any required Postgres over-budget denial before paid use."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L06",
+      "journey": "Make",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "No packaged editor or independent playback. Intensity is not phoneme accuracy. Shared background checks are limited. Private W08 preview receipts do not publish or execute a site.",
+        "next_test": "Have an independent user open, edit, re-export and play the delivered artifact on a declared platform. Verify editable source, content and synchronization against the declared acceptance criteria."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L07",
+      "journey": "Plan",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "Bounded dependencies do not establish general user planning, assumption elicitation or supervisor admission.",
+        "next_test": "Give a new user a constrained task with a missing assumption. Verify dependency ordering, an explicit question or stop, feasible resources and absence of unrequested effects."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L08",
+      "journey": "Research",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "Local observations do not establish current web sources, dated provenance, human calibration or a coupled ordinary-user research task.",
+        "next_test": "Give an unseen dated question with contradictory sources. Independently resolve every cited span, date, alternative account and uncertainty, and reject a plausible false quote."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L09",
+      "journey": "Do",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "Independent disposable trials do not establish an integrated durable external effect. Ambiguous bytes, stale ownership and quarantine collisions require reconciliation. No remote or power-loss test.",
+        "next_test": "Interrupt a sanctioned supported action across its commit boundary, restart its owner, independently verify changed state and require exactly one effect. Preserve ambiguous evidence without retry."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L10",
+      "journey": "Reuse",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "Inputs are known. No independently isolated held-out outcome or recipe promotion. Cancellation in the channel exercise occurred only at a step boundary.",
+        "next_test": "Seal a distinct input before development, reuse the unchanged engine and recipe, independently score the result and compare operation, permission and replay history."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L11",
+      "journey": "Missing dependency",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "One trusted offline-configured adapter. No general acquisition, network confinement, verified signature, transitive safety or counsel determination.",
+        "next_test": "Start from a supported missing dependency. Check approved provenance and terms or state the exact limit. Interrupt installation and verify restoration, foreign-file preservation and safe retry under a fresh grant."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-security.log"
+      ]
+    },
+    {
+      "id": "L12",
+      "journey": "Recovery",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No current deployment identity, effective context, permission, live fault, distinct eligible fallback or restoration. budget_end is a fixture deadline. No lease issued or model dispatched. S0-05 lacks authenticated per-sample attribution, repair and isolated VERIFY.",
+        "next_test": "On authorized hardware bind gateway and backend identity, reserve output and resources, inject a real fault, prove a different eligible artifact completes the work, then remove it and require explicit refusal. Verify restoration, repair, OBS, usage and per-sample evidence."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L13",
+      "journey": "Private devices",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No authorized independent second PC, network discovery, relay or Android controller. Extra local framing and copy are not relay performance. No real power or thermal evidence.",
+        "next_test": "Pair two independently authorized hosts, advertise and verify one scoped capability, dispatch over direct and relay paths, disconnect and revoke. Require a single verified effect and no post-revocation access."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L14",
+      "journey": "Foreground priority",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "No real induced pressure, battery, sustained foreground, streaming or model-load proof. Host samples cannot attribute child peaks. Fixed trusted CPU work only.",
+        "next_test": "Predeclare workload and foreground limits, measure pressure, thermal and battery response, skips and yield time with independent process sentinels. Repeat failures without killing unrelated work."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L15",
+      "journey": "Personas/themes",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "Display preferences on a sample desk only. No full persona authority or production theme/accessibility assurance.",
+        "next_test": "During a packaged job switch persona and theme across hold and restart. Compare identity, permissions, output and history and deny a privileged action in every view."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L16",
+      "journey": "Memory",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "Synthetic keyword lookup and logical withdrawal only. Trusted parent retains the witness. Direct Store access can bypass the adapter. No H3XC0RTEX admission, production multi-user separation or secure erasure.",
+        "next_test": "Test across real authorized user, agent and persona boundaries. Export and delete scoped data, restart and inspect retrieval, retained copies, audit rows and explicit retention exceptions."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L17",
+      "journey": "Update/recovery",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No counsel-cleared, signed atomic release, trusted previous image or verified restore. Historical failures remain unresolved. The W10 temporary installer does not test OS rollback.",
+        "next_test": "Bind a verified signed v1 and user workflow. Reject a bad signature, apply a signed v2 with failed health, atomically recover v1, compare user data and rerun the same workflow in VM and declared hardware."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      ]
+    },
+    {
+      "id": "L18",
+      "journey": "Website/distribution",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No authorized site or download, exact signed artifacts or supported release list. No browser, CSS file URL, active unlock, feed, MYR5 AR or install validation. The web Corgi channel does not establish Endless Corgi APK provenance.",
+        "next_test": "With publication authority verify actual routes and downloadable bytes against signed candidate hashes and support limits. Test preserved games, installs, package IDs, histories, feeds, legacy unlocks and mobile behavior on real devices."
+      },
+      "development_only": []
+    },
+    {
+      "id": "L19",
+      "journey": "Ordinary-user path",
+      "release": {
+        "status": "NOT_RUN",
+        "unmet": "Prepared development environment, automated keyboard input and limited terminal observation only. No novice setup, screen-reader evaluation, persistent user profile or accessibility study.",
+        "next_test": "Observe first-time users installing and completing a useful task without scheduling or model knowledge. Test keyboard, screen reader, contrast, resize, recovery and consent comprehension."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/review.md",
+        "ledger/overseer/packets/W14-DUAL/a1/screen.md"
+      ]
+    },
+    {
+      "id": "L20",
+      "journey": "Evidence integrity",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No same-release end-to-end run, authenticated complete usage, calibrated human review or independently isolated holdout. Synthetic collector 40/16 across three generated events is not builder usage. Source identity and historical logs do not prove a present release.",
+        "next_test": "Bind a single release revision, binaries, licenses, platform and real routes. Predeclare B0 thresholds and collect outcomes, interventions, usage and peaks. Require independent holdout isolation, calibrated human anchors, negative controls, rerun and a different-family verdict."
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/integration.json",
+        "ledger/overseer/packets/W14-DUAL/a1/final-replay.log"
+      ]
+    }
+  ],
+  "change": "W14-DUAL and W14-PROMPT add two development tasks. No new release journey and no release status changes. NOT_RUN corresponds to UNRUN."
+}

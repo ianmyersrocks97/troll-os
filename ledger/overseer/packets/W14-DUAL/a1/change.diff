@@ -1,0 +1,1223 @@
+diff --git a/os-image/hive/hexgenie-hive.service b/os-image/hive/hexgenie-hive.service
+new file mode 100644
+index 0000000..e50cca5
+--- /dev/null
++++ b/os-image/hive/hexgenie-hive.service
+@@ -0,0 +1,21 @@
++[Unit]
++Description=HexGenie local HIVE worker
++
++[Service]
++Type=simple
++ExecStart=/usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/workspace/linux_genie.py serve --state /var/lib/hexgenie/work
++UMask=0077
++NoNewPrivileges=true
++PrivateTmp=true
++RestrictAddressFamilies=AF_UNIX
++RestrictSUIDSGID=true
++LockPersonality=true
++MemoryMax=512M
++CPUQuota=150%
++TasksMax=24
++KillMode=control-group
++Restart=on-failure
++RestartSec=3
++
++[Install]
++WantedBy=default.target
+diff --git a/os-image/hive/hexgenie-pantheon.desktop b/os-image/hive/hexgenie-pantheon.desktop
+new file mode 100644
+index 0000000..d27f299
+--- /dev/null
++++ b/os-image/hive/hexgenie-pantheon.desktop
+@@ -0,0 +1,9 @@
++[Desktop Entry]
++Type=Application
++Name=Pantheon
++Comment=Compare local notes and review HIVE evidence
++Exec=/usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/workspace/linux_pantheon.py
++Icon=accessories-text-editor
++Terminal=false
++Categories=Office;Utility;
++StartupNotify=false
+diff --git a/os-image/hive/notes/v1.md b/os-image/hive/notes/v1.md
+new file mode 100644
+index 0000000..bc95447
+--- /dev/null
++++ b/os-image/hive/notes/v1.md
+@@ -0,0 +1,4 @@
++# Community lab · April
++The lab opens every weekday.
++Booking closes on Friday at 17:00 for the following week.
++Bring your own mug.
+diff --git a/os-image/hive/notes/v2.md b/os-image/hive/notes/v2.md
+new file mode 100644
+index 0000000..b13e8a6
+--- /dev/null
++++ b/os-image/hive/notes/v2.md
+@@ -0,0 +1,4 @@
++# Community lab · May
++The lab opens every weekday.
++Booking closes on Thursday at 12:00 for the following week.
++Bring your own mug.
+diff --git a/os-image/hive/payload.json b/os-image/hive/payload.json
+new file mode 100644
+index 0000000..7bbcfe7
+--- /dev/null
++++ b/os-image/hive/payload.json
+@@ -0,0 +1,93 @@
++{
++  "cmp": {
++    "build/build-path-20261208/budgets.yaml": "994396bf2f791c5d4f792cbf9874c252b4c0e64e5b6c697690b3296de26d2ee5",
++    "configs/agent_context_policy.yaml": "9c559cfc34b16e99420655bd441826b885f41bd313054130496cceea0b584cea",
++    "configs/local_profile.json": "e69342aa3d543620617cf0791b417d1a4f12bad1cd954fd08299357043ece228",
++    "configs/pantheon-capabilities.yaml": "97757a95443e49ae9a7f4a34ef0c690c91f3b48c6ecd50453fa392a3909ac6b4",
++    "configs/pantheon-verifiers.yaml": "67c7fbd05c81038f6e7b98110e13d2c6bc1e4f95bc23f0a99265e249bb36b34f",
++    "configs/resource_amendment.json": "b139b572b29b9e3d23277f57901100a253c0c06381a56f48b51b3cb397dc3a44",
++    "configs/roles.yaml": "72527271a63796c22094fcb07a7b3c497fe31daeccb7eaac569f1ff743d112b5",
++    "configs/slots.yaml": "b77cfc4787360f38c9a6478fef4fe044d8c30faf5ac0fc5b020a759aafdd61c1",
++    "pyproject.toml": "82255c5451419b8c60d6ecad6e0165d22989e3908e07ffbc542a062529da1f41",
++    "src/hive/__init__.py": "d03e4251573bc42eb86852ce4557029ebbb552f8d079f554545710ccb1e32e38",
++    "src/hive/adapters/__init__.py": "461a064bef2bb54079c625f9e509dd75101181d368c7ca7cc5795e0541f2953a",
++    "src/hive/adapters/ollama.py": "2ae7fd0a72fa20041f9dc1dd70f075220fdf156145c4076da9359ff00a5b8840",
++    "src/hive/approval_classes.py": "3c252b41ec13a84b1e8a542deef922fc13aab6449249aa4a5aa7c89882e0a116",
++    "src/hive/body_jobs.py": "1127deccce446c9bcb21423fc1b44b6b4bfede2e0a6dfb1234f520bbbc5f9c0d",
++    "src/hive/checkpoint_manager.py": "c06438131f72b69a41446cf67e09639d70fd65d23d7eac04f8a0e180d780c0b4",
++    "src/hive/compositions.py": "93c362842445dd5d6676fd6842b46709981568c190b1396cccbb0529109b9eef",
++    "src/hive/context_policy.py": "fe8e7bb038652ada682272e5bbb554fd52658742740d3eb7ea234cf6b801a613",
++    "src/hive/contracts.py": "00b89313c393d1b7efa2643a463c6f7f17bee6ae69c6592716db608f2e4f8a95",
++    "src/hive/decision_gateway.py": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339",
++    "src/hive/disk_admission.py": "5b9467ac68a46502b055d02551db12f342deee8a3b5073b391579022a957eede",
++    "src/hive/dispatch_gate.py": "250dff5a3c7c926959a9348382ff475ac4a3bc076dfd8ee11681abab1a2ec392",
++    "src/hive/experiment_compare.py": "a32ad823c36ec11f71693b0c759fcadc6c08a86bc96bba32319210c605477d1e",
++    "src/hive/experiment_driver.py": "22c3fe3dd4d4d960fe8111eedeedc2cd2976d4b402fc3964633d5fb1c8c252fd",
++    "src/hive/experiment_runner.py": "74bb2497368200c17e817e1301a4f5ffea52b2b3362d8ade635ef3d321335c09",
++    "src/hive/experiment_tool.py": "2afe5d8f1e1497d5e1c73c50502c8578d6aedcdeaef9879a7d37ec6cb2a0605b",
++    "src/hive/experiment_verify.py": "39f4fe3dca9a0b919179f6a931c5da7ed476e6bc8168310f48d261c12673eadb",
++    "src/hive/failure_triage.py": "681a28f1f1bdd58176302b4246f8a76134d1e219acbd84ef462c08e683204b72",
++    "src/hive/goal_runner.py": "999c330a92ba9dac320189334b0a7bfabe75d162fbefdb882a35168a44fd6cc3",
++    "src/hive/governor.py": "9a54fc5ff6a208bda90b70eda1c6eb0942178a25a306ebb2feeae7f3a6396996",
++    "src/hive/learning_policy.py": "fecd09b6d8b7a1c63c3ac1c7afe497d10f0802d1c487867989ddd74b0adf6dac",
++    "src/hive/lineage.py": "650d0ffce709c18743c2144e4c9c5e296d37f7f7d0f79208696fce40c89c13c3",
++    "src/hive/m1_views.py": "514a2a440fd37302bd9f0e8f3a186414c7a82e86d7ea3d19d9f4d4d3635ac8bf",
++    "src/hive/m1_workflow.py": "d04f6622d38b0900c77ae161ac2a9c8b83ad95dfc6d12e20f8721a145d20a5e1",
++    "src/hive/m2_views.py": "328b68b6667d6570f435bdfacde67c2a7a7546619cb4323773e048f2fbca8266",
++    "src/hive/m2_workflow.py": "c21b189a3e07960fa0b33c2b5ae77277a327bb44169371229d499276fc968179",
++    "src/hive/memory_store.py": "7f13b565491ecfd6f520c493f026260546fe2821ccb6c2e00731bd4967a0c202",
++    "src/hive/metric_engine.py": "e7b10f61930d55d39f6f680b3d78eb02a10acdca05bcc47c4b035112cc393816",
++    "src/hive/model_registry.py": "7ef7bb9c27e54c77a489ca98a2d930c16c018c25f080ec72187ce7ca5563171a",
++    "src/hive/model_route.py": "f25a36de35be33d7be4ac686cc77fb67b8ef23092a28e43e3dc0ef600436a7f0",
++    "src/hive/ooda.py": "aeca07487ddecfc12b2eeebace357381e3fa465c6344f024872f3fbad4b66903",
++    "src/hive/operator_runtime.py": "d3a4885f1d35b066f748c6b0cb7bd24243eb6a2c29cc7a08689504ee875da91e",
++    "src/hive/orchestrator.py": "3342a5bffe1821c85f2e6878604ba460e08b3307472af1e48f049d7dfed6e4b9",
++    "src/hive/pantheon_contracts.py": "602062b4c9e4d0900e88f5a832f04c131a9765f209f2586166e2f6d402035d2a",
++    "src/hive/pantheon_operator_adapter.py": "3c802a97371d1a625f641f6eb718b9ffa6db3a818cbd9207b7b6a708a431c015",
++    "src/hive/pantheon_operators.py": "ade80c5f04ef597633ce105c6a8bb1adab3b283d20b880dcedceeff287c2c9d1",
++    "src/hive/pantheon_policy.py": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba",
++    "src/hive/pantheon_runtime.py": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782",
++    "src/hive/pantheon_verification.py": "cd65f589e6d15401f42e888f8780eac4f0e82066a875b2cd680caff0171178fd",
++    "src/hive/repo_intel.py": "1eb27b9796a1d0fcf52881d2831beddd410ff7f805dbb4f439abeb4bf51ac257",
++    "src/hive/resource_leases.py": "ad80a38b0fb108f1582f06e33c09b4aa91ef7fee1016c1a47a9dc70815e5a993",
++    "src/hive/resources.py": "d4bd9ce995433d70a462cbe3d2229cf35721ae4d5c0095a36284eed639a7640a",
++    "src/hive/review_gate.py": "fd01764dc006623a35cd5710a7b0df9667ab0dfe28c1b9abae2a48e88444c2fb",
++    "src/hive/roles.py": "fa1c20deabc168344d9085604c1326d817b313ffcb3cfa695678043f779b0b69",
++    "src/hive/run_ledger.py": "b00df47f4e14a96feb53209fd8dc2ec0173d36615cfbbb2d350fe4d0dc4ba2bf",
++    "src/hive/run_state.py": "f9c9534f14a7f885fe187e871a9750b40ed2f594b85d937697579f8cf82eda6b",
++    "src/hive/selection_pipeline.py": "db33926faeb7661a27ae2a33c95c0be52d2753db8140f5617636302e9bb8e802",
++    "src/hive/side_tasks.py": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30",
++    "src/hive/site_tools.py": "71a9b758540430787fd552b28edde3732bbe6e1499ad952c646cc85779e0df67",
++    "src/hive/source_reply_formats.py": "c1b8cc5cc744ac2e31194fd544c515d28c3e97b9efbd5737cb9c5152f3993fb7",
++    "src/hive/source_workflow.py": "fabce357daef57671f05683ed99a7841524d203648ac12182ee3b4255ac1644e",
++    "src/hive/speech_tools.py": "7f9f4ff6e406491696c8dc819ad2accc6eb9834c885e7a3639922890dee2bc0e",
++    "src/hive/storage.py": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
++    "src/hive/structured_verifier.py": "7a6653acda224703b19467b9f393a1cdf7c771ed25fe4e471c94eef86f7ae336",
++    "src/hive/task_budget.py": "1f7e7a2513e3099cc509af4a7cca36bc146ae15314edfc4dd3ee8e2f485a8b6d",
++    "src/hive/task_context.py": "841c9e393b3737ce4a13bc09a7978515ddfa9d7d7bd995bc28483ec9ebcee67d",
++    "src/hive/task_control.py": "eb8cb9a174ff7df612a48549a8ea5544d8c885e496e64681f58ba7499bf03688",
++    "src/hive/task_packet.py": "02bc6893a3119b075d3a1a1e5bbf8d5a1b940963458fa1ea64160adffe9eb62c",
++    "src/hive/task_spec.py": "266f2532c826c1c95ac533d2931a1db50d27d097f5991f84c35a0be5fc314eaf",
++    "src/hive/tool_descriptors.py": "7c50c174d3e0d18b178af23df2ab29528454c9d0d9529042d657ba0c1bfc97d0",
++    "src/hive/usage_ledger.py": "e701cd8f90fd8639a6cddc6b257b1632a9602b7a639fd0becb84491e2cef1d83",
++    "src/hive/verifier.py": "1ee3853546b98d31337be7aeb5d5d0af5bb565ad34ca1ee361a84965f0886bce",
++    "src/hive/windows_speech.ps1": "122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38",
++    "src/hive/work_orders.py": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0",
++    "src/hive/workflow_graph.py": "d76cd79bdeacf6a89fdc2ad28766ec6421fa20f49ea4dc89e6a6bad5757bab0d"
++  },
++  "project": {
++    "os-image/hive/hexgenie-hive.service": "3590d95652e333292b47dac7e1738febd3a584b7ab0797a76bfbb425a701ba90",
++    "os-image/hive/hexgenie-pantheon.desktop": "151c1996b20248b1d39c7f81017cacfc9b0b4da28e82fd7014f6c8a65750902a",
++    "os-image/hive/notes/v1.md": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
++    "os-image/hive/notes/v2.md": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
++    "scaffold/durable/executor_bridge.py": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa",
++    "scaffold/durable/genie_workflow.py": "59097993616aa77c00c8cdab7170b68976700e78ca66da853a7a351d2e047a46",
++    "scaffold/durable/linux_journey.py": "937566edc589f52cc8cbb898f9c01a67178aed925a6690ca73f03418d84fae2f",
++    "scaffold/durable/receipt_effect.py": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
++    "scaffold/runner/file_primitives.py": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
++    "scaffold/runner/genie_documents.py": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec",
++    "scaffold/runner/stage_receipt.py": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
++    "scaffold/workspace/linux_genie.py": "7e1414c0d4bf06f99588dd0a85e7aafb3bf74f691907824d8122772f001bfd22",
++    "scaffold/workspace/linux_pantheon.py": "7dc2bcc5de62ec15eb918ee3a61bee5d134ad773530a36753f238db2acfbe604"
++  }
++}
+diff --git a/os-image/hive/stage.py b/os-image/hive/stage.py
+new file mode 100644
+index 0000000..99e4d67
+--- /dev/null
++++ b/os-image/hive/stage.py
+@@ -0,0 +1,71 @@
++"""Create a new, source-only /usr overlay from the reviewed W28 pins and this tree."""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import sys
++
++ROOT = Path(__file__).resolve().parents[2]
++LOCK = ROOT / "os-image/hive/payload.json"
++APP = Path("usr/lib/hexgenie")
++DEST = {".desktop": Path("usr/share/applications"), ".service": Path("usr/lib/systemd/user")}
++
++
++def require(ok, msg):
++    if not ok:
++        raise ValueError(msg)
++
++
++def source(root, key):
++    name = Path(key)
++    require(not name.is_absolute() and ".." not in name.parts and name.as_posix() == key, "invalid source")
++    path = root / name
++    require(path.resolve(strict=True) == path and path.is_file() and path.stat().st_nlink == 1,
++            "indirect source " + key)
++    return path.read_bytes()
++
++
++def sha(data):
++    return hashlib.sha256(data).hexdigest()
++
++
++def stage(cmp, target):
++    require(sys.flags.isolated and sys.dont_write_bytecode and os.getuid() != 0, "use unprivileged python3 -IB")
++    require(cmp.is_absolute() and target.is_absolute() and target.parent.resolve(strict=True) == target.parent
++            and not os.path.lexists(target), "need an absent absolute output path")
++    raw = source(ROOT, "os-image/hive/payload.json").replace(b"\r\n", b"\n")
++    manifest = json.loads(raw)
++    files = {APP / "os-image/hive/payload.json": raw}
++    for group, base in (("project", ROOT), ("cmp", cmp)):
++        for key, pin in manifest[group].items():
++            data = source(base, key)
++            if group == "project":
++                data = data.replace(b"\r\n", b"\n")
++            require(sha(data) == pin, "pin mismatch " + key)
++            path = Path(key)
++            out = DEST[path.suffix] / path.name if path.suffix in DEST else APP / path
++            require(out not in files, "duplicate destination")
++            files[out] = data
++    target.mkdir(mode=0o700)
++    entries = {}
++    for name, data in sorted(files.items()):
++        path = target / name
++        path.parent.mkdir(exist_ok=True, parents=True)
++        with path.open("xb") as f:
++            f.write(data)
++        path.chmod(0o444)
++        entries[name.as_posix()] = sha(path.read_bytes())
++        require(entries[name.as_posix()] == sha(data), "write verification " + str(name))
++    for folder, _, _ in os.walk(target / "usr", topdown=False):
++        Path(folder).chmod(0o555)
++    return {"files": len(files), "manifest_sha256": sha(raw),
++            "payload_sha256": sha(json.dumps(entries, sort_keys=True, separators=(",", ":")).encode())}
++
++
++if __name__ == "__main__":
++    p = argparse.ArgumentParser()
++    p.add_argument("--cmp", type=Path, required=True)
++    p.add_argument("--target", type=Path, required=True)
++    args = p.parse_args()
++    print(json.dumps(stage(args.cmp, args.target)))
+diff --git a/reports/W14_DUAL.md b/reports/W14_DUAL.md
+new file mode 100644
+index 0000000..772c9ce
+--- /dev/null
++++ b/reports/W14_DUAL.md
+@@ -0,0 +1,53 @@
++# W14-DUAL · local notes on Linux
++
++EXTEND W28 on 5c7f70a. The only admitted work is deterministic comparison and checklist generation from the same two packaged notes. No arbitrary path, upload, command or model route is exposed. The offline fallback remains usable when the model is unavailable. No service was installed or enabled during development.
++
++## Source overlay
++
++Use a new absolute staging path. Run as the existing unprivileged hexgenie user from the integration root.
++
++```powershell
++wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB os-image/hive/stage.py --cmp /mnt/c/hive-work/cmp --target /tmp/new-hive-overlay
++```
++
++The packager reads the explicit os-image/hive/payload.json whitelist. Original public bytes match the reviewed executor_dependencies.json and W15 s9-pantheon.json source hashes. The pinned pyproject.toml identifies the HIVE source layout. Registry fingerprinting needs windows_speech.ps1 as inert, read-only data. Project files stage with LF endings. The manifest SHA-256 is 469e419291d3fc0984d6d1cfdea0d6bf8328a3632849ac287b493a941fef7cdd. The sorted destination-to-SHA-256 JSON for all 88 files hashes to 634e7fe9fc8a547b5259068103698a9a54dfff018c8d6a0fdf98d442b33c09e3. The image builder should check both values, own the overlay as root, preserve read-only contents and exclude bytecode. A writable image tree fails closed.
++
++The service is a systemd user unit at /usr/lib/systemd/user/hexgenie-hive.service. The desktop entry goes to /usr/share/applications. Target user hexgenie has uid 1000, private /run/user/1000 and a separately mounted /var/lib/hexgenie with pre-created work/ owned by that user at mode 0700. The service creates no mount or substitute profile. A missing volume permits diagnostic errors only. The socket lives at /run/user/1000/hexgenie.sock and checks both peers. Each command uses one JSON line followed by a write-side shutdown. A single foreground worker serializes actions. Directory locks reject a second worker. Pause and cancellation are barrier controls. An active rank subprocess finishes before the next action can be handled.
++
++## Protocol v1
++
++In the guest, pipe one of the following objects to the installed diagnostic client. Use the job from the start response. The GTK client calls the same socket function. Health returns the last bound task and job list.
++
++```sh
++echo '{"v":1,"op":"health"}' | /usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/workspace/linux_genie.py call
++```
++
++```json
++{"v":1,"op":"start","recipe":"compare","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, what changed in the booking deadline?"}
++{"v":1,"op":"start","recipe":"checklist","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, make a booking deadline checklist."}
++{"v":1,"op":"review","job":"wo-0000000000000000"}
++{"v":1,"op":"pause","job":"wo-0000000000000000"}
++{"v":1,"op":"resume","job":"wo-0000000000000000"}
++{"v":1,"op":"save","job":"wo-0000000000000000","revision":0,"markdown":"Edited output"}
++{"v":1,"op":"reopen","job":"wo-0000000000000000"}
++{"v":1,"op":"cancel","job":"wo-0000000000000000"}
++```
++
++Question is optional and, when present, must match the selected recipe. Start retrieves and holds. With pause unchecked the GUI also sends resume. Review returns the exact UTF-8 byte ranges, offsets 54 and 52 with lengths 57 and 59 in v1.md and v2.md respectively. Resume checks the evidence, composes and publishes once. Replayed starts return the same task. Cancellation of held work leaves a tombstone for that recipe. Save requires the current integer revision and at most 16384 UTF-8 bytes. An edit is a separate create-only Markdown artifact, linked through the same Store record. Reopen checks the original verified report and the edited bytes. The deterministic verifier makes no claim about the correctness of human edits.
++
++## Execution and verification
++
++The isolated Linux process binds POSIX file identity, directory validation, renameat2 no-replace publication, note descriptors and the pinned decision gateway into the original W28 modules. It uses the native FileHost permission check, Journey submission, fences, control, rank, acceptance, packing, commit and reopen. HIVE Pantheon binds C07 through its original registry, submits work_orders, executes the registered lexrank subprocess and S05 checks and records evidence in the HIVE SQLite Store. The retrieval checkpoint and edit references use the same event projection. No additional queue, executor or memory service runs.
++
++```powershell
++wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/test_linux_genie.py --security
++wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/test_linux_genie.py
++```
++
++The full command includes the security checks and stages a fresh private lab under /dev/shm. It kills and restarts its own isolated worker, compares exact evidence, verifies one accepted result, unchanged envelope and receipt identities, rejects stale edits and tampering, and checks cancellation after restart. See ledger/overseer/packets/W14-DUAL/a1/linux-contract.log. The lab is ephemeral. This tests process recovery only. On this host an earlier /tmp probe hit the unchanged W28 lease after slow fsync calls.
++
++## Remaining evidence
++
++WSL has Python 3.12.3, SQLite 3.45.1 and PyYAML 6.0.1. The public packaging file specifies PyYAML 6.0.3. No dependencies were installed. The image requires Python 3.11+ with sqlite3 and yaml, plus python3-gi and gir1.2-gtk-3.0 for the desktop. GTK 3 introspection is absent in this WSL environment. GTK display and keyboard behavior, guest boot, systemd activation, real mount recovery, power-loss durability and Windows regression execution are NOT_RUN here. Existing W28 sources, checks and fixtures are unchanged.
++
++DBOS is absent. The native W28 submission reserves its dbos.sqlite identity file, but this subset runs only the synchronous Journey steps and HIVE checkpoints. DBOS recovery, W05 resource preflight, live accounting and all model paths remain NOT_RUN. HIVE_RESOURCE_FIXTURE=1 preserves W28's isolated accounting and prohibits live model access. The operator executions, policy decisions, S05 verdicts and saved files are real. The independent reviewer owns the verdict.
+diff --git a/scaffold/durable/linux_journey.py b/scaffold/durable/linux_journey.py
+new file mode 100644
+index 0000000..78de614
+--- /dev/null
++++ b/scaffold/durable/linux_journey.py
+@@ -0,0 +1,204 @@
++"""Linux bindings for the unmodified, pinned W28 Journey in a single worker."""
++import ctypes
++import os
++from pathlib import Path
++import stat
++
++from hive import decision_gateway
++from scaffold.durable import genie_workflow as wf
++from scaffold.runner import genie_documents as doc
++from scaffold.runner.genie_documents import digest, require, sha
++
++POLICY = b"policy_version: 1\n"
++NOTES = ("v1.md", "v2.md")
++SCOPE = wf.CONSENT
++
++
++def read(path, limit=131072):
++    require(path.resolve(strict=True) == path, "indirect input")
++    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as f:
++        s = os.fstat(f.fileno())
++        require(stat.S_ISREG(s.st_mode) and s.st_nlink == 1 and s.st_size <= limit, "unsafe file")
++        raw = f.read(limit + 1)
++        require(len(raw) == s.st_size and os.path.samestat(s, path.lstat()), "changed file")
++        return raw
++
++
++def directory(path):
++    s = path.lstat()
++    require(path.resolve(strict=True) == path and stat.S_ISDIR(s.st_mode)
++            and s.st_uid == os.getuid() and not s.st_mode & 0o077, "private directory required")
++    return s
++
++
++def publish(source, target, check):
++    """Linux renameat2(RENAME_NOREPLACE), then sync affected directories."""
++    rename = ctypes.CDLL(None, use_errno=True).renameat2
++    check()
++    if rename(-100, os.fsencode(source), -100, os.fsencode(target), 1):
++        raise OSError(ctypes.get_errno(), "publication conflict")
++    for p in {source.parent, target.parent}:
++        fd = os.open(p, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
++        try:
++            os.fsync(fd)
++        finally:
++            os.close(fd)
++
++
++def connect(home, release):
++    # One isolated Linux interpreter. Bind only platform operations, project
++    # inputs and application identity. Keep W04 permission checks and S05 intact.
++    wf.read = doc.read = read
++    wf.stage._directory = directory
++    wf.stage._gateway_module = lambda: decision_gateway
++    wf.publish = publish
++    doc.TITLES = {"compare": "What changed in the booking deadline?",
++                  "checklist": "Check the booking deadlines"}
++    doc.SOURCES = {}
++    for recipe, labels in (("compare", ("April · before", "May · after")),
++                           ("checklist", ("Check April", "Check May"))):
++        rows = []
++        for filename, label in zip(NOTES, labels):
++            path = "os-image/hive/notes/" + filename
++            rows.append((path, sha(read(doc.ROOT / path)), "booking closes", 3, label))
++        doc.SOURCES[recipe] = tuple(rows)
++
++    def plan(name, scope):
++        spec = wf._binding(name, scope, release, sha(read(Path(doc.__file__))))
++        for capability in spec["capabilities"]:
++            capability.update(devices=["Linux local"], rollback="prior pinned image")
++        spec["intent"] = digest({k: v for k, v in spec.items() if k != "intent"})
++        return spec
++
++    wf.plan = plan
++    wf.awake(home)
++    directory(home)
++    policy = home / "policy.yaml"
++    if not policy.exists():
++        require(not any(home.iterdir()), "policy missing from existing state")
++        wf.create(policy, POLICY, lambda: wf.awake(home))
++    require(read(policy) == POLICY, "policy changed")
++    return Notebook(home, wf.files.FileHost(home))
++
++
++class Notebook(wf.Journey):
++    ticket = None
++
++    def retrieve(self, jid):
++        previous = self.get(jid)
++        if previous["state"] in {"HELD", "ACCEPTED"}:
++            return
++        ticket = self.claim(previous)
++        self.ticket = ticket
++        try:
++            for i in (1, 2):
++                self.rank(ticket, i)
++            rows, proof = self.accepted(ticket)
++            self.update(self.fence(ticket), "HELD", "compose", checkpoint="retrieved",
++                        passages=rows, proof=proof, lease=None)
++        finally:
++            self.ticket = None
++
++    def continue_once(self, jid):
++        rec = self.get(jid)
++        if rec["state"] == "ACCEPTED":
++            return True
++        require(rec["state"] in {"HELD", "QUEUED"} | wf.BUSY and rec.get("proof"),
++                "retrieve both passages before resuming")
++        if rec["state"] == "HELD":
++            self.control(jid, "resume")
++        ticket = self.claim(self.get(jid))
++        rows, proof = self.accepted(ticket)
++        require((rows, proof) == (rec["passages"], rec["proof"]), "checkpoint evidence changed")
++        proposal = rec.get("proposal") or self.stage(ticket, None)
++        artifact = self.commit(ticket, proposal, None)
++        rec = self.permit(ticket, "accept", self.home / jid / "saved")
++        self.update(rec, "ACCEPTED", "open", checkpoint="committed", committed=True,
++                    artifact=artifact, lease=None, error=None)
++        return False
++
++    def document(self, jid):
++        result = self.reopen(jid)
++        rec = self.get(jid)
++        require(result["passages"] == rec["passages"] and result["verdict"] == rec["proof"],
++                "checkpoint evidence changed")
++        folder = self.home / jid
++        if "edited" in rec:
++            raw = read(folder / ("edit-" + rec["edited"] + ".md"))
++            require(sha(raw) == rec["edited"], "edited bytes changed")
++        else:
++            raw = read(folder / "saved/report.md")
++            if rec["spec"]["recipe"] == "checklist":
++                raw = raw.replace(b"## Check ", b"- [ ] Check ")
++        return dict(markdown=raw.decode(), sha256=sha(raw), revision=rec.get("revision", 0))
++
++    def save(self, jid, markdown, expected):
++        current = self.document(jid)
++        require(type(markdown) is str and markdown.strip() and "\x00" not in markdown
++                and len(markdown.encode()) <= 16384 and type(expected) is int and expected >= 0, "invalid edit")
++        raw = markdown.encode()
++        pin = sha(raw)
++        if current["sha256"] == pin:
++            return True
++        require(current["revision"] == expected, "revision changed, reopen first")
++        old = self.get(jid)
++        path = self.home / jid / ("edit-" + pin + ".md")
++        wf.create(path, raw, lambda: self.allow("save", path, digest([jid, expected, pin])))
++        require(read(path) == raw, "save verification failed")
++
++        def attach(row):
++            require(row == {k: v for k, v in old.items() if k != "event_cursor"}, "stale edit")
++            row.update(edited=pin, revision=expected + 1)
++
++        with self.store() as s:
++            s.commit_record("genie/" + jid, job_id="delivery/" + jid, event_type="genie.edit",
++                            event_id=f"genie.edit.{jid}.{expected}.{pin}", fence={"requirement_revision": 1},
++                            mutate=attach)
++        require(self.document(jid)["sha256"] == pin, "edit not committed")
++        return False
++
++    def describe(self, jid):
++        rec = self.get(jid)
++        out = self.summary(jid)
++        out["checkpoint"] = rec["checkpoint"]
++        if rec["state"] == "ACCEPTED":
++            out.update(self.document(jid))
++        if rec.get("proof") and not rec.get("tombstone"):
++            rows, proof = self.accepted(rec)
++            require((rows, proof) == (rec["passages"], rec["proof"]), "invalid evidence")
++            out.update(passages=rows, proof=proof)
++        return out
++
++    def request(self, req):
++        op = req["op"]
++        duplicate = False
++        if op == "health":
++            ids = self.ids()
++            return dict(last=self.describe(ids[-1]) if ids else None, jobs=ids)
++        if op == "start":
++            require(req["scope"] == SCOPE and req["sources"] == list(NOTES)
++                    and req["recipe"] in doc.SOURCES, "select the two packaged notes and authorize offline use")
++            ack = self.submit(req["recipe"])
++            jid, duplicate = ack["job"], ack["duplicate"]
++            if not self.get(jid).get("proof"):
++                self.retrieve(jid)
++        else:
++            jid = req["job"]
++            rec = self.get(jid)
++            if op == "pause":
++                duplicate = rec["state"] == "HELD"
++                require(rec["state"] not in wf.FINAL, "task ended")
++                self.retrieve(jid)
++            elif op == "resume":
++                duplicate = self.continue_once(jid)
++            elif op == "cancel":
++                duplicate = rec["state"] == "CANCELLED"
++                if not duplicate:
++                    self.control(jid, "cancel")
++            elif op == "save":
++                duplicate = self.save(jid, req["markdown"], req["revision"])
++            elif op == "reopen":
++                require(rec["state"] == "ACCEPTED", "resume before reopening")
++            elif op != "review":
++                raise ValueError("unsupported action")
++        return dict(task=self.describe(jid), duplicate=duplicate)
+diff --git a/scaffold/workspace/linux_genie.py b/scaffold/workspace/linux_genie.py
+new file mode 100644
+index 0000000..f09ea5e
+--- /dev/null
++++ b/scaffold/workspace/linux_genie.py
+@@ -0,0 +1,297 @@
++"""Offline Pantheon v1 endpoint. Run with /usr/bin/python3 -IB."""
++import argparse
++import fcntl
++import hashlib
++import json
++import os
++from pathlib import Path
++import re
++import socket
++import stat
++import struct
++import sys
++import tempfile
++
++ROOT = Path(__file__).resolve().parents[2]
++STATE = Path("/var/lib/hexgenie/work")
++MOUNT = STATE.parent
++RUNTIME = Path("/run/user/1000")
++LOCK = ROOT / "os-image/hive/payload.json"
++VERSION = 1
++QUESTIONS = {"compare": "Using only these local notes, what changed in the booking deadline?",
++             "checklist": "Using only these local notes, make a booking deadline checklist."}
++FIELDS = {"health": set(), "start": {"recipe", "sources", "scope"},
++          "save": {"job", "revision", "markdown"},
++          **{k: {"job"} for k in ("review", "pause", "resume", "cancel", "reopen")}}
++BASE = dict(v=VERSION, model="unavailable", mode="deterministic", model_calls=0, fallback="source_backed_recipe",
++            offline=True, dbos="not_run", accounting="isolated_fixture")
++
++
++def check(ok, message):
++    if not ok:
++        raise ValueError(message)
++
++
++def private(path):
++    s = path.lstat()
++    check(path.resolve(strict=True) == path and stat.S_ISDIR(s.st_mode) and s.st_uid == os.getuid()
++          and stat.S_IMODE(s.st_mode) == 0o700, "private folder required")
++
++
++def validate(home, lab):
++    if not lab:
++        check(home == STATE and MOUNT.is_mount() and MOUNT.resolve(strict=True) == MOUNT,
++              "state volume missing")
++    private(home)
++    root = home.stat()
++    check(not any(os.path.lexists(p) for p in (home / "STOP", home / "state/STOP", ROOT / "STOP",
++                                               ROOT / "ledger/overseer/STOP")), "STOP")
++    for folder, dirs, files in os.walk(home, onerror=raise_error):
++        for name in dirs + files:
++            s = (Path(folder) / name).lstat()
++            check(s.st_uid == os.getuid() and s.st_dev == root.st_dev and not s.st_mode & 0o077
++                  and (stat.S_ISDIR(s.st_mode) or (stat.S_ISREG(s.st_mode) and s.st_nlink == 1)),
++                  "unsafe state entry")
++    if (home / "state").exists() or any(home.glob("wo-*")):
++        check((home / "state/hive.sqlite3").is_file(), "HIVE Store missing")
++    return root.st_dev, root.st_ino
++
++
++def raise_error(error):
++    raise error
++
++
++def release():
++    """The image pins the manifest. Refuse extra code, sourceless bytecode or drift before imports."""
++    raw = LOCK.read_bytes()
++    manifest = json.loads(raw)
++    expected = manifest["cmp"] | {p: h for p, h in manifest["project"].items()
++                                  if not p.endswith((".service", ".desktop"))}
++    actual = set()
++    for folder, dirs, files in os.walk(ROOT, onerror=raise_error):
++        directory = Path(folder)
++        check(not os.access(directory, os.W_OK), "payload directory writable")
++        check(not any((directory / n).is_symlink() for n in dirs), "linked payload")
++        for name in files:
++            path = directory / name
++            info = path.lstat()
++            check(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and not os.access(path, os.W_OK),
++                  "unsafe payload")
++            if path == LOCK:
++                continue
++            key = path.relative_to(ROOT).as_posix()
++            check(key in expected and hashlib.sha256(path.read_bytes()).hexdigest() == expected[key],
++                  "payload changed")
++            actual.add(key)
++    check(actual == set(expected), "incomplete payload")
++    return hashlib.sha256(raw).hexdigest()
++
++
++def parse(raw):
++    def unique(items):
++        result = dict(items)
++        check(len(result) == len(items), "duplicate request field")
++        return result
++
++    check(0 < len(raw) <= 65536, "request too large")
++    req = json.loads(raw.decode(), object_pairs_hook=unique)
++    check(type(req) is dict and type(req.get("v")) is int and req["v"] == VERSION, "use protocol v1")
++    op = req.get("op")
++    if op == "start" and "question" in req:
++        recipe = req.get("recipe")
++        check(type(recipe) is str and recipe in QUESTIONS and req.pop("question") == QUESTIONS[recipe],
++              "unsupported question")
++    check(type(op) is str and op in FIELDS and set(req) == {"v", "op"} | FIELDS[op],
++          "unsupported request fields")
++    if "job" in req:
++        check(type(req["job"]) is str and re.fullmatch("wo-[a-f0-9]{16}", req["job"]), "invalid task ID")
++    return req
++
++
++def peer(conn):
++    pid, uid, _ = struct.unpack("3i", conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
++    check(uid == os.getuid() and pid > 0, "unapproved local peer")
++
++
++def endpoint(runtime):
++    return runtime / "hexgenie.sock"
++
++
++def call(request, runtime=RUNTIME):
++    private(runtime)
++    with socket.socket(socket.AF_UNIX) as conn:
++        conn.settimeout(100)
++        conn.connect(str(endpoint(runtime)))
++        peer(conn)
++        raw = request if type(request) is bytes else json.dumps(request).encode()
++        conn.sendall(raw + b"\n")
++        conn.shutdown(socket.SHUT_WR)
++        with conn.makefile("rb") as stream:
++            return json.loads(stream.readline(262144))
++
++
++def confine(home, worker):
++    def inside(p):
++        if type(p) is not int and p != os.devnull:
++            check(Path(p).resolve().is_relative_to(home), "write outside state")
++
++    source = ROOT / "src/hive"
++    allowed = [[str(Path(sys.executable).resolve()), "-I", str(source / "pantheon_operator_adapter.py"),
++                verb, "pantheon.lexrank", str(source / "pantheon_operators.py")] for verb in ("run", "verify")]
++
++    def audit(event, args):
++        if event.startswith(("socket.connect", "socket.getaddr", "socket.sendto", "socket.bind",
++                             "os.system", "os.spawn", "os.exec", "os.symlink")):
++            raise PermissionError("offline only")
++        if event == "subprocess.Popen":
++            check(args[1] in allowed and args[0] == args[1][0] and worker.book.ticket is not None,
++                  "unapproved operator")
++            t = worker.book.ticket
++            worker.book.permit(t, "lexrank", home / t["job"])
++        if event == "open" and args[2] & (os.O_CREAT | os.O_APPEND | os.O_WRONLY | os.O_RDWR | os.O_TRUNC):
++            inside(args[0])
++        if event in ("os.remove", "os.chmod", "os.rmdir", "os.mkdir", "os.rename", "os.link"):
++            inside(args[0])
++            if event in ("os.rename", "os.link"):
++                inside(args[1])
++        if event == "sqlite3.connect":
++            path = str(args[0])
++            if path.startswith("file:"):
++                check(path.startswith(home.as_uri() + "/hive-readonly-") and path.endswith("?mode=ro"),
++                      "unexpected snapshot")
++                inside(path[7:-8])
++            elif path != ":memory:":
++                inside(path)
++    sys.addaudithook(audit)
++
++
++def lock_dir(path):
++    fd = os.open(path, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
++    try:
++        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
++    except OSError:
++        os.close(fd)
++        raise ValueError("worker already running") from None
++    return fd
++
++
++def error(code, reason):
++    return dict(BASE, ok=False, code=code, reason=reason)
++
++
++class Worker:
++    book = None
++    state_fd = None
++    identity = None
++
++    def __init__(self, home, lab):
++        self.home = home
++        self.lab = lab
++
++    def request(self, raw):
++        try:
++            req = parse(raw)
++        except (ValueError, TypeError, RecursionError) as exc:
++            if str(exc) == "unsupported question":
++                return error("unsupported_question", "Select the recipe again to restore its offline question.")
++            return error("invalid_request", "Use v1 and the documented fields.")
++        try:
++            current = validate(self.home, self.lab)
++            if self.identity is not None:
++                check(current == self.identity, "state volume changed")
++        except (ValueError, OSError):
++            return error("state_unavailable", "Check the state volume, permissions and STOP. Retry health.")
++        try:
++            fingerprint = release()
++            if self.state_fd is None:
++                self.state_fd = lock_dir(self.home)
++                self.identity = current
++                self.fingerprint = fingerprint
++                os.chdir(self.home)
++                os.environ.clear()
++                os.environ.update(PATH="/usr/bin", HOME=str(self.home), TMPDIR=str(self.home),
++                                  HIVE_RESOURCE_FIXTURE="1", HIVE_STATE_DIR=str(self.home / "state"))
++                tempfile.tempdir = str(self.home)
++                confine(self.home, self)
++                sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
++            check(fingerprint == self.fingerprint, "restart after image change")
++            if self.book is None:
++                from scaffold.durable.linux_journey import connect
++                self.book = connect(self.home, fingerprint)
++        except Exception as exc:
++            if str(exc) == "worker already running":
++                return error("busy", "Use the active worker.")
++            return error("dependency", "Check pinned image, Python packages and policy. Restart HIVE.")
++        try:
++            with self.book.store():
++                result = self.book.request(req)
++            return dict(BASE, ok=True, release=fingerprint, **result)
++        except Exception as exc:
++            reason = {"start": "Check consent, recipe and note hashes. Check health before retrying.",
++                      "save": "Reopen and check your revision and document size.",
++                      "resume": "Review the checkpoint and its evidence. Check health before retrying."}
++            return error("refused", reason.get(req["op"], "Check the task state, receipts and files."))
++
++
++def serve(home, runtime, lab):
++    private(runtime)
++    lock = lock_dir(runtime)
++    worker = Worker(home, lab)
++    path = endpoint(runtime)
++    if os.path.lexists(path):
++        s = path.lstat()
++        check(stat.S_ISSOCK(s.st_mode) and s.st_uid == os.getuid(), "unexpected socket entry")
++        path.unlink()
++    with socket.socket(socket.AF_UNIX) as listener:
++        listener.bind(str(path))
++        listener.listen(8)
++        while True:
++            conn, _ = listener.accept()
++            with conn:
++                try:
++                    conn.settimeout(3)
++                    peer(conn)
++                    with conn.makefile("rb") as stream:
++                        raw = stream.readline(65537)
++                        check(raw.endswith(b"\n") and not stream.read(1), "one request per connection")
++                    answer = worker.request(raw)
++                    conn.sendall(json.dumps(answer).encode() + b"\n")
++                except (ValueError, OSError):
++                    continue
++
++
++def main():
++    parser = argparse.ArgumentParser()
++    parser.add_argument("action", choices=["serve", "call"])
++    parser.add_argument("--state", type=Path, default=STATE)
++    parser.add_argument("--lab", action="store_true", help="isolated staged test tree only")
++    args = parser.parse_args()
++    os.umask(0o077)
++    check(sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize
++          and sys.executable == "/usr/bin/python3" and os.getuid() == os.geteuid() == 1000,
++          "run /usr/bin/python3 -IB as hexgenie")
++    runtime = RUNTIME
++    if args.lab:
++        base = ROOT.parents[2]
++        check(base.parent in [Path("/dev/shm"), Path("/tmp")] and re.fullmatch(r"hxw14-[a-z0-9_]{8}", base.name)
++              and ROOT == base / "usr/lib/hexgenie" and args.state == base / "work", "lab root denied")
++        private(base)
++        runtime = base / "run"
++    else:
++        check(ROOT == Path("/usr/lib/hexgenie") and args.state == STATE, "production paths required")
++    if args.action == "serve":
++        serve(args.state, runtime, args.lab)
++    else:
++        try:
++            answer = call(sys.stdin.buffer.read(65537).strip(), runtime)
++        except (OSError, ValueError):
++            answer = error("offline", "Check the local HIVE user service and retry.")
++        print(json.dumps(answer))
++        return 0 if answer.get("ok") else 1
++
++
++if __name__ == "__main__":
++    try:
++        sys.exit(main())
++    except (OSError, ValueError) as exc:
++        sys.exit(str(exc))
+diff --git a/scaffold/workspace/linux_pantheon.py b/scaffold/workspace/linux_pantheon.py
+new file mode 100644
+index 0000000..151b0d3
+--- /dev/null
++++ b/scaffold/workspace/linux_pantheon.py
+@@ -0,0 +1,178 @@
++"""Pantheon desktop client. All work, including review and save, goes through v1."""
++from pathlib import Path
++import sys
++import threading
++
++import gi
++gi.require_version("Gtk", "3.0")
++from gi.repository import GLib, Gtk, Pango
++
++HERE = Path("/usr/lib/hexgenie/scaffold/workspace")
++if Path(__file__).resolve().parent != HERE or not sys.flags.isolated or not sys.dont_write_bytecode:
++    sys.exit("Launch Pantheon from the installed desktop entry.")
++sys.path.insert(0, str(HERE))
++from linux_genie import QUESTIONS, call, release
++
++release()
++
++
++class Desk(Gtk.Window):
++    def __init__(self):
++        super().__init__(title="Pantheon · Local notes")
++        self.set_default_size(790, 650)
++        self.set_border_width(20)
++        self.connect("destroy", Gtk.main_quit)
++        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
++        self.add(self.body)
++        self.task = None
++        self.health = self.label("HexGenieOS v1 candidate    ·    Offline    ·    Checking HIVE…")
++        self.activity = self.label("Last task")
++        row = self.row()
++        self.resume = self.button(row, "_Resume", "resume")
++        self.cancel = self.button(row, "_Cancel", "cancel")
++        self.refresh = self.button(row, "Re_fresh", "health")
++        self.label("Ask Genie    ·    Offline sources    v1.md    +    v2.md")
++        self.question = Gtk.Entry()
++        self.question.get_accessible().set_name("Ask Genie")
++        self.question.set_max_length(200)
++        self.question.set_text(QUESTIONS["compare"])
++        self.body.pack_start(self.question, False, False, 0)
++        row = self.row()
++        self.recipe = Gtk.ComboBoxText()
++        self.recipe.get_accessible().set_name("Recipe")
++        self.recipe.append("compare", "Compare deadlines")
++        self.recipe.append("checklist", "Make checklist")
++        self.recipe.set_active(0)
++        self.recipe.connect("changed", lambda box: self.question.set_text(QUESTIONS[box.get_active_id()]))
++        row.pack_start(self.recipe, False, False, 0)
++        self.pause = Gtk.CheckButton.new_with_mnemonic("_Pause after retrieval")
++        self.pause.set_active(True)
++        row.pack_start(self.pause, False, False, 0)
++        self.start = self.button(row, "_Start offline", "start")
++        self.review = self.button(self.row(), "Show _exact passages", "review")
++        self.label("Markdown")
++        scroll = Gtk.ScrolledWindow()
++        self.editor = Gtk.TextView()
++        self.editor.get_accessible().set_name("Editable Markdown")
++        self.editor.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
++        self.editor.set_accepts_tab(False)
++        self.editor.set_monospace(True)
++        self.editor.set_left_margin(10)
++        self.editor.set_top_margin(10)
++        scroll.add(self.editor)
++        self.body.pack_start(scroll, True, True, 0)
++        row = self.row()
++        self.save = self.button(row, "Sa_ve", "save")
++        self.reopen = self.button(row, "Re_open", "reopen")
++        self.hash = self.label("")
++        self.hash.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
++        self.hash.set_selectable(True)
++        self.status = self.label("")
++        css = Gtk.CssProvider()
++        css.load_from_data(b"*:focus {outline: 3px solid #006edb; outline-offset: -3px;}")
++        Gtk.StyleContext.add_provider_for_screen(self.get_screen(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
++        self.show_all()
++        self.send("health")
++
++    def row(self):
++        row = Gtk.Box(spacing=12)
++        self.body.pack_start(row, False, False, 0)
++        return row
++
++    def label(self, text):
++        item = Gtk.Label(label=text, xalign=0)
++        item.set_line_wrap(True)
++        self.body.pack_start(item, False, False, 0)
++        return item
++
++    def button(self, row, caption, action):
++        b = Gtk.Button.new_with_mnemonic(caption)
++        b.connect("clicked", lambda _: self.send(action))
++        row.pack_start(b, False, False, 0)
++        return b
++
++    def send(self, op):
++        if op not in ("health", "start") and not self.task:
++            self.status.set_text("Start a local task or refresh HIVE.")
++            return
++        if op == "start" and self.question.get_text() != QUESTIONS[self.recipe.get_active_id()]:
++            self.question.set_text(QUESTIONS[self.recipe.get_active_id()])
++            self.status.set_text("Only the restored offline question is available. Review it before starting.")
++            self.question.grab_focus()
++            return
++        buf = self.editor.get_buffer()
++        if buf.get_modified() and op in ("health", "start", "reopen"):
++            prompt = Gtk.MessageDialog(transient_for=self, modal=True, buttons=Gtk.ButtonsType.YES_NO,
++                                       text="Discard unsaved edits?")
++            answer = prompt.run()
++            prompt.destroy()
++            if answer != Gtk.ResponseType.YES:
++                return
++        request = dict(v=1, op=op)
++        if op == "start":
++            request.update(recipe=self.recipe.get_active_id(), question=self.question.get_text(),
++                           scope="offline-project-documents-v1",
++                           sources=["v1.md", "v2.md"])
++        elif op != "health":
++            request.update(job=self.task["job"])
++            if op == "save":
++                request.update(markdown=buf.get_text(*buf.get_bounds(), True), revision=self.task["revision"])
++        self.body.set_sensitive(False)
++        self.status.set_text("Working locally…")
++
++        def run():
++            try:
++                reply = call(request)
++            except (OSError, ValueError):
++                reply = dict(ok=False, reason="HIVE unavailable. Check the local user service and refresh.")
++            GLib.idle_add(self.receive, op, reply)
++        threading.Thread(target=run, daemon=True).start()
++
++    def receive(self, op, reply):
++        self.body.set_sensitive(True)
++        ok = reply["ok"]
++        self.health.set_text("HexGenieOS v1 candidate   ·   Offline   ·   HIVE " + ("ready" if ok else "needs attention")
++                             + "   ·   Model unavailable   ·   Deterministic")
++        if ok:
++            self.task = reply.get("last") if op == "health" else reply["task"]
++        task = self.task or {}
++        held = task.get("state") == "HELD"
++        ready = task.get("state") == "ACCEPTED"
++        self.start.set_sensitive(ok)
++        self.resume.set_sensitive(ok and held)
++        self.cancel.set_sensitive(ok and held)
++        self.review.set_sensitive(ok and bool(task.get("passages")))
++        self.editor.set_editable(ready)
++        self.save.set_sensitive(ready and (ok or op == "save"))
++        self.reopen.set_sensitive(ready and (ok or op == "save"))
++        if not ok:
++            self.status.set_text(reply["reason"])
++            self.refresh.grab_focus()
++            return
++        self.activity.set_text(
++            f'{task["job"]} · {task["recipe"]} · {task["state"]} · Next {task["action"]}' if task else "No local work yet")
++        self.status.set_text("1/3 retrieved · Review the sources or resume." if held else
++                             "3/3 verified · Reopened from HIVE." if ready else "Ready for offline work.")
++        if op == "review":
++            details = "\n\n".join(f'{Path(r["path"]).name} · bytes {r["offset"]}–{r["offset"] + r["length"] - 1}'
++                                  f'\n{r["text"]}' for r in task["passages"])
++            dialog = Gtk.MessageDialog(transient_for=self, modal=True, buttons=Gtk.ButtonsType.CLOSE,
++                                       text="Exact passages")
++            dialog.format_secondary_text(details)
++            dialog.run()
++            dialog.destroy()
++            self.review.grab_focus()
++            return
++        buf = self.editor.get_buffer()
++        buf.set_text(task.get("markdown", ""))
++        buf.set_modified(False)
++        self.hash.set_text("SHA-256 " + task["sha256"] if ready else "")
++        if held and op == "start" and not self.pause.get_active():
++            self.send("resume")
++        else:
++            (self.resume if held else self.editor if ready else self.recipe).grab_focus()
++
++
++if __name__ == "__main__":
++    desk = Desk()
++    Gtk.main()
+diff --git a/scaffold/workspace/test_linux_genie.py b/scaffold/workspace/test_linux_genie.py
+new file mode 100644
+index 0000000..591becc
+--- /dev/null
++++ b/scaffold/workspace/test_linux_genie.py
+@@ -0,0 +1,223 @@
++"""Exercise the staged Linux service with the public CLI on an isolated WSL tmpfs."""
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++
++ROOT = Path(__file__).resolve().parents[2]
++PYTHON = "/usr/bin/python3"
++SOURCES = ["v1.md", "v2.md"]
++SCOPE = "offline-project-documents-v1"
++
++
++def alive():
++    assert not any(os.path.lexists(p) for p in (ROOT / "STOP", ROOT / "ledger/overseer/STOP"))
++
++
++def report(what, **data):
++    print(json.dumps(dict(test=what, **data)), flush=True)
++
++
++class Lab:
++    process = None
++
++    def __init__(self, base):
++        self.base = base
++        self.work = base / "work"
++        self.app = base / "usr/lib/hexgenie"
++        self.run = base / "run"
++        self.run.mkdir(mode=0o700)
++        self.socket = self.run / "hexgenie.sock"
++
++    def cmd(self, verb):
++        alive()
++        return [PYTHON, "-IB", str(self.app / "scaffold/workspace/linux_genie.py"),
++                verb, "--lab", "--state", str(self.work)]
++
++    def stop(self):
++        if self.process is not None:
++            self.process.kill()
++            self.process.wait(5)
++            self.process = None
++
++    def boot(self):
++        self.stop()
++        self.process = subprocess.Popen(self.cmd("serve"))
++        for _ in range(100):
++            if self.socket.is_socket() and self.process.poll() is None:
++                time.sleep(.12)
++                return
++            time.sleep(.05)
++        raise RuntimeError("worker socket missing")
++
++    def raw(self, raw, ok):
++        p = subprocess.run(self.cmd("call"), input=raw, stdout=subprocess.PIPE, timeout=110)
++        answer = json.loads(p.stdout)
++        assert answer["ok"] is ok and p.returncode == int(not ok), answer
++        assert answer["v"] == 1 and answer["model"] == "unavailable" and answer["model_calls"] == 0
++        return answer
++
++    def call(self, op, ok=True, **params):
++        return self.raw(json.dumps(dict(v=1, op=op, **params)).encode(), ok)
++
++    def start(self, recipe):
++        question = ("Using only these local notes, what changed in the booking deadline?" if recipe == "compare"
++                    else "Using only these local notes, make a booking deadline checklist.")
++        return self.call("start", recipe=recipe, scope=SCOPE, sources=SOURCES, question=question)
++
++    def security(self):
++        self.boot()
++        assert self.call("health", False)["code"] == "state_unavailable"
++        assert not self.work.exists()
++        self.work.mkdir(mode=0o700)
++        assert self.call("health")["last"] is None
++        dup = subprocess.run(self.cmd("serve"), capture_output=True, timeout=5)
++        assert dup.returncode and b"worker already running" in dup.stderr
++        for bad in (b"its not JSON", b'{"v":2,"op":"health"}', b'{"v":true,"op":"health"}',
++                    b'{"v":1,"op":"health","op":"start"}', b'{"v":1,"op":"model"}'):
++            assert self.raw(bad, False)["code"] == "invalid_request"
++        self.call("review", False, job="../../escape")
++        bad = self.call("start", False, recipe="compare", scope=SCOPE, sources=SOURCES, question="open URL")
++        assert bad["code"] == "unsupported_question"
++        self.call("start", False, recipe="compare", sources=["../secret", "v2.md"], scope=SCOPE)
++        self.call("start", False, recipe="compare", sources=SOURCES, scope="online")
++        self.call("start", False, recipe="compare", sources=SOURCES, scope=SCOPE, tool="anything")
++        self.call("start", False, recipe="unregistered", sources=SOURCES, scope=SCOPE)
++        for name in ("STOP", "link", "hardlink"):
++            path = self.work / name
++            if name == "STOP":
++                path.touch(mode=0o600)
++            elif name == "link":
++                path.symlink_to(self.base)
++            else:
++                os.link(self.work / "policy.yaml", path)
++            assert self.call("health", False)["code"] == "state_unavailable"
++            path.unlink()
++        # Even after unlink the W04 policy ctime fence remains invalid until restart.
++        self.boot()
++        assert self.call("health")["jobs"] == []
++        report("refusals", duplicate_worker=True, absent_state=True, malformed=5,
++               paths=True, scope=True, stop=True, no_work_admitted=True)
++
++    def flow(self):
++        first = self.start("compare")["task"]
++        jid = first["job"]
++        assert first["state"] == "HELD" and first["checkpoint"] == "retrieved"
++        assert first["action"] == "compose" and first["attempts"] == 1
++        assert self.call("pause", job=jid)["duplicate"]
++        before = self.call("review", job=jid)["task"]
++        evidence = before["passages"]
++        assert len(evidence) == len(before["proof"]["verdicts"]) == len(before["proof"]["permissions"]) == 2
++        for name, row in zip(SOURCES, evidence):
++            assert row["path"] == "os-image/hive/notes/" + name
++            data = (self.app / row["path"]).read_bytes()
++            assert row["sha256"] == hashlib.sha256(data).hexdigest()
++            assert data[row["offset"]:row["offset"] + row["length"]].decode() == row["text"]
++        old = self.process.pid
++        self.boot()
++        assert self.process.pid != old and self.call("health")["last"] == before
++        report("checkpoint_restart", before=old, after=self.process.pid, job=jid,
++               proof=before["proof"], passages=evidence)
++        resumed = self.call("resume", job=jid)
++        after = resumed["task"]
++        assert after["state"] == "ACCEPTED" and after["attempts"] == 2 and not resumed["duplicate"]
++        assert after["proof"] == before["proof"] and "Friday" in after["markdown"] and "Thursday" in after["markdown"]
++        def effects():
++            return [(str(p.relative_to(self.work)), p.stat().st_ino, hashlib.sha256(p.read_bytes()).hexdigest())
++                    for p in sorted(self.work.rglob("*"))
++                    if p.is_file() and (p.name == "envelope.json" or p.parent.name == "saved")]
++
++        originals = effects()
++        assert len([p for p, _, _ in originals if p.endswith("/envelope.json")]) == 2
++        assert len([p for p, _, _ in originals if p.endswith("/saved/receipt.json")]) == 1
++        replay = self.call("resume", job=jid)
++        assert replay["duplicate"] and replay["task"] == after
++        again = self.start("compare")
++        assert again["duplicate"] and again["task"] == after
++        assert effects() == originals
++        assert after["proof"] == again["task"]["proof"] == replay["task"]["proof"]
++        assert len(set(after["proof"]["verdicts"])) == 2 and len(set(after["proof"]["permissions"])) == 2
++        assert resumed["fallback"] == "source_backed_recipe" and after["passages"] == evidence
++        report("resume_and_replay", attempts=after["attempts"], digest=after["digest"], job=jid,
++               no_duplicate_effects=True, no_duplicate_receipts=True, fallback=resumed["fallback"])
++        text = after["markdown"] + "\nEdited in Pantheon. ✓\n"
++        edit = dict(job=jid, revision=0, markdown=text)
++        saved = self.call("save", **edit)["task"]
++        assert saved["revision"] == 1 and saved["sha256"] == hashlib.sha256(text.encode()).hexdigest()
++        assert self.call("save", **edit)["duplicate"]
++        self.call("save", False, job=jid, revision=0, markdown="stale")
++        self.boot()
++        assert self.call("reopen", job=jid)["task"] == saved
++        report("edited_reopen", revision=1, sha256=saved["sha256"])
++        check = self.start("checklist")["task"]
++        assert check["job"] != jid and check["passages"][1]["text"] == evidence[1]["text"]
++        done = self.call("resume", job=check["job"])["task"]
++        assert done["markdown"].count("- [ ] Check ") == 2
++        report("checklist", job=check["job"], digest=done["digest"])
++        edited = self.work / jid / ("edit-" + saved["sha256"] + ".md")
++        edited.write_bytes(b"damaged")
++        self.call("reopen", False, job=jid)
++        self.call("save", False, job=jid, revision=1, markdown="overwrite")
++        assert edited.read_bytes() == b"damaged"
++        report("corrupt_edit_refused")
++
++    def cancel(self):
++        self.stop()
++        self.work.rename(self.base / "previous-test-state")
++        self.work.mkdir(mode=0o700)
++        self.boot()
++        jid = self.start("compare")["task"]["job"]
++        result = self.call("cancel", job=jid)["task"]
++        assert result["state"] == "CANCELLED" and not result["committed"]
++        self.boot()
++        self.call("resume", False, job=jid)
++        self.call("reopen", False, job=jid)
++        assert self.call("cancel", job=jid)["duplicate"]
++        assert not (self.work / jid / "saved").exists()
++        report("cancel", job=jid, after_restart=True)
++        path = self.app / "src/hive/pantheon_operators.py"
++        path.chmod(0o600)
++        path.write_bytes(path.read_bytes() + b"\n")
++        path.chmod(0o444)
++        self.boot()
++        assert self.call("health", False)["code"] == "dependency"
++        report("tampered_operator_refused")
++
++
++def main():
++    assert sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize and os.getuid() == 1000
++    alive()
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--cmp", type=Path, default=Path("/mnt/c/hive-work/cmp"))
++    parser.add_argument("--security", action="store_true")
++    args = parser.parse_args()
++    sys.path.insert(0, str(ROOT / "os-image/hive"))
++    import stage
++    # Stage creates the root exclusively. No reuse of an existing profile.
++    base = Path("/dev/shm/hxw14-" + os.urandom(4).hex())
++    data = stage.stage(args.cmp, base)
++    report("source_stage", **data)
++    lab = Lab(base)
++    try:
++        lab.security()
++        if not args.security:
++            lab.flow()
++            lab.cancel()
++        alive()
++    finally:
++        lab.stop()
++        assert base.resolve(strict=True) == base and base.parent == Path("/dev/shm")
++        for folder, _, _ in os.walk(base):
++            Path(folder).chmod(0o700)
++        shutil.rmtree(base)
++    report("finished", private_lab_removed=not base.exists())
++
++
++if __name__ == "__main__":
++    main()

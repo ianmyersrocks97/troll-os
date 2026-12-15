@@ -1,0 +1,9 @@
+test_replay (__main__.Contract.test_replay) ... reconciled 75 inputs, 107225483 bytes in 0.245s
+reconciled 75 inputs, 107225483 bytes in 0.227s
+replay sha256 8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.472s
+
+OK

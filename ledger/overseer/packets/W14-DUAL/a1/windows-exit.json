@@ -1,0 +1,15 @@
+{
+    "utc":  "2026-12-15T19:43:06.3020715Z",
+    "free_memory_kb":  11593788,
+    "total_memory_kb":  67009392,
+    "free_D":  339721936896,
+    "free_C":  66092675072,
+    "wsl":  "NAME              STATE           VERSION\r\n\r\n* MOM-Postiz        Running         2\r\n\r\n  hexgenie          Running         2\r\n\r\n  docker-desktop    Stopped         2",
+    "wsl_status_matches":  true,
+    "wsl_config_present":  false,
+    "active_hexgenie_qemu":  [
+
+                             ],
+    "python":  "21BB438C0D4A6F1F164B9A646F6EE000340185E5871180AEC06DB8D3F07C0082",
+    "lock":  "EE13041E3FE3907BA983EA052275B3200DFDB00166CFABC105D185B272F20EF1"
+}

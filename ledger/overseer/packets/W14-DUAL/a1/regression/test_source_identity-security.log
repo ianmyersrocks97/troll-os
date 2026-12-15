@@ -1,0 +1,167 @@
+reconciled 75 inputs, 107225483 bytes in 0.248s
+test_bad_ledger_and_wire (__main__.Security.test_bad_ledger_and_wire) ... ok
+test_comparison_reasons (__main__.Security.test_comparison_reasons) ... ok
+test_false_claims (__main__.Security.test_false_claims) ... ok
+test_gate_records_and_scope_direct (__main__.Security.test_gate_records_and_scope_direct) ... ok
+test_historical_direct (__main__.Security.test_historical_direct) ... ok
+test_historical_manifest_pin (__main__.Security.test_historical_manifest_pin) ... ok
+test_historical_reasons (__main__.Security.test_historical_reasons) ... ok
+test_image_bindings_direct (__main__.Security.test_image_bindings_direct) ... ok
+test_inventory_and_report_paths_direct (__main__.Security.test_inventory_and_report_paths_direct) ... ok
+test_manifest_direct (__main__.Security.test_manifest_direct) ... ok
+test_measure_and_wire_reasons (__main__.Security.test_measure_and_wire_reasons) ... ok
+test_metadata_and_changed_bytes (__main__.Security.test_metadata_and_changed_bytes) ... ok
+test_names (__main__.Security.test_names) ... ok
+test_primitive_reasons (__main__.Security.test_primitive_reasons) ... ok
+test_read_reasons (__main__.Security.test_read_reasons) ... ok
+test_recalculated_comparison (__main__.Security.test_recalculated_comparison) ... ok
+test_reviewed_accepts_real_and_equivalent (__main__.Security.test_reviewed_accepts_real_and_equivalent) ... ok
+test_reviewed_blob_substitution (__main__.Security.test_reviewed_blob_substitution) ... ok
+test_reviewed_entry_sets_and_identity (__main__.Security.test_reviewed_entry_sets_and_identity) ... ok
+test_reviewed_integration_records (__main__.Security.test_reviewed_integration_records) ... ok
+test_reviewed_lanes_and_swaps (__main__.Security.test_reviewed_lanes_and_swaps) ... ok
+test_reviewed_line_endings_and_mode (__main__.Security.test_reviewed_line_endings_and_mode) ... ok
+test_reviewed_record_fields (__main__.Security.test_reviewed_record_fields) ... ok
+test_reviewed_review_header (__main__.Security.test_reviewed_review_header) ... ok
+test_subject_reasons (__main__.Security.test_subject_reasons) ... ok
+test_subjects_direct (__main__.Security.test_subjects_direct) ... ok
+test_substitution (__main__.Security.test_substitution) ... ok
+test_zz_guard_omissions (__main__.Security.test_zz_guard_omissions) ... omitted unique:94 'duplicate keys' -> caught by test_bad_ledger_and_wire,test_measure_and_wire_reasons
+omitted checked_meta:116 'reparse point' -> caught by test_metadata_and_changed_bytes,test_primitive_reasons
+omitted checked_meta:117 'file id' -> caught by test_metadata_and_changed_bytes,test_primitive_reasons
+omitted inspect_path:127 'drive' -> caught by test_primitive_reasons
+omitted inspect_path:132 'path alias' -> caught by test_primitive_reasons
+omitted named_path:139 'name set' -> caught by SH'),test_primitive_reasons
+omitted named_path:139 'name set' conjunct 1/3 -> caught by test_primitive_reasons
+omitted named_path:139 'name set' conjunct 2/3 -> caught by SH'),test_primitive_reasons
+omitted named_path:139 'name set' conjunct 3/3 -> caught by test_primitive_reasons
+omitted named_path:140 'name characters' -> caught by test_primitive_reasons
+omitted named_path:141 'name parts' -> caught by test_primitive_reasons
+omitted read:146 'read size' -> caught by test_read_reasons
+omitted read:146 'read size' conjunct 1/2 -> caught by test_read_reasons
+omitted read:146 'read size' conjunct 2/2 -> caught by test_read_reasons
+omitted read:148 'size mismatch' -> caught by test_read_reasons
+omitted read:164 'path changed' -> caught by test_read_reasons
+omitted read:165 'content hash' -> caught by test_metadata_and_changed_bytes,test_read_reasons
+omitted packet:170 'packet spec' -> caught by test_names
+omitted historical:176 'historical fields' -> caught by test_historical_reasons
+omitted historical:178 'historical directory' -> caught by test_historical_reasons
+omitted historical:179 'historical manifest path' -> caught by test_historical_reasons
+omitted historical:182 'manifest names' -> caught by test_historical_reasons,test_manifest_direct
+omitted historical:182 'manifest names' conjunct 1/2 -> caught by test_historical_reasons
+omitted historical:182 'manifest names' conjunct 2/2 -> caught by test_historical_reasons,test_manifest_direct
+omitted historical:184 'historical names' -> caught by test_historical_reasons,test_manifest_direct
+omitted historical:184 'historical names' conjunct 1/2 -> caught by test_historical_reasons
+omitted historical:184 'historical names' conjunct 2/2 -> caught by test_historical_reasons,test_manifest_direct
+omitted historical:185 'historical map' -> caught by test_historical_direct,test_manifest_direct
+omitted historical:186 'historical manifest' -> caught by test_historical_manifest_pin
+omitted historical:187 'historical sizes' -> caught by test_historical_reasons,test_manifest_direct
+omitted historical:187 'historical sizes' conjunct 1/2 -> caught by test_historical_reasons,test_manifest_direct
+omitted historical:187 'historical sizes' conjunct 2/2 -> caught by test_historical_reasons
+omitted historical:190 'historical total' -> caught by test_historical_reasons
+omitted historical:197 'historical content' -> caught by test_historical_direct
+omitted verify_blob:203 'line endings' -> caught by test_reviewed_blob_substitution
+omitted verify_blob:208 'blob identity' -> caught by test_reviewed_blob_substitution,test_reviewed_line_endings_and_mode,test_substitution
+omitted review_record:216 'record fields' -> caught by test_reviewed_record_fields
+omitted review_record:216 'record fields' conjunct 1/2 -> caught by test_reviewed_record_fields
+omitted review_record:216 'record fields' conjunct 2/2 -> caught by test_reviewed_record_fields
+omitted review_record:218 'record revisions' -> caught by test_reviewed_record_fields
+omitted review_record:218 'record revisions' conjunct 1/3 -> caught by test_reviewed_record_fields
+omitted review_record:218 'record revisions' conjunct 2/3 -> caught by test_reviewed_record_fields
+omitted review_record:218 'record revisions' conjunct 3/3 -> caught by test_reviewed_record_fields
+omitted review_record:220 'record pins' -> caught by test_reviewed_record_fields
+omitted review_record:220 'record pins' conjunct 1/2 -> caught by test_reviewed_record_fields
+omitted review_record:220 'record pins' conjunct 2/2 -> caught by test_reviewed_record_fields
+omitted review_header:224 'review build' -> caught by test_reviewed_review_header
+omitted review_header:224 'review build' conjunct 1/2 -> caught by test_reviewed_review_header
+omitted review_header:224 'review build' conjunct 2/2 -> caught by test_reviewed_review_header
+omitted review_header:225 'review header' -> caught by test_reviewed_lanes_and_swaps,test_reviewed_review_header
+omitted merge_record:230 'integration record' -> caught by test_reviewed_integration_records
+omitted merge_record:231 'integration identity' -> caught by test_reviewed_integration_records,test_reviewed_lanes_and_swaps
+omitted entry_set:244 'entry set' -> caught by test_reviewed_entry_sets_and_identity
+omitted entry_set:244 'entry set' conjunct 1/2 -> caught by test_reviewed_entry_sets_and_identity
+omitted entry_set:244 'entry set' conjunct 2/2 -> caught by test_reviewed_entry_sets_and_identity
+omitted reviewed:253 'lane set' -> caught by test_reviewed_lanes_and_swaps
+omitted reviewed:253 'lane set' conjunct 1/2 -> caught by test_reviewed_lanes_and_swaps
+omitted reviewed:253 'lane set' conjunct 2/2 -> caught by test_reviewed_lanes_and_swaps
+omitted comparison:274 'comparison overlap' -> caught by test_comparison_reasons,test_substitution
+omitted comparison:274 'comparison overlap' conjunct 1/2 -> caught by test_comparison_reasons
+omitted comparison:274 'comparison overlap' conjunct 2/2 -> caught by test_comparison_reasons
+omitted comparison:275 'comparison change' -> caught by test_comparison_reasons
+omitted comparison:279 'comparison source' -> caught by test_recalculated_comparison
+omitted comparison:280 'comparison gate' -> caught by test_recalculated_comparison
+omitted comparison:283 'comparison claim' -> caught by test_substitution
+omitted verify_subject:288 'binding fields' -> caught by test_image_bindings_direct (key='litellm', guard='binding fields', fields=['verified_source_link']),test_image_bindings_direct (key='llama_swap', guard='binding fields', fields=['verified_source_link']),test_image_bindings_direct (key='os', guard='binding fields', fields=['verified_source_link'])
+omitted verify_subject:290 'binding type' -> caught by test_image_bindings_direct (key='litellm', guard='binding type', fields=['source_type']),test_image_bindings_direct (key='llama_swap', guard='binding type', fields=['source_type']),test_image_bindings_direct (key='os', guard='binding type', fields=['source_type']),test_subject_reasons
+omitted verify_subject:290 'binding type' conjunct 1/2 -> caught by test_subject_reasons
+omitted verify_subject:290 'binding type' conjunct 2/2 -> caught by test_image_bindings_direct (key='litellm', guard='binding type', fields=['source_type']),test_image_bindings_direct (key='llama_swap', guard='binding type', fields=['source_type']),test_image_bindings_direct (key='os', guard='binding type', fields=['source_type']),test_subject_reasons
+omitted verify_subject:291 'component count' -> caught by test_gate_records_and_scope_direct,test_image_bindings_direct (key='litellm', guard='component count', fields=['artifact_count']),test_image_bindings_direct (key='llama_swap', guard='component count', fields=['artifact_count']),test_image_bindings_direct (key='os', guard='component count', fields=['artifact_count']),test_subject_reasons
+omitted verify_subject:291 'component count' conjunct 1/3 -> caught by test_image_bindings_direct (key='litellm', guard='component count', fields=['artifact_count']),test_image_bindings_direct (key='llama_swap', guard='component count', fields=['artifact_count']),test_image_bindings_direct (key='os', guard='component count', fields=['artifact_count'])
+omitted verify_subject:291 'component count' conjunct 2/3 -> caught by test_subject_reasons
+omitted verify_subject:291 'component count' conjunct 3/3 -> caught by test_gate_records_and_scope_direct,test_image_bindings_direct (key='litellm', guard='component count', fields=['artifact_count']),test_image_bindings_direct (key='llama_swap', guard='component count', fields=['artifact_count']),test_image_bindings_direct (key='os', guard='component count', fields=['artifact_count'])
+omitted verify_subject:295 'image fields' -> caught by test_subject_reasons
+omitted verify_subject:297 'image platform' -> caught by test_image_bindings_direct (key='litellm', guard='image platform', fields=['architecture']),test_image_bindings_direct (key='litellm', guard='image platform', fields=['os']),test_image_bindings_direct (key='llama_swap', guard='image platform', fields=['architecture']),test_image_bindings_direct (key='llama_swap', guard='image platform', fields=['os']),test_image_bindings_direct (key='os', guard='image platform', fields=['architecture']),test_image_bindings_direct (key='os', guard='image platform', fields=['os'])
+omitted verify_subject:297 'image platform' conjunct 1/2 -> caught by test_image_bindings_direct (key='litellm', guard='image platform', fields=['os']),test_image_bindings_direct (key='llama_swap', guard='image platform', fields=['os']),test_image_bindings_direct (key='os', guard='image platform', fields=['os'])
+omitted verify_subject:297 'image platform' conjunct 2/2 -> caught by test_image_bindings_direct (key='litellm', guard='image platform', fields=['architecture']),test_image_bindings_direct (key='llama_swap', guard='image platform', fields=['architecture']),test_image_bindings_direct (key='os', guard='image platform', fields=['architecture'])
+omitted verify_subject:299 'manifest association' -> caught by test_image_bindings_direct (key='litellm', guard='manifest association', fields=['manifestDigest']),test_image_bindings_direct (key='litellm', guard='manifest association', fields=['source_id']),test_image_bindings_direct (key='llama_swap', guard='manifest association', fields=['manifestDigest']),test_image_bindings_direct (key='llama_swap', guard='manifest association', fields=['source_id']),test_image_bindings_direct (key='os', guard='manifest association', fields=['manifestDigest']),test_image_bindings_direct (key='os', guard='manifest association', fields=['source_id'])
+omitted verify_subject:300 'subject source' -> caught by test_image_bindings_direct,test_image_bindings_direct (key='os', guard='subject source', fields=['source_id'])
+omitted verify_subject:301 'image identity' -> caught by test_image_bindings_direct (key='litellm', guard='image identity', fields=['imageID']),test_image_bindings_direct (key='llama_swap', guard='image identity', fields=['imageID']),test_image_bindings_direct (key='os', guard='image identity', fields=['imageID'])
+omitted verify_subject:302 'repo identity' -> caught by test_image_bindings_direct (key='litellm', guard='repo identity', fields=['repoDigests']),test_image_bindings_direct (key='llama_swap', guard='repo identity', fields=['repoDigests']),test_image_bindings_direct (key='os', guard='repo identity', fields=['repoDigests'])
+omitted verify_subject:304 'image reference' -> caught by test_image_bindings_direct (key='litellm', guard='image reference', fields=['tags']),test_image_bindings_direct (key='litellm', guard='image reference', fields=['userInput']),test_image_bindings_direct (key='llama_swap', guard='image reference', fields=['tags']),test_image_bindings_direct (key='llama_swap', guard='image reference', fields=['userInput']),test_image_bindings_direct (key='os', guard='image reference', fields=['tags']),test_image_bindings_direct (key='os', guard='image reference', fields=['userInput'])
+omitted verify_subject:304 'image reference' conjunct 1/2 -> caught by test_image_bindings_direct (key='litellm', guard='image reference', fields=['userInput']),test_image_bindings_direct (key='llama_swap', guard='image reference', fields=['userInput']),test_image_bindings_direct (key='os', guard='image reference', fields=['userInput'])
+omitted verify_subject:304 'image reference' conjunct 2/2 -> caught by test_image_bindings_direct (key='litellm', guard='image reference', fields=['tags']),test_image_bindings_direct (key='llama_swap', guard='image reference', fields=['tags']),test_image_bindings_direct (key='os', guard='image reference', fields=['tags'])
+omitted subjects:309 'S0-09 fields' -> caught by test_gate_records_and_scope_direct
+omitted subjects:311 'S0-09 receipt' -> caught by test_gate_records_and_scope_direct,test_subject_reasons
+omitted subjects:311 'S0-09 receipt' conjunct 1/2 -> caught by test_subject_reasons
+omitted subjects:311 'S0-09 receipt' conjunct 2/2 -> caught by test_gate_records_and_scope_direct
+omitted subjects:314 'S0-09 scope' -> caught by test_gate_records_and_scope_direct
+omitted subjects:314 'S0-09 scope' conjunct 1/2 -> caught by test_gate_records_and_scope_direct
+omitted subjects:314 'S0-09 scope' conjunct 2/2 -> caught by test_gate_records_and_scope_direct
+omitted subjects:322 'evidence paths' -> caught by test_inventory_and_report_paths_direct,test_subject_reasons
+omitted subjects:322 'evidence paths' conjunct 1/2 -> caught by test_subject_reasons
+omitted subjects:322 'evidence paths' conjunct 2/2 -> caught by test_inventory_and_report_paths_direct,test_subject_reasons
+omitted subjects:327 'gate names' -> caught by test_gate_records_and_scope_direct,test_subjects_direct (key='litellm'),test_subjects_direct (key='llama_swap'),test_subjects_direct (key='os'),test_subjects_direct (key='secret_scan')
+omitted subjects:330 'binding names' -> caught by test_image_bindings_direct
+omitted subjects:330 'binding names' conjunct 1/2 -> caught by test_image_bindings_direct
+omitted subjects:330 'binding names' conjunct 2/2 -> caught by test_image_bindings_direct
+omitted subjects:341 'subject identities' -> caught by test_subject_reasons
+omitted measure:352 'interpreter' -> caught by test_measure_and_wire_reasons
+omitted measure:352 'interpreter' conjunct 1/2 -> caught by test_measure_and_wire_reasons
+omitted measure:352 'interpreter' conjunct 2/2 -> caught by test_measure_and_wire_reasons
+omitted measure:353 'checkout' -> caught by test_measure_and_wire_reasons
+omitted verify_contract:378 'contract size' -> caught by test_measure_and_wire_reasons
+omitted verify_contract:380 'contract encoding' -> caught by test_measure_and_wire_reasons
+omitted verify_contract:381 'contract digest' -> caught by test_false_claims,test_measure_and_wire_reasons
+omitted main:386 'arguments' -> caught by test_names
+omitted checked_meta:119 'directory type' -> caught by test_primitive_reasons
+omitted checked_meta:121 'file type' -> caught by test_metadata_and_changed_bytes,test_primitive_reasons
+omitted checked_meta:122 'hard link' -> caught by test_metadata_and_changed_bytes,test_primitive_reasons
+omitted inspect_path:130 'parent alias' -> caught by test_primitive_reasons
+omitted read:153 'opened file changed' -> caught by test_metadata_and_changed_bytes,test_read_reasons
+omitted read:162 'short read' -> caught by test_read_reasons
+omitted read:163 'read file changed' -> caught by test_metadata_and_changed_bytes,test_read_reasons
+omitted historical:194 'historical entry' -> caught by test_manifest_direct
+omitted merge_record:235 'check roster' -> caught by test_reviewed_integration_records
+omitted merge_record:235 'check roster' conjunct 1/2 -> caught by test_reviewed_integration_records
+omitted merge_record:235 'check roster' conjunct 2/2 -> caught by test_reviewed_integration_records
+omitted entry_set:247 'entry identity' -> caught by test_reviewed_entry_sets_and_identity
+omitted entry_set:247 'entry identity' conjunct 1/4 -> caught by test_reviewed_entry_sets_and_identity
+omitted entry_set:247 'entry identity' conjunct 2/4 -> caught by test_reviewed_entry_sets_and_identity
+omitted entry_set:247 'entry identity' conjunct 3/4 -> caught by test_reviewed_entry_sets_and_identity
+omitted entry_set:247 'entry identity' conjunct 4/4 -> caught by test_reviewed_entry_sets_and_identity
+omitted subjects:324 'evidence pin ' + path -> caught by test_image_bindings_direct,test_inventory_and_report_paths_direct
+omitted subjects:338 'inventory content' -> caught by test_inventory_and_report_paths_direct
+omitted subjects:343 'gate record ' + key -> caught by test_gate_records_and_scope_direct,test_image_bindings_direct
+omitted merge_record:238 'check exit' -> caught by test_reviewed_integration_records
+omitted merge_record:238 'check exit' conjunct 1/3 -> caught by test_reviewed_integration_records
+omitted merge_record:238 'check exit' conjunct 2/3 -> caught by test_reviewed_integration_records
+omitted merge_record:238 'check exit' conjunct 3/3 -> caught by test_reviewed_integration_records
+omitted merge_record:240 'check revision' -> caught by test_reviewed_integration_records
+omitted parse:100 'json constant' -> caught by test_bad_ledger_and_wire,test_measure_and_wire_reasons
+guard omissions: 132 mutants, 132 caught, 0 missed
+ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 67.783s
+
+OK

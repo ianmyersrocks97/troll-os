@@ -1,0 +1,194 @@
+[
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_guest_probe.py",
+      "test"
+    ],
+    "exit": 0,
+    "elapsed": 0.5,
+    "log": "test_guest_probe-test.log",
+    "sha256": "6471d9180c615702dabcc56f8295f4647a38caa6c9b0f85925a97c0a007c5188"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_guest_probe.py",
+      "contract"
+    ],
+    "exit": 0,
+    "elapsed": 0.344,
+    "log": "test_guest_probe-contract.log",
+    "sha256": "5511f4f8d7bcc4495f15b2126ef956e48a973979c1478dd3f2934dc4a0ad6c1a"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_guest_probe.py",
+      "security"
+    ],
+    "exit": 0,
+    "elapsed": 0.39,
+    "log": "test_guest_probe-security.log",
+    "sha256": "23b6d5b242f6619d26871fe9de37a0674987e33af9e4bdc41d4b74414304c274"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "test"
+    ],
+    "exit": 1,
+    "elapsed": 0.078,
+    "log": "test_comparison_fixture-test.log",
+    "sha256": "1ff99ea762d0b4847ac5ad9b6808fdb2842bc0f87a101f1825d7f2d0ad741920"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "test"
+    ],
+    "exit": 0,
+    "elapsed": 7.375,
+    "log": "test_source_identity-test.log",
+    "sha256": "120bcf0a945acce0a0fb61a01ec5a9feae5da71c7039cfc9323208040a9c089d"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "contract"
+    ],
+    "exit": 0,
+    "elapsed": 0.656,
+    "log": "test_source_identity-contract.log",
+    "sha256": "5bfd3edf20b0417c13789426c88fb176f39b52d1592ee3523f7fa44808dfd9aa"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "security"
+    ],
+    "exit": 0,
+    "elapsed": 68.0,
+    "log": "test_source_identity-security.log",
+    "sha256": "59f6105c2fac3454231cfe7db4811cada66ebcb49193fd4bd242ec08cd84d193"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_rollback_drill.py",
+      "test"
+    ],
+    "exit": 0,
+    "elapsed": 0.188,
+    "log": "test_rollback_drill-test.log",
+    "sha256": "b684b6588d527c78c1bee96b8731d3a46a73ec15c93c2a39064a599aabc62233"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_rollback_drill.py",
+      "contract"
+    ],
+    "exit": 0,
+    "elapsed": 0.578,
+    "log": "test_rollback_drill-contract.log",
+    "sha256": "6adbf8d1766fe22d4be219a7fcfb62314943b6727c805ae853f6e16b99cb6a81"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_rollback_drill.py",
+      "security"
+    ],
+    "exit": 0,
+    "elapsed": 0.125,
+    "log": "test_rollback_drill-security.log",
+    "sha256": "59ff98477ca76a073101f22972f8442e30bb1cac342f96354561b80ab5c0881c"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "test"
+    ],
+    "exit": 0,
+    "elapsed": 2.578,
+    "log": "test_residue-test.log",
+    "sha256": "915883d5ff4a17f34b0fe8c39b7129aa7a239b3510eb274c84a930557e21a3bb"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "contract"
+    ],
+    "exit": 0,
+    "elapsed": 2.625,
+    "log": "test_residue-contract.log",
+    "sha256": "e43f3d9885b4971a7e795b2933f1070e100b61bea23973773f0f1ffe8330a02b"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "security"
+    ],
+    "exit": 0,
+    "elapsed": 2.703,
+    "log": "test_residue-security.log",
+    "sha256": "32dd94ae905fae245f1c56f322f78589b8a411411e17ae3f808401cd285ed6e0"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "test"
+    ],
+    "exit": 0,
+    "elapsed": 2.094,
+    "log": "check_release_readiness-test.log",
+    "sha256": "90c0199ccf85829bf661850e610370a92c1bebf486fe3db2a617614ae915a38f"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "contract"
+    ],
+    "exit": 0,
+    "elapsed": 0.375,
+    "log": "check_release_readiness-contract.log",
+    "sha256": "1003eb1c7842a2feccbd1b9f77e58a43d2bc3e70acf43369b53eb29d5df4d7ab"
+  },
+  {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "security"
+    ],
+    "exit": 0,
+    "elapsed": 0.266,
+    "log": "check_release_readiness-security.log",
+    "sha256": "a6a63ea60d4f477207b3b661246fc33664a9988e089cd4fcbecdb79150b79c15"
+  }
+]

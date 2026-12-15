@@ -1,0 +1,42 @@
+trial-pwrzq2yz desk exit 0
+
+PANTHEON   /   Ask Genie
+Project fixtures only. Offline CPU. No model or network.
+1  Research recovery and cancellation     2  Compare CSV and PDF contracts
+R Sources   P Plan   M Make request   D Do queued work   O Open   T Status
+H Hold   U Resume   C Cancel   W Withdraw   Q Close and keep work
+Use a key followed by Enter. Start with 1 or 2.
+
+> brief / choose R for sources
+Recovery and cancellation
+
+> brief / choose R for sources
+Research / queries and sources
+canonical match exists_identical  /  do d8671b
+Verified report.md and report.html in D:\hive-work\hx-
+resume-20261213\integration\runtime\w28-genie\trial-
+pwrzq2yz\wo-3c025d69f788b7bb\saved
+Edit a copy to preserve the verified original.
+
+> brief / ACCEPTED
+wo-3c025d69f788b7bb  brief  ACCEPTED  2/2   attempt 1  open
+wo-39d52df1b2e394f8  compare  ACCEPTED  2/2   attempt 1  open
+
+> brief / ACCEPTED
+
+trial-pwrzq2yz status exit 0
+wo-3c025d69f788b7bb brief 0760e887ba6d9d4a4cd86ec11dacd4430d5699150b3086f40521b8080b2e6e7b 2 rankings / 1 result / 1 acceptance
+wo-39d52df1b2e394f8 compare 4717c7425a7366bd9915d145dd7db2e76402adbc6f6f6aa2a3b837b9e0ad2089 2 rankings / 1 result / 1 acceptance
+trial-pwrzq2yz restart exit 0
+trial-pwrzq2yz open wo-3c025d69f788b7bb exit 0
+wo-3c025d69f788b7bb brief 0760e887ba6d9d4a4cd86ec11dacd4430d5699150b3086f40521b8080b2e6e7b 2 rankings / 1 result / 1 acceptance
+trial-pwrzq2yz open wo-39d52df1b2e394f8 exit 0
+wo-39d52df1b2e394f8 compare 4717c7425a7366bd9915d145dd7db2e76402adbc6f6f6aa2a3b837b9e0ad2089 2 rankings / 1 result / 1 acceptance
+trial-pwrzq2yz open wo-39d52df1b2e394f8 exit 1
+trial-pwrzq2yz withdraw wo-3c025d69f788b7bb exit 0
+trial-pwrzq2yz open wo-3c025d69f788b7bb exit 1
+trial-pwrzq2yz withdraw wo-39d52df1b2e394f8 exit 0
+trial-pwrzq2yz open wo-39d52df1b2e394f8 exit 1
+trial-pwrzq2yz submit brief exit 1
+withdrawn exports: zero original plaintext file hashes, edited Markdown preserved
+test passed in 128.25 seconds

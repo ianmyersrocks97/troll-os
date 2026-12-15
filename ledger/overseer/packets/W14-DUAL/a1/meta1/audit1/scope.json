@@ -1,0 +1,90 @@
+{
+  "files": {
+    "boot/vmlinuz-6.12.121+deb13-amd64": "linux-image-6.12.121+deb13-amd64",
+    "usr/bin/Xorg": "xserver-xorg-core",
+    "usr/bin/lb": "live-build",
+    "usr/bin/openbox": "openbox",
+    "usr/bin/python3": "python3-minimal",
+    "usr/bin/xinit": "xinit",
+    "usr/sbin/debootstrap": "debootstrap"
+  },
+  "plans": {
+    "builder": {
+      "count": 118,
+      "links": {
+        "grub-efi-amd64-unsigned": "grub-common",
+        "grub-pc-bin": "grub-common",
+        "libgcc-s1": "gcc-14-base",
+        "libstdc++6": "gcc-14-base"
+      },
+      "missing": [],
+      "references": [
+        "base-files",
+        "ca-certificates"
+      ],
+      "with_control_scripts": 89
+    },
+    "guest": {
+      "count": 155,
+      "links": {
+        "klibc-utils": "libklibc",
+        "kmod": "libkmod2",
+        "libgcc-s1": "gcc-14-base",
+        "libncursesw6": "libtinfo6",
+        "libpython3.13-stdlib": "libpython3.13-minimal",
+        "libstdc++6": "gcc-14-base",
+        "linux-image-amd64": "linux-image-6.12.121+deb13-amd64"
+      },
+      "missing": [],
+      "references": [
+        "base-files",
+        "ca-certificates",
+        "python3-certifi"
+      ],
+      "with_control_scripts": 125
+    },
+    "livebuilder": {
+      "count": 144,
+      "links": {
+        "grub-efi-amd64-unsigned": "grub-common",
+        "grub-pc-bin": "grub-common",
+        "kmod": "libkmod2",
+        "libgcc-s1": "gcc-14-base",
+        "libncursesw6": "libtinfo6",
+        "libstdc++6": "gcc-14-base"
+      },
+      "missing": [],
+      "references": [
+        "base-files",
+        "ca-certificates"
+      ],
+      "with_control_scripts": 103
+    },
+    "pantheon": {
+      "count": 321,
+      "links": {
+        "klibc-utils": "libklibc",
+        "kmod": "libkmod2",
+        "libatomic1": "gcc-14-base",
+        "libgcc-s1": "gcc-14-base",
+        "libncursesw6": "libtinfo6",
+        "libpython3.13-stdlib": "libpython3.13-minimal",
+        "libstdc++6": "gcc-14-base",
+        "linux-image-amd64": "linux-image-6.12.121+deb13-amd64"
+      },
+      "missing": [],
+      "references": [
+        "base-files",
+        "ca-certificates",
+        "fonts-urw-base35",
+        "libgs-common",
+        "libgs10",
+        "libgs10-common",
+        "libjbig2dec0",
+        "poppler-data"
+      ],
+      "with_control_scripts": 260
+    }
+  },
+  "scope": "Archive inspection only. Package-owned direct notices and same-plan documentation symlinks. No scripts executed or packages installed."
+}

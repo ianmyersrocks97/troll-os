@@ -1,0 +1,28 @@
+{
+  "scope": "Lock metadata projection only. No root filesystem or installation implied.",
+  "plans": {
+    "standard": {
+      "packages": 144,
+      "matches": 383,
+      "severities": {
+        "High": 116,
+        "Medium": 123,
+        "Negligible": 102,
+        "Low": 16,
+        "Unknown": 26
+      },
+      "fixable": 117
+    },
+    "minimal": {
+      "packages": 78,
+      "matches": 214,
+      "severities": {
+        "High": 79,
+        "Medium": 68,
+        "Negligible": 53,
+        "Low": 14
+      },
+      "fixable": 45
+    }
+  }
+}

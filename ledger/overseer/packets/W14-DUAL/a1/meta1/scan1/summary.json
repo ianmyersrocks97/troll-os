@@ -1,0 +1,30 @@
+{
+  "scope": "Lock metadata projection only. No root filesystem or installation implied.",
+  "plans": {
+    "livebuilder": {
+      "packages": 144,
+      "matches": 331,
+      "severities": {
+        "Negligible": 89,
+        "High": 87,
+        "Medium": 104,
+        "Low": 15,
+        "Unknown": 36
+      },
+      "fixable": 0
+    },
+    "pantheon": {
+      "packages": 292,
+      "matches": 653,
+      "severities": {
+        "Negligible": 222,
+        "Critical": 7,
+        "High": 124,
+        "Medium": 253,
+        "Low": 45,
+        "Unknown": 2
+      },
+      "fixable": 0
+    }
+  }
+}

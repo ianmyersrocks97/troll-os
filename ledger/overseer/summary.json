@@ -12,7 +12,7 @@
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "c8a27d7de5e8a9955f09a0b03fcc045078ad8d5a50672f7e7f9d23df97ea4a54",
-  "mode": "ACTIVE",
-  "reason": "W14 dual image development. Separate W28 Linux port, current input checks and offline builders."
+  "queue_sha256": "9303ce9246249f833a60328cf74aee27f73dab958e4e8d6a3ae8c7aeb6e2d3e5",
+  "mode": "BLOCKED",
+  "reason": "All 24 original gaps remain. W14-DUAL and W14-PROMPT are reviewed development work. Neither base has cleared inputs, guest trials or signed recovery."
 }

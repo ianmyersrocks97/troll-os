@@ -1,0 +1,7 @@
+test_input (__main__.Security.test_input) ... ok
+test_rows (__main__.Security.test_rows) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 2.523s
+
+OK

@@ -1,0 +1,9 @@
+host oracle 16020698eac74ba0f043671ad47776882c394dbf58d36167680a73e4e013b9c8
+reference debian 7a33354730c2d9adbd2fb2990c9ba6b9b74212a55890b23913732c549a94e8a9
+reference bootc 9a7d751bd52ec63108432fe1eb1b9aab48fd23a291d01cbb08b1e6219d33612e
+ustar 40960 4b8cc3d638745bc469d55ec0888e70815ebf8dadd5c4aafb2ac97f4417f443df cases 3de9d461156ee49a183318752bd03fadbd602b541e4d5f803a9cb90d31a96ec5
+windows win32 3.11.9 3.45.1 child result dac00711d7e33ba439f8ff6fc3e4ab4a903251d51fbf4ce8634fef3ecf3bfe8b
+hexgenie linux 3.12.3 3.45.1 child result 0d5de7522719419d0ca39011ec994ebeeefd1c128ae89747dcef3bd872507b1b
+windows win32 3.11.9 3.45.1 fallback result 30a6dd0df317162bca8e389045ff66c6aaeeb9ce1140d7767f6faea474e989fe
+Confirmed 40 twice, rejected 39, wrong ID pair and write. Cleaned both profiles.
+test complete

@@ -1,0 +1,8 @@
+test_complete (__main__.Replay.test_complete) ... ok
+test_legacy_false_positive (__main__.Replay.test_legacy_false_positive) ... Synthetic SSH 255 without policy evidence: legacy PASS, replay rejected
+ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.001s
+
+OK

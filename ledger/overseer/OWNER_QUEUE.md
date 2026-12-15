@@ -1,5 +1,11 @@
 # Owner queue
 
+## Session 13 | 15 December 2026
+
+The [local trial authorization](packets/W14-GUEST/a1/approval.md) remains sufficient for covered tests. [Session results](../../receipts/W14-session13.md) and [release matrix](../../receipts/release-readiness-session13.json) record two new development checks. No base selected. The next engineering gates concern Fedora allocation and clean provenance, Debian builder and package review, then actual offline guest and recovery tests.
+
+The optional owner input is the independent custodian's name only. They keep the unseen cases outside all build environments. No device, key, new spending or publication request.
+
 ## Session 12 | 15 December 2026
 
 [Local trial approval received](packets/W14-GUEST/a1/approval.md). This resolves the VM question from session 11. Continue planned local additions and tests after their checks. [Stock Fedora guest and Debian package results](../../receipts/W14-session12.md) leave actual product boot and signed recovery open.

@@ -1,20 +1,16 @@
-# Session 13 | W14 development checkpoint
+# hexGenieOS handoff | Session 13 | Interactive | 15 December 2026
 
-The W14-DUAL Linux slice passed independent review, integration at 8491157 and queue gatecheck. Post-merge deterministic tests and all W28 Windows groups passed. See packets/W14-DUAL/a1/integration.json, builder4/verified.json and configuration-gate.md. No product gate passed. W14 stays open. No production selection or URL. The task total includes one new development slice.
+**BLOCKED** with 112 of 136 done. Two reviewed development tasks added. None of the 24 prior blockers closed. No running, parked, waiting or ready work after unblock. [Queue](QUEUE.json) | [Evidence](../../receipts/W14-session13.md) | [JSON](../../receipts/W14-session13.json) | [W23 current matrix](../../receipts/release-readiness-session13.json).
 
-# hexGenieOS handoff | Session 12 | Interactive | 15 December 2026
+Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-20261213`. Started at 0476acf after 192755d. Use `git --no-optional-locks log -1 --format=%H -- ledger/overseer/HANDOFF.md` for the evidence commit. No deployment URL or production base. Read the [owner exception](../../decisions/OWNER_2026-12-13_full_access.md), [serial checkout](isolation.json), D16 and [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md). One in-place task branch. Verify root, branch and STOP before writes. Preserve the original dirty checkout and all previous disks. No drive-root Git.
 
-**BLOCKED** with 110 of 134 done. 24 original technical or owner prerequisites remain. Zero running, waiting, ready or parked after unblock. [Summary](summary.json) and [results](../../receipts/W14-session12.md).
+## Where to resume
 
-Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-20261213`. No public URL. Started at d340d19. Merge `192755d8543d3786121f84be2496674ab510a43d`. Find the subsequent evidence checkpoint with `git --no-optional-locks log -1 --format=%H -- ledger/overseer/HANDOFF.md`. [Run-specific exception](../../decisions/OWNER_2026-12-13_full_access.md), [serial isolation](isolation.json), [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md) and D16 apply. Use one in-place task branch at a time. Never operate on the drive-root repository or the original dirty checkout. Verify root, branch and STOP before writes.
-
-## Local trial outcome
-
-- Ian [authorized the planned local tests and additions](packets/W14-GUEST/a1/approval.md). Do not ask again. This covers disposable local OS trials after the relevant checks. No host boot, physical device, deployment or signing authority inferred. Keep spend at zero and preserve all running apps.
-- W14-GUEST passed [independent review](packets/W14-GUEST/a1/review.md), [integration](packets/W14-GUEST/a1/integration.json) and [protected-state checks](packets/W14-GUEST/a1/protected.json). Five clean, distinct stock Fedora 44 build-guest observations. One separate stale-marker negative. Initial smoke excluded. Read the [SSH failure and other limits](../../receipts/W14-session12.md). No active VM from this run. No product boot, signed rollback or base selection.
-- [189 archive pins](packets/W14-GUEST/a1/debian/offline-plans.json) from trixie main, with [control and notice checks](packets/W14-GUEST/a1/debian/package-inspection.json). Cached data stays local. Resolve security updates, source and license coverage and actual build tool requirements before admission. No claims for a Debian guest yet.
-- [Prior W34 checks](../../receipts/W34-session11.md) remain development only. Preserve the 18 historical AGPL records, 1,262 unresolved license occurrences, 53 scan findings and four known retained OSTree copies as unresolved evidence for the earlier Fedora candidate. Require a clean rebuild and independent all-layer scans before product trials. Historical rollback script exit codes alone are insufficient.
-- [Session receipt](../../receipts/W14-session12.json) records the Codex builder, Claude reviewer, before and after tests and resource limits. No observed rate limit. No GPU lease or paid API. Actual token counts and peak resources unknown. Protection covered 160 repositories or fixtures, 29 paths and 185 manifest entries. Prior VANTA location remains unresolved.
+1. [Local authority](packets/W14-GUEST/a1/approval.md) covers disposable trials after checks. Do not ask again. Run the receipt-pinned Python with `-IB tools/overseer/queue.py summary` and `-IB tools/overseer/queue.py protect`. Read [owner queue](OWNER_QUEUE.md). Prior W14-GUEST replay passed once, with the stale input still rejected. [Session 12](../../receipts/W14-session12.md) remains valid within scope.
+2. [Linux integration](packets/W14-DUAL/a1/integration.json) at 8491157 and [exact question](packets/W14-PROMPT/a1/integration.json) at 3c742ae passed independent review, post-merge checks and gatecheck. Current 88-file payload SHA-256 cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01. Run `-IB ledger/overseer/packets/W14-DUAL/a1/verify_final.py` for local evidence. Synthetic Linux process restart, checklist and edited reopen passed. Resolve the Linux PyYAML lock, user session, real volume, DBOS and CPU model before guest comparison.
+3. Recheck [trial evidence and costs](../../receipts/W14-session13.json). Confirm expiring indexes before the next run. The [mirror](packets/W14-DUAL/a1/mirror1.json) and the [separate bootstrap supplement](packets/W14-DUAL/a1/meta1/bootstrap.json) are data. Keep security versions current. Offline configuration succeeded as nobody. [Review](packets/W14-DUAL/a1/config-review.md) covers only version and config. Reconcile the unconfigured root scans and dynamic native build requirements. Do not treat early SSH and preset failures as clean startup.
+4. Resolve the Fedora allocation and source and signature verification before conversion. Preserve the [failed product attempt](../../receipts/W34-session11.md), inventory gaps and OSTree copies. No guest UI, product launch, switch or rollback has passed. Input blob signatures grant no deployment trust. The [two packaging contexts](packets/W14-DUAL/a1/contexts2/inputs.json) are fragments only.
+5. [Protection](packets/W14-PROMPT/a1/protected.json) matched 160 repository or fixture entries, 29 paths and 185 manifest records. Prior VANTA location remains unresolved. No new API spend, GPU lease or publication. Token counts and product resource measurements are unknown.
 
 ## All remaining work
 
@@ -26,13 +22,13 @@ Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-2026121
 - **W03** (BLOCKED_OWNER) No independent human references and held-out ratings for the anchored rubric.
 - **W07** (BLOCKED_OWNER) Live route identity, resource headroom and tested failover to a second model are unproven.
 - **W09** (BLOCKED_HARD) Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.
-- **W14** (BLOCKED_HARD) Disposable tests authorized. Stock Fedora guest verified and 189 Debian inputs cached. Need a checked build environment, current security updates, two actual artifacts and signed update, failure and recovery evidence.
+- **W14** (BLOCKED_HARD) Fedora exceeds the reviewed allocation and lacks verified clean layers. Debian configuration passed, but native root, dynamic build inputs and findings remain open. Neither has a bootable image, admitted model or signed recovery.
 - **W18** (BLOCKED_OWNER) D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.
 - **W19** (BLOCKED_OWNER) No second authorized PC or relay for independent pairing, disconnect and power measurements.
 - **W20** (BLOCKED_OWNER) Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.
 - **W21** (BLOCKED_OWNER) Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs.
 - **W22** (BLOCKED_OWNER) No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.
-- **W23** (BLOCKED_HARD) No common release candidate for twenty journeys. Ten blocked and ten unrun.
+- **W23** (BLOCKED_HARD) No common release candidate. Ten blocked and ten unrun journeys after W14 Linux development checks.
 - **W24** (BLOCKED_OWNER) No signed OS and packaged previews with the site, rollback proof and public launch approval.
 - **W25** (BLOCKED_OWNER) No independently sealed retention set for evaluating the development-only correction experiment.
 - **W26** (BLOCKED_OWNER) No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.
@@ -43,8 +39,4 @@ Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-2026121
 - **HI-06** (BLOCKED_HARD) Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.
 - **HI-08** (BLOCKED_HARD) No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness².
 
-## Resume
-
-Read [OVERSEER.md](OVERSEER.md), [owner queue](OWNER_QUEUE.md) and [historical detailed prerequisites](packets/W28/a1/remaining.md). Run `D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe` with `-IB tools/overseer/queue.py summary` and `-IB tools/overseer/queue.py protect`. Verify W14-GUEST with `-IB ledger/overseer/packets/W14-GUEST/a1/replay.py`. That command checks saved evidence only. Keep holdouts away from builders.
-
-Prioritize isolated build host admission, complete and current input pins, and an explicit Debian signed recovery design. Test both actual candidate images using the same offline cases and recovery requirements. Preserve old disks and failures. Do not count a stock cloud guest or a discarded overlay as a product recovery. No spare drive is needed at this stage.
+No waiting chains. [Proof](blocked-chains.json). Keep independent cases outside the builders. The [prior detailed prerequisites](packets/W28/a1/remaining.md) still apply where unchanged.

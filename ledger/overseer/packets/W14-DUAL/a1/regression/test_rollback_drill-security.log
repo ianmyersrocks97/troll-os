@@ -1,0 +1,11 @@
+test_consistent_but_invalid (__main__.Security.test_consistent_but_invalid) ... ok
+test_exact_fields_and_types (__main__.Security.test_exact_fields_and_types) ... ok
+test_independent_expectations (__main__.Security.test_independent_expectations) ... ok
+test_interrupted_duplicate_reordered_stale (__main__.Security.test_interrupted_duplicate_reordered_stale) ... ok
+test_malformed (__main__.Security.test_malformed) ... ok
+test_semantic_faults (__main__.Security.test_semantic_faults) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.020s
+
+OK

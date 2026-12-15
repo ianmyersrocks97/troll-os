@@ -1,0 +1,101 @@
+{
+  "utc": "2026-12-15T18:55:06Z",
+  "metadata": {
+    "trixie.InRelease": {
+      "uri": "https://deb.debian.org/debian/dists/trixie/InRelease",
+      "sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+      "size": 140420
+    },
+    "trixie-updates.InRelease": {
+      "uri": "https://deb.debian.org/debian/dists/trixie-updates/InRelease",
+      "sha256": "bb602794349ba5dab1e77e059291969e84f0c99cae6e080e09084539622af64e",
+      "size": 47340
+    },
+    "trixie-security.InRelease": {
+      "uri": "https://deb.debian.org/debian-security/dists/trixie-security/InRelease",
+      "sha256": "1d3346b5c374be3f433e7f37d0723ee2972eae960b24ca051c7d34f8dcbf124d",
+      "size": 43409
+    },
+    "ublue-base.json": {
+      "uri": "https://ghcr.io/v2/ublue-os/base-main/manifests/sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "sha256": "cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "size": 41949,
+      "verified_digest": true,
+      "layers": 259,
+      "compressed_layer_bytes": 3053921960,
+      "config": {
+        "mediaType": "application/vnd.oci.image.config.v1+json",
+        "digest": "sha256:5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad",
+        "size": 42674
+      },
+      "children": null
+    },
+    "ublue-akmods.json": {
+      "uri": "https://ghcr.io/v2/ublue-os/akmods-nvidia-open/manifests/sha256:ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35",
+      "sha256": "ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35",
+      "size": 1309,
+      "verified_digest": true,
+      "layers": 0,
+      "compressed_layer_bytes": 0,
+      "config": null,
+      "children": [
+        {
+          "mediaType": "application/vnd.oci.image.manifest.v1+json",
+          "digest": "sha256:31eb5840ecb04dfaeaed37f110da68191bb751fbeae58061a9a7eb8e2fc10290",
+          "size": 573,
+          "platform": {
+            "architecture": "amd64",
+            "os": "linux"
+          }
+        }
+      ]
+    },
+    "builder.json": {
+      "uri": "https://quay.io/v2/centos-bootc/bootc-image-builder/manifests/sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+      "sha256": "b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+      "size": 955,
+      "verified_digest": true,
+      "layers": 0,
+      "compressed_layer_bytes": 0,
+      "config": null,
+      "children": [
+        {
+          "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+          "size": 595,
+          "digest": "sha256:f37d62fbfa007ef8f072610f9c7ddf6a06fa4d7a2991187cd943743b7e3e832e",
+          "platform": {
+            "architecture": "amd64",
+            "os": "linux"
+          }
+        },
+        {
+          "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+          "size": 595,
+          "digest": "sha256:e9f9d7b206b77797376932061bd036896ee7b21117345266c36d348f2f7c7923",
+          "platform": {
+            "architecture": "arm64",
+            "os": "linux"
+          }
+        },
+        {
+          "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+          "size": 595,
+          "digest": "sha256:18814ce04604158067af7b5296bf7ad3ff9b8edf53cccaaf6793c53371b11fd9",
+          "platform": {
+            "architecture": "s390x",
+            "os": "linux"
+          }
+        },
+        {
+          "mediaType": "application/vnd.docker.distribution.manifest.v2+json",
+          "size": 595,
+          "digest": "sha256:9fe437b3fef7d308cfb414680965c5647792291bfa488135bfba2287883c9fab",
+          "platform": {
+            "architecture": "ppc64le",
+            "os": "linux"
+          }
+        }
+      ]
+    }
+  }
+}

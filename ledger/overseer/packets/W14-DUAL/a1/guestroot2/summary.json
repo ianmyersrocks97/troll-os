@@ -1,0 +1,16 @@
+{
+  "scope": "Inert proposed guest package files and links. Unpacked control metadata only. No postinst/configuration or final ISO.",
+  "packages": 292,
+  "artifacts": 4536,
+  "matches": 1507,
+  "severities": {
+    "High": 342,
+    "Medium": 572,
+    "Negligible": 231,
+    "Critical": 32,
+    "Low": 61,
+    "Unknown": 269
+  },
+  "fixed": 756,
+  "layer_sha256": "f884cb329ecfec82895e46c4e7c359dcf733dd76dc5f00d4d0ffc5845ce3f4f4"
+}

@@ -1,0 +1,17 @@
+trial-8494qndf submit brief exit 0
+trial-8494qndf fault before exit 0
+{'job': 'wo-606a91d4d83c7426', 'state': 'STAGED', 'attempts': 1, 'exit': 83, 'seconds': 24.797, 'action': 'restart', 'problem': 'interrupted (83)'}
+trial-8494qndf restart exit 0
+{'job': 'wo-606a91d4d83c7426', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 12.141, 'action': 'open', 'problem': None}
+wo-606a91d4d83c7426 brief a21a507164f47bda49a711aa1c48d143fa467642079bd29b233dd5c49ac768a3 2 rankings / 1 result / 1 acceptance
+trial-8494qndf open wo-606a91d4d83c7426 exit 0
+trial-8494qndf submit brief exit 0
+trial-lf4fbe23 submit compare exit 0
+trial-lf4fbe23 fault after exit 0
+{'job': 'wo-1541dfc5232d5481', 'state': 'STAGED', 'attempts': 1, 'exit': 84, 'seconds': 14.141, 'action': 'restart', 'problem': 'interrupted (84)'}
+trial-lf4fbe23 restart exit 0
+{'job': 'wo-1541dfc5232d5481', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 10.531, 'action': 'open', 'problem': None}
+wo-1541dfc5232d5481 compare cde00efd36daac887d206e8ebbf7d4fc8f205ba321108c9804bfa99b6e16fb2b 2 rankings / 1 result / 1 acceptance
+trial-lf4fbe23 open wo-1541dfc5232d5481 exit 0
+trial-lf4fbe23 submit compare exit 0
+contract passed in 107.02 seconds
