@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T11:41:40+00:00",
+  "updated": "2026-12-15T11:41:55+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6413,6 +6413,45 @@
       "review.md_sha256": "98f9849b222341115fe1d3dc618637301c356cd048fc56c13051d5e30536ab59",
       "integration.json_sha256": "101e18a1e1dab93a288de878861b2a8bd10fcbca26be96d41e00658ffcb2c723",
       "protected.json_sha256": "8a3f6c352507c9b33b2f32a7d5067dc6fc39a8bdc2f551b68dc2189971d6dcab"
+    },
+    {
+      "id": "W25-SHADOW",
+      "title": "Compare extraction rules at equal cost on open development data",
+      "touches": [
+        "scaffold/durable/extraction_shadow.py",
+        "scaffold/durable/test_extraction_shadow.py",
+        "reports/W25_SHADOW.md"
+      ],
+      "criteria": "Reproduce an incorrect first-value answer with a valid quote via the real W03 host. Run the frozen three-variant development comparison, choose deterministically on development alone, then measure the unchanged and selected arms in counterbalanced order on disjoint new synthetic data. Independent targets, full original-document exact and span scoring, same cases and bounds, no retries, no producer credit. Measure regressions, wins, wrong answers and unavailable evidence separately. Use the fixed W03 Linux restricted child, host verification and fallback without changing their files. Bind identities, costs, raw observations, scorer, predeclared plan and original job to a replayable comparison. Reject manipulated, missing, duplicate or swapped outcomes, including right content at wrong offsets, undeclared changes, labels in the worker, stale selection, unauthorized test input and false activation. Verify reversion to unmodified behavior. Never promote a candidate. Bound real child, memory and disk use, honor parent and workspace STOP and cancellation, cover a real interruption, clean scratch and reap children. Recheck original evidence without launching producers. No live training, telemetry, model, paid calls, sealed evaluation, data collection, state, service, skill, registration or default changes. Preserve rollback and known limits, with unknowns explicit.",
+      "source": "W25",
+      "parent": "W25",
+      "state": "DISPATCHED",
+      "deps": [
+        "W03",
+        "W06",
+        "W09",
+        "W11"
+      ],
+      "rank": 75,
+      "attempt": 1,
+      "updated": "2026-12-15T11:41:55+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W25-SHADOW-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W25-SHADOW/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Reproduce an incorrect first-value answer with a valid quote via the real W03 host. Run the frozen three-variant development comparison, choose deterministically on development alone, then measure the unchanged and selected arms in counterbalanced order on disjoint new synthetic data. Independent targets, full original-document exact and span scoring, same cases and bounds, no retries, no producer credit. Measure regressions, wins, wrong answers and unavailable evidence separately.",
+        "Use the fixed W03 Linux restricted child, host verification and fallback without changing their files. Bind identities, costs, raw observations, scorer, predeclared plan and original job to a replayable comparison. Reject manipulated, missing, duplicate or swapped outcomes, including right content at wrong offsets, undeclared changes, labels in the worker, stale selection, unauthorized test input and false activation. Verify reversion to unmodified behavior. Never promote a candidate.",
+        "Bound real child, memory and disk use, honor parent and workspace STOP and cancellation, cover a real interruption, clean scratch and reap children. Recheck original evidence without launching producers. No live training, telemetry, model, paid calls, sealed evaluation, data collection, state, service, skill, registration or default changes. Preserve rollback and known limits, with unknowns explicit."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

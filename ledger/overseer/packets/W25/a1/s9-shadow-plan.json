@@ -1,0 +1,89 @@
+{
+  "utc": "2026-12-15T04:34:54+00:00",
+  "base": "9a1297ffe6aff41981491efb8a94fc3c8148a40c",
+  "plan": {
+    "scope": "Open development only, HIVE-429, structure only. Two disjoint public cohorts (development and replayable evaluation). No official held-out, review-only, personal, hidden, sealed, model, policy or production data.",
+    "owner": "W03-HOST producer, W03 extraction verifier and exact scorer unchanged. Compare on the original unmodified document. No evidence failure counted as a measured miss.",
+    "grammar": "Lowercase name, city or code followed by colon-space and value on its own line. First labelled value per field is authoritative except that a standalone lowercase line correction immediately followed by a labelled line supersedes earlier values for that field only. Latest such correction wins. Unmarked later lines are distractors. Missing facts null. Ignore other lines. Public synthetic UTF-8 only.",
+    "variants": [
+      "unchanged",
+      "last labeled value for each field",
+      "last explicit correction else first for each field"
+    ],
+    "only_edit": "Keep entire document and positions unchanged except for neutralizing unwanted label tokens at equal character width. No answers, feedback, offsets or target bytes injected. No change to values.",
+    "development": "Score every variant on the same public development batch with a named deterministic aggregate selection rule before opening the evaluation pass. Ties retain baseline. No tuning on evaluation, no repeat selection on replay.",
+    "evaluation": "One attempt, one fixed producer invocation and zero model calls per case per arm, same original job, scorer, limits and targets. Counterbalance order. No extra parent retry. Identify both wins and losses, paired totals, costs and regression cases, separate unknowns. Frozen selection, no silent dropping of hard cases or child failures.",
+    "limits": {
+      "minimum_development_cases": 6,
+      "minimum_evaluation_cases": 10,
+      "producer_timeout_s": 4,
+      "max_document_characters": 2048,
+      "max_retries": 0,
+      "model_calls": 0,
+      "paid_usd": 0
+    },
+    "retention": "Require strictly more independently scored exact successes and zero regressions in the observed test for a favorable development observation. Ties keep incumbent. Even a favorable observation grants no adoption. Preserve W11 can_promote=false and original fallback. No state, recipe or default change. Sealed retention, resource governor integration and live routing are NOT_RUN."
+  },
+  "files": {
+    "scaffold/durable/extract_host.py": {
+      "checkout": "194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248",
+      "LF": "01416adc28aaf9e632de48d5981feb5a99b67e71099384255595901d5298bfc0"
+    },
+    "scaffold/durable/extract_verifier.py": {
+      "checkout": "0e9fc6ae6808f6feaf755aa62ad62042de83386f03996fb69a363c02552a0c04",
+      "LF": "f13c75ae41724f596200b47a1251f04f22b1c4bb157e18aa75211c3cba53f36a"
+    },
+    "evals/hive_extract/extractcheck.py": {
+      "checkout": "cbd535e44e7f1d07295e6ad7ca6d2986c54b7dbd7fd4d98db586033baded5530",
+      "LF": "cbd535e44e7f1d07295e6ad7ca6d2986c54b7dbd7fd4d98db586033baded5530"
+    },
+    "scaffold/durable/composite_verification.py": {
+      "checkout": "af608c13fc22924b5e039b95652881a4ac0582697a999fb27f020f581d66bb4b",
+      "LF": "9f65c779268206ea8f223efa24071fec3b1010666a1f1ee0732e4efecfd3dff3"
+    },
+    "scaffold/durable/checked_families.py": {
+      "checkout": "7485f560e525e78bc5894a8135951321579f6de90e65d076445901a0f273f1cf",
+      "LF": "847540d02d2a734bf1f3f062b664b14811a0b5be5daa58c2a6502c8ca60a0dc3"
+    },
+    "scaffold/runner/site_recipe.py": {
+      "checkout": "b98e8647434606650962c1728f81b2bdc4db6787472b25ea96f7d54e398a162f",
+      "LF": "4db8fe7c2fb42cddd2b5186d932bb7a51b61f043c88f2b19cc453c49e799dae4"
+    },
+    "scaffold/skills/site-preview-transfer/hive.capability.yaml": {
+      "checkout": "6945f438924840c635d07eac09c100ae36028381b289401f26637d9640640166",
+      "LF": "14a778044473eae3aa5e5627898ae02bfcb2f8e3f93994b9112b6d86fc8cfa7f"
+    }
+  },
+  "integrations": {
+    "W03-HOST": {
+      "merge": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "built": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "integration_sha256": "aa44385dbeead0510b027b38ca72ab794f019c22c2978e7a5ff818d8d8794992",
+      "review_sha256": "612e7377cf8007316c90b35a61b39e691923409204417ebea6f289792313cde2"
+    },
+    "W03-COMPOSITE": {
+      "merge": "c2797c43c4fd3dcaecbc4c187e3efe18d54ebffd",
+      "built": "6f393d8cb485f29e26fc007ac3ab7e955ffec064",
+      "integration_sha256": "eb7a50d1b8a2c9d928edb3beb8d1702f088145d326f999bc8bee1001bd56f1e8",
+      "review_sha256": "12703a09ffcb0735c519a9bcb9a5f37b3f30b3274894210633baaf3fe3e78fa6"
+    },
+    "W06": {
+      "merge": "016669318c7e1aec26e73cd0a1d0d80d25c108bb",
+      "built": "8a97ee15eb8f426a8527be6700692beccffca194",
+      "integration_sha256": "f0f3a60a49ddf7c44b1f03ffad820c384b85eb3edd5e15e1dd8d95e201888fe5",
+      "review_sha256": "90399ba25d152836415c0236656dda90d44797b7228488fa31e48253177f1baf"
+    },
+    "W09-DEV": {
+      "merge": "def6a616d5d813fd4f223bdebf9fd320041651e5",
+      "built": "f96ffaa62d10b42b947148f2edf5fdf7403b1229",
+      "integration_sha256": "6f6bee2785d9b3e940ec7ea39b711210da03c61d5476afc6f7eee1d9e60f3cd8",
+      "review_sha256": "f2acc0ea8d131c630a4b8269cb811d71b30cf04a224cf94d479ef5b949edb896"
+    },
+    "W11": {
+      "merge": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+      "built": "3ed11e975f65b2584912324dacaf6419dedae3bc",
+      "integration_sha256": "fbcddcf80d8228d02bc757ac9bf53d7fef1b81f8c514aae33d71e501c29ae2e5",
+      "review_sha256": "a0ca4f4e2ba9529d43de0e261a8953cb6ebbdc3582ed5211e6be76ab934c6d04"
+    }
+  }
+}

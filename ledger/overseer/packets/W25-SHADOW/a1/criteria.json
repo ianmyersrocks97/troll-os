@@ -1,0 +1,9 @@
+{
+  "id": "W25-SHADOW",
+  "criteria": [
+    "Reproduce an incorrect first-value answer with a valid quote via the real W03 host. Run the frozen three-variant development comparison, choose deterministically on development alone, then measure the unchanged and selected arms in counterbalanced order on disjoint new synthetic data. Independent targets, full original-document exact and span scoring, same cases and bounds, no retries, no producer credit. Measure regressions, wins, wrong answers and unavailable evidence separately.",
+    "Use the fixed W03 Linux restricted child, host verification and fallback without changing their files. Bind identities, costs, raw observations, scorer, predeclared plan and original job to a replayable comparison. Reject manipulated, missing, duplicate or swapped outcomes, including right content at wrong offsets, undeclared changes, labels in the worker, stale selection, unauthorized test input and false activation. Verify reversion to unmodified behavior. Never promote a candidate.",
+    "Bound real child, memory and disk use, honor parent and workspace STOP and cancellation, cover a real interruption, clean scratch and reap children. Recheck original evidence without launching producers. No live training, telemetry, model, paid calls, sealed evaluation, data collection, state, service, skill, registration or default changes. Preserve rollback and known limits, with unknowns explicit."
+  ],
+  "runtime": true
+}
