@@ -1,0 +1,144 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_host_export.py",
+      "test"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "f14ca50ec0408a842d8a86ae0b1ebe4305ececbba964d5c7137a86ded20fd8de",
+    "seconds": 59.235
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_host_export.py",
+      "contract"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "d04e9c90f6fb8c670bd6560efd9ab62a01e0ffead3737db459ce5a0139b0a4eb",
+    "seconds": 95.391
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_host_export.py",
+      "security"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "69cce2231e1896156927b90822bc2c9e169f75fe87f5d0ccc801ee2cfddee7fe",
+    "seconds": 153.578
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "test"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "1c36a1cf067907f0795143175ddeedae15253a3affadbff1de3f05833824088a",
+    "seconds": 94.484
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_host_export.py",
+      "test"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "9ee06922977eccf0597b1eafd8329dd8c752bfc60e2b793a15ad6efcdaccf2f9",
+    "seconds": 58.141
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "b5192025e96a4ce7d3c9e840dedbbccf162af06a0706840996d7fb74ced664a7",
+    "seconds": 0.734
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.453
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "security"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-prior-security.log",
+    "sha256": "72b57ec77681cbc8604db78d8915c8d915c8c0b83793428dc10f016f62624ced",
+    "seconds": 51.891
+  },
+  "dotnet-control": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport hashlib,tempfile,json,os,subprocess,zipfile,time\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\npacket=root/'ledger/overseer/packets/W17/a1'\nassert packet==packet.resolve(strict=True) and not (packet/'STOP').exists()\nexe=Path('C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe')\ndll=Path('C:/Windows/Microsoft.NET/assembly/GAC_MSIL/System.IO.Compression/v4.0_4.0.0.0__b77a5c561934e089/System.IO.Compression.dll')\ndef pins():\n for p in (exe,dll):\n  assert p.resolve(strict=True)==p and 0<p.stat().st_size<6_000_000\n  assert not any(i.lstat().st_file_attributes&1024 for i in [p,*p.parents])\n return {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [exe,dll]}\nexpected={str(exe):'95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961',str(dll):'3aa72611a1fdc07e6f0057bbba031fa32b7db3b6d9ae0cbe9d1e4820b58180ad'}\nassert pins()==expected\nfiles={'index.html':b'<title>Fixed example</title><link rel=\"stylesheet\" href=\"base.css\">','base.css':b'body {color:#122a36}'}\nwith tempfile.TemporaryDirectory(prefix='dotnet-',dir=packet) as tmp:\n path=Path(tmp)\n assert path.resolve(strict=True)==path and not any(path.iterdir())\n private=path/'private'\n private.mkdir()\n host=path/'host'\n host.mkdir()\n target=host/'preview.zip'\n with zipfile.ZipFile(target,'x',compression=zipfile.ZIP_STORED) as z:\n  for key,raw in files.items():z.writestr(zipfile.ZipInfo(key,date_time=(2024,1,1,0,0,0)),raw)\n assert target.resolve(strict=True)==target and target.stat().st_nlink==1 and target.stat().st_size<4096\n digest=hashlib.sha256(target.read_bytes()).hexdigest()\n before=target.stat()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME'),str(private)))\n env.update(PATH=str(exe.parent)+';C:/Windows/System32',PSModulePath=str(exe.parent/'Modules'),PSModuleAnalysisCachePath=str(private/'module.cache'),POWERSHELL_TELEMETRY_OPTOUT='1',DO_NOT_TRACK='1')\n cmd=[str(exe),'-NoProfile','-NonInteractive','-NoLogo','-Command',\"$ErrorActionPreference = 'Stop'\\nAdd-Type -AssemblyName System.IO.Compression\\n$path = [IO.Compression.ZipArchive].Assembly.Location\\nif ((Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash -ne '3aa72611a1fdc07e6f0057bbba031fa32b7db3b6d9ae0cbe9d1e4820b58180ad') { throw 'assembly' }\\n$stream=[IO.File]::OpenRead([IO.Path]::Combine([Environment]::CurrentDirectory, 'preview.zip'))\\ntry {\\n    if ($stream.Length -gt 4096) {throw 'limit'}\\n    $archive=[IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read)\\n    try {\\n        if ($archive.Entries.Count -ne 2) { throw 'count' }\\n        foreach ($name in @('index.html','base.css')) {\\n            $entry=$archive.GetEntry($name)\\n            if ($entry.Length -le 0 -or $entry.Length -gt 512) { throw 'length' }\\n            $payload=$entry.Open()\\n            $hash=[Security.Cryptography.SHA256]::Create()\\n            try {\\n                [Console]::WriteLine([BitConverter]::ToString($hash.ComputeHash($payload)).Replace('-','').ToLowerInvariant())\\n            } finally { $hash.Dispose(); $payload.Dispose() }\\n        }\\n    } finally { $archive.Dispose() }\\n} finally { $stream.Dispose() }\"]\n start=time.monotonic()\n run=subprocess.run(cmd,cwd=host,env=env,capture_output=True,timeout=12,stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)\n seconds=time.monotonic()-start\n assert not run.stderr and run.returncode==0 and len(run.stdout)<160,(run.returncode,run.stderr[:150])\n rows=run.stdout.decode('ascii').splitlines()\n assert rows==[hashlib.sha256(content).hexdigest() for content in files.values()]\n assert list(host.iterdir())==[target] and os.path.samestat(before,target.stat()) and before.st_mtime_ns==target.stat().st_mtime_ns\n assert digest==hashlib.sha256(target.read_bytes()).hexdigest() and pins()==expected\nassert not path.exists()\nprint(json.dumps(dict(pins=expected,zip_sha256=digest,members=rows,filename='preview.zip',temporary_directory_removed=True,child_exit=0,seconds=round(seconds,4))))"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-dotnet-control.log",
+    "sha256": "c3f40691844c0e808a241a9bffe30a1ff2fac6b62ec0aa8d4cdaa72b1dfc0b87",
+    "seconds": 0.672
+  },
+  "fixture-check": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import ast,hashlib,json,io,zipfile\nfrom pathlib import Path\ndef h(raw):return hashlib.sha256(raw).hexdigest()\nbase=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert Path.cwd()==base.resolve(strict=True)==base and not (base/\"ledger/overseer/STOP\").exists()\nsource=base/\"scaffold/runner/test_site_recipe.py\"\nassert source.resolve(strict=True)==source and source.lstat().st_nlink==1 and source.stat().st_size<64000 and not source.lstat().st_file_attributes&1024\nraw=source.read_bytes()\nassert h(raw)==\"1a98df6b060f973ca5b7b78787357557cd53fd0fd0b04c2721025185b830e519\"\nfn,=[n for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef) and n.name==\"site\"]\nmaps=[ast.literal_eval(n.value) for n in (fn.body[0].body[0],fn.body[-1])]\nfor name,files,manifest,size in zip((\"prints\",\"glass\"),maps,(\"7dbb8237ee6d4797c3e1992a85e4acb4b2262ec978480b862352ab3d8b3f1679\",\"66b47afc63bcad7f0efccd55a895225f4a6d62feadffea218a54d2b22440ead1\"),(939,966),strict=True):\n assert len(files)==5 and all(isinstance(x,bytes) and 1<=len(x)<1024 for x in files.values())\n assert h(json.dumps({k:h(v) for k,v in files.items()},sort_keys=True,separators=(',',':')).encode())==manifest\n b=io.BytesIO()\n with zipfile.ZipFile(b,\"w\") as z:\n  for n in sorted(files):\n   info=zipfile.ZipInfo(n)\n   z.writestr(info,files[n],compress_type=zipfile.ZIP_DEFLATED)\n entries=[]\n with zipfile.ZipFile(io.BytesIO(b.getvalue())) as z:\n  assert z.testzip()==None and z.namelist()==sorted(files)\n  for info in z.infolist():\n   assert z.read(info)==files[info.filename]\n   entries.append(bytes.fromhex(h(info.filename.encode())+h(z.read(info))).hex().encode()+b\"\\r\\n\")\n def proof(parts):return h(b\"\".join(parts))\n given=proof(entries)\n assert given=={\"prints\":\"22f0defcb023ad341ab8168e0706a57e0e0289d5c9ba78c9ace8ced75604f5d0\",\"glass\":\"9a7cef2169d1c30c626eea98257beb482a9092adbc5a149dbca9d3d89819e16d\"}[name]\n second=io.BytesIO()\n with zipfile.ZipFile(second,\"w\") as x:\n  for n in sorted(files):\n   x.writestr(zipfile.ZipInfo(n,(2026,12,14,0,0,0)),files[n],compress_type=zipfile.ZIP_DEFLATED)\n assert b.getvalue()!=second.getvalue() and len(second.getvalue())==len(b.getvalue())\n with zipfile.ZipFile(io.BytesIO(second.getvalue())) as x:\n  assert proof([(h(k.encode())+h(x.read(k))+\"\\r\\n\").encode() for k in x.namelist()])==given\n changed=[[x if i!=k else x[:64]+b\"0\"*64+b\"\\r\\n\" for i,x in enumerate(entries)] for k in range(5)]\n changed+=[entries[:i]+[entries[j]]+entries[i+1:] for i in range(5) for j in range(5) if i!=j]\n changed+=[entries[:i]+[entries[j]]+entries[i+1:j]+[entries[i]]+entries[j+1:] for i in range(5) for j in range(i+1,5)]\n assert len(set(proof(x) for x in changed+[entries]))==36\n print(json.dumps(dict(name=name,independent_zip_with_fixed_timestamp=h(b.getvalue()),bytes=len(b.getvalue()),proof_sha256=given,entries=len(entries),changed_proofs=len(changed))))\n assert len(b.getvalue())==size"
+    ],
+    "revision": "77a106737fa7d71033119682460510c786b08e41",
+    "branch": "hive/W17-a1",
+    "exit": 0,
+    "log": "before-fixture-check.log",
+    "sha256": "795aea199f4d581cf104afffcd78e4441a17613e021c005c81a080dc66f3279e",
+    "seconds": 0.078
+  }
+}

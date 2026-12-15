@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T06:23:09+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T06:56:52+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d56b5681c89a2a36e9e7c7c0419dca314ab38b44. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T06:23:09+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation bab5ae4c884848f8030140a895fe6a89c162b6a7. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T06:56:52+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-86 DONE, 1 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+87 DONE, 0 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W17 a1. Serial builder on hive/W17-a1. See [W17 brief](packets/W17/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W17 integrated at bab5ae4c884848f8030140a895fe6a89c162b6a7. Two W15 samples saved once per trial with separate W04 permission for readback. All five name and content pairs per site match the independent reference. Restart retains the trusted parent. Esc or C backs out of review and leaves saved bytes alone. Exiting the full trial removes the disposable folder. Headless local tests only. [Reproduce](../../reports/W17_EXPORT.md). See [integration](packets/W17/a1/integration.json).
 
 ## Session 9
 
+- [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.
 - [W15](packets/W15/a2/integration.json) 60a502a. Saved-state keyboard journey and [guide](../../reports/W15.md). Two restarts, two resizes, all 15 labels, no duplicate action. Only the submission timestamp changed on late Do.
 - [W15-FOCUS](packets/W15-FOCUS/a1/integration.json) 838aa91 repaired three labels found in [W15 a1](packets/W15/a1/failure.json). 256 rendered frames, W16 reruns and [foreground wrap](packets/W15-FOCUS/a1/s9-corrected-pty.json).
 - [HI-03-SCOPE](packets/HI-03-SCOPE/a1/integration.json) 27921aa. One synthetic lookup after restart, 2/2 with zero cross-scope. Withdrawal retained history. No live memory access or Ruflo activation.
