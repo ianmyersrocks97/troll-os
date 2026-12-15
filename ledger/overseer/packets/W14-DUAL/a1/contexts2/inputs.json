@@ -1,0 +1,56 @@
+{
+  "fedora": {
+    "test_state_uuid": "1f10e3b3-d9f1-582d-aebd-4857b0262343",
+    "inputs": [
+      {
+        "path": "fedora-inputs-a.tar",
+        "size": 1843200,
+        "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+      },
+      {
+        "path": "fedora-inputs-b.tar",
+        "size": 1843200,
+        "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+      }
+    ],
+    "application_files": 88,
+    "status": "BLOCKED",
+    "purpose": "Repeatable staging only. Not bootable. No state volume formatted or attached.",
+    "base": "ghcr.io/ublue-os/base-main@sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+    "builder": "quay.io/centos-bootc/bootc-image-builder@sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+    "stored": 43002783744,
+    "active_overlay": 5368709120,
+    "minimum_target": 12884901888,
+    "minimum_total": 61256394752,
+    "cap": 60000000000,
+    "container_config": "5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad",
+    "blockers": [
+      "Current recipe allocation before image layers and staging exceeds the approved envelope.",
+      "Builder has Podman, but no admitted signed all-layer replacement for prior license and scanner failures. No SSH or deployment key injected."
+    ]
+  },
+  "debian": {
+    "test_state_uuid": "d17d3409-445e-5f5b-b025-7f75ad236fd5",
+    "inputs": [
+      {
+        "path": "debian-inputs-a.tar",
+        "size": 1832960,
+        "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+      },
+      {
+        "path": "debian-inputs-b.tar",
+        "size": 1832960,
+        "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+      }
+    ],
+    "application_files": 88,
+    "status": "BLOCKED",
+    "purpose": "Repeatable staging only. Not bootable. No state volume formatted or attached.",
+    "builder_packages": 144,
+    "guest_packages": 292,
+    "blockers": [
+      "Missing populated native builder root, complete bootstrap and installer dependency closure, reviewed package configuration and authorized root scan disposition.",
+      "Projected critical matches remain unresolved. ISO and independently selectable update slots absent."
+    ]
+  }
+}

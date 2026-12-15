@@ -1,0 +1,250 @@
+diff --git a/os-image/hive/payload.json b/os-image/hive/payload.json
+index 7bbcfe7..e4e5270 100644
+--- a/os-image/hive/payload.json
++++ b/os-image/hive/payload.json
+@@ -87,7 +87,7 @@
+     "scaffold/runner/file_primitives.py": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
+     "scaffold/runner/genie_documents.py": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec",
+     "scaffold/runner/stage_receipt.py": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
+-    "scaffold/workspace/linux_genie.py": "7e1414c0d4bf06f99588dd0a85e7aafb3bf74f691907824d8122772f001bfd22",
+-    "scaffold/workspace/linux_pantheon.py": "7dc2bcc5de62ec15eb918ee3a61bee5d134ad773530a36753f238db2acfbe604"
++    "scaffold/workspace/linux_genie.py": "79b6ec2ca5fc05db5a6f8b374807add2a2c36ebe79cc0ee8fb2a8b25283bb1cc",
++    "scaffold/workspace/linux_pantheon.py": "99c8a48fcbb550a9b853af9e144af893bed3439825f50db2879b0adf323c901b"
+   }
+ }
+diff --git a/reports/W14_DUAL.md b/reports/W14_DUAL.md
+index 772c9ce..5a93aeb 100644
+--- a/reports/W14_DUAL.md
++++ b/reports/W14_DUAL.md
+@@ -10,7 +10,7 @@ Use a new absolute staging path. Run as the existing unprivileged hexgenie user
+ wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB os-image/hive/stage.py --cmp /mnt/c/hive-work/cmp --target /tmp/new-hive-overlay
+ ```
+ 
+-The packager reads the explicit os-image/hive/payload.json whitelist. Original public bytes match the reviewed executor_dependencies.json and W15 s9-pantheon.json source hashes. The pinned pyproject.toml identifies the HIVE source layout. Registry fingerprinting needs windows_speech.ps1 as inert, read-only data. Project files stage with LF endings. The manifest SHA-256 is 469e419291d3fc0984d6d1cfdea0d6bf8328a3632849ac287b493a941fef7cdd. The sorted destination-to-SHA-256 JSON for all 88 files hashes to 634e7fe9fc8a547b5259068103698a9a54dfff018c8d6a0fdf98d442b33c09e3. The image builder should check both values, own the overlay as root, preserve read-only contents and exclude bytecode. A writable image tree fails closed.
++The packager reads the explicit os-image/hive/payload.json whitelist. Original public bytes match the reviewed executor_dependencies.json and W15 s9-pantheon.json source hashes. The pinned pyproject.toml identifies the HIVE source layout. Registry fingerprinting needs windows_speech.ps1 as inert, read-only data. Project files stage with LF endings. The manifest SHA-256 is 424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080. The sorted destination-to-SHA-256 JSON for all 88 files hashes to cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01. The image builder should check both values, own the overlay as root, preserve read-only contents and exclude bytecode. A writable image tree fails closed.
+ 
+ The service is a systemd user unit at /usr/lib/systemd/user/hexgenie-hive.service. The desktop entry goes to /usr/share/applications. Target user hexgenie has uid 1000, private /run/user/1000 and a separately mounted /var/lib/hexgenie with pre-created work/ owned by that user at mode 0700. The service creates no mount or substitute profile. A missing volume permits diagnostic errors only. The socket lives at /run/user/1000/hexgenie.sock and checks both peers. Each command uses one JSON line followed by a write-side shutdown. A single foreground worker serializes actions. Directory locks reject a second worker. Pause and cancellation are barrier controls. An active rank subprocess finishes before the next action can be handled.
+ 
+@@ -23,7 +23,7 @@ echo '{"v":1,"op":"health"}' | /usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/w
+ ```
+ 
+ ```json
+-{"v":1,"op":"start","recipe":"compare","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, what changed in the booking deadline?"}
++{"v":1,"op":"start","recipe":"compare","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, what changed between the two versions? Cite each change and save an editable summary."}
+ {"v":1,"op":"start","recipe":"checklist","scope":"offline-project-documents-v1","sources":["v1.md","v2.md"],"question":"Using only these local notes, make a booking deadline checklist."}
+ {"v":1,"op":"review","job":"wo-0000000000000000"}
+ {"v":1,"op":"pause","job":"wo-0000000000000000"}
+@@ -33,7 +33,11 @@ echo '{"v":1,"op":"health"}' | /usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/w
+ {"v":1,"op":"cancel","job":"wo-0000000000000000"}
+ ```
+ 
+-Question is optional and, when present, must match the selected recipe. Start retrieves and holds. With pause unchecked the GUI also sends resume. Review returns the exact UTF-8 byte ranges, offsets 54 and 52 with lengths 57 and 59 in v1.md and v2.md respectively. Resume checks the evidence, composes and publishes once. Replayed starts return the same task. Cancellation of held work leaves a tombstone for that recipe. Save requires the current integer revision and at most 16384 UTF-8 bytes. An edit is a separate create-only Markdown artifact, linked through the same Store record. Reopen checks the original verified report and the edited bytes. The deterministic verifier makes no claim about the correctness of human edits.
++W14-PROMPT makes the comparison question above the desktop default. The original wording “Using only these local notes, what changed in the booking deadline?” still selects the same job. The question is optional in v1. When supplied it must match an approved string for its recipe exactly, including punctuation and whitespace.
++
++Setup acquires a private lock and installs confinement before opening the notebook. If setup fails after locking, the controller releases that lock and refuses subsequent requests with `restart_required`. Restart the worker after correcting the dependency. The security command injects a confinement failure in a separate test interpreter and checks the refusal and untouched state.
++
++Start retrieves and holds. With pause unchecked the GUI also sends resume. Review returns the exact UTF-8 byte ranges, offsets 54 and 52 with lengths 57 and 59 in v1.md and v2.md respectively. Resume checks the evidence, composes and publishes once. Replayed starts return the same task. Cancellation of held work leaves a tombstone for that recipe. Save requires the current integer revision and at most 16384 UTF-8 bytes. An edit is a separate create-only Markdown artifact, linked through the same Store record. Reopen checks the original verified report and the edited bytes. The deterministic verifier makes no claim about the correctness of human edits.
+ 
+ ## Execution and verification
+ 
+@@ -44,7 +48,7 @@ wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/t
+ wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB scaffold/workspace/test_linux_genie.py
+ ```
+ 
+-The full command includes the security checks and stages a fresh private lab under /dev/shm. It kills and restarts its own isolated worker, compares exact evidence, verifies one accepted result, unchanged envelope and receipt identities, rejects stale edits and tampering, and checks cancellation after restart. See ledger/overseer/packets/W14-DUAL/a1/linux-contract.log. The lab is ephemeral. This tests process recovery only. On this host an earlier /tmp probe hit the unchanged W28 lease after slow fsync calls.
++The full command includes the security checks and stages a fresh private lab under /dev/shm. It kills and restarts its own isolated worker, compares exact evidence, verifies one accepted result, unchanged envelope and receipt identities, rejects stale edits and tampering, and checks cancellation after restart. The prior W14-DUAL run is in ledger/overseer/packets/W14-DUAL/a1/linux-contract.log. W14-PROMPT logs are under ledger/overseer/packets/W14-PROMPT/a1/. The lab is ephemeral. This tests process recovery only. On this host an earlier /tmp probe hit the unchanged W28 lease after slow fsync calls.
+ 
+ ## Remaining evidence
+ 
+diff --git a/scaffold/workspace/linux_genie.py b/scaffold/workspace/linux_genie.py
+index f09ea5e..bc3d60a 100644
+--- a/scaffold/workspace/linux_genie.py
++++ b/scaffold/workspace/linux_genie.py
+@@ -18,7 +18,7 @@ MOUNT = STATE.parent
+ RUNTIME = Path("/run/user/1000")
+ LOCK = ROOT / "os-image/hive/payload.json"
+ VERSION = 1
+-QUESTIONS = {"compare": "Using only these local notes, what changed in the booking deadline?",
++QUESTIONS = {"compare": "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary.",
+              "checklist": "Using only these local notes, make a booking deadline checklist."}
+ FIELDS = {"health": set(), "start": {"recipe", "sources", "scope"},
+           "save": {"job", "revision", "markdown"},
+@@ -27,6 +27,11 @@ BASE = dict(v=VERSION, model="unavailable", mode="deterministic", model_calls=0,
+             offline=True, dbos="not_run", accounting="isolated_fixture")
+ 
+ 
++def approved_question(recipe, question):
++    return (type(recipe) is str and recipe in QUESTIONS
++            and (question == QUESTIONS[recipe] or (recipe == "compare" and question == "Using only these local notes, what changed in the booking deadline?")))
++
++
+ def check(ok, message):
+     if not ok:
+         raise ValueError(message)
+@@ -99,8 +104,7 @@ def parse(raw):
+     op = req.get("op")
+     if op == "start" and "question" in req:
+         recipe = req.get("recipe")
+-        check(type(recipe) is str and recipe in QUESTIONS and req.pop("question") == QUESTIONS[recipe],
+-              "unsupported question")
++        check(approved_question(recipe, req.pop("question")), "unsupported question")
+     check(type(op) is str and op in FIELDS and set(req) == {"v", "op"} | FIELDS[op],
+           "unsupported request fields")
+     if "job" in req:
+@@ -187,8 +191,30 @@ class Worker:
+     def __init__(self, home, lab):
+         self.home = home
+         self.lab = lab
++        self.setup_failed = False
++
++    def initialize(self, current, fingerprint):
++        fd = lock_dir(self.home)
++        try:
++            os.chdir(self.home)
++            os.environ.clear()
++            os.environ.update(PATH="/usr/bin", HOME=str(self.home), TMPDIR=str(self.home),
++                              HIVE_RESOURCE_FIXTURE="1", HIVE_STATE_DIR=str(self.home / "state"))
++            tempfile.tempdir = str(self.home)
++            confine(self.home, self)
++            sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
++            from scaffold.durable.linux_journey import connect
++            self.book = connect(self.home, fingerprint)
++        except BaseException:
++            # Process-wide audit hooks and environment changes cannot be rolled back.
++            self.setup_failed = True
++            os.close(fd)
++            raise
++        self.identity, self.fingerprint, self.state_fd = current, fingerprint, fd
+ 
+     def request(self, raw):
++        if self.setup_failed:
++            return error("restart_required", "Setup failed. Restart HIVE before retrying.")
+         try:
+             req = parse(raw)
+         except (ValueError, TypeError, RecursionError) as exc:
+@@ -204,20 +230,8 @@ class Worker:
+         try:
+             fingerprint = release()
+             if self.state_fd is None:
+-                self.state_fd = lock_dir(self.home)
+-                self.identity = current
+-                self.fingerprint = fingerprint
+-                os.chdir(self.home)
+-                os.environ.clear()
+-                os.environ.update(PATH="/usr/bin", HOME=str(self.home), TMPDIR=str(self.home),
+-                                  HIVE_RESOURCE_FIXTURE="1", HIVE_STATE_DIR=str(self.home / "state"))
+-                tempfile.tempdir = str(self.home)
+-                confine(self.home, self)
+-                sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
++                self.initialize(current, fingerprint)
+             check(fingerprint == self.fingerprint, "restart after image change")
+-            if self.book is None:
+-                from scaffold.durable.linux_journey import connect
+-                self.book = connect(self.home, fingerprint)
+         except Exception as exc:
+             if str(exc) == "worker already running":
+                 return error("busy", "Use the active worker.")
+diff --git a/scaffold/workspace/linux_pantheon.py b/scaffold/workspace/linux_pantheon.py
+index 151b0d3..eca7138 100644
+--- a/scaffold/workspace/linux_pantheon.py
++++ b/scaffold/workspace/linux_pantheon.py
+@@ -11,7 +11,7 @@ HERE = Path("/usr/lib/hexgenie/scaffold/workspace")
+ if Path(__file__).resolve().parent != HERE or not sys.flags.isolated or not sys.dont_write_bytecode:
+     sys.exit("Launch Pantheon from the installed desktop entry.")
+ sys.path.insert(0, str(HERE))
+-from linux_genie import QUESTIONS, call, release
++from linux_genie import QUESTIONS, approved_question, call, release
+ 
+ release()
+ 
+@@ -95,7 +95,7 @@ class Desk(Gtk.Window):
+         if op not in ("health", "start") and not self.task:
+             self.status.set_text("Start a local task or refresh HIVE.")
+             return
+-        if op == "start" and self.question.get_text() != QUESTIONS[self.recipe.get_active_id()]:
++        if op == "start" and not approved_question(self.recipe.get_active_id(), self.question.get_text()):
+             self.question.set_text(QUESTIONS[self.recipe.get_active_id()])
+             self.status.set_text("Only the restored offline question is available. Review it before starting.")
+             self.question.grab_focus()
+diff --git a/scaffold/workspace/test_linux_genie.py b/scaffold/workspace/test_linux_genie.py
+index 591becc..5379896 100644
+--- a/scaffold/workspace/test_linux_genie.py
++++ b/scaffold/workspace/test_linux_genie.py
+@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
+ PYTHON = "/usr/bin/python3"
+ SOURCES = ["v1.md", "v2.md"]
+ SCOPE = "offline-project-documents-v1"
++COMPARE = "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary."
++ORIGINAL = "Using only these local notes, what changed in the booking deadline?"
+ 
+ 
+ def alive():
+@@ -67,7 +69,7 @@ class Lab:
+         return self.raw(json.dumps(dict(v=1, op=op, **params)).encode(), ok)
+ 
+     def start(self, recipe):
+-        question = ("Using only these local notes, what changed in the booking deadline?" if recipe == "compare"
++        question = (COMPARE if recipe == "compare"
+                     else "Using only these local notes, make a booking deadline checklist.")
+         return self.call("start", recipe=recipe, scope=SCOPE, sources=SOURCES, question=question)
+ 
+@@ -76,6 +78,30 @@ class Lab:
+         assert self.call("health", False)["code"] == "state_unavailable"
+         assert not self.work.exists()
+         self.work.mkdir(mode=0o700)
++        # A separate interpreter can inject a setup fault without altering the service.
++        probe = """
++import json, os, sys
++from pathlib import Path
++from unittest.mock import patch
++
++sys.path.insert(0, sys.argv[1])
++import linux_genie as service
++home = Path(sys.argv[2])
++assert service.QUESTIONS["compare"] == sys.argv[3]
++for question in sys.argv[3:]:
++    raw = json.dumps(dict(v=1, op="start", recipe="compare", question=question,
++                          scope="offline-project-documents-v1", sources=["v1.md", "v2.md"])).encode()
++    assert service.parse(raw)["recipe"] == "compare"
++worker = service.Worker(home, True)
++with patch.object(service, "confine", side_effect=OSError("injected")):
++    assert worker.request(b'{"v":1,"op":"health"}')["code"] == "dependency"
++assert worker.request(raw)["code"] == "restart_required"
++assert worker.book is worker.state_fd is None and not any(home.iterdir())
++os.close(service.lock_dir(home))
++"""
++        subprocess.run([PYTHON, "-IB", "-c", probe, str(self.app / "scaffold/workspace"),
++                        str(self.work), COMPARE, ORIGINAL], check=True, timeout=10)
++        report("failed_initialization", restart_required=True, state_untouched=True)
+         assert self.call("health")["last"] is None
+         dup = subprocess.run(self.cmd("serve"), capture_output=True, timeout=5)
+         assert dup.returncode and b"worker already running" in dup.stderr
+@@ -85,6 +111,10 @@ class Lab:
+         self.call("review", False, job="../../escape")
+         bad = self.call("start", False, recipe="compare", scope=SCOPE, sources=SOURCES, question="open URL")
+         assert bad["code"] == "unsupported_question"
++        for recipe, question in (("compare", COMPARE + " "), ("compare", COMPARE[:-1]),
++                                 ("checklist", COMPARE), ("checklist", ORIGINAL)):
++            refused = self.call("start", False, recipe=recipe, scope=SCOPE, sources=SOURCES, question=question)
++            assert refused["code"] == "unsupported_question"
+         self.call("start", False, recipe="compare", sources=["../secret", "v2.md"], scope=SCOPE)
+         self.call("start", False, recipe="compare", sources=SOURCES, scope="online")
+         self.call("start", False, recipe="compare", sources=SOURCES, scope=SCOPE, tool="anything")
+@@ -122,7 +152,7 @@ class Lab:
+         old = self.process.pid
+         self.boot()
+         assert self.process.pid != old and self.call("health")["last"] == before
+-        report("checkpoint_restart", before=old, after=self.process.pid, job=jid,
++        report("checkpoint_restart", before=old, after=self.process.pid, job=jid, question=COMPARE,
+                proof=before["proof"], passages=evidence)
+         resumed = self.call("resume", job=jid)
+         after = resumed["task"]
+@@ -138,7 +168,7 @@ class Lab:
+         assert len([p for p, _, _ in originals if p.endswith("/saved/receipt.json")]) == 1
+         replay = self.call("resume", job=jid)
+         assert replay["duplicate"] and replay["task"] == after
+-        again = self.start("compare")
++        again = self.call("start", recipe="compare", scope=SCOPE, sources=SOURCES, question=ORIGINAL)
+         assert again["duplicate"] and again["task"] == after
+         assert effects() == originals
+         assert after["proof"] == again["task"]["proof"] == replay["task"]["proof"]

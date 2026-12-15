@@ -1,0 +1,39 @@
+{
+  "stage": [
+    {
+      "files": 88,
+      "manifest_sha256": "424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080",
+      "payload_sha256": "cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01",
+      "sha256": "fc5a197a923cbc4f788fe685e1834719e904136b41fddcb40b7fc55e08e3fa2a",
+      "size": 1822720,
+      "file": "hive-v1-final-a.tar",
+      "command": [
+        "/usr/bin/python3",
+        "-IB",
+        "os-image/hive/stage.py",
+        "--cmp",
+        "/mnt/c/hive-work/cmp",
+        "--target",
+        "/dev/shm/w14stage-n0z7w0_v/stage"
+      ]
+    },
+    {
+      "files": 88,
+      "manifest_sha256": "424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080",
+      "payload_sha256": "cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01",
+      "sha256": "fc5a197a923cbc4f788fe685e1834719e904136b41fddcb40b7fc55e08e3fa2a",
+      "size": 1822720,
+      "file": "hive-v1-final-b.tar",
+      "command": [
+        "/usr/bin/python3",
+        "-IB",
+        "os-image/hive/stage.py",
+        "--cmp",
+        "/mnt/c/hive-work/cmp",
+        "--target",
+        "/dev/shm/w14stage-esmog0kv/stage"
+      ]
+    }
+  ],
+  "scope": "Reproducible application-only tar; neither bootable nor installed"
+}

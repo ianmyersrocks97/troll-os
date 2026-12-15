@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T19:34:36+00:00",
+  "updated": "2026-12-15T19:39:55+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6951,14 +6951,14 @@
       "criteria": "Accept Ian's exact approved comparison wording in both GTK and protocol v1, retaining the original scoped question, rejecting unapproved variants, and demonstrating real comparison, cited offsets, edit, restart and replay through the diagnostic client. Ensure failed controller initialization cannot allow requests to skip confinement on retry. Test an injected setup failure without weakening service guards. Update the immutable staged pins and documentation. Preserve the previous Linux and Windows work.",
       "source": "W14",
       "parent": "W14",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "W00",
         "W01"
       ],
       "rank": 64,
       "attempt": 1,
-      "updated": "2026-12-15T19:34:36+00:00",
+      "updated": "2026-12-15T19:39:55+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -6972,7 +6972,8 @@
         "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
         "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json",
         "ledger\\overseer\\packets\\W14-PROMPT\\a1\\before-checks.json",
-        "ledger\\overseer\\packets\\W14-PROMPT\\a1\\review.md"
+        "ledger\\overseer\\packets\\W14-PROMPT\\a1\\review.md",
+        "ledger\\overseer\\packets\\W14-PROMPT\\a1\\integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6981,7 +6982,9 @@
       ],
       "runtime": true,
       "built_commit": "5c497f17f0da652d78f8950163286bf3a7772ce4",
-      "review.md_sha256": "e2532cf7cc82168f7d870f0313ac2029c4a18aaf6a2e2040e0c8be896e5a16d5"
+      "review.md_sha256": "e2532cf7cc82168f7d870f0313ac2029c4a18aaf6a2e2040e0c8be896e5a16d5",
+      "integration.json_sha256": "209b50818d8dfaaecf955138fb5dae68a53c4da780db6f4b67438792c1fecd6e",
+      "protected.json_sha256": "ec62fe35f439d4d410b72a6a798066b43328db8eb6e80a8d550ce3db7773053c"
     }
   ],
   "reason": "W14 dual image development. Separate W28 Linux port, current input checks and offline builders.",
