@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T00:36:53+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T00:37:11+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 08aa3c7f50a29f49abed54894f046c3f660bb3ee. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:36:53+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cc29f5b824a854b423f3834556c9a2398752f111. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:37:10+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-65 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+65 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W03-TEST integrated at 08aa3c7f50a29f49abed54894f046c3f660bb3ee. [HIVE-167](../../reports/W03_TEST.md) ran one pinned regression on two trusted revisions. The original missed the work ID conflict, the repair rejected all three conflicts and kept one receipt. Independent reproduction matched the [preflight](packets/W03/a1/s9-test-pair.json) on each side. Four pairs across test and replay had stable reports with eight distinct output hashes. Timeout injection is simulated and scratch limits rely on reviewed source. No candidate execution or activation. See [integration](packets/W03-TEST/a1/integration.json).
+Prepared W03-RUBRIC a1. Serial builder on hive/W03-RUBRIC-a1. See [W03-RUBRIC brief](packets/W03-RUBRIC/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

@@ -1,0 +1,9 @@
+{
+  "id": "W03-RUBRIC",
+  "criteria": [
+    "Extend the existing verifier path for W02 HIVE-566. Compute calibration, agreement, coverage and drift from independent held-out label pairs using host-owned policy and bindings. Keep exact and semantic requirements mandatory. Test a genuinely wrong result with high rubric marks that still fails. Never accept on the producer\u2019s score or a caller-supplied pass flag.",
+    "Bind the actual proposal digest and route to independent reviewers, anchors, rubric/version, disjoint reference and calibration membership, applicability, recency and policy. Reject reused items, duplicates and malformed bindings. Abstain with no credit and a reason for missing, stale, uncalibrated, drifted, dependent or disputed evidence. Show boundary and changed-input controls, disagreement, replay and audit without persisting labels.",
+    "Use invented in-memory fixtures marked synthetic. Never call them human evidence. Require unknown on the current route without authentic human anchors, even if a simulation is perfect. No model grader, release, learning, registration, holdout, raw content, private data, external access or agent memory. Prove incumbent fallback and no duplicate effects or receipts."
+  ],
+  "runtime": true
+}
