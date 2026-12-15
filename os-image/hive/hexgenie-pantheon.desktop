@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pantheon
+Comment=Compare local notes and review HIVE evidence
+Exec=/usr/bin/python3 -IB /usr/lib/hexgenie/scaffold/workspace/linux_pantheon.py
+Icon=accessories-text-editor
+Terminal=false
+Categories=Office;Utility;
+StartupNotify=false
