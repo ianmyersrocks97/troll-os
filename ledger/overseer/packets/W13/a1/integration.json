@@ -1,0 +1,327 @@
+{
+  "id": "W13",
+  "built_commit": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+  "commit": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "test"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "85ac4fd26dd51892fe7c416ffd2919ca8ede1dcce3beaeaa5c5817760e85ba0e",
+      "seconds": 14.5
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "contract"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "2e61a242f09290d804cd04a57c02aced2e69bb8c5f997125099215f34e9ac5dc",
+      "seconds": 8.078
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "security"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "d87dc11b56763ce4ff2f5f3e7b283b7f5a9e3092c3e06e7617aa6a0421c3318e",
+      "seconds": 9.328
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_character.py",
+        "contract"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "36dd6b0d938e860935cf8c76300c0c1c0b45d5dd4b24f0680753aaa1e00c218f",
+      "seconds": 5.938
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "security"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "1d1b4637a7d049cbb2b043d83ba73a03ae76543e17923ccf83e1754b0135df0f",
+      "seconds": 9.375
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "1526dab3202e61bb7dce3638f9acc450694e305f44dbcf60adc9b2dda907397d",
+      "seconds": 0.875
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.75
+    },
+    "prior-track": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_expression_track.py",
+        "test"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-prior-track.log",
+      "sha256": "e9ffb85550a14bd6b60e24b392873cd36ec57926b2dd6dc55b94767d1ef514c6",
+      "seconds": 12.687
+    },
+    "prior-speech": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_character.py",
+        "security"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-prior-speech.log",
+      "sha256": "568bcfed822fa2e168eea18d5be0c96be70806f837f378e4ffd56bc56172d38a",
+      "seconds": 7.219
+    },
+    "prior-media": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "test"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-prior-media.log",
+      "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+      "seconds": 1.688
+    },
+    "cross-recording": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport hashlib,math,json,re\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nq=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (q/'STOP').exists()\np=q/'packets/W13/a1'\nm=q/'packets/W13-TRACK/a1'\ndef read(f):\n assert f.resolve(strict=True)==f and not f.is_symlink() and f.stat().st_size<100000 and f.stat().st_nlink==1\n return f.read_bytes()\nh=lambda b:hashlib.sha256(b).hexdigest()\nmeta=read(m/'integration.json')\nassert h(meta)=='b1838eddc1a162797afa1441e44f632ba88bb5bb356800e62cfa9fc2e9f666b5'\nproof=json.loads(meta)['after']['test']\nraw=read(m/proof['log'])\nassert h(raw)==proof['sha256'] and proof['exit']==0\nlines=raw.decode('utf8').splitlines()\nsource={}\nfor i in range(0,12,3):\n a,b,c=[z.split() for z in lines[i:i+3]]\n source[(a[1],int(a[2]))]=(a[4],b[-1],int(c[4]))\nname='after-test.log' if (p/'after-test.log').exists() else 'before-test.log'\nrecord=read(p/name)\nclips=[json.loads(x[4:]) for x in record.decode().splitlines() if x.startswith('REC ')]\nassert len(clips)==4 and len(set(r['avi_sha256'] for r in clips))==4\nfor r in clips:\n key=(r['actor'],r['cue_index'])\n assert source.pop(key)==(r['audio_sha256'],r['glb_sha256'],r['pcm_samples'])\n frames=r['video_frames']\n hz=r['fps']\n assert type(frames) is int and hz==30 and frames==math.ceil(r['pcm_samples']/735)\n assert re.fullmatch('[0-9a-f]{64}',r['avi_sha256']) and 2*r['pcm_samples']<r['avi_bytes']<=10*1024*1024\n assert 0<=frames*735-r['pcm_samples']<735\n print(*key,'frames',frames,'audio-end to video-end ms',round((frames*735-r['pcm_samples'])/22.05,5))\nassert source=={}\nprint(name,h(record),'4 accepted audio and animation pairs matched. Frame accounting only. No playback claim.')"
+      ],
+      "revision": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "branch": "hive/W13-a1",
+      "exit": 0,
+      "log": "before-cross-recording.log",
+      "sha256": "5b6d9ae9660d2ca58257202d2d80ccbfeda0da730c1ff7ce4b5c237ece2a523c",
+      "seconds": 0.062
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "test"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "81987ef081b4294f187a16c72e396080c844ca363fcd022f30bb75ee30bd24af",
+      "seconds": 18.875
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "contract"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "8d6795ac4388e8bcdc54e0064e1cf453ec29d87bfb3abaf1c24f406c697db470",
+      "seconds": 8.454
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "security"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "63909177513545302111d9fb293813ccb328f1a1b77e88b1ffd25e1effbb5e6a",
+      "seconds": 9.218
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_character.py",
+        "contract"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "5dd1abc0e41d1cf171813005c7598a1130b86e4108beaed96a47307cb0741306",
+      "seconds": 6.063
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "security"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "23e71ed70532fbf2f753183c3044cfdd859ac0b6f35152f53454826fd67d0b5b",
+      "seconds": 9.281
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "bbf51cdb208fd3e987ab0530844c694e87674e7d9287eb27f1ebc22a3a0af8e0",
+      "seconds": 0.594
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.265
+    },
+    "prior-track": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_expression_track.py",
+        "test"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-track.log",
+      "sha256": "2feb164c03d56e7d5cc329c35be1b67df40741059b57d27561c8ece267700bd1",
+      "seconds": 12.766
+    },
+    "prior-speech": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_character.py",
+        "security"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-speech.log",
+      "sha256": "30c34c4f1c0ff99711734c6cf8a7481817e92b02250c0fee9c2dc1674af8a1e2",
+      "seconds": 7.109
+    },
+    "prior-media": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "test"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-media.log",
+      "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+      "seconds": 1.735
+    },
+    "cross-recording": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport hashlib,math,json,re\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nq=base/'ledger/overseer'\nassert Path.cwd().resolve()==base and not (q/'STOP').exists()\np=q/'packets/W13/a1'\nm=q/'packets/W13-TRACK/a1'\ndef read(f):\n assert f.resolve(strict=True)==f and not f.is_symlink() and f.stat().st_size<100000 and f.stat().st_nlink==1\n return f.read_bytes()\nh=lambda b:hashlib.sha256(b).hexdigest()\nmeta=read(m/'integration.json')\nassert h(meta)=='b1838eddc1a162797afa1441e44f632ba88bb5bb356800e62cfa9fc2e9f666b5'\nproof=json.loads(meta)['after']['test']\nraw=read(m/proof['log'])\nassert h(raw)==proof['sha256'] and proof['exit']==0\nlines=raw.decode('utf8').splitlines()\nsource={}\nfor i in range(0,12,3):\n a,b,c=[z.split() for z in lines[i:i+3]]\n source[(a[1],int(a[2]))]=(a[4],b[-1],int(c[4]))\nname='after-test.log' if (p/'after-test.log').exists() else 'before-test.log'\nrecord=read(p/name)\nclips=[json.loads(x[4:]) for x in record.decode().splitlines() if x.startswith('REC ')]\nassert len(clips)==4 and len(set(r['avi_sha256'] for r in clips))==4\nfor r in clips:\n key=(r['actor'],r['cue_index'])\n assert source.pop(key)==(r['audio_sha256'],r['glb_sha256'],r['pcm_samples'])\n frames=r['video_frames']\n hz=r['fps']\n assert type(frames) is int and hz==30 and frames==math.ceil(r['pcm_samples']/735)\n assert re.fullmatch('[0-9a-f]{64}',r['avi_sha256']) and 2*r['pcm_samples']<r['avi_bytes']<=10*1024*1024\n assert 0<=frames*735-r['pcm_samples']<735\n print(*key,'frames',frames,'audio-end to video-end ms',round((frames*735-r['pcm_samples'])/22.05,5))\nassert source=={}\nprint(name,h(record),'4 accepted audio and animation pairs matched. Frame accounting only. No playback claim.')"
+      ],
+      "revision": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-cross-recording.log",
+      "sha256": "4bd3aae006fa12e7989017887d1ada09e72ffb90de3b92d729c065508bcdf269",
+      "seconds": 0.047
+    }
+  },
+  "evidence": {
+    "One shared W13-FILE and W13-TRACK path for three fictional roles and changed input, plus the W08 audio edit without a fork. Produce real short, synchronized, isolated audio/video recordings. Measure timings, frame boundaries and role separation. Reuse the W06 OBS statistics adapter only in the separately authorized read-only form. No live action or device I/O.": "after-test.log",
+    "Independently read and check the recordings against the original speech samples and expression keys. Reject a convincing swapped, late, stale or tampered result with matching counts. Verify recorded frame order, indices, synchronization and exact audio without trusting a producer verdict. Bound parsing and prevent playback, exposure or publication.": "after-contract.log",
+    "Check W04 consent, authority, interruption, revocation and STOP at actual boundaries. Prove no stale frame, silent fallback or repeat native effect. Exercise a separately approved audio fallback, failure and cleanup. Record real measurements with unknowns and distinguish isolated evidence from phoneme, model, memory service, live or OBS production claims.": "after-security.log"
+  },
+  "hashes": {
+    "One shared W13-FILE and W13-TRACK path for three fictional roles and changed input, plus the W08 audio edit without a fork. Produce real short, synchronized, isolated audio/video recordings. Measure timings, frame boundaries and role separation. Reuse the W06 OBS statistics adapter only in the separately authorized read-only form. No live action or device I/O.": "81987ef081b4294f187a16c72e396080c844ca363fcd022f30bb75ee30bd24af",
+    "Independently read and check the recordings against the original speech samples and expression keys. Reject a convincing swapped, late, stale or tampered result with matching counts. Verify recorded frame order, indices, synchronization and exact audio without trusting a producer verdict. Bound parsing and prevent playback, exposure or publication.": "8d6795ac4388e8bcdc54e0064e1cf453ec29d87bfb3abaf1c24f406c697db470",
+    "Check W04 consent, authority, interruption, revocation and STOP at actual boundaries. Prove no stale frame, silent fallback or repeat native effect. Exercise a separately approved audio fallback, failure and cleanup. Record real measurements with unknowns and distinguish isolated evidence from phoneme, model, memory service, live or OBS production claims.": "63909177513545302111d9fb293813ccb328f1a1b77e88b1ffd25e1effbb5e6a"
+  }
+}

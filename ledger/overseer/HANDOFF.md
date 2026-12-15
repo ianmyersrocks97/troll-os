@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T08:35:50+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T08:53:29+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 07859e6a171666345ab2a244941f2b2889463204. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:35:50+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 19de72afbd73da2d1a2ceca45757cebef65c16f0. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:53:29+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-92 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+93 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W13 a1. Serial builder on hive/W13-a1. See [W13 brief](packets/W13/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W13 integrated at 19de72afbd73da2d1a2ceca45757cebef65c16f0. Four in-memory AVI clips across three fictional roles. Windows WinMM and the separate parser checked 239 frames and 174,123 PCM samples. Revocation and interruption released no bytes. Shared background verification is limited. OBS statistics describe the host only. No playback, live sync or stream. [Reproduce](../../reports/W13.md). See [integration](packets/W13/a1/integration.json).
 
 ## Session 9
 
+- [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.
 - [W13-TRACK](packets/W13-TRACK/a1/integration.json) 95110a6. Four motion clips, 243 keys, activity leads sound threshold by 38-41 ms. See [review methods](packets/W13-TRACK/a1/review.md).
 - [W03-ROUTE](packets/W03-ROUTE/a2/integration.json) c865e0a. Two public Inspect scores, 1 and 0. Lost replies and expired waits refused. [Prior failure](packets/W03-ROUTE/a1/failure.json) remains unexplained.
 - [W16](packets/W16/a1/integration.json) 3bbe201. [Console](packets/W16/a1/s9-console-after.json) approved Glass twice across restart and quit Prints before any read. Trial only.
@@ -18,8 +19,7 @@ Prepared W13 a1. Serial builder on hive/W13-a1. See [W13 brief](packets/W13/a1/b
 - [W15](packets/W15/a2/integration.json) 60a502a. Saved-state keyboard journey and [guide](../../reports/W15.md). Two restarts, two resizes, all 15 labels, no duplicate action. Only the submission timestamp changed on late Do.
 - [W15-FOCUS](packets/W15-FOCUS/a1/integration.json) 838aa91 repaired three labels found in [W15 a1](packets/W15/a1/failure.json). 256 rendered frames, W16 reruns and [foreground wrap](packets/W15-FOCUS/a1/s9-corrected-pty.json).
 - [HI-03-SCOPE](packets/HI-03-SCOPE/a1/integration.json) 27921aa. One synthetic lookup after restart, 2/2 with zero cross-scope. Withdrawal retained history. No live memory access or Ruflo activation.
-- [W16-CONTAINED](packets/W16-CONTAINED/a1/integration.json) 3da56c6. Windows Pilot restarted with the same ZIP and profile. Linux reader only. Surviving supervisor.
-- [W15-WORKSPACE](packets/W15-WORKSPACE/a1/integration.json) 3185b9c. [Foreground](packets/W15/a1/s9-foreground.json) Glass on private 80x24 PTY, no human trial.
+- W16-CONTAINED Windows Pilot plus Linux Landlock. Supervisor survives.
 - W14-FIXTURE Windows and WSL matched. No OS choice. W07-PROFILE verified two GGUF artifacts, no load.
 - W13-FILE one voice. W12 kept W08 and scalar.
 - W11 verified two synthetic sites. HIVE-437 candidate only. W09-DEV SQL, conflicts, prior repair red and green. W08 five families, 26 operations, 21 IDs.
