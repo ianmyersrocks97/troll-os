@@ -1,0 +1,144 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_compare_pcm.py",
+      "test"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "29b2e93ba1b3fdc438f21ec0fccb76616af10889523b573f689c41262bc838c8",
+    "seconds": 6.328
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_compare_pcm.py",
+      "contract"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "57644c5c652d222d205060c830bbaa9948c6b449e32b78e131e830613e870c98",
+    "seconds": 0.422
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/tests/test_compare_pcm.py",
+      "security"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "b00cdd4d18c3c7fcefed770698d90972ea25dde53138a266ec47e43e25fa561d",
+    "seconds": 3.172
+  },
+  "sample-mismatch": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport sys,hashlib,json,struct,sysconfig\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nassert sys.version_info[:3]==(3,11,9) and sys.byteorder=='little'\npins={'python.exe':'5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec','Lib/wave.py':'5787bc028a48c2b1cc970d603def5190c51cdf0e42daad44c5aadcd6ff4ba971','python311.dll':'0817a2a657a24c0d5fbb60df56960f42fc66b3039d522ec952dab83e2d869364','LICENSE.txt':'e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419'}\ndef h(x):return hashlib.sha256(x).hexdigest()\nbase=Path('C:/Users/ianmy/AppData/Local/Programs/Python/Python311')\nassert Path(sys.executable)==base/'python.exe'\nfor name,digest in pins.items():\n f=base/name\n assert f.resolve(strict=True)==f and h(f.read_bytes())==digest\nassert 'audioop' in sys.builtin_module_names\nimport warnings\nwith warnings.catch_warnings(record=True) as flags:\n warnings.simplefilter('always')\n import audioop\nassert audioop.__spec__.origin=='built-in'\nramp=bytes(range(256))\ntarget=struct.pack('<256h',*range(-32768,32768,256))\nconverted=audioop.lin2lin(audioop.bias(ramp,1,-128),1,2)\nassert converted==target\nsource=(-2,-1,0,1,2)\ntrial=audioop.mul(struct.pack('<5h',*source),2,0.5)\nactual=struct.unpack('<5h',trial)\nexpected=(-1,-1,0,1,1)\nassert actual!=expected and actual==(-1,-1,0,0,1)\nr=struct.pack('<6h',0,256,16384,-16384,8192,-8192)\nassert h(audioop.mul(r,2,0.5))=='75a660c3e16e87bb98cbe7f639a691a6a1896883df9915b21afb3b24c3647de5'\nprint(json.dumps(dict(engine=audioop.__spec__.origin,deprecated=any(issubclass(w.category,DeprecationWarning) for w in flags),pcm8_ramp=256,expansion=h(converted),exact_half_gain_example=True,tie_input=source,tie_reference=expected,tie_candidate=actual,semantic_equivalence=False,activation='NOT_RUN')))"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-sample-mismatch.log",
+    "sha256": "1d1fb97822459b0d0f02dea8c2ecb7cfa34b6b007b8ae7d983bb402341b6f46c",
+    "seconds": 0.047
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "test"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+    "seconds": 2.594
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "contract"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+    "seconds": 2.0
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "8648235d752c714603b4477198676e19d6e0e0234773001d437d9acbc7b33bee",
+    "seconds": 2.64
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "security"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-security.log",
+    "sha256": "8c3681effdf18e8167d7318b39a04c49ebf28e73768c4b8e5a1ce4d6fac61979",
+    "seconds": 1.719
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "test"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-authority.log",
+    "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+    "seconds": 3.812
+  },
+  "independent-rounding": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport sys,hashlib,json,struct,sysconfig\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\nassert sys.version_info[:3]==(3,11,9) and sys.byteorder=='little'\npins={'python.exe':'5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec','Lib/wave.py':'5787bc028a48c2b1cc970d603def5190c51cdf0e42daad44c5aadcd6ff4ba971','python311.dll':'0817a2a657a24c0d5fbb60df56960f42fc66b3039d522ec952dab83e2d869364','LICENSE.txt':'e502c6b880ff58d614901495a9009c136539cd0b1e2a2abb8fc00b934c203419'}\ndef h(x):return hashlib.sha256(x).hexdigest()\nbase=Path('C:/Users/ianmy/AppData/Local/Programs/Python/Python311')\nassert Path(sys.executable)==base/'python.exe'\nfor name,digest in pins.items():\n f=base/name\n assert f.resolve(strict=True)==f and h(f.read_bytes())==digest\nassert 'audioop' in sys.builtin_module_names\nimport warnings\nwith warnings.catch_warnings(record=True) as flags:\n warnings.simplefilter('always')\n import audioop\nassert audioop.__spec__.origin=='built-in'\nimport math\nfrom fractions import Fraction\nwords=list(range(-32768,32768))\ndata=struct.pack('<65536h',*words)\ndef round_without_bias(x):\n sign=-1 if x<0 else 1\n return sign*int(math.floor(abs(x)+Fraction(1,2)))\nout=[]\nfor power in [1,2,3,4,5]:\n gain=Fraction(1,2**power)\n reference=[round_without_bias(gain*x) for x in words]\n alt=list(struct.unpack('<65536h', audioop.mul(data,2,float(gain))))\n assert len(reference)==len(alt)==65536 and max(map(abs,reference))==max(map(abs,alt))\n deltas=[a-b for a,b in zip(reference,alt,strict=True)]\n assert set(deltas)=={0,1} and deltas.count(1)==32768-32768//(2**power)\n changed_by_sign=[sum(deltas[:32768]),sum(deltas[32768:])]\n assert changed_by_sign[1]==16384\n out.append(dict(gain=str(gain),samples=65536,changed=sum(deltas),changed_by_sign=changed_by_sign,equal_peak=True,maximum_difference=1))\nassert out[1]['changed']==24576\nprint(json.dumps(dict(measurements=out,changed=sum(x['changed'] for x in out),policy='retain incumbent',activation='NOT_RUN')))"
+    ],
+    "revision": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-independent-rounding.log",
+    "sha256": "8a361c6b49e8fa200b8944a1261863586efdc9da33d65fafe4f422ae0664a4bc",
+    "seconds": 2.485
+  }
+}
