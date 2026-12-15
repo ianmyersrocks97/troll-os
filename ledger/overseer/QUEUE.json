@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T05:57:14+00:00",
+  "updated": "2026-12-15T05:58:35+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1205,20 +1205,21 @@
         "reports/W15.md"
       ],
       "rank": 65,
-      "state": "READY",
-      "attempt": 1,
+      "state": "DISPATCHED",
+      "attempt": 2,
       "builder_family": "codex",
       "reviewer_family": null,
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
-      "branch": "hive/W15-a1",
+      "branch": "hive/W15-a2",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/W15/a1/criteria.json",
-        "ledger/overseer/packets/W15/a1/failure.json"
+        "ledger/overseer/packets/W15/a1/failure.json",
+        "ledger/overseer/packets/W15/a2/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-15T05:39:48+00:00",
+      "updated": "2026-12-15T05:58:35+00:00",
       "canonical_dependency": "W01,W04,W05 (prototype in parallel)",
       "criteria": "consistent state and authority across themes; accessibility and ordinary-user first task.",
       "record": "06_Build.md section 5",
@@ -1243,7 +1244,10 @@
         "Deny lost or substituted evidence, exercise cancellation or STOP and hold in changed presentation, and verify replay creates no duplicate attempt, effect or receipt. Preserve fallback and cleanup. No owner data, activation, new scheduler or real user claim."
       ],
       "runtime": true,
-      "built_commit": "7fd898b6f7f09f6db5e5021518b0183342257dc8"
+      "built_commit": "7fd898b6f7f09f6db5e5021518b0183342257dc8",
+      "retired_attempts": {
+        "1": "7fd898b6f7f09f6db5e5021518b0183342257dc8"
+      }
     },
     {
       "id": "W16",

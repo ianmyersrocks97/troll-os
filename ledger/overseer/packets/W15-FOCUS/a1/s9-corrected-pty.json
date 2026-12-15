@@ -1,0 +1,68 @@
+{
+  "utc": "2026-12-15T05:58:19+00:00",
+  "commit": "aa326ec3c2b45d5940578c8b6699de03783fa90a",
+  "scope": "Private Windows 80x24 foreground pseudo-terminal, one keyboard circuit, reverse wrap and exit only. Last printed marker in each normalized VT response. 62x20 measured separately via headless Pilot. No human, graphical desktop or screen reader.",
+  "command": [
+    "python",
+    "-IB",
+    "scaffold/workspace/test_pantheon_desk.py",
+    "desk"
+  ],
+  "exit": 0,
+  "console": [
+    80,
+    24
+  ],
+  "actions": [
+    "open",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "tab",
+    "Shift+Tab",
+    "Enter"
+  ],
+  "last_marker": [
+    "> 1 Prints",
+    "> 2 Glass",
+    "> P Plan",
+    "> R Research",
+    "> D Do",
+    "> A Check",
+    "> Z Pack",
+    "> H Hold",
+    "> U Resume",
+    "> C Cancel",
+    "> M Make",
+    "> O Outputs",
+    "> T Status",
+    "> S Settings",
+    "> Q Quit",
+    "> 1 Prints",
+    "> Q Quit"
+  ],
+  "profile": {
+    "group": "desk",
+    "pins": 1065,
+    "unchanged": true,
+    "cleanup": true,
+    "activation": "NOT_RUN",
+    "wall_s": 33.062
+  },
+  "log_sha256": "070fda56c1ed9b6dbd7326f345371bc93709f5237ff8a1641102078632c71272",
+  "source_sha256": {
+    "pantheon_desk.py": "c6daa65b2947e18ef392b3bd017a0e24a8830b7e6e28bb9da5bdbfa893d13ac9",
+    "test_pantheon_desk.py": "9958d207f37a982ef650e16fdd96dcbc29818564f36230cce2e20e0f779f83a8"
+  }
+}
