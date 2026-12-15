@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T05:26:14+00:00",
+  "updated": "2026-12-15T05:26:33+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1201,21 +1201,23 @@
         "W05"
       ],
       "touches": [
-        "Neutral workspace + Pantheon"
+        "scaffold/workspace/test_workspace_journey.py",
+        "reports/W15.md"
       ],
       "rank": 65,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W15-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W15/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-15T05:26:33+00:00",
       "canonical_dependency": "W01,W04,W05 (prototype in parallel)",
       "criteria": "consistent state and authority across themes; accessibility and ordinary-user first task.",
       "record": "06_Build.md section 5",
@@ -1233,7 +1235,13 @@
         "gate_note": "Requires W01,W04,W05 (prototype in parallel)",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Run a fresh, keyboard-only ordinary task end to end in the actual pinned W15 Textual workspace. At 80x24 and 62x20 verify visible focus, reachability and readable settings, scrolling, progress, receipts and results. Preserve context under resize. Give reproducible first-use directions and explicit limits.",
+        "Check the same HIVE job, grant boundaries, progress, authority and result under label and contrast changes. Independently check the generated five-file ZIP and usage. Reconcile the separate operator foreground Glass evidence without relying on summary alone. Keep measured and static fields separate.",
+        "Deny lost or substituted evidence, exercise cancellation or STOP and hold in changed presentation, and verify replay creates no duplicate attempt, effect or receipt. Preserve fallback and cleanup. No owner data, activation, new scheduler or real user claim."
+      ],
+      "runtime": true
     },
     {
       "id": "W16",

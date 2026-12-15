@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T05:26:14+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T05:26:33+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 27921aa0a400e13735afc6942f55dde94a2ff81a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:26:14+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3e73593fc464816e52016bcda001f398c24abdf2. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:26:33+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-84 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+84 DONE, 1 in progress, 28 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. HI-03-SCOPE integrated at 27921aa0a400e13735afc6942f55dde94a2ff81a. On one synthetic query, global HIVE search returned 0/2 and five out-of-scope hits. Scoped lookup returned 2/2 and zero. Withdrawal kept ten artifacts and eleven audit rows. Replay changed no rows. Interruption refused before reconnect. [Separate timings](packets/HI-03-SCOPE/a1/measurements.json) agree with the builder report. No live access, erasure or Ruflo admission. [Reproduce](../../reports/HI03_SCOPE.md). See [integration](packets/HI-03-SCOPE/a1/integration.json).
+Prepared W15 a1. Serial builder on hive/W15-a1. See [W15 brief](packets/W15/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
