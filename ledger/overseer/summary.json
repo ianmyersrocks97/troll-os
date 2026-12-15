@@ -1,19 +1,19 @@
 {
   "states": {
-    "DONE": 107,
+    "DONE": 108,
     "BLOCKED_HARD": 12,
     "BLOCKED_OWNER": 12,
-    "REVIEWED": 1
+    "DISPATCHED": 1
   },
-  "total": 132,
+  "total": 133,
   "ready": 0,
-  "done": 107,
+  "done": 108,
   "waiting": 0,
   "running": 1,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "765f390dcaf5d8ce3accd53e313fa1ae2032cfa2bafb3cb8c93a61734ec86300",
+  "queue_sha256": "faf4d6999594c9566793db3558ea1bd42c1208d3cf7dfb1ab0d45aa3a596b378",
   "mode": "ACTIVE",
-  "reason": "Local W34 rollback verification repair. Live VM and release requirements stay open."
+  "reason": "Development-only check for retained bytes in OS inventories. Live VM and release requirements stay open."
 }

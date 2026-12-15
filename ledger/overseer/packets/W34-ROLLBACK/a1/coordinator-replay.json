@@ -1,0 +1,194 @@
+{
+  "historical_sha": "d711f6d7f448254cbba6269bc83f3b18b645b8202c81b192ddf486bd8076d916",
+  "old_ssh_exit_255_derived_rejection_flag": true,
+  "scope": "Synthetic controller-only checks. The old flag is derived from its pinned predicate only. No guest, SSH session, keys or registry used.",
+  "observations": {
+    "synthetic complete sequence": {
+      "exit": 0,
+      "output": {
+        "boots": [
+          "a7937b64b8caa58f03721bb6bacf5c78",
+          "16367aacb67a4a017c8da8ab95682ccb",
+          "3547cb112ac4489af2310c0626cdba6f"
+        ],
+        "live_vm": "NOT_RUN",
+        "matched": true,
+        "release": "BLOCKED",
+        "run": "af8f117384a47abaab807cc62ad67cd2",
+        "scope": "development-replay",
+        "sequence": [
+          "sha256:87695fdac81728b9d7f2d4a1335c2632bb5e6ba1bed21d2dff0254fba31c7d5b",
+          "sha256:f526795c95399cea27c055c842c3d6ab018ed0fa4f66f701c28ab22dec28237b",
+          "sha256:87695fdac81728b9d7f2d4a1335c2632bb5e6ba1bed21d2dff0254fba31c7d5b"
+        ],
+        "signature_verification": "NOT_RUN",
+        "unsigned": "sha256:ceffe727ab2fa2c7c3322ee4a1aa0c2d2a4664836c2133df93dd15055bb617be"
+      }
+    },
+    "SSH 255": {
+      "exit": 1,
+      "output": {
+        "error": "switch-unsigned",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "wrong subject": {
+      "exit": 1,
+      "output": {
+        "error": "switch-unsigned",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "registry 403": {
+      "exit": 1,
+      "output": {
+        "error": "switch-unsigned",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "unsigned staged": {
+      "exit": 1,
+      "output": {
+        "error": "after-refusal",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "no reboot": {
+      "exit": 1,
+      "output": {
+        "error": "drill",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "wrong v2 cause": {
+      "exit": 1,
+      "output": {
+        "error": "drill",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "health identity mismatch": {
+      "exit": 1,
+      "output": {
+        "error": "restored",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "stale event": {
+      "exit": 1,
+      "output": {
+        "error": "restored",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "missing 0": {
+      "exit": 1,
+      "output": {
+        "error": "sequence",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "missing 1": {
+      "exit": 1,
+      "output": {
+        "error": "sequence",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "missing 2": {
+      "exit": 1,
+      "output": {
+        "error": "sequence",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "missing 3": {
+      "exit": 1,
+      "output": {
+        "error": "sequence",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "missing 4": {
+      "exit": 1,
+      "output": {
+        "error": "sequence",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "missing 5": {
+      "exit": 1,
+      "output": {
+        "error": "sequence",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    },
+    "missing 6": {
+      "exit": 1,
+      "output": {
+        "error": "sequence",
+        "live_vm": "NOT_RUN",
+        "matched": false,
+        "release": "BLOCKED",
+        "scope": "development-replay",
+        "signature_verification": "NOT_RUN"
+      }
+    }
+  }
+}

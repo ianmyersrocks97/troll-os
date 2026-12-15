@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T17:48:45+00:00",
+  "updated": "2026-12-15T17:50:30+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6761,7 +6761,7 @@
       ],
       "source": "W20",
       "parent": "W20",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "W10",
         "W14",
@@ -6769,7 +6769,7 @@
       ],
       "rank": 70,
       "attempt": 1,
-      "updated": "2026-12-15T17:48:45+00:00",
+      "updated": "2026-12-15T17:49:54+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -6779,7 +6779,8 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "reports/W20_SOURCE.md",
-        "decisions/OWNER_2026-12-12.md"
+        "decisions/OWNER_2026-12-12.md",
+        "ledger/overseer/packets/W34-ROLLBACK/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6789,10 +6790,55 @@
       ],
       "runtime": false,
       "built_commit": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
-      "review.md_sha256": "8d6d224ea2c434880db232aec0123a9bb7204c4a4882c05413e06c4d13fdc912"
+      "review.md_sha256": "8d6d224ea2c434880db232aec0123a9bb7204c4a4882c05413e06c4d13fdc912",
+      "integration.json_sha256": "556f63a603180b27f91a519bde3641443c9fc968dfaeef69800441eca3bbf206",
+      "protected.json_sha256": "1857df8ea8bf155830efbd2186c552bca54a19be2fff7413bdf98aa93389fa12"
+    },
+    {
+      "id": "W34-RESIDUE",
+      "title": "Find retained bytes after package removal in a development OS image inventory",
+      "touches": [
+        "os-image/scripts/check_residue.py",
+        "os-image/tests/test_residue.py",
+        "reports/W34_RESIDUE.md"
+      ],
+      "criteria": [
+        "Extend W20 with a repeatable offline CLI that checks a Syft OS file inventory for exact content left from the historical 18 AGPL-flagged RPMs, even after package names and paths change. Derive the known nonempty regular-file SHA-256 reference set from the pinned historical SBOM. Reconcile distinct identities, not package-name substrings. Preserve all previous source and gate checks.",
+        "Exercise the real archived inventory, independently confirm the four matching OSTree object records and normal packaged locations, and reject a stripped package list retaining only copied bytes in controls. Require expected inventory and image identity separately from the input. Report incomplete coverage honestly. Missing evidence or no matches can never authorize a build, sign-off, VM, shipment or legal decision.",
+        "Bound input, refuse malformed, ambiguous, mismatched or empty evidence, and include tests for changed paths, size mismatch, missing digests, duplicates, contextual false positives and path-only lookalikes. Never execute inventory contents, follow embedded paths, dump arbitrary strings or inspect credential material. Document exact reproduction, limits of file fingerprints and need for actual all-layer and post-build scans. No network, image execution, system or owner-file changes."
+      ],
+      "source": "W20",
+      "parent": "W20",
+      "state": "DISPATCHED",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "rank": 70,
+      "attempt": 1,
+      "updated": "2026-12-15T17:50:30+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W34-RESIDUE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W20_SOURCE.md",
+        "decisions/OWNER_2026-12-12.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Extend W20 with a repeatable offline CLI that checks a Syft OS file inventory for exact content left from the historical 18 AGPL-flagged RPMs, even after package names and paths change. Derive the known nonempty regular-file SHA-256 reference set from the pinned historical SBOM. Reconcile distinct identities, not package-name substrings. Preserve all previous source and gate checks.",
+        "Exercise the real archived inventory, independently confirm the four matching OSTree object records and normal packaged locations, and reject a stripped package list retaining only copied bytes in controls. Require expected inventory and image identity separately from the input. Report incomplete coverage honestly. Missing evidence or no matches can never authorize a build, sign-off, VM, shipment or legal decision.",
+        "Bound input, refuse malformed, ambiguous, mismatched or empty evidence, and include tests for changed paths, size mismatch, missing digests, duplicates, contextual false positives and path-only lookalikes. Never execute inventory contents, follow embedded paths, dump arbitrary strings or inspect credential material. Document exact reproduction, limits of file fingerprints and need for actual all-layer and post-build scans. No network, image execution, system or owner-file changes."
+      ],
+      "runtime": false
     }
   ],
-  "reason": "Local W34 rollback verification repair. Live VM and release requirements stay open.",
+  "reason": "Development-only check for retained bytes in OS inventories. Live VM and release requirements stay open.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

@@ -1,0 +1,9 @@
+{
+  "id": "W34-RESIDUE",
+  "criteria": [
+    "Extend W20 with a repeatable offline CLI that checks a Syft OS file inventory for exact content left from the historical 18 AGPL-flagged RPMs, even after package names and paths change. Derive the known nonempty regular-file SHA-256 reference set from the pinned historical SBOM. Reconcile distinct identities, not package-name substrings. Preserve all previous source and gate checks.",
+    "Exercise the real archived inventory, independently confirm the four matching OSTree object records and normal packaged locations, and reject a stripped package list retaining only copied bytes in controls. Require expected inventory and image identity separately from the input. Report incomplete coverage honestly. Missing evidence or no matches can never authorize a build, sign-off, VM, shipment or legal decision.",
+    "Bound input, refuse malformed, ambiguous, mismatched or empty evidence, and include tests for changed paths, size mismatch, missing digests, duplicates, contextual false positives and path-only lookalikes. Never execute inventory contents, follow embedded paths, dump arbitrary strings or inspect credential material. Document exact reproduction, limits of file fingerprints and need for actual all-layer and post-build scans. No network, image execution, system or owner-file changes."
+  ],
+  "runtime": false
+}

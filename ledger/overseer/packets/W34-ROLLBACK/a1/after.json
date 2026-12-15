@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_rollback_drill.py",
+      "test"
+    ],
+    "revision": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "b684b6588d527c78c1bee96b8731d3a46a73ec15c93c2a39064a599aabc62233",
+    "seconds": 0.125
+  },
+  "contract": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_rollback_drill.py",
+      "contract"
+    ],
+    "revision": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "e380d100f255ee0fd686de3369a7f6ad356701b1a75b738d0f2b164d306cf393",
+    "seconds": 0.593
+  },
+  "security": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_rollback_drill.py",
+      "security"
+    ],
+    "revision": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "081785bb3011c8e309f253b0a3ac5e16d7ce6708069469516cc6a59616042556",
+    "seconds": 0.125
+  }
+}

@@ -1,0 +1,4438 @@
+{
+  "agpl_count": 18,
+  "dependencies_losing_providers_by_round": [
+    {
+      "ImageMagick-libs": [
+        "libgs.so.10()(64bit)"
+      ],
+      "libcupsfilters": [
+        "ghostscript"
+      ],
+      "libppd": [
+        "ghostscript"
+      ],
+      "printer-driver-brlaser": [
+        "ghostscript"
+      ]
+    },
+    {
+      "ImageMagick": [
+        "ImageMagick-libs(x86-64)",
+        "libMagickCore-7.Q16HDRI.so.10()(64bit)",
+        "libMagickWand-7.Q16HDRI.so.10()(64bit)",
+        "libMagickWand-7.Q16HDRI.so.10(VERS_10.0)(64bit)"
+      ],
+      "c2esp": [
+        "libcupsfilters.so.2()(64bit)",
+        "libppd.so.2()(64bit)"
+      ],
+      "cups-browsed": [
+        "libcupsfilters.so.2()(64bit)",
+        "libppd.so.2()(64bit)"
+      ],
+      "cups-filters": [
+        "libcupsfilters.so.2()(64bit)",
+        "libppd.so.2()(64bit)"
+      ],
+      "cups-filters-driverless": [
+        "libcupsfilters.so.2()(64bit)",
+        "libppd.so.2()(64bit)"
+      ]
+    },
+    {
+      "braille-printer-app": [
+        "ImageMagick",
+        "cups-filters"
+      ],
+      "cups": [
+        "cups-filters"
+      ]
+    },
+    {
+      "bluez-cups": [
+        "cups"
+      ],
+      "dymo-cups-drivers": [
+        "cups"
+      ],
+      "gutenprint-cups": [
+        "cups"
+      ],
+      "hplip": [
+        "cups"
+      ],
+      "ptouch-driver": [
+        "cups"
+      ],
+      "splix": [
+        "cups"
+      ]
+    }
+  ],
+  "file_identities": [
+    {
+      "bytes": 1660,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc6000a1.upp"
+        ]
+      ],
+      "sha256": "00c972ad4d3636d9fd3db0f43f6343c38c6569dafbf48781d0634988cc9d96c0"
+    },
+    {
+      "bytes": 80864,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Regular.otf"
+        ]
+      ],
+      "sha256": "0111cf7c05377c4f1685d37bfa8b3edd2033278122f69e0a9803a8514e352b99"
+    },
+    {
+      "bytes": 1141,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/st640pg.upp"
+        ]
+      ],
+      "sha256": "01b3a4fd615aa11247917ea6c8002eae723007ae664d59c21534fee197b8fc64"
+    },
+    {
+      "bytes": 115601,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-BoldItalic.afm"
+        ]
+      ],
+      "sha256": "01b5c9378a4250441ad61f7d44abc1eaaf418a711f9901faa461e3f2fe9f49bc"
+    },
+    {
+      "bytes": 5340,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/ps_cmyk.icc"
+        ]
+      ],
+      "sha256": "020236a6458406743848a12c6be280e54bcd0fd8e2d4bea9c4899410cef98cb2"
+    },
+    {
+      "bytes": 4524,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/appdata/de.urwpp.URWGothic.metainfo.xml"
+        ]
+      ],
+      "sha256": "0383c1a8db13a00deb19374c31ce012ef42a49b1c1ad6c11129228130479c153"
+    },
+    {
+      "bytes": 102403,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-BookOblique.t1"
+        ]
+      ],
+      "sha256": "03dd97fc09205d48cfb02cb00e1bb181cb10b1aeadef814ac107de21eb91c0b4"
+    },
+    {
+      "bytes": 82968,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-Book.otf"
+        ]
+      ],
+      "sha256": "04318316cee29950805110c9c8949eea189ef5575132881f4d4d7e03e5299903"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc760pl.upp"
+        ]
+      ],
+      "sha256": "045fb1b17a9a02e3535e61e5a347df05318c4a7863321bbfb792e3b9a8bcfb31"
+    },
+    {
+      "bytes": 4578,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_typ32.ps"
+        ]
+      ],
+      "sha256": "051f5e77970a816d5fc433f70d843bc9756e8487ef247f62bca27ab768040dbb"
+    },
+    {
+      "bytes": 701,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Encoding/NotDefEncoding"
+        ]
+      ],
+      "sha256": "0557eac69c4fb8769a54c9a67eafec4ccf472d1432ff23c376a17a4c053f7488"
+    },
+    {
+      "bytes": 16910,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cidcm.ps"
+        ]
+      ],
+      "sha256": "05caca65b7bfbd5b44fd927a45e1a92651525f9ae97c22c9b6fb1bb5a8b1e34b"
+    },
+    {
+      "bytes": 1140,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc777p.upp"
+        ]
+      ],
+      "sha256": "0644a3ca98f5d7816f38c4ff8618ee0261227d4d06c3e74ea594be012fb5a39d"
+    },
+    {
+      "bytes": 3991,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_kanji.ps"
+        ]
+      ],
+      "sha256": "07cb27fba8e5897c5a60da825cb9a368e22f8be5b7a756b578d52186ad3e109d"
+    },
+    {
+      "bytes": 2618,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gsnup.ps"
+        ]
+      ],
+      "sha256": "08b170188ad846363529a0599037ab31eea68d5b0cee7fba271d3989facb7f01"
+    },
+    {
+      "bytes": 658,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/ps2ps.1.gz"
+        ]
+      ],
+      "sha256": "091f135dbb4f65366304e05cab0d50bbf930a0ea9b3172cf75a214bd1515a4fa"
+    },
+    {
+      "bytes": 1532,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bj8gc12f.upp"
+        ]
+      ],
+      "sha256": "0971d8c684eeef96006ddeaf4bf4a656e753cb5ea93522f8d36db963ebecef82"
+    },
+    {
+      "bytes": 416,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/sgray.icc"
+        ]
+      ],
+      "sha256": "0976fe7bc0f118a47c89747cb707c6f76044b48baf670dad811d0514bc2c4214"
+    },
+    {
+      "bytes": 14691,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cidfn.ps"
+        ]
+      ],
+      "sha256": "0991516050918d42e420fe2450a5655ae625df088f53697ecc72a7383fac2666"
+    },
+    {
+      "bytes": 3342,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Encoding/ExpertSubsetEncoding"
+        ]
+      ],
+      "sha256": "0bc158080773a5b76e1be40dd324d287bc24a032dce2a537a211c0bd5cd833cd"
+    },
+    {
+      "bytes": 1187,
+      "paths": [
+        [
+          "jbig2dec-libs",
+          "/usr/share/doc/jbig2dec-libs/README"
+        ]
+      ],
+      "sha256": "0c205dc23bd45d41f00ebf5912f3ed9dbe5996d1b88a680a3adff99eb4f4bf47"
+    },
+    {
+      "bytes": 23405224,
+      "paths": [
+        [
+          "libgs",
+          "/usr/lib64/libgs.so.10.06"
+        ]
+      ],
+      "sha256": "0c3d4e58c7ad4da67b4c5457da3985d3644b9128415fe0a8817f5b33c4bf8c0b"
+    },
+    {
+      "bytes": 142085,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Italic.t1"
+        ]
+      ],
+      "sha256": "0c5cc5161c325440ed7a9de00869535e8f10f0eeccf1e65dbcd2c387ffbc1eb4"
+    },
+    {
+      "bytes": 4728,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/PDFX_def.ps"
+        ]
+      ],
+      "sha256": "0c7173df43bcbdf27c0e9ac79f2c9a1835379be889f11b558c931eca19901e7d"
+    },
+    {
+      "bytes": 1312,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/ps2epsi.1.gz"
+        ]
+      ],
+      "sha256": "0d42d7792079d86d518502ed45d6c2da832a87ce5e63a3ddb786fb7f38e8b18f"
+    },
+    {
+      "bytes": 142983,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Italic.t1"
+        ]
+      ],
+      "sha256": "0db4cd31b146794a931de48ca15f8bad3252ad744deb651a582f75af4c7ae8df"
+    },
+    {
+      "bytes": 1517,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610b2.upp"
+        ]
+      ],
+      "sha256": "0e90cfd91fd0bc9f44272912e1d950f6d3e7c291f8c83fa237bc70f05cc1dad8"
+    },
+    {
+      "bytes": 1366,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/traceimg.ps"
+        ]
+      ],
+      "sha256": "0edb16423f2871617f42651a3c0b447b28c22fc6172b72b8d88f85a9e59188b4"
+    },
+    {
+      "bytes": 356,
+      "paths": [
+        [
+          "ghostscript-tools-printing",
+          "/usr/bin/gsdj"
+        ]
+      ],
+      "sha256": "116966595f6dec6366c63177e34ba05f2f643e20ecb13230aea00fe16e2a4e29"
+    },
+    {
+      "bytes": 673,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2ps2"
+        ]
+      ],
+      "sha256": "1293c54c8aba8201cdb756edb123d62971da4b8bd55594cd01bdadd5e0d72a3d"
+    },
+    {
+      "bytes": 8143,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cidfm.ps"
+        ]
+      ],
+      "sha256": "12d304af690fd0d67cb758112673c3d80590d7c27e9c4dc663c0f3c8171aead5"
+    },
+    {
+      "bytes": 1547,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_wan_e.ps"
+        ]
+      ],
+      "sha256": "133a73e05309bc0173fe5ea37938dba525cef866f1aa60c92bfbf24df776f086"
+    },
+    {
+      "bytes": 116761,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-LightItalic.afm"
+        ]
+      ],
+      "sha256": "13a0302ad74c2082d06ebdb11cdb30cf2943eeb835146166a325e14c2c7042db"
+    },
+    {
+      "bytes": 4758,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_dps1.ps"
+        ]
+      ],
+      "sha256": "13a0aff8ef46b9df7bd5eee6a147d6f0eb393ce8b8016e60b2f7cd14d66a43bd"
+    },
+    {
+      "bytes": 114422,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-BoldItalic.afm"
+        ]
+      ],
+      "sha256": "13ae171e34e2e8ea5c91c6dbf1a0b149e08f57d2e257765daebaeed6ca1e13f1"
+    },
+    {
+      "bytes": 421,
+      "paths": [
+        [
+          "ghostscript-tools-fontutils",
+          "/usr/share/man/man1/pf2afm.1.gz"
+        ]
+      ],
+      "sha256": "13cde34e9369f267f5a545f1861a6377d20291bccedffe07c879958a62051b92"
+    },
+    {
+      "bytes": 993,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/ColorSpace/DefaultRGB"
+        ]
+      ],
+      "sha256": "141e9d991a8029178cdee61399189c4c015b662d1a3fc452da56c8b3330ef4da"
+    },
+    {
+      "bytes": 2165,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/viewcmyk.ps"
+        ]
+      ],
+      "sha256": "1777fc9d531703d8ae8537b17f00a956767f3751a161209b06dd00e4cb849a6f"
+    },
+    {
+      "bytes": 115725,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Italic.afm"
+        ]
+      ],
+      "sha256": "1787d941bf5d085bcfee14a2e635bd41a146c78510a644fbf7362ff8d4948e96"
+    },
+    {
+      "bytes": 1120,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/viewps2a.ps"
+        ]
+      ],
+      "sha256": "179b8ea0a6bf00413cc95c2f3850f0659e490c87918cf6fa0436d65d8524d381"
+    },
+    {
+      "bytes": 137614,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-Light.t1"
+        ]
+      ],
+      "sha256": "17c7e83cf66537d631a9e0920af9bfa37c8db1a40e29d951869c3562100174ca"
+    },
+    {
+      "bytes": 416,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/ps_gray.icc"
+        ]
+      ],
+      "sha256": "184719ed5960bc9350022c724e3c35be20569fc3b15be3e41cd42d219d4672a2"
+    },
+    {
+      "bytes": 2165,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_mgl_e.ps"
+        ]
+      ],
+      "sha256": "18a970be06c37f82848aafcb7531859c2c1dce7d81bf14e474b480645ac1e3d3"
+    },
+    {
+      "bytes": 1045,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/necp2x.upp"
+        ]
+      ],
+      "sha256": "18bb0b3fdfee77abdb3892154f5166dc3e9dc84176ad1d7d473887db1151ea97"
+    },
+    {
+      "bytes": 1660,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc6000b1.upp"
+        ]
+      ],
+      "sha256": "190ac4eb1be70c2ef6e9058c8fe31cd55e497d423def8a4c300a9b89d6e1a3f0"
+    },
+    {
+      "bytes": 1530,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610b4.upp"
+        ]
+      ],
+      "sha256": "1ab92424301325d4b8c4feff1eb8bb0e667eac88369943cf70dfcb7d4be854b4"
+    },
+    {
+      "bytes": 49281,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_fonts.ps"
+        ]
+      ],
+      "sha256": "1ad111af10bcce10f1c2fe0162c934121d4cfb7265dc44aa8df6a07815f02d34"
+    },
+    {
+      "bytes": 869,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/IdiomSet/PPI_CUtils"
+        ]
+      ],
+      "sha256": "1ba5e08e3d5789d1bd55fa399aec36808855fb4cf0b27e91e223962d06399e9e"
+    },
+    {
+      "bytes": 1170,
+      "paths": [
+        [
+          "jbig2dec-libs",
+          "/usr/share/doc/jbig2dec-libs/LICENSE"
+        ]
+      ],
+      "sha256": "1bf5258afe453934484fd0cea97508b72301633a6a78b0ae8a9ee44ac78f26d9"
+    },
+    {
+      "bytes": 18539,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/font2pcl.ps"
+        ]
+      ],
+      "sha256": "1ca03bacba4928c7940a4f946319b0ea5f974ab04e2e91099aea14785b4bea65"
+    },
+    {
+      "bytes": 40690,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Bold.afm"
+        ]
+      ],
+      "sha256": "1d9f9ad40ac1763eaecacdd8c7ca091fae54e6f0418146b0d5d5441c19598dfe"
+    },
+    {
+      "bytes": 639,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bj8.rpd"
+        ]
+      ],
+      "sha256": "1e6113001d6fc5dcfb94a2b06653dd69d6eda966159627b9b7aae659a260ed9e"
+    },
+    {
+      "bytes": 5493,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/gs.1.gz"
+        ]
+      ],
+      "sha256": "1ed2f9152ad90e9521a9746bf2d3fd02262e4bf54a1e06d5fd885eb8a0384cbe"
+    },
+    {
+      "bytes": 5478,
+      "paths": [
+        [
+          "urw-base35-fonts",
+          "/usr/share/appdata/de.urwpp.URWCoreFontSetLevel2.metainfo.xml"
+        ]
+      ],
+      "sha256": "1f0422f3a779a016c86483016107214298152b0458d4f3c444c1bbf398e74b8a"
+    },
+    {
+      "bytes": 109824,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Italic.otf"
+        ]
+      ],
+      "sha256": "1feac6055211cf5c6c812c026e398195070f174064cc4d390f0db01647443b0e"
+    },
+    {
+      "bytes": 40868,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-BoldItalic.afm"
+        ]
+      ],
+      "sha256": "212fcf75b839ecb1ba75c260d8373cc21a45ea9b3ea0c4e593b45d954bab75d7"
+    },
+    {
+      "bytes": 1914,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/st640p.upp"
+        ]
+      ],
+      "sha256": "2155e58ac44cbc41e9d9e94d838da4058db39eed036f5591bc355b5dbe814cd6"
+    },
+    {
+      "bytes": 1904,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc2.upp"
+        ]
+      ],
+      "sha256": "21e117ce4eadf813c3ee269d165c994785fb7b5926dbf997e4851000603965bc"
+    },
+    {
+      "bytes": 44240,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_lev2.ps"
+        ]
+      ],
+      "sha256": "22d0efd7205732d152ab50b4d316ec035afae31ad765877b2408bb256f14b833"
+    },
+    {
+      "bytes": 218005,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_agl.ps"
+        ]
+      ],
+      "sha256": "2379596c149bb01462a04a7ca4e06cedb1bbac94ba81af81dc266f852eb6b7f1"
+    },
+    {
+      "bytes": 1923,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc.upp"
+        ]
+      ],
+      "sha256": "247d754856b9615613aab92aa89a84de5e42ac4740f9756d001b22d4488512fb"
+    },
+    {
+      "bytes": 1542,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bj8pp12f.upp"
+        ]
+      ],
+      "sha256": "265390ef8a4b203e86c9d65c309177a4131210f54055c7f9aa8f804ca90da971"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc777pl.upp"
+        ]
+      ],
+      "sha256": "268f482c512d569304a271a7a69d84df375dc4fc7c37389c3e481b447c7ab399"
+    },
+    {
+      "bytes": 347,
+      "paths": [
+        [
+          "ghostscript-tools-fontutils",
+          "/usr/share/man/man1/pfbtopfa.1.gz"
+        ]
+      ],
+      "sha256": "27c4a8e8269e3980219186826dfad9b99021fef7eaef4897d3e2b11a7bf43687"
+    },
+    {
+      "bytes": 681,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stcany_h.upp"
+        ]
+      ],
+      "sha256": "27f353a5bd71c3d1fa7c983782a13c47462b7837efde44b83e02a93df3210ece"
+    },
+    {
+      "bytes": 1341,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc300bl.upp"
+        ]
+      ],
+      "sha256": "29dd2819ecede70eb20fab8ac1e18981f2dc602a57f2fa99431f57a9d60befda"
+    },
+    {
+      "bytes": 116379,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-BoldItalic.afm"
+        ]
+      ],
+      "sha256": "2c10df752037ab9568492b1981c4132f2e38effff875ed2fd7b8ee816da80756"
+    },
+    {
+      "bytes": 1112,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/ColorSpace/sGray"
+        ]
+      ],
+      "sha256": "2c516537a6d611e803d43fd02cb02d4b39ade25183e84ea976556b75224315e3"
+    },
+    {
+      "bytes": 727,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/ps2ascii.1.gz"
+        ]
+      ],
+      "sha256": "2ce03f2466d3dbb68a4ebe053fff817ecc7535f98bcf4884ef5aa6e9ac929a85"
+    },
+    {
+      "bytes": 564,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/ps_rgb.icc"
+        ]
+      ],
+      "sha256": "2f83ca112acedf317291315a14e856556e7e36594c601c639a6cae751d491d5f"
+    },
+    {
+      "bytes": 3127,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_std_e.ps"
+        ]
+      ],
+      "sha256": "2fbb5d8048a958dc0b11cced7cc5f94e404f46b927a3455dca80ab532facaeef"
+    },
+    {
+      "bytes": 148928,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Italic.t1"
+        ]
+      ],
+      "sha256": "304c523c14d49e90733a73c301055377a0176d4b5b087b6fd2ef74d723348fe2"
+    },
+    {
+      "bytes": 24042,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_img.ps"
+        ]
+      ],
+      "sha256": "308eb3694072ca794bd76cb0f62087c71f58636e51ebd6e6942ee50559ef1395"
+    },
+    {
+      "bytes": 1151,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc600p.upp"
+        ]
+      ],
+      "sha256": "3169f3ee3785e2300b3c68eae6e4a95e48c686d5b3d098a019a13b1ac039fa1d"
+    },
+    {
+      "bytes": 1124,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/PM760pl.upp"
+        ]
+      ],
+      "sha256": "331839fe23ffc984cef1f4508dbaf86debb1e83bbd5a2e13c4d84f4048c1f81b"
+    },
+    {
+      "bytes": 1158,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stp720p.upp"
+        ]
+      ],
+      "sha256": "34044914ec00f76814495d6eb5d9a4e2d86217000d7d22348774c8dbfb0d141c"
+    },
+    {
+      "bytes": 1228,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/ps2pdf.1.gz"
+        ]
+      ],
+      "sha256": "351ab24614c49055d5e4a7447725c11e1068b891329a451e4d1bb64837389ac3"
+    },
+    {
+      "bytes": 1572,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-nimbus-sans.conf"
+        ]
+      ],
+      "sha256": "375ec83653a4dd3f6b088a334600bd3604a925e84e34cb5c5b47bf26b0442623"
+    },
+    {
+      "bytes": 2490,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_mro_e.ps"
+        ]
+      ],
+      "sha256": "38452b7f668945524428a19f0163c0ca761d6a58448644a5d7b16b05cbb2ab8c"
+    },
+    {
+      "bytes": 6828,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/pphs.ps"
+        ]
+      ],
+      "sha256": "3ae1a373fa58ed79eb90d4a29a639e0347cf98676c120d1e12f9bd24ae4b2e7f"
+    },
+    {
+      "bytes": 643,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/eps2eps"
+        ]
+      ],
+      "sha256": "3bded9a1cc2814cfef3d5b6bf1072535f4cc33b73c04e8f01dbff2aee0343997"
+    },
+    {
+      "bytes": 354,
+      "paths": [
+        [
+          "ghostscript-tools-printing",
+          "/usr/bin/gslp"
+        ]
+      ],
+      "sha256": "3c2002b7442e43691dc106767c3d848961e93dcad6d3f6843cba667b1cb5e2dd"
+    },
+    {
+      "bytes": 87956,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-BoldOblique.otf"
+        ]
+      ],
+      "sha256": "3cefbe4a602a08a0400798fc4aba2d48f7b7e05fa6ed54c2009d68adc6eccef9"
+    },
+    {
+      "bytes": 4502,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/appdata/de.urwpp.URWBookman.metainfo.xml"
+        ]
+      ],
+      "sha256": "3d3c943ffa4a40aab1e5970ab2b1ca6f1f38d65463df1c1099883d7879ee32ef"
+    },
+    {
+      "bytes": 95396,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-BoldItalic.otf"
+        ]
+      ],
+      "sha256": "3f47fb34fcb7de09f8cbc9f305191340ddebf7a068419f4bb5f49287dea59b87"
+    },
+    {
+      "bytes": 1879,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc2_h.upp"
+        ]
+      ],
+      "sha256": "41a85f3a0bf7885c87accf148c8474a4ef444c2f49a915e6c2e7d564a94f0edd"
+    },
+    {
+      "bytes": 25464,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stcinfo.ps"
+        ]
+      ],
+      "sha256": "42eaa7419e301272fd67b71227a44d3077eb164c953b43d1bd872dfb2592b126"
+    },
+    {
+      "bytes": 2615,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_il2_e.ps"
+        ]
+      ],
+      "sha256": "430b2377d1f15e29e953e879ec9ffb68ab930d34a4d9c549bc41d4f1be56ff99"
+    },
+    {
+      "bytes": 1159,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc670p.upp"
+        ]
+      ],
+      "sha256": "4392e35a366868b70288092705712a969b1232ae503781b9c549cb25bf538bf2"
+    },
+    {
+      "bytes": 3257,
+      "paths": [
+        [
+          "urw-base35-fonts-common",
+          "/usr/share/fontconfig/conf.avail/61-urw-fallback-backwards.conf"
+        ]
+      ],
+      "sha256": "43cc53d3d237db875169473bafb2cdbef749f1374b7619af54889c9e759352ee"
+    },
+    {
+      "bytes": 2556,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/traceop.ps"
+        ]
+      ],
+      "sha256": "45de2855f2f43afedd61907222934ca3fc97d74d1712e4468daf30ff48b2fd37"
+    },
+    {
+      "bytes": 1878,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/st640pl.upp"
+        ]
+      ],
+      "sha256": "46b3bf1c57f92c2235cc2342e449affe1664988ac609f566133913ce963dbee1"
+    },
+    {
+      "bytes": 114368,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Bold.afm"
+        ]
+      ],
+      "sha256": "47d2f35bc59778cace585cb7f0a6f236900a1ed525f29aa5fb0bdf5c102039cb"
+    },
+    {
+      "bytes": 19859,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_ll3.ps"
+        ]
+      ],
+      "sha256": "492e96cdb98fb0eb0398290c050389b148618851f0df7336a887a372597d289e"
+    },
+    {
+      "bytes": 131176,
+      "paths": [
+        [
+          "jbig2dec-libs",
+          "/usr/lib64/libjbig2dec.so.0.0.0"
+        ]
+      ],
+      "sha256": "4958d9eb22f60a7ee8740aea6cdc212aeb5284ed1d5d0f60a919a44a95236a3c"
+    },
+    {
+      "bytes": 140953,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-BoldItalic.t1"
+        ]
+      ],
+      "sha256": "4a305bcf1950e2db6bb03ed68715a74930d00d630661d6e0c03375b3cc983888"
+    },
+    {
+      "bytes": 1527,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a0.upp"
+        ]
+      ],
+      "sha256": "4cbfa40eae203fe068c1a154bc3bb1c39d659d8ed8dc840060630259faa1cd2f"
+    },
+    {
+      "bytes": 12806,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_btokn.ps"
+        ]
+      ],
+      "sha256": "4cf133875a355340d9fc6e39b688c317714504a93ac3fb6038ccc633caf31fb7"
+    },
+    {
+      "bytes": 4455,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/appdata/de.urwpp.P052.metainfo.xml"
+        ]
+      ],
+      "sha256": "4d1cad031663e428241ac6d9041ead6fcf9e1ed012fb5d953f05aa4a9e977c8b"
+    },
+    {
+      "bytes": 133004,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Bold.t1"
+        ]
+      ],
+      "sha256": "4d31149fe14fb8fb9f84f8c6171eb90a654b6f7c4db8213a6e501b32e712e290"
+    },
+    {
+      "bytes": 1903,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc500ph.upp"
+        ]
+      ],
+      "sha256": "4d7b8032c41ca4a06f93fa233fd2fdf3246dd97501ad49b729246babf8a55032"
+    },
+    {
+      "bytes": 101584,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-DemiItalic.otf"
+        ]
+      ],
+      "sha256": "4d9dbaae8178ffa2f5d557245d09dc968eeac9eed7e453cc2db4cc6a9aacb44d"
+    },
+    {
+      "bytes": 12840,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/esrgb.icc"
+        ]
+      ],
+      "sha256": "4e09b5549edaff8a229e385306215991481b7d70f02d3ed891cfcd78f196e359"
+    },
+    {
+      "bytes": 45961,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/pdf_main.ps"
+        ]
+      ],
+      "sha256": "4e42f6df5f7d69f80e6fcb7d551912b4dcc93b69c6f69a21732895dccd6d1e2f"
+    },
+    {
+      "bytes": 1913,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc_h.upp"
+        ]
+      ],
+      "sha256": "4e4f78576d00346a5cb6961daa5e99570cc91c06975dc9414d41144e2cfa3e32"
+    },
+    {
+      "bytes": 77936,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Regular.otf"
+        ]
+      ],
+      "sha256": "4f225ca8e13acb16f733ce741693105e527d5f7a5443901b9ecc190fca4e149b"
+    },
+    {
+      "bytes": 4269,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/acctest.ps"
+        ]
+      ],
+      "sha256": "4f3aa79817806dc00b5ec34309cc7613e4440941b48a097b1ee24463fe5af207"
+    },
+    {
+      "bytes": 801,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/pdf2dsc.1.gz"
+        ]
+      ],
+      "sha256": "500a653f0a28f788ddeec51c992243f5aed7ded555ba71f70a9b356cf80c7bbd"
+    },
+    {
+      "bytes": 909,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/ColorSpace/DefaultGray"
+        ]
+      ],
+      "sha256": "51317d42a7b0896ec6abcb23cc11ecb46ac0b4fd7365ef5f29671f10ae7d3947"
+    },
+    {
+      "bytes": 43343,
+      "paths": [
+        [
+          "urw-base35-d050000l-fonts",
+          "/usr/share/fonts/urw-base35/D050000L.t1"
+        ]
+      ],
+      "sha256": "51cc2fe0953718f9fc93e0de7853a700557cc8d0cd58089c9a2d531d06c8fa4b"
+    },
+    {
+      "bytes": 564,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/rommrgb.icc"
+        ]
+      ],
+      "sha256": "52f5eade48da10b9ddfe132e6f30ac111b8764acb1228b7a8c5a4033cc6ff072"
+    },
+    {
+      "bytes": 163906,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-BoldItalic.t1"
+        ]
+      ],
+      "sha256": "557c1aad252d91a3ae4a19acf18277657cb34cd02caead1ea1d686961678cfd8"
+    },
+    {
+      "bytes": 357,
+      "paths": [
+        [
+          "ghostscript-tools-printing",
+          "/usr/bin/gslj"
+        ]
+      ],
+      "sha256": "568d6d21fde23737ffaf0dc4713211d1105d66654f20f0a9ad4ab7bfb3bc12ee"
+    },
+    {
+      "bytes": 117126,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Roman.afm"
+        ]
+      ],
+      "sha256": "572d6c20bb9a08b65b327a04c7fdf1eaaa738e553b178ae353a1382c88c575d0"
+    },
+    {
+      "bytes": 73034,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/image-qa.ps"
+        ]
+      ],
+      "sha256": "5797407ccc059163a0b89c0044473ad70ae88fa00ddc9cae02ddef35e9e4fb37"
+    },
+    {
+      "bytes": 34520,
+      "paths": [
+        [
+          "jbig2dec-libs",
+          "/usr/share/doc/jbig2dec-libs/COPYING"
+        ],
+        [
+          "libgs",
+          "/usr/share/licenses/ghostscript/COPYING"
+        ],
+        [
+          "libijs",
+          "/usr/share/licenses/libijs/COPYING"
+        ],
+        [
+          "urw-base35-fonts-common",
+          "/usr/share/licenses/urw-base35-fonts/COPYING"
+        ]
+      ],
+      "sha256": "57c8ff33c9c0cfc3ef00e650a1cc910d7ee479a8bc509f6c9209a7c2a11399d6"
+    },
+    {
+      "bytes": 1517,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a2.upp"
+        ]
+      ],
+      "sha256": "57dbd7b910cf4097ec3781e43bb0b066f6356deba8086e6392e9fbdd0c036b2b"
+    },
+    {
+      "bytes": 1142,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/PM820p.upp"
+        ]
+      ],
+      "sha256": "5894bf8d3cff80ed2af9f4c07dad9d5b6b64240f84ce9395985f658c705223ae"
+    },
+    {
+      "bytes": 101317,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_init.ps"
+        ]
+      ],
+      "sha256": "5a16b1fd213c0378e249f980e00adca131b74b71bd6d89f6dfd506bf71d864b1"
+    },
+    {
+      "bytes": 1221,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/ColorSpace/TrivialCMYK"
+        ]
+      ],
+      "sha256": "5a5305838a49823bfb3fc619c79890c4850831333394677e8405769f22102df3"
+    },
+    {
+      "bytes": 1061,
+      "paths": [
+        [
+          "urw-base35-standard-symbols-ps-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-standard-symbols-ps.conf"
+        ]
+      ],
+      "sha256": "5ab1a4f3128046c6273eb29e38f46f4460368b2835ec2daf78ddbc33cf369751"
+    },
+    {
+      "bytes": 35144,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_pdfwr.ps"
+        ]
+      ],
+      "sha256": "5af74127615604175b7a4b45245fd1f1fa1b83fceb575d3ed6f1000fb1076b7d"
+    },
+    {
+      "bytes": 83580,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-Demi.otf"
+        ]
+      ],
+      "sha256": "5b009410cf5231dcb1e45b155c1afedcfc63d82042fd8c414d0dd7705c9fbbae"
+    },
+    {
+      "bytes": 114642,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-BoldOblique.afm"
+        ]
+      ],
+      "sha256": "5ce429eab3d90a8a2d8779225521d62bccc60d0cf4b4a9574a4af950da161463"
+    },
+    {
+      "bytes": 115429,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Oblique.afm"
+        ]
+      ],
+      "sha256": "5d0d7a262c837e1db95bdc70d1b720f7c75e69c6f5a297e76bcb0d6ca39ac1bc"
+    },
+    {
+      "bytes": 5866,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/viewjpeg.ps"
+        ]
+      ],
+      "sha256": "5e44d8bde7db63eb4322ee14cd8e23aad9a4214347d88a4d44d3fdbdfe11d463"
+    },
+    {
+      "bytes": 12793,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_type1.ps"
+        ]
+      ],
+      "sha256": "5e70d6a8dcdeb8c448f6836a911a6831fda278d82117c618f6ace0ac36955d80"
+    },
+    {
+      "bytes": 103444,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-BdIta.otf"
+        ]
+      ],
+      "sha256": "60d0ab6a22e4018b1232806d98f4015e04f9a0a569db7a169c40d55e2a9f6252"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc600pl.upp"
+        ]
+      ],
+      "sha256": "6148b5fa462c886f82c4c520c95c9f4b68802d5660e49c4806450027be62a20c"
+    },
+    {
+      "bytes": 109,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/Fontmap"
+        ]
+      ],
+      "sha256": "61c0e0e8684575dd9cada02dce8b0629be7d48a893e2897f7a6193dd014b2171"
+    },
+    {
+      "bytes": 5753,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Encoding/Wingdings"
+        ]
+      ],
+      "sha256": "62138a6459a23013e6581f67cf776478e825116177ef1b0c16d372331baf87cb"
+    },
+    {
+      "bytes": 1526,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610b8.upp"
+        ]
+      ],
+      "sha256": "62c3cd85acc7b33705ce3ad3662c8430644715ebd3096eeaf62bfe137d0e109e"
+    },
+    {
+      "bytes": 115307,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-Book.afm"
+        ]
+      ],
+      "sha256": "6372963f2bc62765d9b3827418c434d7aa6617fa14cb3a878e97c8bec11fbfae"
+    },
+    {
+      "bytes": 110928,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-BoldItalic.otf"
+        ]
+      ],
+      "sha256": "63e15828175e55559ae09c9bdcd09fc0354537657d43109edb6e2a5509f8299f"
+    },
+    {
+      "bytes": 155992,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Bold.t1"
+        ]
+      ],
+      "sha256": "63e2c80d0e6983c68dd986f7044944e9f58463f8bb118c21fb4372c298906b18"
+    },
+    {
+      "bytes": 1140,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stp870p.upp"
+        ]
+      ],
+      "sha256": "64675ddde6513f23b857cbd0c635d41598ba1aec61c7b30963c1e4e5514c56fc"
+    },
+    {
+      "bytes": 11148,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/cbjc600.ppd"
+        ]
+      ],
+      "sha256": "64c31de3938fa8076d14985417dd50a001d74e62d3626d2f158d6031f9e00c82"
+    },
+    {
+      "bytes": 1105,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/st640plg.upp"
+        ]
+      ],
+      "sha256": "64de0f0e8baf1c730f723a39bc18dbb9a294c6eede14af728ac2c6fe4d8e27b9"
+    },
+    {
+      "bytes": 2808,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/dnj750c.upp"
+        ]
+      ],
+      "sha256": "655fb643172514aee24fc5a0cf412e6404c733ba0ca9269b7b6562f1a1cd9bf4"
+    },
+    {
+      "bytes": 1430,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc300bm.upp"
+        ]
+      ],
+      "sha256": "6564a9e4e1f7e1ada4f33ba25323f47b5683d3fc3601bb193ebf47785fb1b2dd"
+    },
+    {
+      "bytes": 1517,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610b6.upp"
+        ]
+      ],
+      "sha256": "6569f80d84d84749b17b4211a56c9f37246e02131df72bca13cd82820d8781b3"
+    },
+    {
+      "bytes": 2203,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_ce_e.ps"
+        ]
+      ],
+      "sha256": "6623512fa6214303819c7b843d8c02b5b1190ce802547be3a5f37e8dbf26f492"
+    },
+    {
+      "bytes": 708,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/pdf2dsc"
+        ]
+      ],
+      "sha256": "66c55c4c250c998a16f669c9f79eb3b8e1af3dd937d0f90204a8c65d6c05ed0f"
+    },
+    {
+      "bytes": 114214,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Bold.afm"
+        ]
+      ],
+      "sha256": "6852234e3bb5a8e8dec111de0927ddad662e2e0790eb4993e365331afaa99d62"
+    },
+    {
+      "bytes": 4483,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/appdata/de.urwpp.C059.metainfo.xml"
+        ]
+      ],
+      "sha256": "68c61665dd2da50a98d2e5aa44569259f538e40d13b8bef01f6fd4e782f355f2"
+    },
+    {
+      "bytes": 733,
+      "paths": [
+        [
+          "urw-base35-d050000l-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-d050000l.conf"
+        ]
+      ],
+      "sha256": "6b73ba73fa3a002b489f1117fe49cd7d4755acfff53a14986b4ca0cd0da9ba5f"
+    },
+    {
+      "bytes": 2281,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc600ih.upp"
+        ]
+      ],
+      "sha256": "6b91ef9e999c01a0e2448a7ffa9d878f281f23c7681062c71e7435adc4f977bc"
+    },
+    {
+      "bytes": 209,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ras8m.upp"
+        ]
+      ],
+      "sha256": "6c7031170881dca72e5fd8b7163074804e8fe7322d9b82c6bad93b9ee3557148"
+    },
+    {
+      "bytes": 6065,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ps2epsi.ps"
+        ]
+      ],
+      "sha256": "6d64e004a3dd74fd724302f8ca8555eb36a80506e028da7f0b5fded4d4ddc967"
+    },
+    {
+      "bytes": 81340,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Bold.otf"
+        ]
+      ],
+      "sha256": "6d7cec07f5a9035e208532dab35a51312aef4a7f26eb524dd614c9fcd97c3264"
+    },
+    {
+      "bytes": 975,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-p052.conf"
+        ]
+      ],
+      "sha256": "6e290be00629b12668baae0c2c620654d1131038d9dc6125bd49bb807b2b7ba6"
+    },
+    {
+      "bytes": 502,
+      "paths": [
+        [
+          "ghostscript-tools-fontutils",
+          "/usr/bin/pf2afm"
+        ]
+      ],
+      "sha256": "6e73e54a37df57301b9b4c41ec22219bc0cdd6be0cf7c15e1148f7e4b7e8d694"
+    },
+    {
+      "bytes": 3827,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_mex_e.ps"
+        ]
+      ],
+      "sha256": "6ecb0a3177b8b27e8a74ea4494c44128bd283dfd318075386172178677909b71"
+    },
+    {
+      "bytes": 38692,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_setpd.ps"
+        ]
+      ],
+      "sha256": "6f2d0e3669b433f9fc24f8dbb6d4f48c7ba24b7b56a641dff329804b1e9583f9"
+    },
+    {
+      "bytes": 87068,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Oblique.otf"
+        ]
+      ],
+      "sha256": "6fd8dd67ab951f36f66563ef8443bafdf10836e73ebe856f85f4a9c282293585"
+    },
+    {
+      "bytes": 1848,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc200_h.upp"
+        ]
+      ],
+      "sha256": "6fdc33e38660e3dda0a404c0052490f96ea6da22318a84441e56d53ddecad9ab"
+    },
+    {
+      "bytes": 1508,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/st640ihg.upp"
+        ]
+      ],
+      "sha256": "7090e923a47e1c0910ae4167c56ab5283fcfbc88595199b8fd1df9cd1a6b1432"
+    },
+    {
+      "bytes": 2233,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/cidfmap"
+        ]
+      ],
+      "sha256": "70cda721a38cde1796be3fa4c3d7c5bf1b6f7f6cef27eff8c1d6a4dda4fe14a9"
+    },
+    {
+      "bytes": 22491,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_resmp.ps"
+        ]
+      ],
+      "sha256": "70d21e21e4a74cf2b615fdd9e6b63dff41725485fa30955cf9d9ac365cde7a70"
+    },
+    {
+      "bytes": 1429,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-nimbus-mono-ps.conf"
+        ]
+      ],
+      "sha256": "71fdb6f763bc403c7cee358330d20e9085e6e149392bd25b2495d0a31bb2e179"
+    },
+    {
+      "bytes": 123308,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-BoldItalic.t1"
+        ]
+      ],
+      "sha256": "73871c05c5c4670d39b690b802aacd5369b9209256ff3abe7db755c276e2deda"
+    },
+    {
+      "bytes": 980,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/pfbtopfa.ps"
+        ]
+      ],
+      "sha256": "73adde7b40f5f577de9680a2494e437d7de6848d562c9206d0300350267e1822"
+    },
+    {
+      "bytes": 9340,
+      "paths": [
+        [
+          "urw-base35-d050000l-fonts",
+          "/usr/share/fonts/urw-base35/D050000L.afm"
+        ]
+      ],
+      "sha256": "74dc56c84ed90216f0ebc4ab80fbff2d7863512ec8187b19889cbbd81b1d6de9"
+    },
+    {
+      "bytes": 529,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/sipixa6.upp"
+        ]
+      ],
+      "sha256": "7576a1c03e420d85d3fd3916e44a95e5c6539165e36aa1cb55e45446bf1fd626"
+    },
+    {
+      "bytes": 100692,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Bold.otf"
+        ]
+      ],
+      "sha256": "75dea10068264324522e7b96612083582eee0158eb728fa9c219279890f33e26"
+    },
+    {
+      "bytes": 440,
+      "paths": [
+        [
+          "urw-base35-fonts-common",
+          "/usr/share/licenses/urw-base35-fonts/LICENSE"
+        ]
+      ],
+      "sha256": "772b1b47eead8722156abaed483154e1dd1137e7035290550cea6444192a2e3f"
+    },
+    {
+      "bytes": 104252,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Regular.t1"
+        ]
+      ],
+      "sha256": "77561ac22852f0c289012e3e8578ff56afe016d3bcae05a33562369cb675127f"
+    },
+    {
+      "bytes": 101324,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Italic.otf"
+        ]
+      ],
+      "sha256": "77852deabd3a84f7d0213932239de522410309374c2255ccbd510f01dc7c6e80"
+    },
+    {
+      "bytes": 104001,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Regular.t1"
+        ]
+      ],
+      "sha256": "779a9c820bbe8b470d36e77bcf949eef7bf1b889184274ba0f51da4c8c883cfa"
+    },
+    {
+      "bytes": 12239,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_epsf.ps"
+        ]
+      ],
+      "sha256": "77fcfd574909d8b8d50a30b09e63222b9d7d19bf5cb7dbfead80c10fb1c53298"
+    },
+    {
+      "bytes": 146014,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Bold.t1"
+        ]
+      ],
+      "sha256": "78110e7b34a1e89c86f010ae1fb87d3cffba73bbd557374bd16dfd41bdc3c60f"
+    },
+    {
+      "bytes": 66842,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_ttf.ps"
+        ]
+      ],
+      "sha256": "78e9145192b65bf40b7e80e243843378a726ac22cadae84daff448d8745feb70"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stp720pl.upp"
+        ]
+      ],
+      "sha256": "78fb41be8fecdad119c600033d3e149cf48cd516797068333e8e7ba3b40f599e"
+    },
+    {
+      "bytes": 1517,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a6.upp"
+        ]
+      ],
+      "sha256": "79c1eba4460dcf6af066a922cdfd33da03c9964b8f942a6cff64c4db665eb781"
+    },
+    {
+      "bytes": 95244,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Italic.otf"
+        ]
+      ],
+      "sha256": "7b0bef5686aa58c0fd0f0d01beeae56664208490e30ca6a25431281c9a0c6402"
+    },
+    {
+      "bytes": 1750,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_lgx_e.ps"
+        ]
+      ],
+      "sha256": "7b1b79434690fd04af06797881a7404990b7419edcc06c53558a9e318cc5e90e"
+    },
+    {
+      "bytes": 98396,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-Light.otf"
+        ]
+      ],
+      "sha256": "7b1bc8e6a16cef53785ce03d4848f8971f3ba38cd9e266e4786a50e08bd9235b"
+    },
+    {
+      "bytes": 1437,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_m.xpm"
+        ]
+      ],
+      "sha256": "7b255806a18b67ca77ae48958c53e672deaf1da5202588f76a92db43cd93e254"
+    },
+    {
+      "bytes": 4475,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/cid2code.ps"
+        ]
+      ],
+      "sha256": "7b8f15b7e702ba8c10765f1f7d859936cc27380b2faf81820ef3fbd0a5208623"
+    },
+    {
+      "bytes": 768,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/jispaper.ps"
+        ]
+      ],
+      "sha256": "7c00c4748f5d0cc3ebc33724e876b683c1476e2669b2c71c72d86761e7db0f2f"
+    },
+    {
+      "bytes": 82264,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Regular.otf"
+        ]
+      ],
+      "sha256": "7c25be4d78155523080ab85b10277150657ff7dabbcad7037bdd536c9b6d0d08"
+    },
+    {
+      "bytes": 2123,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc740ih.upp"
+        ]
+      ],
+      "sha256": "7cce3acf50695b8153c3102fe275f56a013f62951502a0794496ee5a593748b5"
+    },
+    {
+      "bytes": 877,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-nimbus-roman.conf"
+        ]
+      ],
+      "sha256": "7ce10a11b1385a85540fef15499bf8dd462fe95d773f20329f0c065d168462b7"
+    },
+    {
+      "bytes": 7974,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Decoding/Latin1"
+        ]
+      ],
+      "sha256": "7dc18ea45c692b798287746b24fd93161a57810cc10416dbe17872e37f2f0cf8"
+    },
+    {
+      "bytes": 1454,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/s400a1.upp"
+        ]
+      ],
+      "sha256": "7e1446624ded72531065f748b84805ca6424b6dc0d6b05b33bb9869c4af722fd"
+    },
+    {
+      "bytes": 82648,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Italic.otf"
+        ]
+      ],
+      "sha256": "7f1f85498027e07befadd3c7592518909b9e8c7f96ee5615e0b21be0c399c4b4"
+    },
+    {
+      "bytes": 83264,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Bold.otf"
+        ]
+      ],
+      "sha256": "7f33328e6b4d4cd21b45fa625791928c9407dc702db6780e56b09ca9a3ecaa67"
+    },
+    {
+      "bytes": 22290,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ps2ai.ps"
+        ]
+      ],
+      "sha256": "7fbc5df9e92401d63ab74f84bafa7c0cd41e6a9965f62783a9c895394fa75d53"
+    },
+    {
+      "bytes": 5921,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cidtt.ps"
+        ]
+      ],
+      "sha256": "801f74022522bc8d5d660a69b78c1a2199ac5455c445031a789f1f09b30df992"
+    },
+    {
+      "bytes": 114660,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-Demi.afm"
+        ]
+      ],
+      "sha256": "80a6ec6eb01126e23e79e0d622ed822ad21db84d1b253281bfcb871768f87a10"
+    },
+    {
+      "bytes": 1516,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a1.upp"
+        ]
+      ],
+      "sha256": "810220f0bd4309dece1587c98431ad744880292b09db3c78250710cf94616051"
+    },
+    {
+      "bytes": 815,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/FAPIconfig"
+        ]
+      ],
+      "sha256": "8102a09e7cd52cabe7156c2265ff3af442c6e0fd1a40e5193547f3bb953dca45"
+    },
+    {
+      "bytes": 1975,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/dnj750m.upp"
+        ]
+      ],
+      "sha256": "82a578078abcfb4bcffd378b3ac0c5b4ae09bfa39be8a13cdca5fa61e182ac1e"
+    },
+    {
+      "bytes": 955,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_m_m.xbm"
+        ]
+      ],
+      "sha256": "83a2cc50c827166fdefcc8f5a3a1fb59d3e1eea5e5a7c31276ff165bd32fd94e"
+    },
+    {
+      "bytes": 103428,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-Demi.t1"
+        ]
+      ],
+      "sha256": "83cb6f17a042dea63345e222593be1a1ccb13ded278482d13f6511cad0768c54"
+    },
+    {
+      "bytes": 187484,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/default_cmyk.icc"
+        ]
+      ],
+      "sha256": "8472fa1493a024b800b67dee9424835ec0c41ab79490200ae8ec4a689fd1b9a9"
+    },
+    {
+      "bytes": 166540,
+      "paths": [
+        [
+          "urw-base35-z003-fonts",
+          "/usr/share/fonts/urw-base35/Z003-MediumItalic.t1"
+        ]
+      ],
+      "sha256": "84ff513d45b7255ddc1ac0bad4b03b1a0fd055f9093617034b59d333ec77b1b6"
+    },
+    {
+      "bytes": 4237,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/viewmiff.ps"
+        ]
+      ],
+      "sha256": "8537d7cc84c7af154a523dc34e1968edd48236ee7fddf7d7b95e98180c4f9785"
+    },
+    {
+      "bytes": 4045,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Decoding/FCO_Symbol"
+        ]
+      ],
+      "sha256": "858f497de2cef8455b8a5e550fe75a4dada4ede9310198ae59d27917b5ac5cea"
+    },
+    {
+      "bytes": 1803,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ppath.ps"
+        ]
+      ],
+      "sha256": "864ad3ba210b0f12de7c8d408e7965a28776a24be724b9057c694c11c5eef156"
+    },
+    {
+      "bytes": 7036,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cff.ps"
+        ]
+      ],
+      "sha256": "8658ae249ebfadbc41378a502bfe7aa918f55c4a40245038fbf4760de00b413b"
+    },
+    {
+      "bytes": 1522,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610b3.upp"
+        ]
+      ],
+      "sha256": "86c5d2c36d74de5ce9abbcbfe0564a1cecf14313c2a61a6ec357180c81b006a8"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc740pl.upp"
+        ]
+      ],
+      "sha256": "86c6b33c60cfd85e398ac9945e2fba92c70883daf0fa2faded77d084f2cff64d"
+    },
+    {
+      "bytes": 356,
+      "paths": [
+        [
+          "ghostscript-tools-printing",
+          "/usr/bin/gsdj500"
+        ]
+      ],
+      "sha256": "889952803f85a74fbb08e5402169f956ec42b641c16a4a159b98f9e78fedf333"
+    },
+    {
+      "bytes": 13200,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/Fontmap.GS"
+        ]
+      ],
+      "sha256": "8aa296ad2dd700abde8bc7b215eec689f2f8b0b8692a70647361d698c1f4ea43"
+    },
+    {
+      "bytes": 1516,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610b1.upp"
+        ]
+      ],
+      "sha256": "8b3d347099f5e58671b6e12a93485449ef429d7d8243dba941d9e7209f79c7bf"
+    },
+    {
+      "bytes": 1095,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc640p.upp"
+        ]
+      ],
+      "sha256": "8ba67e9f7be498834512bc64c04469492973fd3272914d01262a8abb0ce9d47c"
+    },
+    {
+      "bytes": 1301,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2epsi"
+        ]
+      ],
+      "sha256": "8c27aa17e9df158a5a900eee2ba2ffd4685e8032076fd10ebb67c25dcc40ecd1"
+    },
+    {
+      "bytes": 114349,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Bold.afm"
+        ]
+      ],
+      "sha256": "8c87c2e0e7e40286d2ce00a74ac8cda7a344f51119d1d45776e1637c6ec58280"
+    },
+    {
+      "bytes": 1976,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/licenses/ghostscript/LICENSE"
+        ]
+      ],
+      "sha256": "8ce064f423b7c24a011b6ebf9431b8bf9861a5255e47c84bfb23fc526d030a8b"
+    },
+    {
+      "bytes": 1531,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bj8hg12f.upp"
+        ]
+      ],
+      "sha256": "8d18eb8f26dce23db0c870c33e8fb7dee880c46e6c224e1e8547d6aca9538e4c"
+    },
+    {
+      "bytes": 1483,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/FAPIcidfmap"
+        ]
+      ],
+      "sha256": "8dbddadcc1fb0296b0af08872d6f0a6c092dfcc12774ad09a6e2b615f86acfeb"
+    },
+    {
+      "bytes": 604,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_s_m.xbm"
+        ]
+      ],
+      "sha256": "8dfd0b7cec0e1d5eb0b9605c3a5914b9c1cbf181c102140ea282650ce7d324dd"
+    },
+    {
+      "bytes": 162196,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Bold.t1"
+        ]
+      ],
+      "sha256": "8e56ad1e6b08c6c931d4ff93fa4388abc6ea5be8c6a0ab23d0fdf9a504c1cdba"
+    },
+    {
+      "bytes": 115233,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-BookOblique.afm"
+        ]
+      ],
+      "sha256": "8e693f815f3b738f8b9fa7d35f15225630107155d2c146a928cf61078b00e395"
+    },
+    {
+      "bytes": 28344,
+      "paths": [
+        [
+          "libijs",
+          "/usr/lib64/libijs-0.35.so"
+        ]
+      ],
+      "sha256": "8f09e7b6e549bb8c7e2b9315e9d8e66aa4601ea524ed4f0876e771865b909445"
+    },
+    {
+      "bytes": 5340,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/gray_to_k.icc"
+        ]
+      ],
+      "sha256": "8f122dead5f0b823d92575ef131e706f20df34f2b4fe13547c77acdd9d334252"
+    },
+    {
+      "bytes": 1069,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/necp2x6.upp"
+        ]
+      ],
+      "sha256": "8f1d0fb2b8379867db1887b8776169aba6890c06fbe477b48deba4c3df2f3b6c"
+    },
+    {
+      "bytes": 1530,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a4.upp"
+        ]
+      ],
+      "sha256": "8f39800fec647cd4e4c10dde12752b7443a06e7672080eb37f60416d9ff63b9c"
+    },
+    {
+      "bytes": 69850,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Decoding/FCO_Unicode"
+        ]
+      ],
+      "sha256": "8f92dad161bff41e7a393044f9b60d77672609c2970b710abc53e0b533607aa9"
+    },
+    {
+      "bytes": 114648,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Roman.afm"
+        ]
+      ],
+      "sha256": "9047996ab64eb8b14286917fc7a22aed11cc2eae0fc97868ea32bb95121371d1"
+    },
+    {
+      "bytes": 1743,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/caption.ps"
+        ]
+      ],
+      "sha256": "9072f1a5ab91120eb2317dc93690b6ec10f3a92a74f11b20cf1f002aeb99c616"
+    },
+    {
+      "bytes": 11501,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_fntem.ps"
+        ]
+      ],
+      "sha256": "92d4bed181f8a7928694ecb36d0a328e68845273593b713616d0011fc29cfe1f"
+    },
+    {
+      "bytes": 1690,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/cdj550.upp"
+        ]
+      ],
+      "sha256": "9307cbd9932dfd799b833680ed51b44d620a75e9b2993a79b93c822aef9df926"
+    },
+    {
+      "bytes": 3591,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Encoding/ExpertEncoding"
+        ]
+      ],
+      "sha256": "935507249ccd3b11abfdad9b3763144de72012f1f3b05d6e1dd9a043c35885a7"
+    },
+    {
+      "bytes": 261,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2pdf13"
+        ]
+      ],
+      "sha256": "93831d322393afab4f55f76bbd76894a9c3f22e9e59818ae932291525ac41758"
+    },
+    {
+      "bytes": 6873,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_diskn.ps"
+        ]
+      ],
+      "sha256": "93dbcea1ba868ff55f61c04841dbad823b435b1c923f90796d799b274a44912f"
+    },
+    {
+      "bytes": 1468,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/landscap.ps"
+        ]
+      ],
+      "sha256": "95dd151aff119653e9fa61763293eac3ccd38ab257499c94733ef91299e5edb5"
+    },
+    {
+      "bytes": 3720,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/lines.ps"
+        ]
+      ],
+      "sha256": "9761c117f5d9ed3ae22e431118fec6a4718e327c4fdc6164447b08a3997c642e"
+    },
+    {
+      "bytes": 196,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ras32.upp"
+        ]
+      ],
+      "sha256": "97b20b1a1012d2488b0deb2c4b94784ca1cb898bd09e77e0197cf8ebde0471a9"
+    },
+    {
+      "bytes": 281,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/gsnd"
+        ]
+      ],
+      "sha256": "97d3ae989fd2b939f578a76523ee5cebe38569154fd69bfc2b1eaf93080a4369"
+    },
+    {
+      "bytes": 18972,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cmap.ps"
+        ]
+      ],
+      "sha256": "997b921020b4b1fec6fc9654aa832a8ff35e1a91970f25c52a835f4e1d18c57b"
+    },
+    {
+      "bytes": 159843,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Roman.t1"
+        ]
+      ],
+      "sha256": "99a8259f8eaec4604ad8794dc63e67b0d4fe189bdf6acbd1a7047dbe1ef9c86f"
+    },
+    {
+      "bytes": 1140,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc680p.upp"
+        ]
+      ],
+      "sha256": "99d93da14739bf2d348e1b0a1d154ad9f78775a5d0685a49205e258f54fe3027"
+    },
+    {
+      "bytes": 3427,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Decoding/FCO_Dingbats"
+        ]
+      ],
+      "sha256": "9b07c21dac368125a4e194720beda9701b24aebc0a108a3975bd52e137c792c4"
+    },
+    {
+      "bytes": 8813,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/pdf2dsc.ps"
+        ]
+      ],
+      "sha256": "9bcb4a670c4af272d9c49a618203e33bbf97705cd6adcc09cea58ed655839e16"
+    },
+    {
+      "bytes": 18556,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/zugferd.ps"
+        ]
+      ],
+      "sha256": "9bdcb12d7fdc3c360cb02028c68c3f54c31539be4f236466728885143bd9ecee"
+    },
+    {
+      "bytes": 7197,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/prfont.ps"
+        ]
+      ],
+      "sha256": "9c21604584d4049247579c5e959c61181103ff794867d8e28e504c38ef1a2e27"
+    },
+    {
+      "bytes": 11584,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/gs"
+        ]
+      ],
+      "sha256": "9d247f86d9d89ad6fd695d2770cd7473d753fc5afb737f5eb8d38a72be87410e"
+    },
+    {
+      "bytes": 116400,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Italic.afm"
+        ]
+      ],
+      "sha256": "9dcef8af45e3e7fe363ad948a38af58dded75e5a39b7b105d6bd299a0465d17c"
+    },
+    {
+      "bytes": 40724,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Regular.afm"
+        ]
+      ],
+      "sha256": "9e924a1613db3c20837f308af9595c96c27ee1be1c2054d4140dddd4ab9df59d"
+    },
+    {
+      "bytes": 18503,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_statd.ps"
+        ]
+      ],
+      "sha256": "9f73a3a100bfdbe9591ceeea1ffd732334c4d33257b122f9308f1add8df4f142"
+    },
+    {
+      "bytes": 114052,
+      "paths": [
+        [
+          "urw-base35-z003-fonts",
+          "/usr/share/fonts/urw-base35/Z003-MediumItalic.otf"
+        ]
+      ],
+      "sha256": "a04947e59fc9339ea3c4b34c31fd46764f22af7512afc2c074ce190e79ed7a09"
+    },
+    {
+      "bytes": 115315,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-Light.afm"
+        ]
+      ],
+      "sha256": "a0babd6f002f1b803ba0c622f98d56107cc942bcdb9fbac6f0e21ea3414c63b8"
+    },
+    {
+      "bytes": 7482,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/docie.ps"
+        ]
+      ],
+      "sha256": "a0d75cf0156a16ac4ff197effb34ce9e617f052ff053a05afc949d03b775c2a7"
+    },
+    {
+      "bytes": 276,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2pdf"
+        ]
+      ],
+      "sha256": "a17c2ea9af543a972d2e9cdec124692bd5a809ced5f087c5a0747020bf47f30a"
+    },
+    {
+      "bytes": 4678,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/appdata/de.urwpp.NimbusSans.metainfo.xml"
+        ]
+      ],
+      "sha256": "a21163ed5002fca99c6f0bcf2babf528fd300dde4dedd27266a6e1ab125431f6"
+    },
+    {
+      "bytes": 214,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ras3.upp"
+        ]
+      ],
+      "sha256": "a28915c7682f6350f7c5decf1b6eaa34bdadb59815e08755c10a2ad178d5f50c"
+    },
+    {
+      "bytes": 1117,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/PM820pl.upp"
+        ]
+      ],
+      "sha256": "a298b48f4884d699b2b7870fa0480c7bf01b5e5366373586ae67a88abc98f5a2"
+    },
+    {
+      "bytes": 42213,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_res.ps"
+        ]
+      ],
+      "sha256": "a29ad49ecdd2a57629970710ced13dd731603dc56e4dac22c27157281d56fdee"
+    },
+    {
+      "bytes": 1124,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-c059.conf"
+        ]
+      ],
+      "sha256": "a2b8bca6be54cb95cebcfdf37ccd30b484a92c352d08ecd19af0180624afce5c"
+    },
+    {
+      "bytes": 106239,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Bold.t1"
+        ]
+      ],
+      "sha256": "a383bbf4d6f8887a8ccda9e5ad2d6b2b6353c0620f4a29f49b27d68177d84ee2"
+    },
+    {
+      "bytes": 1526,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a8.upp"
+        ]
+      ],
+      "sha256": "a422df1e096044bd651b62c5991b55f05025466a5b068944eaf226ed4bd7311b"
+    },
+    {
+      "bytes": 5413,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/viewpcx.ps"
+        ]
+      ],
+      "sha256": "a48ad70fb47d23858b0efbf08ececc05a687d78d22371e498d991a670f1851f6"
+    },
+    {
+      "bytes": 4773,
+      "paths": [
+        [
+          "jbig2dec-libs",
+          "/usr/share/doc/jbig2dec-libs/CHANGES"
+        ]
+      ],
+      "sha256": "a4c54b1c9a0a351ada4f20100887fffa54ca044d3b7291eb95056796eda46e5e"
+    },
+    {
+      "bytes": 5018,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stcolor.ps"
+        ]
+      ],
+      "sha256": "a4c64f1707d04c5aef0e2f8711d6862452e161c454b3f3a9e7e420d37514ea5b"
+    },
+    {
+      "bytes": 1903,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc500p.upp"
+        ]
+      ],
+      "sha256": "a551d8d5fab7e6a1eeec78ba74c0311e2ce192109af1398346986d3bc8d87ca9"
+    },
+    {
+      "bytes": 1117,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/ColorSpace/sRGB"
+        ]
+      ],
+      "sha256": "a5c7ba0cfba2c1e99304259b48bf357e76e6f5d5656af960b892fc65234e229d"
+    },
+    {
+      "bytes": 1540,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_pdf_e.ps"
+        ]
+      ],
+      "sha256": "a635f0453997268947b9dbb23b8eac2fdc76050ce7b66d10d28bf0f201aaf1ca"
+    },
+    {
+      "bytes": 89580,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-BoldItalic.otf"
+        ]
+      ],
+      "sha256": "a67ed9e364c933c79fc3ce88e17a0265334697c184b065407e754d43cbbf6d0a"
+    },
+    {
+      "bytes": 1468,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/FAPIfontmap"
+        ]
+      ],
+      "sha256": "a722b43ba6ea2d4c9e3e2209a28f2c8b32f27fab0c749bc1a02f7b4c492d2a57"
+    },
+    {
+      "bytes": 29832,
+      "paths": [
+        [
+          "urw-base35-d050000l-fonts",
+          "/usr/share/fonts/urw-base35/D050000L.otf"
+        ]
+      ],
+      "sha256": "a7bd946b69ae526328f26b5339fb31057dd40950d7b60598f36b2bd06542f105"
+    },
+    {
+      "bytes": 114648,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Bold.afm"
+        ]
+      ],
+      "sha256": "a8ae3eb69d98409b8242c81cc09a2438799b93eb18f5a04b3c43a3ee7ba5fa5c"
+    },
+    {
+      "bytes": 8654,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_ciddc.ps"
+        ]
+      ],
+      "sha256": "a90b65ee1b5437e47f5ecf69ebb645edcd383a9a0b0b2f107422f8a00954ec8a"
+    },
+    {
+      "bytes": 957,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_s.xpm"
+        ]
+      ],
+      "sha256": "aae679c392cb58f89927007fd5f2d42e686c9aa45e3c8aabeb794c635c3e450f"
+    },
+    {
+      "bytes": 2281,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/st640ih.upp"
+        ]
+      ],
+      "sha256": "ab17a5a51e7348ea73884703544c0841690cc3388f4665745f59fcbe29df2112"
+    },
+    {
+      "bytes": 2478,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stocht.ps"
+        ]
+      ],
+      "sha256": "ab70b3d75ee99332628125d8b382a295f013790436e6711e8a7d3d72e92139df"
+    },
+    {
+      "bytes": 143233,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-LightItalic.t1"
+        ]
+      ],
+      "sha256": "ab7166058aefa485d11109195a0736633c17e5ad2164083492d94418ee0a657e"
+    },
+    {
+      "bytes": 97208,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-Demi.otf"
+        ]
+      ],
+      "sha256": "ab8b2fe57cbea9783c6179188dc013c76cfc5717c22cf59bbf3016ef2d7d93ee"
+    },
+    {
+      "bytes": 8863,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_dps2.ps"
+        ]
+      ],
+      "sha256": "abf6275eaf5ea672b5cab211b849bca64485ec2081226ddf317ea80046607866"
+    },
+    {
+      "bytes": 4892,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Decoding/FCO_Wingdings"
+        ]
+      ],
+      "sha256": "acbe5fb257f9a7ab2c3c1977696bfa0b206c63a81432edf92475502c0b7de250"
+    },
+    {
+      "bytes": 115731,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-DemiOblique.afm"
+        ]
+      ],
+      "sha256": "ad6832fd7ae5ac0837ab6796a74b5a3049ca719945490da85ca58d7c18f87faa"
+    },
+    {
+      "bytes": 1855,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/SubstCID/GB1-WMode"
+        ]
+      ],
+      "sha256": "ad9de609256c04fda14053859593107d613a7fd06a12e077ee6e1377e74ee13b"
+    },
+    {
+      "bytes": 1522,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a3.upp"
+        ]
+      ],
+      "sha256": "ada21961a86254d4d8003e7f6399ec14bc211a84e152af23356ee0f6a06bd0e8"
+    },
+    {
+      "bytes": 100637,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-Book.t1"
+        ]
+      ],
+      "sha256": "aebc5a18ff50235f0850b3812d86a29d18932c4bb8a097b004b8abafc433a395"
+    },
+    {
+      "bytes": 2272,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc2s_h.upp"
+        ]
+      ],
+      "sha256": "af6f2d136e880ce0e2ce911c33dd6bd41adbb5bffb976d90a04587c625277997"
+    },
+    {
+      "bytes": 5424,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/viewgif.ps"
+        ]
+      ],
+      "sha256": "afa6e49c99f44ab96d0ae8ae8e031657a91f75e99f0efc112a1346d7ca1101c0"
+    },
+    {
+      "bytes": 120927,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Italic.t1"
+        ]
+      ],
+      "sha256": "b0527ec015601b5d29eecdb75a982b39fe316d5d53caf45108d712f99debe98e"
+    },
+    {
+      "bytes": 140353,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Regular.t1"
+        ]
+      ],
+      "sha256": "b1c0f23ba9732ee495ea52658684dc36064d3c439ac81b7dfcf922e790e5160f"
+    },
+    {
+      "bytes": 31444,
+      "paths": [
+        [
+          "urw-base35-standard-symbols-ps-fonts",
+          "/usr/share/fonts/urw-base35/StandardSymbolsPS.t1"
+        ]
+      ],
+      "sha256": "b2f78d6ad103708a4483f75087c6ecb71753e9210170c14462b37ef05a3f957a"
+    },
+    {
+      "bytes": 594,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_s.xbm"
+        ]
+      ],
+      "sha256": "b314eb8b372a6d4eccfc8e5c707a0c0ac5d3893b964f21758874a3e1f21fb948"
+    },
+    {
+      "bytes": 4964,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cet.ps"
+        ]
+      ],
+      "sha256": "b316c29173809a4091fe179f7f6fa6da581f8b7405560ae0334c25dc30fe6dd6"
+    },
+    {
+      "bytes": 3055,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/PDFA_def.ps"
+        ]
+      ],
+      "sha256": "b38d571fbacc0eedf7d2b37d38fbdeec5056542c4acf23c5b54aead734d0ef6d"
+    },
+    {
+      "bytes": 115270,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-Demi.afm"
+        ]
+      ],
+      "sha256": "b5f1a65e1505498c144f3d7dac11b0f197f8fd1b812c7f8641af46c40c7771f3"
+    },
+    {
+      "bytes": 114253,
+      "paths": [
+        [
+          "urw-base35-z003-fonts",
+          "/usr/share/fonts/urw-base35/Z003-MediumItalic.afm"
+        ]
+      ],
+      "sha256": "b6c1253e5810cbfbf178373a8f2e3bb01f4215662779b3cca38656f4fb13ad50"
+    },
+    {
+      "bytes": 4922,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_css_e.ps"
+        ]
+      ],
+      "sha256": "b7b4274c279f9f67e818dbca7b35494d9240083bd4952060ff4bbc20a8d627ea"
+    },
+    {
+      "bytes": 105684,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Italic.otf"
+        ]
+      ],
+      "sha256": "b7c424e6cb79baddfcdcd9a9d87f9fc4fdd06f0e5160066e2b2e47bcd647c7b9"
+    },
+    {
+      "bytes": 1332,
+      "paths": [
+        [
+          "ghostscript-tools-printing",
+          "/usr/share/man/man1/gslp.1.gz"
+        ]
+      ],
+      "sha256": "b7d79354c7accb768460c5c49c9cac309ab60f742a6a63bc0d6d205613ecc69e"
+    },
+    {
+      "bytes": 2086,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_typ42.ps"
+        ]
+      ],
+      "sha256": "b829e4adefa3b4d91f93560c876bf5dc70833e171f1d48204941c34a2e804a26"
+    },
+    {
+      "bytes": 115611,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-DemiItalic.afm"
+        ]
+      ],
+      "sha256": "b9452ebadaf2d48866f25e64998386f220d033d3a993a90632f45f700b486c03"
+    },
+    {
+      "bytes": 1972,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/lab.icc"
+        ]
+      ],
+      "sha256": "ba46e78e9723a02b36ec823c8df90ac3f2e9272a52980c6f5ad403068609286f"
+    },
+    {
+      "bytes": 110980,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Bold.otf"
+        ]
+      ],
+      "sha256": "ba6503baaf0f9e4e40a69cc4c0e57049fbde313fe183aba8fe823208337a94af"
+    },
+    {
+      "bytes": 137163,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-Demi.t1"
+        ]
+      ],
+      "sha256": "baee9214653525ad01de0bc326e3c11b7826c51567336619517d50eab313e37b"
+    },
+    {
+      "bytes": 228143,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ht_ccsto.ps"
+        ]
+      ],
+      "sha256": "baf1f10ccc728f30d1ce5c1e79566b18e920e1f4112749109d058133975e9737"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc680pl.upp"
+        ]
+      ],
+      "sha256": "bb669c51242ab07868baefbc922ed23cdd904ed67bb91ad1803a0d14d86ba7e1"
+    },
+    {
+      "bytes": 2301,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/zeroline.ps"
+        ]
+      ],
+      "sha256": "bb6c308efc145272038840d677cf4a88fb2f7f211fb062145b5b6102960c2edc"
+    },
+    {
+      "bytes": 15784,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_fapi.ps"
+        ]
+      ],
+      "sha256": "bbcf4f503a074bdde3770c07dafb17555f59c14a18c9c9f612e729892994e653"
+    },
+    {
+      "bytes": 117166,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Italic.afm"
+        ]
+      ],
+      "sha256": "bc7c0b75b03d69cba0112f07e26ab24ed8e853a908334e79613db3a30616d115"
+    },
+    {
+      "bytes": 105110,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-DemiOblique.t1"
+        ]
+      ],
+      "sha256": "bcd4c23341a2324459079f8757f6761cfc0c95781d61a4baf4132453ba80a832"
+    },
+    {
+      "bytes": 913,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-gothic.conf"
+        ]
+      ],
+      "sha256": "bdb22104fb4980a1a2b14e5e9ecdd4f4d8339b42f7164de6afa8b4301f6ad95c"
+    },
+    {
+      "bytes": 145084,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Roman.t1"
+        ]
+      ],
+      "sha256": "be8224624a91fc315b66bbf640e18ebddc79076937bdb3bbb5b96aaf90ec84c5"
+    },
+    {
+      "bytes": 635,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2ascii"
+        ]
+      ],
+      "sha256": "bf136ae1687e9598e431c4dfcaaa377b228b93ba90b424d56cc6cb2a39545152"
+    },
+    {
+      "bytes": 1021,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-bookman.conf"
+        ]
+      ],
+      "sha256": "bf4b9e3b9ad7df22d2de13ba3988caa51af77bf1e691c84e6f70b1f3cd90c1f3"
+    },
+    {
+      "bytes": 116920,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Bold.afm"
+        ]
+      ],
+      "sha256": "c0297ae3c7e862f978468af94e0372dc4109ea642e163243f81f9e87161a687c"
+    },
+    {
+      "bytes": 564,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/a98.icc"
+        ]
+      ],
+      "sha256": "c0995b8b196223f1c029c013b04d0ee11bce3d3dd8a23f814cac73e50ac0719a"
+    },
+    {
+      "bytes": 22305,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/mkcidfm.ps"
+        ]
+      ],
+      "sha256": "c14f4987a3ef74707893417f8b058b2402835eeb3c80fc06413c2ec9456abca8"
+    },
+    {
+      "bytes": 1097,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc800pl.upp"
+        ]
+      ],
+      "sha256": "c1940cd5c900f597842a1118dc9643865fcd06caa63f7ed87cca9b2794f4381f"
+    },
+    {
+      "bytes": 521,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/pdf2ps.1.gz"
+        ]
+      ],
+      "sha256": "c203f651950753b25a476e27fe69805de8ec45c986ccb2d7c93c4e06031f83dd"
+    },
+    {
+      "bytes": 2479,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_wl1_e.ps"
+        ]
+      ],
+      "sha256": "c26a5df21bb44fa05398dcb671e33d08b8f5f0914b26452e6aa0cb67e437a130"
+    },
+    {
+      "bytes": 3097,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_icc.ps"
+        ]
+      ],
+      "sha256": "c283bce9775c6ddbb4db0b243bc963dc79507bdaea6999e365b9f16bc1120cc7"
+    },
+    {
+      "bytes": 142686,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-DemiItalic.t1"
+        ]
+      ],
+      "sha256": "c2877b3b139dec0544fa9b924517ccaa30600a206e89a9b9f89707ee003cbdfe"
+    },
+    {
+      "bytes": 1955,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_l_m.xbm"
+        ]
+      ],
+      "sha256": "c2c75908097a02b1f9dccf8b732bc1003a9df20c0920bbf2c4056b23fefa6606"
+    },
+    {
+      "bytes": 3088,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_sym_e.ps"
+        ]
+      ],
+      "sha256": "c2c998a783b1800cc032b7d118a400abd13ab982959ee02fc41a20152cbd246e"
+    },
+    {
+      "bytes": 552,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/scrgb.icc"
+        ]
+      ],
+      "sha256": "c338c5e2fb5cf9baa2d4bb79325a54337de7c6ae8dabc4ca79aa42d8341d8172"
+    },
+    {
+      "bytes": 2118,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_dbt_e.ps"
+        ]
+      ],
+      "sha256": "c386b7bdbc524425975724d803684d30bd2d561af34ae66c58271fa1f24019af"
+    },
+    {
+      "bytes": 2496,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_wl5_e.ps"
+        ]
+      ],
+      "sha256": "c4393cea940efc2e3adb7c84afa7b89893f5c0c9ccf45a81d8349c0aa2023326"
+    },
+    {
+      "bytes": 348,
+      "paths": [
+        [
+          "ghostscript-tools-fontutils",
+          "/usr/share/man/man1/printafm.1.gz"
+        ]
+      ],
+      "sha256": "c44bfdda456e92d78fa7f8ab4f7667a3bbec9fe9a9ab5c3a40393b3371d31ee2"
+    },
+    {
+      "bytes": 137525,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Decoding/Unicode"
+        ]
+      ],
+      "sha256": "c52699317d722b6a1f068ffa608a558b4e26c27eb9d33383426b469010fcf1e1"
+    },
+    {
+      "bytes": 4052,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_cspace.ps"
+        ]
+      ],
+      "sha256": "c7ce0b5c3907d8ea55cce9d3dc786c326906c5bfd41692d9df429bcca3a0baec"
+    },
+    {
+      "bytes": 115058,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Italic.afm"
+        ]
+      ],
+      "sha256": "c80ccf7936de97f2bb19f215d59fa937337c751cf1d8b01f8c80a1d51a837064"
+    },
+    {
+      "bytes": 3589,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/winmaps.ps"
+        ]
+      ],
+      "sha256": "c835be902ad12fde39cea867c98c596e7b5a5cc22a4f1ca97ea7e5b5280bdfdc"
+    },
+    {
+      "bytes": 104772,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-BoldItalic.otf"
+        ]
+      ],
+      "sha256": "c84bcb17ab4ee54f16dadad6a3b0b2df37a24f9fc812897c4a59eeca785a5dec"
+    },
+    {
+      "bytes": 354,
+      "paths": [
+        [
+          "ghostscript-tools-printing",
+          "/usr/bin/gsbj"
+        ]
+      ],
+      "sha256": "ca328ee85c7e79481e75e5deb06d800e8452f8fd021de0b36d950ef6b85df856"
+    },
+    {
+      "bytes": 3032,
+      "paths": [
+        [
+          "urw-base35-standard-symbols-ps-fonts",
+          "/usr/share/appdata/de.urwpp.StandardSymbolsPS.metainfo.xml"
+        ]
+      ],
+      "sha256": "cbf4c7676ea246cddd898772de62a240b78634147faae83ccdc4d92543b17b68"
+    },
+    {
+      "bytes": 2158,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc800ih.upp"
+        ]
+      ],
+      "sha256": "cc472d6bfeb66b0f6cde0a423e7e8ae0de0f61105c348b813769ef98ef58426d"
+    },
+    {
+      "bytes": 2833,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Decoding/StandardEncoding"
+        ]
+      ],
+      "sha256": "cd51dac500d885baa782811750e1e1b6f9d3db5827d957d71bf065257829dab6"
+    },
+    {
+      "bytes": 133527,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Regular.t1"
+        ]
+      ],
+      "sha256": "cd63681b669f41d2b1cc828a6e26eeeee668ae3f9144f6ae2c1bad971fc146f2"
+    },
+    {
+      "bytes": 605,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_t.xpm"
+        ]
+      ],
+      "sha256": "cd6f58f5d43276a1b8788db6250d30f8fd971c35c7843ffe79de337ea400a727"
+    },
+    {
+      "bytes": 1530,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bj8ts06n.upp"
+        ]
+      ],
+      "sha256": "cdafd54e1f176564709d428d1f1adc519ff9d40d08eb69600d68c06111a4368e"
+    },
+    {
+      "bytes": 2060,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/cdj690ec.upp"
+        ]
+      ],
+      "sha256": "ce93569357edfa20d04a3184e537287618529af45f2e5e2ffcc1bad05d941831"
+    },
+    {
+      "bytes": 2841,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/FCOfontmap-PCLPS2"
+        ]
+      ],
+      "sha256": "ce93ddb0de02a9763254d99f289bf46cca6c9fee836c35104556c3c40ea4651c"
+    },
+    {
+      "bytes": 345,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_t.xbm"
+        ]
+      ],
+      "sha256": "cf42461b5d011b0360142f17628ad17d9c066068e45e0399e1b88257c00bf8b7"
+    },
+    {
+      "bytes": 3035,
+      "paths": [
+        [
+          "urw-base35-d050000l-fonts",
+          "/usr/share/appdata/de.urwpp.D050000L.metainfo.xml"
+        ]
+      ],
+      "sha256": "cfaced1e228fbaed77330097bee8be2d65c74df77e4554461eba909dff0c89c7"
+    },
+    {
+      "bytes": 1603,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/s400b1.upp"
+        ]
+      ],
+      "sha256": "d081922618dd159b54bc21778ce326f6cd6933eb9a12574bccce2cf21c04e6af"
+    },
+    {
+      "bytes": 4021,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_dscp.ps"
+        ]
+      ],
+      "sha256": "d1c9de38e71a61a2fdeedff8ffc5f56d23099b1e0748c09a48c41c5244d8793c"
+    },
+    {
+      "bytes": 10245,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/pdf_info.ps"
+        ]
+      ],
+      "sha256": "d20b8988855aa81933d860aa0c7b77757ebcbf6664abb805e51689ba616bdfd1"
+    },
+    {
+      "bytes": 3129,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_ksb_e.ps"
+        ]
+      ],
+      "sha256": "d31f57e8da42f2c3c356e57429aadf298de47d89688869021f3e852c52d933b3"
+    },
+    {
+      "bytes": 161531,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Italic.t1"
+        ]
+      ],
+      "sha256": "d384c8219f35cee51693c0ee09247fbf395910f7e6259e0956a90ab5173a8dbf"
+    },
+    {
+      "bytes": 1521,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610b7.upp"
+        ]
+      ],
+      "sha256": "d387bda50edfaef50f9223021adfc2460caab9ec067992e88fb25d87ac86ccdc"
+    },
+    {
+      "bytes": 2460,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/default_gray.icc"
+        ]
+      ],
+      "sha256": "d3aaaa8ad45ec8a0108fd393a07488073ee24561fd5ed2d1f88c59771278cabd"
+    },
+    {
+      "bytes": 3771,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_frsd.ps"
+        ]
+      ],
+      "sha256": "d5627a8e4845ebf7a480f6342a2252f816d37efef4b1609d61dd508218625ada"
+    },
+    {
+      "bytes": 86232,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-DemiOblique.otf"
+        ]
+      ],
+      "sha256": "d57abaa6d40718cfbf735ad50080d0b095e7194e451992e02786a7c0113db35c"
+    },
+    {
+      "bytes": 408,
+      "paths": [
+        [
+          "ghostscript-tools-printing",
+          "/usr/bin/pphs"
+        ]
+      ],
+      "sha256": "d64872c774a08100966ec307361270ff348c027e189aadc7acfcf60e0ba1d448"
+    },
+    {
+      "bytes": 114632,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Regular.afm"
+        ]
+      ],
+      "sha256": "d79f9c81683e7c09397e51f0ef97bb77070ca33bde73c2f5a7b36d9c6bf4accd"
+    },
+    {
+      "bytes": 2020,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/SubstCID/Korea1-WMode"
+        ]
+      ],
+      "sha256": "d7cd5e74d422953105af4bc433c409ef5ed42290fcc67be11da912a0c8b1a3c4"
+    },
+    {
+      "bytes": 22307,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gslp.ps"
+        ]
+      ],
+      "sha256": "d843b9cc812178e99bdc2cb7947611c52b1b3b8c15d54ed68e5f3587b2f5e262"
+    },
+    {
+      "bytes": 1936,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/sharp.upp"
+        ]
+      ],
+      "sha256": "d935cd5ae2565c1107601ec2501703aa27b161b37fb8aa9efbaadb931188e685"
+    },
+    {
+      "bytes": 4378,
+      "paths": [
+        [
+          "urw-base35-z003-fonts",
+          "/usr/share/appdata/de.urwpp.Z003.metainfo.xml"
+        ]
+      ],
+      "sha256": "d9cea9d00373e76ce4f2214dd84aef7498abc54faff902a3c8414acecd2776e4"
+    },
+    {
+      "bytes": 2478,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_wl2_e.ps"
+        ]
+      ],
+      "sha256": "db6c460b0b0b94428c52e8fe57d75ba7790ee519a799af4594c8eb23e8015278"
+    },
+    {
+      "bytes": 40869,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Italic.afm"
+        ]
+      ],
+      "sha256": "db7ef8596964939991612bdc764aa79bd66f9f01c60da020ca24aaf4fae5960e"
+    },
+    {
+      "bytes": 6964,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/IdiomSet/Pscript5Idiom"
+        ]
+      ],
+      "sha256": "dbc847278efe616cfde4e89c173c0bb601a75817366514355745d508da4c0019"
+    },
+    {
+      "bytes": 1430,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/SubstCID/CNS1-WMode"
+        ]
+      ],
+      "sha256": "dc34baad6667808c4dc98eca237c0787729a35c221fe4ccfd5ec6f6ccff4368d"
+    },
+    {
+      "bytes": 1160,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/PM760p.upp"
+        ]
+      ],
+      "sha256": "dc7e64eeae8c5d8cf73f84df5c2253c52763d27f1349ded5272079a9151d3e83"
+    },
+    {
+      "bytes": 115241,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-BdIta.afm"
+        ]
+      ],
+      "sha256": "dd1681081a8df343257de7830a5058ed2d0461f80b29e6c1ee5afae8557585e2"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc800p.upp"
+        ]
+      ],
+      "sha256": "dd8f952868db0697cd010ce75e83d4b32aff69733c896a7f71b0234974a4109a"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stp870pl.upp"
+        ]
+      ],
+      "sha256": "de67687b49b74d5a97f453486eaffc3b2ae028fc0aad838f2a9757918a84978c"
+    },
+    {
+      "bytes": 1082,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2pdfwr"
+        ]
+      ],
+      "sha256": "de73b87957e1baa47af8038c17b600f942e9296e649c5128958c765efca32cf5"
+    },
+    {
+      "bytes": 673,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stcany.upp"
+        ]
+      ],
+      "sha256": "dee624e837ad678deceefa2820dc5358a6725ce9b40d549da599529d184a809e"
+    },
+    {
+      "bytes": 1767,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/xlatmap"
+        ]
+      ],
+      "sha256": "deecfe4ae3335df8c20e2fc767fd50595349514bd9c6994b2c3c4dc7cd8261a2"
+    },
+    {
+      "bytes": 109815,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-BoldOblique.t1"
+        ]
+      ],
+      "sha256": "df4df8204bc5ac63dc13162e9a604adadebb779fd524d6f457fec118d530af31"
+    },
+    {
+      "bytes": 21176,
+      "paths": [
+        [
+          "urw-base35-standard-symbols-ps-fonts",
+          "/usr/share/fonts/urw-base35/StandardSymbolsPS.otf"
+        ]
+      ],
+      "sha256": "df570efda2df425dbfc004e4e5f77c55ca1b47f8ff28ad60dfad0fccf422b0bd"
+    },
+    {
+      "bytes": 622,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/ps2pdfwr.1.gz"
+        ]
+      ],
+      "sha256": "df66a3f517ea6b046a552bda44d2be34a04b69c3389cd390ce2b5baf70fbd182"
+    },
+    {
+      "bytes": 97476,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-Roman.otf"
+        ]
+      ],
+      "sha256": "e00cc7b88f0cf25ae43f0e48de39d0043fe042b55719a3ac32669ab3369542ec"
+    },
+    {
+      "bytes": 2945,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_trap.ps"
+        ]
+      ],
+      "sha256": "e0233f02cacd9a911bf35d1ffa8d5b6ff5cc68dc1079e27676cfbff6aaebbf45"
+    },
+    {
+      "bytes": 100984,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Bold.otf"
+        ]
+      ],
+      "sha256": "e0ad81923bc6d85d5426f796217c87963ca1ae3c65e22c87a25b6c6353de299e"
+    },
+    {
+      "bytes": 355,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_t_m.xbm"
+        ]
+      ],
+      "sha256": "e0e68139137ec2fc8abc1b835a70be795cf575921bd13c607304535724cd3ab4"
+    },
+    {
+      "bytes": 1141,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc760p.upp"
+        ]
+      ],
+      "sha256": "e1b35dab50d0a45804dd2fe616f31a29bf06535f4d8405616436f617083c0549"
+    },
+    {
+      "bytes": 2718,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_lgo_e.ps"
+        ]
+      ],
+      "sha256": "e229a0c33ca9ed397de9a3366cb21637320370044b2442a8655af6250a9186b6"
+    },
+    {
+      "bytes": 4898,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/printafm.ps"
+        ]
+      ],
+      "sha256": "e35862c73d283222ff32dbc031b1b7f9f520345bea1f6bca65db881d0f85c992"
+    },
+    {
+      "bytes": 1039,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc740p.upp"
+        ]
+      ],
+      "sha256": "e38b279d4e81e0306e3c558cfc2ce331dd35742cdac8da0ae5c3909b7aacfadd"
+    },
+    {
+      "bytes": 116054,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Regular.afm"
+        ]
+      ],
+      "sha256": "e476212c416039aa9805f20d945e2b3a522be5de15125cb566d257482379ccd9"
+    },
+    {
+      "bytes": 651,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2ps"
+        ]
+      ],
+      "sha256": "e4ba27ad45707ad14f2171d2a174d6b9129cdf0144fedcc0d4e0ead2906fb483"
+    },
+    {
+      "bytes": 945,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_m.xbm"
+        ]
+      ],
+      "sha256": "e5f468d6370111399618b78bed865b7f5a913b922754aafe0e783c4475dbbf4c"
+    },
+    {
+      "bytes": 1225,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/ColorSpace/DefaultCMYK"
+        ]
+      ],
+      "sha256": "e742c792ad9d338c799666d0ee85b338d367527338e4aa034f1f0627d96ad356"
+    },
+    {
+      "bytes": 215,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ras1.upp"
+        ]
+      ],
+      "sha256": "e79d4747c5392532c902bff45cefb7f3f645c765b1e828d1f3b1601840ba63b6"
+    },
+    {
+      "bytes": 11491,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/cbjc800.ppd"
+        ]
+      ],
+      "sha256": "e7c73109d85db98ee0c508e34840e856018faf09fd3c7772172386db9d5866b1"
+    },
+    {
+      "bytes": 2587,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/CIDFont/ArtifexBullet"
+        ]
+      ],
+      "sha256": "e81ed8d0b1d3dce08237e6b6d62551ceeb61d3a9d0091ac77341562039513394"
+    },
+    {
+      "bytes": 12510,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/rollconv.ps"
+        ]
+      ],
+      "sha256": "e84bc297b7e4bcd62153f2e88a46587e6901f32e8be85735a7918221d8a2ff0e"
+    },
+    {
+      "bytes": 734,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc_l.upp"
+        ]
+      ],
+      "sha256": "e91b3d96cfe1a1da5021e0564e761575aea4963b087a240d158a6e1c78423eb8"
+    },
+    {
+      "bytes": 1517,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bj8oh06n.upp"
+        ]
+      ],
+      "sha256": "ea04a1bdc5506da3fe1a770796b4e5b717d75ca2ee3e6fa4f3196328188df79e"
+    },
+    {
+      "bytes": 2744,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Encoding/CEEncoding"
+        ]
+      ],
+      "sha256": "ead534074e19016d346586b4e3be22a78e5c4e24994d868289ec016edce2447a"
+    },
+    {
+      "bytes": 2136,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc300.upp"
+        ]
+      ],
+      "sha256": "eb5289c412586d316a9458a852672d8d6b3f3afa79d3a6a80cc1168642f62b94"
+    },
+    {
+      "bytes": 2474,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/SubstCID/Japan1-WMode"
+        ]
+      ],
+      "sha256": "eb5821d46f2a30270e1f4805aae8910d5245f1a0d225d5312cc5bb34579fd7f3"
+    },
+    {
+      "bytes": 15295,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/pf2afm.ps"
+        ]
+      ],
+      "sha256": "eb6e1a625db95f69c22c2e0063a2a1f25f57a2708347ac9b275c65bdc8c7bb97"
+    },
+    {
+      "bytes": 107359,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSansNarrow-Oblique.t1"
+        ]
+      ],
+      "sha256": "eb92b8ab971fe2b53882b05948127940f23c3003b6f6f3f7bb25d6ed226a652e"
+    },
+    {
+      "bytes": 2140,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/align.ps"
+        ]
+      ],
+      "sha256": "eb943cd12e5c30d637afc011dfd89bd1571d1758b377166252e459d6435ad95d"
+    },
+    {
+      "bytes": 107795,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Bold.t1"
+        ]
+      ],
+      "sha256": "ebf5ba685a44a194cc61ba3e34a1bf4718980871e5b72304ba9633411c7d6391"
+    },
+    {
+      "bytes": 85336,
+      "paths": [
+        [
+          "urw-base35-gothic-fonts",
+          "/usr/share/fonts/urw-base35/URWGothic-BookOblique.otf"
+        ]
+      ],
+      "sha256": "ec4e947734950fd344918e560bc8ad0c5d8b17d0ab4853988824f13b9f77e53f"
+    },
+    {
+      "bytes": 116120,
+      "paths": [
+        [
+          "urw-base35-nimbus-sans-fonts",
+          "/usr/share/fonts/urw-base35/NimbusSans-Regular.afm"
+        ]
+      ],
+      "sha256": "ed4ead49b4d090c80c1d4a8d771879153a41af262d331168dd2635508634cfa1"
+    },
+    {
+      "bytes": 10463,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/viewpbm.ps"
+        ]
+      ],
+      "sha256": "ed521c7ad072ffddacfb97c5ff37dd9d4133a857f66ca6e02b53199683ad1787"
+    },
+    {
+      "bytes": 1525,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bj8pa06n.upp"
+        ]
+      ],
+      "sha256": "ed6ae6cde403a8e394c62e028f863879d2f4decf45965946b74d40b89d27e810"
+    },
+    {
+      "bytes": 102764,
+      "paths": [
+        [
+          "urw-base35-bookman-fonts",
+          "/usr/share/fonts/urw-base35/URWBookman-LightItalic.otf"
+        ]
+      ],
+      "sha256": "ed722e6c2996b08e8516d27a7c017972cfabf5d1736b496b6526da78fd17691a"
+    },
+    {
+      "bytes": 2576,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/default_rgb.icc"
+        ],
+        [
+          "libgs",
+          "/usr/share/ghostscript/iccprofiles/srgb.icc"
+        ]
+      ],
+      "sha256": "eddaf344b5edea13269e0d20055f335610e5e0b6e33e6e536f2701bc18c5f7d5"
+    },
+    {
+      "bytes": 4511,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/appdata/de.urwpp.NimbusRoman.metainfo.xml"
+        ]
+      ],
+      "sha256": "eecfc163cb704fd5bc7641c7b49749ccd00f624edd71287b6c4a2dee4d8e5ed8"
+    },
+    {
+      "bytes": 220,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ras4.upp"
+        ]
+      ],
+      "sha256": "eed86dc1b4af515566ebab5f3b8fdf76154350d274eb2e29812c677af6b43d5f"
+    },
+    {
+      "bytes": 25643,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ghostpdf.ppd"
+        ]
+      ],
+      "sha256": "ef6b8e51eefdaa206a25b916b8a3839c876b49c1e2289a025c0cd19d7399674c"
+    },
+    {
+      "bytes": 87520,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-Bold.otf"
+        ]
+      ],
+      "sha256": "f036d05d2168c7f71cb11d31e81d11133f3d09711e24ebde19d08a24842384d5"
+    },
+    {
+      "bytes": 110236,
+      "paths": [
+        [
+          "urw-base35-p052-fonts",
+          "/usr/share/fonts/urw-base35/P052-Roman.otf"
+        ]
+      ],
+      "sha256": "f054a7389d8d0e9f4c5f7b4c21feb7e2b14bec8004a1e92778a78d149524eea9"
+    },
+    {
+      "bytes": 1999,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/cdj690.upp"
+        ]
+      ],
+      "sha256": "f11d410acdd0abac139c842c09d864e63366791edf0bc70ef9e009c9b396e531"
+    },
+    {
+      "bytes": 913,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/pdf2ps"
+        ]
+      ],
+      "sha256": "f1275a88b245bdd7399b5c56cee11e51f786852e7043f926ecd6aab9665ce09d"
+    },
+    {
+      "bytes": 1124,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/Stc670pl.upp"
+        ]
+      ],
+      "sha256": "f186e701f39b823a08eed3a3ecf470458c5a47a8424f52478cf3c825a3560192"
+    },
+    {
+      "bytes": 1520,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a7.upp"
+        ]
+      ],
+      "sha256": "f18a01fc50e55745c47ce03782fb3125eac8e39317b53ecd7c70cd9220abf728"
+    },
+    {
+      "bytes": 1115,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/CMap/Identity-UTF16-H"
+        ]
+      ],
+      "sha256": "f2e98251ab5b342b25b764f22b5305cd42738c6e28850bb249de852f6cbcacbb"
+    },
+    {
+      "bytes": 4510,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/appdata/de.urwpp.NimbusMonoPS.metainfo.xml"
+        ]
+      ],
+      "sha256": "f37c473b692323e78143d937d841098fb710ea9cb6a3857f843bdc01da1c8c2b"
+    },
+    {
+      "bytes": 865,
+      "paths": [
+        [
+          "urw-base35-z003-fonts",
+          "/usr/share/fontconfig/conf.avail/61-urw-z003.conf"
+        ]
+      ],
+      "sha256": "f432bc765828b4b18e49a9f3d99fcd7af67dff9394a16f4ea2a129fbd53dc364"
+    },
+    {
+      "bytes": 219,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/ras24.upp"
+        ]
+      ],
+      "sha256": "f437eabb758facae9c10d064e081c944ee207f2c2d26167cd84c1b848b6f90cd"
+    },
+    {
+      "bytes": 520,
+      "paths": [
+        [
+          "ghostscript-tools-fontutils",
+          "/usr/bin/pfbtopfa"
+        ]
+      ],
+      "sha256": "f54f475ccf55a1ec72fad31898b7408b08e1127f0e0d2e01d240260629b68d38"
+    },
+    {
+      "bytes": 9647,
+      "paths": [
+        [
+          "urw-base35-standard-symbols-ps-fonts",
+          "/usr/share/fonts/urw-base35/StandardSymbolsPS.afm"
+        ]
+      ],
+      "sha256": "f5874fdf1377f6d2d3c99c97996320f380122cfba35b6f963f7b42c4c812868d"
+    },
+    {
+      "bytes": 2751,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_l.xpm"
+        ]
+      ],
+      "sha256": "f6fd376366042384bc39677d306dc0371d439147f7a5a9c2adcc7d68193736ec"
+    },
+    {
+      "bytes": 152585,
+      "paths": [
+        [
+          "urw-base35-c059-fonts",
+          "/usr/share/fonts/urw-base35/C059-BdIta.t1"
+        ]
+      ],
+      "sha256": "f7aafd96bbb8ef07792d33302fb4905bfe7a47888b08782d95f6f1b8a388f5ee"
+    },
+    {
+      "bytes": 5970,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/uninfo.ps"
+        ]
+      ],
+      "sha256": "f8701e982372959b70698b28e22f3a8965a5f96252677538f5270c31c6d0e758"
+    },
+    {
+      "bytes": 387,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/share/man/man1/gsnd.1.gz"
+        ]
+      ],
+      "sha256": "f8870a495bb9006990bdb06c2dc0e3a06c9b8ee983689fec42f3b3049a528988"
+    },
+    {
+      "bytes": 154177,
+      "paths": [
+        [
+          "urw-base35-nimbus-mono-ps-fonts",
+          "/usr/share/fonts/urw-base35/NimbusMonoPS-BoldItalic.t1"
+        ]
+      ],
+      "sha256": "f9006fd0749c906fe51a570bb246883e0af127eff2ca13cdbd250db3e5a1cec9"
+    },
+    {
+      "bytes": 2706,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/Resource/Init/gs_il1_e.ps"
+        ]
+      ],
+      "sha256": "f9b491650587719fa13f04908d70cfea8e99ddb90be43f4dba93ac8b4cb0b967"
+    },
+    {
+      "bytes": 261,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2pdf14"
+        ]
+      ],
+      "sha256": "faab6be238c086da1689dc756f162f3e98d4b3dd01cd9ff3b3414dc7047a4075"
+    },
+    {
+      "bytes": 261,
+      "paths": [
+        [
+          "ghostscript",
+          "/usr/bin/ps2pdf12"
+        ]
+      ],
+      "sha256": "fad7b5b511ca7d3eaaeaac089d31bd6d5aa9c35d122a10799a50184f9ae257da"
+    },
+    {
+      "bytes": 399,
+      "paths": [
+        [
+          "ghostscript-tools-fontutils",
+          "/usr/bin/printafm"
+        ]
+      ],
+      "sha256": "fc533e468c4f335499f681e371a55342a8ca2091557e91ab53ce0cc8075b4d42"
+    },
+    {
+      "bytes": 1945,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/gs_l.xbm"
+        ]
+      ],
+      "sha256": "fc59c26def746ed3ad28ad9ed70fc1b75055688b42f97aa3eaf9ef522eed0dd8"
+    },
+    {
+      "bytes": 2154,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/stc1520h.upp"
+        ]
+      ],
+      "sha256": "fc8a80c1936ce51a2bad1a5e85a4be12c502c3529fb75642c815d6d5ed266910"
+    },
+    {
+      "bytes": 98200,
+      "paths": [
+        [
+          "urw-base35-nimbus-roman-fonts",
+          "/usr/share/fonts/urw-base35/NimbusRoman-Regular.otf"
+        ]
+      ],
+      "sha256": "fd41669443616a7ae890c42e53a58f47fa24a940fd1e367acaff665cf5b6e9d8"
+    },
+    {
+      "bytes": 1517,
+      "paths": [
+        [
+          "libgs",
+          "/usr/share/ghostscript/lib/bjc610a5.upp"
+        ]
+      ],
+      "sha256": "fda6bc2931f878b6b40bdde6d1714de93a2400122ea105253d509492e6bcabe2"
+    }
+  ],
+  "flagged_packages": [
+    "ghostscript",
+    "ghostscript-tools-fontutils",
+    "ghostscript-tools-printing",
+    "jbig2dec-libs",
+    "libgs",
+    "libijs",
+    "urw-base35-bookman-fonts",
+    "urw-base35-c059-fonts",
+    "urw-base35-d050000l-fonts",
+    "urw-base35-fonts",
+    "urw-base35-fonts-common",
+    "urw-base35-gothic-fonts",
+    "urw-base35-nimbus-mono-ps-fonts",
+    "urw-base35-nimbus-roman-fonts",
+    "urw-base35-nimbus-sans-fonts",
+    "urw-base35-p052-fonts",
+    "urw-base35-standard-symbols-ps-fonts",
+    "urw-base35-z003-fonts"
+  ],
+  "historical_inventory_sha256": "e18e158509fc5d447dcc50e9cbefc090b6934ddcf9efe4f1d6038ddddde29381",
+  "inventory_rpms": 1456,
+  "method": "Historical inventory only. Start from the declared AGPL RPM set. Add packages losing every recorded provider of an exact requirement or file path until stable. No dependency solver, version logic, scriptlets, or package execution. Compare listed dry-run rows by name, epoch, version, release and architecture. Match nonempty regular-file RPM SHA-256 and size to inventory files at package paths and under the OSTree object root. Exclude identities shared by retained RPMs. Check recorded layer IDs. No content inspection, image rebuild, boot test or legal determination. Absent matches cannot clear other layers or an image.",
+  "observed_rows": 33,
+  "ostree_duplicate_matches": [
+    {
+      "bytes": 23405224,
+      "ostree_objects": [
+        [
+          "/sysroot/ostree/repo/objects/d0/e0dd70f45ab3d9c940b4c26c90d465a23004f2c900adf3ced614c26891b1bb.file",
+          "sha256:fc6182f317e36096f42ea8cb35f585f67d7286f092a6195fe9f6fb62f16d31df"
+        ]
+      ],
+      "packaged_path": "/usr/lib64/libgs.so.10.06",
+      "rpm_names": [
+        "libgs"
+      ],
+      "sha256": "0c3d4e58c7ad4da67b4c5457da3985d3644b9128415fe0a8817f5b33c4bf8c0b"
+    },
+    {
+      "bytes": 131176,
+      "ostree_objects": [
+        [
+          "/sysroot/ostree/repo/objects/71/6ba29ac919ef6eedee1555355c4c18a825b0335a42ca30f584740d9e32d827.file",
+          "sha256:1c624fa767c06743283b9c443fba0d1cf2460f468a455460a3f1351da8b25a27"
+        ]
+      ],
+      "packaged_path": "/usr/lib64/libjbig2dec.so.0.0.0",
+      "rpm_names": [
+        "jbig2dec-libs"
+      ],
+      "sha256": "4958d9eb22f60a7ee8740aea6cdc212aeb5284ed1d5d0f60a919a44a95236a3c"
+    },
+    {
+      "bytes": 28344,
+      "ostree_objects": [
+        [
+          "/sysroot/ostree/repo/objects/7a/3519feadc754752bdcd28bf4c6e87fa9c8137552dc2139c5eaf4e4be5af12e.file",
+          "sha256:9bb4c50752431030a03bb98eaa6925ae1aea573b4bf000c028bd0b5c3e80e699"
+        ]
+      ],
+      "packaged_path": "/usr/lib64/libijs-0.35.so",
+      "rpm_names": [
+        "libijs"
+      ],
+      "sha256": "8f09e7b6e549bb8c7e2b9315e9d8e66aa4601ea524ed4f0876e771865b909445"
+    },
+    {
+      "bytes": 11584,
+      "ostree_objects": [
+        [
+          "/sysroot/ostree/repo/objects/84/82d7a2079a39368af60188b0eda67963a76704a881e0fef6a979106df8441f.file",
+          "sha256:9bb4c50752431030a03bb98eaa6925ae1aea573b4bf000c028bd0b5c3e80e699"
+        ]
+      ],
+      "packaged_path": "/usr/bin/gs",
+      "rpm_names": [
+        "ghostscript"
+      ],
+      "sha256": "9d247f86d9d89ad6fd695d2770cd7473d753fc5afb737f5eb8d38a72be87410e"
+    }
+  ],
+  "ostree_match_bytes": 23576328,
+  "outside_projection": {
+    "bootc": "0:1.17.1-1.fc44",
+    "kernel-core": "0:7.3.6-200.fc44",
+    "openssh-server": "0:10.2p1-16.fc44",
+    "ostree": "0:2026.4-1.fc44",
+    "podman": "5:5.8.9-1.fc44",
+    "systemd": "0:259.10-1.fc44"
+  },
+  "projected_package_count": 35,
+  "regular_positive_size_distinct_matches": 421,
+  "release_ready": false,
+  "removal_simulation_sha256": "d5f647e8de0d1a1ab53e8992ac2c03a7f278102a15ace0318ba88889e2e4f553",
+  "simulated_count": 35,
+  "source": "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+  "unprinted_names_inferred": [
+    "ghostscript",
+    "ghostscript-tools-fontutils"
+  ],
+  "versions": {
+    "ImageMagick": "1:7.1.2.36-1.fc44",
+    "ImageMagick-libs": "1:7.1.2.36-1.fc44",
+    "bluez-cups": "0:5.88-1.fc44",
+    "braille-printer-app": "1:2.0~b0^386eea385f-11.fc44",
+    "c2esp": "0:2.7-37.fc44",
+    "cups": "1:2.4.19-3.fc44",
+    "cups-browsed": "1:2.1.1-7.fc44",
+    "cups-filters": "1:2.0.1-17.fc44",
+    "cups-filters-driverless": "1:2.0.1-17.fc44",
+    "dymo-cups-drivers": "0:1.4.0.5-25.fc44",
+    "ghostscript": "0:10.06.0-4.fc44",
+    "ghostscript-tools-fontutils": "0:10.06.0-4.fc44",
+    "ghostscript-tools-printing": "0:10.06.0-4.fc44",
+    "gutenprint-cups": "0:5.3.5-7.fc44",
+    "hplip": "0:3.26.6-2.fc44",
+    "jbig2dec-libs": "0:0.20-8.fc44",
+    "libcupsfilters": "1:2.1.1-9.fc44",
+    "libgs": "0:10.06.0-4.fc44",
+    "libijs": "0:0.35-26.fc44",
+    "libppd": "1:2.1.1-3.fc44",
+    "printer-driver-brlaser": "0:6.2.7-3.fc44",
+    "ptouch-driver": "0:1.7.1-3.fc44",
+    "splix": "0:2.0.1-6.fc44",
+    "urw-base35-bookman-fonts": "0:20200910-27.fc44",
+    "urw-base35-c059-fonts": "0:20200910-27.fc44",
+    "urw-base35-d050000l-fonts": "0:20200910-27.fc44",
+    "urw-base35-fonts": "0:20200910-27.fc44",
+    "urw-base35-fonts-common": "0:20200910-27.fc44",
+    "urw-base35-gothic-fonts": "0:20200910-27.fc44",
+    "urw-base35-nimbus-mono-ps-fonts": "0:20200910-27.fc44",
+    "urw-base35-nimbus-roman-fonts": "0:20200910-27.fc44",
+    "urw-base35-nimbus-sans-fonts": "0:20200910-27.fc44",
+    "urw-base35-p052-fonts": "0:20200910-27.fc44",
+    "urw-base35-standard-symbols-ps-fonts": "0:20200910-27.fc44",
+    "urw-base35-z003-fonts": "0:20200910-27.fc44"
+  }
+}

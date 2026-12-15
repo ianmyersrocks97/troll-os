@@ -1,0 +1,30 @@
+{
+  "account": 1000,
+  "metadata_only_kvm": true,
+  "tool_bytes_vs_w14": {
+    "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64": {
+      "bytes": 26419720,
+      "sha256": "774bfda7b6e41beece5b3abff3568b08b268e0df126eb3b301c1d533a25f2510",
+      "matches": true
+    },
+    "/home/hexgenie/hx-probe/root/usr/bin/qemu-img": {
+      "bytes": 2480872,
+      "sha256": "2009372c8d815295cb54d3866cf55b045433e478fef971475b863ac3dbfb9682",
+      "matches": true
+    }
+  },
+  "guest_backing_vs_provision_pin": {
+    "bytes": 583729152,
+    "sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f",
+    "matches": true
+  },
+  "retained_build_file": true,
+  "installed_builder_on_distro": false,
+  "live_build_on_distro": false,
+  "allocation_checked": false,
+  "guest_started": false,
+  "utc": "2026-12-15T17:43:32.353250+00:00",
+  "free_bytes_D": 343474532352,
+  "scope": "Read-only verification of existing local files against W14 tool inventory and historical Fedora VM backing pin only. No disk mounted, no KVM device opened, no QEMU executed and no claim of runtime admission or guest contents.",
+  "check": "import hashlib, json, os, stat, sys\nfrom pathlib import Path\np=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==p and not (p/'ledger/overseer/STOP').exists() and os.getuid()==1000 and Path.home()==Path('/home/hexgenie')\ndef check(name,ref):\n f=Path(name)\n if not f.is_file() or f.is_symlink() or f.resolve()!=f or f.stat().st_size>1000000000: return {'present':False}\n with f.open('rb') as h: actual=hashlib.file_digest(h,'sha256').hexdigest()\n return {'bytes':f.stat().st_size,'sha256':actual,'matches':actual==ref}\nr=Path.home()/'hx-vm'\nassert r.is_dir() and r.resolve()==r\nold=json.loads((p/'ledger/overseer/packets/W14/a1/s9-local-tools.json').read_bytes())['result']['paths']\ntools={n:check(n,o['sha256']) for n,o in old.items() if n.startswith('/home/hexgenie/hx-probe/root/usr/bin/qemu')}\nbase=check(r/'dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2','28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f')\noverlay=r/'build/build.qcow2'\ndata=dict(account=os.getuid(), metadata_only_kvm=Path('/dev/kvm').exists(),tool_bytes_vs_w14=tools,guest_backing_vs_provision_pin=base,retained_build_file=overlay.is_file() and overlay.resolve()==overlay,installed_builder_on_distro=Path('/usr/lib/bootc/bootc-image-builder').is_file(),live_build_on_distro=Path('/usr/bin/lb').is_file(), allocation_checked=False, guest_started=False)\nprint(json.dumps(data))"
+}

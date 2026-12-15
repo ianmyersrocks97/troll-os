@@ -1,0 +1,103 @@
+{
+  "id": "W34-ROLLBACK",
+  "built_commit": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
+  "commit": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+  "before": {
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_rollback_drill.py",
+        "test"
+      ],
+      "revision": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
+      "branch": "hive/W34-ROLLBACK-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "b684b6588d527c78c1bee96b8731d3a46a73ec15c93c2a39064a599aabc62233",
+      "seconds": 0.094
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_rollback_drill.py",
+        "contract"
+      ],
+      "revision": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
+      "branch": "hive/W34-ROLLBACK-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "dd5b2516fe86f7bf6f30ce6674d82691e5fc27157d98d5b446f8dda1030ead60",
+      "seconds": 0.547
+    },
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_rollback_drill.py",
+        "security"
+      ],
+      "revision": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
+      "branch": "hive/W34-ROLLBACK-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "081785bb3011c8e309f253b0a3ac5e16d7ce6708069469516cc6a59616042556",
+      "seconds": 0.109
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_rollback_drill.py",
+        "test"
+      ],
+      "revision": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "b684b6588d527c78c1bee96b8731d3a46a73ec15c93c2a39064a599aabc62233",
+      "seconds": 0.125
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_rollback_drill.py",
+        "contract"
+      ],
+      "revision": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "e380d100f255ee0fd686de3369a7f6ad356701b1a75b738d0f2b164d306cf393",
+      "seconds": 0.593
+    },
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_rollback_drill.py",
+        "security"
+      ],
+      "revision": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "081785bb3011c8e309f253b0a3ac5e16d7ce6708069469516cc6a59616042556",
+      "seconds": 0.125
+    }
+  },
+  "evidence": {
+    "Replace the historical verdict in the local development path with an offline, fail-closed rollback drill evaluator. Require independent expected v1, v2 and unsigned identities, an exact run binding, healthy v1, a distinct failed v2 caused by the gateway drill, and healthy restoration of the original v1. Verify observed boot and health identity, release and failure details at each step. No host changes, model calls, networking, signing, publishing or guest execution.": "after-test.log",
+    "Require positive, scoped evidence of unsigned-image policy refusal, successful transport and unchanged healthy v1 with no staged unsigned update before accepting further steps. A nonzero exit, SSH failure, unrelated denial, absent evidence, inconsistent status or historical PASS alone cannot satisfy this. Demonstrate the historical false positive and the correction.": "coordinator-replay.json",
+    "Provide a runnable offline CLI and tests with independent expectations for the complete sequence, malformed or substituted inputs, interrupted or stale attempts, wrong digests, unrelated service failure, ambiguous data and incomplete recovery. Do not treat development replay or untrusted files as proof of a live VM, signature verification, or release readiness. Keep the original W20 source binding intact.": "after-security.log"
+  },
+  "hashes": {
+    "Replace the historical verdict in the local development path with an offline, fail-closed rollback drill evaluator. Require independent expected v1, v2 and unsigned identities, an exact run binding, healthy v1, a distinct failed v2 caused by the gateway drill, and healthy restoration of the original v1. Verify observed boot and health identity, release and failure details at each step. No host changes, model calls, networking, signing, publishing or guest execution.": "b684b6588d527c78c1bee96b8731d3a46a73ec15c93c2a39064a599aabc62233",
+    "Require positive, scoped evidence of unsigned-image policy refusal, successful transport and unchanged healthy v1 with no staged unsigned update before accepting further steps. A nonzero exit, SSH failure, unrelated denial, absent evidence, inconsistent status or historical PASS alone cannot satisfy this. Demonstrate the historical false positive and the correction.": "248dbb9c148118f98e8de2714d79e0db0b93a871827ca83be5bacf20afa1f294",
+    "Provide a runnable offline CLI and tests with independent expectations for the complete sequence, malformed or substituted inputs, interrupted or stale attempts, wrong digests, unrelated service failure, ambiguous data and incomplete recovery. Do not treat development replay or untrusted files as proof of a live VM, signature verification, or release readiness. Keep the original W20 source binding intact.": "081785bb3011c8e309f253b0a3ac5e16d7ce6708069469516cc6a59616042556"
+  }
+}

@@ -1,5 +1,6 @@
-# Session 11 | Local development | 2026-12-15
-W34-ROLLBACK a1 | [Independent review](packets/W34-ROLLBACK/a1/review.md) accepted ce05b5a9e177d0301a88aed0c43caf1de286be75. Integration checks required after merge. Use the summary and current HEAD. No guest or release. [Brief](packets/W34-ROLLBACK/a1/brief.md). Previous checkpoint follows.
+# Session 11 | In progress | 2026-12-15
+
+W34-RESIDUE a1 dispatched serially to Codex, after W34-ROLLBACK at e5e53d8. Check STOP, root and branch. Review by Claude required. No VM or release. See [brief](packets/W34-RESIDUE/a1/brief.md). 108 done, 24 blocked, one dispatched. Previous checkpoint follows.
 
 # Overseer handoff | 2026-12-15T17:22:38Z | Session 10 | Interactive
 
