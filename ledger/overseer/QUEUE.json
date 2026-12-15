@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T10:10:20+00:00",
+  "updated": "2026-12-15T10:12:51+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6191,7 +6191,7 @@
       "criteria": "Present a usable, original MOM Inc. flagship preview for Hex Genesis OS with an explicit development label and a useful Make, Plan, Research and Do example. Keep HIVE, H3XC0RTEX and optional Pantheon roles clear. Separate verified local development results, roadmap and unavailable downloads, with a matching machine-readable release and evidence manifest. Retain existing routes, apps, game identities, access history and distribution paths. Enforce a disjoint additive path. Bind the two W21 observations of the W00-designated site and verify the actual source hashes and metadata in their recorded scope, including channel and download references. Check substituted links, missing routes, altered state logic, changed digests, unsafe resource names and release overclaims without ever executing the old app or modifying the site. Use real accepted evidence, manifest hashes and local regression tests. Verify accessibility, offline operation and all internal actions without loading external resources. Refuse staging an unsupported download, alias, third party asset, active content, hidden untrusted URL or misleading release state. No deployment, private data, live browser or unsupported parity claim.",
       "source": "W21",
       "parent": "W21",
-      "state": "VERIFIED",
+      "state": "DONE",
       "deps": [
         "W00",
         "W01",
@@ -6199,16 +6199,18 @@
       ],
       "rank": 71,
       "attempt": 1,
-      "updated": "2026-12-15T10:09:49+00:00",
+      "updated": "2026-12-15T10:12:51+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W21-STAGE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W21-STAGE/a1/criteria.json"
+        "ledger/overseer/packets/W21-STAGE/a1/criteria.json",
+        "ledger/overseer/packets/W21-STAGE/a1/integration.json",
+        "ledger/overseer/packets/W21-STAGE/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6217,7 +6219,10 @@
         "Use real accepted evidence, manifest hashes and local regression tests. Verify accessibility, offline operation and all internal actions without loading external resources. Refuse staging an unsupported download, alias, third party asset, active content, hidden untrusted URL or misleading release state. No deployment, private data, live browser or unsupported parity claim."
       ],
       "runtime": false,
-      "built_commit": "0bd98d284b89260ef43c9eca2772b33e7820183b"
+      "built_commit": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+      "review.md_sha256": "07a8769b75dbdc77b93e9c1a6e5c92f77dcbb8a1977d659cef4aae2d1bf7608c",
+      "integration.json_sha256": "3e6762c212f47acf07b60344e1c2dad8df40995c4905727097cecea5e424d6a2",
+      "protected.json_sha256": "529e994cdf2664c0ef7cd1599f7132c94fbbcd6967bb7cef39c928d2170b152d"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

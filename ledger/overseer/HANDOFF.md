@@ -1,16 +1,17 @@
-# Overseer handoff | 2026-12-15T10:10:20+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T10:12:51+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d52671c045b5cde8d24d934d8ed9bec01953e6c4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:10:19+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9f3979706d83013fceb392b1351c8549317b9a09. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:12:51+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-95 DONE, 1 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+96 DONE, 0 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-[W20-SOURCE a2](packets/W20-SOURCE/a2/review.md) rejected for missing reviewed() provenance controls. Preserve the patch. Different executor on a3. Reconcile W21-STAGE if in progress. No W20 merge.
+No active worker. W21-STAGE integrated at 9f3979706d83013fceb392b1351c8549317b9a09. Detached local preview. Two verified shop reports and nine file-only speech cases. Of 56 distinct legacy targets, 27 were hashed and 29 checked by size only. Four of five game routes overlap the 55 direct targets. No legacy execution, rendering, mobile trial or deployment. CSS loading under file URLs remains unverified. [Reproduce](../../reports/W21_STAGE.md). See [integration](packets/W21-STAGE/a1/integration.json).
 
 ## Session 9
 
-- W20-SOURCE [a2 checked](packets/W20-SOURCE/a2/before.json), awaiting independent review processing. [a1 rejection](packets/W20-SOURCE/a1/review.md).
+- [W21-STAGE](packets/W21-STAGE/a1/integration.json) 9f39797. Detached preview. No browser, release or deployment. See [source](../../scaffold/website/hex-genesis/index.html).
+- W20-SOURCE a2 [review](packets/W20-SOURCE/a2/review.md) rejected on reviewed() provenance coverage after correcting a1. Third attempt must use Claude builder.
 - [W19-PAIR](packets/W19-PAIR/a1/integration.json) 9bff54a. Same-host TLS. [Five trials](packets/W19-PAIR/a1/s9-repeated-comparison.json). One receipt after reconnect.
 - [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. [Eight jobs](packets/W18-LOCAL/a1/s9-continuity.json), disabled, real refusal and held-job restart. No provider trial.
 - [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.
@@ -19,13 +20,10 @@ ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md
 - [W16](packets/W16/a1/integration.json) 3bbe201. [Console](packets/W16/a1/s9-console-after.json) approved Glass twice across restart and quit Prints before any read. Trial only.
 - [HI-06-DAG](packets/HI-06-DAG/a1/integration.json) 145913d. Checked 4,096 graphs beyond the baseline, two real jobs verified, parent pending. No candidate run.
 - [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.
-- W15 60a502a. Keyboard [guide](../../reports/W15.md) and saved workflow.
-- W15-FOCUS 838aa91 fixed three clipped labels. W15 a1 retained.
-- HI-03-SCOPE 27921aa. 2/2 scoped lookups, no live memory.
-- W16-CONTAINED Windows Pilot plus Linux Landlock. Supervisor survives.
+- W15 [guide](../../reports/W15.md). W15-FOCUS fixed clipping. HI-03-SCOPE synthetic only. W16-CONTAINED requires surviving supervisor.
 - W14-FIXTURE Windows and WSL matched. No OS choice. W07-PROFILE verified two GGUF artifacts, no load.
 - W11 verified two synthetic sites. HIVE-437 candidate only. W09-DEV SQL, conflicts, prior repair red and green. W08 five families, 26 operations, 21 IDs.
-- [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 has no human anchors. W03 regression and Inspect test only.
+- W03-COMPOSITE a2 timed out as expected. [Earlier loss](packets/W03-COMPOSITE/a1/failure.json) unexplained. Rubric lacks human anchors.
 - [S0-05-IDENTITY](packets/S0-05-IDENTITY/a1/reproduction.json) 0f30156 reduced mismatched names accepted from 12 to 0. S0-05-PROJECT offline only. Real trials still need authentication.
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Synthetic transport only. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.

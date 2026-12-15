@@ -1,0 +1,73 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/website/test_static_preview.py",
+      "test"
+    ],
+    "revision": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+    "branch": "hive/W21-STAGE-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "56329bce7a2ad18aede5d9e06732ec12dc518c335589ee578d4f1cef476279e0",
+    "seconds": 0.078
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/website/test_static_preview.py",
+      "contract"
+    ],
+    "revision": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+    "branch": "hive/W21-STAGE-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "e037b89d2dc6a4cff8152a185b2419e62ad6b60a7e4934185ee07f7d31f1398b",
+    "seconds": 0.141
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/website/test_static_preview.py",
+      "security"
+    ],
+    "revision": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+    "branch": "hive/W21-STAGE-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "ae898c87b40be716413d8eaee87f154f94840ed601386c8e09ba04697bf07cfd",
+    "seconds": 0.234
+  },
+  "preservation": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import re\nfrom pathlib import Path\nimport hashlib,json\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd()==root and not (L/\"STOP\").exists()\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\ndef read(p):return json.loads(p.read_bytes())\nproof=L/'packets/W21/a1/s9-static-routes.json'\nassert sha(proof)=='8efb2b125feb69b4c6347be7fbb6d1a42198d4544547af76ae5ed6546f8f0063'\ns=read(proof)\nbase=Path(s['source'])\nassert base==base.resolve(strict=True)==Path('D:/Repos/mominc-mbs.github.io')\ndef pub(n,h):\n path=base/n\n assert path.resolve()==path and path.is_relative_to(base) and path.is_file() and path.stat().st_size<5000000\n assert sha(path)==h\n return path.read_text(encoding='utf-8')\npages={k[1:]+'index.html':v['sha256'] for k,v in s['routes'].items()}\npublic={**pages,**{k:v for k,v in s['assets'].items() if k.endswith('.js')}}\nfrom html.parser import HTMLParser\nfrom urllib.parse import urlsplit,urljoin\nassets={};names={};apks=set();external=0;destinations=[];refused=0\nclass Edges(HTMLParser):\n def handle_starttag(self,tag,attrs):\n  global external,refused\n  a=dict(attrs)\n  href=a.get('href') or a.get('src') or (a.get('content','').split('url=')[-1] if a.get('http-equiv','').lower()=='refresh' else '')\n  if not href or href.startswith('#'):return\n  v=urlsplit(urljoin('https://mominc.online/'+n,href))\n  if v.scheme!='https' or v.netloc!='mominc.online':\n   external+=1\n   if v.scheme=='https' and v.netloc=='myr5.mominc.online' and v.path=='/install.html' and tag=='a':destinations.append(n)\n   return\n  k=v.path.lstrip('/')\n  if k.startswith('.') or '..' in k or not re.fullmatch(r'[A-Za-z0-9_./-]{0,160}',k) or any(p.startswith('.') for p in k.split('/')):\n   refused+=1;return\n  if tag in ('script','link') and re.fullmatch(r'[A-Za-z0-9_./-]+\\.(?:css|m?js)',k):assets.setdefault(k,[]).append(n)\n  if tag in ('a','iframe','meta') and (k.endswith(('/','.html')) or not k):names.setdefault(k,[]).append(n)\n  if k.lower().endswith(('.apk','.ipa','.aab','.exe','.msix')):apks.add(k)\nfor n,d in pages.items():Edges().feed(pub(n,d))\ndef file(k,content=True):\n path=base/k\n assert path.resolve()==path and path.is_relative_to(base) and ':' not in k and '\\\\' not in k\n if not path.exists():return dict(found=False)\n assert path.is_file() and 0<path.stat().st_size<6000000\n return dict(found=True,bytes=path.stat().st_size,sha256=sha(path) if content else None)\nseen={k:file(k) for k in sorted(assets)}\ntargets={}\nfor k in sorted(set(names)|{k[1:] for k in s['routes']}):\n target=k+'index.html' if not k or k.endswith('/') else k\n targets['/'+k]=file(target,not k.startswith('hive/notes/'))\nassert all(seen[k].get('sha256')==d for k,d in s['assets'].items())\nassert all(targets[k].get('sha256')==d['sha256'] for k,d in s['routes'].items())\npublic.update({k:v['sha256'] for k,v in seen.items() if v.get('sha256') and k.endswith(('.js','.mjs'))})\nexpressions={k:re.compile(v,re.I) for k,v in {'updates':r'\\.(?:apk|aab|ipa)\\b|\\.appinstaller\\b','feed':r'\\b(?:feed|rss|atom|releases?/latest|updates?\\.json|version\\.json|manifest\\.json)\\b','unlock':r'\\bunlock|unlocked|unlock[sA-Z]','store':r'localStorage|sessionStorage|indexedDB','remote':r'github\\.com/[^/\"\\s]+/[^/\"\\s]+/releases\\b|play\\.google\\.com/store|apps\\.apple\\.com/'}.items()}\nrows={}\nfor n,digest in public.items():\n body=pub(n,digest)\n hits={k:len(pattern.findall(body)) for k,pattern in expressions.items() if pattern.search(body)}\n if hits: rows[n]=hits\nprint(\"Snapshot\",len(seen),len(targets),[k for k in seen if not seen[k]['found']],[k for k in targets if not targets[k]['found']],len(apks),external,refused,destinations)\nprint({k:v for k,v in rows.items() if k in set(assets)-set(s['assets'])})\nm=json.loads(pub('tv/channel-manifest.json','72d9560e9b24e548e6d00a4f12aa0f1972b32853c76678bffaa2588351a3b980'))\nextra={}\nfor r in m['channels']:\n if r['active'] is not True:continue\n for k in ('route','gameRoute'):\n  v=r[k]\n  if isinstance(v,str) and re.fullmatch(r'/(?:play|games|arcade)/[a-z0-9_-]+/',v):\n   extra[v]=file(v[1:]+'index.html')\n  else:print('other type',k,'local?',v.startswith('/'))\nprint(len(extra),[(k,v['found']) for k,v in extra.items()])\nprint(\"Snapshot\")\nref=L/'packets/W21/a1/s9-public-links.json'\nassert sha(ref)=='3aa94e44b5f5b6e31555f7c68a8623d7bae14db78197cd6f4775eef1a27d5629'\nr=read(ref)\nassert r['public_targets']==targets and r['active_game_routes']==extra and r['assets']==seen and rows==r['keyword_occurrences'] and len(set(targets)|set(extra))==r['union_target_count']\nassert not apks and destinations==['download/index.html']\nprint('Same 56 targets and 32 direct assets. No activation or access to remote destinations.')"
+    ],
+    "revision": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+    "branch": "hive/W21-STAGE-a1",
+    "exit": 0,
+    "log": "before-preservation.log",
+    "sha256": "246d5a64c7e0de52eef53c0d03d112f2317e23a17da2c0c396fa7ba309dcfb5e",
+    "seconds": 0.172
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_site_recipe.py",
+      "contract"
+    ],
+    "revision": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+    "branch": "hive/W21-STAGE-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "eeb13ec6b7d1704259033b77d978de97806afce9ab7a42a66c3520e5b5724222",
+    "seconds": 5.985
+  }
+}
