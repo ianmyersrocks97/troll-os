@@ -1,0 +1,26 @@
+id: HIVE-437
+version: "1.0.0"
+recipe: hive-typed-recipe-v1
+scope: private-synthetic-development
+parameters:
+  edition:
+    type: string
+    enum: [prints, glass]
+steps:
+  - {capability: site.audit, action: styles, attempts: 1}
+  - {capability: site.preview, action: package, attempts: 1}
+stages: [retrieve, execute, verify, execute, verify, combine]
+limits:
+  wall_s: 20
+  disk_bytes: 20971520
+  files: 5
+  bytes_per_input_file: 1024
+  model_calls: 0
+  external_tools: false
+  network: false
+  publish: false
+  activate: false
+X02:
+  candidate: {distinct_verified_jobs: 2, changed_input_transfer: true}
+  promotion_requires: {distinct_passes: 5, sealed_holdout: true, different_family_verifier: true}
+  can_promote: false
