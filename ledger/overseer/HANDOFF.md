@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T05:26:33+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T05:39:48+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3e73593fc464816e52016bcda001f398c24abdf2. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:26:33+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 8f48825f07b205316ce39b922c8a5aecd750c030. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:26:33+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-84 DONE, 1 in progress, 28 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+84 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W15 a1. Serial builder on hive/W15-a1. See [W15 brief](packets/W15/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. [W15 a1](packets/W15/a1/failure.json) independently reproduced a narrow focused-label defect. Repair the display in W15-FOCUS, then run W15 a2 with the exact failing assertions preserved. No failed code integrated.
 
 ## Session 9
 
+- [HI-03-SCOPE](packets/HI-03-SCOPE/a1/integration.json) 27921aa. One synthetic lookup after restart, 2/2 with zero cross-scope. Withdrawal retained history. No live memory access or Ruflo activation.
 - [W16-CONTAINED](packets/W16-CONTAINED/a1/integration.json) 3da56c6. Windows Pilot restarted with the same ZIP and profile. Thirteen Linux readers before and after merge. Timeout, revocation and readiness checked. File denial only, surviving supervisor. [Reopen evidence](packets/W16-CONTAINED/a1/reopened.json).
 - [W15-WORKSPACE](packets/W15-WORKSPACE/a1/integration.json) 3185b9c. Pilot completed both keyboard tasks, 939 and 966 byte ZIPs, hold and restart 80x24 to 62x20, cancellation and refusal without verifier. [Continuity](packets/W15-WORKSPACE/a1/continuity.json) and [local launch](../../reports/W15_WORKSPACE.md). [Foreground](packets/W15/a1/s9-foreground.json) Glass passed on a private 80x24 PTY. No human trial.
 - [W14-FIXTURE](packets/W14-FIXTURE/a1/integration.json) 33c586f matched public archive and direct CLI recheck in Windows and WSL. No guest boot or OS selection. [W07-PROFILE](packets/W07-PROFILE/a1/integration.json) 9fbe75b verified both GGUF files and 660 tensor records. No model load or switch.

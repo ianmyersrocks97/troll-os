@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-15T05:39:44+00:00",
+  "head": "7fd898b6f7f09f6db5e5021518b0183342257dc8",
+  "branch": "hive/W15-a1",
+  "base": "8f48825f07b205316ce39b922c8a5aecd750c030",
+  "command": [
+    "python",
+    "-IB",
+    "scaffold/workspace/test_workspace_journey.py",
+    "test"
+  ],
+  "seconds": 58.766,
+  "exit": 1,
+  "log": "reproduction.log",
+  "log_sha256": "196c8be6c9eccff2e58e23da9453921bbdab9c01bbc76adbad14591e0c12df3c",
+  "files": {
+    "scaffold/workspace/test_workspace_journey.py": "aab2570f86145dfba31d165fbff3fae84231800ceffcb9efdee09a57fd3ed133",
+    "reports/W15.md": "6b569c7d694514311a5a98575894e4669751fc1e6153b50c1d0853a84b429dfa"
+  }
+}
