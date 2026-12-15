@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T09:53:17+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T09:54:16+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4a3e05e055cd0a1f263c48af918023cba10c0ea6. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:45:40+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation f38fa3ad286eb546b0c2045f895a1315061ad707. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:54:16+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-95 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+95 DONE, 2 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-W20-SOURCE builder 4baf5e97a781f26a3df7200366fbef8ca377cf62 has passed local pre-merge checks. Fresh independent review pending. The continuation branch is checked out, and the task branch is hive/W20-SOURCE-a2.
+Prepared W21-STAGE a1. Serial builder on hive/W21-STAGE-a1. See [W21-STAGE brief](packets/W21-STAGE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
+- W20-SOURCE [a2 checked](packets/W20-SOURCE/a2/before.json), awaiting independent review processing. [a1 rejection](packets/W20-SOURCE/a1/review.md).
 - [W19-PAIR](packets/W19-PAIR/a1/integration.json) 9bff54a. Same-host TLS. [Five trials](packets/W19-PAIR/a1/s9-repeated-comparison.json). One receipt after reconnect.
 - [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. [Eight jobs](packets/W18-LOCAL/a1/s9-continuity.json), disabled, real refusal and held-job restart. No provider trial.
 - [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.

@@ -1,0 +1,279 @@
+{
+  "utc": "2026-12-15T03:41:28+00:00",
+  "revision": "94b895b84daa61443e072b839f6b958debf56b40",
+  "site": "mominc.online",
+  "owner": "W00 designated site, distinct from Pages checkout",
+  "source": "D:/Repos/mominc-mbs.github.io",
+  "inventory_sha256": "645084316b38777b8e6ed63c078a8274f7a20cd08b4dbf48b8c3088b717a28e9",
+  "four_W00_raw_hashes": {
+    "index.html": "2dcf080ceffed849517c4cf6a8f66e45295ce7a5e6fa7002c176edb92c5fb69f",
+    "CNAME": "9b649ac81563d7259692289d821eb1dd2a4294401e09c49c09f6ba774f49c4f6",
+    "sitemap.xml": "9b4251bcf9a388c8fb28433d1b7f29ba715ee26899b175882e1476a566d2cdd0",
+    "hive/index.html": "5034a8a816289ccb2c7c1becfa541312b053dc28e85c6f1e5567c1b1c9d2a640"
+  },
+  "scope": "Source-only preservation proof for the 15 owner sitemap route index files and direct script/style targets with simple relative paths (including ?v cache tags). Distinct local href/src path names on those pages are bound by sorted set digests. External, fragment-only, complex query, percent-encoded, embedded, lazy, computed or nested destinations are not checked. No execution, credentials, cookies, browser storage, live request or production claim. Not a full feed, access, app operation, unlock or compatibility test.",
+  "routes": {
+    "/": {
+      "sha256": "2dcf080ceffed849517c4cf6a8f66e45295ce7a5e6fa7002c176edb92c5fb69f",
+      "length": 686,
+      "local_path_count": 3,
+      "unexamined": 0,
+      "local_paths_sha256": "d47fafe4b34db2bbc89e4813cc3d9f7dedf7eced22bef88c0f06f4f27d59f6bb",
+      "stylesheet_script": [
+        "tv/phone-layout.js",
+        "tv/retro-pointer.js"
+      ]
+    },
+    "/tv/": {
+      "sha256": "fec087658a854017033653e49cd131b7f0f7b732a365e3dfcbbcf63a868118db",
+      "length": 15340,
+      "local_path_count": 16,
+      "unexamined": 16,
+      "local_paths_sha256": "d356437f1fbdf819879a1b4fb4a98877cb515e8a6de0a1c81cd5cda7f1871e39",
+      "stylesheet_script": [
+        "arcade/tub-flight/style.css",
+        "shader-effects.css",
+        "tv/atmosphere.css",
+        "tv/channel-runtime.js",
+        "tv/dj-identity.js",
+        "tv/mbs-channels.js",
+        "tv/network-flow.css",
+        "tv/phone-layout.js",
+        "tv/retro-ads.css",
+        "tv/retro-pointer.js",
+        "tv/sound.js",
+        "tv/tv.css"
+      ]
+    },
+    "/games/": {
+      "sha256": "5dd4e58494249917d70912c43110d7d90b247201576a0da2809fafafdd896863",
+      "length": 242,
+      "local_path_count": 1,
+      "unexamined": 1,
+      "local_paths_sha256": "37210a5f9bcac904709e164edd59ebc6615018d37499232ab1fcbe8cc70e0e1c",
+      "stylesheet_script": [
+        "tv/retro-pointer.js"
+      ]
+    },
+    "/games/lilboyfriend/": {
+      "sha256": "4c4c3bb66532841642fbbf652cba8edcc83268a034ca5bf396b7acced9f8498e",
+      "length": 8336,
+      "local_path_count": 20,
+      "unexamined": 6,
+      "local_paths_sha256": "3c3c9896a6d5c098ba167868bdc6e4d6e5a47f472fde6d416090b7de156442d4",
+      "stylesheet_script": [
+        "tv/atmosphere.js",
+        "tv/card.js",
+        "tv/dj-identity.js",
+        "tv/game-loader.js",
+        "tv/identity.css",
+        "tv/landing.css",
+        "tv/mbs-channels.js",
+        "tv/network-flow.css",
+        "tv/network-flow.js",
+        "tv/phone-layout.js",
+        "tv/retro-pointer.js",
+        "tv/run-progress.js"
+      ]
+    },
+    "/games/djscratch/": {
+      "sha256": "fb6549360f7c33016a03e4a1e68d56f09b11192a31765ccb0bef106bd643a942",
+      "length": 7611,
+      "local_path_count": 20,
+      "unexamined": 6,
+      "local_paths_sha256": "8ef35d9072a6de7b7d63d4b1f58c1d96048f4893bc8f5322785d92fb0076d495",
+      "stylesheet_script": [
+        "tv/atmosphere.js",
+        "tv/card.js",
+        "tv/dj-identity.js",
+        "tv/game-loader.js",
+        "tv/identity.css",
+        "tv/landing.css",
+        "tv/mbs-channels.js",
+        "tv/network-flow.css",
+        "tv/network-flow.js",
+        "tv/phone-layout.js",
+        "tv/retro-pointer.js",
+        "tv/run-progress.js"
+      ]
+    },
+    "/games/sag/": {
+      "sha256": "25d524f1e3b1b3d24ab46465b9b9316635b1c720df0abdd4a94419a55c46844e",
+      "length": 102,
+      "local_path_count": 0,
+      "unexamined": 0,
+      "local_paths_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "stylesheet_script": []
+    },
+    "/games/armie/": {
+      "sha256": "a481e32138c0cdf1bc811a6b2f873f0a04bf7843d3b24a9e06a84721e81621e7",
+      "length": 1619,
+      "local_path_count": 9,
+      "unexamined": 1,
+      "local_paths_sha256": "ea55619fd95b7d1ce69ca0e519cf7d54c7bb6d6e091ef46e0040d94a8699a93f",
+      "stylesheet_script": [
+        "tv/dj-identity.js",
+        "tv/game-loader.js",
+        "tv/mbs-channels.js",
+        "tv/network-flow.css",
+        "tv/network-flow.js",
+        "tv/phone-layout.js",
+        "tv/retro-pointer.js",
+        "tv/run-progress.js"
+      ]
+    },
+    "/games/corgi/": {
+      "sha256": "d1b145bd7d104c5496b4c8f8dfcf8f1c2d4307b04739e6cb450c8802e77e2e6f",
+      "length": 7146,
+      "local_path_count": 17,
+      "unexamined": 6,
+      "local_paths_sha256": "fcc81f2f5bc7b2c6403b575c9b78605a6c70d37d8ca439543d292168a82dd99c",
+      "stylesheet_script": [
+        "tv/atmosphere.js",
+        "tv/card.js",
+        "tv/dj-identity.js",
+        "tv/game-loader.js",
+        "tv/identity.css",
+        "tv/landing.css",
+        "tv/mbs-channels.js",
+        "tv/network-flow.css",
+        "tv/network-flow.js",
+        "tv/phone-layout.js",
+        "tv/retro-pointer.js",
+        "tv/run-progress.js"
+      ]
+    },
+    "/games/fuel/": {
+      "sha256": "9822beb0068f447f1359c7cf83970eb8213108875501d7ccd96ffe88f76c26c7",
+      "length": 6909,
+      "local_path_count": 15,
+      "unexamined": 7,
+      "local_paths_sha256": "2c789c44a8b37d81f8e3992e243a4a52ebb865fff86fdaa91ca428affb502613",
+      "stylesheet_script": [
+        "tv/atmosphere.js",
+        "tv/card.js",
+        "tv/dj-identity.js",
+        "tv/fuel-gate.js",
+        "tv/game-loader.js",
+        "tv/identity.css",
+        "tv/landing.css",
+        "tv/mbs-channels.js",
+        "tv/network-flow.css",
+        "tv/network-flow.js",
+        "tv/phone-layout.js",
+        "tv/retro-pointer.js",
+        "tv/run-progress.js"
+      ]
+    },
+    "/games/girlfriend/": {
+      "sha256": "c961dce11197b936cd97378c2bf595ee2c63f89230bc4022e6e58b56099a2a2d",
+      "length": 7464,
+      "local_path_count": 16,
+      "unexamined": 6,
+      "local_paths_sha256": "af69ccbeb8df9e9f5621e5c8bb9f8036ce1f546d21ff5fedd442aba369b1d356",
+      "stylesheet_script": [
+        "tv/atmosphere.js",
+        "tv/card.js",
+        "tv/dj-identity.js",
+        "tv/game-loader.js",
+        "tv/identity.css",
+        "tv/landing.css",
+        "tv/mbs-channels.js",
+        "tv/network-flow.css",
+        "tv/network-flow.js",
+        "tv/phone-layout.js",
+        "tv/retro-pointer.js",
+        "tv/run-progress.js"
+      ]
+    },
+    "/download/": {
+      "sha256": "ec9510605dd86bfd55b3fe64b4c95560188a7d7111581acc596333060aa98a34",
+      "length": 4895,
+      "local_path_count": 11,
+      "unexamined": 3,
+      "local_paths_sha256": "6de3dd8776ef20216cc5691d552e770e25d04dc2aaef482edee85ded0bface7e",
+      "stylesheet_script": [
+        "gala/terminal.css",
+        "tv/dj-identity.js",
+        "tv/mbs-channels.js",
+        "tv/retro-pointer.js",
+        "tv/run-progress.js"
+      ]
+    },
+    "/compare/supernatural-alternatives/": {
+      "sha256": "355db9aab3e345d33b3e16d4bf77c87c6446fcd44d77772f222e15fc7c2c86da",
+      "length": 10385,
+      "local_path_count": 4,
+      "unexamined": 10,
+      "local_paths_sha256": "0d692e302074b9ef9b891e4fe97aa245cee4ffbcbdedd66b01c99434f2ee15f5",
+      "stylesheet_script": [
+        "compare/compare.css"
+      ]
+    },
+    "/compare/myr5-vs-zombies-run/": {
+      "sha256": "945d012e4c8b8f8eb5b42f44d816c814c2bc0e9a052260357fbfa6301b8b8bfb",
+      "length": 5940,
+      "local_path_count": 4,
+      "unexamined": 3,
+      "local_paths_sha256": "0d692e302074b9ef9b891e4fe97aa245cee4ffbcbdedd66b01c99434f2ee15f5",
+      "stylesheet_script": [
+        "compare/compare.css"
+      ]
+    },
+    "/compare/myr5-vs-nike-training-club/": {
+      "sha256": "c4d34ec3db1493e23b7a3b7b4b10262955dff5adac5bce3e2645cbb3c4f2c4d6",
+      "length": 6090,
+      "local_path_count": 4,
+      "unexamined": 4,
+      "local_paths_sha256": "0d692e302074b9ef9b891e4fe97aa245cee4ffbcbdedd66b01c99434f2ee15f5",
+      "stylesheet_script": [
+        "compare/compare.css"
+      ]
+    },
+    "/hive/": {
+      "sha256": "5034a8a816289ccb2c7c1becfa541312b053dc28e85c6f1e5567c1b1c9d2a640",
+      "length": 15642,
+      "local_path_count": 48,
+      "unexamined": 2,
+      "local_paths_sha256": "0835f6f84a0f19fac65a8d477a07eaa34482ea0f6e4a12e9825928e311f587d6",
+      "stylesheet_script": [
+        "hive/assets/diagrams.css",
+        "hive/assets/hive.css",
+        "hive/assets/hive.js",
+        "hive/assets/research.css"
+      ]
+    }
+  },
+  "assets": {
+    "arcade/tub-flight/style.css": "c77dfe005b4672e239b6e08950ef571ec90bd5b8d56f65cc7f9eca864ff19198",
+    "compare/compare.css": "a9ba80e7d01f03d497a27994a8e8fb9034e0c280650e8ddf235881b45b33f053",
+    "gala/terminal.css": "0e3b477ddf39c015c53fc1c6263756a9367925dec11914913670244a89b86259",
+    "hive/assets/diagrams.css": "96e269b44870fedb29c4102f967fd722b253588c42c907702498b6c1006511df",
+    "hive/assets/hive.css": "ee7f5c5068fd6f5aa912b33cff4e31416b147f05fa9dc20eda287f468f7a005c",
+    "hive/assets/hive.js": "bbd02f777cc8b8af54418cbaf118d688215ab0fef1f02fa21f5baf01312ba4dc",
+    "hive/assets/research.css": "705f43f49e42628b9ba6033eacdaab67fdcc48da7c24f3e6d9f465b8738c55e5",
+    "shader-effects.css": "97597e756667683438be7f58a00f8f2b10ec39e1c5729075d95a78faa10340b1",
+    "tv/atmosphere.css": "6c738f462ece587afdbebd8b743b53c0329c7da461071becc6f88bdcdc292990",
+    "tv/atmosphere.js": "f8a7e44bf316c68c0b984f054facc990849d78e6ba16230445e49cf2760e11f7",
+    "tv/card.js": "dcde403367146de1f666e005cfd575c5cd3f5a9e06fa4dbdf45d78d149ddcdf1",
+    "tv/channel-runtime.js": "be05737de6b3169e6a3ca82cb3e678e68b3b1a49d3a9e7ea6e3478feb6f8cf0d",
+    "tv/dj-identity.js": "d0216bff0e039bd8d475d6196e7b619559de9056afabedc42787a90274a535cf",
+    "tv/fuel-gate.js": "0298edc21c11b2eb6c9111a907f2e25ea2064eeca58ae78bd7b15ebd3d9c0a6c",
+    "tv/game-loader.js": "a2afbcc6294ef7878175af0a1a52ac0fa8c74701f897c0a7a9a39ce9e0465313",
+    "tv/identity.css": "98262fa2a1583e199ee83dbbdf6435b8e7c91197e4382986f3b139a1453205d7",
+    "tv/landing.css": "43273be46b4bad5f88325d4f750a3a002b2a1ba99686e603873e0a309aa28cb8",
+    "tv/mbs-channels.js": "555f87166c51454479dbdf567fb29d0ce4bd467a8eb0d625c1b55df4a2fa98de",
+    "tv/network-flow.css": "2aef39c882881f7a46546e8d0b7f3a370aa731564070d389c5e6c14d97f276ce",
+    "tv/network-flow.js": "efa75eb3ecad134a61e9c36dc6d6ef70325f614e648c796902776ca64fc9ebf0",
+    "tv/phone-layout.js": "9858c5ef3f839a3709d1d5edb2fe014e5224aa014dc2f7a044c3e9f877632346",
+    "tv/retro-ads.css": "d9dd2cafbd4758ec089aee3b83090f2f65251b7f553985a581aa6c1f7614d3b9",
+    "tv/retro-pointer.js": "75fd21f5b7f61f5eddb71c85175b5158646bfce2b49d26621242f7ad6bf22c18",
+    "tv/run-progress.js": "83a5652ff59fb877ad2282b6d102f804f3082e42c32001168b62ea9276eb09c6",
+    "tv/sound.js": "794ba7e4d6eb4ae9487b84c84bd49adaea5a880d0f6353dee904942a39d157d4",
+    "tv/tv.css": "04498b034372138118ef996df306b3baa55a85be44925214f4555326a3a7a90c"
+  },
+  "unique_local_targets": 102,
+  "live": "NOT_RUN",
+  "published": false,
+  "release_downloads_validated": false
+}

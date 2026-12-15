@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T09:53:17+00:00",
+  "updated": "2026-12-15T09:54:16+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6175,6 +6175,46 @@
       "retired_attempts": {
         "1": "893cdacca127fcfb68792b2f42104c3ae03ac6d8"
       }
+    },
+    {
+      "id": "W21-STAGE",
+      "title": "Detached flagship preview, local evidence manifest and legacy route checks",
+      "touches": [
+        "scaffold/website/hex-genesis/index.html",
+        "scaffold/website/hex-genesis/preview.css",
+        "scaffold/website/hex-genesis/capabilities.json",
+        "scaffold/website/test_static_preview.py",
+        "reports/W21_STAGE.md"
+      ],
+      "criteria": "Present a usable, original MOM Inc. flagship preview for Hex Genesis OS with an explicit development label and a useful Make, Plan, Research and Do example. Keep HIVE, H3XC0RTEX and optional Pantheon roles clear. Separate verified local development results, roadmap and unavailable downloads, with a matching machine-readable release and evidence manifest. Retain existing routes, apps, game identities, access history and distribution paths. Enforce a disjoint additive path. Bind the two W21 observations of the W00-designated site and verify the actual source hashes and metadata in their recorded scope, including channel and download references. Check substituted links, missing routes, altered state logic, changed digests, unsafe resource names and release overclaims without ever executing the old app or modifying the site. Use real accepted evidence, manifest hashes and local regression tests. Verify accessibility, offline operation and all internal actions without loading external resources. Refuse staging an unsupported download, alias, third party asset, active content, hidden untrusted URL or misleading release state. No deployment, private data, live browser or unsupported parity claim.",
+      "source": "W21",
+      "parent": "W21",
+      "state": "DISPATCHED",
+      "deps": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "rank": 71,
+      "attempt": 1,
+      "updated": "2026-12-15T09:54:16+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W21-STAGE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W21-STAGE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Present a usable, original MOM Inc. flagship preview for Hex Genesis OS with an explicit development label and a useful Make, Plan, Research and Do example. Keep HIVE, H3XC0RTEX and optional Pantheon roles clear. Separate verified local development results, roadmap and unavailable downloads, with a matching machine-readable release and evidence manifest.",
+        "Retain existing routes, apps, game identities, access history and distribution paths. Enforce a disjoint additive path. Bind the two W21 observations of the W00-designated site and verify the actual source hashes and metadata in their recorded scope, including channel and download references. Check substituted links, missing routes, altered state logic, changed digests, unsafe resource names and release overclaims without ever executing the old app or modifying the site.",
+        "Use real accepted evidence, manifest hashes and local regression tests. Verify accessibility, offline operation and all internal actions without loading external resources. Refuse staging an unsupported download, alias, third party asset, active content, hidden untrusted URL or misleading release state. No deployment, private data, live browser or unsupported parity claim."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

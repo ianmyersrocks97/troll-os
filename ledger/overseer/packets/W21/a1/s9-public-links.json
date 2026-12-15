@@ -1,0 +1,743 @@
+{
+  "utc": "2026-12-15T04:20:31+00:00",
+  "revision": "0597a4aa5188e0484cc7836811ae4fef9a085207",
+  "source": "8efb2b125feb69b4c6347be7fbb6d1a42198d4544547af76ae5ed6546f8f0063",
+  "inventory": "Sitemap indexes and their direct same-origin links, iframes and meta refreshes to directory and HTML routes, excluding computed links. Local query strings omitted. All script and stylesheet filenames including mjs. Public HIVE notes checked for existence and size only. No request, deployment, source execution, browser data, other projects, APK or feed validation. Keyword counts are static leads only, not runtime checks or proof of absence.",
+  "public_targets": {
+    "/": {
+      "found": true,
+      "bytes": 686,
+      "sha256": "2dcf080ceffed849517c4cf6a8f66e45295ce7a5e6fa7002c176edb92c5fb69f"
+    },
+    "/compare/myr5-vs-nike-training-club/": {
+      "found": true,
+      "bytes": 6090,
+      "sha256": "c4d34ec3db1493e23b7a3b7b4b10262955dff5adac5bce3e2645cbb3c4f2c4d6"
+    },
+    "/compare/myr5-vs-zombies-run/": {
+      "found": true,
+      "bytes": 5940,
+      "sha256": "945d012e4c8b8f8eb5b42f44d816c814c2bc0e9a052260357fbfa6301b8b8bfb"
+    },
+    "/compare/supernatural-alternatives/": {
+      "found": true,
+      "bytes": 10385,
+      "sha256": "355db9aab3e345d33b3e16d4bf77c87c6446fcd44d77772f222e15fc7c2c86da"
+    },
+    "/download/": {
+      "found": true,
+      "bytes": 4895,
+      "sha256": "ec9510605dd86bfd55b3fe64b4c95560188a7d7111581acc596333060aa98a34"
+    },
+    "/files/": {
+      "found": true,
+      "bytes": 9465,
+      "sha256": "be7737dd159dd139ea8d893f4f48f514a2548583580bad4e3f25e37cbb477382"
+    },
+    "/gala/terminal/": {
+      "found": true,
+      "bytes": 4547,
+      "sha256": "40acdc237775f776e430914266c0ad44c3d0e1c48076c8e2fdff72f03330d7b7"
+    },
+    "/games/": {
+      "found": true,
+      "bytes": 242,
+      "sha256": "5dd4e58494249917d70912c43110d7d90b247201576a0da2809fafafdd896863"
+    },
+    "/games/armie/": {
+      "found": true,
+      "bytes": 1619,
+      "sha256": "a481e32138c0cdf1bc811a6b2f873f0a04bf7843d3b24a9e06a84721e81621e7"
+    },
+    "/games/corgi/": {
+      "found": true,
+      "bytes": 7146,
+      "sha256": "d1b145bd7d104c5496b4c8f8dfcf8f1c2d4307b04739e6cb450c8802e77e2e6f"
+    },
+    "/games/djscratch/": {
+      "found": true,
+      "bytes": 7611,
+      "sha256": "fb6549360f7c33016a03e4a1e68d56f09b11192a31765ccb0bef106bd643a942"
+    },
+    "/games/fuel/": {
+      "found": true,
+      "bytes": 6909,
+      "sha256": "9822beb0068f447f1359c7cf83970eb8213108875501d7ccd96ffe88f76c26c7"
+    },
+    "/games/girlfriend/": {
+      "found": true,
+      "bytes": 7464,
+      "sha256": "c961dce11197b936cd97378c2bf595ee2c63f89230bc4022e6e58b56099a2a2d"
+    },
+    "/games/lilboyfriend/": {
+      "found": true,
+      "bytes": 8336,
+      "sha256": "4c4c3bb66532841642fbbf652cba8edcc83268a034ca5bf396b7acced9f8498e"
+    },
+    "/games/sag/": {
+      "found": true,
+      "bytes": 102,
+      "sha256": "25d524f1e3b1b3d24ab46465b9b9316635b1c720df0abdd4a94419a55c46844e"
+    },
+    "/hive/": {
+      "found": true,
+      "bytes": 15642,
+      "sha256": "5034a8a816289ccb2c7c1becfa541312b053dc28e85c6f1e5567c1b1c9d2a640"
+    },
+    "/hive/explore/": {
+      "found": true,
+      "bytes": 72092,
+      "sha256": "b7c8ec0219df665cd01d6e1de6312c4273a94d86317379fb6c723e42c6582904"
+    },
+    "/hive/graph/": {
+      "found": true,
+      "bytes": 5746,
+      "sha256": "c71040ef6bc2194b7465e650d1bc2602536275f218ffb6b7b392589e535f08a5"
+    },
+    "/hive/notes/ADAPTIVE/": {
+      "found": true,
+      "bytes": 59259,
+      "sha256": null
+    },
+    "/hive/notes/ARCHIVE/": {
+      "found": true,
+      "bytes": 10559,
+      "sha256": null
+    },
+    "/hive/notes/CODER/": {
+      "found": true,
+      "bytes": 71353,
+      "sha256": null
+    },
+    "/hive/notes/CONTROLLER/": {
+      "found": true,
+      "bytes": 15032,
+      "sha256": null
+    },
+    "/hive/notes/DECISIONS/": {
+      "found": true,
+      "bytes": 11855,
+      "sha256": null
+    },
+    "/hive/notes/EVIDENCE/": {
+      "found": true,
+      "bytes": 19418,
+      "sha256": null
+    },
+    "/hive/notes/FRAMEWORK/": {
+      "found": true,
+      "bytes": 16529,
+      "sha256": null
+    },
+    "/hive/notes/HISTORY/": {
+      "found": true,
+      "bytes": 13905,
+      "sha256": null
+    },
+    "/hive/notes/HOME/": {
+      "found": true,
+      "bytes": 12837,
+      "sha256": null
+    },
+    "/hive/notes/INTEGRATION/": {
+      "found": true,
+      "bytes": 17395,
+      "sha256": null
+    },
+    "/hive/notes/MAP/": {
+      "found": true,
+      "bytes": 17116,
+      "sha256": null
+    },
+    "/hive/notes/OBJECTIVE/": {
+      "found": true,
+      "bytes": 12437,
+      "sha256": null
+    },
+    "/hive/notes/OPERATIONAL/": {
+      "found": true,
+      "bytes": 13138,
+      "sha256": null
+    },
+    "/hive/notes/PROTOTYPE/": {
+      "found": true,
+      "bytes": 15441,
+      "sha256": null
+    },
+    "/hive/notes/READINESS/": {
+      "found": true,
+      "bytes": 16238,
+      "sha256": null
+    },
+    "/hive/notes/ROADMAP/": {
+      "found": true,
+      "bytes": 13805,
+      "sha256": null
+    },
+    "/hive/notes/STATUS/": {
+      "found": true,
+      "bytes": 19917,
+      "sha256": null
+    },
+    "/hive/notes/T01/": {
+      "found": true,
+      "bytes": 9663,
+      "sha256": null
+    },
+    "/hive/notes/T02/": {
+      "found": true,
+      "bytes": 12939,
+      "sha256": null
+    },
+    "/hive/notes/T03/": {
+      "found": true,
+      "bytes": 17060,
+      "sha256": null
+    },
+    "/hive/notes/T04/": {
+      "found": true,
+      "bytes": 8934,
+      "sha256": null
+    },
+    "/hive/notes/T05/": {
+      "found": true,
+      "bytes": 9593,
+      "sha256": null
+    },
+    "/hive/notes/T06/": {
+      "found": true,
+      "bytes": 9362,
+      "sha256": null
+    },
+    "/hive/notes/T07/": {
+      "found": true,
+      "bytes": 9363,
+      "sha256": null
+    },
+    "/hive/notes/T08/": {
+      "found": true,
+      "bytes": 9529,
+      "sha256": null
+    },
+    "/hive/notes/T09/": {
+      "found": true,
+      "bytes": 9406,
+      "sha256": null
+    },
+    "/hive/notes/T10/": {
+      "found": true,
+      "bytes": 9680,
+      "sha256": null
+    },
+    "/hive/notes/V03/": {
+      "found": true,
+      "bytes": 17881,
+      "sha256": null
+    },
+    "/hive/notes/WORKING/": {
+      "found": true,
+      "bytes": 11918,
+      "sha256": null
+    },
+    "/hive/search/": {
+      "found": true,
+      "bytes": 72045,
+      "sha256": "6992eb9118895c8e67e1d6f83b4cb89980b609958b15d4fbba73ad63eff192b7"
+    },
+    "/play/corgi/": {
+      "found": true,
+      "bytes": 1779,
+      "sha256": "5c8cd014a44daf8c9a18102adbaa58bdd43ede3ec17a315f95acedf381db93e2"
+    },
+    "/play/djscratch/": {
+      "found": true,
+      "bytes": 2015,
+      "sha256": "f473e72df5edb9545bdfaada7327a7944a63d84784221962f7ba13859ed0af5e"
+    },
+    "/play/girlfriend/": {
+      "found": true,
+      "bytes": 1837,
+      "sha256": "b87aa0ecd8c7bbcde410e96fd01b87d939013dd9e604004ad7ded838b74c5da3"
+    },
+    "/play/goon/": {
+      "found": true,
+      "bytes": 1741,
+      "sha256": "33d3224b2a4179c7c2b30da7ca83c41aaeed6dc841300f470e0e12a2ec9ba35e"
+    },
+    "/play/lilboyfriend/": {
+      "found": true,
+      "bytes": 2440,
+      "sha256": "cf6c3845628834911305cfb8e4ccc2c91048e032f83a4015eb4bae1293f38b14"
+    },
+    "/tv/": {
+      "found": true,
+      "bytes": 15340,
+      "sha256": "fec087658a854017033653e49cd131b7f0f7b732a365e3dfcbbcf63a868118db"
+    },
+    "/tv/index.html": {
+      "found": true,
+      "bytes": 15340,
+      "sha256": "fec087658a854017033653e49cd131b7f0f7b732a365e3dfcbbcf63a868118db"
+    }
+  },
+  "active_game_routes": {
+    "/games/girlfriend/": {
+      "found": true,
+      "bytes": 7464,
+      "sha256": "c961dce11197b936cd97378c2bf595ee2c63f89230bc4022e6e58b56099a2a2d"
+    },
+    "/games/djscratch/": {
+      "found": true,
+      "bytes": 7611,
+      "sha256": "fb6549360f7c33016a03e4a1e68d56f09b11192a31765ccb0bef106bd643a942"
+    },
+    "/games/lilboyfriend/": {
+      "found": true,
+      "bytes": 8336,
+      "sha256": "4c4c3bb66532841642fbbf652cba8edcc83268a034ca5bf396b7acced9f8498e"
+    },
+    "/games/goon/": {
+      "found": true,
+      "bytes": 6230,
+      "sha256": "b1ba4ae6b70ebfaa43e368230b8c577f4d68550bfcaf984fe8cd59e6a3d039dc"
+    },
+    "/games/corgi/": {
+      "found": true,
+      "bytes": 7146,
+      "sha256": "d1b145bd7d104c5496b4c8f8dfcf8f1c2d4307b04739e6cb450c8802e77e2e6f"
+    }
+  },
+  "assets": {
+    "arcade/tub-flight/style.css": {
+      "found": true,
+      "bytes": 1351,
+      "sha256": "c77dfe005b4672e239b6e08950ef571ec90bd5b8d56f65cc7f9eca864ff19198"
+    },
+    "compare/compare.css": {
+      "found": true,
+      "bytes": 955,
+      "sha256": "a9ba80e7d01f03d497a27994a8e8fb9034e0c280650e8ddf235881b45b33f053"
+    },
+    "gala/terminal.css": {
+      "found": true,
+      "bytes": 4501,
+      "sha256": "0e3b477ddf39c015c53fc1c6263756a9367925dec11914913670244a89b86259"
+    },
+    "gala/terminal.mjs": {
+      "found": true,
+      "bytes": 5652,
+      "sha256": "0f2595288f19f9b5fb966ffd82d560ffb41c09b31f8f735222171962bf13be0e"
+    },
+    "hive/assets/diagrams.css": {
+      "found": true,
+      "bytes": 823,
+      "sha256": "96e269b44870fedb29c4102f967fd722b253588c42c907702498b6c1006511df"
+    },
+    "hive/assets/hive.css": {
+      "found": true,
+      "bytes": 22849,
+      "sha256": "ee7f5c5068fd6f5aa912b33cff4e31416b147f05fa9dc20eda287f468f7a005c"
+    },
+    "hive/assets/hive.js": {
+      "found": true,
+      "bytes": 4781,
+      "sha256": "bbd02f777cc8b8af54418cbaf118d688215ab0fef1f02fa21f5baf01312ba4dc"
+    },
+    "hive/assets/research.css": {
+      "found": true,
+      "bytes": 2153,
+      "sha256": "705f43f49e42628b9ba6033eacdaab67fdcc48da7c24f3e6d9f465b8738c55e5"
+    },
+    "shader-effects.css": {
+      "found": true,
+      "bytes": 1438,
+      "sha256": "97597e756667683438be7f58a00f8f2b10ec39e1c5729075d95a78faa10340b1"
+    },
+    "shader-entry.mjs": {
+      "found": true,
+      "bytes": 303,
+      "sha256": "5484b05019b6c1ff71d03ee77a180c6b2faec98dad7b2557c4c352429f25d505"
+    },
+    "tv/atmosphere.css": {
+      "found": true,
+      "bytes": 5778,
+      "sha256": "6c738f462ece587afdbebd8b743b53c0329c7da461071becc6f88bdcdc292990"
+    },
+    "tv/atmosphere.js": {
+      "found": true,
+      "bytes": 2890,
+      "sha256": "f8a7e44bf316c68c0b984f054facc990849d78e6ba16230445e49cf2760e11f7"
+    },
+    "tv/cabinet-match.css": {
+      "found": true,
+      "bytes": 10935,
+      "sha256": "46bbbe5dac3bf2f88fed70d6310964afb256b1510cb4d725e2910eb3830fc4b9"
+    },
+    "tv/card.js": {
+      "found": true,
+      "bytes": 8536,
+      "sha256": "dcde403367146de1f666e005cfd575c5cd3f5a9e06fa4dbdf45d78d149ddcdf1"
+    },
+    "tv/channel-runtime.js": {
+      "found": true,
+      "bytes": 13737,
+      "sha256": "be05737de6b3169e6a3ca82cb3e678e68b3b1a49d3a9e7ea6e3478feb6f8cf0d"
+    },
+    "tv/dj-identity.js": {
+      "found": true,
+      "bytes": 2148,
+      "sha256": "d0216bff0e039bd8d475d6196e7b619559de9056afabedc42787a90274a535cf"
+    },
+    "tv/fuel-gate.js": {
+      "found": true,
+      "bytes": 991,
+      "sha256": "0298edc21c11b2eb6c9111a907f2e25ea2064eeca58ae78bd7b15ebd3d9c0a6c"
+    },
+    "tv/game-loader.js": {
+      "found": true,
+      "bytes": 12752,
+      "sha256": "a2afbcc6294ef7878175af0a1a52ac0fa8c74701f897c0a7a9a39ce9e0465313"
+    },
+    "tv/identity.css": {
+      "found": true,
+      "bytes": 11115,
+      "sha256": "98262fa2a1583e199ee83dbbdf6435b8e7c91197e4382986f3b139a1453205d7"
+    },
+    "tv/landing.css": {
+      "found": true,
+      "bytes": 22565,
+      "sha256": "43273be46b4bad5f88325d4f750a3a002b2a1ba99686e603873e0a309aa28cb8"
+    },
+    "tv/mbs-channels.js": {
+      "found": true,
+      "bytes": 2839,
+      "sha256": "555f87166c51454479dbdf567fb29d0ce4bd467a8eb0d625c1b55df4a2fa98de"
+    },
+    "tv/mbs-runtime.js": {
+      "found": true,
+      "bytes": 6801,
+      "sha256": "1c0008c9ea0d30979c907a6482375e384af02a19b29bd432e918d2f27c18aa72"
+    },
+    "tv/network-flow.css": {
+      "found": true,
+      "bytes": 12153,
+      "sha256": "2aef39c882881f7a46546e8d0b7f3a370aa731564070d389c5e6c14d97f276ce"
+    },
+    "tv/network-flow.js": {
+      "found": true,
+      "bytes": 8615,
+      "sha256": "efa75eb3ecad134a61e9c36dc6d6ef70325f614e648c796902776ca64fc9ebf0"
+    },
+    "tv/phone-layout.js": {
+      "found": true,
+      "bytes": 935,
+      "sha256": "9858c5ef3f839a3709d1d5edb2fe014e5224aa014dc2f7a044c3e9f877632346"
+    },
+    "tv/retro-ads.css": {
+      "found": true,
+      "bytes": 12123,
+      "sha256": "d9dd2cafbd4758ec089aee3b83090f2f65251b7f553985a581aa6c1f7614d3b9"
+    },
+    "tv/retro-pointer.js": {
+      "found": true,
+      "bytes": 9817,
+      "sha256": "75fd21f5b7f61f5eddb71c85175b5158646bfce2b49d26621242f7ad6bf22c18"
+    },
+    "tv/run-progress.js": {
+      "found": true,
+      "bytes": 8285,
+      "sha256": "83a5652ff59fb877ad2282b6d102f804f3082e42c32001168b62ea9276eb09c6"
+    },
+    "tv/sound.js": {
+      "found": true,
+      "bytes": 9635,
+      "sha256": "794ba7e4d6eb4ae9487b84c84bd49adaea5a880d0f6353dee904942a39d157d4"
+    },
+    "tv/state.js": {
+      "found": true,
+      "bytes": 27376,
+      "sha256": "179dd8bc5c8f00ecf24909a3e84bca0c3c19eed2dee5c5a8afd998a92aa6bf1d"
+    },
+    "tv/tv.css": {
+      "found": true,
+      "bytes": 29335,
+      "sha256": "04498b034372138118ef996df306b3baa55a85be44925214f4555326a3a7a90c"
+    },
+    "tv/tv.js": {
+      "found": true,
+      "bytes": 35316,
+      "sha256": "6824c3e39c933c2c8b25f84a00ebe5cf8beb2532ce1ffb8643d5341d3ef6b4ca"
+    }
+  },
+  "script_references": {
+    "tv/retro-pointer.js": [
+      "index.html",
+      "tv/index.html",
+      "games/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html",
+      "download/index.html"
+    ],
+    "tv/phone-layout.js": [
+      "index.html",
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "tv/game-loader.js": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "tv/tv.css": [
+      "tv/index.html"
+    ],
+    "tv/atmosphere.css": [
+      "tv/index.html"
+    ],
+    "arcade/tub-flight/style.css": [
+      "tv/index.html"
+    ],
+    "tv/retro-ads.css": [
+      "tv/index.html"
+    ],
+    "tv/network-flow.css": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "tv/cabinet-match.css": [
+      "tv/index.html"
+    ],
+    "tv/mbs-channels.js": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html",
+      "download/index.html"
+    ],
+    "tv/state.js": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html",
+      "download/index.html"
+    ],
+    "tv/dj-identity.js": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html",
+      "download/index.html"
+    ],
+    "tv/run-progress.js": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html",
+      "download/index.html"
+    ],
+    "tv/mbs-runtime.js": [
+      "tv/index.html"
+    ],
+    "tv/channel-runtime.js": [
+      "tv/index.html"
+    ],
+    "tv/network-flow.js": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/armie/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "tv/sound.js": [
+      "tv/index.html"
+    ],
+    "tv/tv.js": [
+      "tv/index.html"
+    ],
+    "tv/atmosphere.js": [
+      "tv/index.html",
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "shader-effects.css": [
+      "tv/index.html"
+    ],
+    "shader-entry.mjs": [
+      "tv/index.html"
+    ],
+    "tv/landing.css": [
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "tv/identity.css": [
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "tv/card.js": [
+      "games/lilboyfriend/index.html",
+      "games/djscratch/index.html",
+      "games/corgi/index.html",
+      "games/fuel/index.html",
+      "games/girlfriend/index.html"
+    ],
+    "tv/fuel-gate.js": [
+      "games/fuel/index.html"
+    ],
+    "gala/terminal.css": [
+      "download/index.html"
+    ],
+    "gala/terminal.mjs": [
+      "download/index.html"
+    ],
+    "compare/compare.css": [
+      "compare/supernatural-alternatives/index.html",
+      "compare/myr5-vs-zombies-run/index.html",
+      "compare/myr5-vs-nike-training-club/index.html"
+    ],
+    "hive/assets/hive.css": [
+      "hive/index.html"
+    ],
+    "hive/assets/diagrams.css": [
+      "hive/index.html"
+    ],
+    "hive/assets/research.css": [
+      "hive/index.html"
+    ],
+    "hive/assets/hive.js": [
+      "hive/index.html"
+    ]
+  },
+  "keyword_occurrences": {
+    "tv/index.html": {
+      "store": 1
+    },
+    "games/lilboyfriend/index.html": {
+      "unlock": 1
+    },
+    "games/djscratch/index.html": {
+      "unlock": 2
+    },
+    "games/armie/index.html": {
+      "store": 1
+    },
+    "games/corgi/index.html": {
+      "unlock": 2
+    },
+    "games/fuel/index.html": {
+      "unlock": 1
+    },
+    "games/girlfriend/index.html": {
+      "unlock": 1
+    },
+    "download/index.html": {
+      "store": 2
+    },
+    "compare/supernatural-alternatives/index.html": {
+      "remote": 1
+    },
+    "compare/myr5-vs-zombies-run/index.html": {
+      "remote": 1
+    },
+    "tv/card.js": {
+      "store": 2
+    },
+    "tv/dj-identity.js": {
+      "store": 2
+    },
+    "tv/fuel-gate.js": {
+      "unlock": 3,
+      "store": 4
+    },
+    "tv/mbs-channels.js": {
+      "feed": 1
+    },
+    "tv/network-flow.js": {
+      "unlock": 2,
+      "store": 10
+    },
+    "tv/run-progress.js": {
+      "store": 6
+    },
+    "tv/sound.js": {
+      "unlock": 11,
+      "store": 2
+    },
+    "tv/state.js": {
+      "unlock": 41,
+      "store": 21
+    },
+    "tv/tv.js": {
+      "feed": 3,
+      "unlock": 10,
+      "store": 16
+    }
+  },
+  "expression_source": {
+    "updates": "\\.(?:apk|aab|ipa)\\b|\\.appinstaller\\b",
+    "feed": "\\b(?:feed|rss|atom|releases?/latest|updates?\\.json|version\\.json|manifest\\.json)\\b",
+    "unlock": "\\bunlock|unlocked|unlock[sA-Z]",
+    "store": "localStorage|sessionStorage|indexedDB",
+    "remote": "github\\.com/[^/\"\\s]+/[^/\"\\s]+/releases\\b|play\\.google\\.com/store|apps\\.apple\\.com/"
+  },
+  "app_download_handoff": {
+    "source": "download/index.html",
+    "target": "https://myr5.mominc.online/install.html",
+    "status": "NOT_RUN"
+  },
+  "download_paths": 0,
+  "unfollowed_external_or_non_https_links": 26,
+  "omitted_unsafe_paths": 0,
+  "channel_manifest": {
+    "found": true,
+    "bytes": 16467,
+    "sha256": "72d9560e9b24e548e6d00a4f12aa0f1972b32853c76678bffaa2588351a3b980"
+  },
+  "channels": 8,
+  "active": 5,
+  "bindings_digest": "42f1afcefd8c2bbd2598970ea909651af7534328958c08af9b4602724912399e",
+  "union_target_count": 56,
+  "hashed_targets": 27,
+  "live": "NOT_RUN",
+  "browser_state_access": false
+}
