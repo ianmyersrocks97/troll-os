@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T07:41:34+00:00",
+  "updated": "2026-12-15T07:53:44+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5946,7 +5946,7 @@
       "criteria": "Derive actual in-memory VRM Animation expression clips from real W13-FILE turns across all three synthetic configurations plus a changed input. Independently verify decoded GLB, PCM, time base and motion against the raw signal. Document measured synchronization and limitations. No borrowed fixtures, assets or live action. Bind authority to each exact audio/actor and operation using W04, demonstrate pause, interruption, STOP and revocation with no stale material and no extra native launches on replay. Retain approved separate audio fallback and scoped cleanup. Reject credible wrong motions, substituted actor, malformed structure and unapproved content even when counts and labels match. No personal memory, OBS, account, production, broadcast or device access. No equivalence claim for intensity and phoneme tracking.",
       "source": "W13",
       "parent": "W13",
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "deps": [
         "W08",
         "W10",
@@ -5954,7 +5954,7 @@
       ],
       "rank": 63,
       "attempt": 1,
-      "updated": "2026-12-15T07:41:34+00:00",
+      "updated": "2026-12-15T07:53:44+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -5971,7 +5971,8 @@
         "Bind authority to each exact audio/actor and operation using W04, demonstrate pause, interruption, STOP and revocation with no stale material and no extra native launches on replay. Retain approved separate audio fallback and scoped cleanup.",
         "Reject credible wrong motions, substituted actor, malformed structure and unapproved content even when counts and labels match. No personal memory, OBS, account, production, broadcast or device access. No equivalence claim for intensity and phoneme tracking."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "01fd9e827e0746d5c6ea69eb6bf9efa488c71e2f"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
