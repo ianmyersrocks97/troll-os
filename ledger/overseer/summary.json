@@ -2,17 +2,18 @@
   "states": {
     "DONE": 107,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12
+    "BLOCKED_OWNER": 12,
+    "DISPATCHED": 1
   },
-  "total": 131,
+  "total": 132,
   "ready": 0,
   "done": 107,
   "waiting": 0,
-  "running": 0,
+  "running": 1,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "653ee61d8cca09735998ce1b6743565e996546f5ba35cfc61f8f3fc39397ffec",
-  "mode": "BLOCKED",
-  "reason": "Original 24 require the separate prerequisites in packets/W28/a1/remaining.md. Local reports and layout accepted only. No deployment."
+  "queue_sha256": "e088af64cc7c4edf7efd4574083de473f65daf976c554a5028685fd8ce8c00aa",
+  "mode": "ACTIVE",
+  "reason": "Local W34 rollback verification repair. Live VM and release requirements stay open."
 }

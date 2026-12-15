@@ -1,3 +1,7 @@
+# Session 11 | In progress | 2026-12-15
+
+W34-ROLLBACK a1 dispatched serially to Codex, from 33eda76. Check STOP, root and branch. Review by Claude required. No VM or release. See [brief](packets/W34-ROLLBACK/a1/brief.md). 107 done, 24 blocked, one dispatched. Previous checkpoint follows.
+
 # Overseer handoff | 2026-12-15T17:22:38Z | Session 10 | Interactive
 
 **BLOCKED**. No scheduled resume. Queue DONE 107/131, running 0, ready 0, waiting 0, parked 0, blocked 24. No running packets, listener or scheduler. Canonical state names unchanged. [Summary](summary.json) and [owner dependencies](OWNER_QUEUE.md).

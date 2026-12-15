@@ -1,0 +1,9 @@
+{
+  "id": "W34-ROLLBACK",
+  "criteria": [
+    "Replace the historical verdict in the local development path with an offline, fail-closed rollback drill evaluator. Require independent expected v1, v2 and unsigned identities, an exact run binding, healthy v1, a distinct failed v2 caused by the gateway drill, and healthy restoration of the original v1. Verify observed boot and health identity, release and failure details at each step. No host changes, model calls, networking, signing, publishing or guest execution.",
+    "Require positive, scoped evidence of unsigned-image policy refusal, successful transport and unchanged healthy v1 with no staged unsigned update before accepting further steps. A nonzero exit, SSH failure, unrelated denial, absent evidence, inconsistent status or historical PASS alone cannot satisfy this. Demonstrate the historical false positive and the correction.",
+    "Provide a runnable offline CLI and tests with independent expectations for the complete sequence, malformed or substituted inputs, interrupted or stale attempts, wrong digests, unrelated service failure, ambiguous data and incomplete recovery. Do not treat development replay or untrusted files as proof of a live VM, signature verification, or release readiness. Keep the original W20 source binding intact."
+  ],
+  "runtime": false
+}
