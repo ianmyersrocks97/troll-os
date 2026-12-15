@@ -1,0 +1,74 @@
+{
+  "utc": "2026-12-15T03:02:23+00:00",
+  "revision": "b9b83eab5eae6afe22b2270533338de84f3c9946",
+  "scope": "Static S0-02 fixed environment. Local RECORDs, installed files, metadata and historical S0-02 OSV rows only, excluding bytecode and unused entry-point executables. No import or runtime admission from this probe. Metadata leads, no legal conclusions. Hash-lock verification and deployment gates remain distinct.",
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "from email.parser import BytesHeaderParser\nfrom pathlib import Path,PurePosixPath\nimport csv,base64,re,hashlib,io,json\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndef blob(f,ceiling=70000000):\n assert f.resolve(strict=True)==f and f.is_file() and f.stat().st_size<=ceiling\n return f.read_bytes()\ndef h(raw):return hashlib.sha256(raw).hexdigest()\npf=root/'ledger/overseer/packets/W05/a1/s9-dbos-preflight.json'\nassert h(blob(pf))=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\nsigned=json.loads(blob(pf))\nlock=blob(root/'requirements.lock')\nassert h(lock)==signed['lock_sha256']\nvenv=Path(signed['python']).parents[1]\nassert venv==Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix')\nsite=venv/'Lib/site-packages'\nassert h(blob(Path(signed['python'])))==signed['interpreter_sha256']\nscope=['numpy']\nmetrics={}\nfor name in scope:\n version,=re.findall(r'(?m)^'+name+r'==([0-9.]+) ',lock.decode('utf-8'))\n folder=site/(name.replace('-','_')+'-'+version+'.dist-info')\n meta=BytesHeaderParser().parsebytes(blob(folder/'METADATA'))\n assert meta['Version']==version and meta['Name'].lower().replace('_','-')==name\n record=blob(folder/'RECORD')\n hashed=0\n size=0\n unverified=[]\n deps=[]\n notices={}\n native={}\n for ordinal,(label,digest,expected_size) in enumerate(csv.reader(io.StringIO(record.decode('utf8')))):\n  rel=PurePosixPath(label.replace('\\\\','/'))\n  if digest=='':\n   if rel.suffix=='.pyc':continue\n   assert rel.as_posix()==folder.name+'/RECORD'\n   continue\n  assert not rel.is_absolute() and ':' not in label\n  if '..' in rel.parts:\n   assert rel.parts[:4]==('..','..','..','Scripts') or rel.parts[:3]==('..','..','Scripts')\n   assert rel.name in ('f2py.exe','numpy-config.exe')\n   unverified.append(rel.name)\n   continue\n  content=blob(site/rel)\n  assert int(expected_size)==len(content) and digest=='sha256='+base64.urlsafe_b64encode(hashlib.sha256(content).digest()).decode().rstrip('='),(name,ordinal)\n  if \".dist-info/\" in label and \"license\" in label.lower():notices[label]=h(content)\n  if rel.suffix in (\".dll\",\".pyd\"): native[label]=h(content)\n  hashed+=1\n  size+=len(content)\n for edge in meta.get_all('Requires-Dist') or ():\n  if 'extra' in edge:continue\n  assert edge.lower().split(' ')[0].split('[')[0].split('>')[0].split('~')[0] in scope\n  deps.append(edge)\n metrics[name]=dict(version=version,record_sha256=h(record),hashes_checked=hashed,bytes_checked=size,entry_points_not_run=unverified,dependency_labels=deps,notices=notices,terms_lead=(meta['License-Expression'] or meta['License'] or next((r for r in (meta.get_all('Classifier') or []) if 'License ::' in r),'unknown')).splitlines()[0][:70])\n\npinf=root/'pins.yaml'\nassert h(blob(pinf))=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\nosvf=Path('D:/Plans/hexGenieOS/evidence/s0-02/lock-osv.json')\nassert h(blob(osvf))=='337e42db73d5b1870216c95dce211bb16736c0aaafd03b14c18e4acc7f991624'\npins=json.loads(blob(pinf))\nosv=json.loads(blob(osvf))\nassert osv['lock_sha256']==h(lock)==pins['python_lock']['sha256']\nquestions=osv['request']['queries']\nanswers=osv['response']['results']\nassert len(questions)==len(answers)\nfor name,m in metrics.items():\n row=pins['tools'][name]\n assert row['version']==m['version'] and row['status']=='HASH_VERIFIED_INSTALLED'\n assert row['sha256_manifest_digest']==h(lock) and row['sha256_manifest']=='requirements.lock'\n assert row['advisories']['status']=='NO_MATCH'\n idx,=[i for i,q in enumerate(questions) if q=={'package':{'name':name,'ecosystem':'PyPI'},'version':m['version']}]\n assert answers[idx]=={}\n m['native']=native\n assert m['native'] and set(n.split('/')[0] for n in m['native'])=={'numpy','numpy.libs'}\n m.update(checked_at=osv['checked_at'],osv_historical_index=idx,osv_matches_at_capture=0,admission=row['status'],notice_from_pins=row['license'])\n\nprint(json.dumps(metrics,sort_keys=True))"
+  ],
+  "exit": 0,
+  "verified": {
+    "numpy": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 41713113,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [],
+      "entry_points_not_run": [
+        "f2py.exe",
+        "numpy-config.exe"
+      ],
+      "hashes_checked": 1062,
+      "native": {
+        "numpy.libs/libscipy_openblas64_-63c857e738469261263c764a36be9436.dll": "63c857e738469261263c764a36be9436ebdeaa272e340a828f42047a97131080",
+        "numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+        "numpy/_core/_multiarray_tests.cp311-win_amd64.pyd": "adf0e01de577f4ccc2a11099c817cb41c8a78b6174175356dd62e745075cfac8",
+        "numpy/_core/_multiarray_umath.cp311-win_amd64.pyd": "4fb4c5d62a6bd766eea716350eaf5396580e33cf7dc159e305488d1b7d72dad2",
+        "numpy/_core/_operand_flag_tests.cp311-win_amd64.pyd": "a0cd2c78890a871bb255a0111f9ed7ec2c9fe30f56995b0a7fcebe4dd5d23a69",
+        "numpy/_core/_rational_tests.cp311-win_amd64.pyd": "b2c0167071fb5859a5cdc44d07cf9f825e618fcf47d6b54b9ad17aae182d3c0f",
+        "numpy/_core/_simd.cp311-win_amd64.pyd": "cf64eb2c4af10e1b1795acf8056ec108da258ecf68d799353d86a7105c6238ac",
+        "numpy/_core/_struct_ufunc_tests.cp311-win_amd64.pyd": "76814ca65e5347e05b6d07a903152711f8656783f1efe47233a6e8175723a404",
+        "numpy/_core/_umath_tests.cp311-win_amd64.pyd": "d13b14e94223279dfff3171655fe6c55fb847459a2014ba3ba34bb951edbdd8c",
+        "numpy/fft/_pocketfft_umath.cp311-win_amd64.pyd": "e22ee51c9761e8cb2e153efc321d09cb656c5573488e55167f69d6e070d22466",
+        "numpy/linalg/_umath_linalg.cp311-win_amd64.pyd": "8742391ee3d6dfb4a6e41418626bb45048b102e05229d424279ddefb877d9cd6",
+        "numpy/linalg/lapack_lite.cp311-win_amd64.pyd": "402813d0433d382d1bdbb24e51b87b008ef26e7479743b07a8b74207591894b0",
+        "numpy/random/_bounded_integers.cp311-win_amd64.pyd": "418dc5293b11f83a70c63ef77c3c9ca0dc4b9f20c7fadb4625805480305ddcef",
+        "numpy/random/_common.cp311-win_amd64.pyd": "f2cdbaa3d3d0dd8f5b74b7b4630470d609be4e4d31f8e37f8681e6c3c5aca895",
+        "numpy/random/_generator.cp311-win_amd64.pyd": "91f53ff9a803213ea5fa38b73be057b448be1728b4a353586d10f08d4f2c021c",
+        "numpy/random/_mt19937.cp311-win_amd64.pyd": "e66de88dbf0b9a2ae67576cf2f4e7c220e10729d445403787bc8b58f4e8a6750",
+        "numpy/random/_pcg64.cp311-win_amd64.pyd": "16e4f9401783c502d82bce06263d98c985c841f3115d301741b22413bbbff851",
+        "numpy/random/_philox.cp311-win_amd64.pyd": "56c44540e500dfb820e5a75004b5cf9945a648a87d0e40d64672325dd22fa3c1",
+        "numpy/random/_sfc64.cp311-win_amd64.pyd": "23f03f25c5528ca51c11846bcbb5aaaee7c1c518897249865c47dca913c43863",
+        "numpy/random/bit_generator.cp311-win_amd64.pyd": "eafa63966c1b3e34397bec8fef991dee5a7944b09058b38afd9f2de40acfd141",
+        "numpy/random/mtrand.cp311-win_amd64.pyd": "6f8a3d3ce835c6cd4fea9e4425b757b268ad69b0cef201a225f6cbd1b453182a"
+      },
+      "notice_from_pins": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "notices": {
+        "numpy-2.4.6.dist-info/licenses/LICENSE.txt": "a804dff0ead9fadc5293456410bcbfc32bf024be9c4513459663fb7b442d2341",
+        "numpy-2.4.6.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt": "d544761558b510866c21f7e8a2d5716fca76e0b98117e3b6b86314db7244d150",
+        "numpy-2.4.6.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING": "aea41976c720f91bd19725c16916a1ace40eb1ea42620d340e587a5de4bbcea0",
+        "numpy-2.4.6.dist-info/licenses/numpy/_core/src/highway/LICENSE": "d208152e2777ffd0126eacc1bd21c0320d69e4e6b622d21a2a12a47e8ef73763",
+        "numpy-2.4.6.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt": "b0fd592d4ead563148e3977e7b589169d46a5ef2ff133c755a81af880a3fc919",
+        "numpy-2.4.6.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md": "a732977853530066790c42817087f4829b518dd98d340c916acbfd227e39d3cb",
+        "numpy-2.4.6.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE": "585483905b13d4b42f800c55ba99e89d6e2e33ccd5f503e201c07531d148ff41",
+        "numpy-2.4.6.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md": "8db000e158c162e7249787852d8c69764706502ccee725c06641b31c1e95c8af",
+        "numpy-2.4.6.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt": "19060ef465e1797d682ee0fc3081bd25ab1395e995e43d25c9d13c95d9a3cd6b",
+        "numpy-2.4.6.dist-info/licenses/numpy/ma/LICENSE": "d78dbb208b80d92b4d333e41a4baae50d12444f46e53199fa7726a91de6e2da7",
+        "numpy-2.4.6.dist-info/licenses/numpy/random/LICENSE.md": "b4bc2f4fa1c95778f1ed3dd8f14706bece399475b978f9f34b5d3cd72521b48a",
+        "numpy-2.4.6.dist-info/licenses/numpy/random/src/distributions/LICENSE.md": "cf5619f25b112d5ce7c896efffc8e610bcb345dfadcc19f2c1460aa48fff2c9e",
+        "numpy-2.4.6.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md": "92c10699884321f1c2947fe2a70ab23b0fbf1507f756d89dd08f38c61fc3d4fa",
+        "numpy-2.4.6.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md": "41190663b77bee5302386495a07b7eabfbfa571aa0ae2f11da6764162062fc4f",
+        "numpy-2.4.6.dist-info/licenses/numpy/random/src/philox/LICENSE.md": "322ac46d870c8aeead6c53adcccc839296fb3c8e456eae155081297daf7f8013",
+        "numpy-2.4.6.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md": "28cad82ce1379dc529df30da78ec012d7d0d1d576b03ddcb93388aee53659f59",
+        "numpy-2.4.6.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md": "454ec7350e478e037061850b67395753b425b1cb0a34bbc26290b020bf89d763"
+      },
+      "osv_historical_index": 92,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "84aaa261971d0b2f4623112a97b0534338c1dfd8862629747c879a0d52d9e797",
+      "terms_lead": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "version": "2.4.6"
+    }
+  }
+}

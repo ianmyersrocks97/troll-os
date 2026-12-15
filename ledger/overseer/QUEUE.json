@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T03:15:00+00:00",
+  "updated": "2026-12-15T03:15:17+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5423,6 +5423,43 @@
       "review.md_sha256": "7fa0ecd0a9bccecfb9e9d652c349feaa4a0ad9ccd6bb054f5028b6bef082b444",
       "integration.json_sha256": "d792b1014917e4d158434006db2fde9805a45de9096c3eb13cfe248cbaa471b8",
       "protected.json_sha256": "c43c0c61843963f77dca5f497ba0d2cee122c1207d733e2cafbe05d110c1b26b"
+    },
+    {
+      "id": "W12-GEO",
+      "title": "Compare two offline geometry paths on measured synthetic solids",
+      "touches": [
+        "tools/compare_geometry.py",
+        "tools/tests/test_compare_geometry.py",
+        "reports/W12_GEOMETRY.md"
+      ],
+      "criteria": "Exercise HIVE-261 on synthetic closed solids in two sizes, a concrete input-to-output conversion and independent decode. Compare exact scalar computation and actual pinned NumPy computation, testing oriented faces, dimensions, watertight incidence, vertex order, signed volume and at least one topology defect that preserves dimensions, triangle count and apparent volume. Freeze identical inputs, output, budget and acceptance across implementations. Log multiple cold launches and warm trials with measured costs and unknowns, dependency closure and terms. Honest ranking with fallback retained and explicit limits. No claims for untested tools. Deny untrusted or altered libraries, arbitrary paths, unsafe input, oversize or noncanonical bytes and failed checks before effects. Enforce STOP, small resource bounds, isolated temporary children and no duplicate publication. Exercise actual fallback and prior verification paths.",
+      "source": "W12",
+      "parent": "W12",
+      "state": "DISPATCHED",
+      "deps": [
+        "W08",
+        "W10"
+      ],
+      "rank": 62,
+      "attempt": 1,
+      "updated": "2026-12-15T03:15:17+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W12-GEO-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W12-GEO/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Exercise HIVE-261 on synthetic closed solids in two sizes, a concrete input-to-output conversion and independent decode. Compare exact scalar computation and actual pinned NumPy computation, testing oriented faces, dimensions, watertight incidence, vertex order, signed volume and at least one topology defect that preserves dimensions, triangle count and apparent volume.",
+        "Freeze identical inputs, output, budget and acceptance across implementations. Log multiple cold launches and warm trials with measured costs and unknowns, dependency closure and terms. Honest ranking with fallback retained and explicit limits. No claims for untested tools.",
+        "Deny untrusted or altered libraries, arbitrary paths, unsafe input, oversize or noncanonical bytes and failed checks before effects. Enforce STOP, small resource bounds, isolated temporary children and no duplicate publication. Exercise actual fallback and prior verification paths."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

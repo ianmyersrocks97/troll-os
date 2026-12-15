@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T03:15:00+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T03:15:17+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 161163e8a7439ab828ba0ef2b86695e78146fa44. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:14:59+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation bd705628a126f58e3d21c03cfc2373d916ad5c5f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:15:17+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-76 DONE, 0 in progress, 30 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+76 DONE, 1 in progress, 30 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W12-PCM integrated at 161163e8a7439ab828ba0ef2b86695e78146fa44. Keep the reviewed W08 implementation. All 16 cases matched peak, yet the alternative changed 24,580 samples across six cases. An independent five-gain sweep found 132,096 one-unit differences in 327,680 comparisons. Four cold and twenty warm batch observations per arm. Real gateway accepted 16 grants and replays. Revocation and STOP prevented candidate launch. No registration, devices, playback or activation. Different interpreter setup and decoding work limit speed comparisons. See [integration](packets/W12-PCM/a1/integration.json).
+Prepared W12-GEO a1. Serial builder on hive/W12-GEO-a1. See [W12-GEO brief](packets/W12-GEO/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

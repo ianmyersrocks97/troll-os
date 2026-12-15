@@ -1,0 +1,62 @@
+{
+  "utc": "2026-12-15T03:15:05+00:00",
+  "revision": "bd705628a126f58e3d21c03cfc2373d916ad5c5f",
+  "scope": "Fixed signed-volume and directed-edge witnesses on in-memory integer tetrahedra only. NumPy under local S0-02, one thread. Four shapes translated without orientation change. Twelve face reversals preserve size and signed volume while breaking directed closure. No asset or import/export claim.",
+  "evidence": {
+    "activation": "NOT_RUN",
+    "pins": "unchanged",
+    "private_scratch_removed": true,
+    "result": {
+      "blocked_events": 0,
+      "nonzero_offset": 4,
+      "orientation_controls": 12,
+      "reference": [
+        {
+          "bounds": [
+            4,
+            9,
+            1
+          ],
+          "closed": true,
+          "volume6": 36
+        },
+        {
+          "bounds": [
+            4,
+            9,
+            3
+          ],
+          "closed": true,
+          "volume6": 108
+        },
+        {
+          "bounds": [
+            4,
+            9,
+            5
+          ],
+          "closed": true,
+          "volume6": 180
+        },
+        {
+          "bounds": [
+            4,
+            9,
+            7
+          ],
+          "closed": true,
+          "volume6": 252
+        }
+      ],
+      "unchanged_dimensions_and_volume": true
+    }
+  },
+  "exit": 0,
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "from email.parser import BytesHeaderParser\nfrom pathlib import Path,PurePosixPath\nimport csv,base64,re,hashlib,io,json\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndef blob(f,ceiling=70000000):\n assert f.resolve(strict=True)==f and f.is_file() and f.stat().st_size<=ceiling\n return f.read_bytes()\ndef h(raw):return hashlib.sha256(raw).hexdigest()\npf=root/'ledger/overseer/packets/W05/a1/s9-dbos-preflight.json'\nassert h(blob(pf))=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\nsigned=json.loads(blob(pf))\nlock=blob(root/'requirements.lock')\nassert h(lock)==signed['lock_sha256']\nvenv=Path(signed['python']).parents[1]\nassert venv==Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix')\nsite=venv/'Lib/site-packages'\nassert h(blob(Path(signed['python'])))==signed['interpreter_sha256']\nscope=['numpy']\nmetrics={}\nfor name in scope:\n version,=re.findall(r'(?m)^'+name+r'==([0-9.]+) ',lock.decode('utf-8'))\n folder=site/(name.replace('-','_')+'-'+version+'.dist-info')\n meta=BytesHeaderParser().parsebytes(blob(folder/'METADATA'))\n assert meta['Version']==version and meta['Name'].lower().replace('_','-')==name\n record=blob(folder/'RECORD')\n hashed=0\n size=0\n unverified=[]\n deps=[]\n notices={}\n native={}\n for ordinal,(label,digest,expected_size) in enumerate(csv.reader(io.StringIO(record.decode('utf8')))):\n  rel=PurePosixPath(label.replace('\\\\','/'))\n  if digest=='':\n   if rel.suffix=='.pyc':continue\n   assert rel.as_posix()==folder.name+'/RECORD'\n   continue\n  assert not rel.is_absolute() and ':' not in label\n  if '..' in rel.parts:\n   assert rel.parts[:4]==('..','..','..','Scripts') or rel.parts[:3]==('..','..','Scripts')\n   assert rel.name in ('f2py.exe','numpy-config.exe')\n   unverified.append(rel.name)\n   continue\n  content=blob(site/rel)\n  assert int(expected_size)==len(content) and digest=='sha256='+base64.urlsafe_b64encode(hashlib.sha256(content).digest()).decode().rstrip('='),(name,ordinal)\n  if \".dist-info/\" in label and \"license\" in label.lower():notices[label]=h(content)\n  if rel.suffix in (\".dll\",\".pyd\"): native[label]=h(content)\n  hashed+=1\n  size+=len(content)\n for edge in meta.get_all('Requires-Dist') or ():\n  if 'extra' in edge:continue\n  assert edge.lower().split(' ')[0].split('[')[0].split('>')[0].split('~')[0] in scope\n  deps.append(edge)\n metrics[name]=dict(version=version,record_sha256=h(record),hashes_checked=hashed,bytes_checked=size,entry_points_not_run=unverified,dependency_labels=deps,notices=notices,terms_lead=(meta['License-Expression'] or meta['License'] or next((r for r in (meta.get_all('Classifier') or []) if 'License ::' in r),'unknown')).splitlines()[0][:70])\n\npinf=root/'pins.yaml'\nassert h(blob(pinf))=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\nosvf=Path('D:/Plans/hexGenieOS/evidence/s0-02/lock-osv.json')\nassert h(blob(osvf))=='337e42db73d5b1870216c95dce211bb16736c0aaafd03b14c18e4acc7f991624'\npins=json.loads(blob(pinf))\nosv=json.loads(blob(osvf))\nassert osv['lock_sha256']==h(lock)==pins['python_lock']['sha256']\nquestions=osv['request']['queries']\nanswers=osv['response']['results']\nassert len(questions)==len(answers)\nfor name,m in metrics.items():\n row=pins['tools'][name]\n assert row['version']==m['version'] and row['status']=='HASH_VERIFIED_INSTALLED'\n assert row['sha256_manifest_digest']==h(lock) and row['sha256_manifest']=='requirements.lock'\n assert row['advisories']['status']=='NO_MATCH'\n idx,=[i for i,q in enumerate(questions) if q=={'package':{'name':name,'ecosystem':'PyPI'},'version':m['version']}]\n assert answers[idx]=={}\n m['native']=native\n assert m['native'] and set(n.split('/')[0] for n in m['native'])=={'numpy','numpy.libs'}\n m.update(checked_at=osv['checked_at'],osv_historical_index=idx,osv_matches_at_capture=0,admission=row['status'],notice_from_pins=row['license'])\n\n\nreceipt=root/'ledger/overseer/packets/W12/a1/s9-numpy-pins.json'\nassert h(blob(receipt))=='3cadc244995a95c190717a9dbeb5ed8102da2d95fd981a0b2a720bb4ba72086a' and metrics==json.loads(blob(receipt))['verified']\nimport sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W12/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n env.update(OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',OMP_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1')\n child=subprocess.run([str(exe),'-IB','-S','-c',\"from pathlib import Path\\nimport os,sys,json,hashlib,struct\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W12/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\nsite=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Lib/site-packages')\\nsys.pycache_prefix=str(here/'pycache')\\nsys.path.append(str(site))\\nblocked=[]\\ndef guard(evt,args):\\n if evt.startswith(('os.system','os.spawn','os.exec','subprocess.','webbrowser.','socket.')) or evt in ('os.mkdir','os.rmdir','os.remove','os.rename','os.link','os.symlink','os.chmod') or evt=='open' and args[2]&(os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):\\n  blocked.append(evt)\\n  raise PermissionError\\nsys.addaudithook(guard)\\nimport numpy as np\\nassert np.__version__=='2.4.6' and Path(np.__file__).resolve()==site/'numpy/__init__.py'\\nfaces=np.array([[0,2,1],[0,1,3],[0,3,2],[1,2,3]],dtype='<i8')\\ndef inspect(v,fs):\\n tris=v[fs]\\n edges=[(int(f[i]),int(f[(i+1)%3])) for f in fs for i in range(3)]\\n closed=all(edges.count((b,a))==edges.count((a,b))==1 for a,b in edges)\\n vol=int(np.sum(tris[:,0]*np.cross(tris[:,1],tris[:,2])))\\n return dict(volume6=vol,closed=closed,bounds=(np.max(v,axis=0)-np.min(v,axis=0)).tolist())\\nobserved=[]\\nfor height in (1,3,5,7):\\n v=np.array([[0,0,0],[4,0,0],[0,9,0],[0,0,height]],dtype='<i8')\\n f=inspect(v,faces)\\n assert f==dict(volume6=36*height,closed=True,bounds=[4,9,height])\\n # A zero-contribution triangle reversed leaves dimensions and origin-based volume unchanged.\\n for i in range(3):\\n  fs=faces.copy()\\n  fs[i]=fs[i,::-1].copy()\\n  g=inspect(v,fs)\\n  assert g==dict(f,closed=False)\\n assert inspect(v+np.array([-100,3,17]),faces)==f\\n observed.append(f)\\nassert not blocked and not any(here.iterdir())\\nprint(json.dumps(dict(reference=observed,nonzero_offset=4,orientation_controls=12,unchanged_dimensions_and_volume=True,blocked_events=len(blocked))))\"],cwd=d,env=env,timeout=24,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+  ]
+}

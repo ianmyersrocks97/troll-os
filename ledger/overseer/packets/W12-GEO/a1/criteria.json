@@ -1,0 +1,9 @@
+{
+  "id": "W12-GEO",
+  "criteria": [
+    "Exercise HIVE-261 on synthetic closed solids in two sizes, a concrete input-to-output conversion and independent decode. Compare exact scalar computation and actual pinned NumPy computation, testing oriented faces, dimensions, watertight incidence, vertex order, signed volume and at least one topology defect that preserves dimensions, triangle count and apparent volume.",
+    "Freeze identical inputs, output, budget and acceptance across implementations. Log multiple cold launches and warm trials with measured costs and unknowns, dependency closure and terms. Honest ranking with fallback retained and explicit limits. No claims for untested tools.",
+    "Deny untrusted or altered libraries, arbitrary paths, unsafe input, oversize or noncanonical bytes and failed checks before effects. Enforce STOP, small resource bounds, isolated temporary children and no duplicate publication. Exercise actual fallback and prior verification paths."
+  ],
+  "runtime": true
+}
