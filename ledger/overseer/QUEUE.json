@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T04:20:21+00:00",
+  "updated": "2026-12-15T04:20:44+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5611,6 +5611,44 @@
       "review.md_sha256": "d1c4e1a79fdc8aae960547d392f4554749e84ea99cc07201b4a0aa978112fb37",
       "integration.json_sha256": "28c18fabea42640d5b9c672f6968da2a9cb876202db8060b2cc136a5e7a36621",
       "protected.json_sha256": "ff1708cceb0e31b1d0773981d3d3a71147a0386a394a43e7fe02438ee47d288f"
+    },
+    {
+      "id": "W15-WORKSPACE",
+      "title": "Neutral keyboard workspace connected to the incumbent Pantheon runtime",
+      "touches": [
+        "scaffold/workspace/pantheon_desk.py",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "reports/W15_WORKSPACE.md"
+      ],
+      "criteria": "Drive a useful first task by keyboard in the actual Textual app, reusing existing Pantheon and the real work-order Store. Provide Make, Plan, Research and Do with observable purpose, clear offline constraints, direct settings, status, outputs and verifiable receipts. Show visible focus, readable short and narrow layouts and accessible text alternatives. Do not claim general agent or user-study results. Use the same bound R1 task, operator verification and controls across neutral and optional personas. Re-open state, pause, resume by held intent and cancel an unfinished job via existing controls. Prove correct state and authority under changed presentation, double submit, unexpected input, stale or changed binding, STOP and an unauthorized request. No second scheduler, authority, display-derived permission or accidental promotion. Check actual local outputs and verification independently on two changed synthetic examples. Enforce scratch, no network apart from OS-local event loop plumbing, kernel control limits, pin, deadline and cleanup boundaries. Refuse stale or substituted evidence. Recovery and repeated actions must not duplicate steps, effects or receipts. Keep incumbent fallback, reservations and usage limits visible.",
+      "source": "W15",
+      "parent": "W15",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01",
+        "W04",
+        "W05"
+      ],
+      "rank": 65,
+      "attempt": 1,
+      "updated": "2026-12-15T04:20:44+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W15-WORKSPACE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W15-WORKSPACE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Drive a useful first task by keyboard in the actual Textual app, reusing existing Pantheon and the real work-order Store. Provide Make, Plan, Research and Do with observable purpose, clear offline constraints, direct settings, status, outputs and verifiable receipts. Show visible focus, readable short and narrow layouts and accessible text alternatives. Do not claim general agent or user-study results.",
+        "Use the same bound R1 task, operator verification and controls across neutral and optional personas. Re-open state, pause, resume by held intent and cancel an unfinished job via existing controls. Prove correct state and authority under changed presentation, double submit, unexpected input, stale or changed binding, STOP and an unauthorized request. No second scheduler, authority, display-derived permission or accidental promotion.",
+        "Check actual local outputs and verification independently on two changed synthetic examples. Enforce scratch, no network apart from OS-local event loop plumbing, kernel control limits, pin, deadline and cleanup boundaries. Refuse stale or substituted evidence. Recovery and repeated actions must not duplicate steps, effects or receipts. Keep incumbent fallback, reservations and usage limits visible."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

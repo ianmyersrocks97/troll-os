@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T04:20:21+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T04:20:44+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 33c586f7526d9060190fbd9989c6a55e06d9b5dc. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:20:21+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0597a4aa5188e0484cc7836811ae4fef9a085207. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:20:44+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-81 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+81 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W14-FIXTURE integrated at 33c586f7526d9060190fbd9989c6a55e06d9b5dc. Windows and non-root WSL re-created the same 40,960-byte USTAR payload and six public SQL observations. Independent reconstruction of the USTAR headers from Git matched the archive hash. No guest boot, OS selection, signing, hardware or recovery claim. Direct recheck on both hosts rejected a truncated challenge [before](packets/W14-FIXTURE/a1/before-recheck.json) and [after](packets/W14-FIXTURE/a1/after-recheck.json) merge. One initial supplementary run ended with WinError 32 on empty folder removal. The folder was removed and the bounded cleanup rerun finished with zero retries. See [integration](packets/W14-FIXTURE/a1/integration.json).
+Prepared W15-WORKSPACE a1. Serial builder on hive/W15-WORKSPACE-a1. See [W15-WORKSPACE brief](packets/W15-WORKSPACE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
+- [W14-FIXTURE](packets/W14-FIXTURE/a1/integration.json) 33c586f matched the public archive and direct CLI recheck on Windows and WSL. No guest or selection. See [cleanup](../../receipts/README.md).
 - [W07-PROFILE](packets/W07-PROFILE/a1/integration.json) 9fbe75b matched both full GGUF digests and 660 tensor records. No load, switching or live reasoning evidence.
 - [W13-FILE](packets/W13-FILE/a1/integration.json) 63e1cea. Nine fixed speech turns and nine W08 edits. Three characters, one voice. Median 2.01 s, max 7.22 s for 36 file turns. No devices, OBS or animation.
 - [W12](packets/W12/a1/integration.json) 4793f38. Keep W08 for exact audio and scalar for three synthetic meshes. 24,580 mismatches and 268 face reversals checked.

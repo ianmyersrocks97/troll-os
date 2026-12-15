@@ -1,0 +1,9 @@
+{
+  "id": "W15-WORKSPACE",
+  "criteria": [
+    "Drive a useful first task by keyboard in the actual Textual app, reusing existing Pantheon and the real work-order Store. Provide Make, Plan, Research and Do with observable purpose, clear offline constraints, direct settings, status, outputs and verifiable receipts. Show visible focus, readable short and narrow layouts and accessible text alternatives. Do not claim general agent or user-study results.",
+    "Use the same bound R1 task, operator verification and controls across neutral and optional personas. Re-open state, pause, resume by held intent and cancel an unfinished job via existing controls. Prove correct state and authority under changed presentation, double submit, unexpected input, stale or changed binding, STOP and an unauthorized request. No second scheduler, authority, display-derived permission or accidental promotion.",
+    "Check actual local outputs and verification independently on two changed synthetic examples. Enforce scratch, no network apart from OS-local event loop plumbing, kernel control limits, pin, deadline and cleanup boundaries. Refuse stale or substituted evidence. Recovery and repeated actions must not duplicate steps, effects or receipts. Keep incumbent fallback, reservations and usage limits visible."
+  ],
+  "runtime": true
+}

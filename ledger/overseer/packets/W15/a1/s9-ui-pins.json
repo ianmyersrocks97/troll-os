@@ -1,0 +1,190 @@
+{
+  "utc": "2026-12-15T02:42:25+00:00",
+  "revision": "a35860de6f934c0550b5871e5478cdad940a6d08",
+  "scope": "Static S0-02 fixed environment. Local RECORDs, installed files, metadata and historical S0-02 OSV rows only, excluding bytecode and unused entry-point executables. No import or runtime admission from this probe. Metadata leads, no legal conclusions. Hash-lock verification and deployment gates remain distinct.",
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "from email.parser import BytesHeaderParser\nfrom pathlib import Path,PurePosixPath\nimport csv,base64,re,hashlib,io,json\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndef blob(f,ceiling=8000000):\n assert f.resolve(strict=True)==f and f.is_file() and f.stat().st_size<=ceiling\n return f.read_bytes()\ndef h(raw):return hashlib.sha256(raw).hexdigest()\npf=root/'ledger/overseer/packets/W05/a1/s9-dbos-preflight.json'\nassert h(blob(pf))=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\nsigned=json.loads(blob(pf))\nlock=blob(root/'requirements.lock')\nassert h(lock)==signed['lock_sha256']\nvenv=Path(signed['python']).parents[1]\nassert venv==Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix')\nsite=venv/'Lib/site-packages'\nassert h(blob(Path(signed['python'])))==signed['interpreter_sha256']\nscope=['textual','rich','markdown-it-py','platformdirs','pygments','typing-extensions','mdit-py-plugins','mdurl','linkify-it-py']\nmetrics={}\nfor name in scope:\n version,=re.findall(r'(?m)^'+name+r'==([0-9.]+) ',lock.decode('utf-8'))\n folder=site/(name.replace('-','_')+'-'+version+'.dist-info')\n meta=BytesHeaderParser().parsebytes(blob(folder/'METADATA'))\n assert meta['Version']==version and meta['Name'].lower().replace('_','-')==name\n record=blob(folder/'RECORD')\n hashed=0\n size=0\n unverified=[]\n deps=[]\n notices={}\n for ordinal,(label,digest,expected_size) in enumerate(csv.reader(io.StringIO(record.decode('utf8')))):\n  rel=PurePosixPath(label.replace('\\\\','/'))\n  if digest=='':\n   if rel.suffix=='.pyc':continue\n   assert rel.as_posix()==folder.name+'/RECORD'\n   continue\n  assert not rel.is_absolute() and ':' not in label\n  if '..' in rel.parts:\n   assert rel.parts[:4]==('..','..','..','Scripts') or rel.parts[:3]==('..','..','Scripts')\n   assert rel.name in ('pygmentize.exe','markdown-it.exe','textual.exe')\n   unverified.append(rel.name)\n   continue\n  content=blob(site/rel)\n  assert int(expected_size)==len(content) and digest=='sha256='+base64.urlsafe_b64encode(hashlib.sha256(content).digest()).decode().rstrip('='),(name,ordinal)\n  if \".dist-info/\" in label and \"license\" in label.lower():notices[label]=h(content)\n  hashed+=1\n  size+=len(content)\n for edge in meta.get_all('Requires-Dist') or ():\n  if 'extra' in edge and not any(x in edge for x in ('\"plugins\"','\"linkify\"')):continue\n  assert edge.lower().split(' ')[0].split('[')[0].split('>')[0].split('~')[0] in scope\n  deps.append(edge)\n metrics[name]=dict(version=version,record_sha256=h(record),hashes_checked=hashed,bytes_checked=size,entry_points_not_run=unverified,dependency_labels=deps,notices=notices,terms_lead=(meta['License-Expression'] or meta['License'] or next((r for r in (meta.get_all('Classifier') or []) if 'License ::' in r),'unknown')).splitlines()[0][:70])\n\npinf=root/'pins.yaml'\nassert h(blob(pinf))=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\nosvf=Path('D:/Plans/hexGenieOS/evidence/s0-02/lock-osv.json')\nassert h(blob(osvf))=='337e42db73d5b1870216c95dce211bb16736c0aaafd03b14c18e4acc7f991624'\npins=json.loads(blob(pinf))\nosv=json.loads(blob(osvf))\nassert osv['lock_sha256']==h(lock)==pins['python_lock']['sha256']\nquestions=osv['request']['queries']\nanswers=osv['response']['results']\nassert len(questions)==len(answers)\nfor name,m in metrics.items():\n row=pins['tools'][name]\n assert row['version']==m['version'] and row['status']=='HASH_VERIFIED_INSTALLED'\n assert row['sha256_manifest_digest']==h(lock) and row['sha256_manifest']=='requirements.lock'\n assert row['advisories']['status']=='NO_MATCH'\n idx,=[i for i,q in enumerate(questions) if q=={'package':{'name':name,'ecosystem':'PyPI'},'version':m['version']}]\n assert answers[idx]=={}\n m.update(checked_at=osv['checked_at'],osv_historical_index=idx,osv_matches_at_capture=0,admission=row['status'],notice_from_pins=row['license'])\n\nprint(json.dumps(metrics,sort_keys=True))"
+  ],
+  "exit": 0,
+  "verified": {
+    "linkify-it-py": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 65957,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [],
+      "entry_points_not_run": [],
+      "hashes_checked": 11,
+      "notice_from_pins": "MIT",
+      "notices": {
+        "linkify_it_py-2.2.0.dist-info/licenses/LICENSE": "db5d71f61f0f781f5078df4b6a00d5d3c799fb0bb82bcf448a688e9762618a2e"
+      },
+      "osv_historical_index": 74,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "b2ebfc103e10af5baf5e45e53a6281330a6d8a12fef73ae19d7c10ef63983ad6",
+      "terms_lead": "MIT",
+      "version": "2.2.0"
+    },
+    "markdown-it-py": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 252134,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [
+        "mdurl~=0.1",
+        "linkify-it-py>=1,<3 ; extra == \"linkify\"",
+        "mdit-py-plugins>=0.5.0 ; extra == \"plugins\""
+      ],
+      "entry_points_not_run": [
+        "markdown-it.exe"
+      ],
+      "hashes_checked": 75,
+      "notice_from_pins": "License :: OSI Approved :: MIT License",
+      "notices": {
+        "markdown_it_py-4.3.0.dist-info/licenses/LICENSE": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484",
+        "markdown_it_py-4.3.0.dist-info/licenses/LICENSE.markdown-it": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473"
+      },
+      "osv_historical_index": 80,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "cedb5f80774157c717b819eafac7596316e04112942cf7186a4fae7751b4f713",
+      "terms_lead": "License :: OSI Approved :: MIT License",
+      "version": "4.3.0"
+    },
+    "mdit-py-plugins": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 182189,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [
+        "markdown-it-py>=3.0.0,<5.0.0"
+      ],
+      "entry_points_not_run": [],
+      "hashes_checked": 63,
+      "notice_from_pins": "License :: OSI Approved :: MIT License",
+      "notices": {
+        "mdit_py_plugins-0.7.0.dist-info/licenses/LICENSE": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484"
+      },
+      "osv_historical_index": 84,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "739eb47443f5e3fcbb82370c8737dfceb72fa0cbd560e086700c193e56fab10e",
+      "terms_lead": "License :: OSI Approved :: MIT License",
+      "version": "0.7.0"
+    },
+    "mdurl": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 22522,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [],
+      "entry_points_not_run": [],
+      "hashes_checked": 12,
+      "notice_from_pins": "License :: OSI Approved :: MIT License",
+      "notices": {
+        "mdurl-0.1.2.dist-info/LICENSE": "7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955"
+      },
+      "osv_historical_index": 85,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "9a1b05128e711beabd7684e116fcf408ce8cff7ef10e7e8b359b248924fe529c",
+      "terms_lead": "License :: OSI Approved :: MIT License",
+      "version": "0.1.2"
+    },
+    "platformdirs": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 684273,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [],
+      "entry_points_not_run": [],
+      "hashes_checked": 23,
+      "notice_from_pins": "MIT",
+      "notices": {
+        "platformdirs-4.14.10.dist-info/licenses/LICENSE": "29e0fd62e929850e86eb28c3fdccf0cefdf4fa94879011cffb3d0d4bed6d4db6"
+      },
+      "osv_historical_index": 114,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "198ef37600362a205c603cd60c4d5dccee2d47e930598e7096e0d9aabd04de1d",
+      "terms_lead": "MIT",
+      "version": "4.14.10"
+    },
+    "pygments": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 4592257,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [],
+      "entry_points_not_run": [
+        "pygmentize.exe"
+      ],
+      "hashes_checked": 350,
+      "notice_from_pins": "BSD-2-Clause",
+      "notices": {
+        "pygments-2.21.0.dist-info/licenses/AUTHORS": "71a83872ad82f57be692cf827e048e2cd51d45169cfa1ea3f28706d97a872c0f",
+        "pygments-2.21.0.dist-info/licenses/LICENSE": "a9d66f1d526df02e29dce73436d34e56e8632f46c275bbdffc70569e882f9f17"
+      },
+      "osv_historical_index": 128,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "07b87f1805fb034f35eff3d027fa0260464966147e89b9c5ec58f57ffd0f916f",
+      "terms_lead": "BSD-2-Clause",
+      "version": "2.21.0"
+    },
+    "rich": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 949750,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [
+        "markdown-it-py (>=2.2.0)",
+        "pygments (>=2.13.0,<3.0.0)",
+        "typing-extensions (>=4.0.0,<5.0) ; python_version < \"3.11\""
+      ],
+      "entry_points_not_run": [],
+      "hashes_checked": 84,
+      "notice_from_pins": "MIT",
+      "notices": {
+        "rich-13.9.4.dist-info/LICENSE": "deed7c17a4318158190a3ea239cc879a5a50271cebb98ae7025f48fbe58dca15"
+      },
+      "osv_historical_index": 141,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "ed31d6149cc5f1c77d3c149a4de1e8de93cfe216505f1973376d1225a8ed4eca",
+      "terms_lead": "MIT",
+      "version": "13.9.4"
+    },
+    "textual": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 2703965,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [
+        "markdown-it-py[linkify,plugins] (>=2.1.0)",
+        "platformdirs (>=3.6.0,<5)",
+        "pygments (>=2.19.2,<3.0.0)",
+        "rich (>=13.3.3)",
+        "typing-extensions (>=4.4.0,<5.0.0)"
+      ],
+      "entry_points_not_run": [],
+      "hashes_checked": 268,
+      "notice_from_pins": "MIT",
+      "notices": {
+        "textual-6.2.1.dist-info/LICENSE": "94f290a762376dfdb7768e42070618b0abfd2a2799eab1b1c097816c3a39eb57"
+      },
+      "osv_historical_index": 157,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "583e316cfd14ccf126b86372d8417089ed69109bff16fd3fa088bf9336bb330c",
+      "terms_lead": "MIT",
+      "version": "6.2.1"
+    },
+    "typing-extensions": {
+      "admission": "HASH_VERIFIED_INSTALLED",
+      "bytes_checked": 182342,
+      "checked_at": "2026-12-13T00:12:02.013411+00:00",
+      "dependency_labels": [],
+      "entry_points_not_run": [],
+      "hashes_checked": 6,
+      "notice_from_pins": "PSF-2.0",
+      "notices": {
+        "typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+      },
+      "osv_historical_index": 163,
+      "osv_matches_at_capture": 0,
+      "record_sha256": "9e07fea845cac76293d927afa7157a14ecba39b318bc8af236b8de530b7656c1",
+      "terms_lead": "PSF-2.0",
+      "version": "4.16.0"
+    }
+  }
+}
