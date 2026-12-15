@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T00:00:47+00:00",
+  "updated": "2026-12-15T00:11:53+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4875,17 +4875,17 @@
       "criteria": "Build the missing host-side projection for the reviewed route checker. Use a complete bounded result.json and a host-owned Inspect EvalLog object from the pinned version with order, run identities, expected route, independent digest bindings and deployment IDs. Call the original check unchanged. Never infer the Inspect run ID from the outer run name, or synthesize gateway_backend from the response headers. Exercise real Inspect 0.3.297 object shapes in memory with synthetic data, a full 16-sample 5/11 switch, mixed and direct controls, and a 14-sample extraction projection. Match the log score, actual backend, sample ID, cache-inclusive input count, output count, timing, alias and completion. Check both body-free and failed-command projections. Preserve prior offline results. No new evaluator, service, command, credentials, exposure of discarded fields, or host changes. Refuse stale, mismatched or reordered logs even with success totals, invalidated or partial results, error retries, altered deployments, missing metadata and nonfinite or duplicate JSON. Validate trusted raw binding before projection. No path following, real records, prompts, CLI use, inference, private data, acceptance or activation. Demonstrate that canaries in excluded data do not escape via output or exception text and that repeated checks have no effects.",
       "source": "S0",
       "parent": "S0-05",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "S0-03",
         "S0-04"
       ],
       "rank": 25,
       "attempt": 1,
-      "updated": "2026-12-15T00:00:47+00:00",
+      "updated": "2026-12-15T00:11:52+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/S0-05-PROJECT-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -4893,7 +4893,9 @@
         "../../../Plans/hexGenieOS/receipts/HX-S0-05.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/S0-05-PROJECT/a1/criteria.json"
+        "ledger/overseer/packets/S0-05-PROJECT/a1/criteria.json",
+        "ledger/overseer/packets/S0-05-PROJECT/a1/integration.json",
+        "ledger/overseer/packets/S0-05-PROJECT/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -4901,7 +4903,11 @@
         "Exercise real Inspect 0.3.297 object shapes in memory with synthetic data, a full 16-sample 5/11 switch, mixed and direct controls, and a 14-sample extraction projection. Match the log score, actual backend, sample ID, cache-inclusive input count, output count, timing, alias and completion. Check both body-free and failed-command projections. Preserve prior offline results. No new evaluator, service, command, credentials, exposure of discarded fields, or host changes.",
         "Refuse stale, mismatched or reordered logs even with success totals, invalidated or partial results, error retries, altered deployments, missing metadata and nonfinite or duplicate JSON. Validate trusted raw binding before projection. No path following, real records, prompts, CLI use, inference, private data, acceptance or activation. Demonstrate that canaries in excluded data do not escape via output or exception text and that repeated checks have no effects."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+      "review.md_sha256": "6947f32eee217516a8b4a9b5078d093d47b80ceb00c2c2d61060ffa552c7682a",
+      "integration.json_sha256": "fcd265936a0118c4178d2b1227d8123943f7f48cf882005105e2a5e00067984f",
+      "protected.json_sha256": "305abc35454fc68db462e59f3e1719b794ac4fe77b40edd2ed9239e5d53278db"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

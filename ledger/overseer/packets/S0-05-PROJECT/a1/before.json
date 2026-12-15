@@ -1,0 +1,170 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "test"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "67ca0b930fb8d81086a35976b2e3d8a23c2e6b32e831291057cc863c701c69ab",
+    "seconds": 2.36
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "contract"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "222e2f7388abb2fee97e13dcf05ff25f73e95332c72983b1bbd504c181cb48ca",
+    "seconds": 2.312
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "security"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "d0b4eb14ae64134d627a1cff905bc3674b25239ae7a382a040485aaac906357c",
+    "seconds": 2.297
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "test"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "a06facac688ed29ddd8cc37e1fcb2fc03863af34ed7e0cae4ebd2619ce076a9f",
+    "seconds": 0.093
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "contract"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "619e938f0066964d9c3f4ae1f2e63606925caecfabd1611002567827fd50929e",
+    "seconds": 2.329
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "34c98b8db3d4b2d14f64b8ae6e76bb39d11dfe26375463c03cfbc759a3920c0c",
+    "seconds": 0.703
+  },
+  "route-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "contract"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-route-contract.log",
+    "sha256": "48dc498ec4541c63282b1970d3cb4c7b1ca419dc0a7bf4cb6c3d7e8b1f60cab4",
+    "seconds": 0.125
+  },
+  "route-security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "security"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-route-security.log",
+    "sha256": "f4a5a58c4ae2ff78c782a60d460d32622ab3b2729b8bcd8bee874f409c3ef9d8",
+    "seconds": 0.109
+  },
+  "history": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport ast,hashlib,sys,json,subprocess\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/S0-05/a1/s9-public-route-evidence.json'\nassert p.resolve()==p and hashlib.sha256(p.read_bytes()).hexdigest()=='00702de20919f122f97426495709d6ea624d5db944914214e274a0aea574db55'\nprior=json.loads(p.read_bytes())\nfor f,d in prior['inputs'].items():\n assert (root/f).resolve(strict=True)==root/f and hashlib.sha256((root/f).read_bytes()).hexdigest()==d\ndata=prior['public_dev_results']\nassert len(data)==len({r['run_id'] for r in data})==6\nassert all(r['split']=='dev' and r['suite'] in ['hive_sql','hive_extract'] for r in data)\nassert all(r['samples']==sum(r['served_by'].values()) and r['accuracy']==r['correct']/r['samples'] for r in data)\nassert all(r['inspect_status']==['success'] and r['incumbent_state_identical'] is True for r in data)\nmixed,fault=[next(r['served_by'] for r in data if r['run_id']==key) for key in ['sql-dev-incumbent-v1','sql-fault-v1']]\nassert mixed=={'openai/openai/gpt-oss-20b':13,'openai/nanbeige4.3-3b':3}\nassert fault=={'openai/openai/gpt-oss-20b':5,'openai/nanbeige4.3-3b':11}\nassert prior['status']=='BLOCKED' and prior['new_execution']=='NOT_RUN'\nprint(json.dumps(dict(inputs=len(prior['inputs']),public_aggregate_rows=len(data),requested_default_baseline=mixed,reported_fault=fault,scope='Aggregate comparison only, no attribution to a particular sample or request, no model test or deployment.')) )"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-history.log",
+    "sha256": "c0e126c6fb5ee70320e73a3d9c229214febcefb69a02e76b1a836f2bc6f7a2ee",
+    "seconds": 0.063
+  },
+  "shape": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport hashlib,ast,json\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nf=root/'ops/run_s0_05_eval.py'\nassert f.resolve(strict=True)==f and hashlib.sha256(f.read_bytes()).hexdigest()=='fe1b5475061f7a40d2a12a8985259da8acf222e7164f858d688fc01d370afad9'\nsource=ast.parse(f.read_bytes())\nfields={}\nfor node in ast.walk(source):\n if isinstance(node,ast.Assign) and isinstance(node.value,ast.Dict) and len(node.targets)==1:\n  name=getattr(node.targets[0],'id',None)\n  if name in ('report','row','record','request_tags','log_summary'):\n   assert name not in fields\n   fields[name]=[ast.literal_eval(v) for v in node.value.keys]\nassert set(fields['request_tags'])=={'work_id','lane','run_id'}\nassert fields['row']==['sample_id','status','backend_model','backend_api_base','deployment_id','after_fault','received_at']\nassert set(fields['record'])==set('id sample_id served_by response_alias backend_api_base input_tokens output_tokens elapsed_seconds after_fault scores error_type'.split())\nassert set(fields['report']) >= set('work_id run_id suite split requested_route limited_diagnostic serving_models hook_errors logs failure samples accuracy fault post_fault_samples restore incumbent_state_identical'.split())\nprint(json.dumps({'source_only':True,'bundled_header_fields':fields['row'],'samples':fields['record'],'report_fields':len(fields['report']),'missing_in_both':sorted(set(fields['request_tags'])-set(fields['row'])-set(fields['record'])),'conclusion':'Header and sample rows lack run ID. Scope must come from host-owned membership evidence. No per-run OTLP reconciliation.'}))"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-shape.log",
+    "sha256": "b645285ab623dcda2a7d1be2a871b9ba24742be91c14fda3bc4625e532edc610",
+    "seconds": 0.062
+  },
+  "exhaustive": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib,json,sys\nfrom pathlib import Path\nfrom collections import Counter\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nbranch='hive/S0-05-ROUTES-a1'\nimport subprocess\ndef blob(name):\n return subprocess.check_output(['git','--no-optional-locks','show',branch+':ops/'+name])\nassert Path(subprocess.check_output(['git','--no-optional-locks','rev-parse','--show-toplevel']).decode().strip())==root\nfor name in ('check_s0_05_routes.py','test_s0_05_routes.py'):\n f=root/'ops'/name\n assert f.resolve()==f and f.read_bytes().replace(b'\\r\\n',b'\\n')==blob(name)\nsys.path.insert(0,str(root/'ops'))\nfrom test_s0_05_routes import Fixture,INC,ALT\ndenials=Counter()\ndef denied(instance,family):\n try:instance.verify()\n except ValueError as ex:denials[(family,str(ex))]+=1\n else:raise AssertionError(family)\nfor i in range(1,16):\n x=Fixture(fault=i,prefix=i).verify()\n assert x['served_by']=={INC:i,ALT:16-i} and x['post_fault_samples']==16-i\nfor ix in range(16):\n f=Fixture()\n f.events.insert(ix,f.events[ix].copy())\n denied(f,'two successes')\n f=Fixture()\n f.log.samples[ix].gateway_backend['deployment_id']=f.events[ix]['deployment_id']='third'\n denied(f,'deployment')\n for j in range(5,16) if ix<5 else ():\n  f=Fixture()\n  x,y=f.events[ix],f.events[j]\n  for fld in ('backend_model','backend_api_base','deployment_id'):x[fld],y[fld]=y[fld],x[fld]\n  for i in (ix,j):\n   f.log.samples[i].gateway_backend.update(f.events[i])\n   f.rows[i].update(served_by=f.events[i]['backend_model'],backend_api_base=f.events[i]['backend_api_base'])\n  assert Counter(z['served_by'] for z in f.rows)==f.result['serving_models']=={INC:5,ALT:11}\n  denied(f,'cross-boundary swap')\nf=Fixture();f.result['restore']['exit']=1\ndenied(f,'failed restore')\nassert sum(denials.values())==88 and denials[('cross-boundary swap','wrong serving route')]==55\nprint(json.dumps(dict(valid_synthetic_boundaries=15,refused_synthetic_cases=sum(denials.values()),reasons=[[*k,v] for k,v in sorted(denials.items())],live='NOT_RUN'))) "
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-exhaustive.log",
+    "sha256": "563afe55ec4e1ea230a95309b49f960c90c7ceaca84b54e1474e389ab027f840",
+    "seconds": 0.219
+  },
+  "inspect-shape": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import hashlib,json,pathlib,os,subprocess as sp\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=Path('ledger/overseer')\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef sha(f):return hashlib.sha256(Path(f).read_bytes()).hexdigest()\ndef read(f):return json.loads(Path(f).read_bytes())\nimport ast,base64,csv\npp=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert sha(pp)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\nprov=read(pp)\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe.resolve()==exe and sha(exe)==prov['interpreter_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nrecord=site/'inspect_ai-0.3.297.dist-info/RECORD'\nassert record.resolve()==record and sha(record)=='dce093bd6904e67a518f34c994ec621c788396b8e1f43f763fe58fae615fd4de'\nfiles={path:(h,n) for path,h,n in csv.reader(record.read_text(encoding='utf-8').splitlines()) if path.startswith('inspect_ai/') and path.endswith('.py')}\ndef pinned_module(name):\n assert name in files and (site/name).resolve(strict=True)==site/name and (site/name).is_relative_to(site)\n expected,size=files[name]\n assert int(size)==(site/name).stat().st_size<400000\n data=(site/name).read_bytes()\n assert expected=='sha256='+base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b'=').decode()\n return data.decode('utf8')\nassert sha('requirements.lock')=='ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1'\nfor name in files:pinned_module(name)\np=L/'packets/S0-05/a1'\nassert p.resolve(strict=True)==root/p\nimport secrets\nwd=root/p/('public-eval-shape-'+secrets.token_hex(6))\nassert wd.resolve()==wd\nwd.mkdir()\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\nenv.update({k:str(wd) for k in ['TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME']})\nenv['PATH']=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\ncommand=[str(exe),'-IB','-c',\"from pathlib import Path\\nimport contextlib, sys, os, secrets, json, asyncio\\nassert Path.cwd()==Path(sys.argv[2]).resolve()\\nbase=Path(sys.argv[1]).resolve()\\ndef guard(ev,a):\\n if ev in ('subprocess.Popen','os.system','os.exec','os.spawn','os.startfile','socket.getaddrinfo','socket.sendto'):\\n  raise PermissionError('remote or subprocess refused')\\n if ev in ('socket.bind','socket.connect') and (type(a[1])!=tuple or a[1][0]!='127.0.0.1' or (ev=='socket.bind' and a[1][1]!=0) or (ev=='socket.connect' and a[1][1]<49152)):\\n  raise PermissionError('unexpected endpoint')\\n if ev=='open':\\n  if isinstance(a[0],int):return\\n  if a[2] & (os.O_CREAT|os.O_TRUNC|os.O_RDWR|os.O_APPEND|os.O_WRONLY) and str(a[0]).lower()!=os.devnull:\\n   if not Path(a[0]).resolve().is_relative_to(Path.cwd()):raise PermissionError('write')\\nsys.addaudithook(guard)\\nfrom inspect_ai.log import EvalLog\\nfrom inspect_ai.model._model_output import usage_input_tokens\\nimport importlib.metadata\\nassert importlib.metadata.version('inspect-ai')=='0.3.297'\\nspec={'created':'2026-12-14T00:00:00Z','task':'hive_sql','model':'openai/hive-default','config':{'epochs':1},'dataset':{'name':'generated','samples':1},'task_args':{'split':'dev'},'run_id':'inner','task_id':'inner-task','eval_id':'inner-eval'}\\ng={'backend_model':'openai/nanbeige4.3-3b','backend_api_base':'http://127.0.0.1:8080/v1','deployment_id':'synthetic','received_at':1.0,'status':200,'after_fault':True,'sample_id':'hook-fixture'}\\ns={'id':'dataset-fixture','uuid':'hook-fixture','epoch':1,'input':'','target':'','metadata':{},'scores':{'score':{'value':'I'}},'output':{'model':'hive-default','metadata':{'gateway_backend':g},'usage':{'input_tokens':5,'input_tokens_cache_read':3,'input_tokens_cache_write':2,'output_tokens':0,'total_tokens':10},'time':0.25}}\\nr={'total_samples':1,'completed_samples':1,'logged_samples':1}\\nlog=EvalLog.model_validate({'status':'success','eval':spec,'samples':[s],'results':r,'total_samples':1})\\nrow,=log.samples\\nassert row.uuid==g['sample_id'] and row.id=='dataset-fixture' and row.output.metadata['gateway_backend']==g\\nassert row.scores['score'].value=='I' and log.eval.run_id=='inner' and log.eval.model=='openai/hive-default'\\nusage=row.output.usage\\nassert usage_input_tokens(usage)==10 and usage.output_tokens==0\\nprint(json.dumps(dict(version=log.version,samples=log.results.logged_samples,hook_distinct=row.uuid!=row.id,cache_inclusive=usage_input_tokens(usage),output_tokens=usage.output_tokens,observed_api_time=row.output.time,invoked=False)))\",str(root),str(wd)]\nassert not (L/'STOP').exists()\nz=sp.run(command,cwd=wd,env=env,capture_output=True,timeout=40)\nassert z.returncode==0 and not z.stderr, z.stderr.decode(errors='replace')[-600:]\nprint(json.dumps(json.loads(z.stdout)))"
+    ],
+    "revision": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+    "branch": "hive/S0-05-PROJECT-a1",
+    "exit": 0,
+    "log": "before-inspect-shape.log",
+    "sha256": "bf6355faa3e2ac1b8213f2d40c2e3c3c97d436cf88e98c79add1ab797be29c76",
+    "seconds": 2.406
+  }
+}
