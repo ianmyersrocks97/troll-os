@@ -1,0 +1,86 @@
+{
+  "recorded": "2026-12-15T07:16:42+00:00",
+  "base": "db8de49afe2ac0a7907e095b054e8105fcbb5618",
+  "authority": "28c18fabea42640d5b9c672f6968da2a9cb876202db8060b2cc136a5e7a36621",
+  "scope": "Supplementary coordinator observations for the W14-FIXTURE CLI review gap only. The two hosts each used a fresh separate challenge and the same six cases. The three invalid inputs were expected to be refused on each. No untrusted workload, VM access, W14 acceptance or OS choice.",
+  "invocation": [
+    "python",
+    "-IB",
+    "-S",
+    "-"
+  ],
+  "stdin": "import hashlib,json,os,pathlib,runpy,secrets,subprocess,sys,time\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\npacket=root/\"ledger/overseer/packets/W14-FIXTURE/a1\"\nassert root.resolve(strict=True)==Path.cwd()==root and packet.resolve(strict=True)==packet and not os.path.lexists(root/\"ledger/overseer/STOP\")\nh=lambda b:hashlib.sha256(b).hexdigest()\npy=Path(sys.executable)\nexe=Path(\"C:/Windows/System32/wsl.exe\")\nsrc=root/\"os-image/tests/test_comparison_fixture.py\"\npins={src:'5904c62f7adfcc418527d50575d61cda74c56c93ee6ddf871172449d8a888b2f',py:'5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec',exe:'51d92e6e565162f4a84f2c9b34cc320ae24f3d5a2c6141fac4b8d122b05146fc'}\ndef check():\n for path,expected in pins.items():\n  assert path.resolve(strict=True)==path and path.stat().st_size<5000000 and not any(p.lstat().st_file_attributes&1024 for p in (path,*path.parents))\n  assert h(path.read_bytes())==expected\ncheck()\ng=runpy.run_path(str(src))\nassert g['guard']()=='windows'\nbundle=g['bundle']()\nassert len(bundle)==40960 and h(bundle)=='4b8cc3d638745bc469d55ec0888e70815ebf8dadd5c4aafb2ac97f4417f443df'\nassert h(g['wire'](g['EXPECTED']))=='16020698eac74ba0f043671ad47776882c394dbf58d36167680a73e4e013b9c8'\nresults=[]\nfor system in ['windows','hexgenie']:\n challenge=secrets.token_hex(16)\n with g['stage'](challenge,bundle) as profile:\n  assert profile==packet/('trial-'+challenge)\n  previous=g['profile'](profile)\n  linux='/mnt/d/'+profile.relative_to('D:/').as_posix()\n  command=[str(py),'-IB','-S','comparison_fixture.py','recheck'] if system=='windows' else [str(exe),'--distribution','hexgenie','--user','hexgenie','--cd',linux,'--exec','/usr/bin/python3','-IB','-S','comparison_fixture.py','recheck']\n  challenge=secrets.token_hex(16)\n  expected=g['wire'](dict(trial=challenge,observed=g['EXPECTED'],files=g['FILES']))\n  for label,payload in [('fresh',challenge.encode()+b'\\n'),('short',challenge.encode()),('not_hex',b'X'*32+b'\\n'),('extra',challenge.encode()+b'\\n0')]:\n   check()\n   g['guard']()\n   assert previous==g['profile'](profile) and h(previous['comparison_fixture.py'])==g['FILES']['comparison_fixture.py']\n   start=time.monotonic()\n   child=subprocess.run(command,cwd=profile,env={'SystemRoot':'C:\\\\Windows'},input=payload,timeout=25,capture_output=True)\n   elapsed=time.monotonic()-start\n   assert elapsed<30 and len(child.stderr)<2048 and len(child.stdout)<3072\n   if label=='fresh':assert child.returncode==0 and not child.stderr and child.stdout==expected\n   else:assert child.returncode==1 and not child.stdout and b'ValueError: invalid fixture' in child.stderr\n   assert previous==g['profile'](profile)\n   results.append(dict(platform=system,control=label,exit=child.returncode,seconds=round(elapsed,3),output_sha256=h(child.stdout),case_count=6 if child.stdout else 0))\n assert not profile.exists()\ncheck()\ng['guard']()\nprint(json.dumps(dict(scope='W14 reviewed four-file development bundle, existing Windows and non-root WSL only. No VM, image build, boot, hardware or model.',checked=results,unchanged=True,temporary_profiles_removed=True,selection=None)))",
+  "exit": 0,
+  "observations": {
+    "scope": "W14 reviewed four-file development bundle, existing Windows and non-root WSL only. No VM, image build, boot, hardware or model.",
+    "checked": [
+      {
+        "platform": "windows",
+        "control": "fresh",
+        "exit": 0,
+        "seconds": 0.079,
+        "output_sha256": "87dee98f26a6d8431309563b49d953f9f250aaa72e807933db4f1a648cbccc7f",
+        "case_count": 6
+      },
+      {
+        "platform": "windows",
+        "control": "short",
+        "exit": 1,
+        "seconds": 0.046,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "case_count": 0
+      },
+      {
+        "platform": "windows",
+        "control": "not_hex",
+        "exit": 1,
+        "seconds": 0.047,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "case_count": 0
+      },
+      {
+        "platform": "windows",
+        "control": "extra",
+        "exit": 1,
+        "seconds": 0.047,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "case_count": 0
+      },
+      {
+        "platform": "hexgenie",
+        "control": "fresh",
+        "exit": 0,
+        "seconds": 0.234,
+        "output_sha256": "ab30e597c087b6a87bf8cc83ce21520e6e1d49423c4025737159b310b3a9ec7c",
+        "case_count": 6
+      },
+      {
+        "platform": "hexgenie",
+        "control": "short",
+        "exit": 1,
+        "seconds": 0.094,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "case_count": 0
+      },
+      {
+        "platform": "hexgenie",
+        "control": "not_hex",
+        "exit": 1,
+        "seconds": 0.078,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "case_count": 0
+      },
+      {
+        "platform": "hexgenie",
+        "control": "extra",
+        "exit": 1,
+        "seconds": 0.078,
+        "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "case_count": 0
+      }
+    ],
+    "unchanged": true,
+    "temporary_profiles_removed": true,
+    "selection": null
+  }
+}

@@ -1,0 +1,344 @@
+{
+  "utc": "2026-12-15T04:27:01+00:00",
+  "base": "9a1297ffe6aff41981491efb8a94fc3c8148a40c",
+  "scope": "Read-only named historical inputs, no discovery or completeness claim. Historical OS image and SBOMs not bound to a verified rebuild. No changes applied, no image or release operation, no legal clearance. Source identity is SHA-256 of the compact sorted JSON path-to-hash object without newline.",
+  "historical": {
+    "directory": "D:/Plans/hexGenieOS/os-image",
+    "manifest": "D:/Plans/hexGenieOS/evidence/s0-09-continuation/source-hashes.json",
+    "manifest_sha256": "8c52fe934611732f4ac53080b4b362d5f5156930f650bfa0da7f9c615c334baf",
+    "files": {
+      ".gitattributes": {
+        "sha256": "91c171a7f4e295966f6e40aba83b0a11a56b4c99b59b9c55fcf54f15df207bc0",
+        "bytes": 39
+      },
+      ".github/workflows/build.yml": {
+        "sha256": "85c060e0229d8efe9a0273ecd09be95b016676e3661fd73fceafca0a09256afb",
+        "bytes": 4554
+      },
+      ".gitignore": {
+        "sha256": "5be182fce76ccaaefce55d066757cbf49b00e373a62a98c41e3a9d3f5096dcee",
+        "bytes": 255
+      },
+      "Containerfile": {
+        "sha256": "9ed84fab6d28de1d39683a5146a4267bcf3ad0cc4fd6beaf34241d54cfa7189c",
+        "bytes": 2002
+      },
+      "README.md": {
+        "sha256": "51723013d549856bc75ccc012b545a7b8ca47fa25ef25c179184459512a226b7",
+        "bytes": 5546
+      },
+      "bootstrap/Containerfile": {
+        "sha256": "371bc63101f6395e6f4b17a8731f7fba41ca6d604d083af9f4106d5f145ce141",
+        "bytes": 428
+      },
+      "build_files/build.sh": {
+        "sha256": "a1c4bd8755d3c727fe97ae9b8c357a83ee279a41a34125a906cf4baf780856e4",
+        "bytes": 4306
+      },
+      "build_files/nvidia-install-pinned.sh": {
+        "sha256": "935799bc676c3968a4af461abeaad71a8d847d8571f9ca13d547cdf27a8762d6",
+        "bytes": 2056
+      },
+      "disk_config/disk.toml.tmpl": {
+        "sha256": "c590c69525eb97459feef224e701c20bb90d2b53844ee96cc50130c28e853f11",
+        "bytes": 229
+      },
+      "drill/10-fail.conf": {
+        "sha256": "eb283e23332125e66f0c11c1305445006531c30a898b6fc5e108f6b09dc026a8",
+        "bytes": 169
+      },
+      "keys/hexgenieos-dev-cosign.pub": {
+        "sha256": "cc24d85e180bb5d73aded84b7362ffb13e8f5c0e5f1ca0d6df21227d61d09c6a",
+        "bytes": 178
+      },
+      "pins/licence-resolutions.json": {
+        "sha256": "99ad9aad950c1eb11bb3e8712a66162da822f4a882c7b0649a642cddaaac71d4",
+        "bytes": 2903
+      },
+      "pins/os-pins.yaml": {
+        "sha256": "de609e85ee71eaa0e266cf7f70535fa15d08d3c9862aa66d3c061bff89fdfecd",
+        "bytes": 11056
+      },
+      "pins/os-rpms.lock.json": {
+        "sha256": "c4eeb768a192f7801b9559f042778abc1dc6d7d602ce91a758ef19755188d4b0",
+        "bytes": 7756
+      },
+      "pins/plan-pins-snapshot.json": {
+        "sha256": "84bf8ec759c15862935391b2460794d8039f2e44926e0a2de431b9f8653be98a",
+        "bytes": 5092
+      },
+      "pins/rpm-gpg/1a1140918701.key": {
+        "sha256": "cd037a2d00bd3126e808d53921e28ca7bafabc1834abd675d4ad4b5b4d850f49",
+        "bytes": 3179
+      },
+      "pins/rpm-gpg/c4fcc37a956c.key": {
+        "sha256": "c880576d6cf75a48e5027a871bac70fd0421ab07d2b55f30877b21f1c87959c9",
+        "bytes": 3195
+      },
+      "pins/rpm-gpg/d67d8c9327e6.key": {
+        "sha256": "959726187ca7af45c71ef9293687000b875fc115fb8e28aa0f139b045f29137f",
+        "bytes": 1006
+      },
+      "pins/rpm-gpg/f1db79628e4e.key": {
+        "sha256": "a5761dd5f256a242ec16835e091096a11edc1cb3c1d0bc4ad40a0ea29155ee9d",
+        "bytes": 985
+      },
+      "scripts/build_image.sh": {
+        "sha256": "6edd624e90f74b6d0057a417d88a541fdb5b0fc704e436db9d8ae841a67b1a9f",
+        "bytes": 738
+      },
+      "scripts/check_rpm_lock.py": {
+        "sha256": "49a21522d60e04a4efde28435fbb6c4113d5cfa48bc6dbeb3f6de8bcfdcce30b",
+        "bytes": 2353
+      },
+      "scripts/check_visibility.py": {
+        "sha256": "b896a8efbf08a957669ed7cfcd815b54c23e110f46b0805255ec23165c5293b1",
+        "bytes": 1518
+      },
+      "scripts/dev_keys.ps1": {
+        "sha256": "8faff1b591741a688b71a7e330cd6281d8e7fc4f083ba033fbfb8c9f6a22e88b",
+        "bytes": 2268
+      },
+      "scripts/engine_preflight.sh": {
+        "sha256": "721573d6dc9fc01ca1cb719ba5017d81cb7bff6249dcf8565cd82ed556a3dc6b",
+        "bytes": 1882
+      },
+      "scripts/fetch_rpms.sh": {
+        "sha256": "d9b4f4a4b57ba4837f480a5d5d259d5e140e6824c41397b8cde7125318858d4e",
+        "bytes": 635
+      },
+      "scripts/ghcr_private_gate.py": {
+        "sha256": "0b835e795a8e07b3a3114742ea43be24f1f7651c34853d3b8ab94e71642a3f38",
+        "bytes": 8280
+      },
+      "scripts/image_gates.sh": {
+        "sha256": "e0204e397056794a89ad0015a78f79547a11586ceee4faa605605b6f0201e423",
+        "bytes": 2303
+      },
+      "scripts/license_gate.py": {
+        "sha256": "f6b7b491a03e8bb470789268e055dfa587299ba981e30fa04e470bd3ee73a502",
+        "bytes": 4834
+      },
+      "scripts/make_qcow2.sh": {
+        "sha256": "130b972c7af056d8626affc3bbfd929c8224ebcc8ec545fc6ce23a8dd8d96e1e",
+        "bytes": 996
+      },
+      "scripts/push_sign.sh": {
+        "sha256": "4b8fff675b89bb8ce7ba5b54eb51a208274376880703c68dfa6aaa4bb206acbf",
+        "bytes": 3439
+      },
+      "scripts/resolve_rpms.sh": {
+        "sha256": "13e7bb9d4066984bbed78fb83c78445d9b0fa25217d936ebf7c3fe428d4f09c3",
+        "bytes": 5119
+      },
+      "scripts/rollback_drill.sh": {
+        "sha256": "d711f6d7f448254cbba6269bc83f3b18b645b8202c81b192ddf486bd8076d916",
+        "bytes": 3313
+      },
+      "scripts/run_hive_sql_cpu.sh": {
+        "sha256": "39f53fa8be67a444d7d2c1487b4b248eff5391268658fd9f55aba2d92a70ecbc",
+        "bytes": 1146
+      },
+      "scripts/run_vm.sh": {
+        "sha256": "d4fe77d425d394abe2694677e55e0712c0ceaa262e66a331b269f0e029923a62",
+        "bytes": 827
+      },
+      "scripts/runner_setup.sh": {
+        "sha256": "271809742b7245e8fad2161b794f171b1d8c6941c0ba4dd3cf77f1e9f0220638",
+        "bytes": 1562
+      },
+      "scripts/secret_scan.py": {
+        "sha256": "a3019e6bf6d49c3f62955271394cd58f6f96b86d782ed12cbd2c4260509160e3",
+        "bytes": 3311
+      },
+      "scripts/signing_selftest.ps1": {
+        "sha256": "eba7fa673ce7757e1835a0cecd2fe8a3fd18339bf14792e2e37b63673b24833d",
+        "bytes": 3044
+      },
+      "scripts/storage_check.py": {
+        "sha256": "01b81939592b70c0aae94704704831264b22e33e975fcf9383b713cc9139aaa6",
+        "bytes": 2932
+      },
+      "scripts/verify_pins.py": {
+        "sha256": "ebbd0d4a0bbecc1c159c20079c077edee2f4f225fb944eba3af51d3dc80104c9",
+        "bytes": 9942
+      },
+      "scripts/vm_provision.sh": {
+        "sha256": "be964edb0987ab6a2142cfa2e2152515ce4d8faefa241289fa68bf15d9029956",
+        "bytes": 3168
+      },
+      "scripts/vm_tools_prep.sh": {
+        "sha256": "690641a519cfad883d6aefc24fc250dd6177ab2547eeeb10e8970bfeaba38ba4",
+        "bytes": 1379
+      },
+      "scripts/vmlib.sh": {
+        "sha256": "fc49d744cb1e0bafefb27169ece2ee8ba47b7ec2e4d38105b0f7872c699312e0",
+        "bytes": 3312
+      },
+      "scripts/vmssh.sh": {
+        "sha256": "d317251f4b037915f83bffe25ad350941fc616d3a3b074239dff661db7b9e34d",
+        "bytes": 674
+      },
+      "system_files/etc/containers/policy.json": {
+        "sha256": "f568c401b076e5da8197bddce87b1d987f121692fc5a15b63b93fb3784a9f128",
+        "bytes": 740
+      },
+      "system_files/etc/containers/registries.d/hexgenieos-image.yaml": {
+        "sha256": "6e736125e7c0c8450722cb3c632cd5d2b7986f3921b08b558fbcd9f03d56b8f3",
+        "bytes": 87
+      },
+      "system_files/etc/containers/systemd/hive-gateway.container": {
+        "sha256": "341a6b77f9eecb8df6e4449ec433e30ca41c9ed9177a26a4ad9c608fa32856a5",
+        "bytes": 1210
+      },
+      "system_files/etc/containers/systemd/hive-llama-swap.container": {
+        "sha256": "1d577ce393140f96db4403cd84f2a7e8a319624971dc89a871e355da11e0ec8d",
+        "bytes": 880
+      },
+      "system_files/etc/containers/systemd/hive.network": {
+        "sha256": "fb150dd426c899b430e5705054ee53195befa634183bf76ffa46c23d7d3cb05e",
+        "bytes": 42
+      },
+      "system_files/etc/hive/litellm.yaml": {
+        "sha256": "03b0c0464328d4c077c77b0c9d5fabd1a1c5fcf3e7a5250f25af17ce232fad3d",
+        "bytes": 481
+      },
+      "system_files/etc/hive/llama-swap.yaml": {
+        "sha256": "8915b7bd95f4194bb9eba3275c426470e96e479d97ac8af9b6a93ccbe8209f5b",
+        "bytes": 463
+      },
+      "system_files/etc/pki/containers/hexgenieos-dev-cosign.pub": {
+        "sha256": "cc24d85e180bb5d73aded84b7362ffb13e8f5c0e5f1ca0d6df21227d61d09c6a",
+        "bytes": 178
+      },
+      "system_files/usr/lib/systemd/system/hive-gateway-key.service": {
+        "sha256": "f290b8342cfe2daa36e5e0562b918dde5ae52f475c7ddaed8c66bdc65b51d6ba",
+        "bytes": 303
+      },
+      "system_files/usr/lib/systemd/system/hive-health.service": {
+        "sha256": "ef51b4e04a1a8941b653ff049811f8afab6cdaa8e0f8664c373c05c8cadf5889",
+        "bytes": 523
+      },
+      "system_files/usr/libexec/hive/health-check.sh": {
+        "sha256": "edf41fbc9c8261d17cfdb78d90aed7b97410263f2f1d00e66d4b883cb6b20b87",
+        "bytes": 1131
+      },
+      "system_files/usr/libexec/hive/make-gateway-key.sh": {
+        "sha256": "9c4ebb6c30c12309ca6964d1724534dc8d7e95d5b3b472fe0a95159d364419a8",
+        "bytes": 308
+      },
+      "tests/test_continuation.py": {
+        "sha256": "9560fa0059679a0ca9c3695c402058a1b5f4877c40ff2bfaf11295c1d8ddd08a",
+        "bytes": 8795
+      },
+      "tests/test_fail_closed_fixes.py": {
+        "sha256": "984f6e3e4ce5c6fec3c94d87659b7557faf24bdf2da471681b59b44559add762",
+        "bytes": 7577
+      },
+      "tests/test_gates.py": {
+        "sha256": "9e639815b13a8a82140127aed3fc6d25aba0352046b993c3c487c1bacf3a3cbc",
+        "bytes": 5305
+      },
+      "vm/user-data.tmpl": {
+        "sha256": "c63abc0b1b2d431401c397e5e07f08ee6e8df159a8b93e9cc0c00374aa50e2f5",
+        "bytes": 612
+      }
+    },
+    "bytes": 152544,
+    "canonical_sha256": "e9a199bac8871d1de8fda1bf9313d8918a32266e22d8b9badab488bc6f8a7d7b"
+  },
+  "continuation": {
+    "REC-06-TEMP": {
+      "integration_sha256": "c9a246ef30ee2d4be976e8139ff168ffc752a5e3d92016e2aee5152f92339028",
+      "review_sha256": "614c84c9e7f44a9e991c05db57fdf6276b2acc2f17bc20771dd5ea1adf8a0a9c",
+      "built": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+      "merge": "14aaa2372c57a37c4bfbd9d92094598cf3062bd2",
+      "entries": {
+        ".gitattributes": {
+          "mode": "100644",
+          "git_blob": "dfdb8b771ce07609491fa2e83698969fd917a135",
+          "lf": {
+            "sha256": "1d5d71dcc6ccd28ab46a335349ecc74742ca4b81f4fcad212f8d134f70f1f13e",
+            "bytes": 17
+          },
+          "checkout": {
+            "sha256": "1df84947e0d933c53fe759123bcf4074fcb674edacd7d3d6de0958311c1e7d4b",
+            "bytes": 18
+          }
+        },
+        "scripts/image_gates.sh": {
+          "mode": "100755",
+          "git_blob": "95742d92d4d3689635ec829ddf7418d5f6fbeb26",
+          "lf": {
+            "sha256": "ab382e4e7ee71ab49b346288aa9a98fb5072e92cc3893c4ffe078c1956f15953",
+            "bytes": 4890
+          },
+          "checkout": {
+            "sha256": "ab382e4e7ee71ab49b346288aa9a98fb5072e92cc3893c4ffe078c1956f15953",
+            "bytes": 4890
+          }
+        },
+        "tests/test_image_gate_temp.py": {
+          "mode": "100644",
+          "git_blob": "543d8a688466a54c1d05dbd19554e317653e4a8f",
+          "lf": {
+            "sha256": "5e0a999f499c0eff167bc0a76e91a44d524ea0fca5a6ae2ecbcd77b43cc05dc4",
+            "bytes": 16772
+          },
+          "checkout": {
+            "sha256": "ed3a7a99fb9f060d2ad6c3864200e73d4f79aa9b67ef9990b02aae82d8bc8dc8",
+            "bytes": 17091
+          }
+        }
+      }
+    },
+    "W14-FIXTURE": {
+      "integration_sha256": "28c18fabea42640d5b9c672f6968da2a9cb876202db8060b2cc136a5e7a36621",
+      "review_sha256": "d1c4e1a79fdc8aae960547d392f4554749e84ea99cc07201b4a0aa978112fb37",
+      "built": "9e1e9e1e5e5f0cc385c656fcb28ced20c82e3369",
+      "merge": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+      "entries": {
+        "scripts/comparison_fixture.py": {
+          "mode": "100644",
+          "git_blob": "1089e48ca15a16f7b6a772527fcd5f6582790af6",
+          "lf": {
+            "sha256": "2c45773a531ecee1f61fcfd6a9c345fb10ea7c7714976b0cccb4ba236088cfd0",
+            "bytes": 3745
+          },
+          "checkout": {
+            "sha256": "12db582e26d6a9f27a428e398def5a6cec88616994fd827d4e840022a0c88605",
+            "bytes": 3834
+          }
+        },
+        "tests/test_comparison_fixture.py": {
+          "mode": "100644",
+          "git_blob": "b76d990843d8434d4a611a57ae63f1b5a0478152",
+          "lf": {
+            "sha256": "a487ec8a902377fc807823690fcd1230b974f2c81065097a79d831bd89534ef2",
+            "bytes": 17376
+          },
+          "checkout": {
+            "sha256": "5904c62f7adfcc418527d50575d61cda74c56c93ee6ddf871172449d8a888b2f",
+            "bytes": 17806
+          }
+        }
+      }
+    }
+  },
+  "one_change_only": {
+    "path": "scripts/image_gates.sh",
+    "preserve_historical_attributes": true,
+    "canonical_sha256": "6cfdc53cbe3b6280e4130f85a8ddc037208131acef7a40914aa2b3795ac7bc6a",
+    "applied": false
+  },
+  "unknown": [
+    "workspace_completeness",
+    "image_provenance",
+    "rebuild",
+    "signing",
+    "verification",
+    "rollback",
+    "hardware",
+    "entitlement"
+  ]
+}

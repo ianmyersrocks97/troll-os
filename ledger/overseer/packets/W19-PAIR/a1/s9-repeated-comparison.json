@@ -1,0 +1,259 @@
+{
+  "utc": "2026-12-15T09:34:23+00:00",
+  "scope": "Builder observations match the four report rows. Coordinator reruns are separate. Extra copy totals include handshake traffic. Equal workload bytes do not imply equal timings. Counts are fixed test expectations after assertions. Same-host only. Driver rejects first, so independent worker-side replay rejection remains unproven. The launcher self-hash is not external authentication.",
+  "integration_sha256": "8c68ce91d8ee30984189431319d21e9d969d3f0390e712be38990eb85c8b1119",
+  "time_order": [
+    "setup_ms",
+    "first_ms",
+    "warm_ms",
+    "cancel_ms",
+    "close_ms"
+  ],
+  "session_order": [
+    "direct ab",
+    "copy ab",
+    "copy ba",
+    "direct ba"
+  ],
+  "observations": [
+    {
+      "name": "builder-test.log",
+      "sha256": "28f38bc6f576aa0d604283ffe22fa9cf3fc93d203760ee68efd048a7a2fa2f9f",
+      "copied_bytes": 17643,
+      "times_ms": [
+        [
+          518.62,
+          1427.42,
+          1443.1,
+          1292.58,
+          17.09
+        ],
+        [
+          493.83,
+          1221.79,
+          1204.48,
+          1392.01,
+          17.09
+        ],
+        [
+          487.04,
+          1893.21,
+          1689.96,
+          1047.82,
+          16.98
+        ],
+        [
+          485.91,
+          1214.97,
+          1291.95,
+          1517.62,
+          17.53
+        ]
+      ],
+      "work_bytes": [
+        4881,
+        4881,
+        7825,
+        7825
+      ],
+      "total_rx_tx": [
+        8240,
+        8243,
+        11189,
+        11182
+      ]
+    },
+    {
+      "name": "before-test.log",
+      "sha256": "b5b96651340c809630dc37bba2dc7e5d83aeed28d0294df834d5f884d006291e",
+      "copied_bytes": 17639,
+      "times_ms": [
+        [
+          511.75,
+          1182.89,
+          1729.01,
+          1293.42,
+          17.78
+        ],
+        [
+          501.42,
+          1517.46,
+          1237.64,
+          1535.72,
+          16.58
+        ],
+        [
+          492.03,
+          2124.25,
+          2199.19,
+          952.12,
+          16.7
+        ],
+        [
+          506.56,
+          1174.69,
+          1315.78,
+          1231.8,
+          16.82
+        ]
+      ],
+      "work_bytes": [
+        4881,
+        4881,
+        7825,
+        7825
+      ],
+      "total_rx_tx": [
+        8239,
+        8241,
+        11185,
+        11185
+      ]
+    },
+    {
+      "name": "before-no_duplicate_effects.log",
+      "sha256": "c55429929f0bae9dc864843ab6b7e98ce902ae10e0c24a7f58b08ee81f1c8718",
+      "copied_bytes": 17637,
+      "times_ms": [
+        [
+          515.38,
+          1272.1,
+          1633.86,
+          1231.81,
+          17.36
+        ],
+        [
+          478.93,
+          1250.09,
+          2475.26,
+          1199.82,
+          15.74
+        ],
+        [
+          490.49,
+          1274.73,
+          2291.11,
+          2383.21,
+          16.88
+        ],
+        [
+          503.34,
+          2378.97,
+          1483.29,
+          1067.63,
+          18.36
+        ]
+      ],
+      "work_bytes": [
+        4881,
+        4881,
+        7825,
+        7825
+      ],
+      "total_rx_tx": [
+        8245,
+        8240,
+        11183,
+        11184
+      ]
+    },
+    {
+      "name": "after-test.log",
+      "sha256": "49f5497b39b297c56a48850b32f55ae46ce7f3bef9f9ab1baa1af7cc6d48a7c5",
+      "copied_bytes": 17642,
+      "times_ms": [
+        [
+          529.45,
+          3442.35,
+          1287.13,
+          2111.77,
+          22.31
+        ],
+        [
+          604.32,
+          10646.39,
+          3322.76,
+          3210.02,
+          16.83
+        ],
+        [
+          495.36,
+          3435.6,
+          1423.9,
+          1331.91,
+          17.06
+        ],
+        [
+          504.81,
+          2566.44,
+          3385.8,
+          2380.53,
+          17.63
+        ]
+      ],
+      "work_bytes": [
+        4881,
+        4881,
+        7825,
+        7825
+      ],
+      "total_rx_tx": [
+        8238,
+        8245,
+        11187,
+        11185
+      ]
+    },
+    {
+      "name": "after-no_duplicate_effects.log",
+      "sha256": "54b6091c43d6128c19a304ac25ea24f5e857e41a4adc70b878a218c8b4022c2d",
+      "copied_bytes": 17643,
+      "times_ms": [
+        [
+          515.04,
+          1676.1,
+          1569.22,
+          1600.39,
+          17.14
+        ],
+        [
+          489.08,
+          1674.18,
+          1647.57,
+          2130.69,
+          17.52
+        ],
+        [
+          492.35,
+          1283.76,
+          1590.89,
+          2628.52,
+          17.76
+        ],
+        [
+          491.59,
+          1702.43,
+          1281.04,
+          1330.4,
+          16.71
+        ]
+      ],
+      "work_bytes": [
+        4881,
+        4881,
+        7825,
+        7825
+      ],
+      "total_rx_tx": [
+        8242,
+        8245,
+        11187,
+        11184
+      ]
+    }
+  ],
+  "interpreter": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+  "preflight_failure_sha256": "f219aa5ebe376491a7bb1c73dbd7a863b4400599f9493907d328334e765183ee",
+  "resolution": "The initial bare python was the system executable. The four W19 command groups used the exact pinned interpreter after that refusal. Other baseline groups still use system python. This is a subsequent PATH observation, not child attestation.",
+  "observed_system_python_sha256": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec"
+}

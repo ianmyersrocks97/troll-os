@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T09:34:12+00:00",
+  "updated": "2026-12-15T09:35:07+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6130,6 +6130,44 @@
       "review.md_sha256": "f60755a055c0065d512073fdbd21e2b6a455e346983505cfd35b62f4ba1ae56c",
       "integration.json_sha256": "8c68ce91d8ee30984189431319d21e9d969d3f0390e712be38990eb85c8b1119",
       "protected.json_sha256": "52eca5d7fe42f54406096c894a706725769dcee0e8d6ff4f799b27007f87c05c"
+    },
+    {
+      "id": "W20-SOURCE",
+      "title": "Check image source identity and preserve the release decision",
+      "touches": [
+        "os-image/scripts/check_source_identity.py",
+        "os-image/tests/test_source_identity.py",
+        "reports/W20_SOURCE.md"
+      ],
+      "criteria": "Produce and independently verify a deterministic source identity and a developer-readable report for the 59 named historical inputs. Compare raw bytes to the measured W20 packet and the original file hashes. Distinguish the five reviewed development files, the two overlaps and a hypothetical gate-only replacement, including line endings. Never mutate the historical source, current files or the packaging process. Bind each historical image identity, saved inventory and scope to the prior S0-09 source binding and gate records. Keep the 18 AGPL entries, 1,186 / 2 / 74 missing licences, counsel counts, 53 historical scan findings and unmeasured states explicit. Deny readiness, signing, installation, release or a claimed rebuild on the available evidence. An unchanged source list, tag or manifest is insufficient. No release, registration or legal conclusion. Cover a real complete check, separate replay, independent expected values and targeted substitution controls including path aliases, link metadata, malformed ledger inputs, changed source, omission, accidental merge of the two attribute policies, changed operating system or component identities, missing gates and false promotion. No execution or inspection of image or scanner code, no secret scanner content, Git, network, system, keys or writes from the check.",
+      "source": "W20",
+      "parent": "W20",
+      "state": "DISPATCHED",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "rank": 70,
+      "attempt": 1,
+      "updated": "2026-12-15T09:35:07+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W20-SOURCE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W20-SOURCE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Produce and independently verify a deterministic source identity and a developer-readable report for the 59 named historical inputs. Compare raw bytes to the measured W20 packet and the original file hashes. Distinguish the five reviewed development files, the two overlaps and a hypothetical gate-only replacement, including line endings. Never mutate the historical source, current files or the packaging process.",
+        "Bind each historical image identity, saved inventory and scope to the prior S0-09 source binding and gate records. Keep the 18 AGPL entries, 1,186 / 2 / 74 missing licences, counsel counts, 53 historical scan findings and unmeasured states explicit. Deny readiness, signing, installation, release or a claimed rebuild on the available evidence. An unchanged source list, tag or manifest is insufficient. No release, registration or legal conclusion.",
+        "Cover a real complete check, separate replay, independent expected values and targeted substitution controls including path aliases, link metadata, malformed ledger inputs, changed source, omission, accidental merge of the two attribute policies, changed operating system or component identities, missing gates and false promotion. No execution or inspection of image or scanner code, no secret scanner content, Git, network, system, keys or writes from the check."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

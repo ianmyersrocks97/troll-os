@@ -1,16 +1,16 @@
-# Overseer handoff | 2026-12-15T09:34:12+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T09:35:07+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9bff54a44209007080f6ece62bce3e3042949b78. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:34:12+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4c17c8166427da435aeb855677d592ba7f92c8e4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:35:07+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-95 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+95 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W19-PAIR integrated at 9bff54a44209007080f6ece62bce3e3042949b78. One Windows host, two processes and synthetic sensors. TLS 1.3, 12 attempts with eight accepted and four cancelled in each comparison run. A separate disconnect led to one receipt over two attempts. No PC-to-PC pairing or relay claim. Use the full interpreter path in [Checks](packets/W19-PAIR/a1/integration.json) for [these tests](../../reports/W19_PAIR.md). Bare system Python [stopped before launch](packets/W19-PAIR/a1/before-wrong-interpreter.log). See [integration](packets/W19-PAIR/a1/integration.json).
+Prepared W20-SOURCE a1. Serial builder on hive/W20-SOURCE-a1. See [W20-SOURCE brief](packets/W20-SOURCE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
-- [W19-PAIR](packets/W19-PAIR/a1/integration.json) 9bff54a. Same-host TLS. Real disconnect, one receipt after fresh enrollment. No network or hardware claim.
+- [W19-PAIR](packets/W19-PAIR/a1/integration.json) 9bff54a. Same-host TLS. [Five trials](packets/W19-PAIR/a1/s9-repeated-comparison.json). One receipt after reconnect.
 - [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. [Eight jobs](packets/W18-LOCAL/a1/s9-continuity.json), disabled, real refusal and held-job restart. No provider trial.
 - [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.
 - [W13-TRACK](packets/W13-TRACK/a1/integration.json) 95110a6. Four motion clips, 243 keys, activity leads sound threshold by 38-41 ms. See [review methods](packets/W13-TRACK/a1/review.md).
@@ -29,7 +29,7 @@ No active worker. W19-PAIR integrated at 9bff54a44209007080f6ece62bce3e3042949b7
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Synthetic transport only. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. [All 24](../../receipts/README.md#final-disposition-receipts) reviewed. 14 deferred, 9 blocked for execution, 1 archive. 0 admitted. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 inputs with no attributed packages. A-03 to A-06 complete. Ruflo 3.88.0 differs from acquisition. No root LongHorizon coverage. [Image gates](packets/S0-09/a1/s9-gates.json).
-- W04 W05 W06 W10 integrated with existing authority, Windows Job, DBOS, resource checks and staged Syft. HI-02-BASE verified fresh context with surviving supervisor. At 07:59 UTC, 57 integrations and 1,098 logs reverified.
+- W04 W05 W06 W10 integrated with existing authority, Windows Job, DBOS, resource checks and staged Syft. HI-02-BASE verified fresh context with surviving supervisor. At 09:34 UTC, 62 integrations and 1,202 logs reverified.
 
 Session 8 closed at 66c2a92. Keep W01 byte-level checks intact. S0-04 requires an authenticated sample lease and independent VERIFY. S0-07/08 still need isolated live export. Do not touch 4318. Use the receipt index for timelines and limits.
 
