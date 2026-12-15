@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T00:12:07+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T00:26:12+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 717562483fecf3b2db18679db704cce191c49b07. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:12:07+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 1f6699955b1daf6ec39d26d659381c037c0dfe61. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:26:11+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-63 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+64 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W03-INSPECT a1. Serial builder on hive/W03-INSPECT-a1. See [W03-INSPECT brief](packets/W03-INSPECT/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W03-INSPECT integrated at 1f6699955b1daf6ec39d26d659381c037c0dfe61. The [two Inspect checks](../../reports/W03_INSPECT.md) accepted correct and alternate answers. Wrong counts and a real but incorrect quote failed even when the child exited successfully. Both fallback runs reproduced the [six original control results](packets/W03/a1/s9-inspect-pair.json). Replay rechecks the score and binding. Public SQL and synthetic text only. No live route, human calibration or sealed evaluation. See [integration](packets/W03-INSPECT/a1/integration.json).
 
 ## Session 9
 

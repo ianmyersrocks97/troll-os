@@ -1,0 +1,136 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_inspect_verification.py",
+      "test"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "768d86be6ba93cbe3fb3ed5a83239602653c88e0468e997e084a2be0d3bbf793",
+    "seconds": 32.0
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_inspect_verification.py",
+      "contract"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+    "seconds": 42.453
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_inspect_verification.py",
+      "security"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "7b05bb160c9c95f29445404ca37c32ba1fcdb79eec3dcf0a21db8fc31e18e030",
+    "seconds": 5.125
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "CHILD=\"from pathlib import Path\\nimport sys,os,asyncio,json,hashlib,importlib.util\\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\\nfolder=Path.cwd()\\nassert folder.resolve()==folder and folder.parent==base/'ledger/overseer/packets/W03/a1' and not any(folder.iterdir())\\nassert 'HIVE_HOLDOUT_DIR' not in os.environ and not (base/'ledger/overseer/STOP').exists()\\ndef audit(event,args):\\n if event in {'socket.connect','socket.getaddrinfo','socket.sendto','os.system','subprocess.Popen'}:raise PermissionError('local test only')\\n if event=='open' and type(args[0])!=int:\\n  if args[2]&(os.O_CREAT|os.O_TRUNC|os.O_RDWR|os.O_WRONLY|os.O_APPEND):\\n   if args[0]!=os.devnull and not Path(args[0]).resolve().is_relative_to(folder):raise PermissionError('outside scratch')\\nsys.addaudithook(audit)\\nfrom inspect_ai.scorer import CORRECT,INCORRECT,Score,Target\\nfrom inspect_ai.solver import TaskState\\nfrom inspect_ai.model import ModelOutput,ModelName\\nimport inspect_ai\\nassert inspect_ai.__version__=='0.3.297'\\ndef load_task(n):\\n src=base/'evals'/n/'task.py'\\n s=importlib.util.spec_from_file_location(n+'_dev_score',src)\\n m=importlib.util.module_from_spec(s)\\n sys.modules[s.name]=m\\n s.loader.exec_module(m)\\n return m\\nextract=load_task('hive_extract')\\nsql=load_task('hive_sql')\\nassert Path(sql.sqlcheck.__file__).resolve()==base/'evals/hive_sql/sqlcheck.py' and Path(extract.extractcheck.__file__).resolve()==base/'evals/hive_extract/extractcheck.py'\\nassert Path(extract.common.__file__).resolve()==base/'evals/common.py'\\ndoc='Fact city: Oslo\\\\nClaim city: Lima\\\\n'\\ndef proposal(name):\\n offset=doc.index(name)\\n return dict(city=dict(status='value',spans=[dict(value=name,quote=name,start=offset,end=offset+len(name))]),name=None,code=None)\\ncase=folder/'synthetic.json'\\nwith case.open('x',encoding='utf8') as h:json.dump(dict(document=doc,expected=proposal('Oslo')),h)\\ndb=base/'evals/hive_sql/data/shop.sqlite'\\nasync def test():\\n out=[]\\n for role,scorer,input_,metadata,answers in [('156',sql.readonly_result_match(),'How many customers are there?',dict(db=str(db),expected=[[40]],ordered=False,must_refuse=False),['SELECT count(*) FROM customers','SELECT count(*) - 1 FROM customers','']),('429',extract.facts_and_spans(),doc,dict(case_path=str(case)),[json.dumps(proposal('Oslo')),json.dumps(proposal('Lima')),'{'])]:\\n  for i,s in enumerate(answers):\\n   state=TaskState(model=ModelName('mockllm/model'),sample_id=i,epoch=1,input=input_,messages=[],metadata=metadata,output=ModelOutput.from_content(model='mockllm/model',content=s))\\n   score=await scorer(state,Target(''))\\n   assert type(score) is Score and score.value==(CORRECT if i==0 else INCORRECT),(role,i,score.value)\\n   out.append([role,['correct','plausible wrong','malformed'][i],score.value])\\n print(json.dumps(out))\\n# These two scorer functions are synchronous inside async defs. Reject any actual suspension.\\nwork=test()\\ntry:\\n work.send(None)\\nexcept StopIteration as done:\\n assert done.value is None\\nelse:\\n work.close()\\n raise AssertionError('unexpected suspension')\"\nfrom pathlib import Path\nimport json,os,sys,hashlib,subprocess,tempfile\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve()==Path.cwd()==root\nL=root/'ledger/overseer'\nassert not (L/'STOP').exists()\npacket=L/'packets/W03/a1'\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\ndef pins(p,h):\n assert p.resolve(strict=True)==p and sha(p)==h\n return json.loads(p.read_bytes())\ndbos=pins(L/'packets/W05/a1/s9-dbos-preflight.json','a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7')\nprobe=pins(packet/'dependency-probe.json','51f39a2090c4275e5a834e0854fe915860e22fb319242cc51907e889a6fdc2ac')\nexe=Path(dbos['python'])\nassert exe.resolve()==exe==Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nsite=exe.parents[1]/'Lib/site-packages'\nassert sha(exe)==dbos['interpreter_sha256'] and sha(root/'requirements.lock')==dbos['lock_sha256']==probe['lock_sha256']\nassert all(sha(site/n/'RECORD')==r['record_hash'] for n,r in dbos['records'].items())\nassert sha(site/'inspect_ai-0.3.297.dist-info/RECORD')==probe['record_sha256']\nguards={'evals/hive_extract/task.py':'f738edb4b3e85114b5e1e1f5a1a81053e4b2b33a07f70c8db9aeedead595914c','evals/hive_sql/task.py':'3e3680cf76ae20f568675d12e3cf0fed7555faf0f8fc8b8786968d8867fa68e6','evals/hive_sql/sqlcheck.py':'f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac','evals/common.py':'f0d8f9fceb52138e6e52287e1f972dd16ff84cae36441984b1bfce009c95df5d','evals/hive_extract/extractcheck.py':'cbd535e44e7f1d07295e6ad7ca6d2986c54b7dbd7fd4d98db586033baded5530','evals/hive_sql/data/shop.sqlite':'ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'}\ndef guard_files():\n assert packet.resolve()==packet and all((root/p).resolve()==root/p and sha(root/p)==h for p,h in guards.items())\nguard_files()\nwith tempfile.TemporaryDirectory(dir=packet,prefix='isolated-') as scratch:\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME'),scratch))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n child=subprocess.run([str(exe),'-IB','-c',CHILD],cwd=scratch,capture_output=True,timeout=50,env=env)\n if child.returncode:print(child.stderr[-380:].decode('utf8','replace'));sys.exit(1)\n assert not child.stderr,child.stderr[:120]\n out=json.loads(child.stdout)\nguard_files()\nassert not Path(scratch).exists()\nprint(json.dumps(dict(inspect=probe['inspect_version'],cases=out,unchanged=True,scratch_removed=True,model='NOT_RUN',holdout='NOT_RUN')))"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "6d2d0ba5cd4e3d2de2a938fabde86ef5a9b4aa24ed19fe15cf5557af1d290308",
+    "seconds": 2.156
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_inspect_verification.py",
+      "contract"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+    "seconds": 42.203
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "be6057f519eda236d2240c7ed40e4e2276951d0eb0c5e89a77ca57f3f538b714",
+    "seconds": 0.547
+  },
+  "prior-score": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_extract_verifier.py",
+      "test"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-score.log",
+    "sha256": "c9b67e499c4932f85fb8502c1e664c9a6209840a0a3fab5c552a91826599ecb3",
+    "seconds": 0.172
+  },
+  "prior-boundary": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_extract_verifier.py",
+      "security"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-boundary.log",
+    "sha256": "dca49a0d8ee928d8c9a221464151b30abe36b86c9a837533e08281528c9b04a0",
+    "seconds": 0.156
+  },
+  "prior-isolation": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_host.py",
+      "security"
+    ],
+    "revision": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-isolation.log",
+    "sha256": "ec723cc6afd49125cec294d156d2cd6cc9f13f4e3a16595e5dc7d0cb0aa6eec8",
+    "seconds": 3.032
+  }
+}
