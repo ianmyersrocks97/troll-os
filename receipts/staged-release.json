@@ -1,0 +1,146 @@
+{
+  "schema": "hexgenie.w24.staging/v1",
+  "work_id": "W24-STAGE",
+  "disposition": "EXTEND",
+  "rehearsal": "PASS",
+  "scope": "offline evidence agreement only",
+  "capsule": "ledger/overseer/packets/W24/a1/s9-staging.json",
+  "capsule_sha256": "26818db9b32b73929c32e0c018f6a8cdec6310f50c557cf48c6d941de8c1ddf6",
+  "evidence_base": "9aa487ac68f3525101880dd81266dda4de74f4ee",
+  "development": {
+    "W16": {
+      "build": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+      "merge": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+      "packet": "ledger/overseer/packets/W16/a1",
+      "integration_sha256": "a9ff06d6329514a6abc566110672d3cf50767df807e211eea57ec7ddb3640a3b",
+      "checks_each_side": 8
+    },
+    "W17": {
+      "build": "77a106737fa7d71033119682460510c786b08e41",
+      "merge": "bab5ae4c884848f8030140a895fe6a89c162b6a7",
+      "packet": "ledger/overseer/packets/W17/a1",
+      "integration_sha256": "e6b592b7555e626367b52fa19e8a8eeaf04f4fb10a3a93bd468fae99a85ab5d4",
+      "checks_each_side": 10
+    },
+    "W21-STAGE": {
+      "build": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+      "merge": "9f3979706d83013fceb392b1351c8549317b9a09",
+      "packet": "ledger/overseer/packets/W21-STAGE/a1",
+      "integration_sha256": "3e6762c212f47acf07b60344e1c2dad8df40995c4905727097cecea5e424d6a2",
+      "checks_each_side": 5
+    },
+    "W23-EVIDENCE": {
+      "build": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "merge": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "packet": "ledger/overseer/packets/W23-EVIDENCE/a1",
+      "integration_sha256": "3b516f648fe012da99aef4bc079d6a5b39bde2900017dc176dbe2c7cd9b272b7",
+      "checks_each_side": 6
+    }
+  },
+  "surfaces": [
+    {
+      "surface": "bootable OS",
+      "gate": "L01",
+      "release_test": "BLOCKED",
+      "development_evidence": "W23-EVIDENCE",
+      "source_sha256": {
+        "receipts/release-readiness.json": "a52b670b8b241cfb1643a3dbb083cfa394e0c5604b5f24140361bf8d4e3fff11",
+        "tools/check_release_readiness.py": "7c6e08fc187325e7e037d4c71272b625537363d51058b3eb63cfd7d89f98b28a",
+        "reports/W23_EVIDENCE.md": "9548cc8baf444539d948305119fae3494fe2b03de35bb9b801f320ed85ca4f43"
+      },
+      "distribution": null,
+      "version": null,
+      "signed_digest": null,
+      "historical_builds": {
+        "W14-FIXTURE": "9e1e9e1e5e5f0cc385c656fcb28ced20c82e3369",
+        "W20-SOURCE": "03835d590337ea3b47bb6772a8fb2784e0ceb5d4"
+      }
+    },
+    {
+      "surface": "contained preview",
+      "gate": "L02",
+      "release_test": "NOT_RUN",
+      "development_evidence": "W16",
+      "source_sha256": {
+        "scaffold/workspace/preview_trial.py": "e4c24b07daae2ad8c5104c669b01018b4b1c7469610e5c4b96a95e6b7672c1cd",
+        "scaffold/workspace/test_preview_trial.py": "24d640225743148ea7ed987e5c7957580a873169e8e530d94fc1592346c775fa",
+        "reports/W16.md": "54c0cb07f162636cb4e894d36c816720a6686e8b100302f28d11b3897eaf2b67"
+      },
+      "distribution": null,
+      "version": null,
+      "signed_digest": null
+    },
+    {
+      "surface": "host-integrated preview",
+      "gate": "L03",
+      "release_test": "NOT_RUN",
+      "development_evidence": "W17",
+      "source_sha256": {
+        "scaffold/workspace/host_export.py": "699a7a6ab526a39db50a0bfaab96186acf56ef84beda9b308f961eacd1dcce21",
+        "scaffold/workspace/test_host_export.py": "1f218194ee231deba00a8404244d8c5c035367b344526ba347342f727291914e",
+        "reports/W17_EXPORT.md": "135929dfd67fb2bd7a94f258b73e1b58a3505011a1d0bb20c8ee3a0ce5b6edc7"
+      },
+      "distribution": null,
+      "version": null,
+      "signed_digest": null
+    },
+    {
+      "surface": "MOM site",
+      "gate": "L18",
+      "release_test": "BLOCKED",
+      "development_evidence": "W21-STAGE",
+      "source_sha256": {
+        "scaffold/website/hex-genesis/index.html": "362ec4e7367613b3a738c510d785b91c3644d78fc28f864d560e00ec0f3c45b0",
+        "scaffold/website/hex-genesis/preview.css": "445782760af1cfd1d3b324dbbc5681e85799ab472a257683ccd29557ead0303c",
+        "scaffold/website/hex-genesis/capabilities.json": "d656460f043cafedc0fe4c899b1e8cff59a8e3a8310d54e021dcae8efe89e7b2",
+        "scaffold/website/test_static_preview.py": "cd548638b7a6aa21efa414f1073a375cd46b14af2904cd5edf13576a820cb1ad",
+        "reports/W21_STAGE.md": "d2043b2ca1c84e22e3258376d140be3186ec623c2325bac46538e2dd65dfda29"
+      },
+      "distribution": null,
+      "version": null,
+      "signed_digest": null
+    }
+  ],
+  "site_lf_sha256": {
+    "index.html": "72948a8a6696e24edf7f788640409cd8be4eee77fa2b24e512c9e20b39c4e6d4",
+    "preview.css": "13acd2607a125d311d60dbb7e85355cd181e71d893ebb1a19a3e426a6e3ea5ea",
+    "capabilities.json": "442f5e5f2d62969aa0be54395edbab6e348672106787d38fc962f16f79612937"
+  },
+  "historical_routes": {
+    "index_capture": "94b895b84daa61443e072b839f6b958debf56b40",
+    "link_capture": "0597a4aa5188e0484cc7836811ae4fef9a085207",
+    "direct": 55,
+    "games": 5,
+    "shared": 4,
+    "distinct": 56,
+    "hashed": 27,
+    "size_only": 29,
+    "live": "NOT_RUN"
+  },
+  "readiness": {
+    "path": "receipts/release-readiness.json",
+    "sha256": "a52b670b8b241cfb1643a3dbb083cfa394e0c5604b5f24140361bf8d4e3fff11",
+    "blocked": 10,
+    "not_run": 10,
+    "historical_failures": {
+      "L01": 1,
+      "L08": 1,
+      "L12": 2,
+      "L14": 1,
+      "L16": 1,
+      "L17": 1,
+      "L19": 1,
+      "L20": 1
+    },
+    "cross_journey": "BLOCKED"
+  },
+  "release": {
+    "status": "WITHHELD",
+    "all_four_required": true,
+    "common_candidate": null,
+    "support": [],
+    "rollback": "NOT_RUN",
+    "approval": "WITHHELD",
+    "published": false
+  }
+}
