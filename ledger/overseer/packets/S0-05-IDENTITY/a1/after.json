@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "test"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "cad2d1528f0cdd79745f05cec17da188d02d9ad438bfa1415f5225fbce133fa7",
+    "seconds": 3.0
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "contract"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "39c16aebd8b3fc5574f3fc74e40bed3dde07fd1ff957650785dac1e52375a181",
+    "seconds": 4.328
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "security"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "3762dda3959b0bf5704f88f1a65f1f362c4292c64512cbdaf8ce13bbcdc95f39",
+    "seconds": 2.75
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "test"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "0f6ca590e04626587fda8c2e145f010e304903bc51646dece5e7a6212925d703",
+    "seconds": 0.125
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "contract"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "c5b236c19488980ca94eb0837211ef57dad82b36ed27dccc85f547226fbbcc87",
+    "seconds": 2.984
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "e0c1a4f6f1603004015ac0f15e1d8ec0b3d83a0ededdf092b9333fa669e1ad26",
+    "seconds": 1.047
+  },
+  "route-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "contract"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-route-contract.log",
+    "sha256": "37f501f1ca9c6dce625e94492b933c7c0d8ed109930c5aabe5601089f28ed5de",
+    "seconds": 0.141
+  },
+  "route-security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "security"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-route-security.log",
+    "sha256": "b83d3a9e06918c596ca53e81e05eab4d73e4e5fb95b14fed9c097427934cf3fb",
+    "seconds": 0.125
+  },
+  "paired-identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport sys,os,json,subprocess,tempfile,hashlib\nbase=Path(\"D:/hive-work/hx-resume-20261213/integration\")\npacket=base/\"ledger/overseer/packets/S0-05-PROJECT/a1\"\nassert Path.cwd()==base==base.resolve() and packet.resolve(strict=True)==packet\nassert not os.path.lexists(base/\"ledger/overseer/STOP\") and not os.path.lexists(packet/\"STOP\")\nfor name in (\"test_s0_05_projection.py\",\"project_s0_05_routes.py\"):\n p=base/\"ops\"/name\n assert p.resolve(strict=True)==p and p.lstat().st_nlink==1 and p.stat().st_size<60000\n raw=p.read_bytes()\n lf=raw.replace(b\"\\r\\n\",b\"\\n\")\n assert raw in (lf,lf.replace(b\"\\n\",b\"\\r\\n\"))\nsys.path.append(str(base/\"ops\"))\nimport test_s0_05_projection as test\nassert Path(test.__file__)==base/\"ops/test_s0_05_projection.py\"\ntest.preflight()\nchild=\"import sys,os,json\\nfrom pathlib import Path\\nfrom dataclasses import replace\\nbase=Path(\\\"D:/hive-work/hx-resume-20261213/integration\\\")\\nsys.path.append(str(base/\\\"ops\\\"))\\nimport test_s0_05_projection as t\\nassert Path(t.__file__)==base/\\\"ops/test_s0_05_projection.py\\\"\\nt.isolate()\\nfrom inspect_ai.log import EvalLog\\nimport project_s0_05_routes as adapter\\nimport test_s0_05_routes as previous\\nt.EvalLog=EvalLog\\nt.adapter=adapter\\nt.previous=previous\\nassert Path(adapter.__file__)==base/\\\"ops/project_s0_05_routes.py\\\"\\nobserved=[]\\nfor suite,route,fault,prefix in ((\\\"hive_sql\\\",previous.DEFAULT,5,5),(\\\"hive_sql\\\",previous.DIRECT,None,0),(\\\"hive_extract\\\",previous.DEFAULT,None,14),(\\\"hive_extract\\\",previous.DIRECT,None,0)):\\n x=t.Trial(suite,route,fault,prefix)\\n ok=x.check()\\n assert ok==previous.Fixture(suite,route,fault,prefix).verify()\\n for task in (\\\"hive_extract\\\" if suite==\\\"hive_sql\\\" else \\\"hive_sql\\\",\\\"other\\\",\\\"hive_repair\\\"):\\n  x.origin=replace(x.origin,task=task)\\n  x.log.eval.task=task\\n  try: result=x.check()\\n  except ValueError:accepted=False\\n  else:assert result==ok;accepted=True\\n  observed.append({\\\"host\\\":suite,\\\"route\\\":route,\\\"origin_and_eval\\\":task,\\\"accepted\\\":accepted})\\nprint(json.dumps({\\\"valid_baselines\\\":4,\\\"conflicting_observations\\\":observed,\\\"false_accepts\\\":sum(r[\\\"accepted\\\"] for r in observed)}))\"\nwith tempfile.TemporaryDirectory(dir=packet) as scratch:\n env=dict.fromkeys((\"USERPROFILE\",\"HOME\",\"LOCALAPPDATA\",\"APPDATA\",\"TEMP\",\"TMP\",\"XDG_CACHE_HOME\",\"XDG_CONFIG_HOME\",\"XDG_DATA_HOME\"),scratch)\n env.update(SystemRoot=os.environ[\"SystemRoot\"],INSPECT_DISPLAY=\"none\",OTEL_SDK_DISABLED=\"true\",HF_HUB_OFFLINE=\"1\")\n runner=subprocess.run([str(test.PYTHON),\"-IB\",\"-S\",\"-c\",child],cwd=scratch,env=env,stdin=subprocess.DEVNULL,timeout=90,capture_output=True)\n assert test.CANARY.encode() not in runner.stdout+runner.stderr and not runner.returncode and not runner.stderr and len(runner.stdout)<4096,(runner.returncode,len(runner.stderr))\n o=json.loads(runner.stdout)\nassert not Path(scratch).exists()\ntest.preflight()\nprint(json.dumps(dict(o,cleanup=True)))\nassert o[\"false_accepts\"]==0 and o[\"valid_baselines\"]==4"
+    ],
+    "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-paired-identity.log",
+    "sha256": "2a4505094e7e94a029df3c7449ca070c94bbc03d8ab67def495f3b5ff636f944",
+    "seconds": 2.469
+  }
+}

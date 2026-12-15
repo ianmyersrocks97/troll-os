@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T06:57:43+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T07:04:13+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 8d9b04600b258c321866677014aa12cbdce6e946. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T06:57:43+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0f30156983e665b24eb94348d06b25dba0130c8a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:04:12+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-87 DONE, 1 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+88 DONE, 0 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared S0-05-IDENTITY a1. Serial builder on hive/S0-05-IDENTITY-a1. See [S0-05-IDENTITY brief](packets/S0-05-IDENTITY/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. S0-05-IDENTITY integrated at 0f30156983e665b24eb94348d06b25dba0130c8a. All 12 previously accepted conflicts refused with all four valid baselines unchanged in the independent [probe](packets/S0-05-IDENTITY/a1/reproduction.json). Six valid cases and 18 mismatches in the reviewed tests. Offline only. Real task names, freshness and source authentication remain unmeasured. [Reproduce](../docs/S0_05_ROUTES.md). See [integration](packets/S0-05-IDENTITY/a1/integration.json).
 
 ## Session 9
 
@@ -20,7 +20,7 @@ Prepared S0-05-IDENTITY a1. Serial builder on hive/S0-05-IDENTITY-a1. See [S0-05
 - W13-FILE single voice only. W12 retained W08 and scalar.
 - W11 verified two synthetic sites. HIVE-437 candidate only. W09-DEV SQL, conflicts, prior repair red and green. W08 five families, 26 operations, 21 IDs.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 has no human anchors. W03 regression and Inspect test only.
-- S0-05-PROJECT verified offline evidence only. Bind authenticated trial and task name.
+- [S0-05-IDENTITY](packets/S0-05-IDENTITY/a1/reproduction.json) 0f30156 reduced mismatched names accepted from 12 to 0. S0-05-PROJECT offline only. Real trials still need authentication.
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Synthetic transport only. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. [All 24](../../receipts/README.md#final-disposition-receipts) reviewed. 14 deferred, 9 blocked for execution, 1 archive. 0 admitted. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 inputs with no attributed packages. A-03 to A-06 complete. Ruflo 3.88.0 differs from acquisition. No root LongHorizon coverage. [Image gates](packets/S0-09/a1/s9-gates.json).

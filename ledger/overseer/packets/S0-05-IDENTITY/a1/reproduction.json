@@ -1,0 +1,188 @@
+{
+  "utc": "2026-12-15T07:02:39+00:00",
+  "scope": "Synthetic pre-merge Inspect trials. The initial coordinator probe uses four cases. The earlier unpatched builder test included three additional mixed SQL observations. No inference, live engine or sealed data.",
+  "initial_sha256": "3d3ef8ff3210af4755aaec263e8ba8c485282ec45426c69f6d46933e8cdf72df",
+  "initial_revision": "bab5ae4c884848f8030140a895fe6a89c162b6a7",
+  "original": {
+    "valid_baselines": 4,
+    "conflicting_observations": [
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "hive_extract",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "hive_extract",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "hive_sql",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "hive_sql",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      }
+    ],
+    "false_accepts": 12,
+    "cleanup": true
+  },
+  "extra_builder_log": "builder-red.log",
+  "extra_builder_log_sha256": "51e04ddf2e9f70414124f9cad46857721812c1bd7ca7f3c38652dfcc7e8746df",
+  "builder_unpatched_misses": 15,
+  "recheck": {
+    "valid_baselines": 4,
+    "conflicting_observations": [
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "hive_extract",
+        "accepted": false
+      },
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "other",
+        "accepted": false
+      },
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "hive_repair",
+        "accepted": false
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "hive_extract",
+        "accepted": false
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "other",
+        "accepted": false
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "hive_repair",
+        "accepted": false
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "hive_sql",
+        "accepted": false
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "other",
+        "accepted": false
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "hive_repair",
+        "accepted": false
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "hive_sql",
+        "accepted": false
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "other",
+        "accepted": false
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "hive_repair",
+        "accepted": false
+      }
+    ],
+    "false_accepts": 0,
+    "cleanup": true
+  },
+  "premerge_log_sha256": "2a4505094e7e94a029df3c7449ca070c94bbc03d8ab67def495f3b5ff636f944",
+  "built": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+  "source_check": {
+    "ops/project_s0_05_routes.py": {
+      "built_and_merge_lf": "476c3125f83a52226e037bbfdb4559b471bd71e2812452f15d1354786db37ae1",
+      "postmerge_checkout": "148f5fbb6adecfcbc6239f0d83794d7a1ebbf91a8f79f7dacc93cece64928343"
+    },
+    "ops/test_s0_05_projection.py": {
+      "built_and_merge_lf": "0ae4882e7f161933a40021ff1cf8562cef1e9a9af0514bf9bb9e9639da4524da",
+      "postmerge_checkout": "cf40ceb909b43b34726d7da584d7200407adb7b4d084b67fcb7a82cfc1015bd4"
+    },
+    "ops/check_s0_05_routes.py": {
+      "built_and_merge_lf": "cacefc34b954ee1f1667cc5f2c7b7ae6a186734c2f3be1b53ffdc3e935a62ac8",
+      "postmerge_checkout": "0121fb94829d30e282beaa57d0947f67954abe2f8e51b3fb5a7ad46b763cda45"
+    },
+    "ops/test_s0_05_routes.py": {
+      "built_and_merge_lf": "fbe3e53f8d6ce0c5adaacd11e3f299bba2cfc7868092fa4f421390f22d64bec9",
+      "postmerge_checkout": "260f7016ed65397880b41efa93621391aa61dfb6a17bf4093d96d8bc271ccc71"
+    }
+  },
+  "source_scope": "Compared built and merged Git blobs to the clean postmerge source before rerunning. The probe itself checks physical paths, size and line endings on the two changed files. Git revision and file hashes are independent of the probe."
+}

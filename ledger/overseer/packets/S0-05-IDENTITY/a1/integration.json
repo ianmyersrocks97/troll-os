@@ -1,0 +1,273 @@
+{
+  "id": "S0-05-IDENTITY",
+  "built_commit": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+  "commit": "0f30156983e665b24eb94348d06b25dba0130c8a",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "test"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "61c2cda3d5241e98e51a6bf7ec6ab90b200fac6c55255a20f4cd3564ff8628a9",
+      "seconds": 2.359
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "contract"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "ca51c53d1957f424da0df0217b4f34bcdec2b4517c5cfa417234894612d00d27",
+      "seconds": 2.532
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "security"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "6d2eaaf751a49922ff5bbd0f70afa8054a2f83072f5d50e5f9cb07f5f8d4b87f",
+      "seconds": 2.312
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_routes.py",
+        "test"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "0f6ca590e04626587fda8c2e145f010e304903bc51646dece5e7a6212925d703",
+      "seconds": 0.125
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "contract"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "26d04c30491ae96e6b4dfb368221892883ad2e325f610aacb85bb85c421945b9",
+      "seconds": 2.5
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "3fdcdd82518a1c62062e9bc3bf60e100985ea97722bce74c52c9b1207614db47",
+      "seconds": 1.641
+    },
+    "route-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_routes.py",
+        "contract"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-route-contract.log",
+      "sha256": "48dc498ec4541c63282b1970d3cb4c7b1ca419dc0a7bf4cb6c3d7e8b1f60cab4",
+      "seconds": 0.125
+    },
+    "route-security": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_routes.py",
+        "security"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-route-security.log",
+      "sha256": "f4a5a58c4ae2ff78c782a60d460d32622ab3b2729b8bcd8bee874f409c3ef9d8",
+      "seconds": 0.109
+    },
+    "paired-identity": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport sys,os,json,subprocess,tempfile,hashlib\nbase=Path(\"D:/hive-work/hx-resume-20261213/integration\")\npacket=base/\"ledger/overseer/packets/S0-05-PROJECT/a1\"\nassert Path.cwd()==base==base.resolve() and packet.resolve(strict=True)==packet\nassert not os.path.lexists(base/\"ledger/overseer/STOP\") and not os.path.lexists(packet/\"STOP\")\nfor name in (\"test_s0_05_projection.py\",\"project_s0_05_routes.py\"):\n p=base/\"ops\"/name\n assert p.resolve(strict=True)==p and p.lstat().st_nlink==1 and p.stat().st_size<60000\n raw=p.read_bytes()\n lf=raw.replace(b\"\\r\\n\",b\"\\n\")\n assert raw in (lf,lf.replace(b\"\\n\",b\"\\r\\n\"))\nsys.path.append(str(base/\"ops\"))\nimport test_s0_05_projection as test\nassert Path(test.__file__)==base/\"ops/test_s0_05_projection.py\"\ntest.preflight()\nchild=\"import sys,os,json\\nfrom pathlib import Path\\nfrom dataclasses import replace\\nbase=Path(\\\"D:/hive-work/hx-resume-20261213/integration\\\")\\nsys.path.append(str(base/\\\"ops\\\"))\\nimport test_s0_05_projection as t\\nassert Path(t.__file__)==base/\\\"ops/test_s0_05_projection.py\\\"\\nt.isolate()\\nfrom inspect_ai.log import EvalLog\\nimport project_s0_05_routes as adapter\\nimport test_s0_05_routes as previous\\nt.EvalLog=EvalLog\\nt.adapter=adapter\\nt.previous=previous\\nassert Path(adapter.__file__)==base/\\\"ops/project_s0_05_routes.py\\\"\\nobserved=[]\\nfor suite,route,fault,prefix in ((\\\"hive_sql\\\",previous.DEFAULT,5,5),(\\\"hive_sql\\\",previous.DIRECT,None,0),(\\\"hive_extract\\\",previous.DEFAULT,None,14),(\\\"hive_extract\\\",previous.DIRECT,None,0)):\\n x=t.Trial(suite,route,fault,prefix)\\n ok=x.check()\\n assert ok==previous.Fixture(suite,route,fault,prefix).verify()\\n for task in (\\\"hive_extract\\\" if suite==\\\"hive_sql\\\" else \\\"hive_sql\\\",\\\"other\\\",\\\"hive_repair\\\"):\\n  x.origin=replace(x.origin,task=task)\\n  x.log.eval.task=task\\n  try: result=x.check()\\n  except ValueError:accepted=False\\n  else:assert result==ok;accepted=True\\n  observed.append({\\\"host\\\":suite,\\\"route\\\":route,\\\"origin_and_eval\\\":task,\\\"accepted\\\":accepted})\\nprint(json.dumps({\\\"valid_baselines\\\":4,\\\"conflicting_observations\\\":observed,\\\"false_accepts\\\":sum(r[\\\"accepted\\\"] for r in observed)}))\"\nwith tempfile.TemporaryDirectory(dir=packet) as scratch:\n env=dict.fromkeys((\"USERPROFILE\",\"HOME\",\"LOCALAPPDATA\",\"APPDATA\",\"TEMP\",\"TMP\",\"XDG_CACHE_HOME\",\"XDG_CONFIG_HOME\",\"XDG_DATA_HOME\"),scratch)\n env.update(SystemRoot=os.environ[\"SystemRoot\"],INSPECT_DISPLAY=\"none\",OTEL_SDK_DISABLED=\"true\",HF_HUB_OFFLINE=\"1\")\n runner=subprocess.run([str(test.PYTHON),\"-IB\",\"-S\",\"-c\",child],cwd=scratch,env=env,stdin=subprocess.DEVNULL,timeout=90,capture_output=True)\n assert test.CANARY.encode() not in runner.stdout+runner.stderr and not runner.returncode and not runner.stderr and len(runner.stdout)<4096,(runner.returncode,len(runner.stderr))\n o=json.loads(runner.stdout)\nassert not Path(scratch).exists()\ntest.preflight()\nprint(json.dumps(dict(o,cleanup=True)))\nassert o[\"false_accepts\"]==0 and o[\"valid_baselines\"]==4"
+      ],
+      "revision": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "exit": 0,
+      "log": "before-paired-identity.log",
+      "sha256": "2a4505094e7e94a029df3c7449ca070c94bbc03d8ab67def495f3b5ff636f944",
+      "seconds": 2.375
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "test"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "cad2d1528f0cdd79745f05cec17da188d02d9ad438bfa1415f5225fbce133fa7",
+      "seconds": 3.0
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "contract"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "39c16aebd8b3fc5574f3fc74e40bed3dde07fd1ff957650785dac1e52375a181",
+      "seconds": 4.328
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "security"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "3762dda3959b0bf5704f88f1a65f1f362c4292c64512cbdaf8ce13bbcdc95f39",
+      "seconds": 2.75
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_routes.py",
+        "test"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "0f6ca590e04626587fda8c2e145f010e304903bc51646dece5e7a6212925d703",
+      "seconds": 0.125
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_projection.py",
+        "contract"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "c5b236c19488980ca94eb0837211ef57dad82b36ed27dccc85f547226fbbcc87",
+      "seconds": 2.984
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "e0c1a4f6f1603004015ac0f15e1d8ec0b3d83a0ededdf092b9333fa669e1ad26",
+      "seconds": 1.047
+    },
+    "route-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_routes.py",
+        "contract"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-route-contract.log",
+      "sha256": "37f501f1ca9c6dce625e94492b933c7c0d8ed109930c5aabe5601089f28ed5de",
+      "seconds": 0.141
+    },
+    "route-security": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_s0_05_routes.py",
+        "security"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-route-security.log",
+      "sha256": "b83d3a9e06918c596ca53e81e05eab4d73e4e5fb95b14fed9c097427934cf3fb",
+      "seconds": 0.125
+    },
+    "paired-identity": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport sys,os,json,subprocess,tempfile,hashlib\nbase=Path(\"D:/hive-work/hx-resume-20261213/integration\")\npacket=base/\"ledger/overseer/packets/S0-05-PROJECT/a1\"\nassert Path.cwd()==base==base.resolve() and packet.resolve(strict=True)==packet\nassert not os.path.lexists(base/\"ledger/overseer/STOP\") and not os.path.lexists(packet/\"STOP\")\nfor name in (\"test_s0_05_projection.py\",\"project_s0_05_routes.py\"):\n p=base/\"ops\"/name\n assert p.resolve(strict=True)==p and p.lstat().st_nlink==1 and p.stat().st_size<60000\n raw=p.read_bytes()\n lf=raw.replace(b\"\\r\\n\",b\"\\n\")\n assert raw in (lf,lf.replace(b\"\\n\",b\"\\r\\n\"))\nsys.path.append(str(base/\"ops\"))\nimport test_s0_05_projection as test\nassert Path(test.__file__)==base/\"ops/test_s0_05_projection.py\"\ntest.preflight()\nchild=\"import sys,os,json\\nfrom pathlib import Path\\nfrom dataclasses import replace\\nbase=Path(\\\"D:/hive-work/hx-resume-20261213/integration\\\")\\nsys.path.append(str(base/\\\"ops\\\"))\\nimport test_s0_05_projection as t\\nassert Path(t.__file__)==base/\\\"ops/test_s0_05_projection.py\\\"\\nt.isolate()\\nfrom inspect_ai.log import EvalLog\\nimport project_s0_05_routes as adapter\\nimport test_s0_05_routes as previous\\nt.EvalLog=EvalLog\\nt.adapter=adapter\\nt.previous=previous\\nassert Path(adapter.__file__)==base/\\\"ops/project_s0_05_routes.py\\\"\\nobserved=[]\\nfor suite,route,fault,prefix in ((\\\"hive_sql\\\",previous.DEFAULT,5,5),(\\\"hive_sql\\\",previous.DIRECT,None,0),(\\\"hive_extract\\\",previous.DEFAULT,None,14),(\\\"hive_extract\\\",previous.DIRECT,None,0)):\\n x=t.Trial(suite,route,fault,prefix)\\n ok=x.check()\\n assert ok==previous.Fixture(suite,route,fault,prefix).verify()\\n for task in (\\\"hive_extract\\\" if suite==\\\"hive_sql\\\" else \\\"hive_sql\\\",\\\"other\\\",\\\"hive_repair\\\"):\\n  x.origin=replace(x.origin,task=task)\\n  x.log.eval.task=task\\n  try: result=x.check()\\n  except ValueError:accepted=False\\n  else:assert result==ok;accepted=True\\n  observed.append({\\\"host\\\":suite,\\\"route\\\":route,\\\"origin_and_eval\\\":task,\\\"accepted\\\":accepted})\\nprint(json.dumps({\\\"valid_baselines\\\":4,\\\"conflicting_observations\\\":observed,\\\"false_accepts\\\":sum(r[\\\"accepted\\\"] for r in observed)}))\"\nwith tempfile.TemporaryDirectory(dir=packet) as scratch:\n env=dict.fromkeys((\"USERPROFILE\",\"HOME\",\"LOCALAPPDATA\",\"APPDATA\",\"TEMP\",\"TMP\",\"XDG_CACHE_HOME\",\"XDG_CONFIG_HOME\",\"XDG_DATA_HOME\"),scratch)\n env.update(SystemRoot=os.environ[\"SystemRoot\"],INSPECT_DISPLAY=\"none\",OTEL_SDK_DISABLED=\"true\",HF_HUB_OFFLINE=\"1\")\n runner=subprocess.run([str(test.PYTHON),\"-IB\",\"-S\",\"-c\",child],cwd=scratch,env=env,stdin=subprocess.DEVNULL,timeout=90,capture_output=True)\n assert test.CANARY.encode() not in runner.stdout+runner.stderr and not runner.returncode and not runner.stderr and len(runner.stdout)<4096,(runner.returncode,len(runner.stderr))\n o=json.loads(runner.stdout)\nassert not Path(scratch).exists()\ntest.preflight()\nprint(json.dumps(dict(o,cleanup=True)))\nassert o[\"false_accepts\"]==0 and o[\"valid_baselines\"]==4"
+      ],
+      "revision": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-paired-identity.log",
+      "sha256": "2a4505094e7e94a029df3c7449ca070c94bbc03d8ab67def495f3b5ff636f944",
+      "seconds": 2.469
+    }
+  },
+  "evidence": {
+    "Reproduce the simultaneous misleading task names in synthetic Inspect evidence, then reject them before reducing or relabelling a trial. Prove the SQL and extraction fixtures with identical, supported task names still match the independent lower checker and preserve the public historical summaries.": "after-test.log",
+    "Bind both independent identities to the requested suite without normalization or inference. Reject stale, paired, out-of-scope, lookalike and malformed names before final audit. Demonstrate unchanged authenticated-input and identity checks, no mutation, no leaks or duplicate processing on replay.": "after-contract.log",
+    "Retain the exact pinned offline production-data-free boundary, existing limits, security tests and original checker as fallback. No evaluator, user data or live inference. Report the evidence limits and the remaining need for host authentication.": "after-security.log"
+  },
+  "hashes": {
+    "Reproduce the simultaneous misleading task names in synthetic Inspect evidence, then reject them before reducing or relabelling a trial. Prove the SQL and extraction fixtures with identical, supported task names still match the independent lower checker and preserve the public historical summaries.": "cad2d1528f0cdd79745f05cec17da188d02d9ad438bfa1415f5225fbce133fa7",
+    "Bind both independent identities to the requested suite without normalization or inference. Reject stale, paired, out-of-scope, lookalike and malformed names before final audit. Demonstrate unchanged authenticated-input and identity checks, no mutation, no leaks or duplicate processing on replay.": "39c16aebd8b3fc5574f3fc74e40bed3dde07fd1ff957650785dac1e52375a181",
+    "Retain the exact pinned offline production-data-free boundary, existing limits, security tests and original checker as fallback. No evaluator, user data or live inference. Report the evidence limits and the remaining need for host authentication.": "3762dda3959b0bf5704f88f1a65f1f362c4292c64512cbdaf8ce13bbcdc95f39"
+  }
+}
