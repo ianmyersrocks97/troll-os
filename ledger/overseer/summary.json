@@ -3,7 +3,7 @@
     "DONE": 107,
     "BLOCKED_HARD": 12,
     "BLOCKED_OWNER": 12,
-    "DISPATCHED": 1
+    "REVIEWED": 1
   },
   "total": 132,
   "ready": 0,
@@ -13,7 +13,7 @@
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "e088af64cc7c4edf7efd4574083de473f65daf976c554a5028685fd8ce8c00aa",
+  "queue_sha256": "765f390dcaf5d8ce3accd53e313fa1ae2032cfa2bafb3cb8c93a61734ec86300",
   "mode": "ACTIVE",
   "reason": "Local W34 rollback verification repair. Live VM and release requirements stay open."
 }

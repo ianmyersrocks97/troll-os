@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T17:41:58+00:00",
+  "updated": "2026-12-15T17:48:45+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6761,7 +6761,7 @@
       ],
       "source": "W20",
       "parent": "W20",
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "deps": [
         "W10",
         "W14",
@@ -6769,10 +6769,10 @@
       ],
       "rank": 70,
       "attempt": 1,
-      "updated": "2026-12-15T17:41:58+00:00",
+      "updated": "2026-12-15T17:48:45+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W34-ROLLBACK-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -6787,7 +6787,9 @@
         "Require positive, scoped evidence of unsigned-image policy refusal, successful transport and unchanged healthy v1 with no staged unsigned update before accepting further steps. A nonzero exit, SSH failure, unrelated denial, absent evidence, inconsistent status or historical PASS alone cannot satisfy this. Demonstrate the historical false positive and the correction.",
         "Provide a runnable offline CLI and tests with independent expectations for the complete sequence, malformed or substituted inputs, interrupted or stale attempts, wrong digests, unrelated service failure, ambiguous data and incomplete recovery. Do not treat development replay or untrusted files as proof of a live VM, signature verification, or release readiness. Keep the original W20 source binding intact."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
+      "review.md_sha256": "8d6d224ea2c434880db232aec0123a9bb7204c4a4882c05413e06c4d13fdc912"
     }
   ],
   "reason": "Local W34 rollback verification repair. Live VM and release requirements stay open.",
