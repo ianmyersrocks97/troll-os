@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T07:04:13+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T07:04:50+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0f30156983e665b24eb94348d06b25dba0130c8a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:04:12+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d037053b56fb2219a6d3530e484e8060b6b4cffd. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:04:50+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-88 DONE, 0 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+88 DONE, 1 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. S0-05-IDENTITY integrated at 0f30156983e665b24eb94348d06b25dba0130c8a. All 12 previously accepted conflicts refused with all four valid baselines unchanged in the independent [probe](packets/S0-05-IDENTITY/a1/reproduction.json). Six valid cases and 18 mismatches in the reviewed tests. Offline only. Real task names, freshness and source authentication remain unmeasured. [Reproduce](../docs/S0_05_ROUTES.md). See [integration](packets/S0-05-IDENTITY/a1/integration.json).
+Prepared HI-06-DAG a1. Serial builder on hive/HI-06-DAG-a1. See [HI-06-DAG brief](packets/HI-06-DAG/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
@@ -24,7 +24,7 @@ No active worker. S0-05-IDENTITY integrated at 0f30156983e665b24eb94348d06b25dba
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Synthetic transport only. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. [All 24](../../receipts/README.md#final-disposition-receipts) reviewed. 14 deferred, 9 blocked for execution, 1 archive. 0 admitted. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 inputs with no attributed packages. A-03 to A-06 complete. Ruflo 3.88.0 differs from acquisition. No root LongHorizon coverage. [Image gates](packets/S0-09/a1/s9-gates.json).
-- W04 W05 W06 W10 integrated with existing authority, Windows Job, DBOS, resource checks and staged Syft. HI-02-BASE verified fresh context with surviving supervisor. At 05:11 UTC on December 15, 50 integrations and 972 command logs reverified.
+- W04 W05 W06 W10 integrated with existing authority, Windows Job, DBOS, resource checks and staged Syft. HI-02-BASE verified fresh context with surviving supervisor. At 07:04 UTC on December 15, 55 integrations and 1,066 command logs reverified.
 
 Session 8 closed at 66c2a92. Keep W01 byte-level checks intact. S0-04 requires an authenticated sample lease and independent VERIFY. S0-07/08 still need isolated live export. Do not touch 4318. Use the receipt index for timelines and limits.
 

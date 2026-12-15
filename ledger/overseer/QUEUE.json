@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T07:04:13+00:00",
+  "updated": "2026-12-15T07:04:50+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5875,6 +5875,44 @@
       "review.md_sha256": "1527e1ca9e42858a86dd4ea6c0464fc8f221b27692c944b58745564be5bc89a2",
       "integration.json_sha256": "6cdccffbc31a414842b6198dafab60c55192b147d96ce4d8cb04520041ec34c0",
       "protected.json_sha256": "49cc9dea5c8353280a814eb65cfcd12e0e8d629fde7dcc2d92ada7324973fa46"
+    },
+    {
+      "id": "HI-06-DAG",
+      "title": "Measure complete fork and join plans against the pinned HIVE validator",
+      "touches": [
+        "scaffold/runner/checked_plan.py",
+        "scaffold/runner/test_checked_plan.py",
+        "reports/HI06_DAG.md"
+      ],
+      "criteria": "Compare identical fork and join plans in the real pinned HIVE workflow_graph validator and a narrow checked submission path. Predeclare one requirement that every listed task contributes exactly as planned to a single final combination. Cover all 1,024 edge subsets and repeat with changed labels and order. Independently verify coverage, valid dependency order, cycle refusals, disconnected children, repeated edges, latency and cost. No general scheduler claim. Use the existing HIVE work_orders, Store and authority in fresh private scratch. Run a real terminal job on both independently verified W11 site examples. Bind the allowed plan to those exact verified job identities at graph submission. Show the approved graph and immutable child bindings survive restart and replay and unresolved or unrelated tasks cannot be included. Demonstrate no self-authorized dispatch or second ledger. Distinguish submission, planning and actual execution. Require real W04 permission, denial, STOP, replay and cleanup with bounded synthetic runs. Verify prior working behavior and no duplicate attempt, receipt or graph. Reject altered dependencies, detached sink, invalid labels, disguised duplicate, wrong job, stale result, cancelled work, evidence substitution and injected actions before any unintended effect. No new runtime, Raven, Aden, service, install, live data, actual supervisor or model.",
+      "source": "HI-06",
+      "parent": "HI-06",
+      "state": "DISPATCHED",
+      "deps": [
+        "HI-02",
+        "S0-02"
+      ],
+      "rank": 36,
+      "attempt": 1,
+      "updated": "2026-12-15T07:04:50+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/HI-06-DAG-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "ledger/overseer/packets/HI-06-DAG/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Compare identical fork and join plans in the real pinned HIVE workflow_graph validator and a narrow checked submission path. Predeclare one requirement that every listed task contributes exactly as planned to a single final combination. Cover all 1,024 edge subsets and repeat with changed labels and order. Independently verify coverage, valid dependency order, cycle refusals, disconnected children, repeated edges, latency and cost. No general scheduler claim.",
+        "Use the existing HIVE work_orders, Store and authority in fresh private scratch. Run a real terminal job on both independently verified W11 site examples. Bind the allowed plan to those exact verified job identities at graph submission. Show the approved graph and immutable child bindings survive restart and replay and unresolved or unrelated tasks cannot be included. Demonstrate no self-authorized dispatch or second ledger. Distinguish submission, planning and actual execution.",
+        "Require real W04 permission, denial, STOP, replay and cleanup with bounded synthetic runs. Verify prior working behavior and no duplicate attempt, receipt or graph. Reject altered dependencies, detached sink, invalid labels, disguised duplicate, wrong job, stale result, cancelled work, evidence substitution and injected actions before any unintended effect. No new runtime, Raven, Aden, service, install, live data, actual supervisor or model."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

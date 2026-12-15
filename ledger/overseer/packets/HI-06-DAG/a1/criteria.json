@@ -1,0 +1,9 @@
+{
+  "id": "HI-06-DAG",
+  "criteria": [
+    "Compare identical fork and join plans in the real pinned HIVE workflow_graph validator and a narrow checked submission path. Predeclare one requirement that every listed task contributes exactly as planned to a single final combination. Cover all 1,024 edge subsets and repeat with changed labels and order. Independently verify coverage, valid dependency order, cycle refusals, disconnected children, repeated edges, latency and cost. No general scheduler claim.",
+    "Use the existing HIVE work_orders, Store and authority in fresh private scratch. Run a real terminal job on both independently verified W11 site examples. Bind the allowed plan to those exact verified job identities at graph submission. Show the approved graph and immutable child bindings survive restart and replay and unresolved or unrelated tasks cannot be included. Demonstrate no self-authorized dispatch or second ledger. Distinguish submission, planning and actual execution.",
+    "Require real W04 permission, denial, STOP, replay and cleanup with bounded synthetic runs. Verify prior working behavior and no duplicate attempt, receipt or graph. Reject altered dependencies, detached sink, invalid labels, disguised duplicate, wrong job, stale result, cancelled work, evidence substitution and injected actions before any unintended effect. No new runtime, Raven, Aden, service, install, live data, actual supervisor or model."
+  ],
+  "runtime": true
+}
