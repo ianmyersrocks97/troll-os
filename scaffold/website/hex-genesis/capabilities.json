@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "creator": "MOM Inc.",
+  "product": "Hex Genesis OS",
+  "path": "/hex-genesis/",
+  "status": "development-preview",
+  "release": {
+    "published": false,
+    "download": null,
+    "signed_update": null,
+    "public_support": false,
+    "runtime_activations": 0
+  },
+  "supported_here": ["offline reading", "in-page navigation"],
+  "content_sha256_lf": {
+    "index.html": "72948a8a6696e24edf7f788640409cd8be4eee77fa2b24e512c9e20b39c4e6d4",
+    "preview.css": "13acd2607a125d311d60dbb7e85355cd181e71d893ebb1a19a3e426a6e3ea5ea"
+  },
+  "reviewed_local_tests": [
+    {
+      "evidence": "W08",
+      "scope": "orders per customer including zero, checked PDF chart and ZIP archive",
+      "samples": [
+        {
+          "shop": "Public",
+          "customers": 40,
+          "orders": 120,
+          "without_orders": 6,
+          "pdf_sha256": "b5f07e78d57e2436da06b22082987a3bdbf128e884294435e9168aebf4b29192",
+          "zip_sha256": "ed965b1ae0011cddd28b3b71acd9b39d3ed0bc263d01c8ec827482851daf8472"
+        },
+        {
+          "shop": "Synthetic",
+          "customers": 36,
+          "orders": 168,
+          "without_orders": 1,
+          "pdf_sha256": "871b4f7d2b5d16b76a4240cdbd299cffb0c723cdb54f9fa24da4e797baad0f5d",
+          "zip_sha256": "878d15db250a1315c3cac6fdd8865d144de418273b1cbdcc6c0f0715501e32a4"
+        }
+      ]
+    },
+    {
+      "evidence": "W13-FILE",
+      "scope": "file-only recognition, synthesis and audio editing with fixed grammar",
+      "synthetic_characters": 3,
+      "fixed_cues": 3,
+      "checked_cases": 9,
+      "stock_voices": 1
+    }
+  ],
+  "roadmap": ["bootable OS", "contained desktop preview", "host integration", "community features"],
+  "roles": {
+    "HIVE": "organize and verify work",
+    "H3XC0RTEX": "planned scoped personal memory",
+    "Pantheon": "optional themes and personas"
+  },
+  "unverified": ["install or update readiness", "live conversation", "open-ended speech", "results on other data"]
+}
