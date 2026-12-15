@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-14T23:49:01+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T00:00:19+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9479d7abf3b55e814f268b73ae14a899b506d467. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-14T23:49:01+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation dd6c6e650a91122a52b8313a400d936ded84013e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:00:19+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-61 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+62 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared REC-01-PRIVATE a1. Serial builder on hive/REC-01-PRIVATE-a1. See [REC-01-PRIVATE brief](packets/REC-01-PRIVATE/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. REC-01-PRIVATE integrated at dd6c6e650a91122a52b8313a400d936ded84013e. The [private Inspect sequence](../docs/REPAIR_PROJECTION.md) records each action and outcome without copying bodies. [Control](packets/S0-04/a1/s9-proxy-events.json) measured 3 ordinary, 0 private and 3 restored events. Repeated cancellation produced a single synthetic deletion and release. The helper depends on the pinned proxy, drops the cancellation tag and refuses replacement characters in command output. No registration, live engine, scoring, hidden data or VERIFY claim. See [integration](packets/REC-01-PRIVATE/a1/integration.json).
 
 ## Session 9
 

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-14T23:49:01+00:00",
+  "updated": "2026-12-15T00:00:19+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4823,16 +4823,16 @@
       "criteria": "Exercise the actual pinned Inspect SandboxEnvironmentProxy over repair_provider and the existing synthetic engine. Show ordinary file write, read and command events containing a generated string, contrast the same operations via the new narrow interface without exposing the string, and prove ordinary events resume after the private sequence. No claim about previous runs, real isolation, sealed data or engine availability. Reuse Inspect event scoping and the existing repair command, file, lease and teardown boundaries. Only fixed synthetic repair operations with a trusted host-selected proxy and no user callback. Keep independent auditability via bounded operation metadata with success or failure, no command, payload, output, path, content fingerprint, transcript or arbitrary diagnostic copied into the projection. Deny missing privacy support and unsupported proxies, scope or operation before use. Fail closed on transport loss, malformed content or result, cancellation and entry or cleanup failure. Include actual task-local isolation, restoration and unrelated event checks under exceptions and overlapping tasks. No duplicate submissions or releases. Keep built-in route, scorer, fixture and registration unchanged. No service, engine, CLI, real model, VERIFY or outside writes.",
       "source": "S0",
       "parent": "S0-04",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "S0-01"
       ],
       "rank": 24,
       "attempt": 1,
-      "updated": "2026-12-14T23:49:01+00:00",
+      "updated": "2026-12-15T00:00:19+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/REC-01-PRIVATE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -4848,7 +4848,9 @@
         "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json",
         "ledger/overseer/packets/REC-01-PEER/a1/integration.json",
         "docs/REPAIR_PEER.md",
-        "ledger/overseer/packets/REC-01-PRIVATE/a1/criteria.json"
+        "ledger/overseer/packets/REC-01-PRIVATE/a1/criteria.json",
+        "ledger/overseer/packets/REC-01-PRIVATE/a1/integration.json",
+        "ledger/overseer/packets/REC-01-PRIVATE/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -4856,7 +4858,11 @@
         "Reuse Inspect event scoping and the existing repair command, file, lease and teardown boundaries. Only fixed synthetic repair operations with a trusted host-selected proxy and no user callback. Keep independent auditability via bounded operation metadata with success or failure, no command, payload, output, path, content fingerprint, transcript or arbitrary diagnostic copied into the projection. Deny missing privacy support and unsupported proxies, scope or operation before use.",
         "Fail closed on transport loss, malformed content or result, cancellation and entry or cleanup failure. Include actual task-local isolation, restoration and unrelated event checks under exceptions and overlapping tasks. No duplicate submissions or releases. Keep built-in route, scorer, fixture and registration unchanged. No service, engine, CLI, real model, VERIFY or outside writes."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "027f1c1e37fb37dab9ed7e163aea896b152c80c0",
+      "review.md_sha256": "d809a4219b14b67ec6d4995c87c0997140cd5ab3607ab1f66d3323c608dfcc97",
+      "integration.json_sha256": "5199a3b64ade99b95acdf0cacf937dd497f241e5810017a97dc8234232ba2cdc",
+      "protected.json_sha256": "ddd75bfbb76007d6fa5cd523b0128e7b7b4024e04347365f2021ce90bc30a034"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
