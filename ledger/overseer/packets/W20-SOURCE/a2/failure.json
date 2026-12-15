@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-15T10:10:19+00:00",
+  "id": "W20-SOURCE",
+  "attempt": 2,
+  "base": "4a3e05e055cd0a1f263c48af918023cba10c0ea6",
+  "built": "4baf5e97a781f26a3df7200366fbef8ca377cf62",
+  "reason": "Review REJECT C3. reviewed() lacks direct rejection of a mismatched review header, build, integration, revision, exit or check roster. Incomplete guard sensitivity demonstration.",
+  "failure_class": "implementation defect",
+  "hashes": {
+    "review.md": "ca71dd87d72da8ffb5e084cf4d1a99be33003da61e1a2327e8e8ab3f4b7707c0",
+    "protected.json": "d6cb11be8e26d6aaa64deed4a7bfcb72da531ac2a799c5e229698606d0962ec0",
+    "before.json": "0983d3b4ed8aa3d88f43f51b52b513d314888fc0da5e31f6db0f9b1181f414ca",
+    "result.md": "99193255c89c1497cdab649bfcd8e3d758ea5d16f862f64c5f39dcee16b364e1"
+  },
+  "logs": {
+    "before-contract.log": "9cb6896b58e5b27c21014126c383603e37bad6c79f3a2cd05bd8a5ce3bbe606d",
+    "before-determinism.log": "91cf8664e4a5246591cbb0251acb08d412bba1b2a06e4766aefed5fc60f08355",
+    "before-direct-controls.log": "a8bd04525676614f7dcb4c66ee424e891de1035e97ffddc31ad1dab0763872f1",
+    "before-raw-contract.log": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "before-raw-replay.log": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "before-retained-tests.log": "5e78bb2e5a77a878230462c88103bfe139478f482b1d1d86acb8fbd4917a405e",
+    "before-security.log": "2fde79e4f9ce1ac9022cda3ac6923c490574ca0edbb2bd1fdb800c2db6f01da5",
+    "before-source-identity.log": "29175294698da795259ceeb231eb8c1d62a5af5d586956ef269dee71b6c8f32a",
+    "before-test.log": "5b05b79807aae8218ae461183f58e00e10e8b1991a3cf91d0313527591750236",
+    "builder-contract.log": "e3cabb54959f107d9bea1b7eb1e396d94f552114c0b4ae404a49182b50c26d47",
+    "builder-security.log": "8e4aa174cb669da37719dc2304d63692833de4e980c6992b9373a310fde2b41f",
+    "builder-sensitivity.log": "b8ae4b782273ce71031e84464637d03ac2d24e7d1095872faddecc35224d9aa7",
+    "builder-test.log": "12dd059003c3ba1cb3fb69e73bbc226c41b7e586e5f6d43ef67d22437f246268",
+    "review-input.log": "d1e8affb286a68915b537dc912f8d29f8951d1c040207f9d9d9bba799db6676d"
+  },
+  "patch_sha256": "d5511f079275500a294c5208277adb15c275271552f5bb66940f40dd4e341442",
+  "scope": "Nine checks succeeded. Original historical() and subjects() output-only control defect fixed. Distinct uncovered reviewed() boundary and remaining missed sensitivities. No integration. Third attempt by different family required."
+}
