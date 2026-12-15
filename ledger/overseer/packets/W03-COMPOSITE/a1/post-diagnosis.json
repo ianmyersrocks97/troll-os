@@ -1,0 +1,184 @@
+{
+  "utc": "2026-12-15T00:59:21+00:00",
+  "failed_sha256": "b1aa2631bae714f2d8b78ecfb855447b0811b4e3262351b8abbd01a3758ed4ed",
+  "failed": "initial-after-test.log",
+  "initial_exit": 1,
+  "scope": "Exception when reading a missing decision in the two-batch test after three successes in the first post-merge suite. Alternate runs of four scoring tests with child timing trace and original unchanged test. No retry inside evaluator, no deadline changes.",
+  "diagnostic_command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "-c",
+    "import os,sys,json,time,hashlib,types,unittest\nfrom pathlib import Path\nassert os.geteuid()==1000 and Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert not Path('ledger/overseer/STOP').exists()\nf=Path('scaffold/durable/test_composite_verification.py').resolve(strict=True)\nsrc=f.read_bytes()\nassert hashlib.sha256(src.replace(b'\\r\\n',b'\\n')).hexdigest()=='943101d497b87fc9a45685583a873d83207286e7931f31ba51b7362e2fa3a4b9'\nv=types.ModuleType('inspect_composite_timings')\nv.__file__=str(f)\nexec(compile(src,str(f),'exec'),vars(v))\nexpected=[v.host._produce.__code__,v.host._tick.__code__,v.host.run.__code__,v.v._evaluate.__code__]\nevents=[]\ntimings=[]\ndef trace(frame,event,arg):\n if frame.f_code not in expected:return None\n if frame.f_code is expected[0]:\n  if event=='call':timings.append(time.monotonic())\n  if event=='return':timings[-1]=round(time.monotonic()-timings[-1],4)\n if event=='exception':\n  exc=arg[1]\n  events.append([frame.f_code.co_name,frame.f_lineno,type(exc).__name__,'timeout' if type(exc) is v.host.BoundaryError and exc.args==('timeout',) else 'restricted'])\n return trace\nsys.settrace(trace)\nr=unittest.TestResult()\nsuite=unittest.TestSuite([v.Scoring(x) for x in unittest.defaultTestLoader.getTestCaseNames(v.Scoring)])\nsuite.run(r)\nsys.settrace(None)\nprint(json.dumps(dict(cases=r.testsRun,successful=r.wasSuccessful(),child_seconds=timings,deadline=v.host._TIMEOUT,events=events[:6],errors=len(r.errors),failures=len(r.failures),skips=len(r.skipped))))\nassert r.wasSuccessful() and r.testsRun==4 and not r.skipped and len(timings)>=6"
+  ],
+  "original_command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "scaffold/durable/test_composite_verification.py",
+    "test"
+  ],
+  "results": [
+    {
+      "revision": "41dfd719382eda66cd61ebe57ae291dd8cfbb9fa",
+      "index": 0,
+      "exit": 0,
+      "elapsed": 2.515,
+      "log": "diagnose-0.log",
+      "diagnostic": true,
+      "sha256": "954ae83dd2a9f8029cc13b38ad4a0c92e10b1f56cfc2ccaddb9dafb3d4b85b7e",
+      "trial": {
+        "cases": 4,
+        "successful": true,
+        "child_seconds": [
+          0.0878,
+          0.088,
+          0.0821,
+          0.0819,
+          0.081,
+          0.0825,
+          0.0802,
+          0.0819,
+          0.0808,
+          0.0818,
+          0.0835,
+          0.1009,
+          0.082
+        ],
+        "deadline": 4.0,
+        "events": [
+          [
+            "_evaluate",
+            238,
+            "ValueError",
+            "restricted"
+          ]
+        ],
+        "errors": 0,
+        "failures": 0,
+        "skips": 0
+      }
+    },
+    {
+      "revision": "41dfd719382eda66cd61ebe57ae291dd8cfbb9fa",
+      "index": 1,
+      "exit": 0,
+      "elapsed": 2.11,
+      "log": "diagnose-1.log",
+      "diagnostic": false,
+      "sha256": "b2a25ebe1fa1f397381d30b061aa1780e6c54e9f54f0ab776f5cd328f8ccbd8b"
+    },
+    {
+      "revision": "41dfd719382eda66cd61ebe57ae291dd8cfbb9fa",
+      "index": 2,
+      "exit": 0,
+      "elapsed": 2.094,
+      "log": "diagnose-2.log",
+      "diagnostic": true,
+      "sha256": "b1eef4ec69d987a173c398cd5068ec0312e91e384188b7dda68055e403e941ee",
+      "trial": {
+        "cases": 4,
+        "successful": true,
+        "child_seconds": [
+          0.0826,
+          0.0822,
+          0.0809,
+          0.0814,
+          0.0862,
+          0.0816,
+          0.0823,
+          0.0822,
+          0.0802,
+          0.0794,
+          0.0836,
+          0.081,
+          0.0863
+        ],
+        "deadline": 4.0,
+        "events": [
+          [
+            "_evaluate",
+            238,
+            "ValueError",
+            "restricted"
+          ]
+        ],
+        "errors": 0,
+        "failures": 0,
+        "skips": 0
+      }
+    },
+    {
+      "revision": "41dfd719382eda66cd61ebe57ae291dd8cfbb9fa",
+      "index": 3,
+      "exit": 0,
+      "elapsed": 2.094,
+      "log": "diagnose-3.log",
+      "diagnostic": false,
+      "sha256": "c00fa051d1f6eff0695d1b057aeef594b145f8f598e1d4c08f0d8414185df8f4"
+    },
+    {
+      "revision": "41dfd719382eda66cd61ebe57ae291dd8cfbb9fa",
+      "index": 4,
+      "exit": 0,
+      "elapsed": 2.125,
+      "log": "diagnose-4.log",
+      "diagnostic": true,
+      "sha256": "a3240ce2cec600d5192cf8e5981f18ab7eccee48e7b21401bf234ab0532f5e1f",
+      "trial": {
+        "cases": 4,
+        "successful": true,
+        "child_seconds": [
+          0.0867,
+          0.0804,
+          0.0805,
+          0.0805,
+          0.0794,
+          0.0904,
+          0.0805,
+          0.0832,
+          0.0828,
+          0.0825,
+          0.0826,
+          0.0825,
+          0.0811
+        ],
+        "deadline": 4.0,
+        "events": [
+          [
+            "_evaluate",
+            238,
+            "ValueError",
+            "restricted"
+          ]
+        ],
+        "errors": 0,
+        "failures": 0,
+        "skips": 0
+      }
+    },
+    {
+      "revision": "41dfd719382eda66cd61ebe57ae291dd8cfbb9fa",
+      "index": 5,
+      "exit": 0,
+      "elapsed": 2.094,
+      "log": "diagnose-5.log",
+      "diagnostic": false,
+      "sha256": "8445958272852ef74d6de18ae34884ba0ebbba70d419ba06e8595983edb9efcb"
+    }
+  ]
+}

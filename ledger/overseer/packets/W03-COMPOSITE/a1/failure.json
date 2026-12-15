@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-15T01:00:11+00:00",
+  "id": "W03-COMPOSITE",
+  "merge": "41dfd719382eda66cd61ebe57ae291dd8cfbb9fa",
+  "revision": "5ae4f99181b4847199615327d2f9046834962eea",
+  "failure_class": "implementation defect",
+  "fingerprint": "AttributeError at test_composite_verification.py:100 in test_two_real_batches_and_effect_free_replay when the host returned no decision. No batch or stage evidence retained.",
+  "checks": {
+    "test": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "test"
+      ],
+      "exit": 1,
+      "log": "after-test.log",
+      "sha256": "b1aa2631bae714f2d8b78ecfb855447b0811b4e3262351b8abbd01a3758ed4ed"
+    }
+  },
+  "scope": "Post-merge test exit 1 after 10.162 seconds. Four scoring tests passed in each of six diagnostic runs, three original and three traced. No cause proven. A timeout is possible but not established. The test dereferenced an absent result. No failed run earns a pass. Preserve the four-second deadline, fail-closed behavior, original assertions and all checks in a2. Add content-free failure localization and a controlled real timeout with cleanup. No retry in the product or tests.",
+  "evidence": {
+    "before.json": "3cca27b073cf5f9e42c653883f263caf32f5af85eb09b84f6b5c7ca6df4b8ca7",
+    "review.md": "084e4ca7fac4d8894abafc49f99b6b2438377a979d35605750fe75aa385ab41b",
+    "post-diagnosis.json": "600da8031e892f9996f7650e090e93baa9768e6b773153fd8bd8247869c1034d",
+    "protected.json": "50bede0fd6ae289c2efc1d214327a895d3bfddf7854accc72111a1a6f7d27d73"
+  }
+}

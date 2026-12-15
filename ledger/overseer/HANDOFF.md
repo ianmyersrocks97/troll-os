@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T00:49:31+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T01:00:11+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation bf6b09326bc510d12bfe89ee7e21ce0f4a10b0ed. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:49:31+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 41dfd719382eda66cd61ebe57ae291dd8cfbb9fa. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:00:11+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-66 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+66 DONE, 0 in progress, 33 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W03-COMPOSITE a1. Serial builder on hive/W03-COMPOSITE-a1. See [W03-COMPOSITE brief](packets/W03-COMPOSITE/a1/brief.md). Confirm branch and packet before resuming.
+W03-COMPOSITE a1 [post-merge failure](packets/W03-COMPOSITE/a1/failure.json) at 41dfd71. Six diagnostic repeats met the original checks. No result accepted. Next a2 must keep the current hard limits and make loss observable.
 
 ## Session 9
 
+- [W03-COMPOSITE a1](packets/W03-COMPOSITE/a1/failure.json) 41dfd71 had a missing post-merge decision. Six diagnostic repeats passed. The cause remains unknown.
 - [W03-RUBRIC](packets/W03-RUBRIC/a1/integration.json) 0493d29. No human credit. 1,024 synthetic label combinations checked. W03 needs real independent human anchors.
 - [W03-TEST](packets/W03-TEST/a1/integration.json) 08aa3c7 measured the same conflict test on both pinned writers. The repaired writer published once, the original twice in scratch. A real sleeping child was reaped at 5.015 seconds in a separate control.
 - [W03-INSPECT](packets/W03-INSPECT/a1/integration.json) 1f66999 verified fixed SQL and extraction via genuine scorers. [W03 test pair](packets/W03/a1/s9-test-pair.json) found the known missing conflict on the old writer only.
