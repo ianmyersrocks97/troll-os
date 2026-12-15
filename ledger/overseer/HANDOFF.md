@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T04:45:17+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T05:08:40+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation a07bb4bb164cf3cb1d41dfd0edf23bc843b9158b. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:45:17+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3da56c6b9da43065aefc8086420fc9724f53fc84. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:08:40+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-82 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+83 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W16-CONTAINED a1. Serial builder on hive/W16-CONTAINED-a1. See [W16-CONTAINED brief](packets/W16-CONTAINED/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W16-CONTAINED integrated at 3da56c6b9da43065aefc8086420fc9724f53fc84. W15 and the restricted reader verified both 939 and 966 byte ZIPs. [Reopen checks](packets/W16-CONTAINED/a1/reopened.json) matched the job and 65-entry profile, two accepted attempts and one result through each restart. Thirteen readers per check sequence, including timeout, revoke and invalid readiness. The last two transferred zero bytes. Prior same-job response refused. Headless only, surviving supervisor and filesystem restrictions only. No general desktop, release or live route. [Reproduce](../../reports/W16_CONTAINED.md). See [integration](packets/W16-CONTAINED/a1/integration.json).
 
 ## Session 9
 

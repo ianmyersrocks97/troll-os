@@ -1,0 +1,303 @@
+{
+  "id": "W16-CONTAINED",
+  "built_commit": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+  "commit": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "test"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "276cf6139f86d7a33d5b761a4646083c06d67b0630f787387a20f6c78b76a7f7",
+      "seconds": 37.344
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "contract"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "042d93b2b001667472f1f0df3f4413091d992b2c5623d5b313be74f5390410b9",
+      "seconds": 69.797
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "security"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "b04d8bb35a29abfa1c98a0ca1fa9522b5939e24288214aa9097e34c11d3cdd13",
+      "seconds": 44.406
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "dbd4e90874f50f81caff9602847331373947d4b03c8f69e0fca4ae4335ca50c2",
+      "seconds": 56.406
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "test"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "79f16e6547bf93ccc331c679f5cb59313ec8171c35569b1c9bfad144c328ddac",
+      "seconds": 34.516
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "806e46bcdb34d8e1c2652e7665d9b6b1ce4dccd73fc1530b6300a683d1d757be",
+      "seconds": 0.64
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.422
+    },
+    "prior-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "security"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-prior-security.log",
+      "sha256": "2d9f46a4a36453a62fcd084dc1e8682fec577916c2f3dcaa4ef1f530d21800c5",
+      "seconds": 49.188
+    },
+    "isolation-control": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import sys,json,hashlib,subprocess\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nexe=Path('C:/Windows/System32/wsl.exe')\nassert exe==exe.resolve() and hashlib.sha256(exe.read_bytes()).hexdigest()=='51d92e6e565162f4a84f2c9b34cc320ae24f3d5a2c6141fac4b8d122b05146fc'\ndata=bytes(range(256))\ncmd=[str(exe),'--distribution','hexgenie','--user','hexgenie','--cd','/mnt/d/hive-work/hx-resume-20261213/integration','--exec','/usr/bin/python3','-IB','-S','-c',\"import os,sys,hashlib,json,subprocess\\nfrom pathlib import Path\\nroot=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and os.getuid()==os.geteuid()==1000\\nexe=Path('/usr/bin/python3')\\nassert exe.resolve()==Path('/usr/bin/python3.12') and hashlib.sha256(exe.read_bytes()).hexdigest()=='6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410'\\ndata=sys.stdin.buffer.read(512)\\nassert 0<len(data)<512\\nchild=subprocess.run([str(exe),'-IB','-S','-c',\\\"import os,sys,hashlib,stat,errno,ctypes,resource,json\\\\nfrom pathlib import Path\\\\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\\\\nassert Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\\\\nassert sys.version_info[:3]==(3,12,3) and os.getresuid()==(1000,1000,1000) and os.uname().machine=='x86_64' and os.uname().release.startswith('6.18.')\\\\nassert dict(os.environ)=={'LC_ALL':'C.UTF-8'} and len(os.listdir('/proc/self/task'))==1\\\\ndescriptors=[]\\\\nfor s in sorted(os.listdir('/proc/self/fd')):\\\\n try: st=os.fstat(int(s))\\\\n except OSError as e: assert e.errno==errno.EBADF\\\\n else:\\\\n  assert stat.S_ISFIFO(st.st_mode)\\\\n  descriptors.append(int(s))\\\\nassert descriptors==[0,1,2]\\\\nfiles={'ledger/overseer/packets/W03/a1/s9-abi-probe.json':'9f0ef63d01f54fbed4878db802c8c22fa02d7cc3e257ef01669624cb8c4c8ddd','scaffold/durable/extract_host.py':'194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248'}\\\\nfor f,digest in files.items():\\\\n assert Path(f).resolve()==Path.cwd()/f and hashlib.sha256(Path(f).read_bytes()).hexdigest()==digest\\\\nfor key,n in [(resource.RLIMIT_CORE,0),(resource.RLIMIT_CPU,2),(resource.RLIMIT_AS,96<<20)]:\\\\n resource.setrlimit(key,(n,n))\\\\napi=ctypes.CDLL(None,use_errno=True)\\\\napi.syscall.restype=ctypes.c_long\\\\nassert api.syscall(444,None,ctypes.c_size_t(0),1)==7\\\\nrights=ctypes.c_uint64(65535)\\\\nfd=api.syscall(444,ctypes.byref(rights),ctypes.c_size_t(8),0)\\\\nassert fd>=3\\\\ntry:\\\\n assert api.prctl(38,1,0,0,0)==0 and api.syscall(446,fd,0)==0\\\\nfinally: os.close(fd)\\\\ndenials=[]\\\\nfor f in files:\\\\n try: opened=os.open(f,os.O_RDONLY|os.O_NOFOLLOW)\\\\n except PermissionError as exc:\\\\n  assert exc.errno==errno.EACCES\\\\n  denials.append('EACCES')\\\\n else:\\\\n  os.close(opened)\\\\n  raise ValueError()\\\\nraw=sys.stdin.buffer.read(512)\\\\nassert 0<len(raw)<512\\\\nprint(json.dumps(dict(positive=files,negative=denials,fifo=descriptors,uid=os.geteuid(),abi=7,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())))\\\"],env={'LC_ALL':'C.UTF-8'},cwd=root,input=data,capture_output=True,close_fds=True,timeout=5)\\nif child.returncode: print(child.stderr[-280:],file=sys.stderr)\\nassert child.returncode==0 and not child.stderr and len(child.stdout)<2048\\nevidence=json.loads(child.stdout)\\nassert evidence['sha256']==hashlib.sha256(data).hexdigest() and evidence['bytes']==len(data)\\nprint(json.dumps(evidence))\"]\nproc=subprocess.run(cmd,input=data,cwd=root,env={'SystemRoot':'C:\\\\Windows','WINDIR':'C:\\\\Windows'},capture_output=True,close_fds=True,timeout=24)\nif proc.returncode: print(proc.stderr[-460:],file=sys.stderr)\nassert proc.returncode==0 and not proc.stderr and len(proc.stdout)<2048\nevidence=json.loads(proc.stdout)\nassert evidence['sha256']==hashlib.sha256(data).hexdigest() and evidence['bytes']==256 and evidence['negative']==['EACCES']*2\nprint(json.dumps(evidence))"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-isolation-control.log",
+      "sha256": "40b0fc9e3b07fe302bf19a46cbf6aca786e8ee1238dd6e96cfa9776af1ab62c8",
+      "seconds": 0.282
+    },
+    "site-reference": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import ast,hashlib,json,io,zipfile,html.parser\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\ndef digest(data):return hashlib.sha256(data).hexdigest()\ndef tree(path,limit,pin=None):\n p=root/path\n assert p.resolve(strict=True)==p and p.stat().st_nlink==1 and p.stat().st_size<=limit\n raw=p.read_bytes()\n if pin:assert digest(raw.replace(b'\\r\\n',b'\\n'))==pin\n return ast.parse(raw)\ntest=tree('scaffold/runner/test_site_recipe.py',90000,'f4269066b76a821a3284dd2cbfaf5cd5b8581400fbc9211af0c0f775fe12727f')\nsite,=[i for i in test.body if isinstance(i,ast.FunctionDef) and i.name=='site']\ninputs=[ast.literal_eval(x.value) for x in ast.walk(site) if isinstance(x,ast.Return)]\nassert len(inputs)==2\nt=tree('scaffold/workspace/contained_preview.py',64000)\nexpected,=[ast.literal_eval(i.value) for i in t.body if isinstance(i,ast.Assign) and any(isinstance(x,ast.Name) and x.id=='EXPECTED' for x in i.targets)]\nclass Observe(html.parser.HTMLParser):\n def __init__(self):\n  super().__init__();self.attrs={};self.data={};self.tag=None\n def handle_starttag(self,tag,attrs):\n  self.attrs[tag]=dict(attrs);self.tag=tag\n def handle_endtag(self,tag):self.tag=None\n def handle_data(self,data):\n  if self.tag in ('h1','p','a'):self.data[self.tag]=data\ndef parse(files):\n o=Observe()\n o.feed(files['index.html'].decode('ascii'))\n page=o.attrs['a']['href']\n img=o.attrs['img'];style=o.attrs['link']['href']\n o.feed(files[page].decode('ascii'))\n tile=files[style].decode('ascii').split('url(')[1].split(')')[0]\n assert set(files)==set(['index.html',page,img['src'],style,tile])\n return '\\n'.join([o.data['h1']+'  /  index.html',img['alt']+'  /  '+img['src'],o.data['a']+'  /  '+page,o.data['p'],'Style  /  '+style+'  +  '+tile]).encode('ascii')\nout={}\nfor files in inputs:\n name='glass' if 'kiln.html' in files else 'prints'\n doc=parse(files)\n assert doc==expected[name]\n bad=files.copy()\n bad['index.html']=files['index.html'].replace(b'Hill print',b'Mill print').replace(b'Cobalt bowl',b'Cobalt bell')\n assert parse(bad)!=doc and len(parse(bad))==len(doc)\n b=io.BytesIO()\n with zipfile.ZipFile(b,'w',compression=zipfile.ZIP_DEFLATED) as z:\n  for n,v in sorted(files.items()):z.writestr(n,v)\n assert len(b.getvalue())=={'prints':939,'glass':966}[name]\n out[name]=dict(bytes=len(b.getvalue()),display=digest(doc),lines=len(doc.splitlines()),changed_same_size=True)\nassert len(out)==2\nprint(json.dumps(out))"
+      ],
+      "revision": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "branch": "hive/W16-CONTAINED-a1",
+      "exit": 0,
+      "log": "before-site-reference.log",
+      "sha256": "341f3739b907db3da7de9f15e6377289224fb10b1ce91f264d5d62cce04399a1",
+      "seconds": 0.078
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "test"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "77b386bb9255bd2c8ebf48a516841e9cbe78e2de16b51a24134bd51e97cd8003",
+      "seconds": 55.922
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "contract"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "85449abfd0dc0e701751acb50a682c5fef8ef53149052351d3c87b702c63f398",
+      "seconds": 88.922
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "security"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "abcef415833bc194a44b473d0bf3b28c006f0f00641a608a9849da343cc246ba",
+      "seconds": 44.453
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "2b8fbbc65121ef69ae0c5d06895519d93638bc965377bb610bf63b1dfca64638",
+      "seconds": 57.062
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "test"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "9800311c4856c5eca2b61d0645ca750c137a43f080a1cb5a7a44be542d2ceac7",
+      "seconds": 31.797
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "5b29d9a338517afccb97e0532513ce900c8095cb79aa4259d4ac982520886b16",
+      "seconds": 1.031
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.203
+    },
+    "prior-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "security"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-security.log",
+      "sha256": "a4d486a3189e19ac95cd6bb244e023408ced5c666253b484c705bba79d8c57dc",
+      "seconds": 51.453
+    },
+    "isolation-control": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import sys,json,hashlib,subprocess\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nexe=Path('C:/Windows/System32/wsl.exe')\nassert exe==exe.resolve() and hashlib.sha256(exe.read_bytes()).hexdigest()=='51d92e6e565162f4a84f2c9b34cc320ae24f3d5a2c6141fac4b8d122b05146fc'\ndata=bytes(range(256))\ncmd=[str(exe),'--distribution','hexgenie','--user','hexgenie','--cd','/mnt/d/hive-work/hx-resume-20261213/integration','--exec','/usr/bin/python3','-IB','-S','-c',\"import os,sys,hashlib,json,subprocess\\nfrom pathlib import Path\\nroot=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and os.getuid()==os.geteuid()==1000\\nexe=Path('/usr/bin/python3')\\nassert exe.resolve()==Path('/usr/bin/python3.12') and hashlib.sha256(exe.read_bytes()).hexdigest()=='6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410'\\ndata=sys.stdin.buffer.read(512)\\nassert 0<len(data)<512\\nchild=subprocess.run([str(exe),'-IB','-S','-c',\\\"import os,sys,hashlib,stat,errno,ctypes,resource,json\\\\nfrom pathlib import Path\\\\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\\\\nassert Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\\\\nassert sys.version_info[:3]==(3,12,3) and os.getresuid()==(1000,1000,1000) and os.uname().machine=='x86_64' and os.uname().release.startswith('6.18.')\\\\nassert dict(os.environ)=={'LC_ALL':'C.UTF-8'} and len(os.listdir('/proc/self/task'))==1\\\\ndescriptors=[]\\\\nfor s in sorted(os.listdir('/proc/self/fd')):\\\\n try: st=os.fstat(int(s))\\\\n except OSError as e: assert e.errno==errno.EBADF\\\\n else:\\\\n  assert stat.S_ISFIFO(st.st_mode)\\\\n  descriptors.append(int(s))\\\\nassert descriptors==[0,1,2]\\\\nfiles={'ledger/overseer/packets/W03/a1/s9-abi-probe.json':'9f0ef63d01f54fbed4878db802c8c22fa02d7cc3e257ef01669624cb8c4c8ddd','scaffold/durable/extract_host.py':'194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248'}\\\\nfor f,digest in files.items():\\\\n assert Path(f).resolve()==Path.cwd()/f and hashlib.sha256(Path(f).read_bytes()).hexdigest()==digest\\\\nfor key,n in [(resource.RLIMIT_CORE,0),(resource.RLIMIT_CPU,2),(resource.RLIMIT_AS,96<<20)]:\\\\n resource.setrlimit(key,(n,n))\\\\napi=ctypes.CDLL(None,use_errno=True)\\\\napi.syscall.restype=ctypes.c_long\\\\nassert api.syscall(444,None,ctypes.c_size_t(0),1)==7\\\\nrights=ctypes.c_uint64(65535)\\\\nfd=api.syscall(444,ctypes.byref(rights),ctypes.c_size_t(8),0)\\\\nassert fd>=3\\\\ntry:\\\\n assert api.prctl(38,1,0,0,0)==0 and api.syscall(446,fd,0)==0\\\\nfinally: os.close(fd)\\\\ndenials=[]\\\\nfor f in files:\\\\n try: opened=os.open(f,os.O_RDONLY|os.O_NOFOLLOW)\\\\n except PermissionError as exc:\\\\n  assert exc.errno==errno.EACCES\\\\n  denials.append('EACCES')\\\\n else:\\\\n  os.close(opened)\\\\n  raise ValueError()\\\\nraw=sys.stdin.buffer.read(512)\\\\nassert 0<len(raw)<512\\\\nprint(json.dumps(dict(positive=files,negative=denials,fifo=descriptors,uid=os.geteuid(),abi=7,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())))\\\"],env={'LC_ALL':'C.UTF-8'},cwd=root,input=data,capture_output=True,close_fds=True,timeout=5)\\nif child.returncode: print(child.stderr[-280:],file=sys.stderr)\\nassert child.returncode==0 and not child.stderr and len(child.stdout)<2048\\nevidence=json.loads(child.stdout)\\nassert evidence['sha256']==hashlib.sha256(data).hexdigest() and evidence['bytes']==len(data)\\nprint(json.dumps(evidence))\"]\nproc=subprocess.run(cmd,input=data,cwd=root,env={'SystemRoot':'C:\\\\Windows','WINDIR':'C:\\\\Windows'},capture_output=True,close_fds=True,timeout=24)\nif proc.returncode: print(proc.stderr[-460:],file=sys.stderr)\nassert proc.returncode==0 and not proc.stderr and len(proc.stdout)<2048\nevidence=json.loads(proc.stdout)\nassert evidence['sha256']==hashlib.sha256(data).hexdigest() and evidence['bytes']==256 and evidence['negative']==['EACCES']*2\nprint(json.dumps(evidence))"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-isolation-control.log",
+      "sha256": "40b0fc9e3b07fe302bf19a46cbf6aca786e8ee1238dd6e96cfa9776af1ab62c8",
+      "seconds": 0.188
+    },
+    "site-reference": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import ast,hashlib,json,io,zipfile,html.parser\nfrom pathlib import Path\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\ndef digest(data):return hashlib.sha256(data).hexdigest()\ndef tree(path,limit,pin=None):\n p=root/path\n assert p.resolve(strict=True)==p and p.stat().st_nlink==1 and p.stat().st_size<=limit\n raw=p.read_bytes()\n if pin:assert digest(raw.replace(b'\\r\\n',b'\\n'))==pin\n return ast.parse(raw)\ntest=tree('scaffold/runner/test_site_recipe.py',90000,'f4269066b76a821a3284dd2cbfaf5cd5b8581400fbc9211af0c0f775fe12727f')\nsite,=[i for i in test.body if isinstance(i,ast.FunctionDef) and i.name=='site']\ninputs=[ast.literal_eval(x.value) for x in ast.walk(site) if isinstance(x,ast.Return)]\nassert len(inputs)==2\nt=tree('scaffold/workspace/contained_preview.py',64000)\nexpected,=[ast.literal_eval(i.value) for i in t.body if isinstance(i,ast.Assign) and any(isinstance(x,ast.Name) and x.id=='EXPECTED' for x in i.targets)]\nclass Observe(html.parser.HTMLParser):\n def __init__(self):\n  super().__init__();self.attrs={};self.data={};self.tag=None\n def handle_starttag(self,tag,attrs):\n  self.attrs[tag]=dict(attrs);self.tag=tag\n def handle_endtag(self,tag):self.tag=None\n def handle_data(self,data):\n  if self.tag in ('h1','p','a'):self.data[self.tag]=data\ndef parse(files):\n o=Observe()\n o.feed(files['index.html'].decode('ascii'))\n page=o.attrs['a']['href']\n img=o.attrs['img'];style=o.attrs['link']['href']\n o.feed(files[page].decode('ascii'))\n tile=files[style].decode('ascii').split('url(')[1].split(')')[0]\n assert set(files)==set(['index.html',page,img['src'],style,tile])\n return '\\n'.join([o.data['h1']+'  /  index.html',img['alt']+'  /  '+img['src'],o.data['a']+'  /  '+page,o.data['p'],'Style  /  '+style+'  +  '+tile]).encode('ascii')\nout={}\nfor files in inputs:\n name='glass' if 'kiln.html' in files else 'prints'\n doc=parse(files)\n assert doc==expected[name]\n bad=files.copy()\n bad['index.html']=files['index.html'].replace(b'Hill print',b'Mill print').replace(b'Cobalt bowl',b'Cobalt bell')\n assert parse(bad)!=doc and len(parse(bad))==len(doc)\n b=io.BytesIO()\n with zipfile.ZipFile(b,'w',compression=zipfile.ZIP_DEFLATED) as z:\n  for n,v in sorted(files.items()):z.writestr(n,v)\n assert len(b.getvalue())=={'prints':939,'glass':966}[name]\n out[name]=dict(bytes=len(b.getvalue()),display=digest(doc),lines=len(doc.splitlines()),changed_same_size=True)\nassert len(out)==2\nprint(json.dumps(out))"
+      ],
+      "revision": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-site-reference.log",
+      "sha256": "341f3739b907db3da7de9f15e6377289224fb10b1ce91f264d5d62cce04399a1",
+      "seconds": 0.094
+    }
+  },
+  "evidence": {
+    "Use the admitted W15 presentation and real HIVE authority and Store. Launch a fresh temporary preview session, complete the sample site task and view meaningful output from a separate file-denied worker. Save the actual artifact, exit and reopen it in a new process. Confirm no replayed work or duplicate publication. Include changed content.": "after-test.log",
+    "Bind only the approved site bytes, exact host task, operation, output, consent and identities. Require positive access before applying the kernel restriction to an independent worker, and real negative access controls afterwards. No owner data, execution of content, devices, external services or network. Refuse unauthorized host access, stale results, path swaps, excess state and tampered output before display.": "after-contract.log",
+    "Demonstrate independent content and order verification, cleanup, bounded shutdown, real failure or cancel with no orphan, replay and STOP behavior. Exercise the original trusted fallback. No silent fallback to weaker containment and no desktop, OS image, release or security claims beyond the actual proof.": "after-security.log"
+  },
+  "hashes": {
+    "Use the admitted W15 presentation and real HIVE authority and Store. Launch a fresh temporary preview session, complete the sample site task and view meaningful output from a separate file-denied worker. Save the actual artifact, exit and reopen it in a new process. Confirm no replayed work or duplicate publication. Include changed content.": "77b386bb9255bd2c8ebf48a516841e9cbe78e2de16b51a24134bd51e97cd8003",
+    "Bind only the approved site bytes, exact host task, operation, output, consent and identities. Require positive access before applying the kernel restriction to an independent worker, and real negative access controls afterwards. No owner data, execution of content, devices, external services or network. Refuse unauthorized host access, stale results, path swaps, excess state and tampered output before display.": "85449abfd0dc0e701751acb50a682c5fef8ef53149052351d3c87b702c63f398",
+    "Demonstrate independent content and order verification, cleanup, bounded shutdown, real failure or cancel with no orphan, replay and STOP behavior. Exercise the original trusted fallback. No silent fallback to weaker containment and no desktop, OS image, release or security claims beyond the actual proof.": "abcef415833bc194a44b473d0bf3b28c006f0f00641a608a9849da343cc246ba"
+  }
+}

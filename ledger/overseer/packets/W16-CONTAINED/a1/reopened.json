@@ -1,0 +1,144 @@
+{
+  "utc": "2026-12-15T05:08:17+00:00",
+  "measurements": {
+    "before": {
+      "test": {
+        "job": "wo-d2ba7b09d275f7f8",
+        "zip_sha256": "2e83492721e61fe55accd7152a8ef4a239c2e5fbfcd5b2bc19e86a2daf36cb25",
+        "profile": {
+          "bytes": 161495,
+          "entries": 65,
+          "sha256": "4d3dde2ee8645adb2cbd643d6facdfa2a2d16e28dd92284e7628014e5de9a856"
+        },
+        "readers": 2,
+        "zero_byte_cancellations": 0,
+        "processes": [
+          4192,
+          29532
+        ]
+      },
+      "contract": {
+        "job": "wo-cd0643bfffe0d8e7",
+        "zip_sha256": "4ac7a860c1a59ca5e6b79387bc22257937294a0b796bdf226f718013fbb6d849",
+        "profile": {
+          "bytes": 161434,
+          "entries": 65,
+          "sha256": "142881e4c1c8f9469e7f03ffeb9560babcfb180d6fe3548f703cdd4d79f6e569"
+        },
+        "readers": 2,
+        "zero_byte_cancellations": 0,
+        "processes": [
+          19716,
+          25464
+        ]
+      },
+      "security": {
+        "job": "wo-1c5115dbdf779041",
+        "zip_sha256": "c9b54e78159fe77e857422e6efac435fc7b0e6e179f9a7a62fc77dc9bd8925fc",
+        "profile": {
+          "bytes": 161493,
+          "entries": 65,
+          "sha256": "4edb79170b5fdc6979c3dfa24b06463b81e51926378b72721892712f5d6a5d3e"
+        },
+        "readers": 7,
+        "zero_byte_cancellations": 2,
+        "processes": [
+          26460,
+          9292
+        ]
+      },
+      "no_duplicate_effects": {
+        "job": "wo-6c624d833a4555f3",
+        "zip_sha256": "4568648830b598857172d82517b9caf288b741e423fce2fa37ca6edced07ace1",
+        "profile": {
+          "bytes": 161289,
+          "entries": 65,
+          "sha256": "15984bd2d5857ca8f216ff242692fcf3245e6875c9d72a9ba49490d587e28c99"
+        },
+        "readers": 2,
+        "zero_byte_cancellations": 0,
+        "processes": [
+          27328,
+          18660
+        ]
+      }
+    },
+    "after": {
+      "test": {
+        "job": "wo-7f71ec1ac9f04c47",
+        "zip_sha256": "426009dbca13cd3e6623ee85502f9905896fb66bfff7d6ee9d05734011717483",
+        "profile": {
+          "bytes": 161469,
+          "entries": 65,
+          "sha256": "fcac3a66856aa367268e5e0560014b99765ac411b84193a301ad490ec05c7cb6"
+        },
+        "readers": 2,
+        "zero_byte_cancellations": 0,
+        "processes": [
+          4172,
+          26404
+        ]
+      },
+      "contract": {
+        "job": "wo-483d53c2dd65141e",
+        "zip_sha256": "89a271eeb969108690c989d59ad98acf7ec1e451fd24bf87a5f3a6768236117a",
+        "profile": {
+          "bytes": 161425,
+          "entries": 65,
+          "sha256": "66d3a61c2c2c450ea85ffd3439470d55631662c71804e10d5970a9e8b9069c31"
+        },
+        "readers": 2,
+        "zero_byte_cancellations": 0,
+        "processes": [
+          14136,
+          22208
+        ]
+      },
+      "security": {
+        "job": "wo-8c3c3a25c08a86d8",
+        "zip_sha256": "fd0c299d5e7262f2d2276478f6932c0fb81ebfa6351d40d2c7b19e05b42632a3",
+        "profile": {
+          "bytes": 161465,
+          "entries": 65,
+          "sha256": "c28af6d72d7d518ba360b854b78fbd4bb47dda31e19bb90d03a16ea51dbb63e7"
+        },
+        "readers": 7,
+        "zero_byte_cancellations": 2,
+        "processes": [
+          10848,
+          28624
+        ]
+      },
+      "no_duplicate_effects": {
+        "job": "wo-3e8540141fae03f5",
+        "zip_sha256": "dbea896f4e7990e70e82d9fe676f0d633b0d321dfa9f1088c7d3ed1ef4f4a8c9",
+        "profile": {
+          "bytes": 161479,
+          "entries": 65,
+          "sha256": "699ae756129e41d223470e1fb78301fd0aa463ba7bda98ee105f3a8ee3122fb3"
+        },
+        "readers": 2,
+        "zero_byte_cancellations": 0,
+        "processes": [
+          25160,
+          23604
+        ]
+      }
+    }
+  },
+  "reference": {
+    "glass": {
+      "bytes": 966,
+      "display": "fe0d8298f865dabfbebd450144d4d2f6a7dda338d3182418fcb6f759b2ffb7b5",
+      "lines": 5,
+      "changed_same_size": true
+    },
+    "prints": {
+      "bytes": 939,
+      "display": "247320fdf2b2b5fd0e676bf959338c98155b6a1b231619d77afea1a27fea8067",
+      "lines": 5,
+      "changed_same_size": true
+    }
+  },
+  "scope": "Within each trial, different Windows PIDs reopened the same job with identical ZIP SHA-256, profile size, count and digest. Linux child PIDs and denials checked in the corresponding raw logs. Synthetic local inputs only."
+}

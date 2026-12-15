@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T04:45:17+00:00",
+  "updated": "2026-12-15T05:08:40+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5667,7 +5667,7 @@
       "criteria": "Use the admitted W15 presentation and real HIVE authority and Store. Launch a fresh temporary preview session, complete the sample site task and view meaningful output from a separate file-denied worker. Save the actual artifact, exit and reopen it in a new process. Confirm no replayed work or duplicate publication. Include changed content. Bind only the approved site bytes, exact host task, operation, output, consent and identities. Require positive access before applying the kernel restriction to an independent worker, and real negative access controls afterwards. No owner data, execution of content, devices, external services or network. Refuse unauthorized host access, stale results, path swaps, excess state and tampered output before display. Demonstrate independent content and order verification, cleanup, bounded shutdown, real failure or cancel with no orphan, replay and STOP behavior. Exercise the original trusted fallback. No silent fallback to weaker containment and no desktop, OS image, release or security claims beyond the actual proof.",
       "source": "W16",
       "parent": "W16",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W01",
         "W04",
@@ -5676,16 +5676,18 @@
       ],
       "rank": 66,
       "attempt": 1,
-      "updated": "2026-12-15T04:45:17+00:00",
+      "updated": "2026-12-15T05:08:40+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W16-CONTAINED-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W16-CONTAINED/a1/criteria.json"
+        "ledger/overseer/packets/W16-CONTAINED/a1/criteria.json",
+        "ledger/overseer/packets/W16-CONTAINED/a1/integration.json",
+        "ledger/overseer/packets/W16-CONTAINED/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -5693,7 +5695,11 @@
         "Bind only the approved site bytes, exact host task, operation, output, consent and identities. Require positive access before applying the kernel restriction to an independent worker, and real negative access controls afterwards. No owner data, execution of content, devices, external services or network. Refuse unauthorized host access, stale results, path swaps, excess state and tampered output before display.",
         "Demonstrate independent content and order verification, cleanup, bounded shutdown, real failure or cancel with no orphan, replay and STOP behavior. Exercise the original trusted fallback. No silent fallback to weaker containment and no desktop, OS image, release or security claims beyond the actual proof."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "review.md_sha256": "1f92c9b9bc19c331c19614539ced12a6c793bb1b35f681a6358f387b7cd3a486",
+      "integration.json_sha256": "de5bf77f07e7864d9d2c50a7f86814a7b122d008f9c732997989b55a48dcd30f",
+      "protected.json_sha256": "acbbf21afe3af0f6b8eb2d4a224d2aefd95ad40debe249917c69530ca2a665bf"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
