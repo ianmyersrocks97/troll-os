@@ -87,7 +87,7 @@
     "scaffold/runner/file_primitives.py": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
     "scaffold/runner/genie_documents.py": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec",
     "scaffold/runner/stage_receipt.py": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
-    "scaffold/workspace/linux_genie.py": "7e1414c0d4bf06f99588dd0a85e7aafb3bf74f691907824d8122772f001bfd22",
-    "scaffold/workspace/linux_pantheon.py": "7dc2bcc5de62ec15eb918ee3a61bee5d134ad773530a36753f238db2acfbe604"
+    "scaffold/workspace/linux_genie.py": "79b6ec2ca5fc05db5a6f8b374807add2a2c36ebe79cc0ee8fb2a8b25283bb1cc",
+    "scaffold/workspace/linux_pantheon.py": "99c8a48fcbb550a9b853af9e144af893bed3439825f50db2879b0adf323c901b"
   }
 }

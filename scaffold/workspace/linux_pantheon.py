@@ -11,7 +11,7 @@ HERE = Path("/usr/lib/hexgenie/scaffold/workspace")
 if Path(__file__).resolve().parent != HERE or not sys.flags.isolated or not sys.dont_write_bytecode:
     sys.exit("Launch Pantheon from the installed desktop entry.")
 sys.path.insert(0, str(HERE))
-from linux_genie import QUESTIONS, call, release
+from linux_genie import QUESTIONS, approved_question, call, release
 
 release()
 
@@ -95,7 +95,7 @@ class Desk(Gtk.Window):
         if op not in ("health", "start") and not self.task:
             self.status.set_text("Start a local task or refresh HIVE.")
             return
-        if op == "start" and self.question.get_text() != QUESTIONS[self.recipe.get_active_id()]:
+        if op == "start" and not approved_question(self.recipe.get_active_id(), self.question.get_text()):
             self.question.set_text(QUESTIONS[self.recipe.get_active_id()])
             self.status.set_text("Only the restored offline question is available. Review it before starting.")
             self.question.grab_focus()

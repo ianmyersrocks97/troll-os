@@ -3,7 +3,7 @@
     "DONE": 111,
     "BLOCKED_HARD": 12,
     "BLOCKED_OWNER": 12,
-    "DISPATCHED": 1
+    "REVIEWED": 1
   },
   "total": 136,
   "ready": 0,
@@ -13,7 +13,7 @@
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "1f9e0fe6d027b6df7634d2ff8a3cb71388687d1fdf91af60790d6d2c48fa6b48",
+  "queue_sha256": "b594e9bd6c696a0638447d13d2dc415f9605c124d88eaf15f95f735e114054ad",
   "mode": "ACTIVE",
   "reason": "W14 dual image development. Separate W28 Linux port, current input checks and offline builders."
 }

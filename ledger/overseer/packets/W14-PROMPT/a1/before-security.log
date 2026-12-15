@@ -1,0 +1,4 @@
+{"test": "source_stage", "files": 88, "manifest_sha256": "424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080", "payload_sha256": "cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01"}
+{"test": "failed_initialization", "restart_required": true, "state_untouched": true}
+{"test": "refusals", "duplicate_worker": true, "absent_state": true, "malformed": 5, "paths": true, "scope": true, "stop": true, "no_work_admitted": true}
+{"test": "finished", "private_lab_removed": true}
