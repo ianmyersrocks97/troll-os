@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T07:04:50+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T07:19:22+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d037053b56fb2219a6d3530e484e8060b6b4cffd. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:04:50+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 145913d2a5a589c378ee0dfd3aff0ff81eeebf3c. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:19:22+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-88 DONE, 1 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+89 DONE, 0 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared HI-06-DAG a1. Serial builder on hive/HI-06-DAG-a1. See [HI-06-DAG brief](packets/HI-06-DAG/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. HI-06-DAG integrated at 145913d2a5a589c378ee0dfd3aff0ff81eeebf3c. Current planner kept. Under the single-result rule 315 of 1,024 contributed fully, 645 were incomplete and 64 lacked combination inputs. Independent enumeration of 4,096 loop-free directed edge sets matched 79 valid plans. Four attempts, two terminal jobs and one pending combination survived replay. No supervisor or challenger activation. [Reproduce](../../reports/HI06_DAG.md). See [integration](packets/HI-06-DAG/a1/integration.json).
 
 ## Session 9
 
+- [HI-06-DAG](packets/HI-06-DAG/a1/integration.json) 145913d. Checked 4,096 graphs beyond the baseline, two real jobs verified, parent pending. No candidate run.
 - [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.
 - [W15](packets/W15/a2/integration.json) 60a502a. Saved-state keyboard journey and [guide](../../reports/W15.md). Two restarts, two resizes, all 15 labels, no duplicate action. Only the submission timestamp changed on late Do.
 - [W15-FOCUS](packets/W15-FOCUS/a1/integration.json) 838aa91 repaired three labels found in [W15 a1](packets/W15/a1/failure.json). 256 rendered frames, W16 reruns and [foreground wrap](packets/W15-FOCUS/a1/s9-corrected-pty.json).

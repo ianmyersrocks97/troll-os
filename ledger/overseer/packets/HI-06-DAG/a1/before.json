@@ -1,0 +1,115 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_checked_plan.py",
+      "test"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "7bf63c4b9119354e0828aa3f4918a9523f8e63bc67d00b1ff4ccff622500d054",
+    "seconds": 17.14
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_checked_plan.py",
+      "contract"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "e81009871f601228d5bd47f43e7595b20558b5e8fbc1ba4b467a1e84cabcbf4d",
+    "seconds": 3.891
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_checked_plan.py",
+      "security"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "531990c913048d83530711ce4f7667a16dea7997f34c545c533bc271153f8457",
+    "seconds": 8.906
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_site_recipe.py",
+      "test"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "bb84fe5b318be79a5dbdbf2b09688c51fd1017f2dd7f2a7016e62fa53430a883",
+    "seconds": 16.375
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_checked_plan.py",
+      "test"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "ab57c7968cb22f8deb84a2c49337ad059a6f12864ac3265182e9827779ba23a7",
+    "seconds": 17.156
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "6a0774ce8e75c71443587e40c459305732ad453077f9dd0a4bc98dbadefc32c7",
+    "seconds": 0.547
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.985
+  },
+  "original": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/HI-06/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/HI-06/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nos.environ['HIVE_RESOURCE_FIXTURE']='1'\\nowner=Path('C:/hive-work/cmp')\\ndeps=root/'scaffold/durable/executor_dependencies.json'\\ndef h(p):\\n assert p.resolve(strict=True)==p and p.stat().st_size<1_500_000 and p.stat().st_nlink==1\\n return hashlib.sha256(p.read_bytes()).hexdigest()\\nassert h(deps)=='80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce'\\npins={**json.loads(deps.read_bytes())['files'],**{\\\"src/hive/windows_speech.ps1\\\":\\\"122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38\\\",\\\"configs/agent_context_policy.yaml\\\":\\\"9c559cfc34b16e99420655bd441826b885f41bd313054130496cceea0b584cea\\\",\\\"configs/local_profile.json\\\":\\\"e69342aa3d543620617cf0791b417d1a4f12bad1cd954fd08299357043ece228\\\",\\\"configs/roles.yaml\\\":\\\"72527271a63796c22094fcb07a7b3c497fe31daeccb7eaac569f1ff743d112b5\\\",\\\"build/build-path-20261208/budgets.yaml\\\":\\\"994396bf2f791c5d4f792cbf9874c252b4c0e64e5b6c697690b3296de26d2ee5\\\",\\\"configs/resource_amendment.json\\\":\\\"b139b572b29b9e3d23277f57901100a253c0c06381a56f48b51b3cb397dc3a44\\\"}}\\nallowed={owner/k for k in pins}\\nallowed_dirs={owner,owner/'src',owner/'src/hive',owner/'src/hive/adapters',owner/'scripts',owner/'configs'}\\ndef verify_pins():\\n assert all(h(owner/k)==v for k,v in pins.items())\\nverify_pins()\\ndenied=[]\\ndef constrain(event,args):\\n if event in ('sqlite3.connect','sqlite3.connect/handle'):\\n  if event=='sqlite3.connect':safe(args[0])\\n if event in ('open','os.scandir','os.listdir','os.walk') and type(args[0]) not in (int,type(None)):\\n  p=Path(args[0]).resolve()\\n  if p.is_relative_to(owner) and p not in allowed and p not in allowed_dirs:\\n   denied.append(1)\\n   raise PermissionError('unapproved source')\\n  if event=='open' and p in allowed and h_guard_ready[0]:\\n   h_guard_ready[0]=False\\n   try:\\n    if h(p)!=pins[p.relative_to(owner).as_posix()]:raise PermissionError('pin')\\n   finally:h_guard_ready[0]=True\\nh_guard_ready=[True]\\nsys.addaudithook(constrain)\\nsys.pycache_prefix=str(here/'pycache')\\nstage._gateway_module()\\nfrom hive import work_orders as wo, workflow_graph as graph, resource_leases as leases\\nassert leases._is_fx(None)\\nfor mod in (wo,graph,leases):\\n assert Path(mod.__file__) in allowed\\nfrom itertools import combinations\\nids=['found','links','read','audit','combine']\\npossible=list(combinations(ids,2))\\nassert len(possible)==10\\ndef check_mask(mask):\\n edges=[pair for n,pair in enumerate(possible) if mask&(1<<n)]\\n spec={'nodes':[dict(id=i,type=('combine' if i=='combine' else 'execute'),deps=[a for a,b in edges if b==i],child='self' if i=='combine' else dict(job_id='fixture-'+i)) for i in reversed(ids)]}\\n for n in spec['nodes']:\\n  if n['deps'] and n['id']!='combine':n['child']={'work_order':{'goal':'fixture '+n['id']}}\\n try:r=graph.validate_graph(spec)\\n except ValueError:\\n  assert not any(b=='combine' for a,b in edges)\\n  return 'empty_sink_rejected'\\n out=[n['id'] for n in r['nodes']]\\n assert len(out)==len(ids) and set(out)==set(ids) and all(out.index(a)<out.index(b) for a,b in edges)\\n assert set((b,n['id']) for n in r['nodes'] for b in n['deps'])==set(edges)\\n frontier={'combine'}\\n for _ in range(4):frontier.update({a for a,b in edges if b in frontier})\\n if len(frontier)==5:\\n  assert out[-1]=='combine'\\n  return 'all_contribute'\\n return 'outside_ancestry'\\ncount={name:0 for name in ('empty_sink_rejected','all_contribute','outside_ancestry')}\\nfor mask in range(1024):\\n if mask%64==0: assert not (root/'ledger/overseer/STOP').exists()\\n count[check_mask(mask)]+=1\\nassert count==dict(all_contribute=315,outside_ancestry=645,empty_sink_rejected=64)\\nb=[dict(id='A',type='retrieve',child=dict(job_id='fixture-a')),dict(id='B',type='execute',child=dict(job_id='fixture-b')),dict(id='C',type='combine',deps=['A'])]\\nwitness=graph.validate_graph(dict(nodes=b))\\nassert 'B' in graph.initial(witness)['nodes'] and not graph._dependents(graph.initial(witness),'B')\\nrepeat=graph.validate_graph(dict(nodes=b[:2]+[dict(id='C',type='combine',deps=['A','B','A'])]))\\nassert len(repeat['nodes'][-1]['deps'])==3\\ncycle=dict(nodes=[dict(id='A',type='retrieve',child=dict(work_order={'goal':'sample'}),deps=['B']),dict(id='B',type='verify',child=dict(work_order={'goal':'sample'}),deps=['A']),dict(id='C',type='combine',deps=['A','B'])])\\ntry:graph.validate_graph(cycle)\\nexcept ValueError as e:assert 'cycle' in str(e)\\nelse: raise AssertionError\\nfrom itertools import permutations\\nfor name,sha in (('checked_plan','4ed547bef0493b40a74ae77d2cb2b34b24eb728339e720cd21593d2fca9348ea'),('site_recipe','4db8fe7c2fb42cddd2b5186d932bb7a51b61f043c88f2b19cc453c49e799dae4')):\\n f=root/('scaffold/runner/'+name+'.py')\\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<64000\\n data=f.read_bytes()\\n lf=data.replace(b'\\\\r\\\\n',b'\\\\n')\\n assert data in (lf,lf.replace(b'\\\\n',b'\\\\r\\\\n')) and hashlib.sha256(lf).hexdigest()==sha\\nfrom scaffold.runner import checked_plan\\nassert Path(checked_plan.__file__)==root/'scaffold/runner/checked_plan.py'\\nnames=('d','a','b','sink')\\ntargets=tuple(permutations(names,2))\\norders=[dict(zip(order,range(4))) for order in permutations(names)]\\ntally=dict(cyclic=0,unique_final=0,other=0)\\nfor mask in range(4096):\\n if mask%64==0:assert not (root/'ledger/overseer/STOP').exists()\\n edges=[edge for i,edge in enumerate(targets) if (mask>>i)&1]\\n terminals={max(o,key=o.get) for o in orders if all(o[a]<o[b] for a,b in edges)}\\n mode='cyclic' if not terminals else 'unique_final' if terminals=={'sink'} else 'other'\\n tally[mode]+=1\\n items=[]\\n for n in ('b','sink','a','d'):\\n  parents=[a for a,b in edges if b==n]\\n  child='self' if n=='sink' else {'work_order':{'goal':'fixture '+n}} if parents else {'job_id':'fixture-'+n}\\n  items.append(dict(id=n,type='combine' if n=='sink' else 'execute',deps=parents,child=child))\\n try:out=checked_plan.complete(dict(nodes=items))\\n except ValueError:assert mode!='unique_final',(mode,mask)\\n else:\\n  assert mode=='unique_final',(mode,mask)\\n  order=[item['id'] for item in out['nodes']]\\n  assert len(order)==4 and set(order)==set(names) and order[-1]=='sink'\\n  assert all(order.index(a)<order.index(b) for a,b in edges)\\nassert tally=={'cyclic':3553,'unique_final':79,'other':464}\\nverify_pins()\\nassert not denied and not (root/'ledger/overseer/STOP').exists()\\nprint(json.dumps(dict(all_four_vertex_digraphs=tally,count=count,acyclic_orders_wrong=0,cycle_refused=True,unrelated_child_accepted=True,repeated_dependency_accepted=True,graph_hash=pins['src/hive/workflow_graph.py'],dispatches=0,candidates='NOT_RUN')))\"],cwd=d,env=env,timeout=70,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+    ],
+    "revision": "43cf568dba7410ee86a4c035d43765ceb8367023",
+    "branch": "hive/HI-06-DAG-a1",
+    "exit": 0,
+    "log": "before-original.log",
+    "sha256": "a901876f4a48249b62b2f0bc6335de4deb68fdb83c4b75da5f69276864184ecb",
+    "seconds": 2.593
+  }
+}
