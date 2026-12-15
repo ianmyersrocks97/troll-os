@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T11:41:55+00:00",
+  "updated": "2026-12-15T11:53:37+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6425,7 +6425,7 @@
       "criteria": "Reproduce an incorrect first-value answer with a valid quote via the real W03 host. Run the frozen three-variant development comparison, choose deterministically on development alone, then measure the unchanged and selected arms in counterbalanced order on disjoint new synthetic data. Independent targets, full original-document exact and span scoring, same cases and bounds, no retries, no producer credit. Measure regressions, wins, wrong answers and unavailable evidence separately. Use the fixed W03 Linux restricted child, host verification and fallback without changing their files. Bind identities, costs, raw observations, scorer, predeclared plan and original job to a replayable comparison. Reject manipulated, missing, duplicate or swapped outcomes, including right content at wrong offsets, undeclared changes, labels in the worker, stale selection, unauthorized test input and false activation. Verify reversion to unmodified behavior. Never promote a candidate. Bound real child, memory and disk use, honor parent and workspace STOP and cancellation, cover a real interruption, clean scratch and reap children. Recheck original evidence without launching producers. No live training, telemetry, model, paid calls, sealed evaluation, data collection, state, service, skill, registration or default changes. Preserve rollback and known limits, with unknowns explicit.",
       "source": "W25",
       "parent": "W25",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W03",
         "W06",
@@ -6434,16 +6434,18 @@
       ],
       "rank": 75,
       "attempt": 1,
-      "updated": "2026-12-15T11:41:55+00:00",
+      "updated": "2026-12-15T11:53:36+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W25-SHADOW-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W25-SHADOW/a1/criteria.json"
+        "ledger/overseer/packets/W25-SHADOW/a1/criteria.json",
+        "ledger/overseer/packets/W25-SHADOW/a1/integration.json",
+        "ledger/overseer/packets/W25-SHADOW/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6451,7 +6453,11 @@
         "Use the fixed W03 Linux restricted child, host verification and fallback without changing their files. Bind identities, costs, raw observations, scorer, predeclared plan and original job to a replayable comparison. Reject manipulated, missing, duplicate or swapped outcomes, including right content at wrong offsets, undeclared changes, labels in the worker, stale selection, unauthorized test input and false activation. Verify reversion to unmodified behavior. Never promote a candidate.",
         "Bound real child, memory and disk use, honor parent and workspace STOP and cancellation, cover a real interruption, clean scratch and reap children. Recheck original evidence without launching producers. No live training, telemetry, model, paid calls, sealed evaluation, data collection, state, service, skill, registration or default changes. Preserve rollback and known limits, with unknowns explicit."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+      "review.md_sha256": "cacdad79b917c90b980b1f44b17518cac74bf0b9dbb2434ad82cb35c037ffcd1",
+      "integration.json_sha256": "ea2ba3a91c6873fff2742438d0aeb9cbba89a7dcd2cd16ca476fd25c9549c895",
+      "protected.json_sha256": "d85584b320044f83f06f29729c5f2da5e74b36a340fb9c596de4cb0e0a99d800"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

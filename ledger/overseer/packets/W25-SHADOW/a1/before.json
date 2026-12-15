@@ -1,0 +1,192 @@
+{
+  "test": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extraction_shadow.py",
+      "test"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "d25b40644a07bcd682c364931d53675c159d9cf93b663eeb0dd0e46867607526",
+    "seconds": 10.203
+  },
+  "contract": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extraction_shadow.py",
+      "contract"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "01e98e976252a4a2c6d223e250a06adc14b752e994a14493b914a802122c00c2",
+    "seconds": 0.969
+  },
+  "security": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extraction_shadow.py",
+      "security"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "ec83323ece2d450082184ae21847359c3b6507ef57f3811a30a0bc1f8521e547",
+    "seconds": 0.718
+  },
+  "fallback": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_host.py",
+      "test"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "6b5bfb57f09b97d2f3fc8e798c59eddc184c9990b89cfd4d17c918ebd3c5404f",
+    "seconds": 0.469
+  },
+  "prior-security": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_verifier.py",
+      "security"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-prior-security.log",
+    "sha256": "b29b85f8f3f94f55a1da7f85821603160ef505c1a8237bb81a67556137481907",
+    "seconds": 0.188
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extraction_shadow.py",
+      "contract"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "80af4f415988945409b95da97c7b72309c9186e46dca0c23f17ed87983355e04",
+    "seconds": 0.953
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "contract"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "1b5dda27e9fea9ea9d50ff2b932deb377005951b5d5d0b46dda79478f5ad8aaa",
+    "seconds": 0.234
+  },
+  "independent-docs": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "-c",
+      "import os,sys,secrets,json,hashlib,collections\nfrom pathlib import Path\nassert os.geteuid()==1000 and Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert not Path('ledger/overseer/STOP').exists()\npath=Path('scaffold/durable/extract_host.py').resolve(strict=True)\nassert hashlib.sha256(path.read_bytes()).hexdigest()=='194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248'\nsys.path.insert(0,str(path.parent))\nimport extract_host as host\nassert Path(host.__file__).resolve(strict=True)==path\nbefore=set(os.listdir('/proc/self/fd'))\nout=Path('ledger/overseer/packets/W03-HOST/a1')\nprior={x.name for x in out.iterdir() if x.is_dir()}\nkey=secrets.token_bytes(32)\nnew=path.with_name('extraction_shadow.py')\nassert new.resolve(strict=True)==new\nimport extraction_shadow\nassert Path(extraction_shadow.__file__).resolve(strict=True)==new\nhost._platform()\ncounts={'first':0,'last':0,'correction':0}\ndocs=[('city: Brook\\ncity: Coast\\n','Brook'),('city: Brook\\ncorrection\\ncity: Canal\\ncity: Coast\\n','Canal'),('city: Coast\\ncorrection\\ncity: Canal\\ncorrection\\ncity: Brook\\n','Brook'),('memo: Greer\\ncity: Greer\\ncity: Haven\\n','Greer'),('city: River\\ncorrection\\ncity: River\\ncity: Shore\\n','River'),('note: \\u03a9\\ncity: Valley\\ncorrection\\ncity: L\\u00e9on\\n','L\\u00e9on')]\nfor i,(doc,value) in enumerate(docs):\n start=(doc.rindex('city: '+value) if i==4 else doc.index('city: '+value))+6\n assert doc[start:start+len(value)]==value\n job=dict(work_id='paired-'+str(i),route='HIVE-429',version='1',document=doc)\n gold=dict(name=None,code=None,city=dict(status='value',spans=[dict(value=value,quote=value,start=start,end=start+len(value))]))\n for mode in (list(counts)[::(-1 if i%2 else 1)]):\n  projected=extraction_shadow.project(doc,mode)\n  assert type(projected) is str and len(projected)==len(doc)\n  assert all(a==b or (b==' ' and a.isascii() and (a.isalpha() or a==':')) for a,b in zip(doc,projected))\n  assert mode!='first' or projected==doc\n  response=host._produce(projected,None)\n  score=host._verifier.verify(job,dict(completion=response),gold,binding_key=key)\n  assert score['binding'] and type(score['passed']) is bool\n  counts[mode]+=int(score['passed'])\nassert counts=={'first':2,'last':2,'correction':6},counts\nimport itertools\nfieldnames=['name','city','code']\nchecked=0\nfor sequence in itertools.product(range(6),repeat=4):\n if not checked%128:assert not Path('ledger/overseer/STOP').exists()\n selected={m:{} for m in counts}\n text='\\u03a9\\n'\n labels=set()\n for pos,tok in enumerate(sequence):\n  name=fieldnames[tok%3]\n  if tok>=3:text+='correction\\n'\n  label=name+': '\n  labels.update(range(len(text),len(text)+len(name)+1))\n  start=len(text)+len(label)\n  val='R'+str(pos)\n  text+=label+val+'\\n'\n  selected['first'].setdefault(name,(start,val))\n  selected['last'][name]=(start,val)\n  if tok>=3:selected['correction'][name]=(start,val)\n for k,v in selected['first'].items():selected['correction'].setdefault(k,v)\n for mode in counts:\n  image=extraction_shadow.project(text,mode)\n  assert type(image) is str and len(image)==len(text)\n  assert mode!='first' or image==text\n  assert all(a==b or (i in labels and b==' ') for i,(a,b) in enumerate(zip(text,image)))\n  facts=json.loads(host._extract(image))\n  assert set(facts)==set(fieldnames)\n  for key0 in fieldnames:\n   if key0 not in selected[mode]:\n    assert facts[key0] is None\n    continue\n   begin,value0=selected[mode][key0]\n   assert facts[key0]==dict(status='value',spans=[dict(value=value0,start=begin,end=begin+2,quote=value0)])\n  checked+=1\nassert checked==3888\nprint('Projection-only development check 1296 four-record sequences x 3 rules. All names, original offsets and values independently matched. No child or scoring credit for these pure calls.')\nassert before==set(os.listdir('/proc/self/fd')) and prior=={x.name for x in out.iterdir() if x.is_dir()}\nprint(json.dumps(dict(verification='six further synthetic development documents',scores=counts,producer_runs=18,unchanged_fds=True,unchanged_scratch=True,release=False)))"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-independent-docs.log",
+    "sha256": "fb454de17b90829006e65a4913973ed88225ee933aeeb74217faba4384a022d2",
+    "seconds": 1.953
+  },
+  "prior-entries": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "-c",
+      "import os,sys,secrets,json,hashlib,collections\nfrom pathlib import Path\nassert os.geteuid()==1000 and Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert not Path('ledger/overseer/STOP').exists()\npath=Path('scaffold/durable/extract_host.py').resolve(strict=True)\nassert hashlib.sha256(path.read_bytes()).hexdigest()=='194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248'\nsys.path.insert(0,str(path.parent))\nimport extract_host as host\nassert Path(host.__file__).resolve(strict=True)==path\nbefore=set(os.listdir('/proc/self/fd'))\nout=Path('ledger/overseer/packets/W03-HOST/a1')\nprior={x.name for x in out.iterdir() if x.is_dir()}\nkey=secrets.token_bytes(32)\ncounts=collections.Counter()\ntested=0\nfor i,(city,offset) in enumerate([('M\\u00e1laga',6),('Rome',11),('M\\u00e1laga',8),('Rome',6)]):\n text=['','note\\n','\\u0394\\n',''][i]+'city: '+city+'\\n'\n if i==3:text+='city: Accra\\n'\n job=dict(work_id='dec-'+str(i),route='HIVE-429',version='1',document=text)\n if i==3:\n  city='Accra'\n  offset=17\n assert text[offset:offset+len(city)]==city\n goal=dict(name=None,code=None,city=dict(status='value',spans=[dict(value=city,quote=city,start=offset,end=offset+len(city))]))\n proof=host.run(job,goal,binding_key=key)\n assert proof.passed is (i<3) and proof.binding\n assert host.replay(proof,job,goal,binding_key=key) is (i<3)\n span=json.loads(proof.completion)['city']['spans'][0]\n if proof.passed:\n  assert span['quote']==span['value']==text[span['start']:span['end']]==city\n  counts[city]+=1\n tested+=1\nassert sorted(counts.values())==[1,2] and tested==4\nassert before==set(os.listdir('/proc/self/fd')) and prior=={x.name for x in out.iterdir() if x.is_dir()}\nprint(json.dumps(dict(producer_runs=4,valid=3,rejected_correction=1,counts=sorted(counts.values()),unchanged_fds=True,unchanged_scratch=True,route='HIVE-429',model='NOT_RUN')))"
+    ],
+    "revision": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+    "branch": "hive/W25-SHADOW-a1",
+    "exit": 0,
+    "log": "before-prior-entries.log",
+    "sha256": "d3fc564926eea7c413a490240729433c24ffdbf6619f6a3cc864a272bbd80615",
+    "seconds": 1.0
+  }
+}

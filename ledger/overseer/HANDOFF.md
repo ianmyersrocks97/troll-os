@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T11:41:55+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T11:53:37+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation b61395065bcfec0a86458ee35647c90a75043a80. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:41:55+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 448988851424c153a1cfbc79ee1a89c4058be4cf. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:53:36+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-101 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+102 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W25-SHADOW a1. Serial builder on hive/W25-SHADOW-a1. See [W25-SHADOW brief](packets/W25-SHADOW/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W25-SHADOW integrated at 448988851424c153a1cfbc79ee1a89c4058be4cf. Frozen structure-only correction scored 10/10 vs 4/10 with one attempt each on open synthetic examples. Six more documents scored 2/2/6 across three rules. The 3,888 additional pure calls test offsets only. Replay trusts host choice. No independent sealed trial, policy or production change. [Reproduce](../../reports/W25_SHADOW.md). See [integration](packets/W25-SHADOW/a1/integration.json).
 
 ## Session 9
 
+- [W25-SHADOW](../../reports/W25_SHADOW.md) 4489888. Open synthetic comparison 4 to 10 of 10. No sealed evaluation or promotion.
 - [W24-STAGE](../../reports/W24_STAGE.md) 99ea69a. Four development inputs only. No common release, signing or distribution.
 - [W23-EVIDENCE](../../reports/W23_EVIDENCE.md) 94bd3d7. 10 release gates blocked, 10 unrun. No release. [Matrix](../../receipts/release-readiness.json).
 - [W22-CHANNELS](packets/W22-CHANNELS/a1/integration.json) 775e5da. Corgi and DJ Scratch headless report trials, 20 local assets. No APK or live game.
