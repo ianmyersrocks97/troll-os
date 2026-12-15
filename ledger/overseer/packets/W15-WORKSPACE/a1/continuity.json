@@ -1,0 +1,56 @@
+{
+  "utc": "2026-12-15T04:44:40+00:00",
+  "matched": {
+    "phases": [
+      "hold",
+      "resume",
+      "glass",
+      "fallback",
+      "cancel",
+      "authority",
+      "drift",
+      "missing",
+      "spoof"
+    ],
+    "first_step": {
+      "audit.json": "9889e7abedacfda7c764ee4a423752be4b83493f5e4fa2f5fe7c49ea17922063",
+      "audit.md": "a4b6e1f6a7cc165c4e4ca04797e20b481c1ebc8c6235351156daa998c27cef0f"
+    },
+    "second_sample": {
+      "audit.json": "3a97ec78b6c14e97f99b91e9d4a10e4dd776cc59dc77ec550d112e06b13ed126",
+      "audit.md": "598f51910e426975f7b4a346f36b8322a334f66d4162cf003594f5e22294a5a4"
+    },
+    "resume_keys": [
+      "binding",
+      "definition",
+      "job",
+      "verdict",
+      "first_step",
+      "first_permission"
+    ],
+    "spoofed_result_exposed": false,
+    "attempts": [
+      [
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1,
+        1
+      ],
+      [
+        1
+      ]
+    ],
+    "sizes": [
+      939,
+      966
+    ],
+    "fallback_replay_steps": 0,
+    "fallback_replay_receipts": 0
+  },
+  "scope": "Checked named fields across pre-merge and post-merge trials. ZIP dates, work and receipt identities vary by trial. Within each trial the first policy receipt, task, verdict, binding and audit remained intact after resume."
+}

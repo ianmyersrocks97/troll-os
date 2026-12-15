@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T04:20:44+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T04:45:04+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0597a4aa5188e0484cc7836811ae4fef9a085207. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:20:44+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3185b9c74d933b576e5d5ff9516c8348b746f99c. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:45:03+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-81 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+82 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W15-WORKSPACE a1. Serial builder on hive/W15-WORKSPACE-a1. See [W15-WORKSPACE brief](packets/W15-WORKSPACE/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W15-WORKSPACE integrated at 3185b9c74d933b576e5d5ff9516c8348b746f99c. Keyboard only, headless Pilot on 80x24 and 62x20. [Continuity](packets/W15-WORKSPACE/a1/continuity.json) checks the first audit and authorization across a process restart, cancellation after one attempt, 939 and 966 byte previews, replay with zero added steps or receipts and no preview when the verifier was absent or output hostile. Nine commands before and after. Status includes fixed demo limits, resource fixture only. No foreground, accessibility study, live release or registration. [Local instructions](../../reports/W15_WORKSPACE.md). See [integration](packets/W15-WORKSPACE/a1/integration.json).
 
 ## Session 9
 
