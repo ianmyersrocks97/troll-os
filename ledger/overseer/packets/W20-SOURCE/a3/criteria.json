@@ -1,0 +1,9 @@
+{
+  "id": "W20-SOURCE",
+  "criteria": [
+    "Produce and independently verify a deterministic source identity and a developer-readable report for the 59 named historical inputs. Compare raw bytes to the measured W20 packet and the original file hashes. Distinguish the five reviewed development files, the two overlaps and a hypothetical gate-only replacement, including line endings. Never mutate the historical source, current files or the packaging process.",
+    "Bind each historical image identity, saved inventory and scope to the prior S0-09 source binding and gate records. Keep the 18 AGPL entries, 1,186 / 2 / 74 missing licences, counsel counts, 53 historical scan findings and unmeasured states explicit. Deny readiness, signing, installation, release or a claimed rebuild on the available evidence. An unchanged source list, tag or manifest is insufficient. No release, registration or legal conclusion.",
+    "Cover a real complete check, separate replay, independent expected values and targeted substitution controls including path aliases, link metadata, malformed ledger inputs, changed source, omission, accidental merge of the two attribute policies, changed operating system or component identities, missing gates and false promotion. No execution or inspection of image or scanner code, no secret scanner content, Git, network, system, keys or writes from the check."
+  ],
+  "runtime": false
+}

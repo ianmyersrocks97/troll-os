@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T10:12:51+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T10:13:06+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9f3979706d83013fceb392b1351c8549317b9a09. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:12:51+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation c4a78305bcfd5c018c98da1646eae8ae94197446. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:13:06+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-96 DONE, 0 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+96 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W21-STAGE integrated at 9f3979706d83013fceb392b1351c8549317b9a09. Detached local preview. Two verified shop reports and nine file-only speech cases. Of 56 distinct legacy targets, 27 were hashed and 29 checked by size only. Four of five game routes overlap the 55 direct targets. No legacy execution, rendering, mobile trial or deployment. CSS loading under file URLs remains unverified. [Reproduce](../../reports/W21_STAGE.md). See [integration](packets/W21-STAGE/a1/integration.json).
+Prepared W20-SOURCE a3. Serial builder on hive/W20-SOURCE-a3. See [W20-SOURCE brief](packets/W20-SOURCE/a3/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
