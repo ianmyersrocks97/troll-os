@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_workspace_journey.py",
+      "test"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "4572976ee6025b78caeb3125c6643a650805b21899f2f82d805773ddc456d7b2",
+    "seconds": 80.047
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_workspace_journey.py",
+      "contract"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "1b7fa3a97845537afe748a835a78ca305de02ca84a3dc0b71c20beff69deb664",
+    "seconds": 14.078
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_workspace_journey.py",
+      "security"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "5f89031da4052a84025f5e03ead1a66281894e61e79990a35dc9c8f798bfef14",
+    "seconds": 100.156
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "contract"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "41e9b55e8e447f8c093341ac6458395ef1078d2459b9bcca23c9aa9b2628601f",
+    "seconds": 31.485
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "test"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "8e68ea3e6e64e02ca065a1d95ad9efa1ef2dec8c13b4e8cf67563c6a90afac6d",
+    "seconds": 94.531
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "91c3accc5c03cedf931a645c58ab1ca7dabbca2f09e8163bb66f8283a0a7a2cc",
+    "seconds": 0.875
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 8.906
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "security"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-prior-security.log",
+    "sha256": "6a83880d7b28d59b2c4e1bf2aefabb5b09f65e89736a8526b1d1dc8e8702526a",
+    "seconds": 48.797
+  },
+  "journey-audit": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import json,hashlib\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/W15/a2'\nassert p.resolve()==p\nwhen='after' if (p/'before.json').exists() else 'before'\ndef load(group):\n path=p/(when+'-'+group+'.log')\n assert path.resolve()==path and path.stat().st_size<100000 and path.stat().st_nlink==1\n rows=[json.loads(line)for line in path.read_text(encoding='utf8').splitlines() if line.startswith('{')]\n assert rows[-1]['group']==group and rows[-1]['cleanup'] and rows[-1]['unchanged'] and rows[-1]['activation']=='NOT_RUN' and rows[-1]['pins']==1065\n return [x for x in rows if 'phase' in x]\nt=load('test');s=load('security')\nassert [r['phase']for r in t]==['focus','prints','resume','results']\nassert [r['phase']for r in s]==['hold','cancel','prepare','substitute','prepare','lost']\nassert t[0]['facts']['focus']==[dict(size=size,forward=15,reverse=15)for size in ([80,24],[62,20])]\nassert all(r['fixture'] and not r['denied'] and not r['facts']['clipped'] for r in t+s)\nfor seq in [t[1:],s[:2],s[2:4],s[4:]]:\n assert not seq[0]['reopened']\n for a,b in zip(seq,seq[1:]):\n  assert b['reopened']==a['ticket'] and a['ticket']['job']==a['facts']['job']==b['ticket']['job']==b['facts']['job']\n  assert a['facts']['binding']==b['facts']['binding']\n  if 'result' in a['facts']:assert all(a['facts'][k]==b['facts'][k] for k in ('result','archive'))\nassert t[1]['facts']['held'] and t[2]['facts']['held_pack']=='refused' and '80x24' in t[2]['facts']['keys']\nf=t[-1]['facts']\nassert f['accounting']['rows']==2 and len(set(f['policy']))==2 and f['accounting']['store']['model_calls']==0 and '62x20' in f['keys']\nassert f['replay_changes']=={'Z':{}} and f['unpacked']==522 and f['zip_bytes']==939 and len(set(f['files']))==5\nassert s[1]['facts']['cancelled'] and s[1]['facts']['accounting']['rows']==1\nsub=s[3]['facts']\nassert sub['trusted'] is False and s[5]['facts']['trusted'] is False and sub['wrong']!=sub['original']\nassert sub['duplicate_do']['changed']=='pantheon/submit/desk-prints.at' and sub['duplicate_do']['other_rows_unchanged']\ndef rel(c):\n v=int(c,16)/255\n return v/12.92 if v<=0.04045 else ((v+.055)/1.055)**2.4\ndef L(v):\n return sum(rel(v[i:i+2])*k for i,k in ((1,.2126),(3,.7152),(5,.0722)))\nratios=[]\nfor r in t[2:]:\n for colors in r['facts']['samples'].values():\n  for k in ('standard','high'):\n   for pair in colors[k]:\n    a,b=sorted([L(pair['fg']),L(pair['bg'])])\n    ratio=(b+.05)/(a+.05)\n    assert abs(ratio-pair['ratio'])<.01 and ratio>=4.5\n    ratios.append(ratio)\nassert len(ratios)==12\nprint(json.dumps(dict(job=f['job'],profile='temporary',reopens=5,duplicate_do=sub['duplicate_do'],zip=f['archive'],result=f['result'],contrast_samples=len(ratios),min_contrast=round(min(ratios),3))))"
+    ],
+    "revision": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+    "branch": "hive/W15-a2",
+    "exit": 0,
+    "log": "before-journey-audit.log",
+    "sha256": "ea5d6c4d7bd8ec52cc485dfb4caa72587afbda5952256291ae4bfe5d2023f57c",
+    "seconds": 0.063
+  }
+}

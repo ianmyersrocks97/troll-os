@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_workspace_journey.py",
+      "test"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "100e8271d7c80a395b2ca13458f4a62c8dd93384fa77d0a1514941abddc45cf5",
+    "seconds": 81.016
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_workspace_journey.py",
+      "contract"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "a7a99a43184c8133ebf0c37efda15576b04c807ef52665b95d7c3a4137d88093",
+    "seconds": 19.844
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_workspace_journey.py",
+      "security"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "86ffd5fa392b3ec15541721167a3db92073263044c531b134c1d095be5066550",
+    "seconds": 92.937
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "contract"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "3060657c49233fd4f906ab481c892d9d232561f627084d67c1962c6fc2c64c55",
+    "seconds": 32.953
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "test"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "ea06ef385941dd613e16656ea58ec101569d56c8fa7c15c2057ac5fd430923f1",
+    "seconds": 89.516
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "5ab7b73df83f06ed9881274d5a6632ef2c15dcd32d49ef1ede684ca687fcf663",
+    "seconds": 0.562
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 4.141
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "security"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-security.log",
+    "sha256": "e01c2d98d985fa997b7af8b7910bb23c6d768874d7c15fd2fde0661a14b867c6",
+    "seconds": 47.734
+  },
+  "journey-audit": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import json,hashlib\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/W15/a2'\nassert p.resolve()==p\nwhen='after' if (p/'before.json').exists() else 'before'\ndef load(group):\n path=p/(when+'-'+group+'.log')\n assert path.resolve()==path and path.stat().st_size<100000 and path.stat().st_nlink==1\n rows=[json.loads(line)for line in path.read_text(encoding='utf8').splitlines() if line.startswith('{')]\n assert rows[-1]['group']==group and rows[-1]['cleanup'] and rows[-1]['unchanged'] and rows[-1]['activation']=='NOT_RUN' and rows[-1]['pins']==1065\n return [x for x in rows if 'phase' in x]\nt=load('test');s=load('security')\nassert [r['phase']for r in t]==['focus','prints','resume','results']\nassert [r['phase']for r in s]==['hold','cancel','prepare','substitute','prepare','lost']\nassert t[0]['facts']['focus']==[dict(size=size,forward=15,reverse=15)for size in ([80,24],[62,20])]\nassert all(r['fixture'] and not r['denied'] and not r['facts']['clipped'] for r in t+s)\nfor seq in [t[1:],s[:2],s[2:4],s[4:]]:\n assert not seq[0]['reopened']\n for a,b in zip(seq,seq[1:]):\n  assert b['reopened']==a['ticket'] and a['ticket']['job']==a['facts']['job']==b['ticket']['job']==b['facts']['job']\n  assert a['facts']['binding']==b['facts']['binding']\n  if 'result' in a['facts']:assert all(a['facts'][k]==b['facts'][k] for k in ('result','archive'))\nassert t[1]['facts']['held'] and t[2]['facts']['held_pack']=='refused' and '80x24' in t[2]['facts']['keys']\nf=t[-1]['facts']\nassert f['accounting']['rows']==2 and len(set(f['policy']))==2 and f['accounting']['store']['model_calls']==0 and '62x20' in f['keys']\nassert f['replay_changes']=={'Z':{}} and f['unpacked']==522 and f['zip_bytes']==939 and len(set(f['files']))==5\nassert s[1]['facts']['cancelled'] and s[1]['facts']['accounting']['rows']==1\nsub=s[3]['facts']\nassert sub['trusted'] is False and s[5]['facts']['trusted'] is False and sub['wrong']!=sub['original']\nassert sub['duplicate_do']['changed']=='pantheon/submit/desk-prints.at' and sub['duplicate_do']['other_rows_unchanged']\ndef rel(c):\n v=int(c,16)/255\n return v/12.92 if v<=0.04045 else ((v+.055)/1.055)**2.4\ndef L(v):\n return sum(rel(v[i:i+2])*k for i,k in ((1,.2126),(3,.7152),(5,.0722)))\nratios=[]\nfor r in t[2:]:\n for colors in r['facts']['samples'].values():\n  for k in ('standard','high'):\n   for pair in colors[k]:\n    a,b=sorted([L(pair['fg']),L(pair['bg'])])\n    ratio=(b+.05)/(a+.05)\n    assert abs(ratio-pair['ratio'])<.01 and ratio>=4.5\n    ratios.append(ratio)\nassert len(ratios)==12\nprint(json.dumps(dict(job=f['job'],profile='temporary',reopens=5,duplicate_do=sub['duplicate_do'],zip=f['archive'],result=f['result'],contrast_samples=len(ratios),min_contrast=round(min(ratios),3))))"
+    ],
+    "revision": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-journey-audit.log",
+    "sha256": "cafff3ab657a50af1821abe593055053708289f37c3bc92e0cb1bbb0c11b68c4",
+    "seconds": 0.047
+  }
+}

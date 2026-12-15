@@ -1,0 +1,112 @@
+{
+  "builder-checkpointed": {
+    "logs": {
+      "builder-checkpointed-test.log": "93ed5f38f2a4616e6dfc6aed38fcaa5c60fa17eced77e2698ce93fb99e4bd72d",
+      "builder-checkpointed-contract.log": "459bd351d41f163d6497dde10a5f689b5773a47d6aa864d93c83b6833fd402b2",
+      "builder-checkpointed-security.log": "f22464a06e75cf02af26aebaa2b03558448aae691db788178357312938aed935"
+    },
+    "wall_s": {
+      "test": 86.719,
+      "contract": 18.531,
+      "security": 104.765
+    },
+    "journey_s": {
+      "focus": 5.218,
+      "prints": 17.422,
+      "resume": 22.375,
+      "results": 25.016
+    },
+    "accepted": {
+      "job": "wo-bd118c6e62698bd1",
+      "result": "7482b59a0d61bd44b8c9d3f1c98293d1bf45f6e7a911a58a88a69b169372f029",
+      "accounting": {
+        "local_tool_usd": 0,
+        "rows": 2,
+        "store": {
+          "active_s": 0.8599999999860302,
+          "cached_tokens": 0,
+          "input_tokens": 0,
+          "model_calls": 0,
+          "output_tokens": 0
+        }
+      },
+      "zip_bytes": 939,
+      "unpacked": 522,
+      "archive": "73111836170afb02d51d64e22b3be5c0361595c6dad06726dd6567dc3c090b29",
+      "replay_changes": {
+        "Z": {}
+      }
+    },
+    "late_do": {
+      "changed": "pantheon/submit/desk-prints.at",
+      "delta_s": 21.0,
+      "other_rows_unchanged": true
+    }
+  },
+  "before": {
+    "logs": {
+      "before-test.log": "4572976ee6025b78caeb3125c6643a650805b21899f2f82d805773ddc456d7b2",
+      "before-contract.log": "1b7fa3a97845537afe748a835a78ca305de02ca84a3dc0b71c20beff69deb664",
+      "before-security.log": "5f89031da4052a84025f5e03ead1a66281894e61e79990a35dc9c8f798bfef14"
+    },
+    "wall_s": {
+      "test": 79.906,
+      "contract": 13.906,
+      "security": 100.016
+    },
+    "journey_s": {
+      "focus": 5.969,
+      "prints": 11.031,
+      "resume": 20.782,
+      "results": 25.359
+    },
+    "accepted": {
+      "job": "wo-d1e6a0522ab53e2d",
+      "result": "c4b43b35d2ddeb96f03ea5ab5aad5f04516199cb8e71d6f23f87fcf7cc4e5ff5",
+      "accounting": {
+        "local_tool_usd": 0,
+        "rows": 2,
+        "store": {
+          "active_s": 0.7339999999967404,
+          "cached_tokens": 0,
+          "input_tokens": 0,
+          "model_calls": 0,
+          "output_tokens": 0
+        }
+      },
+      "zip_bytes": 939,
+      "unpacked": 522,
+      "archive": "ba2294e72c289caa8b162bd89b5bcb7c66aabc46edad7d58ddc9400d27024ad9",
+      "replay_changes": {
+        "Z": {}
+      }
+    },
+    "late_do": {
+      "changed": "pantheon/submit/desk-prints.at",
+      "delta_s": 19.0,
+      "other_rows_unchanged": true
+    }
+  },
+  "timeout": {
+    "log": "builder-test.log",
+    "sha256": "5ddc41031318a1c658a53948b0d3a55088abcc869d5552a35e7fcb76a5779293",
+    "scope": "Initial unsplit Prints workflow. No result credit. Split at hold and verified checkpoints with the same child deadline."
+  },
+  "before_audit": {
+    "job": "wo-d1e6a0522ab53e2d",
+    "profile": "temporary",
+    "reopens": 5,
+    "duplicate_do": {
+      "changed": "pantheon/submit/desk-prints.at",
+      "delta_s": 19.0,
+      "other_rows_unchanged": true
+    },
+    "zip": "ba2294e72c289caa8b162bd89b5bcb7c66aabc46edad7d58ddc9400d27024ad9",
+    "result": "c4b43b35d2ddeb96f03ea5ab5aad5f04516199cb8e71d6f23f87fcf7cc4e5ff5",
+    "contrast_samples": 12,
+    "min_contrast": 10.521
+  },
+  "old_record": "34edec65712ff4357446f580d3025819ebf1d917e438bb6c8bc052f65b3a02ca",
+  "corrected_focus": "b198bd345f5425be322472c39edacc133aec54a3b88d6df9102fb7b0a7d6b4bd",
+  "scope": "Timing varies between separate temporary profiles. Local synthetic input only. The two foreground receipts concern different revisions. No operator usability or release claim."
+}
