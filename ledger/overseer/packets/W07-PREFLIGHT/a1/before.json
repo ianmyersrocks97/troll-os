@@ -1,0 +1,143 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_local_route_preflight.py",
+      "test"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "c1640b944fa15bbeb87c6b0afa4b5f1fbd3a01248f3058808353c6c2b5fb0a22",
+    "seconds": 6.313
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_local_route_preflight.py",
+      "contract"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "99aca2390ff8d15d4b061d55d95c9154bf012bb8b3b9afcfbf8e3131751f75a8",
+    "seconds": 1.781
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_local_route_preflight.py",
+      "security"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "4a245c726ab2872b591e07182326604f4fbd302effde2c5663372c99ffa445db",
+    "seconds": 1.703
+  },
+  "direct-sweep": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport subprocess as sp, time, os, json, hashlib\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef read(p):return json.loads(Path(p).read_bytes())\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\nimport tempfile,stat\np=L/'packets/W07/a1'\npins= L/'packets/W05/a1/s9-dbos-preflight.json'\nassert sha(pins)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npi=read(pins)\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==exe.resolve()==Path(pi['python']) and sha(exe)==pi['interpreter_sha256']\nassert sha('requirements.lock')==pi['lock_sha256']\nfor key,v in pi['records'].items():\n f=exe.parents[1]/'Lib/site-packages'/key/'RECORD'\n assert f.resolve(strict=True)==f and f.is_relative_to(exe.parents[1]) and sha(f)==v['record_hash']\nassert sha('evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nknown={'scaffold/runner/stage_receipt.py':'4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037','scaffold/durable/executor_bridge.py':'d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277','scaffold/durable/executor_dependencies.json':'80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce','ledger/overseer/packets/W07/a1/s9-model-identity.json':'340aa0d4029e2bad271ecbb21c9529d7b2242c0c159791dcff00394b09059842','scaffold/config/litellm.config.yaml':'5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583','scaffold/config/llama-swap.yaml':'15d622d606f25222468ab65581b82d3c249cf4c21608cd64579e45277ac69339'}\nfor k,h in known.items():\n f=Path(k)\n assert f.resolve(strict=True)==root/f and f.stat().st_nlink==1 and f.stat().st_size<150000 and sha(f)==h\nassert p.resolve()==root/p\ntest=\"import hashlib,json,sys,os\\nfrom pathlib import Path\\nhere=Path.cwd();root=Path(\\\"D:/hive-work/hx-resume-20261213/integration\\\")\\nstop=root/'ledger/overseer/STOP'\\nassert here.resolve()==here and here.parent==root/'ledger/overseer/packets/W07/a1' and not list(here.iterdir())\\nassert not stop.exists() and sys.flags.isolated and sys.dont_write_bytecode\\ndef fence(name,args):\\n if name.startswith(('socket.','subprocess.','os.exec','os.spawn','os.system','os.startfile','os.remove','os.mkdir','os.rmdir','os.link','os.symlink','os.rename','os.chmod','os.truncate')):raise RuntimeError('operation refused')\\n if name=='open' and (args[2] or 0)&(os.O_CREAT|os.O_RDWR|os.O_WRONLY|os.O_TRUNC|os.O_APPEND) and Path(args[0]).resolve()!=here/'policy.yaml':raise RuntimeError('write refused')\\nsys.addaudithook(fence)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nbase=dict(provider=\\\"local\\\",endpoint=\\\"http://127.0.0.1:4000/v1\\\",context_window_tokens=4096,output_reserve_tokens=1024,default_available=True)\\na,b=\\\"hive-default\\\",\\\"local-second\\\"\\npolicy=dict(policy_version=1,budget={\\\"default_run_usd\\\":0,\\\"default_task_usd\\\":0,\\\"default_daily_usd\\\":0},models={a:dict(base,verified=False),b:dict(base,verified=True)},context={\\\"hard_dispatch_ratio\\\":0.8})\\nwith (here/\\\"policy.yaml\\\").open(\\\"x\\\",encoding=\\\"ascii\\\") as out:json.dump(policy,out,sort_keys=True)\\ng=stage._gateway_module()\\np=g.ContextPolicy(policy_path=here/\\\"policy.yaml\\\",store_root=here)\\ngateway=g.DecisionGateway(p)\\nbudget=p.budget_state()\\nrows=[]\\nfor role,tokens,price in [(a,1,0),(b,3072,0),(b,3073,0),(b,3276,0),(b,3277,0),(b,1,0.001),(\\\"incumbent\\\",1,0)]:\\n assert not stop.exists()\\n request=g.DecisionRequest(g.DecisionKind.MODEL_ROUTE,dict(task_id=\\\"w07-public-probe\\\",candidates=[role],requested_tokens=tokens,estimated_cost_usd=price))\\n d=gateway.decide(request)\\n assert d.kind==request.kind and d.inputs_sha256==request.sha256() and d.policy_version==1\\n rows.append(dict(requested=role,inputs=tokens,reserve=1024,estimated=price,outcome=d.outcome,request=request.sha256(),decision=d.sha256()))\\nassert p.budget_state()==budget and [x.name for x in here.iterdir()]==['policy.yaml']\\nimport collections\\ncounts=collections.Counter()\\nfor n in range(1,4098):\\n assert not stop.exists()\\n req=g.DecisionRequest(g.DecisionKind.MODEL_ROUTE,dict(task_id=\\\"w07-public-sweep\\\",candidates=[b],requested_tokens=n))\\n d=gateway.decide(req)\\n assert d.kind==req.kind and req.sha256()==d.inputs_sha256 and d.outcome in (b,\\\"BLOCKED\\\") and d.policy_version==1\\n status=(d.outcome==b)\\n assert status==(n*5<=4*4096)\\n count=\\\"both\\\" if status and n+1024<=4096 else \\\"overreserve\\\" if status else \\\"blocked\\\"\\n counts[count]+=1\\nassert p.budget_state()==budget and [x.name for x in here.iterdir()]==['policy.yaml']\\nassert counts=={\\\"both\\\":3072,\\\"overreserve\\\":204,\\\"blocked\\\":821}\\nprint(json.dumps(counts,sort_keys=True))\"\nwith tempfile.TemporaryDirectory(dir=root/p,prefix='offline-') as tmp:\n assert Path(tmp)==Path(tmp).resolve() and Path(tmp).parent==root/p\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'),tmp))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1',HIVE_RESOURCE_FIXTURE='1')\n start=time.monotonic()\n result=sp.run([str(exe),'-IB','-c',test],cwd=tmp,env=env,stdin=sp.DEVNULL,capture_output=True,timeout=30)\n elapsed=time.monotonic()-start\nassert not Path(tmp).exists()\nprint('exit',result.returncode,len(result.stdout),len(result.stderr))\nif result.returncode!=0:\n import re\n print(re.findall(r'(?:line (\\d+), in |(\\w+Error|\\w+Exception|BridgeRefused): )',result.stderr.decode('utf8','replace'))[-8:])\nassert result.returncode==0 and not result.stderr and len(result.stdout)<=4096\ncounts=json.loads(result.stdout)\nassert counts=={\"both\":3072,\"overreserve\":204,\"blocked\":821}\nprint(counts)\n"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-direct-sweep.log",
+    "sha256": "77558e4e90041e4d1e30e4888a2c6e24f5cad4a464cd79487eff80a89b2a6bbb",
+    "seconds": 1.75
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_model_profiles.py",
+      "contract"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "c18e7ee2c609dfec3ae672264278685c53842525ba0bae2b0d7710946de2670f",
+    "seconds": 0.203
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_local_route_preflight.py",
+      "contract"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "0442a53e0c1d05fbec6f0cd5ab5ab032814a6b538f5cc4d2933b527225f2d3e7",
+    "seconds": 1.719
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "aadb7c9c93e9d05018e23d57c233d70cf0402eea5c0c015b4d2fd3d436060b3e",
+    "seconds": 0.625
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.625
+  },
+  "prior-disabled": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_provider_settings.py",
+      "security"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-prior-disabled.log",
+    "sha256": "cd55a0189b051c77c2a1d300d9a18683ed6f1ac608be5edcb85a43be0b8d4cce",
+    "seconds": 10.5
+  },
+  "prior-profile": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_model_profiles.py",
+      "security"
+    ],
+    "revision": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+    "branch": "hive/W07-PREFLIGHT-a1",
+    "exit": 0,
+    "log": "before-prior-profile.log",
+    "sha256": "f4c434e32df90f9ef7c39cb9e8f461fd60aed27ccc68e0fc3b69d9a1dd324ce2",
+    "seconds": 0.187
+  }
+}

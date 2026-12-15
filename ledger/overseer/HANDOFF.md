@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T10:33:24+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T10:48:41+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0e6e5847bf5cec1b2816c4bc00f6f367d1e4a35f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:33:24+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation cf38ba11353d713b2fb49b1aebcb5a5e182d3c5f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:48:41+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-97 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+98 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W07-PREFLIGHT a1. Serial builder on hive/W07-PREFLIGHT-a1. See [W07-PREFLIGHT brief](packets/W07-PREFLIGHT/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W07-PREFLIGHT integrated at cf38ba11353d713b2fb49b1aebcb5a5e182d3c5f. The synthetic 4,096-token window leaves room for 3,072 inputs after the output reserve. Of 4,097 inputs, 204 proposals exceeded that bound. Historical profiles yield NO_ALTERNATIVE. Verification is host-side. The report mentions a lease, but the check binds fixture observations and deadlines only. No lease, live eligibility, model launch or failover. [Reproduce](../../reports/W07_PREFLIGHT.md). See [integration](packets/W07-PREFLIGHT/a1/integration.json).
 
 ## Session 9
 
+- [W07-PREFLIGHT](packets/W07-PREFLIGHT/a1/integration.json) cf38ba1. 204 of 4,097 leave insufficient output reserve. Offline only. No lease issued.
 - [W21-STAGE](packets/W21-STAGE/a1/integration.json) 9f39797. Detached preview. No browser, release or deployment. See [source](../../scaffold/website/hex-genesis/index.html).
 - [W20-SOURCE](packets/W20-SOURCE/a3/integration.json) 91124a8. 59 source files, 132 guard omissions, 72 provenance substitutions. [a1](packets/W20-SOURCE/a1/review.md) and [a2](packets/W20-SOURCE/a2/review.md) rejected. No OS release.
 - [W19-PAIR](packets/W19-PAIR/a1/integration.json) 9bff54a. Same-host TLS. [Five trials](packets/W19-PAIR/a1/s9-repeated-comparison.json). One receipt after reconnect.
@@ -28,7 +29,7 @@ Prepared W07-PREFLIGHT a1. Serial builder on hive/W07-PREFLIGHT-a1. See [W07-PRE
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Synthetic transport only. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. [All 24](../../receipts/README.md#final-disposition-receipts) reviewed. 14 deferred, 9 blocked for execution, 1 archive. 0 admitted. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 inputs with no attributed packages. A-03 to A-06 complete. Ruflo 3.88.0 differs from acquisition. No root LongHorizon coverage. [Image gates](packets/S0-09/a1/s9-gates.json).
-- W04 W05 W06 W10 integrated with existing authority, Windows Job, DBOS, resource checks and staged Syft. HI-02-BASE verified fresh context with surviving supervisor. At 09:34 UTC, 62 integrations and 1,202 logs reverified.
+- W04 W05 W06 W10 integrated with existing authority, Windows Job, DBOS, resource checks and staged Syft. HI-02-BASE verified fresh context with surviving supervisor. At 10:45 UTC, 64 integrations and 1,230 logs reverified.
 
 Session 8 closed at 66c2a92. Keep W01 byte-level checks intact. S0-04 requires an authenticated sample lease and independent VERIFY. S0-07/08 still need isolated live export. Do not touch 4318. Use the receipt index for timelines and limits.
 
