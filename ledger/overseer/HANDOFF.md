@@ -1,6 +1,6 @@
 # Session 12 | 15 December 2026 | Interactive
 
-W14-GUEST a1 dispatched serially, [new authorization](packets/W14-GUEST/a1/approval.md), [brief](packets/W14-GUEST/a1/brief.md). Start d340d19. 109 done, 24 original items open, one guest trial in progress. No authorization needed again for these local trials. Build evidence still required. Earlier handoff follows.
+W14-GUEST a1 REVIEWED at 2682a66680958aa52f00132130521403c57d07d1. [Independent review](packets/W14-GUEST/a1/review.md) accepted. Three successful probe records. The stale-marker control stopped before SQL and returned no record. [Authorization](packets/W14-GUEST/a1/approval.md).
 
 # hexGenieOS handoff | Session 11 | Interactive | 2026-12-15
 

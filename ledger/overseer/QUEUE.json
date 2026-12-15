@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T18:11:37+00:00",
+  "updated": "2026-12-15T18:26:44+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6857,17 +6857,17 @@
       ],
       "source": "W14",
       "parent": "W14",
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "deps": [
         "W00",
         "W01"
       ],
       "rank": 64,
       "attempt": 1,
-      "updated": "2026-12-15T18:11:37+00:00",
+      "updated": "2026-12-15T18:26:44+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W14-GUEST-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -6882,7 +6882,9 @@
         "Demonstrate one actual disposable Fedora build guest cold boot and one repeat with a different challenge, new guest boot ID and the same verified outputs. Record guest OS, privilege, Python and SQLite identities, absence of non-loopback network devices, clean shutdown, no retained guest writes and the unchanged backing hash. Host preflight and VM launch handled by the coordinator. Do not count the build guest as the product image, Debian comparison, signed update or rollback.",
         "Reject missing, malformed, duplicate, mismatched, stale or incomplete records, changed inputs and failed checks. Include deterministic contract, negative and security controls. Preserve W14 and W20, previous build disk, app data, hardware and all existing acceptance gates. No promotion or release authority."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "2682a66680958aa52f00132130521403c57d07d1",
+      "review.md_sha256": "c4fde82985b60c923361bcfab6eee9c2928088f7dfa974ccdf4396519d7a421b"
     }
   ],
   "reason": "Ian authorized planned local tests and additions. Verify independent disposable build guests before product trials.",

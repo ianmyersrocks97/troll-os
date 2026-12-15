@@ -1,0 +1,44 @@
+{
+  "contract": {
+    "branch": "hive/W14-GUEST-a1",
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_guest_probe.py",
+      "contract"
+    ],
+    "exit": 0,
+    "log": "before-contract.log",
+    "revision": "2682a66680958aa52f00132130521403c57d07d1",
+    "seconds": 0.34,
+    "sha256": "5511f4f8d7bcc4495f15b2126ef956e48a973979c1478dd3f2934dc4a0ad6c1a"
+  },
+  "security": {
+    "branch": "hive/W14-GUEST-a1",
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_guest_probe.py",
+      "security"
+    ],
+    "exit": 0,
+    "log": "before-security.log",
+    "revision": "2682a66680958aa52f00132130521403c57d07d1",
+    "seconds": 0.39,
+    "sha256": "23b6d5b242f6619d26871fe9de37a0674987e33af9e4bdc41d4b74414304c274"
+  },
+  "test": {
+    "branch": "hive/W14-GUEST-a1",
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_guest_probe.py",
+      "test"
+    ],
+    "exit": 0,
+    "log": "before-test.log",
+    "revision": "2682a66680958aa52f00132130521403c57d07d1",
+    "seconds": 0.38,
+    "sha256": "6471d9180c615702dabcc56f8295f4647a38caa6c9b0f85925a97c0a007c5188"
+  }
+}
