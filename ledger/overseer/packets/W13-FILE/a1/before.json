@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_character.py",
+      "test"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "96db0a44f3222c5b8b0ca90571689d83014ed3cf7ddf831ce448817cc548c1ea",
+    "seconds": 21.86
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_character.py",
+      "contract"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "bb158872ad50e3fe8ab7666ba6fdb6c2c2623c74cca66f55be691513efe2b42c",
+    "seconds": 6.047
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_character.py",
+      "security"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "81ef39f64c9433572a30affaf85a57ccbc277c57432cc33ab1b9144e72f22aec",
+    "seconds": 7.156
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "test"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+    "seconds": 1.703
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_character.py",
+      "test"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "132a11af4c862ea0c0b4a4cb35ff89bc194587fb0f8e4748c286736226f9cd79",
+    "seconds": 22.031
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "58c2416bef83cc45f9a323a6c3fdeafebce1df34301f1e527121d479376442c2",
+    "seconds": 1.016
+  },
+  "media-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "security"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-media-security.log",
+    "sha256": "8c3681effdf18e8167d7318b39a04c49ebf28e73768c4b8e5a1ce4d6fac61979",
+    "seconds": 1.703
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "test"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-authority.log",
+    "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+    "seconds": 2.188
+  },
+  "file-speech": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport tempfile,hashlib,os,json,sys,subprocess as sp,wave,io,time\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root\nl=root/'ledger/overseer'\np=l/'packets/W13/a1'\nassert p.resolve(strict=True)==p and not (l/'STOP').exists()\nhost=Path('C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe')\nasm=Path('C:/Windows/Microsoft.NET/assembly/GAC_MSIL/System.Speech/v4.0_4.0.0.0__31bf3856ad364e35/System.Speech.dll')\nhelper=Path('C:/hive-work/cmp/src/hive/windows_speech.ps1')\npins={host:'95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961',asm:'a5824a64a0e976fe257503c9c603e2bb04db47e42f99c2ea4ad8f44e3daefe38',helper:'122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38'}\ndef h(x):return hashlib.sha256(x).hexdigest()\ndef check():\n assert not (l/'STOP').exists() and all(f.resolve(strict=True)==f and f.stat().st_size<6000000 and h(f.read_bytes())==want for f,want in pins.items())\ncheck()\nspeech=r\"\"\"$ErrorActionPreference='Stop'\nAdd-Type -AssemblyName System.Speech\n$lib=[System.Speech.Synthesis.SpeechSynthesizer].Assembly.Location\nif ((Get-FileHash -Algorithm SHA256 -LiteralPath $lib).Hash -ne 'a5824a64a0e976fe257503c9c603e2bb04db47e42f99c2ea4ad8f44e3daefe38') {throw 'assembly'}\n$tts=New-Object System.Speech.Synthesis.SpeechSynthesizer\n$buf=New-Object System.IO.MemoryStream\ntry {\n$tts.SetOutputToWaveStream($buf)\n$tts.SelectVoice('Microsoft Zira Desktop')\nif ($tts.Voice.Name -ne 'Microsoft Zira Desktop') {throw 'voice'}\n$tts.Rate=0\n$tts.Speak('blue lantern')\n$tts.SetOutputToNull()\n$out=$buf.ToArray()\nif ($out.Length -gt 250000) {throw 'size'}\n[Console]::OpenStandardOutput().Write($out,0,$out.Length)\n} finally { $tts.Dispose();$buf.Dispose() }\"\"\"\ndef run(*tail,stdin=b''):\n check()\n cmd=[str(host),'-NoProfile','-NonInteractive','-NoLogo',*tail]\n r=sp.run(cmd,cwd=d,input=stdin,capture_output=True,env=env,timeout=22)\n if r.returncode or r.stderr:\n  error='invalid'\n  if '-File' in tail:\n   try:error=json.loads(r.stdout)['error']\n   except Exception:pass\n  print(json.dumps(dict(rc=r.returncode,error=error,phase=tail[0],stderr_bytes=len(r.stderr))))\n  sys.exit(1)\n check()\n return r.stdout\nwith tempfile.TemporaryDirectory(prefix='native-',dir=p) as d:\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME'),d))\n env.update(PATH=str(host.parent)+';C:\\\\Windows\\\\System32',PSModulePath=str(host.parent/'Modules'),PSModuleAnalysisCachePath=str(Path(d)/'module.cache'),POWERSHELL_TELEMETRY_OPTOUT='1',DO_NOT_TRACK='1')\n s=time.monotonic()\n wav=run('-Command',speech)\n ms=round(1000*(time.monotonic()-s))\n assert 1024<len(wav)<250000\n with wave.open(io.BytesIO(wav)) as r:\n  assert (r.getnchannels(),r.getsampwidth(),r.getcomptype())==(1,2,'NONE')\n  frames,rate=r.getnframes(),r.getframerate()\n  assert 8000<=rate<=48000 and rate*.1<frames<rate*4\n  assert len(r.readframes(frames))==2*frames\n f=Path(d)/'speech.wav'\n with f.open('xb') as stream:stream.write(wav)\n order=dict(recognizer_id='MS-1033-80-DESK',culture='en-US',phrases=['red kite','blue lantern','green garden'],wav=str(f),timeout_s=5)\n s=time.monotonic()\n b=run('-File',str(helper),stdin=json.dumps(order).encode('ascii'))\n asr=round(1000*(time.monotonic()-s))\n assert 1<len(b)<65536\n record=json.loads(b)\n assert record['schema']=='hive-native-speech-v1' and record['recognizer']['id']==order['recognizer_id']\n assert record['wav_sha256_before']==record['wav_sha256_after']==h(wav)==h(f.read_bytes())\n assert record['assembly']['sha256']==pins[asm] and Path(record['assembly']['location'])==asm\n assert record['result']['text']=='blue lantern' and record['result']['status']=='recognized'\ncheck()\nassert not Path(d).exists()\nprint(json.dumps(dict(pins={k.as_posix():v for k,v in pins.items()},ephemeral=True,frames=frames,rate=rate,sha256=h(wav),grammar=order['phrases'],choice=1,match=True,tts_launch_ms=ms,recognizer_launch_ms=asr,playback=False,microphone=False,live=False)))"
+    ],
+    "revision": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+    "branch": "hive/W13-FILE-a1",
+    "exit": 0,
+    "log": "before-file-speech.log",
+    "sha256": "d1e1a39c2aa31285b9e2442e539e010e6407b43fda2f9baee60cb6a6250724af",
+    "seconds": 1.406
+  }
+}

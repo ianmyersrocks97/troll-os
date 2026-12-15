@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T03:41:39+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T03:55:57+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 94b895b84daa61443e072b839f6b958debf56b40. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:41:39+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 63e1cea1bc6c5dc283a73a4e14ef92f740c2fecc. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:55:57+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-78 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+79 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W13-FILE a1. Serial builder on hive/W13-FILE-a1. See [W13-FILE brief](packets/W13-FILE/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W13-FILE integrated at 63e1cea1bc6c5dc283a73a4e14ef92f740c2fecc. One stock voice, three original configurations and three fixed phrases. Nine distinct replies and nine W08 edits reproduced across four runs. Rechecked timing markers, 16,000-frame clips and profile cleanup. End of turn uses a fixed 100 ms quiet rule. Timing interruption is metadata only. No recording, playback, microphone, persona data, broadcast or general recognition claim. See [integration](packets/W13-FILE/a1/integration.json).
 
 ## Session 9
 

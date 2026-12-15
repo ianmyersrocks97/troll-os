@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T03:41:39+00:00",
+  "updated": "2026-12-15T03:55:57+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5492,7 +5492,7 @@
       "criteria": "Use a single configuration-driven pipeline on exactly three original synthetic characters, with one fixed grammar speech task and a distinct second audio workflow. Demonstrate actual file-only recognition and synthesis under the pinned native path and ordinary system policy. Measure content, frame-accurate timing, end-of-turn and interruption costs using real audio bytes. Retain an independent oracle, changed input and a plausible wrong answer. Bind each operation, consent, work ID, exact audio and configuration. Refuse missing, stale or cross-character permission and unsafe content. Use isolated temporary state per character, real W04 decisions and existing W08 PCM adapters where applicable. No access to user or agent memories, microphone, speaker, OBS, arbitrary speech, services or live models. Test timeout, STOP, interruption, malformed samples, missing speech engine, revoked consent, cross-config swaps and restart. No duplicate effects, cleanup private scratch, no publication. Exercise an actual retained fallback, report per-stage time, audio synchrony limits, unknowns and no live or general speech claim.",
       "source": "W13",
       "parent": "W13",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W08",
         "W10",
@@ -5500,16 +5500,18 @@
       ],
       "rank": 63,
       "attempt": 1,
-      "updated": "2026-12-15T03:41:39+00:00",
+      "updated": "2026-12-15T03:55:57+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W13-FILE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W13-FILE/a1/criteria.json"
+        "ledger/overseer/packets/W13-FILE/a1/criteria.json",
+        "ledger/overseer/packets/W13-FILE/a1/integration.json",
+        "ledger/overseer/packets/W13-FILE/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -5517,7 +5519,11 @@
         "Bind each operation, consent, work ID, exact audio and configuration. Refuse missing, stale or cross-character permission and unsafe content. Use isolated temporary state per character, real W04 decisions and existing W08 PCM adapters where applicable. No access to user or agent memories, microphone, speaker, OBS, arbitrary speech, services or live models.",
         "Test timeout, STOP, interruption, malformed samples, missing speech engine, revoked consent, cross-config swaps and restart. No duplicate effects, cleanup private scratch, no publication. Exercise an actual retained fallback, report per-stage time, audio synchrony limits, unknowns and no live or general speech claim."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+      "review.md_sha256": "4504c0029f1e8c2702357d0d1be7d33f356065e7054634e88a2ac7e082792ff0",
+      "integration.json_sha256": "9903e87da7cc48ba68da73714fd97cd6bfcab838bf65e478007dc459754385f7",
+      "protected.json_sha256": "4503331c6f29d415a5993968693241b650ad4639b4e1e53f88000f7935f92125"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
