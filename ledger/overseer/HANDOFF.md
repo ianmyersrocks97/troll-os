@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T02:21:21+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T02:42:09+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 7d0e6d96d20d02cb9c4ed426a8ec9094c65da93e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:21:21+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation def6a616d5d813fd4f223bdebf9fd320041651e5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:42:09+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-73 DONE, 1 in progress, 31 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+74 DONE, 0 in progress, 31 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W09-DEV a1. Serial builder on hive/W09-DEV-a1. See [W09-DEV brief](packets/W09-DEV/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W09-DEV integrated at def6a616d5d813fd4f223bdebf9fd320041651e5. Public read-only SQL 40 and incorrect 39 matched Inspect. Verified missing, reordered and two conflicting quote spans. Reran the historical receipt regression before and after repair. Confirmed original writer lines 70/75 and fixed 87-93 from both pinned blobs. Two valid replays and six refused substitutions without child or write. Keys remain host-owned. No arbitrary patch, live model, sealed or held-out evaluation. [Checkout verification](packets/W09-DEV/a1/line-endings.json) documents the initial coordinator LF pin failure and exact CRLF proof. See [integration](packets/W09-DEV/a1/integration.json).
 
 ## Session 9
 
+- [W09-DEV](packets/W09-DEV/a1/integration.json) def6a61 public SQL 40 vs 39, quote spans and a historical repair. Six replay substitutions denied. [Prior failure](packets/W09/a1/s9-trace.json) reproduced. No live solver or sealed evaluation.
 - [W08](packets/W08/a1/integration.json) a383c94. Five families, 26 operations across 21 IDs. Public queries, file and ZIP checks, generated PDFs, PCM and scoped tools. Two sample reports independently reproduced. One private preview receipt each. [DrvFS controls](packets/W08/a1/s9-file-links.json) and [render check](packets/W08/a1/s9-native-pdf.json). Use outer Windows Job for tool group. No registration.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and a four-second timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for an unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 had no human anchors. [Regression](packets/W03-TEST/a1/integration.json) 08aa3c7 and [Inspect](packets/W03-INSPECT/a1/integration.json) 1f66999 verified pinned receipt conflict, SQL and extraction.
 - [S0-05-PROJECT](packets/S0-05-PROJECT/a1/integration.json) b38f5f3 and [route checker](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Offline Inspect projection only. Bind the authenticated trial and correct task name at the host. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) include mixed SQL 13/3. Historical per-sample results unknown.

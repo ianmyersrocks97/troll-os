@@ -1,0 +1,84 @@
+{
+  "utc": "2026-12-15T02:38:47+00:00",
+  "scope": "Coordinator probe used the reviewed LF SHA on a Windows CRLF checkout. Failure before module load. Same Git object and exact LF-to-CRLF expansion verified. Retry pins the exact checkout SHA and verifies normalized digest against the original LF SHA. No product change or relaxed acceptance.",
+  "first_post_run": {
+    "test": {
+      "sha256": "769e8f9b14bbfa24b3c2bf2f5519d944ceecb140637b40ab61eac289a6344efd",
+      "log": "after-crlf-test.log",
+      "exit": 0
+    },
+    "contract": {
+      "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+      "log": "after-crlf-contract.log",
+      "exit": 0
+    },
+    "security": {
+      "sha256": "8d60df425a47fe11164146f04b74a06d1804100042fc54d167ca8ae1dc59c282",
+      "log": "after-crlf-security.log",
+      "exit": 0
+    },
+    "fallback": {
+      "sha256": "169271873167098f1bb6395f24eb2ffd3ff5d29267db8ab3eb1304a75e88436b",
+      "log": "after-crlf-fallback.log",
+      "exit": 0
+    },
+    "no_duplicate_effects": {
+      "sha256": "8322e51b49f4f1f483f45b46de85cfcaf81a6bf3893fa54a82eedabe2f446cdc",
+      "log": "after-crlf-no_duplicate_effects.log",
+      "exit": 0
+    },
+    "no_duplicate_receipts": {
+      "sha256": "9c5689ce3d39a803946f3757e48b764c71692da28ccacf9cee046779580fbdc3",
+      "log": "after-crlf-no_duplicate_receipts.log",
+      "exit": 0
+    },
+    "trace": {
+      "sha256": "b9eb6355eefdf4724515fb89626542be490d689dbec3108e94ed38ee871574f6",
+      "log": "after-crlf-trace.log",
+      "exit": 0
+    },
+    "sql-control": {
+      "sha256": "a3ed2d583019ff972f9472fa845d1096e140646578ed68643d02fe325f52b32a",
+      "log": "after-crlf-sql-control.log",
+      "exit": 0
+    },
+    "inspect-test": {
+      "sha256": "768d86be6ba93cbe3fb3ed5a83239602653c88e0468e997e084a2be0d3bbf793",
+      "log": "after-crlf-inspect-test.log",
+      "exit": 0
+    },
+    "inspect-contract": {
+      "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+      "log": "after-crlf-inspect-contract.log",
+      "exit": 0
+    },
+    "inspect-refusals": {
+      "sha256": "7b05bb160c9c95f29445404ca37c32ba1fcdb79eec3dcf0a21db8fc31e18e030",
+      "log": "after-crlf-inspect-refusals.log",
+      "exit": 0
+    },
+    "tools-test": {
+      "sha256": "1d183b8f65c037249279777fa5d9daff9d06e060fdf70e2eec1665e08053252d",
+      "log": "after-crlf-tools-test.log",
+      "exit": 0
+    },
+    "file-test": {
+      "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+      "log": "after-crlf-file-test.log",
+      "exit": 0
+    },
+    "challenge": {
+      "sha256": "7d0ad77b772de398c9c483d314ebef063561bc14abea41d20fe995401beb1d94",
+      "log": "after-crlf-challenge.log",
+      "exit": 1
+    }
+  },
+  "branch": "hx/next03-20261213",
+  "object_id": "2085cd04f2a4b2099f49151c13fb1e9524701cb9",
+  "built_sha": "f96ffaa62d10b42b947148f2edf5fdf7403b1229",
+  "integration": "def6a616d5d813fd4f223bdebf9fd320041651e5",
+  "source": "scaffold/durable/checked_families.py",
+  "original_sha256": "847540d02d2a734bf1f3f062b664b14811a0b5be5daa58c2a6502c8ca60a0dc3",
+  "checkout_sha256": "7485f560e525e78bc5894a8135951321579f6de90e65d076445901a0f273f1cf",
+  "lines": 310
+}

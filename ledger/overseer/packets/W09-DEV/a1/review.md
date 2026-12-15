@@ -1,0 +1,9 @@
+ACCEPT
+family=claude model=claude-sonnet-5-5 built_sha=f96ffaa62d10b42b947148f2edf5fdf7403b1229
+C1: Accepted. The SQL case uses the pinned `sqlcheck` check (checked_families.py:250-262) and returns 40 against 39 for the wrong query. The real Inspect scorer runs in its own child. The trace is from the actual assertion (s9-trace.json: line 38, "Conflict not raised"). The prior and fixed writers are rerun under HIVE-167 with report hashes `_RED` and `_GREEN` (:353-356). The conflict case checks both city spans against offsets (:286-312). The report scopes this honestly as development only (W09_DEV.md:105-108).
+C2: Accepted. `_identity` (:201) allows only five fixed cases. The request carries a nonce, a monotonic clock and an HMAC grant (:208-219). Forged scores and unknown policy return None. A measured negative returns `passed=False` with a valid binding. `replay` (:402) runs no child and no SQL. The proposal whitelists fields (:360-375), which excludes SQL, refs and patches.
+C3: Accepted. The tests cover malformed, swapped, expired, STOP, pin-change, unavailable and forced real-child timeout cases. `tearDown` checks every child exited and scratch is gone. before.json shows exit 0 for all previous-authority and fallback runs: 4, 4 and 6 tests in the new driver, plus the fallback logs. The shared hash for the two contract logs is explained: both print only "contract 4 PASS".
+Objections:
+1. I can't confirm the report's line citations (70, 75, 87–93 in `receipt_effect.py`). They are outside my allowed files. The host only checks `cause_line == 70` as a constant (:339).
+2. Replay depends on key custody.
+Isolation: I used read-only reads of the allowed files only.
