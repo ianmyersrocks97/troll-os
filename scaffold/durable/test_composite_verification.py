@@ -1,5 +1,6 @@
 """Synthetic W03 composite checks. Use /usr/bin/python3 -IB in the dedicated distro."""
 import contextlib
+from functools import partial
 import io
 import json
 import os
@@ -9,6 +10,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 import types
 import unittest
 from unittest.mock import patch
@@ -46,6 +48,13 @@ def run(job=JOB, facts=FACTS, **kwargs):
     return v.run(job, facts, binding_key=KEY, **kwargs)
 
 
+def observed(job=JOB, facts=FACTS, **kwargs):
+    # Keep the public entry point and real evaluator. Capture one private stage per call.
+    failure = []
+    with patch.object(v, "_evaluate", partial(v._evaluate, _failure=failure)):
+        return run(job, facts, **kwargs), failure
+
+
 def replay(result, job=JOB, facts=FACTS, key=KEY):
     return v.replay(result, job, facts, binding_key=key)
 
@@ -72,7 +81,22 @@ class Tracked(unittest.TestCase):
 
         self.enterContext(patch.object(subprocess, "Popen", side_effect=launch))
 
+    def decision(self, job=JOB, facts=FACTS, *, batch="baseline"):
+        result, failure = observed(job, facts)
+        if result is None:
+            self.fail(f"{batch} unavailable at {failure[0] if failure else 'unknown'}")
+        self.assertTrue(not failure)
+        return result
+
+    def unavailable(self, stage, **kwargs):
+        result, failure = observed(**kwargs)
+        self.assertTrue(result is None)
+        self.assertTrue(failure == [stage])
+
     def tearDown(self):
+        self.check_cleanup()
+
+    def check_cleanup(self):
         for child in self.children:
             self.assertTrue(child.returncode is not None and child.stdin.closed and child.stdout.closed)
             with self.assertRaises(ChildProcessError):
@@ -95,8 +119,9 @@ class Scoring(Tracked):
                 effects.append(event)
 
         sys.addaudithook(audit)
-        for job, facts, index in ((JOB, FACTS, INDEX), (OTHER, CHANGED, SECOND)):
-            result = run(job, facts)
+        for batch, job, facts, index in (("first", JOB, FACTS, INDEX),
+                                         ("second", OTHER, CHANGED, SECOND)):
+            result = self.decision(job, facts, batch=batch)
             self.assertTrue(result.passed is True and result.index == index)
             self.assertTrue(all(c.passed is True for c in result.children))
             with (patch.object(host, "run") as produce, patch.object(v, "_project") as compose,
@@ -117,7 +142,7 @@ class Scoring(Tracked):
         source = v.Source("D3", "city: Nice\nlater\ncity: Wien\n")
         job = JOB._replace(sources=(source, B, C))
         facts = dict(FACTS, D3=target("Wien", 23))
-        result = run(job, facts)
+        result = self.decision(job, facts, batch="correction")
         self.assertTrue(result.passed is False and result.index is None and bool(result.binding))
         self.assertTrue([c.passed for c in result.children] == [False, True, True])
         wrong = result.children[0]
@@ -134,8 +159,9 @@ class Scoring(Tracked):
         swapped = v.Index(3, 2, (v.City(ONE.quote, 1, (TWO.citations[0],)),
                                  v.City(TWO.quote, 2, (ONE.citations[0], TWO.citations[1]))))
         with patch.object(v, "_project", return_value=swapped):
-            bad = run()
+            bad = self.decision(batch="swapped")
             good = score(bad.children)
+            self.assertIsNotNone(good)
         self.assertTrue(all(c.passed for c in bad.children) and bad.index == swapped)
         self.assertTrue(good.passed is True and bad.passed is False and good.binding != bad.binding)
         self.assertTrue(replay(good))
@@ -147,6 +173,7 @@ class Scoring(Tracked):
                       v.Index(3, 2, (ONE, TWO._replace(citations=TWO.citations[:1] * 2))),
                       v.Index(3, 2, (ONE._replace(citations=(v.Citation("D1", 5, 8),)), TWO))):
             result = score(good.children, index)
+            self.assertIsNotNone(result)
             self.assertTrue(result.passed is False and len(result.binding) == 64)
             self.assertFalse(replay(result._replace(passed=True)))
         self.assertEqual(len(self.children), 3)
@@ -154,6 +181,7 @@ class Scoring(Tracked):
     def test_direct_host_fallback(self):
         direct = dict(work_id="single", route="HIVE-429", version="1", document=A.document)
         result = host.run(direct, FACTS["D3"], binding_key=KEY)
+        self.assertIsNotNone(result)
         self.assertTrue(host.replay(result, direct, FACTS["D3"], binding_key=KEY))
         self.assertEqual(len(self.children), 1)
 
@@ -162,7 +190,7 @@ class Contract(Tracked):
     def test_eight_records_at_aggregate_limit(self):
         sources = tuple(v.Source(f"S{i}", f"city: Town\n{i}".ljust(4096)) for i in range(8))
         facts = {s.source_id: target("Town", 6) for s in sources}
-        result = run(JOB._replace(sources=sources), facts)
+        result = self.decision(JOB._replace(sources=sources), facts, batch="limit")
         refs = tuple(v.Citation(f"S{i}", 6, 10) for i in range(8))
         self.assertTrue(result.passed and result.index == v.Index(8, 1, (v.City("Town", 8, refs),)))
         self.assertEqual(len(self.children), 8)
@@ -191,7 +219,7 @@ class Contract(Tracked):
         self.assertFalse(self.children)
 
     def test_strict_output_types_and_bounds(self):
-        good = run()
+        good = self.decision()
         for index in (None, tuple(INDEX), INDEX._replace(documents=True), INDEX._replace(distinct=2.0),
                       INDEX._replace(cities=[]), INDEX._replace(cities=()), INDEX._replace(cities=(ONE,)*9),
                       INDEX._replace(cities=(tuple(ONE), TWO)),
@@ -206,8 +234,8 @@ class Contract(Tracked):
         self.assertTrue(score(good.children, large) is None)
 
     def test_exact_answer_without_bound_children_is_invalid(self):
-        a, b, c = run().children
-        other = run(OTHER, CHANGED)
+        a, b, c = self.decision().children
+        other = self.decision(OTHER, CHANGED, batch="changed")
         for children in (None, [], (), (a, b), (a, b, c, c), (a, b, a), (b, a, c),
                          (tuple(a), b, c), (a, other.children[2], c),
                          (a._replace(passed=1), b, c), (a._replace(passed=False), b, c),
@@ -218,9 +246,9 @@ class Contract(Tracked):
         self.assertEqual(len(self.children), 6)
 
     def test_changed_task_order_document_target_or_proof(self):
-        good = run()
+        good = self.decision()
         reordered = JOB._replace(sources=(B, A, C))
-        fresh = run(reordered)
+        fresh = self.decision(reordered, batch="reordered")
         self.assertTrue(fresh.index == good.index and fresh.passed)
         self.assertFalse(replay(good._replace(children=fresh.children), reordered))
         same_city = JOB._replace(sources=(A._replace(document=A.document + "."), B, C))
@@ -256,7 +284,7 @@ class Security(Tracked):
             return n
 
         with patch.object(os, "read", receive), patch.object(os, "write", send):
-            self.assertTrue(run().passed)
+            self.assertTrue(self.decision().passed)
         self.assertTrue(sent == [s.document.encode() for s in JOB.sources])
 
     def test_cancel_during_second_handshake(self):
@@ -270,9 +298,44 @@ class Security(Tracked):
             return data
 
         with patch.object(os, "read", receive):
-            self.assertTrue(run(cancel=cancel) is None)
+            self.unavailable("host cancellation", cancel=cancel)
         self.assertTrue(cancel.is_set())
         self.assertEqual([c.returncode for c in self.children], [0, -signal.SIGKILL])
+
+    def test_second_producer_timeout_and_independent_work(self):
+        self.assertEqual(host._TIMEOUT, 4.0)
+        read, produce = os.read, host._produce
+        attempts = []
+        stopped = False
+
+        def track(document, cancel):
+            attempts.append((document, time.monotonic()))
+            return produce(document, cancel)
+
+        def receive(fd, count):
+            nonlocal stopped
+            data = read(fd, count)
+            if data == host._READY and len(self.children) == 2:
+                child = self.children[1]
+                if fd == child.stdout.fileno() and not stopped:
+                    child.send_signal(signal.SIGSTOP)
+                    stopped = True
+            return data
+
+        with (patch.object(os, "read", receive),
+              patch.object(host, "_produce", track),
+              patch.object(v, "_project", wraps=v._project) as project):
+            self.unavailable("host timeout")
+        self.assertTrue(stopped)
+        self.assertTrue([doc for doc, _ in attempts] == [A.document, B.document])
+        self.assertGreaterEqual(time.monotonic() - attempts[1][1], 4.0)
+        self.assertTrue([c.returncode for c in self.children] == [0, -signal.SIGKILL])
+        self.assertFalse(project.called)
+        self.check_cleanup()
+
+        fresh = self.decision(OTHER, CHANGED, batch="independent")
+        self.assertTrue(fresh.passed is True and fresh.index == SECOND)
+        self.assertEqual(len(self.children), 5)
 
     def test_stop_before_launch_and_after_last_projection(self):
         exists = Path.exists
@@ -303,14 +366,18 @@ class Security(Tracked):
                 with patch.object(v, name, "0"*64):
                     self.assertTrue(run() is None)
             with patch.object(host._verifier, "_load", side_effect=OSError("sensitive")):
-                self.assertTrue(run() is None)
+                self.unavailable("plan")
             with patch.object(host, "run", side_effect=host.BoundaryError("sensitive")):
-                self.assertTrue(run() is None)
+                self.unavailable("host")
+            with patch.object(host, "run", side_effect=OSError("timeout")):
+                with self.assertRaises(self.failureException) as caught:
+                    self.decision(batch="first")
+                self.assertTrue(str(caught.exception) == "first unavailable at host")
             self.assertFalse(self.children)
             with patch.object(host, "replay", return_value=False):
-                self.assertTrue(run() is None)
+                self.unavailable("child evidence")
             with patch.object(host, "_exchange", side_effect=OSError("sensitive")):
-                self.assertTrue(run() is None)
+                self.unavailable("host")
         self.assertFalse(output.getvalue())
         self.assertEqual(len(self.children), 2)
 

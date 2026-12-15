@@ -48,6 +48,27 @@ private. The optional event is a host cancellation signal.
   and compares tags in constant time. No producer, projection or publication
   runs on replay.
 
+## Unavailable decisions
+
+The first post-merge scoring run for a1 exited 1. The two-batch check read
+`passed` from `None`. Its log identified neither the batch nor the failed
+stage. Six subsequent suites passed on the same source revision, three
+with timing traces. The cause of the missing decision remains unknown.
+See `failure.json`, `after-test.log` and
+`post-diagnosis.json` in `ledger/overseer/packets/W03-COMPOSITE/a1/`.
+
+In a2 the tests check availability before reading a result. A test can supply
+a fresh private list to the evaluator to receive one fixed stage label on
+failure. A failed positive batch reports its fixed label and the stage.
+Only the pinned host's exact timeout and cancellation errors receive those
+specific labels. Other host failures stay grouped. The public calls supply
+no list and still return no decision on unavailable evidence. A genuine
+rejection still returns a bound negative with no failure label.
+
+The controlled timeout below proves how this path behaves under a known
+fault. It cannot establish what caused the a1 failure. Neither the evaluator
+nor the test retries a failed source or changes the deadline.
+
 ## Builder evidence
 
 Run the [checks](../scaffold/durable/test_composite_verification.py) at the
@@ -59,14 +80,21 @@ wsl.exe --distribution hexgenie --user hexgenie --cd /mnt/d/hive-work/hx-resume-
 wsl.exe --distribution hexgenie --user hexgenie --cd /mnt/d/hive-work/hx-resume-20261213/integration --exec /usr/bin/python3 -IB scaffold/durable/test_composite_verification.py security
 ```
 
-All exited 0. Private logs are in
-`ledger/overseer/packets/W03-COMPOSITE/a1/builder-<mode>.log`.
+All three a2 commands exited 0. Private logs are in
+`ledger/overseer/packets/W03-COMPOSITE/a2/builder-<mode>.log`.
 
 | Mode | Checks | Observed result |
 | --- | ---: | --- |
 | test | 4 | Two three-document batches matched hand-written complete indexes. The first had two cities with counts 1 and 2. Reordering and replacing a source produced three cities with one citation each. Each replay repeated three real scores with no observed write opens, publication links, renames or launches. A real earlier quote lost to a later correction. Swapping citations failed despite correct counts and three passing children. The direct host still passed. |
 | contract | 5 | Eight records totaling 32 KiB passed. Invalid inputs, type substitutions, excess sizes, missing or substituted children and stale evidence failed, including a changed target that still scored correctly alone. |
-| security | 4 | Captured input matched only document bytes. Cancellation after the second handshake killed the waiting child and prevented a third. Simulated STOP blocked launch and invalidated a pending decision. Pin drift, scorer and transport faults gave no decision. Tests checked reaping, closed pipes, descriptor counts and scratch removal. |
+| security | 5 | Captured input matched only document bytes. Cancellation after the second handshake killed the waiting child and prevented a third. Simulated STOP blocked launch and invalidated a pending decision. Pin drift, scorer and transport faults gave no decision. A generic error containing “timeout” yielded only the fixed host stage. |
+
+The timeout test stopped only its second producer after confirming readiness
+on that child's output pipe. The first producer succeeded. The second hit
+the real four-second deadline and the host killed it. There was one attempt
+per dispatched document, no third launch, no projection and no decision.
+The test checked reaping, closed pipes, descriptor counts and scratch
+removal before a separate changed batch produced its full expected index.
 
 ## Scope
 
