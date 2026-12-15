@@ -206,43 +206,64 @@ def _accepted(child, task, target, key):
     return False
 
 
-def _evaluate(job, expected, key, cancel, supplied=None):
+def _evaluate(job, expected, key, cancel, supplied=None, *, _failure=None):
+    stage = "poll"
     try:
         _poll(cancel)
+        stage = "plan"
         reference, context = _plan(job, expected, key)
         if supplied is not None:
+            stage = "membership"
             children, answer = supplied
             _require(type(children) is tuple and len(children) == len(job.sources))
         checked = []
         total = 0
         accepted = True
         for position, (sid, document) in enumerate(job.sources):
+            stage = "poll"
             _poll(cancel)
+            stage = "child setup"
             task = dict(work_id=f"{job.work_id}/{sid}", route=job.route,
                         version=job.version, document=document)
             child_key = _tag(context, b"child", (position, sid))
             if supplied is None:
                 _checked(_PRODUCER, _HOST)
+                stage = "host"
                 child = _host.run(task, expected[sid], binding_key=child_key, cancel=cancel)
             else:
                 child = children[position]
+            stage = "child evidence"
             accepted &= _accepted(child, task, expected[sid], child_key)
             total += len(child.completion.encode())
             _require(total <= 65_536)
             checked.append(child)
+        stage = "poll"
         _poll(cancel)
+        stage = "projection"
         if supplied is None:
             parts = tuple((s.source_id, c.completion) for s, c in zip(job.sources, checked, strict=True))
             answer = _project(parts) if accepted else None
         if not accepted:
             _require(answer is None)
+        stage = "oracle"
         passed = accepted and _oracle(answer, reference)
         _require(type(passed) is bool)
+        stage = "binding"
         tag = _tag(context, b"decision", (checked, answer, passed)).hex()
+        stage = "poll"
         _poll(cancel)
         return Result(tuple(checked), answer, passed, tag)
-    except Exception:
-        return None  # Never expose input, output, key or exception text.
+    except Exception as exc:
+        # Only tests supply a fresh list. Never retain exception text or caller data.
+        if type(_failure) is list:
+            if (stage == "host" and type(exc) is _host.BoundaryError
+                    and len(exc.args) == 1 and type(exc.args[0]) is str):
+                if exc.args[0] == "timeout":
+                    stage = "host timeout"
+                elif exc.args[0] == "cancelled":
+                    stage = "host cancellation"
+            _failure[:] = [stage]
+        return None
 
 
 def run(job, expected, *, binding_key, cancel=None):
