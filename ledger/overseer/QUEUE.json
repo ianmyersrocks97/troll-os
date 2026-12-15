@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T06:56:52+00:00",
+  "updated": "2026-12-15T06:57:43+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5830,6 +5830,45 @@
       "review.md_sha256": "fb037495288f6e0e8000a1a8c7f3222e6430ab725a552faa581077beaee5bc98",
       "integration.json_sha256": "85bfb2c45e7ed51efc8fa7d8e5d7fad74b608927da6f9e564fd95ece92cb64ae",
       "protected.json_sha256": "cc4d48a8b1588d99faaccab85bb0c71773f6140cd1f0ac8cd8584997d22d9d12"
+    },
+    {
+      "id": "S0-05-IDENTITY",
+      "title": "Refuse inconsistent suite and task names before Inspect projection",
+      "touches": [
+        "ops/project_s0_05_routes.py",
+        "ops/test_s0_05_projection.py",
+        "docs/S0_05_ROUTES.md"
+      ],
+      "criteria": "Reproduce the simultaneous misleading task names in synthetic Inspect evidence, then reject them before reducing or relabelling a trial. Prove the SQL and extraction fixtures with identical, supported task names still match the independent lower checker and preserve the public historical summaries. Bind both independent identities to the requested suite without normalization or inference. Reject stale, paired, out-of-scope, lookalike and malformed names before final audit. Demonstrate unchanged authenticated-input and identity checks, no mutation, no leaks or duplicate processing on replay. Retain the exact pinned offline production-data-free boundary, existing limits, security tests and original checker as fallback. No evaluator, user data or live inference. Report the evidence limits and the remaining need for host authentication.",
+      "source": "S0",
+      "parent": "S0-05",
+      "state": "DISPATCHED",
+      "deps": [
+        "S0-03",
+        "S0-04"
+      ],
+      "rank": 25,
+      "attempt": 1,
+      "updated": "2026-12-15T06:57:43+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/S0-05-IDENTITY-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "workorders/S0-05.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-05.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/S0-05-IDENTITY/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Reproduce the simultaneous misleading task names in synthetic Inspect evidence, then reject them before reducing or relabelling a trial. Prove the SQL and extraction fixtures with identical, supported task names still match the independent lower checker and preserve the public historical summaries.",
+        "Bind both independent identities to the requested suite without normalization or inference. Reject stale, paired, out-of-scope, lookalike and malformed names before final audit. Demonstrate unchanged authenticated-input and identity checks, no mutation, no leaks or duplicate processing on replay.",
+        "Retain the exact pinned offline production-data-free boundary, existing limits, security tests and original checker as fallback. No evaluator, user data or live inference. Report the evidence limits and the remaining need for host authentication."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

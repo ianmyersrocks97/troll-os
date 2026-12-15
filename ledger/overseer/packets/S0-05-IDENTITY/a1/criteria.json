@@ -1,0 +1,9 @@
+{
+  "id": "S0-05-IDENTITY",
+  "criteria": [
+    "Reproduce the simultaneous misleading task names in synthetic Inspect evidence, then reject them before reducing or relabelling a trial. Prove the SQL and extraction fixtures with identical, supported task names still match the independent lower checker and preserve the public historical summaries.",
+    "Bind both independent identities to the requested suite without normalization or inference. Reject stale, paired, out-of-scope, lookalike and malformed names before final audit. Demonstrate unchanged authenticated-input and identity checks, no mutation, no leaks or duplicate processing on replay.",
+    "Retain the exact pinned offline production-data-free boundary, existing limits, security tests and original checker as fallback. No evaluator, user data or live inference. Report the evidence limits and the remaining need for host authentication."
+  ],
+  "runtime": true
+}

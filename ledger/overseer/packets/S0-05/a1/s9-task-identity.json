@@ -1,0 +1,94 @@
+{
+  "utc": "2026-12-15T06:56:20+00:00",
+  "base": "bab5ae4c884848f8030140a895fe6a89c162b6a7",
+  "preliminary": "First coordinator probe reused the extended report on the reduced checker, rejected as expected. The comparator here is a new untouched original Fixture.",
+  "scope": "Offline scoping probe only. Four synthetic valid Inspect trials. Change the independently supplied Origin.task and EvalLog.eval.task together without touching any other inputs. A conflicting task name must never be relabelled as the host suite. No external data, evaluator, live model, engine, network or service.",
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "from pathlib import Path\nimport sys,os,json,subprocess,tempfile,hashlib\nbase=Path(\"D:/hive-work/hx-resume-20261213/integration\")\npacket=base/\"ledger/overseer/packets/S0-05-PROJECT/a1\"\nassert Path.cwd()==base==base.resolve() and packet.resolve(strict=True)==packet\nassert not os.path.lexists(base/\"ledger/overseer/STOP\") and not os.path.lexists(packet/\"STOP\")\nfor name,h in [(\"test_s0_05_projection.py\",\"7fb7ac0f479e36c86a98decf21a1fea0a1fe06344587a9b6d8fc0cf2bd70f425\"),(\"project_s0_05_routes.py\",\"800800b9dbd65c9989990a0ac2c6d7b215871473711a0b9920e38e110da492da\")]:\n p=base/\"ops\"/name\n assert p.resolve(strict=True)==p and p.lstat().st_nlink==1 and p.stat().st_size<60000\n raw=p.read_bytes()\n lf=raw.replace(b\"\\r\\n\",b\"\\n\")\n assert raw in (lf,lf.replace(b\"\\n\",b\"\\r\\n\")) and hashlib.sha256(lf).hexdigest()==h\nsys.path.append(str(base/\"ops\"))\nimport test_s0_05_projection as test\nassert Path(test.__file__)==base/\"ops/test_s0_05_projection.py\"\ntest.preflight()\nchild=\"import sys,os,json\\nfrom pathlib import Path\\nfrom dataclasses import replace\\nbase=Path(\\\"D:/hive-work/hx-resume-20261213/integration\\\")\\nsys.path.append(str(base/\\\"ops\\\"))\\nimport test_s0_05_projection as t\\nassert Path(t.__file__)==base/\\\"ops/test_s0_05_projection.py\\\"\\nt.isolate()\\nfrom inspect_ai.log import EvalLog\\nimport project_s0_05_routes as adapter\\nimport test_s0_05_routes as previous\\nt.EvalLog=EvalLog\\nt.adapter=adapter\\nt.previous=previous\\nassert Path(adapter.__file__)==base/\\\"ops/project_s0_05_routes.py\\\"\\nobserved=[]\\nfor suite,route,fault,prefix in ((\\\"hive_sql\\\",previous.DEFAULT,5,5),(\\\"hive_sql\\\",previous.DIRECT,None,0),(\\\"hive_extract\\\",previous.DEFAULT,None,14),(\\\"hive_extract\\\",previous.DIRECT,None,0)):\\n x=t.Trial(suite,route,fault,prefix)\\n ok=x.check()\\n assert ok==previous.Fixture(suite,route,fault,prefix).verify()\\n for task in (\\\"hive_extract\\\" if suite==\\\"hive_sql\\\" else \\\"hive_sql\\\",\\\"other\\\",\\\"hive_repair\\\"):\\n  x.origin=replace(x.origin,task=task)\\n  x.log.eval.task=task\\n  try: result=x.check()\\n  except ValueError:accepted=False\\n  else:assert result==ok;accepted=True\\n  observed.append({\\\"host\\\":suite,\\\"route\\\":route,\\\"origin_and_eval\\\":task,\\\"accepted\\\":accepted})\\nprint(json.dumps({\\\"valid_baselines\\\":4,\\\"conflicting_observations\\\":observed,\\\"false_accepts\\\":sum(r[\\\"accepted\\\"] for r in observed)}))\"\nwith tempfile.TemporaryDirectory(dir=packet) as scratch:\n env=dict.fromkeys((\"USERPROFILE\",\"HOME\",\"LOCALAPPDATA\",\"APPDATA\",\"TEMP\",\"TMP\",\"XDG_CACHE_HOME\",\"XDG_CONFIG_HOME\",\"XDG_DATA_HOME\"),scratch)\n env.update(SystemRoot=os.environ[\"SystemRoot\"],INSPECT_DISPLAY=\"none\",OTEL_SDK_DISABLED=\"true\",HF_HUB_OFFLINE=\"1\")\n runner=subprocess.run([str(test.PYTHON),\"-IB\",\"-S\",\"-c\",child],cwd=scratch,env=env,stdin=subprocess.DEVNULL,timeout=90,capture_output=True)\n assert test.CANARY.encode() not in runner.stdout+runner.stderr and not runner.returncode and not runner.stderr and len(runner.stdout)<4096,(runner.returncode,len(runner.stderr))\n o=json.loads(runner.stdout)\nassert not Path(scratch).exists()\ntest.preflight()\nprint(json.dumps(dict(o,cleanup=True)))\nassert o[\"false_accepts\"]==12 and o[\"valid_baselines\"]==4"
+  ],
+  "exit": 0,
+  "stdout": "65c967e5916581cfb82d8f840ace2072293a7c72c17bcb0598ff72976fd5dc53",
+  "observed": {
+    "valid_baselines": 4,
+    "conflicting_observations": [
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "hive_extract",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "hive-default",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "hive_extract",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_sql",
+        "route": "local-second",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "hive_sql",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "hive-default",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "hive_sql",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "other",
+        "accepted": true
+      },
+      {
+        "host": "hive_extract",
+        "route": "local-second",
+        "origin_and_eval": "hive_repair",
+        "accepted": true
+      }
+    ],
+    "false_accepts": 12,
+    "cleanup": true
+  }
+}
