@@ -1,0 +1,142 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_expression_track.py",
+      "test"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "b672a9914d5fb28c66b0a072f11d92c3334efaac835d788e85b89f684ca17e2e",
+    "seconds": 13.109
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_expression_track.py",
+      "contract"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "a01db592e6133a7dbc0a51bc2f6f6c9e155379fade5bd5675095f98b6e9f34ca",
+    "seconds": 7.594
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_expression_track.py",
+      "security"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "86ba9a587c15f9fb46bc86830faf769cb18a89bdd9c47bd7850ddf0b2b472b4c",
+    "seconds": 12.969
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_character.py",
+      "contract"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "5858d3d68d36ca0d7c3d3996822bc56e9c420c88dbb1e186ace2153899d24263",
+    "seconds": 6.093
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_expression_track.py",
+      "contract"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "3647febaf254984297284ba008071877aa9e37da77be1a95a64f5c17bff164c5",
+    "seconds": 7.625
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "ecf9c859a2e4b707a74686a3783feb8051f5e0127d0244138b52eb379a18cf2b",
+    "seconds": 0.594
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.375
+  },
+  "prior-media": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "test"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-media.log",
+    "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+    "seconds": 1.719
+  },
+  "prior-speech": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_character.py",
+      "security"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-speech.log",
+    "sha256": "ac781099924625e7328b01da2d7446e07193a1f10e5b93c38c273fb9ea4a1c32",
+    "seconds": 7.265
+  },
+  "timing-control": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport re,hashlib,struct,math\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nbase=root/'ledger/overseer'\nassert Path.cwd().resolve()==root and not (base/'STOP').exists()\np=base/'packets/W13-TRACK/a1'\n# after-test.log exists only at postmerge. No use of builder results.\nlog=p/('after-test.log' if (p/'after-test.log').exists() else 'before-test.log')\nassert log.resolve(strict=True)==log and 0<log.stat().st_size<7000\nb=log.read_bytes()\ns=b.decode().splitlines()\nassert len(s)==15 and s[12:]==['distinct 4 replay_launches 0','native 12','PASS test scratch-removed']\ncount=0\nearly=[]\nlate=[]\nclips=set()\nfor i,(actor,cue,duration) in enumerate([('FERN',0,44742),('RAMI',0,40996),('WISP',0,45626),('FERN',1,42759)]):\n a,c,x=[r.split() for r in s[3*i:3*i+3]]\n assert a[1:3]==c[1:3]==x[1:3]==[actor,str(cue)] and a[-2:]==['launches','3']\n assert c[-2]=='sha' and re.fullmatch('[a-f0-9]{64}',c[-1])\n clips.add(c[-1])\n assert x[0]=='decoded' and x[3:6]==['samples',str(duration),'keys']\n k=int(x[6])\n assert k==math.ceil(duration*30/22050)+1\n count+=k\n positions=[*range(0,duration,735),duration]\n first,opened,last,closed=map(int,(x[12],x[13],x[15],x[16]))\n assert opened in positions and closed in positions and opened-first==int(x[18]) and closed-last==int(x[19])\n early.append(round((first-opened)/22.05,4))\n late.append(round((closed-last)/22.05,4))\n drift=max(abs(struct.unpack('f',struct.pack('f',t/22050))[0]*22050-t) for t in positions)\n assert round(drift,7)==float(x[21]) and x[-2:]==['shift_keys','0']\nassert len(clips)==4 and count==243\nprint(log.name,hashlib.sha256(b).hexdigest(),count,'keys, onset lead ms',early,'tail ms',late)\nprint('Derived from run summaries and enrolled frame lengths. No direct PCM, GLB or device claim.')"
+    ],
+    "revision": "95110a638747b6906acab9f40b96513bb8b5f634",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-timing-control.log",
+    "sha256": "c5dba6ea0e4a62912f384fe9295c4ba38036a5eeccdd1580301d0d172a0f89d3",
+    "seconds": 0.063
+  }
+}
