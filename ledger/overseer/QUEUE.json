@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T06:22:53+00:00",
+  "updated": "2026-12-15T06:23:09+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1310,21 +1310,24 @@
         "W15"
       ],
       "touches": [
-        "Host-integrated preview"
+        "scaffold/workspace/host_export.py",
+        "scaffold/workspace/test_host_export.py",
+        "reports/W17_EXPORT.md"
       ],
       "rank": 67,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W17-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W17/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-15T06:23:09+00:00",
       "canonical_dependency": "W04,W05,W15",
       "criteria": "actual authorized host task, out-of-scope denial, cleanup/revocation, no secret leakage.",
       "record": "06_Build.md section 5",
@@ -1342,7 +1345,13 @@
         "gate_note": "Requires W04,W05,W15",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Start in the W15 local-only mode. Complete an actual approved sample and require an explicit keyboard switch and operation-specific confirmation for a scoped Windows folder and one approved read-only app. Save the genuine verified ZIP once and verify every entry by independent Windows readback. Repeat with a second real input and preserve local-only fallback.",
+        "Use W04 per-operation host grants and checks, bind exact bytes and identities, never infer authority from display state. Deny missing, changed or expired consent, STOP, stale results, other folders or apps, links, revoked and cancelled requests before effects. No actual personal data, private folder, external application settings, networking, UI takeover or publishing.",
+        "Show bounded process and scratch cleanup and no duplicate effect on interruption or restart. Preserve a conflicting file, an uncertain result and an unrelated sentinel. Reject credible substitute output despite a valid structure and count. Prove no content or secret leaks and honest timing and remaining limits."
+      ],
+      "runtime": true
     },
     {
       "id": "W18",

@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-15T04:07:40+00:00",
+  "base": "65a2a226498f1151ff08667931ee9583f2d9e140",
+  "scope": "Windows PowerShell with stock .NET ZipArchive. One read-only command on a known two-member synthetic fixture at a fixed path inside private temporary storage. No execution of HTML or user data. Independent comparison of both members by SHA-256. No policy or profile changes, grant, archive extraction, real site, device or service.",
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "from pathlib import Path\nimport hashlib,tempfile,json,os,subprocess,zipfile,time\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\npacket=root/'ledger/overseer/packets/W17/a1'\nassert packet==packet.resolve(strict=True) and not (packet/'STOP').exists()\nexe=Path('C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe')\ndll=Path('C:/Windows/Microsoft.NET/assembly/GAC_MSIL/System.IO.Compression/v4.0_4.0.0.0__b77a5c561934e089/System.IO.Compression.dll')\ndef pins():\n for p in (exe,dll):\n  assert p.resolve(strict=True)==p and 0<p.stat().st_size<6_000_000\n  assert not any(i.lstat().st_file_attributes&1024 for i in [p,*p.parents])\n return {str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in [exe,dll]}\nexpected={str(exe):'95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961',str(dll):'3aa72611a1fdc07e6f0057bbba031fa32b7db3b6d9ae0cbe9d1e4820b58180ad'}\nassert pins()==expected\nfiles={'index.html':b'<title>Fixed example</title><link rel=\"stylesheet\" href=\"base.css\">','base.css':b'body {color:#122a36}'}\nwith tempfile.TemporaryDirectory(prefix='dotnet-',dir=packet) as tmp:\n path=Path(tmp)\n assert path.resolve(strict=True)==path and not any(path.iterdir())\n private=path/'private'\n private.mkdir()\n host=path/'host'\n host.mkdir()\n target=host/'preview.zip'\n with zipfile.ZipFile(target,'x',compression=zipfile.ZIP_STORED) as z:\n  for key,raw in files.items():z.writestr(zipfile.ZipInfo(key,date_time=(2024,1,1,0,0,0)),raw)\n assert target.resolve(strict=True)==target and target.stat().st_nlink==1 and target.stat().st_size<4096\n digest=hashlib.sha256(target.read_bytes()).hexdigest()\n before=target.stat()\n env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS')}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME'),str(private)))\n env.update(PATH=str(exe.parent)+';C:/Windows/System32',PSModulePath=str(exe.parent/'Modules'),PSModuleAnalysisCachePath=str(private/'module.cache'),POWERSHELL_TELEMETRY_OPTOUT='1',DO_NOT_TRACK='1')\n cmd=[str(exe),'-NoProfile','-NonInteractive','-NoLogo','-Command',\"$ErrorActionPreference = 'Stop'\\nAdd-Type -AssemblyName System.IO.Compression\\n$path = [IO.Compression.ZipArchive].Assembly.Location\\nif ((Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash -ne '3aa72611a1fdc07e6f0057bbba031fa32b7db3b6d9ae0cbe9d1e4820b58180ad') { throw 'assembly' }\\n$stream=[IO.File]::OpenRead([IO.Path]::Combine([Environment]::CurrentDirectory, 'preview.zip'))\\ntry {\\n    if ($stream.Length -gt 4096) {throw 'limit'}\\n    $archive=[IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read)\\n    try {\\n        if ($archive.Entries.Count -ne 2) { throw 'count' }\\n        foreach ($name in @('index.html','base.css')) {\\n            $entry=$archive.GetEntry($name)\\n            if ($entry.Length -le 0 -or $entry.Length -gt 512) { throw 'length' }\\n            $payload=$entry.Open()\\n            $hash=[Security.Cryptography.SHA256]::Create()\\n            try {\\n                [Console]::WriteLine([BitConverter]::ToString($hash.ComputeHash($payload)).Replace('-','').ToLowerInvariant())\\n            } finally { $hash.Dispose(); $payload.Dispose() }\\n        }\\n    } finally { $archive.Dispose() }\\n} finally { $stream.Dispose() }\"]\n start=time.monotonic()\n run=subprocess.run(cmd,cwd=host,env=env,capture_output=True,timeout=12,stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)\n seconds=time.monotonic()-start\n assert not run.stderr and run.returncode==0 and len(run.stdout)<160,(run.returncode,run.stderr[:150])\n rows=run.stdout.decode('ascii').splitlines()\n assert rows==[hashlib.sha256(content).hexdigest() for content in files.values()]\n assert list(host.iterdir())==[target] and os.path.samestat(before,target.stat()) and before.st_mtime_ns==target.stat().st_mtime_ns\n assert digest==hashlib.sha256(target.read_bytes()).hexdigest() and pins()==expected\nassert not path.exists()\nprint(json.dumps(dict(pins=expected,zip_sha256=digest,members=rows,filename='preview.zip',temporary_directory_removed=True,child_exit=0,seconds=round(seconds,4))))"
+  ],
+  "exit": 0,
+  "evidence": {
+    "pins": {
+      "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe": "95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961",
+      "C:\\Windows\\Microsoft.NET\\assembly\\GAC_MSIL\\System.IO.Compression\\v4.0_4.0.0.0__b77a5c561934e089\\System.IO.Compression.dll": "3aa72611a1fdc07e6f0057bbba031fa32b7db3b6d9ae0cbe9d1e4820b58180ad"
+    },
+    "zip_sha256": "6626453dc78e28b9f1d531928b3d10ed326a70cc2bbbbe85d9f97b1283a3b27b",
+    "members": [
+      "7f655659afa8e253fe77c0f3e92c8d2e4070af6b0a7094ca84fd2086fd96c880",
+      "d0906917ca127477bb6fab13cc993fe6d697f9b38c8d7a94d7e84955137c5669"
+    ],
+    "filename": "preview.zip",
+    "temporary_directory_removed": true,
+    "child_exit": 0,
+    "seconds": 0.515
+  }
+}

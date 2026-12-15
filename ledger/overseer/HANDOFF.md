@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T06:22:53+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T06:23:09+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 60a502a3f2b947ca295a87be9f2498294b6337f3. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T06:22:53+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d56b5681c89a2a36e9e7c7c0419dca314ab38b44. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T06:23:09+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-86 DONE, 0 in progress, 28 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+86 DONE, 1 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W15 integrated at 60a502a3f2b947ca295a87be9f2498294b6337f3. [Keyboard guide](../../reports/W15.md) and [journey evidence](packets/W15/a2/journey-evidence.json). At 80x24 and 62x20, all 15 labels readable on the corrected desk. Prints preserved one job through Hold and Verified restarts and two live resizes. Five matched files, one result and two attempts. Duplicate Do refreshed only the submission timestamp. Minimum 10.52 across twelve contrast samples. Original timeout retained. Synthetic Pilot and earlier PTY evidence only, no human trial or release. See [integration](packets/W15/a2/integration.json).
+Prepared W17 a1. Serial builder on hive/W17-a1. See [W17 brief](packets/W17/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
+- [W15](packets/W15/a2/integration.json) 60a502a. Saved-state keyboard journey and [guide](../../reports/W15.md). Two restarts, two resizes, all 15 labels, no duplicate action. Only the submission timestamp changed on late Do.
 - [W15-FOCUS](packets/W15-FOCUS/a1/integration.json) 838aa91 repaired three labels found in [W15 a1](packets/W15/a1/failure.json). 256 rendered frames, W16 reruns and [foreground wrap](packets/W15-FOCUS/a1/s9-corrected-pty.json).
 - [HI-03-SCOPE](packets/HI-03-SCOPE/a1/integration.json) 27921aa. One synthetic lookup after restart, 2/2 with zero cross-scope. Withdrawal retained history. No live memory access or Ruflo activation.
 - [W16-CONTAINED](packets/W16-CONTAINED/a1/integration.json) 3da56c6. Windows Pilot restarted with the same ZIP and profile. Thirteen Linux readers before and after merge. Timeout, revocation and readiness checked. File denial only, surviving supervisor. [Reopen evidence](packets/W16-CONTAINED/a1/reopened.json).
