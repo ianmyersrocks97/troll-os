@@ -58,11 +58,11 @@ def _bounded(value, depth=0):
 def _check_run(host, origin, log, n):
     _require(type(origin) is Origin and type(log) is EvalLog and log.version == 2)
     ids = (host.run_id, origin.run_id, origin.eval_id, origin.task_id)
-    _require(all(map(audit.identifier, ids)) and len(set(ids)) == len(ids)
-             and audit.identifier(origin.task))
+    _require(all(map(audit.identifier, ids)) and len(set(ids)) == len(ids))
     spec, results = log.eval, log.results
-    _require((spec.run_id, spec.eval_id, spec.task_id, spec.task) ==
-             (origin.run_id, origin.eval_id, origin.task_id, origin.task))
+    _require(audit.same(origin.task, host.suite) and audit.same(spec.task, host.suite))
+    _require(audit.same((spec.run_id, spec.eval_id, spec.task_id),
+                        (origin.run_id, origin.eval_id, origin.task_id)))
     _require(spec.task_args.get("split") == "dev" and spec.task_args_passed == {"split": "dev"}
              and spec.model == "openai/" + host.route and spec.shards is None
              and spec.model_base_url in (None, "http://127.0.0.1:4000/v1"))
@@ -116,7 +116,7 @@ def _sample(host, sample, row):
              and audit.same(row["output_tokens"], usage.output_tokens if usage else None)
              and audit.same(row["elapsed_seconds"], output.time))
     # The checker joins both IDs and the actual metadata to the successful response.
-    return audit.InspectSample(sample.id, sample.uuid, output.model, backend,
+    return audit.InspectSample(sample.id, sample.uuid, output.model, backend.copy(),
                                {host.scorer: value}, None)
 
 
@@ -179,6 +179,7 @@ def check(host: audit.Expected, origin: Origin, log: EvalLog, headers: bytes,
         _require(type(host) is audit.Expected and
                  all(type(b) is bytes and 0 < len(b) <= 65536 for b in raw) and
                  audit.same(host.digests, tuple(sha256(b).hexdigest() for b in raw)))
+        _require(type(host.suite) is str and host.suite in ("hive_sql", "hive_extract"))
         n = audit.SIZES[host.suite]
         _require(type(host.ids) is tuple and len(host.ids) == n)
         _check_run(host, origin, log, n)

@@ -1,5 +1,6 @@
 """Isolated synthetic projection tests. Run the parent with python -IB."""
 import contextlib
+from copy import deepcopy
 from dataclasses import replace
 from hashlib import sha256
 import io
@@ -133,6 +134,15 @@ class Trial:
         return adapter.check(*self.args(streams))
 
 
+def trial_cases():
+    return (("hive_sql", previous.DEFAULT, None, 13),
+            ("hive_sql", previous.DIRECT, None, 0),
+            ("hive_sql", previous.DEFAULT, 5, 5),
+            ("hive_extract", previous.DEFAULT, None, 14),
+            ("hive_extract", previous.DEFAULT, None, 11),
+            ("hive_extract", previous.DIRECT, None, 0))
+
+
 class Positive(unittest.TestCase):
     def test_full_switch_and_body_free_boundary(self):
         t = Trial()
@@ -149,12 +159,25 @@ class Positive(unittest.TestCase):
         self.assertEqual((raw, log), (t.f.streams(), t.log))
 
     def test_mixed_direct_and_extract(self):
-        for suite, route, prefix in (("hive_sql", previous.DEFAULT, 13),
-                                     ("hive_sql", previous.DIRECT, 0),
-                                     ("hive_extract", previous.DEFAULT, 14),
-                                     ("hive_extract", previous.DIRECT, 0)):
-            args = suite, route, None, prefix
-            self.assertEqual(Trial(*args).check(), previous.Fixture(*args).verify())
+        for case in trial_cases():
+            with self.subTest(case=case):
+                t = Trial(*case)
+                expected = previous.Fixture(*case).verify()
+                raw, log = t.f.streams(), t.log.model_copy(deep=True)
+                with patch.object(adapter.audit, "check", wraps=adapter.audit.check) as checker:
+                    first = t.check()
+                    checker.assert_called_once()
+                    replay = t.check()
+                    self.assertEqual(checker.call_count, 2)
+                    for call in checker.call_args_list:
+                        projected = call.args[1].samples
+                        self.assertEqual(len(projected), len(log.samples))
+                        for sample, original in zip(projected, t.log.samples):
+                            self.assertIsNot(sample.gateway_backend, original.output.metadata["gateway_backend"])
+                self.assertEqual(first, expected)
+                self.assertEqual(replay, expected)
+                self.assertIsNot(first["served_by"], replay["served_by"])
+                self.assertEqual((raw, log), (t.f.streams(), t.log))
 
     def test_missing_is_not_zero(self):
         t = Trial()
@@ -169,6 +192,62 @@ class Positive(unittest.TestCase):
 
 
 class Contract(unittest.TestCase):
+    def assert_task_refused(self, t):
+        before = deepcopy(t.args())
+        with patch.object(adapter.audit, "check", wraps=adapter.audit.check) as checker, \
+                patch.object(adapter.audit, "parse", wraps=adapter.audit.parse) as parse:
+            with self.assertRaises(ValueError) as error:
+                t.check()
+            checker.assert_not_called()
+            parse.assert_not_called()
+        self.assertEqual(str(error.exception), "unverified public dev evidence")
+        self.assertIsNone(error.exception.__context__)
+        self.assertEqual(before, t.args())
+
+    def test_conflicting_task_pair(self):
+        for case in trial_cases():
+            other = "hive_extract" if case[0] == "hive_sql" else "hive_sql"
+            for task in (other, "other", "hive_repair"):
+                with self.subTest(case=case, task=task):
+                    t = Trial(*case)
+                    t.origin = replace(t.origin, task=task)
+                    t.log.eval.task = task
+                    self.assert_task_refused(t)
+
+    def test_task_scope_and_types(self):
+        class Lookalike(str):
+            pass
+
+        for index, bad in enumerate(("old_hive_sql", "hive_sql_v2", "folder/hive_sql", "HIVE_SQL",
+                                     " hive_sql", "hive_sql\n", "hive_s\u051bl", "", None, True, 1,
+                                     b"hive_sql", ["hive_sql"], CANARY, Lookalike("hive_sql"))):
+            with self.subTest(index=index):
+                t = Trial()
+                t.origin = replace(t.origin, task=bad)
+                t.log.eval.task = bad
+                self.assert_task_refused(t)
+        for bad in ("hive_extract", Lookalike("hive_sql")):
+            for source in ("host", "origin", "log"):
+                with self.subTest(source=source, kind=type(bad).__name__):
+                    t = Trial()
+                    if source == "host":
+                        t.f.host = replace(t.f.host, suite=bad)
+                    elif source == "origin":
+                        t.origin = replace(t.origin, task=bad)
+                    else:
+                        t.log.eval.task = bad
+                        self.assertIs(type(t.log.eval.task), type(bad))
+                    self.assert_task_refused(t)
+        for field, value in ORIGIN.items():
+            t = Trial()
+            setattr(t.log.eval, field, Lookalike(value))
+            self.assert_task_refused(t)
+        t = Trial()
+        t.f.host = replace(t.f.host, suite="hive_repair")
+        t.origin = replace(t.origin, task="hive_repair")
+        t.log.eval.task = "hive_repair"
+        self.assert_task_refused(t)
+
     def test_wrong_origin(self):
         for field in (*ORIGIN, "task"):
             t = Trial()
