@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T03:28:54+00:00",
+  "updated": "2026-12-15T03:29:27+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1058,21 +1058,23 @@
         "W10"
       ],
       "touches": [
-        "Lightweight-engine trials"
+        "tools/tests/test_engine_choice.py",
+        "reports/W12_ENGINES.md"
       ],
       "rank": 62,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W12-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W12/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-15T03:29:27+00:00",
       "canonical_dependency": "W08,W10",
       "criteria": "differential correctness, dependency closure, cold/warm time, reviewability, fallback retained; don't replace full Blender from small demo.",
       "record": "06_Build.md section 5",
@@ -1089,7 +1091,13 @@
         "gate_note": "Requires W08,W10",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Run both reviewed trials without changing either one. Bind the existing public catalog and incumbent evidence to the tested code, tool and dependency identities. Independently recompute the per-family comparison and a conservative decision, including the sample-level rounding differences, genuine fallback, semantic negatives and performance limits. Scope explicitly to the measured geometry and media workloads.",
+        "Compare equivalent workloads and costs for both alternatives with fixed fail-closed selection rules, while keeping correctness and authority ahead of time. Report cold and warm variation, end-to-end launch cost, reviewability and material dependency differences. Missing or mixed observations, swapped or stale runs, wrong answers with similar summary metrics and malformed records must never earn credit. Do not select a new default, register a provider or alter runtime ownership.",
+        "Demonstrate that activation and duplicate effects are absent, approved real scoped media and scalar fallbacks still work, and damaged evidence is safely rejected without extra launches. Test STOP, pin mismatch and budget controls. Document isolated reproduction, measured limits and unresolved dependencies, especially engines with no pin. This evidence is not Photoshop, Blender, general geometry, arbitrary audio or release qualification."
+      ],
+      "runtime": true
     },
     {
       "id": "W13",
