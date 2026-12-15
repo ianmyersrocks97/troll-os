@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T03:15:17+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T03:28:54+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation bd705628a126f58e3d21c03cfc2373d916ad5c5f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:15:17+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 6a793626c540af106ee30305abfe9e34e02ad114. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:28:53+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-76 DONE, 1 in progress, 30 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+77 DONE, 0 in progress, 30 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W12-GEO a1. Serial builder on hive/W12-GEO-a1. See [W12-GEO brief](packets/W12-GEO/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W12-GEO integrated at 6a793626c540af106ee30305abfe9e34e02ad114. Scalar and NumPy produced 13,652 identical STL bytes on three fixed solids. All 268 single-face reversals and an open seam with unchanged volume were refused. Four paired launches. Scalar fallback verified. No general mesh, CAD, Blender or activation claim. See [integration](packets/W12-GEO/a1/integration.json).
 
 ## Session 9
 
+- [W12-GEO](packets/W12-GEO/a1/integration.json) 6a79362. Verified 268 face reversals and equal-volume open seam. Three synthetic solids only. Scalar fallback.
 - [W12-PCM](packets/W12-PCM/a1/integration.json) 161163e. Keep W08. Candidate changed 24,580 samples over 16 cases. Different validation paths limit timing comparisons.
 - [W11](packets/W11/a1/integration.json) 1af7dba. Verified changed-input recipe, fresh resume, two invalid audits and replay. Only the synthetic index and direct CSS links covered. HIVE-437 candidate only.
 - [W09-DEV](packets/W09-DEV/a1/integration.json) def6a61 public SQL 40 vs 39, quote spans and a historical repair. Six replay substitutions denied. [Prior failure](packets/W09/a1/s9-trace.json) reproduced. No live solver or sealed evaluation.
