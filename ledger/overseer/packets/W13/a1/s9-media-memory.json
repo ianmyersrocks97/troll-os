@@ -1,0 +1,62 @@
+{
+  "utc": "2026-12-15T08:17:49+00:00",
+  "base": "57b3296a4dac80f249153e940fb610e10306b36a",
+  "scope": "Windows WinMM read-only memory file preflight. Checked five synthetic PCM samples with native RIFF descent. No AVI, video or codec result inferred, no devices used. Only existing statistics helper and app bytes checked here, no connection. D17(d) only permits read-only GetStats. W06 already covers authenticated statistics.",
+  "initial": "The first coordinator probe with natural structure alignment failed first mmioDescend, exit 1. One-byte packing per SDK mmsystem.h fixed it on x64. No product code was involved.",
+  "sdk": "https://github.com/microsoft/win32metadata/blob/main/generation/WinSDK/RecompiledIdlHeaders/um/mmsystem.h",
+  "file_version": "10.0.26100.1 (WinBuild.160101.0800)",
+  "file_company": "Microsoft Corporation",
+  "exit": 0,
+  "probe_command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "-S",
+    "-c",
+    "import ctypes as ct,struct,wave,io,hashlib,sys,json,os\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists() and sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize\nwin=Path('C:/Windows/System32/winmm.dll')\ndef check():\n assert all(not p.lstat().st_file_attributes&1024 for p in (win,*win.parents)) and win.resolve(strict=True)==win\n assert win.stat().st_size==236760 and win.stat().st_nlink==2\n assert hashlib.sha256(win.read_bytes()).hexdigest()=='cd0c643cbd7e7a782c45e327be7247fb70901b67cf71e54adada277815656342'\ncheck()\nlib=ct.WinDLL(str(win),winmode=0x800)\nu=ct.c_uint32\nl=ct.c_int32\nptr=ct.c_void_p\nclass Info(ct.Structure):\n _pack_=1\n _fields_=[('dwFlags',u),('fccIOProc',u),('pIOProc',ptr),('wErrorRet',u),('htask',ptr),('cchBuffer',l),('pchBuffer',ptr),('pchNext',ptr),('pchEndRead',ptr),('pchEndWrite',ptr),('lBufOffset',l),('lDiskOffset',l),('adwInfo',u*3),('dwReserved1',u),('dwReserved2',u),('hmmio',ptr)]\nclass Chunk(ct.Structure):\n _pack_=1\n _fields_=[('ckid',u),('cksize',u),('fccType',u),('dwDataOffset',u),('dwFlags',u)]\ndef proc(name,r,*a):\n f=getattr(lib,'mmio'+name)\n f.restype=r;f.argtypes=a\n return f\nP=ct.POINTER(Chunk)\nop=proc('OpenW',ptr,ct.c_wchar_p,ct.POINTER(Info),u)\ndescend=proc('Descend',u,ptr,P,P,u)\nascend=proc('Ascend',u,ptr,P,u)\nread=proc('Read',l,ptr,ptr,l)\nclose=proc('Close',u,ptr,u)\nf=io.BytesIO()\ndata=struct.pack('<hhhhh',0,-135,140,32767,-32768)\nwith wave.open(f,'wb') as w:\n w.setparams((1,2,22050,len(data)//2,'NONE','not compressed'))\n w.writeframes(data)\nraw=f.getvalue()\nbuf=ct.create_string_buffer(raw,len(raw))\ni=Info()\ni.fccIOProc=int.from_bytes(b'MEM ','little')\ni.cchBuffer=len(buf)\ni.pchBuffer=ct.addressof(buf)\nh=op(None,ct.byref(i),0)\nassert h\nseen=[]\ntry:\n par=Chunk()\n assert descend(h,ct.byref(par),None,0)==0\n assert par.ckid.to_bytes(4,'little')==b'RIFF' and par.fccType.to_bytes(4,'little')==b'WAVE' and par.cksize+8==len(raw)\n for expected in (b'fmt ',b'data'):\n  ch=Chunk()\n  assert descend(h,ct.byref(ch),ct.byref(par),0)==0 and ch.ckid.to_bytes(4,'little')==expected and 0<ch.cksize<=16\n  body=ct.create_string_buffer(ch.cksize)\n  assert read(h,ct.byref(body),ch.cksize)==ch.cksize and raw[ch.dwDataOffset:ch.dwDataOffset+ch.cksize]==body.raw\n  if expected==b'data':assert body.raw==data\n  seen.append([expected.decode(),ch.dwDataOffset,ch.cksize])\n  assert ascend(h,ct.byref(ch),0)==0\n assert ascend(h,ct.byref(par),0)==0\nfinally: assert close(h,0)==0\ncheck()\nassert buf.raw==raw\nprint(json.dumps(dict(path=win.as_posix(),sha256=hashlib.sha256(win.read_bytes()).hexdigest(),bytes=win.stat().st_size,links=win.stat().st_nlink,MMIOINFO=ct.sizeof(Info),MMCKINFO=ct.sizeof(Chunk),wav=hashlib.sha256(raw).hexdigest(),observed_chunks=seen,mode='MEM read only',sample_count=5,rate=22050,closed=True,device_calls=0)))"
+  ],
+  "result": {
+    "path": "C:/Windows/System32/winmm.dll",
+    "sha256": "cd0c643cbd7e7a782c45e327be7247fb70901b67cf71e54adada277815656342",
+    "bytes": 236760,
+    "links": 2,
+    "MMIOINFO": 100,
+    "MMCKINFO": 20,
+    "wav": "2a2a7788dbb5eee0d18479a64ecbf39262227cfb23628883d3e057d92bc49193",
+    "observed_chunks": [
+      [
+        "fmt ",
+        20,
+        16
+      ],
+      [
+        "data",
+        44,
+        10
+      ]
+    ],
+    "mode": "MEM read only",
+    "sample_count": 5,
+    "rate": 22050,
+    "closed": true,
+    "device_calls": 0
+  },
+  "first_attempt_sha256": "b9cef08fc65aa5ba339ac452ce78136b2fe0c5d42b18c0902d48a87c3cda07ef",
+  "pins": {
+    "scaffold/runner/expression_track.py": "0687889a49a2147e632c9d58f228b9095bb7cea6f9597ba5bf9d1898f9531810",
+    "scaffold/runner/test_expression_track.py": "e6640fc802284481e732ec9426876c12b203cf8dd6f06f83a9db11cf5c6e0ff6",
+    "ledger/overseer/packets/W13-TRACK/a1/integration.json": "b1838eddc1a162797afa1441e44f632ba88bb5bb356800e62cfa9fc2e9f666b5",
+    "ledger/overseer/packets/W13-TRACK/a1/review.md": "3e1d2738b0d00c90a8da2695b03cd8ec8dcd00c69ee599d091fa1b98c4ff411d",
+    "scaffold/runner/file_character.py": "1a3efdd17d6705610fb96863748f5145731534213a686a4c1a5523f8543b115b",
+    "scaffold/runner/test_file_character.py": "2cb1ff61dd99c363575c0778f0103a450df9d59736673a70ed488b9046b433e2",
+    "scaffold/runner/resource_window.py": "ee17d2f562e2c844524e1a5bd9a97556b26fdd690e63ce600283376e499798c5",
+    "scaffold/runner/test_resource_window.py": "ad999bef899b2f61fec5c41d5dea9697b251e3fa57cf8f91930f9514f659999c",
+    "scaffold/durable/owned_pipeline.py": "5500d50516dea4d862697c14a47e193adbb7a0088a09d5f7863abad99fc5c267",
+    "ledger/overseer/packets/W06/a1/s9-resources-preflight.json": "9d5b14bfe516a0740f24cf9cd27be14ceebe1fd8528c7ba29cedbee8a0966b8f",
+    "ledger/overseer/packets/W06/a1/integration.json": "f0f3a60a49ddf7c44b1f03ffad820c384b85eb3edd5e15e1dd8d95e201888fe5",
+    "ledger/overseer/packets/W13-FILE/a1/integration.json": "9903e87da7cc48ba68da73714fd97cd6bfcab838bf65e478007dc459754385f7",
+    "ledger/overseer/packets/W13/a1/s9-file-speech.json": "a8a5d1044c3ec83b64cfd1be18f95a972d01e5bf7ff87cec7fde3fc9f75f92b3",
+    "ledger/overseer/packets/W05/a1/s9-dbos-preflight.json": "a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7",
+    "D:/Plans/hexGenieOS/runtime/obs-portable/bin/64bit/obs64.exe": "e79066670cd8e8b95662f4cd417c4fa6f5b0c77e856a7b41c7de0e00059ba6f2",
+    "D:/Plans/hexGenieOS/ops/obs_stats_portable.py": "44cf3aac87a60faeae3eb8828307551f9c1930fdbb05e04caf34e60fe554f61a"
+  }
+}

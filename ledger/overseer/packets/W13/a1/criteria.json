@@ -1,0 +1,9 @@
+{
+  "id": "W13",
+  "criteria": [
+    "One shared W13-FILE and W13-TRACK path for three fictional roles and changed input, plus the W08 audio edit without a fork. Produce real short, synchronized, isolated audio/video recordings. Measure timings, frame boundaries and role separation. Reuse the W06 OBS statistics adapter only in the separately authorized read-only form. No live action or device I/O.",
+    "Independently read and check the recordings against the original speech samples and expression keys. Reject a convincing swapped, late, stale or tampered result with matching counts. Verify recorded frame order, indices, synchronization and exact audio without trusting a producer verdict. Bound parsing and prevent playback, exposure or publication.",
+    "Check W04 consent, authority, interruption, revocation and STOP at actual boundaries. Prove no stale frame, silent fallback or repeat native effect. Exercise a separately approved audio fallback, failure and cleanup. Record real measurements with unknowns and distinguish isolated evidence from phoneme, model, memory service, live or OBS production claims."
+  ],
+  "runtime": true
+}

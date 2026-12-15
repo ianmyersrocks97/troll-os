@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T08:35:37+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T08:35:50+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation c865e0a4ed1dbb77b57926dfba106270dd2acef4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:35:37+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 07859e6a171666345ab2a244941f2b2889463204. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:35:50+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-92 DONE, 0 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+92 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W03-ROUTE integrated at c865e0a4ed1dbb77b57926dfba106270dd2acef4. Restricted WSL producer and Windows Inspect scored the original public documents 1.0 and 0.0. Three repeated contracts per side. Unavailable evidence earns no credit. New receipt and deadline checks cover two identified gaps. [First failure](packets/W03-ROUTE/a1/failure.json) remains unexplained. No sealed evaluation. [Reproduce](../../reports/W03_ROUTE.md). See [integration](packets/W03-ROUTE/a2/integration.json).
+Prepared W13 a1. Serial builder on hive/W13-a1. See [W13 brief](packets/W13/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

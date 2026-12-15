@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T08:35:37+00:00",
+  "updated": "2026-12-15T08:35:50+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1115,21 +1115,24 @@
         "W11"
       ],
       "touches": [
-        "Character Engine"
+        "scaffold/runner/character_recording.py",
+        "scaffold/runner/test_character_recording.py",
+        "reports/W13.md"
       ],
       "rank": 63,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W13-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W13/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-15T08:35:50+00:00",
       "canonical_dependency": "W08,W10,W11",
       "criteria": "3 configurations + second audio workflow without source fork; interruption/latency/sync/consent; isolated recording, no live broadcast.",
       "record": "06_Build.md section 5",
@@ -1147,7 +1150,13 @@
         "gate_note": "Requires W08,W10,W11",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "One shared W13-FILE and W13-TRACK path for three fictional roles and changed input, plus the W08 audio edit without a fork. Produce real short, synchronized, isolated audio/video recordings. Measure timings, frame boundaries and role separation. Reuse the W06 OBS statistics adapter only in the separately authorized read-only form. No live action or device I/O.",
+        "Independently read and check the recordings against the original speech samples and expression keys. Reject a convincing swapped, late, stale or tampered result with matching counts. Verify recorded frame order, indices, synchronization and exact audio without trusting a producer verdict. Bound parsing and prevent playback, exposure or publication.",
+        "Check W04 consent, authority, interruption, revocation and STOP at actual boundaries. Prove no stale frame, silent fallback or repeat native effect. Exercise a separately approved audio fallback, failure and cleanup. Record real measurements with unknowns and distinguish isolated evidence from phoneme, model, memory service, live or OBS production claims."
+      ],
+      "runtime": true
     },
     {
       "id": "W14",
