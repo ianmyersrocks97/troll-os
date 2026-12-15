@@ -1,0 +1,83 @@
+{
+  "utc": "2026-12-15T01:39:17+00:00",
+  "base": "18e3ba2162b1b1389a3323f664d577a7f49dc748",
+  "scope": "W08 control. Windows OS renderer on two known blank vector pages with opposite black half-page marks. Native PowerShell 5.1 with a fixed verifier command, in-memory document and streams only. No user files, service, egress, activation, package or system changes. No general parser, font, accessibility, Linux or preview claim.",
+  "native_hashes": {
+    "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe": "95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961",
+    "C:/Windows/System32/WinMetadata/Windows.Data.winmd": "9c8d7d80843b6a34f63ebfc73c2f77c1e944b65c4d8dfc8dc1b771ddf78f90ae",
+    "C:/Windows/System32/Windows.Data.Pdf.dll": "9f7f4945e9438c8cd16b82e30bc6526fcd2734fa86dff30cec91e641527affbc",
+    "C:/Windows/Microsoft.Net/assembly/GAC_MSIL/System.Drawing/v4.0_4.0.0.0__b03f5f7f11d50a3a/System.Drawing.dll": "182431d774d5b55f4c4eeda285fd61db39f49349e3673235bd9b3d5fbe865434",
+    "C:/Windows/Microsoft.Net/assembly/GAC_MSIL/System.Runtime.WindowsRuntime/v4.0_4.0.0.0__b77a5c561934e089/System.Runtime.WindowsRuntime.dll": "d8008d496d1e2bd448b26fae6f14cb141159604974c8b1680f59a1eced2b00dd"
+  },
+  "environment_names": [
+    "NUMBER_OF_PROCESSORS",
+    "PATH",
+    "PATHEXT",
+    "PROCESSOR_ARCHITECTURE",
+    "PSModulePath",
+    "SYSTEMDRIVE",
+    "SYSTEMROOT",
+    "WINDIR"
+  ],
+  "inputs": {
+    "format": "2 vector pages, 72pt square. Black on the left, then on the right. Same input with swapped page references.",
+    "raw_bytes": 671,
+    "sha256": "2f15a685c958837d0ec259b9a4e4614488c1c5d1113459b51dc542de063475e5",
+    "render_dimensions": [
+      96,
+      96
+    ]
+  },
+  "controls": [
+    {
+      "sha256": "2f15a685c958837d0ec259b9a4e4614488c1c5d1113459b51dc542de063475e5",
+      "pixels": [
+        [
+          0,
+          255
+        ],
+        [
+          255,
+          0
+        ]
+      ],
+      "render_bytes": [
+        349,
+        347
+      ]
+    },
+    {
+      "sha256": "b1f10e679b8147bf0a2a4d69016858fbcb6ceb76b993530cfc1d0ae05bae2dfa",
+      "pixels": [
+        [
+          255,
+          0
+        ],
+        [
+          0,
+          255
+        ]
+      ],
+      "render_bytes": [
+        347,
+        349
+      ]
+    }
+  ],
+  "probe": {
+    "argv_without_script": [
+      "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "-NoProfile",
+      "-NonInteractive",
+      "-NoLogo",
+      "-Command"
+    ],
+    "script_sha256": "49e2d600eb8aaef8dc5d7cd137d44769f02d4ef1bf770fe53ee5d7cd66bcc768",
+    "render_control": "$ErrorActionPreference='Stop'\nAdd-Type -AssemblyName System.Runtime.WindowsRuntime\n$documentType=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]\n$streamType=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]\n$writerType=[Windows.Storage.Streams.DataWriter,Windows.Storage.Streams,ContentType=WindowsRuntime]\n$readerType=[Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=WindowsRuntime]\n$pageType=[Windows.Data.Pdf.PdfPage,Windows.Data.Pdf,ContentType=WindowsRuntime]\n$assembly=[System.WindowsRuntimeSystemExtensions].Assembly.Location\nAdd-Type -AssemblyName System.Drawing\n$asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Length -eq 1 -and $_.GetParameters().Length -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*'} | Select-Object -First 1\nfunction Wait-PrivateOperation($operation,[type]$kind) {\n $job = $asTask.MakeGenericMethod($kind).Invoke($null,@($operation))\n if (-not $job.Wait(3000)) { throw 'operation timed out' }\n return $job.GetAwaiter().GetResult()\n}\n$raw=[Convert]::FromBase64String([Console]::In.ReadLine())\n$source=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()\n$writer=[Windows.Storage.Streams.DataWriter]::new($source)\n$writer.WriteBytes($raw)\n$stored=Wait-PrivateOperation ($writer.StoreAsync()) ([uint32])\nif ($stored -ne $raw.Length) {throw 'store length'}\n$null=$writer.DetachStream()\n$writer.Dispose()\n$source.Seek(0)\n$doc=Wait-PrivateOperation ($documentType::LoadFromStreamAsync($source)) $documentType\n$records=@()\nfor ($i=0; $i -lt $doc.PageCount; $i++){\n $page=$doc.GetPage($i)\n $dest=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()\n $act=[System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethodDefinition -and $_.GetParameters().Length -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'} | Select-Object -First 1\n $task=$act.Invoke($null,@($page.RenderToStreamAsync($dest)))\n if (-not $task.Wait(3000)) {throw 'render timeout'}\n if ($dest.Size -gt 65536) {throw 'oversize'}\n $dest.Seek(0)\n $reader=[Windows.Storage.Streams.DataReader]::new($dest)\n $length=Wait-PrivateOperation ($reader.LoadAsync($dest.Size)) ([uint32])\n $buf=[byte[]]::new($length)\n $reader.ReadBytes($buf)\n $mem=[System.IO.MemoryStream]::new($buf)\n $bmp=[System.Drawing.Bitmap]::new($mem)\n $records+=@{pixels=@($bmp.Width,$bmp.Height);left=$bmp.GetPixel(20,40).R;right=$bmp.GetPixel(70,40).R;size=$length}\n $bmp.Dispose()\n $mem.Dispose()\n $reader.Dispose()\n $dest.Dispose()\n $page.Dispose()\n}\n$source.Dispose()\n@{input=$stored;pages=$records;drawing=[System.Drawing.Bitmap].Assembly.Location;drawingHash=(Get-FileHash -LiteralPath ([System.Drawing.Bitmap].Assembly.Location) -Algorithm SHA256).Hash} | ConvertTo-Json -Compress -Depth 6",
+    "fixture_control": "def sample_pdf():\n pages=[b'0 g 0 0 36 72 re f\\n',b'0 g 36 0 36 72 re f\\n']\n content=bytearray(b'%PDF-1.4\\n%\\xE2\\xE3\\xCF\\xD3\\n')\n refs=[0]\n entries=[b'<< /Type /Catalog /Pages 2 0 R >>',b'<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>']\n for n in [5,6]:\n  entries.append(b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] /Resources << >> /Contents %d 0 R >>'%n)\n for page in pages:entries.append(b'<< /Length %d >>\\nstream\\n'%len(page)+page+b'endstream')\n for i,item in enumerate(entries,1):\n  refs.append(len(content))\n  content+=b'%d 0 obj\\n'%i+item+b'\\nendobj\\n'\n xref=len(content)\n content+=b'xref\\n0 7\\n0000000000 65535 f \\n'\n for offset in refs[1:]:content+=b'%010d 00000 n \\n'%offset\n content+=b'trailer\\n<< /Size 7 /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n'%xref\n return bytes(content)\ntestdata=sample_pdf()\n",
+    "stdin": "Base64 of the fixed synthetic document plus newline",
+    "timeout_s": 16
+  },
+  "first_attempt": "PowerShell could not bind an overload of AsTask for IAsyncAction, no answer accepted. Explicit one-parameter non-generic selection succeeded for both renders.",
+  "exit": 0
+}

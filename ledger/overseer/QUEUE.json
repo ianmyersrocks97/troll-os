@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T01:39:09+00:00",
+  "updated": "2026-12-15T01:39:32+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5216,6 +5216,45 @@
       "review.md_sha256": "b41b3cf60a90ba0ce4308bd15aec851ef1a16d4c4b51aedf0c2ff49d0d5a140b",
       "integration.json_sha256": "443e0f6b434a2d5c9dc74549ad7daa37ad19a8800a9f815d6622a5a44d772b68",
       "protected.json_sha256": "9008e5a42d6b6eabd36e74595294d5b5e76f7defd8700b81568079e9f02d1f0f"
+    },
+    {
+      "id": "W08-PDF",
+      "title": "Bounded vector PDF creation, readback, split and merge with native rendering",
+      "touches": [
+        "scaffold/runner/pdf_primitives.py",
+        "scaffold/runner/test_pdf_primitives.py",
+        "reports/W08_PDF.md"
+      ],
+      "criteria": "Implement the W02 HIVE-043 and HIVE-044 development subset with real document bytes, deterministic vector content, strict schema and ordered page semantics. Demonstrate creation, independent readback, split and changed-order merge with unmodified input digests. Verify rendering using the existing pinned Windows OS PDF component and inspect actual pixel values on multiple generated pages, including a reordered negative. Use existing HIVE authority with exact operation, artifact, parameters, scope, budget, expiry, revocation and STOP. Reuse checked W04 and W08 code, no arbitrary commands or paths. Refuse unsafe, hidden or unrelated content, malformed counts, structure, streams, references, page ranges and unsafe size. Never pass untrusted or malformed data to the native renderer. No grants or files from producer decisions. Test changed-input and independently calculated expected output, equal page count but wrong content or order, tampering, collision or malformed input, denied authority, replay and usable fallback. Preserve prior checks. State reference limits, no live activity, no arbitrary file ingestion, no registration, no broader PDF or platform claims.",
+      "source": "W08",
+      "parent": "W08",
+      "state": "DISPATCHED",
+      "deps": [
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "rank": 58,
+      "attempt": 1,
+      "updated": "2026-12-15T01:39:32+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W08-PDF-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W08-PDF/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Implement the W02 HIVE-043 and HIVE-044 development subset with real document bytes, deterministic vector content, strict schema and ordered page semantics. Demonstrate creation, independent readback, split and changed-order merge with unmodified input digests. Verify rendering using the existing pinned Windows OS PDF component and inspect actual pixel values on multiple generated pages, including a reordered negative.",
+        "Use existing HIVE authority with exact operation, artifact, parameters, scope, budget, expiry, revocation and STOP. Reuse checked W04 and W08 code, no arbitrary commands or paths. Refuse unsafe, hidden or unrelated content, malformed counts, structure, streams, references, page ranges and unsafe size. Never pass untrusted or malformed data to the native renderer. No grants or files from producer decisions.",
+        "Test changed-input and independently calculated expected output, equal page count but wrong content or order, tampering, collision or malformed input, denied authority, replay and usable fallback. Preserve prior checks. State reference limits, no live activity, no arbitrary file ingestion, no registration, no broader PDF or platform claims."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
