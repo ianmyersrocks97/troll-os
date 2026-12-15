@@ -1,17 +1,17 @@
-# Overseer handoff | 2026-12-15T08:18:09+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T08:35:37+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 57b3296a4dac80f249153e940fb610e10306b36a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:18:09+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation c865e0a4ed1dbb77b57926dfba106270dd2acef4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:35:37+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-91 DONE, 1 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+92 DONE, 0 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W03-ROUTE a2. Serial builder on hive/W03-ROUTE-a2. See [W03-ROUTE brief](packets/W03-ROUTE/a2/brief.md). Confirm branch and packet before resuming.
+No active worker. W03-ROUTE integrated at c865e0a4ed1dbb77b57926dfba106270dd2acef4. Restricted WSL producer and Windows Inspect scored the original public documents 1.0 and 0.0. Three repeated contracts per side. Unavailable evidence earns no credit. New receipt and deadline checks cover two identified gaps. [First failure](packets/W03-ROUTE/a1/failure.json) remains unexplained. No sealed evaluation. [Reproduce](../../reports/W03_ROUTE.md). See [integration](packets/W03-ROUTE/a2/integration.json).
 
 ## Session 9
 
 - [W13-TRACK](packets/W13-TRACK/a1/integration.json) 95110a6. Four motion clips, 243 keys, activity leads sound threshold by 38-41 ms. See [review methods](packets/W13-TRACK/a1/review.md).
-- [W03-ROUTE a1](packets/W03-ROUTE/a1/failure.json) contract returned no evidence for its second production. Retry with diagnosis.
+- [W03-ROUTE](packets/W03-ROUTE/a2/integration.json) c865e0a. Two public Inspect scores, 1 and 0. Lost replies and expired waits refused. [Prior failure](packets/W03-ROUTE/a1/failure.json) remains unexplained.
 - [W16](packets/W16/a1/integration.json) 3bbe201. [Console](packets/W16/a1/s9-console-after.json) approved Glass twice across restart and quit Prints before any read. Trial only.
 - [HI-06-DAG](packets/HI-06-DAG/a1/integration.json) 145913d. Checked 4,096 graphs beyond the baseline, two real jobs verified, parent pending. No candidate run.
 - [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.
@@ -21,7 +21,7 @@ Prepared W03-ROUTE a2. Serial builder on hive/W03-ROUTE-a2. See [W03-ROUTE brief
 - [W16-CONTAINED](packets/W16-CONTAINED/a1/integration.json) 3da56c6. Windows Pilot restarted with the same ZIP and profile. Linux reader only. Surviving supervisor.
 - [W15-WORKSPACE](packets/W15-WORKSPACE/a1/integration.json) 3185b9c. [Foreground](packets/W15/a1/s9-foreground.json) Glass on private 80x24 PTY, no human trial.
 - W14-FIXTURE Windows and WSL matched. No OS choice. W07-PROFILE verified two GGUF artifacts, no load.
-- W13-FILE single voice only. W12 retained W08 and scalar.
+- W13-FILE one voice. W12 kept W08 and scalar.
 - W11 verified two synthetic sites. HIVE-437 candidate only. W09-DEV SQL, conflicts, prior repair red and green. W08 five families, 26 operations, 21 IDs.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 has no human anchors. W03 regression and Inspect test only.
 - [S0-05-IDENTITY](packets/S0-05-IDENTITY/a1/reproduction.json) 0f30156 reduced mismatched names accepted from 12 to 0. S0-05-PROJECT offline only. Real trials still need authentication.

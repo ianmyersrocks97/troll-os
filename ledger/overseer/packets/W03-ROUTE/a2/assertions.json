@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-15T08:30:44+00:00",
+  "original": "cd0a92bb081507d2d224e1651eb90f9859b3b289",
+  "built": "22f0fd86a2b149676c122652b796ae474b5da0c8",
+  "source": "scaffold/durable/test_verified_city_route.py",
+  "semantics": "Count each unittest assert call AST, keyed by class and method, preserving duplicates. No assertion removed by this measure. Does not prove paths ran. Failed original contract retained. Builder probe log digests only. The initial a2 clock mock lacked monotonic_ns and failed before a launch. Corrected test ran six cases.",
+  "original_count": 80,
+  "new_count": 99,
+  "missing": 0,
+  "probe_hashes": {
+    "builder-a1-expiry": "913008eb3cd30c50e8e16cedf3f943312018057397786bf950c9bbc6fa2f2659",
+    "builder-a2-expiry": "d037d28c8a36e16760803078da3fb5e86c6d9f11d4dd6426ac25c484c39a2a7c",
+    "builder-a1-loss": "567c1dd2e96b1c55bbd7caee53fe7761693ba379163e1958170f59a80ceed246",
+    "builder-a2-loss": "a98fd6979459b6df0e21871b46e5e2f6a4db8c78d19f857001f2c2f1fe6462ff",
+    "builder-security": "472d8594d363f241d312d07f0dc46fb516c9c3325a5d5e7f5fae2bb5ec0d55ce",
+    "builder-security-final": "317c2d3313092af0477df83e30ff00e3b5afa99f39e415c0a2bd0780423b97a8"
+  },
+  "original_failure_sha": "8ce3ca85cb500a0fe3f0035d51e408ebcfc2aa42814e052b35dd73092fce774e"
+}

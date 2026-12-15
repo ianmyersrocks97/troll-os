@@ -1,0 +1,186 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_verified_city_route.py",
+      "test"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "64e78da1dbb50d81a1f6cabbec72d1eb6b5fb5161f72c1fc8678cbd30bb2eca5",
+    "seconds": 17.109
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_verified_city_route.py",
+      "contract"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "6bee5730d5ad9242a2cedb606ab9026c72dd6affaac4b186b97b03030613ec51",
+    "seconds": 30.438
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_verified_city_route.py",
+      "security"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "ddfafc470ea50f9e2c57d93feeb87f2255bda9ba9c97caaac576963269858db2",
+    "seconds": 16.922
+  },
+  "fallback": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_host.py",
+      "test"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "6b5bfb57f09b97d2f3fc8e798c59eddc184c9990b89cfd4d17c918ebd3c5404f",
+    "seconds": 1.265
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_verified_city_route.py",
+      "contract"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "05b98ba16d5e083991b20b2792e9dae5ef490ae587d058785218ea323e05583f",
+    "seconds": 30.36
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "c6fe940951d4279f09d7ad163ccb9e60cc01f36aa3a5073acd5c839b6d3b6c47",
+    "seconds": 0.593
+  },
+  "prior-boundary": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_extract_host.py",
+      "security"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-boundary.log",
+    "sha256": "25138dabceb9baa899156e44307bc09ca21bc0ea47dd987c9bdb6bbb358fab49",
+    "seconds": 1.578
+  },
+  "prior-inspect": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_inspect_verification.py",
+      "test"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-inspect.log",
+    "sha256": "768d86be6ba93cbe3fb3ed5a83239602653c88e0468e997e084a2be0d3bbf793",
+    "seconds": 28.219
+  },
+  "prior-inspect-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_inspect_verification.py",
+      "security"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-inspect-security.log",
+    "sha256": "7b05bb160c9c95f29445404ca37c32ba1fcdb79eec3dcf0a21db8fc31e18e030",
+    "seconds": 5.094
+  },
+  "second-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_verified_city_route.py",
+      "contract"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-second-contract.log",
+    "sha256": "d9a4af5cce16a573eeb8296eb11e23a768a1cd95ca9666b8834440996e4eda69",
+    "seconds": 30.594
+  },
+  "third-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_verified_city_route.py",
+      "contract"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-third-contract.log",
+    "sha256": "5f0b618c0b4ccd3eb6e13c2b671e261fe1a94f03610c9c16ac495c5122df292a",
+    "seconds": 30.453
+  },
+  "repeated-observations": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport re,math,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/W03-ROUTE/a2'\nstage='after-' if (p/'after-third-contract.log').exists() else 'before-'\ndef read(group):\n log=p/(stage+group+'.log')\n assert log.resolve(strict=True)==log and log.stat().st_size<32768 and log.stat().st_nlink==1\n return log.read_text('utf8')\ndata=read('test')\nfor n,off,score,h in [(0,11,1.0,'5e88b7cfb9f7d85eb48c56789d66253ddec2e20a034b1fbff76051bf49f5a61b'),(1,12,0.0,'8fca1b5f1723d7a72aa705a23cbb4b86b69f6e6cfe04bd4fcb0908d8091268c7')]:\n assert f'case {n} offset {off} score {score} completion_sha256 {h}' in data\ntimes=[]\nfor group in ('contract','second-contract','third-contract'):\n log=read(group)\n assert 'Ran 6 tests' in log\n for label in ('initial','immediate','after_controls'):\n  rows=[r for r in log.splitlines() if label+' first_failure none elapsed_s' in r]\n  assert len(rows)==1\n  k=re.findall(r'\\brun=([0-9.]+)',rows[0]);assert len(k)==1\n  t=float(k[0]);assert math.isfinite(t) and 0<t<300\n  times.append(t)\nprint('2 exact preflight hashes and scores, 3 contracts, 9 complete productions',times,'seconds. Observations, not an SLO.')"
+    ],
+    "revision": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-repeated-observations.log",
+    "sha256": "4a3467668670f5b70ba39c07476d870cbdf27307d27ff30a196da5c95741c32e",
+    "seconds": 0.047
+  }
+}
