@@ -1,0 +1,54 @@
+{
+  "utc": "2026-12-15T10:14:29+00:00",
+  "reviewed_merge": "9f3979706d83013fceb392b1351c8549317b9a09",
+  "checker_sha256": "cd548638b7a6aa21efa414f1073a375cd46b14af2904cd5edf13576a820cb1ad",
+  "pins": {
+    "index.html": "72948a8a6696e24edf7f788640409cd8be4eee77fa2b24e512c9e20b39c4e6d4",
+    "preview.css": "13acd2607a125d311d60dbb7e85355cd181e71d893ebb1a19a3e426a6e3ea5ea",
+    "capabilities.json": "442f5e5f2d62969aa0be54395edbab6e348672106787d38fc962f16f79612937"
+  },
+  "work_evidence": {
+    "W08": "d906d90359a19364d4367913e75be54286654f385677b1d0cb083a981ec81c6c",
+    "W13-FILE": "9903e87da7cc48ba68da73714fd97cd6bfcab838bf65e478007dc459754385f7"
+  },
+  "substitutions": {
+    "col-0": "structure or focus path",
+    "tab-0": "structure or focus path",
+    "col-1": "structure or focus path",
+    "tab-1": "structure or focus path",
+    "col-2": "structure or focus path",
+    "tab-2": "structure or focus path",
+    "row-0": "structure or focus path",
+    "decoration-0": "art label",
+    "row-1": "structure or focus path",
+    "decoration-1": "art label",
+    "art-ref": "art label",
+    "art-title": "structure or focus path",
+    "art-role": "art label",
+    "art-empty": "unreviewed projection",
+    "art-hidden": "unreviewed projection",
+    "policy": "unreviewed projection"
+  },
+  "counts_by_order": [
+    6,
+    6,
+    6,
+    4,
+    7,
+    6,
+    3,
+    2
+  ],
+  "chart": [
+    60,
+    60,
+    60,
+    40,
+    70,
+    60,
+    30,
+    20
+  ],
+  "scope": "In-memory mutations. Recomputed the HTML digest in the manifest for each. Original validated before and after. 13 semantic refusals, three solely by the final immutable content digest. No rendering, browser, file URL or device trial.",
+  "reproduce": "import importlib.util,re\np=Path('scaffold/website/test_static_preview.py')\nassert p.resolve()==root/p and p.stat().st_nlink==1 and sha(p)=='cd548638b7a6aa21efa414f1073a375cd46b14af2904cd5edf13576a820cb1ad'\nspec=importlib.util.spec_from_file_location('stage',p)\nv=importlib.util.module_from_spec(spec);spec.loader.exec_module(v)\nfiles=v.projection()\nevidence=(*v.reports(),v.speech())\nv.check_page(files,*evidence)\nraw=files['index.html']\ncases=[]\ndef probe(key,old,new,reason,pos=0):\n b=old.encode()\n indexes=[m.start()for m in re.finditer(re.escape(b),raw)]\n i=indexes[pos]\n changed=raw[:i]+new.encode()+raw[i+len(b):]\n cap=json.loads(files['capabilities.json'])\n cap['content_sha256_lf']['index.html']=v.sha(changed)\n updated={**files,'index.html':changed,'capabilities.json':v.canonical(cap)}\n assert changed!=raw\n try:v.check_page(updated,*evidence)\n except ValueError as x:\n  assert str(x)==reason,(key,str(x))\n else:raise AssertionError(key)\n cases.append((key,reason))\npath='structure or focus path'\nfor i in range(3):\n probe('col-'+str(i),' scope=\"col\"','',path,i)\n probe('tab-'+str(i),' tabindex=\"-1\"','',path,i)\nfor i in range(2):\n probe('row-'+str(i),' scope=\"row\"','',path,i)\n probe('decoration-'+str(i),' aria-hidden=\"true\"','','art label',i)\nprobe('art-ref',' aria-labelledby=\"drawing\"','','art label')\nprobe('art-title','id=\"drawing\"','id=\"unlinked\"',path)\nprobe('art-role','role=\"img\"','role=\"presentation\"','art label')\nprobe('art-empty',re.search('<title id=\"drawing\">(.*?)</title>',raw.decode()).group(1),'','unreviewed projection')\nprobe('art-hidden','role=\"img\" aria-labelledby=\"drawing\"','aria-hidden=\"true\"','unreviewed projection')\nprobe('policy',\"style-src 'self'\",\"style-src 'none'\",'unreviewed projection')\nv.check_page(files,*evidence)\nprint(len(cases),cases)\nprint(v.PINS['W08/integration.json'],v.PINS['W13-FILE/integration.json'])\nprint(v.Preview(raw).bars, evidence[1])\n"
+}

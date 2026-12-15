@@ -1,0 +1,9 @@
+{
+  "id": "W07-PREFLIGHT",
+  "criteria": [
+    "Use the real W04 hash-verified HIVE ContextPolicy and DecisionGateway MODEL_ROUTE in a disposable local policy. Reproduce the W07 direct decisions and independently check evidence from the earlier two W07 profiles. Demonstrate the difference between a proposal and an eligible deployment. Account for generation reserve as well as input, identity, distinctness, explicit policy and current availability. Produce an explicit no-alternative result when the supplied evidence cannot establish one. No model request, eligibility grant or automatic fallback.",
+    "Show actual decision records on both sides of the arithmetic boundary, including zero budget, wrong identity, an unverified candidate, absence and stale evidence. Exercise an independently checkable range of synthetic shapes, a dropped primary, single remaining test option, alias of the primary and no acceptable option. Verify decision and replay binding to host-controlled evidence and request. Keep test-only decisions, prior results and current unknowns separate. No changes to actual HIVE routing, configuration or the original evidence.",
+    "Refuse substitutions, duplicate, stale, malformed and out-of-scope data. Verify STOP, revocation, cleanup, replay without duplicate effects, original fallback, no networking or credential resolution, no state outside private test scratch and no inference. Retain existing permission and budget checks. Preserve W07 and S0-05 live gates and the distinct VERIFY requirement."
+  ],
+  "runtime": true
+}

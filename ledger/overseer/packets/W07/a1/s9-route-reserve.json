@@ -1,0 +1,150 @@
+{
+  "utc": "2026-12-15T10:33:02+00:00",
+  "base": "0e6e5847bf5cec1b2816c4bc00f6f367d1e4a35f",
+  "scope": "Seven direct calls of the verified HIVE DecisionGateway in test scratch. Real policy code, synthetic availability and cost inputs. No network or service call, memory estimate, provider admission, access change, model execution or reservation. Verification and reserve checks remain the host responsibility. No change to the owner implementation.",
+  "direct": [
+    {
+      "requested": "hive-default",
+      "inputs": 1,
+      "reserve": 1024,
+      "estimated": 0,
+      "outcome": "hive-default",
+      "request": "7912445bb4ccca0108228a0600dddd2c42fb0d225a012a0b796a6a0a54c81518",
+      "decision": "58518b699afe307dc41342f4ae4092e100af411ec71e5a7c2f0c65a525502101"
+    },
+    {
+      "requested": "local-second",
+      "inputs": 3072,
+      "reserve": 1024,
+      "estimated": 0,
+      "outcome": "local-second",
+      "request": "e9de719c2812875e2e64e96d515655166c426c10352ebc85a8e5df0cc72b7237",
+      "decision": "0e3a790950b52c0b2fd284aa18e63091abde16decf5aac5ec01663c85cfe19d0"
+    },
+    {
+      "requested": "local-second",
+      "inputs": 3073,
+      "reserve": 1024,
+      "estimated": 0,
+      "outcome": "local-second",
+      "request": "1459a87c48e6b217e7cbac7803e4bef3b96f4fff0bc5abf85c9c01e3be9082e8",
+      "decision": "80bddc44cecb3217c25843472e95c3e3895b59edfb3aada7d3efab2a109f8f75"
+    },
+    {
+      "requested": "local-second",
+      "inputs": 3276,
+      "reserve": 1024,
+      "estimated": 0,
+      "outcome": "local-second",
+      "request": "9ebf3b3efa1cf940468074486062524bddcffa7fbcde3b0e3b1d221cbf75b547",
+      "decision": "3ce43b4a8e90bd288a2fe5c46d97f7b4609530e5154a20f717794d58d3b70db2"
+    },
+    {
+      "requested": "local-second",
+      "inputs": 3277,
+      "reserve": 1024,
+      "estimated": 0,
+      "outcome": "BLOCKED",
+      "request": "78c264646b2c228f563b312c44d9b83da2ebe2a17608d88e357f0da48d965225",
+      "decision": "b91f3c445c2454c066daed429c1d319794cc31b748e4bd9813cdbd61ffb91308"
+    },
+    {
+      "requested": "local-second",
+      "inputs": 1,
+      "reserve": 1024,
+      "estimated": 0.001,
+      "outcome": "BLOCKED",
+      "request": "0ae5a33ee242e87efe27c60e84a9b2670fc174d319af829afbd92800bf116f0d",
+      "decision": "3c733e57cc991ed95a0b5ce02d64a0315b027cfb6e7560b6db58bee94ca3614b"
+    },
+    {
+      "requested": "incumbent",
+      "inputs": 1,
+      "reserve": 1024,
+      "estimated": 0,
+      "outcome": "BLOCKED",
+      "request": "82f94fb10e9856c2aeefa3a16e90b1ae2072426ff554bb09a77c2b4e607cb28a",
+      "decision": "6b8e1c763e4c1d20ed012993a9ac1503d75e3522947737191435947eec75d2d5"
+    }
+  ],
+  "policy": {
+    "model_names": [
+      "hive-default",
+      "local-second"
+    ],
+    "verified": [
+      false,
+      true
+    ],
+    "available": true,
+    "pricing": 0,
+    "context": 4096,
+    "output_reserve": 1024,
+    "hard_dispatch_ratio": 0.8,
+    "ceilings_usd": 0
+  },
+  "model_runtime": "NOT_RUN",
+  "current_eligibility": null,
+  "source_pins": {
+    "scaffold/runner/stage_receipt.py": "4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037",
+    "scaffold/durable/executor_bridge.py": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+    "scaffold/durable/executor_dependencies.json": "80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce",
+    "ledger/overseer/packets/W07/a1/s9-model-identity.json": "340aa0d4029e2bad271ecbb21c9529d7b2242c0c159791dcff00394b09059842",
+    "scaffold/config/litellm.config.yaml": "5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583",
+    "scaffold/config/llama-swap.yaml": "15d622d606f25222468ab65581b82d3c249cf4c21608cd64579e45277ac69339"
+  },
+  "records": {
+    "W06": {
+      "built": "8a97ee15eb8f426a8527be6700692beccffca194",
+      "merged": "016669318c7e1aec26e73cd0a1d0d80d25c108bb",
+      "hashes": {
+        "review.md": "90399ba25d152836415c0236656dda90d44797b7228488fa31e48253177f1baf",
+        "integration.json": "f0f3a60a49ddf7c44b1f03ffad820c384b85eb3edd5e15e1dd8d95e201888fe5",
+        "after-test.log": "95f17a9566eb806e0db09e367c7b4b8a5e0886e3813264e76f439eccd51f320b"
+      }
+    },
+    "W07-PROFILE": {
+      "built": "4251b8fc79834cbdecc6352ce4ef52375e6a1dc7",
+      "merged": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+      "hashes": {
+        "review.md": "438c334ef4e46f1a041027097eecd16ab4de198ee7c1e776d8fe11810e6220f6",
+        "integration.json": "17e3ed1bfe4bdd2b72cf375bee9582fc7d8182402e2152db69470cbb25447c87",
+        "after-test.log": "67eaca23696a55c903b35adc54f2478850a0f7fb595a9e0569381facd71ae1fd",
+        "after-whole-files.log": "9e8b184774f6346a5b43005b6961f003d2e343b3faafbe0fb1d6f0bd8b93a5fc"
+      }
+    },
+    "W18-LOCAL": {
+      "built": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "merged": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "hashes": {
+        "review.md": "7859129ef5e6ab0d5f734717749b4126981e3312b9ccd53eb96ced90029b0b88",
+        "integration.json": "3c5b8b1d7159dadd352e6a9ce0eae3a93bdf74c2cf30a48d257c9e85ccbb307d",
+        "after-security.log": "3297ab756f89cf267843c08d66580a89d1839f629ce1866ec0e50c8a88238e14"
+      }
+    },
+    "W04": {
+      "built": "ac59e93a6a5f014f48abd9b61daf2d3ace0c13b2",
+      "merged": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+      "hashes": {
+        "review.md": "ba4c02534188ce348fa68ddb8a91e0b25dfb97539423ed24699d8e24af8e8f2c",
+        "integration.json": "e2923010503e3d959d6201b5366569dc5499c4c4bd71549fbf10e49d4bc56b57"
+      }
+    }
+  },
+  "method": "import hashlib,json,sys,os\nfrom pathlib import Path\nhere=Path.cwd();root=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nstop=root/'ledger/overseer/STOP'\nassert here.resolve()==here and here.parent==root/'ledger/overseer/packets/W07/a1' and not list(here.iterdir())\nassert not stop.exists() and sys.flags.isolated and sys.dont_write_bytecode\ndef fence(name,args):\n if name.startswith(('socket.','subprocess.','os.exec','os.spawn','os.system','os.startfile','os.remove','os.mkdir','os.rmdir','os.link','os.symlink','os.rename','os.chmod','os.truncate')):raise RuntimeError('operation refused')\n if name=='open' and (args[2] or 0)&(os.O_CREAT|os.O_RDWR|os.O_WRONLY|os.O_TRUNC|os.O_APPEND) and Path(args[0]).resolve()!=here/'policy.yaml':raise RuntimeError('write refused')\nsys.addaudithook(fence)\nsys.path.insert(0,str(root))\nfrom scaffold.runner import stage_receipt as stage\nbase=dict(provider=\"local\",endpoint=\"http://127.0.0.1:4000/v1\",context_window_tokens=4096,output_reserve_tokens=1024,default_available=True)\na,b=\"hive-default\",\"local-second\"\npolicy=dict(policy_version=1,budget={\"default_run_usd\":0,\"default_task_usd\":0,\"default_daily_usd\":0},models={a:dict(base,verified=False),b:dict(base,verified=True)},context={\"hard_dispatch_ratio\":0.8})\nwith (here/\"policy.yaml\").open(\"x\",encoding=\"ascii\") as out:json.dump(policy,out,sort_keys=True)\ng=stage._gateway_module()\np=g.ContextPolicy(policy_path=here/\"policy.yaml\",store_root=here)\ngateway=g.DecisionGateway(p)\nbudget=p.budget_state()\nrows=[]\nfor role,tokens,price in [(a,1,0),(b,3072,0),(b,3073,0),(b,3276,0),(b,3277,0),(b,1,0.001),(\"incumbent\",1,0)]:\n assert not stop.exists()\n request=g.DecisionRequest(g.DecisionKind.MODEL_ROUTE,dict(task_id=\"w07-public-probe\",candidates=[role],requested_tokens=tokens,estimated_cost_usd=price))\n d=gateway.decide(request)\n assert d.kind==request.kind and d.inputs_sha256==request.sha256() and d.policy_version==1\n rows.append(dict(requested=role,inputs=tokens,reserve=1024,estimated=price,outcome=d.outcome,request=request.sha256(),decision=d.sha256()))\nassert p.budget_state()==budget and [x.name for x in here.iterdir()]==['policy.yaml']\nprint(json.dumps(rows))",
+  "seconds": 1.359,
+  "interpreter_sha256": "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
+  "limits": "One trusted child with audit checks and a private test policy. No isolation claim against native code. Policy selected the unverified but marked-available entry and two requests that did not leave the declared reserve. The three cost ceilings were zero. The positive cost estimate was refused.",
+  "sweep": {
+    "first": 1,
+    "last": 4097,
+    "outcomes": {
+      "blocked": 821,
+      "both": 3072,
+      "overreserve": 204
+    },
+    "source_sha256": "6096fc974d44d53d127d1754e7552a9c3d5e3d1295ca1459af38f421bb18d0e5",
+    "seconds": 1.671,
+    "method": "Independent direct MODEL_ROUTE to local-second, 1 through 4097 requested tokens, same synthetic policy, w07-public-sweep task id. Tests include implicit estimated cost. Every integer decision checked for input ratio 4/5. overreserve means accepted but leaves less than 1024 tokens, both means accepted within both limits. No model request."
+  }
+}

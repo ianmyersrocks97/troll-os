@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T10:32:48+00:00",
+  "updated": "2026-12-15T10:33:24+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6230,6 +6230,44 @@
       "review.md_sha256": "07a8769b75dbdc77b93e9c1a6e5c92f77dcbb8a1977d659cef4aae2d1bf7608c",
       "integration.json_sha256": "3e6762c212f47acf07b60344e1c2dad8df40995c4905727097cecea5e424d6a2",
       "protected.json_sha256": "529e994cdf2664c0ef7cd1599f7132c94fbbcd6967bb7cef39c928d2170b152d"
+    },
+    {
+      "id": "W07-PREFLIGHT",
+      "title": "Verify local route exclusions and context reserve before any model request",
+      "touches": [
+        "ops/local_route_preflight.py",
+        "ops/test_local_route_preflight.py",
+        "reports/W07_PREFLIGHT.md"
+      ],
+      "criteria": "Use the real W04 hash-verified HIVE ContextPolicy and DecisionGateway MODEL_ROUTE in a disposable local policy. Reproduce the W07 direct decisions and independently check evidence from the earlier two W07 profiles. Demonstrate the difference between a proposal and an eligible deployment. Account for generation reserve as well as input, identity, distinctness, explicit policy and current availability. Produce an explicit no-alternative result when the supplied evidence cannot establish one. No model request, eligibility grant or automatic fallback. Show actual decision records on both sides of the arithmetic boundary, including zero budget, wrong identity, an unverified candidate, absence and stale evidence. Exercise an independently checkable range of synthetic shapes, a dropped primary, single remaining test option, alias of the primary and no acceptable option. Verify decision and replay binding to host-controlled evidence and request. Keep test-only decisions, prior results and current unknowns separate. No changes to actual HIVE routing, configuration or the original evidence. Refuse substitutions, duplicate, stale, malformed and out-of-scope data. Verify STOP, revocation, cleanup, replay without duplicate effects, original fallback, no networking or credential resolution, no state outside private test scratch and no inference. Retain existing permission and budget checks. Preserve W07 and S0-05 live gates and the distinct VERIFY requirement.",
+      "source": "W07",
+      "parent": "W07",
+      "state": "DISPATCHED",
+      "deps": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "rank": 57,
+      "attempt": 1,
+      "updated": "2026-12-15T10:33:24+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W07-PREFLIGHT-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W07-PREFLIGHT/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Use the real W04 hash-verified HIVE ContextPolicy and DecisionGateway MODEL_ROUTE in a disposable local policy. Reproduce the W07 direct decisions and independently check evidence from the earlier two W07 profiles. Demonstrate the difference between a proposal and an eligible deployment. Account for generation reserve as well as input, identity, distinctness, explicit policy and current availability. Produce an explicit no-alternative result when the supplied evidence cannot establish one. No model request, eligibility grant or automatic fallback.",
+        "Show actual decision records on both sides of the arithmetic boundary, including zero budget, wrong identity, an unverified candidate, absence and stale evidence. Exercise an independently checkable range of synthetic shapes, a dropped primary, single remaining test option, alias of the primary and no acceptable option. Verify decision and replay binding to host-controlled evidence and request. Keep test-only decisions, prior results and current unknowns separate. No changes to actual HIVE routing, configuration or the original evidence.",
+        "Refuse substitutions, duplicate, stale, malformed and out-of-scope data. Verify STOP, revocation, cleanup, replay without duplicate effects, original fallback, no networking or credential resolution, no state outside private test scratch and no inference. Retain existing permission and budget checks. Preserve W07 and S0-05 live gates and the distinct VERIFY requirement."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

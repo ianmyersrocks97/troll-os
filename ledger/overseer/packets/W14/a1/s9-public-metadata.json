@@ -1,0 +1,175 @@
+{
+  "verified_at": "2026-12-15 10:26:01 UTC",
+  "scope": "W14 supplemental public byte observations only. No eligibility, source-to-build attribution, OS approval, installation, execution, disk extraction, boot, image or signature claim. D13 and release controls unchanged. No user credentials.",
+  "pinned_plan": "43fc5420fe98e0f10be553b649d864bb634da26b75876ac6f37c53a23b4bf413",
+  "local_observations": "0722e6d7f261e79b3d38e1ac6ee1d5eb2aee7a652beb90b289a8d50177cc8305",
+  "pins_sha256": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+  "debian": {
+    "ar_members": {
+      "control.tar.xz": {
+        "bytes": 6868,
+        "sha256": "f6814f291087995178ca45ae438f6ff8514dbeed2b59650fcd021edba681723f"
+      },
+      "data.tar.xz": {
+        "bytes": 197216,
+        "sha256": "9c19c9ef6e3cde717ddafbc13fe39afa6a9f6e537dbf2236bbf976eaa8d372be"
+      },
+      "debian-binary": {
+        "bytes": 4,
+        "sha256": "d526eb4e878a23ef26ae190031b4efd2d58ed66789ac049ea3dbaf74c9df7402"
+      }
+    },
+    "available_evidence": "NOT_RUN",
+    "control_script_names_checked": [
+      "preinst",
+      "postinst",
+      "prerm",
+      "postrm"
+    ],
+    "elapsed_s": 0.281,
+    "inputs": {
+      "live-build_20250505+deb13u1.dsc": {
+        "bytes": 1948,
+        "sha256": "06a47dd5b8f1d451b3fa71d4ec9efeb85633dc4eae57478d8439621011214e49",
+        "url": "https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1.dsc"
+      },
+      "live-build_20250505+deb13u1.tar.xz": {
+        "bytes": 254340,
+        "sha256": "1aad324e433d6cb6d038193252b74fd0ed1c1e1d7e1c6cf410c8fb09c5225b9e",
+        "url": "https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1.tar.xz"
+      },
+      "live-build_20250505+deb13u1_all.deb": {
+        "bytes": 204276,
+        "sha256": "58e09779881cbcc631c49ceb703413e0247a87db01823e597b2a1c40a2afd8f4",
+        "url": "https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1_all.deb"
+      }
+    },
+    "inspected_binary": {
+      "./usr/share/doc/live-build/copyright": "59883c7ba3d1fe50ed91007ba214ec38ec2a008c16184f8f4dcc0a5d551512d1"
+    },
+    "inspected_control": {
+      "./control": "0dd3ee413550708e8943167f65352c22f06ddde3d0515f7b1fcf5b4d8201b553"
+    },
+    "inspected_source": {
+      "live-build/debian/control": "45d3ffe42f247f3b0f22c6db2f3540b2080f43aaad23c4f7ab6f4e7d4ea7d37f",
+      "live-build/debian/copyright": "59883c7ba3d1fe50ed91007ba214ec38ec2a008c16184f8f4dcc0a5d551512d1"
+    },
+    "installed": false,
+    "license_field_leads": [
+      "GPL-3+"
+    ],
+    "metadata": {
+      "Architecture": "all",
+      "Depends": "cpio, debootstrap",
+      "Installed-Size": "787",
+      "Package": "live-build",
+      "Recommends": "apt-utils, bzip2, cryptsetup, file, live-boot-doc, live-config-doc, live-manual-html | live-manual, rsync, systemd-container, wget, xz-utils",
+      "Suggests": "e2fsprogs, eatmydata, git, mtd-utils, parted",
+      "Version": "1:20250505+deb13u1"
+    },
+    "script_hits": [],
+    "selected": null,
+    "signature": "PRESENT_NOT_VERIFIED",
+    "terms_same_bytes": true
+  },
+  "registry": {
+    "builder": {
+      "repository": "quay.io/centos-bootc/bootc-image-builder",
+      "pin": "sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+      "url": "https://quay.io/v2/centos-bootc/bootc-image-builder/manifests/sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+      "http": 200,
+      "observed_digest": "sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+      "match": true,
+      "bytes": 955,
+      "media": "application/vnd.docker.distribution.manifest.list.v2+json",
+      "manifests_count": 4,
+      "linux_amd64": [
+        {
+          "digest": "sha256:f37d62fbfa007ef8f072610f9c7ddf6a06fa4d7a2991187cd943743b7e3e832e",
+          "bytes": 595
+        }
+      ]
+    },
+    "base": {
+      "repository": "ghcr.io/ublue-os/base-main",
+      "pin": "sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "url": "https://ghcr.io/v2/ublue-os/base-main/manifests/sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "http": 200,
+      "observed_digest": "sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "match": true,
+      "bytes": 41949,
+      "media": "application/vnd.oci.image.manifest.v1+json",
+      "layers": 259,
+      "declared_layer_bytes": 3053921960,
+      "config_digest": "sha256:5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad",
+      "unique_layers": 259,
+      "unique_claimed_bytes": 3053921960
+    },
+    "akmods": {
+      "repository": "ghcr.io/ublue-os/akmods-nvidia-open",
+      "pin": "sha256:ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35",
+      "url": "https://ghcr.io/v2/ublue-os/akmods-nvidia-open/manifests/sha256:ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35",
+      "http": 200,
+      "observed_digest": "sha256:ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35",
+      "match": true,
+      "bytes": 1309,
+      "media": "application/vnd.oci.image.index.v1+json",
+      "manifests_count": 1,
+      "linux_amd64": [
+        {
+          "digest": "sha256:31eb5840ecb04dfaeaed37f110da68191bb751fbeae58061a9a7eb8e2fc10290",
+          "bytes": 573
+        }
+      ]
+    },
+    "builder_amd64": {
+      "repository": "quay.io/centos-bootc/bootc-image-builder",
+      "pin": "sha256:f37d62fbfa007ef8f072610f9c7ddf6a06fa4d7a2991187cd943743b7e3e832e",
+      "url": "https://quay.io/v2/centos-bootc/bootc-image-builder/manifests/sha256:f37d62fbfa007ef8f072610f9c7ddf6a06fa4d7a2991187cd943743b7e3e832e",
+      "http": 200,
+      "observed_digest": "sha256:f37d62fbfa007ef8f072610f9c7ddf6a06fa4d7a2991187cd943743b7e3e832e",
+      "match": true,
+      "bytes": 595,
+      "media": "application/vnd.docker.distribution.manifest.v2+json",
+      "layers": 2,
+      "declared_layer_bytes": 208913927,
+      "config_digest": "sha256:1f84c829cb260c5032bb72d67ac04c21a41dc28ca354a7073dc448030dd11290",
+      "unique_layers": 2,
+      "unique_claimed_bytes": 208913927
+    },
+    "akmods_amd64": {
+      "repository": "ghcr.io/ublue-os/akmods-nvidia-open",
+      "pin": "sha256:31eb5840ecb04dfaeaed37f110da68191bb751fbeae58061a9a7eb8e2fc10290",
+      "url": "https://ghcr.io/v2/ublue-os/akmods-nvidia-open/manifests/sha256:31eb5840ecb04dfaeaed37f110da68191bb751fbeae58061a9a7eb8e2fc10290",
+      "http": 200,
+      "observed_digest": "sha256:31eb5840ecb04dfaeaed37f110da68191bb751fbeae58061a9a7eb8e2fc10290",
+      "match": true,
+      "bytes": 573,
+      "media": "application/vnd.oci.image.manifest.v1+json",
+      "layers": 1,
+      "declared_layer_bytes": 813606070,
+      "config_digest": "sha256:17442508a55d11039beb9432c1b4e006228c9e9b6685ab3befd8138daf8b8ca2",
+      "unique_layers": 1,
+      "unique_claimed_bytes": 813606070
+    }
+  },
+  "method": [
+    "Public HTTPS GET only, no redirects. No package manager, user credentials, image pulls or new accounts. In-memory archive and manifest inspection with Windows system Python 3.11 -IB -S. No files installed or persisted from upstream.",
+    "Match Debian descriptor, source archive and deb package SHA-256 to W14. Match the signed text field for the source archive hash, byte count and name. PGP signature present, not verified. Validate ar members and XZ sizes. Only regular named metadata files. Compressed source and binary copyright bytes are compared after decompression. One License field label is a lead, not clearance. Checked only the four named install control paths. No general lifecycle conclusion.",
+    "Prior limited WSL metadata found no /usr/bin/lb, /usr/bin/debootstrap or /usr/sbin/debootstrap. Not a global absence check. Runtime dependencies are control-field declarations only, not a full resolved toolchain. No live-build or debootstrap pin found by literal lookup in the recorded pins.yaml.",
+    "Registry manifests only. SHA-256 over exact responses before JSON parse. Initial anonymous requests to ghcr.io returned HTTP 401. Used standard public anonymous pull scope for just the two repositories. No account, authorization value, response body or browser identity retained. Direct public Quay access. No config or layer bodies requested.",
+    "Initial local probe had a guessed 128-descriptor limit. It stopped on the 259-layer Fedora base. A separate read confirmed 259 positive-size descriptors with valid digest shape and no zero sizes. Repeated all reads with a 512-entry bound, still within 256 KiB per manifest, and with exact prior and derived amd64 digest checks. No effect on existing product checks. Base is a manifest. Its architecture is not independently verified. The index descriptors for akmods and builder identify Linux amd64 entries. No signatures checked.",
+    "Do not conflate download descriptors with disk use. Aggregate layer sizes are declared compressed/transport metadata. Never sum component sizes into an image requirement. No selection, dependency closure, bootability, signature validity or user-level build route is proved."
+  ],
+  "references": [
+    "https://packages.debian.org/source/trixie/live-build",
+    "https://packages.debian.org/trixie/live-build",
+    "https://packages.debian.org/trixie/all/live-build/download",
+    "https://github.com/osbuild/bootc-image-builder",
+    "https://docs.docker.com/reference/api/registry/auth/"
+  ],
+  "selection": null,
+  "execution": "NOT_RUN",
+  "signed_rollback": "NOT_RUN",
+  "admission": "WITHHELD"
+}

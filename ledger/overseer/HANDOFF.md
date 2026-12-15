@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T10:32:48+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T10:33:24+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 91124a8d5ba790a9714f75315bb080724832e784. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:32:47+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0e6e5847bf5cec1b2816c4bc00f6f367d1e4a35f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:33:24+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-97 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+97 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W20-SOURCE integrated at 91124a8d5ba790a9714f75315bb080724832e784. Checked 59 historical files and five development files without packaging. All 132 omission variants detected, including by test errors. Two earlier rejections retained. Independently rejected 72 receipt substitutions. Three historical inventory subjects remain unbound to a current build. No signing or release. [Reproduce](../../reports/W20_SOURCE.md). See [integration](packets/W20-SOURCE/a3/integration.json).
+Prepared W07-PREFLIGHT a1. Serial builder on hive/W07-PREFLIGHT-a1. See [W07-PREFLIGHT brief](packets/W07-PREFLIGHT/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
