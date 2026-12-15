@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T01:30:14+00:00",
+  "updated": "2026-12-15T01:30:32+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5171,6 +5171,45 @@
       "review.md_sha256": "edb7f6d648e9a72033c9d54b3e31a2972c13b7f368f9222662d8fd0ddcfa7782",
       "integration.json_sha256": "06749a03b5a07123fb22e4a8c3c172a1e656fe420bc595af5e0b18dba1e8070a",
       "protected.json_sha256": "cbe0ec90c924ed7a8b70de1b939a8f74e99a4e45fec10cba5903239ee129df93"
+    },
+    {
+      "id": "W08-MEDIA",
+      "title": "Scoped lossless PCM conversion, trimming and peak normalization",
+      "touches": [
+        "scaffold/runner/media_primitives.py",
+        "scaffold/runner/test_media_primitives.py",
+        "reports/W08_MEDIA.md"
+      ],
+      "criteria": "Implement the W08 media primitives using the W02 HIVE-323 and HIVE-324 rows. Convert real deterministic audio bytes (PCM WAV encoding change with exact sample proof), trim by frame and normalize to a specified safe peak. Decode independently and verify actual sample counts, order, timing and levels. Prove changed-input behavior, not a fixed answer. Make the narrow format and lack of perceptual loudness qualification explicit. Use the existing HIVE gateway and W04 authority with per-operation scope, input binding, expiry, STOP and revocation. Exercise the file-independent local workflow under a bounded host and reject mismatched authority and output substitution. No new capability ID, store, shell, deletion, device or network. Demonstrate fallback and no duplicate effects. Reject inconsistent chunk sizes and truncation even if the header count looks correct, invalid rates, encodings or channels, clipping, nonfinite, out-of-range and ambiguous arguments, oversized and malformed data. Check ordinary and boundary cases, exact integer rounding, zero and silence handling. Preserve earlier authorities and regressions.",
+      "source": "W08",
+      "parent": "W08",
+      "state": "DISPATCHED",
+      "deps": [
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "rank": 58,
+      "attempt": 1,
+      "updated": "2026-12-15T01:30:32+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W08-MEDIA-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W08-MEDIA/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Implement the W08 media primitives using the W02 HIVE-323 and HIVE-324 rows. Convert real deterministic audio bytes (PCM WAV encoding change with exact sample proof), trim by frame and normalize to a specified safe peak. Decode independently and verify actual sample counts, order, timing and levels. Prove changed-input behavior, not a fixed answer. Make the narrow format and lack of perceptual loudness qualification explicit.",
+        "Use the existing HIVE gateway and W04 authority with per-operation scope, input binding, expiry, STOP and revocation. Exercise the file-independent local workflow under a bounded host and reject mismatched authority and output substitution. No new capability ID, store, shell, deletion, device or network. Demonstrate fallback and no duplicate effects.",
+        "Reject inconsistent chunk sizes and truncation even if the header count looks correct, invalid rates, encodings or channels, clipping, nonfinite, out-of-range and ambiguous arguments, oversized and malformed data. Check ordinary and boundary cases, exact integer rounding, zero and silence handling. Preserve earlier authorities and regressions."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

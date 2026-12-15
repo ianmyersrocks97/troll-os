@@ -1,0 +1,9 @@
+{
+  "id": "W08-MEDIA",
+  "criteria": [
+    "Implement the W08 media primitives using the W02 HIVE-323 and HIVE-324 rows. Convert real deterministic audio bytes (PCM WAV encoding change with exact sample proof), trim by frame and normalize to a specified safe peak. Decode independently and verify actual sample counts, order, timing and levels. Prove changed-input behavior, not a fixed answer. Make the narrow format and lack of perceptual loudness qualification explicit.",
+    "Use the existing HIVE gateway and W04 authority with per-operation scope, input binding, expiry, STOP and revocation. Exercise the file-independent local workflow under a bounded host and reject mismatched authority and output substitution. No new capability ID, store, shell, deletion, device or network. Demonstrate fallback and no duplicate effects.",
+    "Reject inconsistent chunk sizes and truncation even if the header count looks correct, invalid rates, encodings or channels, clipping, nonfinite, out-of-range and ambiguous arguments, oversized and malformed data. Check ordinary and boundary cases, exact integer rounding, zero and silence handling. Preserve earlier authorities and regressions."
+  ],
+  "runtime": true
+}

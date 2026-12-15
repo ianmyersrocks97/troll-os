@@ -1,16 +1,16 @@
-# Overseer handoff | 2026-12-15T01:30:14+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T01:30:32+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation da7761c254b886742651c929264aaded5577faaf. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:30:14+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 53e89b383fe3b42fec6fb9e798c13e8c531cb038. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:30:32+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-69 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+69 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W08-DATA integrated at da7761c254b886742651c929264aaded5577faaf. [Seven typed operations](../../reports/W08_DATA.md) passed 17 workflow, contract and security tests using the pinned interpreter. The exact public SQL result passed. Three wrong queries failed, including two with all 40 rows. Independent ordered SHA-256 matched the real permission-gated result for 40 customers, 120 orders and six customers without orders. Eight replays and revocations, no files published. The ten-second checks can reject a late result but cannot interrupt a blocked query. See [integration](packets/W08-DATA/a1/integration.json).
+Prepared W08-MEDIA a1. Serial builder on hive/W08-MEDIA-a1. See [W08-MEDIA brief](packets/W08-MEDIA/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
-- [W08-DATA](packets/W08-DATA/a1/integration.json) da7761c and [W08-FILES](packets/W08-FILES/a1/integration.json) a6d24a9. Seven operations each. Real permission gateway. Public SQL, synthetic files. No publication.
+- [W08-DATA](packets/W08-DATA/a1/integration.json) da7761c and [W08-FILES](packets/W08-FILES/a1/integration.json) a6d24a9. Seven operations each. Real permission gateway. Public SQL, synthetic files. [Real DrvFS controls](packets/W08/a1/s9-file-links.json) rejected both link types. No publication.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and a four-second timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for an unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 had no human anchors. [Regression](packets/W03-TEST/a1/integration.json) 08aa3c7 and [Inspect](packets/W03-INSPECT/a1/integration.json) 1f66999 verified pinned receipt conflict, SQL and extraction.
 - [S0-05-PROJECT](packets/S0-05-PROJECT/a1/integration.json) b38f5f3 and [route checker](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Offline Inspect projection only. Bind the authenticated trial and correct task name at the host. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) include mixed SQL 13/3. Historical per-sample results unknown.
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Pinned proxy, 3 normal, 0 private and 3 restored events. Synthetic transport. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
