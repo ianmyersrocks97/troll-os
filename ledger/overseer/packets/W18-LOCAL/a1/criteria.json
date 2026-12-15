@@ -1,0 +1,9 @@
+{
+  "id": "W18-LOCAL",
+  "criteria": [
+    "Start from W15 in local mode with cloud disabled, explain scope, cost, terms and cancellation in ordinary language. Exercise explicit review, disabled, denied and cancelled states through the real UI. Prove no cloud configuration or egress across restart, including for a nominal free API key and unknown cost.",
+    "Use existing HIVE policy and real gateway refusal for an unregistered route. Verify actual local bindings and D16. Enforce the spend ceiling independently of consent or client-supplied claims and refuse unsupported provider, stale authority or changed policy. No credential reads, account, external data, network, shell, real model, fake provider success or live registration.",
+    "After a refusal, let the operator separately choose a real permitted local task and verify the output. No automatic retry, duplicate effect, reused approval or authority change from a persona. Validate failure, cleanup, mock transport and disclosure controls. No fabricated measurements and no claims of a cloud success."
+  ],
+  "runtime": true
+}

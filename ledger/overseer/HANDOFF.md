@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T08:53:29+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T08:53:41+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 19de72afbd73da2d1a2ceca45757cebef65c16f0. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:53:29+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 5d596a0fa82670060455913b3822d8e51d0e8276. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:53:41+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-93 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+93 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W13 integrated at 19de72afbd73da2d1a2ceca45757cebef65c16f0. Four in-memory AVI clips across three fictional roles. Windows WinMM and the separate parser checked 239 frames and 174,123 PCM samples. Revocation and interruption released no bytes. Shared background verification is limited. OBS statistics describe the host only. No playback, live sync or stream. [Reproduce](../../reports/W13.md). See [integration](packets/W13/a1/integration.json).
+Prepared W18-LOCAL a1. Serial builder on hive/W18-LOCAL-a1. See [W18-LOCAL brief](packets/W18-LOCAL/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
