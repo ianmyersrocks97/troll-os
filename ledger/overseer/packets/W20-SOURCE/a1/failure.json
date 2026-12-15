@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-15T09:45:13+00:00",
+  "id": "W20-SOURCE",
+  "attempt": 1,
+  "base": "930a69dbd80bb8c51727b1796b4cd2446b83255c",
+  "built": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+  "reason": "Review REJECT C3. Security.test_false_claims verifies the final hash alone for omitted inputs and altered inventory claims. Historical input and image binding refusals need direct controls.",
+  "failure_class": "implementation defect",
+  "hashes": {
+    "review.md": "4ae5925089c0188b318fc8c3ebc80aa00bb86105687e52031f33fe7a37eff276",
+    "protected.json": "ea4fba57827355d23438d7fd26fc47707c66cbe061aacfb40df244baa8e66b9e",
+    "before.json": "cd2494b4d5018dc51df584c3503704ece0b2611c88ddc9dd8fbfa42c179973ff",
+    "result.md": "b88bfdf82e7ee57b2b911fa075896df760e16da13d1eb95cd6f02f0fe781cc27"
+  },
+  "logs": {
+    "before-contract.log": "5ff236030b25f755b0e0ebddf174d1f5d4f3ebb55904d78ea6852a7d1f9d93fd",
+    "before-determinism.log": "b00cd76c62bcefadca305d62fbe67daf79bb250fd356c3763035987f7dc730ec",
+    "before-raw-contract.log": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "before-raw-replay.log": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "before-security.log": "cc126f2a4f0452eff7b6f055353ca548478321e7501f647659e866537b4707f2",
+    "before-source-identity.log": "29175294698da795259ceeb231eb8c1d62a5af5d586956ef269dee71b6c8f32a",
+    "before-test.log": "fe955e1f3709781776560a60fb1a9bd0231bc606ebab743572d9e96f2190f35e",
+    "builder-contract.log": "75ed72d541aa692125fbabbb028cdb35bfdfc18e2adba5fe27108a309c3f92f1",
+    "builder-security.log": "c502cc657b1812f98cee49e0f0fe89edff65e423e84af085a58e0a64a2c613de",
+    "builder-test.log": "e848b640b494a5f14e0256237d9c142c58162d4d1a27b803f22783c670ce58f6",
+    "review-input.log": "998e5dda290e1cfa21d7bfcbb7659b963a87253fc50cef9b8f8f5a4b93602248"
+  },
+  "patch_sha256": "c06bd5bb5d272db045bbb1a8aff12ae64882df8a16d9c40b6ee12d09ff82a4b4",
+  "scope": "Seven commands exited zero. No integration. Preserve every test and add direct negative inputs at the real comparison before final serialization."
+}

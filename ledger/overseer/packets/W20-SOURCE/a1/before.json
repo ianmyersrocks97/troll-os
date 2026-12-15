@@ -1,0 +1,99 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "test"
+    ],
+    "revision": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+    "branch": "hive/W20-SOURCE-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "fe955e1f3709781776560a60fb1a9bd0231bc606ebab743572d9e96f2190f35e",
+    "seconds": 0.391
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "contract"
+    ],
+    "revision": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+    "branch": "hive/W20-SOURCE-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "5ff236030b25f755b0e0ebddf174d1f5d4f3ebb55904d78ea6852a7d1f9d93fd",
+    "seconds": 0.609
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "security"
+    ],
+    "revision": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+    "branch": "hive/W20-SOURCE-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "cc126f2a4f0452eff7b6f055353ca548478321e7501f647659e866537b4707f2",
+    "seconds": 0.391
+  },
+  "source-identity": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import hashlib, json, stat, os, re\nfrom pathlib import Path\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nL=base/'ledger/overseer'\nassert Path.cwd()==base and not (L/'STOP').exists()\nhome=Path('D:/Plans/hexGenieOS')\ndef digest(path,maximum=20000000,expected=None):\n assert path==path.resolve(strict=True) and path.is_file() and path.stat().st_nlink==1 and path.stat().st_size<=maximum and all((p.lstat().st_file_attributes&1024)==0 for p in (path,*path.parents))\n s=path.stat()\n with path.open('rb') as f:\n  value=hashlib.file_digest(f,'sha256').hexdigest()\n  assert os.path.samestat(os.fstat(f.fileno()),s)\n assert s.st_mtime_ns==path.stat().st_mtime_ns and os.path.samestat(path.stat(),s) and (not expected or value==expected)\n return value\ndef pinned(path,h):\n digest(path,100000,h)\n return json.loads(path.read_bytes())\nw=pinned(L/'packets/W20/a1/s9-source-history.json','aa3d42592d42478001ef4344b1a612ab0e761314fb29dc3bc4fc14d39c1c5cce')\ng=pinned(L/'packets/S0-09/a1/s9-gates.json','6fdd7a049c639476700d23aab83dea41223d37748baff96178e2cd8e71c275fe')\nm=pinned(home/'evidence/s0-09-continuation/source-hashes.json','8c52fe934611732f4ac53080b4b362d5f5156930f650bfa0da7f9c615c334baf')\nassert len(m)==59 and set(m)==set(w['historical']['files'])\nfor n,v in m.items():\n assert re.fullmatch('[A-Za-z0-9._/-]+',n) and '..' not in n and n[0]!='/'\n assert digest(home/'os-image'/n,500000,v)==w['historical']['files'][n]['sha256']\ndef canonical(rows):\n return hashlib.sha256(('{'+','.join('\"%s\":\"%s\"' % (k,rows[k]) for k in sorted(rows))+'}').encode('ascii')).hexdigest()\noriginal=canonical(m)\nassert original==w['historical']['canonical_sha256']\nnow={k:v for r in w['continuation'].values() for k,v in r['entries'].items()}\nassert len(now)==5 and set(m).intersection(now)=={'.gitattributes','scripts/image_gates.sh'}\nfor n,v in now.items():digest(base/'os-image'/n,100000,v['checkout']['sha256'])\nassert now['scripts/image_gates.sh']['mode']=='100755'\nm['scripts/image_gates.sh']=now['scripts/image_gates.sh']['lf']['sha256']\ntrial=canonical(m)\nassert trial==w['one_change_only']['canonical_sha256']!=original\nd=home/'evidence/s0-09-cycle2-parent-closeout-20261213'\nr=pinned(d/'sbom-source-binding.json','2592bc81b54add2421a59126f0a84b89482ca1ff7431561b2d92736f6dc1ab3b')\nassert [x['file'] for x in r]==['sbom-os-v1.json','sbom-litellm.json','sbom-llama-swap.json']\nfor x,item,profile in zip(r,g['files'][:3],['os','litellm','llama_swap'],strict=True):\n p=d/x['file']\n assert p==home/item['path'] and p.stat().st_size==item['bytes']\n digest(p,90000000,item['sha256'])\n a=x['source_metadata']\n assert x['artifact_count']==g['gates'][profile]['components'] and 'sha256:'+x['source_id']==a['manifestDigest'] and len({a['manifestDigest'],a['imageID'],a['repoDigests'][0].split('@')[1]})==3\nprint(json.dumps(dict(original=original,gate_only=trial,applied=False,source_files=len(m),checkout=len(now),historical_inventory_bytes=sum(x['bytes'] for x in g['files'][:3]),release=False)))"
+    ],
+    "revision": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+    "branch": "hive/W20-SOURCE-a1",
+    "exit": 0,
+    "log": "before-source-identity.log",
+    "sha256": "29175294698da795259ceeb231eb8c1d62a5af5d586956ef269dee71b6c8f32a",
+    "seconds": 0.156
+  },
+  "determinism": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_source_identity.py",
+      "contract"
+    ],
+    "revision": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+    "branch": "hive/W20-SOURCE-a1",
+    "exit": 0,
+    "log": "before-determinism.log",
+    "sha256": "b00cd76c62bcefadca305d62fbe67daf79bb250fd356c3763035987f7dc730ec",
+    "seconds": 0.594
+  },
+  "raw-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/scripts/check_source_identity.py"
+    ],
+    "revision": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+    "branch": "hive/W20-SOURCE-a1",
+    "exit": 0,
+    "log": "before-raw-contract.log",
+    "sha256": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "seconds": 0.265
+  },
+  "raw-replay": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/scripts/check_source_identity.py"
+    ],
+    "revision": "893cdacca127fcfb68792b2f42104c3ae03ac6d8",
+    "branch": "hive/W20-SOURCE-a1",
+    "exit": 0,
+    "log": "before-raw-replay.log",
+    "sha256": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "seconds": 0.25
+  }
+}
