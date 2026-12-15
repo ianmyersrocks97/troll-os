@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T04:45:03+00:00",
+  "updated": "2026-12-15T04:45:17+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5655,6 +5655,45 @@
       "review.md_sha256": "0bc34e4324e3d76a7b6bfa53cfe41d821ceee67922207842eccc4b6854785772",
       "integration.json_sha256": "0d8a1e2c79455a67222d2bd2c5ae3f25d345b647cab6ddc710c23f878c2335ca",
       "protected.json_sha256": "b9b8e1684f7af3bfac83fdd7bbdf6f3469a23a6b772f6403abfdb2d9398df5b6"
+    },
+    {
+      "id": "W16-CONTAINED",
+      "title": "Contained readback of a saved HIVE site preview across processes",
+      "touches": [
+        "scaffold/workspace/contained_preview.py",
+        "scaffold/workspace/test_contained_preview.py",
+        "reports/W16_CONTAINED.md"
+      ],
+      "criteria": "Use the admitted W15 presentation and real HIVE authority and Store. Launch a fresh temporary preview session, complete the sample site task and view meaningful output from a separate file-denied worker. Save the actual artifact, exit and reopen it in a new process. Confirm no replayed work or duplicate publication. Include changed content. Bind only the approved site bytes, exact host task, operation, output, consent and identities. Require positive access before applying the kernel restriction to an independent worker, and real negative access controls afterwards. No owner data, execution of content, devices, external services or network. Refuse unauthorized host access, stale results, path swaps, excess state and tampered output before display. Demonstrate independent content and order verification, cleanup, bounded shutdown, real failure or cancel with no orphan, replay and STOP behavior. Exercise the original trusted fallback. No silent fallback to weaker containment and no desktop, OS image, release or security claims beyond the actual proof.",
+      "source": "W16",
+      "parent": "W16",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01",
+        "W04",
+        "W05",
+        "W15"
+      ],
+      "rank": 66,
+      "attempt": 1,
+      "updated": "2026-12-15T04:45:17+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W16-CONTAINED-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W16-CONTAINED/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Use the admitted W15 presentation and real HIVE authority and Store. Launch a fresh temporary preview session, complete the sample site task and view meaningful output from a separate file-denied worker. Save the actual artifact, exit and reopen it in a new process. Confirm no replayed work or duplicate publication. Include changed content.",
+        "Bind only the approved site bytes, exact host task, operation, output, consent and identities. Require positive access before applying the kernel restriction to an independent worker, and real negative access controls afterwards. No owner data, execution of content, devices, external services or network. Refuse unauthorized host access, stale results, path swaps, excess state and tampered output before display.",
+        "Demonstrate independent content and order verification, cleanup, bounded shutdown, real failure or cancel with no orphan, replay and STOP behavior. Exercise the original trusted fallback. No silent fallback to weaker containment and no desktop, OS image, release or security claims beyond the actual proof."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

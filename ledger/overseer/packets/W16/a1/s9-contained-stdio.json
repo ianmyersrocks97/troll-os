@@ -1,0 +1,41 @@
+{
+  "utc": "2026-12-15T03:56:11+00:00",
+  "base": "6374567afb17656c5fcd01a7713f281d87ba967d",
+  "references": [
+    "https://docs.kernel.org/userspace-api/landlock.html",
+    "https://github.com/torvalds/linux/blob/v6.18/arch/x86/entry/syscalls/syscall_64.tbl#L370",
+    "https://github.com/torvalds/linux/blob/v6.18/include/uapi/linux/landlock.h#L64",
+    "https://github.com/torvalds/linux/blob/v6.18/include/uapi/linux/landlock.h#L299-L314",
+    "https://github.com/torvalds/linux/blob/v6.18/include/uapi/linux/prctl.h#L160",
+    "https://docs.kernel.org/6.18/userspace-api/landlock.html"
+  ],
+  "prior_sha256": "cfc58879ca817d3dc94600ef1169522604516c6f4198194c7b86668a5472b72d",
+  "scope": "Read-only probe from Windows system Python through the dedicated hexgenie WSL account into a fresh standard library child. All byte values intact over pipes. Two public inputs readable before applying the W03 Landlock policy in the child were refused afterwards. No execution of those files, guest, UI, site task, socket, settings changes, verifier, credential, device or general sandbox claim. This does not test containment outside the restricted child or block every IPC channel.",
+  "command": [
+    "python",
+    "-IB",
+    "-S",
+    "-c",
+    "import sys,json,hashlib,subprocess\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\nexe=Path('C:/Windows/System32/wsl.exe')\nassert exe==exe.resolve() and hashlib.sha256(exe.read_bytes()).hexdigest()=='51d92e6e565162f4a84f2c9b34cc320ae24f3d5a2c6141fac4b8d122b05146fc'\ndata=bytes(range(256))\ncmd=[str(exe),'--distribution','hexgenie','--user','hexgenie','--cd','/mnt/d/hive-work/hx-resume-20261213/integration','--exec','/usr/bin/python3','-IB','-S','-c',\"import os,sys,hashlib,json,subprocess\\nfrom pathlib import Path\\nroot=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode and os.getuid()==os.geteuid()==1000\\nexe=Path('/usr/bin/python3')\\nassert exe.resolve()==Path('/usr/bin/python3.12') and hashlib.sha256(exe.read_bytes()).hexdigest()=='6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410'\\ndata=sys.stdin.buffer.read(512)\\nassert 0<len(data)<512\\nchild=subprocess.run([str(exe),'-IB','-S','-c',\\\"import os,sys,hashlib,stat,errno,ctypes,resource,json\\\\nfrom pathlib import Path\\\\nassert sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode\\\\nassert Path.cwd()==Path('/mnt/d/hive-work/hx-resume-20261213/integration')\\\\nassert sys.version_info[:3]==(3,12,3) and os.getresuid()==(1000,1000,1000) and os.uname().machine=='x86_64' and os.uname().release.startswith('6.18.')\\\\nassert dict(os.environ)=={'LC_ALL':'C.UTF-8'} and len(os.listdir('/proc/self/task'))==1\\\\ndescriptors=[]\\\\nfor s in sorted(os.listdir('/proc/self/fd')):\\\\n try: st=os.fstat(int(s))\\\\n except OSError as e: assert e.errno==errno.EBADF\\\\n else:\\\\n  assert stat.S_ISFIFO(st.st_mode)\\\\n  descriptors.append(int(s))\\\\nassert descriptors==[0,1,2]\\\\nfiles={'ledger/overseer/packets/W03/a1/s9-abi-probe.json':'9f0ef63d01f54fbed4878db802c8c22fa02d7cc3e257ef01669624cb8c4c8ddd','scaffold/durable/extract_host.py':'194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248'}\\\\nfor f,digest in files.items():\\\\n assert Path(f).resolve()==Path.cwd()/f and hashlib.sha256(Path(f).read_bytes()).hexdigest()==digest\\\\nfor key,n in [(resource.RLIMIT_CORE,0),(resource.RLIMIT_CPU,2),(resource.RLIMIT_AS,96<<20)]:\\\\n resource.setrlimit(key,(n,n))\\\\napi=ctypes.CDLL(None,use_errno=True)\\\\napi.syscall.restype=ctypes.c_long\\\\nassert api.syscall(444,None,ctypes.c_size_t(0),1)==7\\\\nrights=ctypes.c_uint64(65535)\\\\nfd=api.syscall(444,ctypes.byref(rights),ctypes.c_size_t(8),0)\\\\nassert fd>=3\\\\ntry:\\\\n assert api.prctl(38,1,0,0,0)==0 and api.syscall(446,fd,0)==0\\\\nfinally: os.close(fd)\\\\ndenials=[]\\\\nfor f in files:\\\\n try: opened=os.open(f,os.O_RDONLY|os.O_NOFOLLOW)\\\\n except PermissionError as exc:\\\\n  assert exc.errno==errno.EACCES\\\\n  denials.append('EACCES')\\\\n else:\\\\n  os.close(opened)\\\\n  raise ValueError()\\\\nraw=sys.stdin.buffer.read(512)\\\\nassert 0<len(raw)<512\\\\nprint(json.dumps(dict(positive=files,negative=denials,fifo=descriptors,uid=os.geteuid(),abi=7,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())))\\\"],env={'LC_ALL':'C.UTF-8'},cwd=root,input=data,capture_output=True,close_fds=True,timeout=5)\\nif child.returncode: print(child.stderr[-280:],file=sys.stderr)\\nassert child.returncode==0 and not child.stderr and len(child.stdout)<2048\\nevidence=json.loads(child.stdout)\\nassert evidence['sha256']==hashlib.sha256(data).hexdigest() and evidence['bytes']==len(data)\\nprint(json.dumps(evidence))\"]\nproc=subprocess.run(cmd,input=data,cwd=root,env={'SystemRoot':'C:\\\\Windows','WINDIR':'C:\\\\Windows'},capture_output=True,close_fds=True,timeout=24)\nif proc.returncode: print(proc.stderr[-460:],file=sys.stderr)\nassert proc.returncode==0 and not proc.stderr and len(proc.stdout)<2048\nevidence=json.loads(proc.stdout)\nassert evidence['sha256']==hashlib.sha256(data).hexdigest() and evidence['bytes']==256 and evidence['negative']==['EACCES']*2\nprint(json.dumps(evidence))"
+  ],
+  "exit": 0,
+  "evidence": {
+    "positive": {
+      "ledger/overseer/packets/W03/a1/s9-abi-probe.json": "9f0ef63d01f54fbed4878db802c8c22fa02d7cc3e257ef01669624cb8c4c8ddd",
+      "scaffold/durable/extract_host.py": "194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248"
+    },
+    "negative": [
+      "EACCES",
+      "EACCES"
+    ],
+    "fifo": [
+      0,
+      1,
+      2
+    ],
+    "uid": 1000,
+    "abi": 7,
+    "bytes": 256,
+    "sha256": "40aff2e9d2d8922e47afd4648e6967497158785fbd1da870e7110266bf944880"
+  }
+}
