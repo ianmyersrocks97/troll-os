@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T01:50:59+00:00",
+  "updated": "2026-12-15T02:05:39+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5273,7 +5273,7 @@
       "criteria": "Implement a bounded development workflow through the existing runner with five scoped operations. Probe two trusted tools, inspect one Git revision pair, locate real source symbols, build and smoke a reproducible pure Python zip library, and run its known red/green regression via W03-TEST. Exercise the actual trusted tools. Preserve W02 IDs and the W01 owner. State partial coverage honestly. Use W04 real DecisionGateway and per-operation grant, expiry, revoke, STOP, target and input bindings. No arbitrary command, path, revision, flags, code or test. Do not invoke any source from a catalog or external checkout. Refuse wrong revisions or digests, an unexpected tool, changed package, redirects, aliases, empty test, malformed evidence and revoked grants before effect. Keep immutable inputs and no global install, checkout or policy changes. Provide independent known positive, negative and invalid controls and a changed-input task. Reconcile package content and actual smoke results, Git parents and path changes, test selection, semantic failure vs pass and sensor identity. Bound run time, bytes, scratch and child lifetime. Verify repeat, cleanup and existing fallback, no duplicate effects or receipts, no egress or secrets.",
       "source": "W08",
       "parent": "W08",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W02",
         "W03",
@@ -5282,16 +5282,18 @@
       ],
       "rank": 58,
       "attempt": 1,
-      "updated": "2026-12-15T01:50:59+00:00",
+      "updated": "2026-12-15T02:05:39+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W08-TOOLS-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W08-TOOLS/a1/criteria.json"
+        "ledger/overseer/packets/W08-TOOLS/a1/criteria.json",
+        "ledger/overseer/packets/W08-TOOLS/a1/integration.json",
+        "ledger/overseer/packets/W08-TOOLS/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -5299,7 +5301,11 @@
         "Use W04 real DecisionGateway and per-operation grant, expiry, revoke, STOP, target and input bindings. No arbitrary command, path, revision, flags, code or test. Do not invoke any source from a catalog or external checkout. Refuse wrong revisions or digests, an unexpected tool, changed package, redirects, aliases, empty test, malformed evidence and revoked grants before effect. Keep immutable inputs and no global install, checkout or policy changes.",
         "Provide independent known positive, negative and invalid controls and a changed-input task. Reconcile package content and actual smoke results, Git parents and path changes, test selection, semantic failure vs pass and sensor identity. Bound run time, bytes, scratch and child lifetime. Verify repeat, cleanup and existing fallback, no duplicate effects or receipts, no egress or secrets."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "8ffd1dae6c14ff3e53b40243f9b933c23d99f3e6",
+      "review.md_sha256": "60db25d8c75ded9ae7f8020a98579f9dc916f4ec9ee6d2b530db29e26b82e8b4",
+      "integration.json_sha256": "366221520cf88d600df44e727cf5c7b91e46bd86b669f1528a032ea63df292fc",
+      "protected.json_sha256": "9483176b5d79ff6a42f89aad9df544c96dcbaa715892c4b112cdc607e1059588"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

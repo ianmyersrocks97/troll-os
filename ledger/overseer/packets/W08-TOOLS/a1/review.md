@@ -1,0 +1,7 @@
+ACCEPT
+family=claude model=claude-sonnet-5-5 built_sha=8ffd1dae6c14ff3e53b40243f9b933c23d99f3e6
+C1: Five closed operations and W02 IDs are in tool_primitives.py:665-670. The catalog test is at test_tool_primitives.py:351-359. ToolHost extends FileHost (:984), so the W01 owner and W03 sensor stay in place. The report states partial coverage (W08_TOOLS.md:106). Real tools ran: before-workflow.log shows 38 Git and 6 Python processes and regression [1,0].
+C2: The grant, digest, expiry and revoke bindings are at :987-1001. The W04 gateway ALLOW check is at file_primitives.py:265-275. STOP, target and alias checks are at tool_primitives.py:728-736 and tests :470-493. Binary pins and no-flag argv are at :846-853 and tests :495-509. Redirects, hardlinks and empty or forged evidence are refused (tests :428-466). Revisions are constants, so no caller input reaches Git.
+C3: Positive, negative, invalid and changed-input controls cover symbol (:281), zip drift (:531), parents (:511), evidence (:950) and sensor pins (:768). Caps and timeouts are at :818-837. Cleanup and replay are at :922-947 and :1042. The fallback receipt test is at :361. I read only before-test.log and before-workflow.log, both clean. before.json lists exit 0 for all groups, and I did not recompute its hashes.
+Objections: timeout kills the helper but not grandchildren, because there is no job object. Hardcoded link counts (4 for git, 2 for the wrapper) and the CRLF-sensitive raw sensor pin are brittle but fail closed. Both are disclosed in the report.
+Isolation: read-only, no execution.

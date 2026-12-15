@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T01:50:59+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T02:05:39+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 339e0b4699544a06cec30f1d65fb337acc1c1b03. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:50:59+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:05:39+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-71 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+72 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W08-TOOLS a1. Serial builder on hive/W08-TOOLS-a1. See [W08-TOOLS brief](packets/W08-TOOLS/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W08-TOOLS integrated at 99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640. Five scoped operations exercised the two pinned tools, a two-parent merge, two source locations, an ephemeral 6033-byte ZIP import and the actual HIVE-167 failure and repair. Independent command audit counted 38 direct Git and six Python starts with replay, 18 denials before launch and six revocations. Replacement preserved. Fixed link counts and the raw CRLF sensor pin fail closed on drift. Timeout bounds the helper, with no process-tree cleanup guarantee here. No persistent install or activation. See [integration](packets/W08-TOOLS/a1/integration.json).
 
 ## Session 9
 

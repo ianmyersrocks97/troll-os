@@ -1,0 +1,199 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_tool_primitives.py",
+      "test"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "1d183b8f65c037249279777fa5d9daff9d06e060fdf70e2eec1665e08053252d",
+    "seconds": 6.266
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_tool_primitives.py",
+      "contract"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "6594a07262e654f1870a1ef2a738a648e30de06ae5b8a3635d8489250c23de36",
+    "seconds": 3.953
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_tool_primitives.py",
+      "security"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "1f8ab96c6ec497df761cee670a8e93f59222abb30b6ec97803682892a84a7597",
+    "seconds": 2.312
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "test"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "c87f6c54415e4910a4cf1fb69688f5dc95a683cf2a600e8742aba39b7c79a2d7",
+    "seconds": 2.516
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_tool_primitives.py",
+      "contract"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "6594a07262e654f1870a1ef2a738a648e30de06ae5b8a3635d8489250c23de36",
+    "seconds": 3.5
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "7ace157931a6917f4ae1e27912cfd7b642cbc0110fa125cde62f36e62ab5aacd",
+    "seconds": 1.062
+  },
+  "catalog-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_catalog_migration.py",
+      "contract"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-catalog-contract.log",
+    "sha256": "06fa5f1712538320e8e8c4eced6524ff8138b6d80b2ed0d6946ed7c915bee4b5",
+    "seconds": 0.235
+  },
+  "prior-permissions": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-permissions.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.047
+  },
+  "prior-files": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "test"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-files.log",
+    "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+    "seconds": 1.781
+  },
+  "reference": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "import os,sys,subprocess as sp,hashlib,ast,io,zipfile,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndef h(b): return hashlib.sha256(b).hexdigest()\ngit=Path('C:/Program Files/Git/mingw64/bin/git.exe')\npy=Path(sys.executable)\nassert h(git.read_bytes())=='1a0043555d254618f2d56c936c3d9a1fbfb878bc878416a133c346bc7835eda9'\nassert h(py.read_bytes())=='5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec'\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\nenv.update(PATH=str(py.parent)+';'+str(git.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),GIT_NO_LAZY_FETCH='1',GIT_ALLOW_PROTOCOL='',GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL='NUL',GIT_TERMINAL_PROMPT='0')\ndef run(*a):\n assert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\n cmd=[str(git),'--no-optional-locks','--no-replace-objects','--no-pager']\n assert Path(sp.check_output(cmd+['rev-parse','--show-toplevel'],env=env,stdin=sp.DEVNULL,timeout=8).decode().strip())==root\n return sp.check_output(cmd+list(a),env=env,stdin=sp.DEVNULL,timeout=10)\nassert run('--version').strip()==b'git version 2.55.0.windows.3' and sys.version_info[:3]==(3,11,9)\na='4c00967e87a87ce4ae0ec2e1d6af29be9cfdf494'\nb='3b7f94fac0e037a74a08b2287929e246251d2780'\nparents=run('rev-list','--parents','-1',b).decode().split()\nassert parents==[b,a,'10a35cc9de818b2418f08fb056730406d6f3d993']\nassert run('merge-base','refs/heads/hx/next03-20261213',b).strip()==b.encode()\nfiles=run('diff-tree','--no-commit-id','--no-renames','--name-status','-r',a,b).decode().splitlines()\nassert files==['A\\tdocs/RECEIPT_RECONCILIATION.md','M\\tscaffold/durable/receipt_effect.py','A\\tscaffold/durable/test_receipt_effect.py']\nsrc=run('cat-file','blob',b+':scaffold/durable/receipt_effect.py')\nassert h(src)=='bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8'\ncode=ast.parse(src)\nsymbols={n.name:[n.lineno,n.end_lineno] for n in code.body if isinstance(n,ast.FunctionDef)}\nassert 'write_once' in symbols and 'validate_text' in symbols and '_inspect' in symbols\nwith io.BytesIO() as fp:\n with zipfile.ZipFile(fp,'w') as z:\n  z.writestr(zipfile.ZipInfo('receipt_effect.py'),src)\n with zipfile.ZipFile(fp,'r') as z:\n  assert z.testzip() is None and z.namelist()==['receipt_effect.py'] and z.read('receipt_effect.py')==src\n profile={'module':h(src),'clean_reference_zip':h(fp.getvalue()),'archive_bytes':len(fp.getvalue()),'write_once':symbols['write_once'],'validate_text':symbols['validate_text'],'parents':parents,'changed_files':files,'reachable':True,'git':run('--version').decode().strip(),'python':sys.version.split()[0],'installed':False}\n\nassert profile['clean_reference_zip']=='62f73a8c4f477957464f5fcc75aae47a4f0663fbcabad85e6638f031838a2537'\nassert profile['archive_bytes']==6033 and profile['write_once']==[120,156] and profile['validate_text']==[45,70]\nprior=run('cat-file','blob',a+':scaffold/durable/receipt_effect.py')\nassert h(prior)=='3711d8cf1512ad5ddd8256f8556fb64997c1847c2b4ae2e40f80e421e3f8dc0d'\nearlier={n.name:n for n in ast.parse(prior).body if isinstance(n,ast.FunctionDef)}\nnew={n.name:n for n in code.body if isinstance(n,ast.FunctionDef)}\nassert set(earlier)<=set(new)\nchanged=[k for k in earlier if ast.dump(earlier[k])!=ast.dump(new[k])]\nassert {'write_once','validate_text'}<=set(changed) and '_inspect' not in earlier\nprofile.update(changed=changed,prior={k:[v.lineno,v.end_lineno] for k,v in earlier.items()},added=sorted(set(new)-set(earlier)))\nprint(json.dumps(profile))\n"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-reference.log",
+    "sha256": "06a7607bf58214990c1774aad89bbe677d8a513f671d090cfc9089e621598b0d",
+    "seconds": 0.312
+  },
+  "repro-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "test"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-repro-test.log",
+    "sha256": "e828a0c47f3178f3daa2ba25f941c110cb7aa7cf4e5bae8e7dcdf76aa17ff99f",
+    "seconds": 2.922
+  },
+  "repro-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "contract"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-repro-contract.log",
+    "sha256": "9afbfe217e279b870b39942b3e67d666e0e184ca20fbd103395a2954be9c607a",
+    "seconds": 4.938
+  },
+  "repro-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "security"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-repro-security.log",
+    "sha256": "7f076ffa79552e7822d66d72f73ba88b8c1fa14539d8a623ac3e6897c52bf022",
+    "seconds": 1.859
+  },
+  "workflow": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W08-TOOLS/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\",\"scaffold/runner/file_primitives.py\":\"ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1\",\"scaffold/runner/tool_primitives.py\":\"34ced8cf9fed88ec9fed51ee41b6323d554f7288a54e034bf159a00491d6776e\",\"scaffold/durable/regression_verifier.py\":\"8106c84a4ff1dff112dbc5575d1a460f5d816f80f8f463bab79df67af8fdc79b\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08-TOOLS/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\nimport subprocess as sp\\npy=Path('C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe')\\ngit=Path('C:/Program Files/Git/mingw64/bin/git.exe')\\nentry=root/'scaffold/runner/tool_primitives.py'\\nmerge='3b7f94fac0e037a74a08b2287929e246251d2780'\\nprior='4c00967e87a87ce4ae0ec2e1d6af29be9cfdf494'\\nsecond='10a35cc9de818b2418f08fb056730406d6f3d993'\\nassert hashlib.sha256(py.read_bytes()).hexdigest()=='5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec'\\nassert hashlib.sha256(git.read_bytes()).hexdigest()=='1a0043555d254618f2d56c936c3d9a1fbfb878bc878416a133c346bc7835eda9'\\ncommands=[['rev-parse','--show-toplevel','--absolute-git-dir','--git-common-dir'],['--version'],['rev-list','--parents','-n','1',merge],['merge-base','--is-ancestor',merge,'refs/heads/hx/next03-20261213'],['diff-tree','--no-commit-id','--no-renames','--name-status','-r',prior,merge]]\\ncommands.extend([['cat-file','blob',ref+':scaffold/durable/receipt_effect.py'] for ref in (merge,prior)])\\ngcmd=[sp.list2cmdline([git,'--no-optional-locks','--no-replace-objects','--no-pager','-c','core.fsmonitor=false','-c','core.hooksPath=NUL',*cmd]) for cmd in commands]\\npcmd=[sp.list2cmdline([py,'-IB','-S',s]) for s in ('--version',entry)]\\nruns=[]\\ndef audit(event,a):\\n if event=='subprocess.Popen':\\n  exe,cmd,cwd,env=a\\n  assert exe is None and (cmd in gcmd or cmd in pcmd)\\n  if cmd in gcmd:\\n   assert cmd in gcmd and Path(cwd)==root and env['GIT_NO_LAZY_FETCH']=='1' and env['GIT_ALLOW_PROTOCOL']==''\\n   assert env['GIT_CONFIG_NOSYSTEM']=='1' and env['GIT_CONFIG_GLOBAL']=='NUL'\\n   runs.append('git')\\n  else:\\n   assert cmd in pcmd and (Path(cwd)==root or Path(cwd).parent==here)\\n   assert set(env)=={'SystemRoot'}\\n   runs.append('python')\\n  return\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\n\\nfrom scaffold.runner import tool_primitives as t\\nhost=t.ToolHost(here)\\ndef exercise(op,num,arg):\\n d=here/('tools-'+secrets.token_hex(8))\\n d.mkdir()\\n r=dict(work_id='HX-W08',capability='HIVE-'+num,operation=op,argument=arg)\\n g=stage.Grant('HX-W08',op,d/'result',t.input_digest(d,r),time.time_ns()+60_000_000_000)\\n sub=host.bind_tools(directory=d,grant=g,argument=arg)\\n before=len(runs)\\n assert sub(dict(r,argument='unapproved'))=='denied'\\n assert sub(dict(r,work_id='HX-OTHER'))=='denied'\\n assert sub(dict(r,capability='HIVE-999'))=='denied' and before==len(runs)\\n result=sub(r)\\n assert result.operation==op and result.capability==r['capability'] and len(runs)>before\\n assert not any(d.iterdir()) and sub(r)==result\\n after=len(runs)\\n g.revoke()\\n assert sub(r)=='denied' and after==len(runs) and not any(d.iterdir())\\n return json.loads(result.value)\\nprofile=exercise('system_probe','501','git_python')\\nassert profile['git'][0]=='git version 2.55.0.windows.3' and profile['python'][0]=='Python 3.11.9'\\ninfo=exercise('git_inspect','164','receipt_merge')\\nassert info['parents']==[prior,second] and info['merge']==merge and len(info['changes'])==3\\npos=[]\\nfor symbol,left,right in [('validate_text',[31,48],[45,70]),('write_once',[58,94],[120,156])]:\\n r=exercise('source_locate','162',symbol)\\n assert r['symbol']==symbol and r['before']==left and r['after']==right and r['removed']>0 and r['added']>0\\n pos.append(r['diff_sha256'])\\nassert len(set(pos))==2\\nz=exercise('library_build','171','receipt_effect')\\nassert z['size']==6033 and z['sha256']=='62f73a8c4f477957464f5fcc75aae47a4f0663fbcabad85e6638f031838a2537'\\nassert z['origin']=='receipt.zip/receipt_effect.py' and z['current'][0] is True and z['mismatch'][0] is False\\nproof=exercise('test_regression','167','replay_and_conflict')\\nassert proof['route']=='HIVE-167' and proof['passed'] is True and proof['revision']==merge\\nassert proof['original']['exit']==1 and proof['repaired']['exit']==0\\nassert proof['original']['report_sha256']=='a28dc3b209100a6a3ed67cdf5edbdaba22395187f80ae04afa4d090f77a19683'\\nassert proof['repaired']['report_sha256']=='f0352e6afd90bafed5454f33431815c3b17f60696c30a039d3807168072e173d'\\nprint(json.dumps(dict(revision=merge,symbol_diff=pos,build=z['sha256'],smoke=True,regression=[1,0],replays=6,revocations=6,prelaunch_denials=18,git_processes=runs.count('git'),python_processes=runs.count('python'),published=0)))\"],cwd=d,env=env,timeout=55,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+    ],
+    "revision": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-workflow.log",
+    "sha256": "b840c7d55acbcfd12c4e875909115da94bb79705f357674f29f6e19a4ec11a2c",
+    "seconds": 4.281
+  }
+}
