@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T01:30:32+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T01:39:09+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 53e89b383fe3b42fec6fb9e798c13e8c531cb038. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:30:32+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 8a560e32c40312137108babed05b2a441a24102e. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:39:09+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-69 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+70 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W08-MEDIA a1. Serial builder on hive/W08-MEDIA-a1. See [W08-MEDIA brief](packets/W08-MEDIA/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W08-MEDIA integrated at 8a560e32c40312137108babed05b2a441a24102e. Converted unsigned PCM, trimmed ten frames to six and normalized the sample peak to 8192. Independently verified the raw digest, 256 ramp values, 765 normalized samples, signed ties, silence, ten replays and ten revocations. Three malformed WAVs refused. The gateway can allow a request before the decoder rejects a trim beyond actual length. No publication, playback or perceptual loudness claim. See [integration](packets/W08-MEDIA/a1/integration.json).
 
 ## Session 9
 

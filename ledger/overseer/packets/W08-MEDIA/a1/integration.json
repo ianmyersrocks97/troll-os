@@ -1,0 +1,357 @@
+{
+  "id": "W08-MEDIA",
+  "built_commit": "87dea067ec63a215ddf7adf68ea923806f019feb",
+  "commit": "8a560e32c40312137108babed05b2a441a24102e",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "test"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+      "seconds": 1.687
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "contract"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+      "seconds": 1.703
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "security"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "8c3681effdf18e8167d7318b39a04c49ebf28e73768c4b8e5a1ce4d6fac61979",
+      "seconds": 1.61
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "test"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+      "seconds": 1.703
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "contract"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+      "seconds": 1.687
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "d193541b8c5bbb14dbd401b5b6b2dc10392b2011bae6339f3dec802b11af2902",
+      "seconds": 0.703
+    },
+    "catalog-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-catalog-contract.log",
+      "sha256": "96672e00ab4862780b2480e7383449f42086e93f36337e213b2c7ad41364fd57",
+      "seconds": 0.219
+    },
+    "prior-permissions": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-prior-permissions.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 3.797
+    },
+    "file-family": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_primitives.py",
+        "test"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-file-family.log",
+      "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+      "seconds": 1.766
+    },
+    "media-control": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport io,wave,hashlib,struct,csv,json\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ncatalog=root/'catalog/HIVE_catalog_620_flagged_v2.csv'\nassert catalog.resolve(strict=True)==catalog and hashlib.sha256(catalog.read_bytes()).hexdigest()=='81db63e5a176721b4f42cdc749f71877553788736ea2792e579b3af90230caae'\nrows={r['id']:r for r in csv.DictReader(io.StringIO(catalog.read_text(encoding='utf-8-sig')))}\nassert rows['HIVE-323']['minimum_proof']=='decode and expected sample count'\nassert rows['HIVE-324']['minimum_proof']=='timing and loudness'\nframes=bytes([0,127,128,129,192,64,160,96,255,128])\nstream=io.BytesIO()\nwith wave.open(stream,'wb') as dst:\n dst.setparams((1,1,8000,0,'NONE','not compressed'))\n dst.writeframes(frames)\nraw=stream.getvalue()\nassert len(raw)==54 and raw[:4]==b'RIFF' and raw[8:16]==b'WAVEfmt ' and raw[36:40]==b'data'\nwith wave.open(io.BytesIO(raw),'rb') as src:\n assert src.getparams()[:4]==(1,1,8000,10)\n assert src.readframes(11)==frames\nexpect=(-32768,-256,0,256,16384,-16384,8192,-8192,32512,0)\nassert tuple((sample-128)*256 for sample in frames)==expect\ncut=expect[2:8]\nout=struct.pack('<6h',0,128,8192,-8192,4096,-4096)\nassert tuple(sample//2 for sample in cut)==struct.unpack('<6h',out)\nassert max(map(abs,struct.unpack('<6h',out)))==8192\nwith wave.open(io.BytesIO(raw[:-1]),'rb') as bogus:\n assert bogus.getnframes()==10 and len(bogus.readframes(10))==9\nprint(json.dumps(dict(source_sha256=hashlib.sha256(raw).hexdigest(),source_frames=10,frames=6,peak=8192,expected_pcm16le_sha256=hashlib.sha256(out).hexdigest(),truncated_file_reported=10,truncated_file_decoded=9,scope='synthetic PCM proof, in memory, not perceptual loudness or device playback')))"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-media-control.log",
+      "sha256": "29c4b705794b32ed0c0f466c5d9a9e23bd7e595dc7bf46e83c54f77378268c64",
+      "seconds": 0.046
+    },
+    "data-family": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "contract"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-data-family.log",
+      "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+      "seconds": 1.844
+    },
+    "workflow": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W08-MEDIA/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\",\"scaffold/runner/file_primitives.py\":\"ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1\",\"scaffold/runner/media_primitives.py\":\"b6c8d12d2676170f5bf77b272fcb6a06a1cdfd178dc0dbca029c46a65fdf9ee4\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08-MEDIA/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nfrom scaffold.runner import media_primitives as m\\nhost=m.MediaHost(here)\\nimport wave,struct,math\\nfrom fractions import Fraction\\ndef wav(data,width=1):\\n f=io.BytesIO()\\n with wave.open(f,'wb') as a:\\n  a.setparams((1,width,8000,0,'NONE','not compressed'))\\n  a.writeframes(data)\\n return f.getvalue()\\ndef decode(buf,n):\\n assert type(buf) is bytes and len(buf)==44+n*2\\n with wave.open(io.BytesIO(buf),'rb') as a:\\n  assert a.getparams()[:4]==(1,2,8000,n)\\n  vals=a.readframes(n+1)\\n  assert a.readframes(1)==b''\\n  return struct.unpack('<%dh'%n,vals)\\ndef sha(b):return hashlib.sha256(b).hexdigest()\\noriginal=wav(bytes([0,127,128,129,192,64,160,96,255,128]))\\nassert sha(original)=='b1130cc6e52609a9db02ce34a5287d4ae46c21d4e87b4654a2db0b2f2d3d145c'\\n\\ncounts=[0,0]\\ndef perform(name,raw,ok=True,**kw):\\n scope=here/('media-'+secrets.token_hex(8))\\n scope.mkdir()\\n op='audio_'+name\\n req=dict(work_id='HX-W08',operation=op,capability='HIVE-323' if name=='convert' else 'HIVE-324',**kw)\\n g=stage.Grant(req['work_id'],op,scope/'result',m.input_digest(scope,req,raw),time.time_ns()+60_000_000_000)\\n send=host.bind_media(directory=scope,grant=g)\\n assert send(dict(req,work_id='HX-OTHER'),raw)=='denied'\\n assert send(req,raw+b'!')=='denied'\\n if name=='normalize':assert send(dict(req,peak=400),raw)=='denied'\\n a=send(req,raw)\\n assert not list(scope.iterdir())\\n if not ok:\\n  counts[1]+=1\\n  assert a=='denied'\\n  return\\n assert a.operation==op and a.capability==req['capability'] and type(a.value) is bytes\\n assert send(req,raw)==a\\n g.revoke()\\n assert send(req,raw)=='denied' and not list(scope.iterdir())\\n counts[0]+=1\\n return a.value\\na=perform('convert',original)\\nassert decode(a,10)==(-32768,-256,0,256,16384,-16384,8192,-8192,32512,0)\\nb=perform('trim',a,start=2,end=8)\\nassert decode(b,6)==(0,256,16384,-16384,8192,-8192)\\nc=perform('normalize',b,peak=8192)\\nassert decode(c,6)==(0,128,8192,-8192,4096,-4096)\\nassert sha(c[44:])=='75a660c3e16e87bb98cbe7f639a691a6a1896883df9915b21afb3b24c3647de5'\\nramp=wav(bytes(range(256)))\\nexpanded=perform('convert',ramp)\\nassert decode(expanded,256)==tuple(range(-32768,32768,256))\\ncropped=perform('trim',expanded,start=0,end=255)\\nsamples=decode(cropped,255)\\nassert samples==tuple(range(-32768,32512,256))\\ndef expected(v,level):\\n num=Fraction(abs(v)*level,32768)\\n return int(num+Fraction(1,2))*(-1 if v<0 else 1)\\nfor peak in [511,8192,32767]:\\n normalized=perform('normalize',cropped,peak=peak)\\n assert decode(normalized,255)==tuple(expected(n,peak) for n in samples)\\nties=wav(struct.pack('<5h',-2,-1,0,1,2),2)\\nassert decode(perform('normalize',ties,peak=1),5)==(-1,-1,0,1,1)\\nblank=wav(bytes(40),2)\\nassert perform('normalize',blank,peak=2048)==blank\\nfor malformed in [original[:-1],original+b'x',original[:22]+b'\\\\x02\\\\x00'+original[24:]]:\\n perform('convert',malformed,False)\\nprint(json.dumps(dict(source=sha(original),output_pcm=sha(c[44:]),frames=6,peak=8192,ramp_check=256,normalized_samples=765,half_ties=2,silence_frames=20,replays=counts[0],revocations=counts[0],invalid_rejected=counts[1],published=0)))\"],cwd=d,env=env,timeout=55,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+      ],
+      "revision": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "branch": "hive/W08-MEDIA-a1",
+      "exit": 0,
+      "log": "before-workflow.log",
+      "sha256": "45c2ab340a6dd900c36e52c7069c9f059b8250467f43236178cd35602bda82c6",
+      "seconds": 1.547
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "test"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+      "seconds": 7.328
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "contract"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+      "seconds": 2.204
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "security"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "8c3681effdf18e8167d7318b39a04c49ebf28e73768c4b8e5a1ce4d6fac61979",
+      "seconds": 1.796
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "test"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+      "seconds": 2.454
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "contract"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+      "seconds": 2.187
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "f942c941d71f4eae57226d57292a5fd717f928a6d052fe68b873f7ac752d33d3",
+      "seconds": 1.453
+    },
+    "catalog-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-catalog-contract.log",
+      "sha256": "96672e00ab4862780b2480e7383449f42086e93f36337e213b2c7ad41364fd57",
+      "seconds": 0.219
+    },
+    "prior-permissions": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-permissions.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 4.047
+    },
+    "file-family": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_primitives.py",
+        "test"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-file-family.log",
+      "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+      "seconds": 3.047
+    },
+    "media-control": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nimport io,wave,hashlib,struct,csv,json\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ncatalog=root/'catalog/HIVE_catalog_620_flagged_v2.csv'\nassert catalog.resolve(strict=True)==catalog and hashlib.sha256(catalog.read_bytes()).hexdigest()=='81db63e5a176721b4f42cdc749f71877553788736ea2792e579b3af90230caae'\nrows={r['id']:r for r in csv.DictReader(io.StringIO(catalog.read_text(encoding='utf-8-sig')))}\nassert rows['HIVE-323']['minimum_proof']=='decode and expected sample count'\nassert rows['HIVE-324']['minimum_proof']=='timing and loudness'\nframes=bytes([0,127,128,129,192,64,160,96,255,128])\nstream=io.BytesIO()\nwith wave.open(stream,'wb') as dst:\n dst.setparams((1,1,8000,0,'NONE','not compressed'))\n dst.writeframes(frames)\nraw=stream.getvalue()\nassert len(raw)==54 and raw[:4]==b'RIFF' and raw[8:16]==b'WAVEfmt ' and raw[36:40]==b'data'\nwith wave.open(io.BytesIO(raw),'rb') as src:\n assert src.getparams()[:4]==(1,1,8000,10)\n assert src.readframes(11)==frames\nexpect=(-32768,-256,0,256,16384,-16384,8192,-8192,32512,0)\nassert tuple((sample-128)*256 for sample in frames)==expect\ncut=expect[2:8]\nout=struct.pack('<6h',0,128,8192,-8192,4096,-4096)\nassert tuple(sample//2 for sample in cut)==struct.unpack('<6h',out)\nassert max(map(abs,struct.unpack('<6h',out)))==8192\nwith wave.open(io.BytesIO(raw[:-1]),'rb') as bogus:\n assert bogus.getnframes()==10 and len(bogus.readframes(10))==9\nprint(json.dumps(dict(source_sha256=hashlib.sha256(raw).hexdigest(),source_frames=10,frames=6,peak=8192,expected_pcm16le_sha256=hashlib.sha256(out).hexdigest(),truncated_file_reported=10,truncated_file_decoded=9,scope='synthetic PCM proof, in memory, not perceptual loudness or device playback')))"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-media-control.log",
+      "sha256": "29c4b705794b32ed0c0f466c5d9a9e23bd7e595dc7bf46e83c54f77378268c64",
+      "seconds": 0.093
+    },
+    "data-family": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "contract"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-data-family.log",
+      "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+      "seconds": 2.579
+    },
+    "workflow": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W08-MEDIA/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\",\"scaffold/runner/file_primitives.py\":\"ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1\",\"scaffold/runner/media_primitives.py\":\"b6c8d12d2676170f5bf77b272fcb6a06a1cdfd178dc0dbca029c46a65fdf9ee4\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08-MEDIA/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nfrom scaffold.runner import media_primitives as m\\nhost=m.MediaHost(here)\\nimport wave,struct,math\\nfrom fractions import Fraction\\ndef wav(data,width=1):\\n f=io.BytesIO()\\n with wave.open(f,'wb') as a:\\n  a.setparams((1,width,8000,0,'NONE','not compressed'))\\n  a.writeframes(data)\\n return f.getvalue()\\ndef decode(buf,n):\\n assert type(buf) is bytes and len(buf)==44+n*2\\n with wave.open(io.BytesIO(buf),'rb') as a:\\n  assert a.getparams()[:4]==(1,2,8000,n)\\n  vals=a.readframes(n+1)\\n  assert a.readframes(1)==b''\\n  return struct.unpack('<%dh'%n,vals)\\ndef sha(b):return hashlib.sha256(b).hexdigest()\\noriginal=wav(bytes([0,127,128,129,192,64,160,96,255,128]))\\nassert sha(original)=='b1130cc6e52609a9db02ce34a5287d4ae46c21d4e87b4654a2db0b2f2d3d145c'\\n\\ncounts=[0,0]\\ndef perform(name,raw,ok=True,**kw):\\n scope=here/('media-'+secrets.token_hex(8))\\n scope.mkdir()\\n op='audio_'+name\\n req=dict(work_id='HX-W08',operation=op,capability='HIVE-323' if name=='convert' else 'HIVE-324',**kw)\\n g=stage.Grant(req['work_id'],op,scope/'result',m.input_digest(scope,req,raw),time.time_ns()+60_000_000_000)\\n send=host.bind_media(directory=scope,grant=g)\\n assert send(dict(req,work_id='HX-OTHER'),raw)=='denied'\\n assert send(req,raw+b'!')=='denied'\\n if name=='normalize':assert send(dict(req,peak=400),raw)=='denied'\\n a=send(req,raw)\\n assert not list(scope.iterdir())\\n if not ok:\\n  counts[1]+=1\\n  assert a=='denied'\\n  return\\n assert a.operation==op and a.capability==req['capability'] and type(a.value) is bytes\\n assert send(req,raw)==a\\n g.revoke()\\n assert send(req,raw)=='denied' and not list(scope.iterdir())\\n counts[0]+=1\\n return a.value\\na=perform('convert',original)\\nassert decode(a,10)==(-32768,-256,0,256,16384,-16384,8192,-8192,32512,0)\\nb=perform('trim',a,start=2,end=8)\\nassert decode(b,6)==(0,256,16384,-16384,8192,-8192)\\nc=perform('normalize',b,peak=8192)\\nassert decode(c,6)==(0,128,8192,-8192,4096,-4096)\\nassert sha(c[44:])=='75a660c3e16e87bb98cbe7f639a691a6a1896883df9915b21afb3b24c3647de5'\\nramp=wav(bytes(range(256)))\\nexpanded=perform('convert',ramp)\\nassert decode(expanded,256)==tuple(range(-32768,32768,256))\\ncropped=perform('trim',expanded,start=0,end=255)\\nsamples=decode(cropped,255)\\nassert samples==tuple(range(-32768,32512,256))\\ndef expected(v,level):\\n num=Fraction(abs(v)*level,32768)\\n return int(num+Fraction(1,2))*(-1 if v<0 else 1)\\nfor peak in [511,8192,32767]:\\n normalized=perform('normalize',cropped,peak=peak)\\n assert decode(normalized,255)==tuple(expected(n,peak) for n in samples)\\nties=wav(struct.pack('<5h',-2,-1,0,1,2),2)\\nassert decode(perform('normalize',ties,peak=1),5)==(-1,-1,0,1,1)\\nblank=wav(bytes(40),2)\\nassert perform('normalize',blank,peak=2048)==blank\\nfor malformed in [original[:-1],original+b'x',original[:22]+b'\\\\x02\\\\x00'+original[24:]]:\\n perform('convert',malformed,False)\\nprint(json.dumps(dict(source=sha(original),output_pcm=sha(c[44:]),frames=6,peak=8192,ramp_check=256,normalized_samples=765,half_ties=2,silence_frames=20,replays=counts[0],revocations=counts[0],invalid_rejected=counts[1],published=0)))\"],cwd=d,env=env,timeout=55,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+      ],
+      "revision": "8a560e32c40312137108babed05b2a441a24102e",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-workflow.log",
+      "sha256": "45c2ab340a6dd900c36e52c7069c9f059b8250467f43236178cd35602bda82c6",
+      "seconds": 1.906
+    }
+  },
+  "evidence": {
+    "Implement the W08 media primitives using the W02 HIVE-323 and HIVE-324 rows. Convert real deterministic audio bytes (PCM WAV encoding change with exact sample proof), trim by frame and normalize to a specified safe peak. Decode independently and verify actual sample counts, order, timing and levels. Prove changed-input behavior, not a fixed answer. Make the narrow format and lack of perceptual loudness qualification explicit.": "after-test.log",
+    "Use the existing HIVE gateway and W04 authority with per-operation scope, input binding, expiry, STOP and revocation. Exercise the file-independent local workflow under a bounded host and reject mismatched authority and output substitution. No new capability ID, store, shell, deletion, device or network. Demonstrate fallback and no duplicate effects.": "after-contract.log",
+    "Reject inconsistent chunk sizes and truncation even if the header count looks correct, invalid rates, encodings or channels, clipping, nonfinite, out-of-range and ambiguous arguments, oversized and malformed data. Check ordinary and boundary cases, exact integer rounding, zero and silence handling. Preserve earlier authorities and regressions.": "after-security.log"
+  },
+  "hashes": {
+    "Implement the W08 media primitives using the W02 HIVE-323 and HIVE-324 rows. Convert real deterministic audio bytes (PCM WAV encoding change with exact sample proof), trim by frame and normalize to a specified safe peak. Decode independently and verify actual sample counts, order, timing and levels. Prove changed-input behavior, not a fixed answer. Make the narrow format and lack of perceptual loudness qualification explicit.": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+    "Use the existing HIVE gateway and W04 authority with per-operation scope, input binding, expiry, STOP and revocation. Exercise the file-independent local workflow under a bounded host and reject mismatched authority and output substitution. No new capability ID, store, shell, deletion, device or network. Demonstrate fallback and no duplicate effects.": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+    "Reject inconsistent chunk sizes and truncation even if the header count looks correct, invalid rates, encodings or channels, clipping, nonfinite, out-of-range and ambiguous arguments, oversized and malformed data. Check ordinary and boundary cases, exact integer rounding, zero and silence handling. Preserve earlier authorities and regressions.": "8c3681effdf18e8167d7318b39a04c49ebf28e73768c4b8e5a1ce4d6fac61979"
+  }
+}
