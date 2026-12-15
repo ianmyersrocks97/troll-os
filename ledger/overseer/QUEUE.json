@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T12:28:27+00:00",
+  "updated": "2026-12-15T12:39:57+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6529,23 +6529,25 @@
       "criteria": "Bind offline W19 and W26 evidence to the exact reviewed integrations, observed measurements and dispositions. Keep development, failures, retries, unknowns, unverified or withdrawn and distinct production decisions separate. No approval or real credited contribution. Compare equivalent admitted operations using explicit nonmonetary assumptions and independently checked exact arithmetic. Include changed inputs, pressure, failure, replay, duplicate and incomplete evidence cases, bounded scenario totals and measured overhead. No invented benefit or valued transfer. Refuse changed evidence, duplicate ownership, unsupported inputs, invalid counters or signed-but-unadmitted claims. No persistence, model, peer contact, untrusted execution, publication or economics recommendation. Retain accurate zero activation and evidence limitations.",
       "source": "W27",
       "parent": "W27",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W19",
         "W26"
       ],
       "rank": 77,
       "attempt": 1,
-      "updated": "2026-12-15T12:28:27+00:00",
+      "updated": "2026-12-15T12:39:57+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W27-SIM-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W27-SIM/a1/criteria.json"
+        "ledger/overseer/packets/W27-SIM/a1/criteria.json",
+        "ledger/overseer/packets/W27-SIM/a1/integration.json",
+        "ledger/overseer/packets/W27-SIM/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6553,7 +6555,11 @@
         "Compare equivalent admitted operations using explicit nonmonetary assumptions and independently checked exact arithmetic. Include changed inputs, pressure, failure, replay, duplicate and incomplete evidence cases, bounded scenario totals and measured overhead. No invented benefit or valued transfer.",
         "Refuse changed evidence, duplicate ownership, unsupported inputs, invalid counters or signed-but-unadmitted claims. No persistence, model, peer contact, untrusted execution, publication or economics recommendation. Retain accurate zero activation and evidence limitations."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "review.md_sha256": "dfc7a2c39700f6b46953a3b90a5e20a9965845a0e30f55f66aafd643cf3d95cf",
+      "integration.json_sha256": "10b2c39e2bc19a927a598697e935566c75c79774fbc7f5661a06d6f35d82cb16",
+      "protected.json_sha256": "f0a330cbba35040665e5cfe19f26b12a6f069b966c124b551b6e8a16bd7ebcb5"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

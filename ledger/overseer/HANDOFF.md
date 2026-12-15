@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T12:28:27+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T12:39:57+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4f3b1265cb326275fc3e1dfe97ff81fda8cc48f2. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T12:28:27+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation c5d749c7482386aa77490a012a96552065fad2d5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T12:39:57+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-104 DONE, 1 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+105 DONE, 0 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W27-SIM a1. Serial builder on hive/W27-SIM-a1. See [W27-SIM brief](packets/W27-SIM/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W27-SIM integrated at c5d749c7482386aa77490a012a96552065fad2d5. Rechecked the same-host pair and inert import records. Eighteen successful checksum observations covered two distinct inputs. Both recovery copy counters were missing. Totals stay unknown. No contribution attributed, paid or activated. [Reproduce](../../reports/W27_SIM.md) ? [Explicit interpreter rerun](packets/W27-SIM/a1/interpreter-check.json). See [integration](packets/W27-SIM/a1/integration.json).
 
 ## Session 9
 
+- [W27-SIM](../../reports/W27_SIM.md) c5d749c. 18 completions, two distinct inputs. No attribution or issuance.
 - [W26-QUARANTINE](../../reports/W26_QUARANTINE.md) efe0c94. One inert inventory withdrawn. Synthetic opt-in and issuer only.
 - [HI-02](../../reports/HI02_RECOVERY.md) 7a834e1. Direct cancel, fresh DBOS context, explicit retry and one receipt. No unmet gap on this fixture. LongHorizon NOT_RUN.
 - [W25-SHADOW](../../reports/W25_SHADOW.md) 4489888. Open synthetic comparison 4 to 10 of 10. No sealed evaluation or promotion.

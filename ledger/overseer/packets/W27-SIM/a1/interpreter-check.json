@@ -1,0 +1,45 @@
+{
+  "utc": "2026-12-15T12:39:26+00:00",
+  "head": "c5d749c7482386aa77490a012a96552065fad2d5",
+  "scope": "Supplementary post-merge repetition with explicit interpreter. Does not retroactively establish executable identity in prior logs.",
+  "version": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "interpreter_sha256": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec",
+  "checks": {
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "absolute-test.log",
+      "sha256": "a241e50750dbe9bde701905dea04be40410d398932f06e01025174aab54f4de2",
+      "seconds": 0.188
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "absolute-contract.log",
+      "sha256": "b5f1af6b4a0aad4fc4d1ef68d2341ea0392f5e34472fbeb5e713fe9f60d635ba",
+      "seconds": 0.187
+    },
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "absolute-security.log",
+      "sha256": "25b5eb76dcf542a9120bfaec36cfd3ea30962af1bb78a620df1198171a5377d1",
+      "seconds": 0.297
+    }
+  }
+}

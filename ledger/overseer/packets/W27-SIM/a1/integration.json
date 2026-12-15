@@ -1,0 +1,193 @@
+{
+  "id": "W27-SIM",
+  "built_commit": "87abca0b34bcb275af4d2929472cf3d07759c883",
+  "commit": "c5d749c7482386aa77490a012a96552065fad2d5",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "test"
+      ],
+      "revision": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "branch": "hive/W27-SIM-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "a241e50750dbe9bde701905dea04be40410d398932f06e01025174aab54f4de2",
+      "seconds": 0.093
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "contract"
+      ],
+      "revision": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "branch": "hive/W27-SIM-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "b5f1af6b4a0aad4fc4d1ef68d2341ea0392f5e34472fbeb5e713fe9f60d635ba",
+      "seconds": 0.11
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "security"
+      ],
+      "revision": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "branch": "hive/W27-SIM-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "25b5eb76dcf542a9120bfaec36cfd3ea30962af1bb78a620df1198171a5377d1",
+      "seconds": 0.125
+    },
+    "retained-evidence": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,re\nR=Path('D:/hive-work/hx-resume-20261213/integration')\nP=R/'ledger/overseer/packets'\nassert R==Path.cwd().resolve() and not (P.parent/'STOP').exists()\ndef item(p,d):\n assert p.is_relative_to(R) and p.resolve(strict=True)==p and p.stat().st_nlink==1 and p.stat().st_size<4000000\n data=p.read_bytes()\n assert hashlib.sha256(data).hexdigest()==d\n return data\ndef verify(row,key):\n p=R/row['relative_dir']\n assert p.parent==P/key and re.fullmatch('a[1-3]',p.name) and row['builder']!=row['reviewer']\n raw={f:item(p/f,row['hashes'][f]) for f in ('review.md','integration.json','protected.json')}\n assert raw['review.md'].splitlines()[0]==b'ACCEPT'\n rec=json.loads(raw['integration.json'])\n prot=json.loads(raw['protected.json'])\n assert prot['matched'] is True and rec['id']==key and rec['built_commit']==row['accepted_build'] and rec['commit']==row['merge']==prot['continuation_head']\n assert set(rec['before'])==set(rec['after']) and len(rec['after'])==row['after']\n changed={k for k in rec['before'] if rec['before'][k]['command']!=rec['after'][k]['command']}\n assert changed=={'W09-DEV':{'challenge'},'W03-RUBRIC':{'pairs'}}.get(key,set()),(key,changed)\n for stage,sha in [('before',row['accepted_build']),('after',row['merge'])]:\n  for k,cmd in rec[stage].items():\n   assert cmd['revision']==sha and type(cmd['exit']) is int and cmd['exit']==0 and cmd['log']==stage+'-'+k+'.log' and re.fullmatch('[A-Za-z0-9_-]+',k)\n   item(p/cmd['log'],cmd['sha256'])\n return len(rec['before'])+len(rec['after'])\ndef check(name,h):\n c=json.loads(item(P/name,h))\n recs=c['integrations']\n total=sum(verify(row,k) for k,row in recs.items())\n for n,v in c.get('supplements',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n for n,v in c.get('paths',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n print('Retained development evidence:',len(recs),'reviewed merges,',total,'before and after raw logs,',len(c.get('paths',{})),'current byte pins.')\n return c\n\ny=check('W27/a1/s9-inputs.json','90b702614b588d1c58401a06a081830839aa3479cd49c11ab04f5f4d06d9f7bf')\nassert set(y['integrations'])==set(y['logs'])=={'W19-PAIR','W26-QUARANTINE'}\nfor k,z in y['logs'].items():\n assert len(z)==6\n for f,v in z.items():assert len(item(R/y['integrations'][k]['relative_dir']/f,v['sha256']))==v['bytes']\nprint('Twelve original observations matched.')"
+      ],
+      "revision": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "branch": "hive/W27-SIM-a1",
+      "exit": 0,
+      "log": "before-retained-evidence.log",
+      "sha256": "47d981eec2c71ed1cc18d292993f082c9312b1da31c1929b6b96764cde03e7b2",
+      "seconds": 0.062
+    },
+    "independent-pairs": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,re,collections\nfrom decimal import Decimal\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nz=root/'ledger/overseer/packets/W19-PAIR/a1'\nassert root==Path.cwd() and not (z.parents[2]/'STOP').exists()\ndef bindfile(name,h):\n f=root/name\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<300000 and f.is_relative_to(root)\n data=f.read_bytes()\n assert hashlib.sha256(data).hexdigest()==h\n return data\nrec=json.loads(bindfile(z/'integration.json','8c68ce91d8ee30984189431319d21e9d969d3f0390e712be38990eb85c8b1119'))\nassert b'PUBLIC = {\"HX-PAIR-A\": bytes(range(128)), \"HX-PAIR-B\": bytes(range(256)) * 12}' in bindfile('scaffold/runner/paired_trial.py','83f5ed33a38e3503dea6adfd1f56621a11f4f5b56ccf2e270a01756a4597628a')\nbindfile('scaffold/runner/test_paired_trial.py','66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6')\ndef data(stage,n):\n x=rec[stage][n]\n assert x['exit']==0 and x['revision']==rec['commit' if stage=='after' else 'built_commit']\n return bindfile(z/(stage+'-'+n+'.log'),x['sha256']).decode('ascii').splitlines()\ndef accounting(stage):\n l=data(stage,'test')\n tab=collections.defaultdict(collections.Counter)\n assert len(l)==7 and l[4]=='COUNT attempts 12 accepted 8 cancelled 4 errors 0 receipts 8 replay_unchanged 8 input 19200' and l[5]=='PASS test'\n for i,mode in enumerate(['direct','copy','copy','direct']):\n  s=l[i].split()\n  assert s[:5]==['PAIR',mode,'order',str(i+1),'ab' if i<2 else 'ba']\n  k=s[5::2]; vals=s[6::2]\n  assert k=='setup_ms first_ms warm_ms close_ms tx rx work_bytes copied input cancel_ms attempts accepted cancelled errors receipts'.split() and len(k)==len(vals)\n  row=dict(zip(k,[Decimal(v)if n.endswith('_ms')else int(v)for n,v in zip(k,vals)]))\n  assert all(value>=0 for value in row.values())\n  assert row['input']==3200+(128 if i<2 else 3072)\n  assert row['accepted']==row['receipts']==2 and row['cancelled']==1 and row['errors']==0 and row['attempts']==3\n  assert row['work_bytes']==row['input']+1553\n  assert bool(row['copied'])==(mode=='copy')\n  tab[mode].update(row)\n assert data(stage,'contract')[0]=='COUNT disconnect 1 attempts 2 accepted 1 receipts 1 bytes 256 retry 1 stale_rejected 1'\n for k in ('input','work_bytes','attempts','accepted','cancelled','errors','receipts'):\n  assert tab['direct'][k]==tab['copy'][k]\n assert tab['copy']['copied']=={'before':17639,'after':17642}[stage]\n for mode,row in tab.items():\n  values={k:str(sum((row[v] for v in fields),Decimal(0))) for k,fields in {'observed_ms':['setup_ms','first_ms','warm_ms','close_ms','cancel_ms'],'pipe_bytes':['tx','rx']}.items()}\n  print(stage,mode,row['input'],row['work_bytes'],row['copied'],values)\n return tab\nx,y=accounting('before'),accounting('after')\nprint('2 fixed payloads across 2 phases and 2 transport paths. No additional unique payload from the recovery trial. Not attributable work.')"
+      ],
+      "revision": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "branch": "hive/W27-SIM-a1",
+      "exit": 0,
+      "log": "before-independent-pairs.log",
+      "sha256": "1d736bf053bfebe5ad1eb1188cced501b50e090e27052d7642589191f411f124",
+      "seconds": 0.063
+    },
+    "independent-quarantine": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,decimal\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nz=root/'ledger/overseer/packets/W26-QUARANTINE/a1'\nassert Path.cwd()==root and not (z.parents[2]/'STOP').exists()\ndef record(path,digest):\n assert path.resolve(strict=True)==path and path.is_relative_to(root) and path.stat().st_nlink==1 and path.stat().st_size<200000\n raw=path.read_bytes()\n assert hashlib.sha256(raw).hexdigest()==digest\n return json.loads(raw,parse_float=decimal.Decimal)\ncap=record(z.parents[1]/'W27/a1/s9-inputs.json','90b702614b588d1c58401a06a081830839aa3479cd49c11ab04f5f4d06d9f7bf')\ntrack=cap['integrations']['W26-QUARANTINE']\nrec=record(z/'integration.json',track['hashes']['integration.json'])\nassert rec['built_commit']==track['accepted_build']=='de0e2f17182261598f023140968d8113f2f57735' and rec['commit']==track['merge']=='efe0c94d607dbbf61fe9407f5140e5fcf6eeb2be'\nfor stage in ('before','after'):\n rows=[]\n for mode in ('test','contract','security'):\n  meta=rec[stage][mode]\n  assert meta['log']==stage+'-'+mode+'.log' and meta['exit']==0\n  assert meta['sha256']==cap['logs']['W26-QUARANTINE'][meta['log']]['sha256']\n  row=record(z/meta['log'],meta['sha256'])\n  assert row['group']==mode and row['scope']=='synthetic-only' and row['cleaned'] is True and row['activation']=='NOT_RUN'\n  assert all(type(row[k])==int and row[k]==0 for k in ['child_exit','model_calls','violations','paid_usd'])\n  rows.append(row)\n assert [r['imports'] for r in rows]==[1,0,0]\n assert rows[0]['details']=={'after_auth_pressure':'held','archive_bytes':664,'inventory_bytes':586,'reauthorized':True,'replay':'unchanged','sightings':2,'withdrawn':True}\n assert rows[1]['details']['stop_latched'] and rows[1]['details']['gateway_refused']\n assert rows[2]['details']['signed_negatives']==24 and rows[2]['details']['operation_limit'] is True\n print(stage,[(k,str(sum(x[k] for x in rows))) for k in ('operations','input_bytes','staged_bytes','valid_test_signatures','imports','verify_ms','wall_s')])\nprint('1 inert fixture per rerun, withdrawn. No active imports, no attributable output. Signature check counts do not measure accepted work.')"
+      ],
+      "revision": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "branch": "hive/W27-SIM-a1",
+      "exit": 0,
+      "log": "before-independent-quarantine.log",
+      "sha256": "89164175e1023188c167c21961523e7b08af894125628aeb7afe71144913751d",
+      "seconds": 0.047
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "test"
+      ],
+      "revision": "c5d749c7482386aa77490a012a96552065fad2d5",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "a241e50750dbe9bde701905dea04be40410d398932f06e01025174aab54f4de2",
+      "seconds": 0.093
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "contract"
+      ],
+      "revision": "c5d749c7482386aa77490a012a96552065fad2d5",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "b5f1af6b4a0aad4fc4d1ef68d2341ea0392f5e34472fbeb5e713fe9f60d635ba",
+      "seconds": 0.11
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "security"
+      ],
+      "revision": "c5d749c7482386aa77490a012a96552065fad2d5",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "25b5eb76dcf542a9120bfaec36cfd3ea30962af1bb78a620df1198171a5377d1",
+      "seconds": 0.156
+    },
+    "retained-evidence": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,re\nR=Path('D:/hive-work/hx-resume-20261213/integration')\nP=R/'ledger/overseer/packets'\nassert R==Path.cwd().resolve() and not (P.parent/'STOP').exists()\ndef item(p,d):\n assert p.is_relative_to(R) and p.resolve(strict=True)==p and p.stat().st_nlink==1 and p.stat().st_size<4000000\n data=p.read_bytes()\n assert hashlib.sha256(data).hexdigest()==d\n return data\ndef verify(row,key):\n p=R/row['relative_dir']\n assert p.parent==P/key and re.fullmatch('a[1-3]',p.name) and row['builder']!=row['reviewer']\n raw={f:item(p/f,row['hashes'][f]) for f in ('review.md','integration.json','protected.json')}\n assert raw['review.md'].splitlines()[0]==b'ACCEPT'\n rec=json.loads(raw['integration.json'])\n prot=json.loads(raw['protected.json'])\n assert prot['matched'] is True and rec['id']==key and rec['built_commit']==row['accepted_build'] and rec['commit']==row['merge']==prot['continuation_head']\n assert set(rec['before'])==set(rec['after']) and len(rec['after'])==row['after']\n changed={k for k in rec['before'] if rec['before'][k]['command']!=rec['after'][k]['command']}\n assert changed=={'W09-DEV':{'challenge'},'W03-RUBRIC':{'pairs'}}.get(key,set()),(key,changed)\n for stage,sha in [('before',row['accepted_build']),('after',row['merge'])]:\n  for k,cmd in rec[stage].items():\n   assert cmd['revision']==sha and type(cmd['exit']) is int and cmd['exit']==0 and cmd['log']==stage+'-'+k+'.log' and re.fullmatch('[A-Za-z0-9_-]+',k)\n   item(p/cmd['log'],cmd['sha256'])\n return len(rec['before'])+len(rec['after'])\ndef check(name,h):\n c=json.loads(item(P/name,h))\n recs=c['integrations']\n total=sum(verify(row,k) for k,row in recs.items())\n for n,v in c.get('supplements',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n for n,v in c.get('paths',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n print('Retained development evidence:',len(recs),'reviewed merges,',total,'before and after raw logs,',len(c.get('paths',{})),'current byte pins.')\n return c\n\ny=check('W27/a1/s9-inputs.json','90b702614b588d1c58401a06a081830839aa3479cd49c11ab04f5f4d06d9f7bf')\nassert set(y['integrations'])==set(y['logs'])=={'W19-PAIR','W26-QUARANTINE'}\nfor k,z in y['logs'].items():\n assert len(z)==6\n for f,v in z.items():assert len(item(R/y['integrations'][k]['relative_dir']/f,v['sha256']))==v['bytes']\nprint('Twelve original observations matched.')"
+      ],
+      "revision": "c5d749c7482386aa77490a012a96552065fad2d5",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-retained-evidence.log",
+      "sha256": "47d981eec2c71ed1cc18d292993f082c9312b1da31c1929b6b96764cde03e7b2",
+      "seconds": 0.062
+    },
+    "independent-pairs": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,re,collections\nfrom decimal import Decimal\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nz=root/'ledger/overseer/packets/W19-PAIR/a1'\nassert root==Path.cwd() and not (z.parents[2]/'STOP').exists()\ndef bindfile(name,h):\n f=root/name\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<300000 and f.is_relative_to(root)\n data=f.read_bytes()\n assert hashlib.sha256(data).hexdigest()==h\n return data\nrec=json.loads(bindfile(z/'integration.json','8c68ce91d8ee30984189431319d21e9d969d3f0390e712be38990eb85c8b1119'))\nassert b'PUBLIC = {\"HX-PAIR-A\": bytes(range(128)), \"HX-PAIR-B\": bytes(range(256)) * 12}' in bindfile('scaffold/runner/paired_trial.py','83f5ed33a38e3503dea6adfd1f56621a11f4f5b56ccf2e270a01756a4597628a')\nbindfile('scaffold/runner/test_paired_trial.py','66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6')\ndef data(stage,n):\n x=rec[stage][n]\n assert x['exit']==0 and x['revision']==rec['commit' if stage=='after' else 'built_commit']\n return bindfile(z/(stage+'-'+n+'.log'),x['sha256']).decode('ascii').splitlines()\ndef accounting(stage):\n l=data(stage,'test')\n tab=collections.defaultdict(collections.Counter)\n assert len(l)==7 and l[4]=='COUNT attempts 12 accepted 8 cancelled 4 errors 0 receipts 8 replay_unchanged 8 input 19200' and l[5]=='PASS test'\n for i,mode in enumerate(['direct','copy','copy','direct']):\n  s=l[i].split()\n  assert s[:5]==['PAIR',mode,'order',str(i+1),'ab' if i<2 else 'ba']\n  k=s[5::2]; vals=s[6::2]\n  assert k=='setup_ms first_ms warm_ms close_ms tx rx work_bytes copied input cancel_ms attempts accepted cancelled errors receipts'.split() and len(k)==len(vals)\n  row=dict(zip(k,[Decimal(v)if n.endswith('_ms')else int(v)for n,v in zip(k,vals)]))\n  assert all(value>=0 for value in row.values())\n  assert row['input']==3200+(128 if i<2 else 3072)\n  assert row['accepted']==row['receipts']==2 and row['cancelled']==1 and row['errors']==0 and row['attempts']==3\n  assert row['work_bytes']==row['input']+1553\n  assert bool(row['copied'])==(mode=='copy')\n  tab[mode].update(row)\n assert data(stage,'contract')[0]=='COUNT disconnect 1 attempts 2 accepted 1 receipts 1 bytes 256 retry 1 stale_rejected 1'\n for k in ('input','work_bytes','attempts','accepted','cancelled','errors','receipts'):\n  assert tab['direct'][k]==tab['copy'][k]\n assert tab['copy']['copied']=={'before':17639,'after':17642}[stage]\n for mode,row in tab.items():\n  values={k:str(sum((row[v] for v in fields),Decimal(0))) for k,fields in {'observed_ms':['setup_ms','first_ms','warm_ms','close_ms','cancel_ms'],'pipe_bytes':['tx','rx']}.items()}\n  print(stage,mode,row['input'],row['work_bytes'],row['copied'],values)\n return tab\nx,y=accounting('before'),accounting('after')\nprint('2 fixed payloads across 2 phases and 2 transport paths. No additional unique payload from the recovery trial. Not attributable work.')"
+      ],
+      "revision": "c5d749c7482386aa77490a012a96552065fad2d5",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-independent-pairs.log",
+      "sha256": "1d736bf053bfebe5ad1eb1188cced501b50e090e27052d7642589191f411f124",
+      "seconds": 0.063
+    },
+    "independent-quarantine": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,decimal\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nz=root/'ledger/overseer/packets/W26-QUARANTINE/a1'\nassert Path.cwd()==root and not (z.parents[2]/'STOP').exists()\ndef record(path,digest):\n assert path.resolve(strict=True)==path and path.is_relative_to(root) and path.stat().st_nlink==1 and path.stat().st_size<200000\n raw=path.read_bytes()\n assert hashlib.sha256(raw).hexdigest()==digest\n return json.loads(raw,parse_float=decimal.Decimal)\ncap=record(z.parents[1]/'W27/a1/s9-inputs.json','90b702614b588d1c58401a06a081830839aa3479cd49c11ab04f5f4d06d9f7bf')\ntrack=cap['integrations']['W26-QUARANTINE']\nrec=record(z/'integration.json',track['hashes']['integration.json'])\nassert rec['built_commit']==track['accepted_build']=='de0e2f17182261598f023140968d8113f2f57735' and rec['commit']==track['merge']=='efe0c94d607dbbf61fe9407f5140e5fcf6eeb2be'\nfor stage in ('before','after'):\n rows=[]\n for mode in ('test','contract','security'):\n  meta=rec[stage][mode]\n  assert meta['log']==stage+'-'+mode+'.log' and meta['exit']==0\n  assert meta['sha256']==cap['logs']['W26-QUARANTINE'][meta['log']]['sha256']\n  row=record(z/meta['log'],meta['sha256'])\n  assert row['group']==mode and row['scope']=='synthetic-only' and row['cleaned'] is True and row['activation']=='NOT_RUN'\n  assert all(type(row[k])==int and row[k]==0 for k in ['child_exit','model_calls','violations','paid_usd'])\n  rows.append(row)\n assert [r['imports'] for r in rows]==[1,0,0]\n assert rows[0]['details']=={'after_auth_pressure':'held','archive_bytes':664,'inventory_bytes':586,'reauthorized':True,'replay':'unchanged','sightings':2,'withdrawn':True}\n assert rows[1]['details']['stop_latched'] and rows[1]['details']['gateway_refused']\n assert rows[2]['details']['signed_negatives']==24 and rows[2]['details']['operation_limit'] is True\n print(stage,[(k,str(sum(x[k] for x in rows))) for k in ('operations','input_bytes','staged_bytes','valid_test_signatures','imports','verify_ms','wall_s')])\nprint('1 inert fixture per rerun, withdrawn. No active imports, no attributable output. Signature check counts do not measure accepted work.')"
+      ],
+      "revision": "c5d749c7482386aa77490a012a96552065fad2d5",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-independent-quarantine.log",
+      "sha256": "89164175e1023188c167c21961523e7b08af894125628aeb7afe71144913751d",
+      "seconds": 0.047
+    }
+  },
+  "evidence": {
+    "Bind offline W19 and W26 evidence to the exact reviewed integrations, observed measurements and dispositions. Keep development, failures, retries, unknowns, unverified or withdrawn and distinct production decisions separate. No approval or real credited contribution.": "after-test.log",
+    "Compare equivalent admitted operations using explicit nonmonetary assumptions and independently checked exact arithmetic. Include changed inputs, pressure, failure, replay, duplicate and incomplete evidence cases, bounded scenario totals and measured overhead. No invented benefit or valued transfer.": "after-contract.log",
+    "Refuse changed evidence, duplicate ownership, unsupported inputs, invalid counters or signed-but-unadmitted claims. No persistence, model, peer contact, untrusted execution, publication or economics recommendation. Retain accurate zero activation and evidence limitations.": "after-security.log"
+  },
+  "hashes": {
+    "Bind offline W19 and W26 evidence to the exact reviewed integrations, observed measurements and dispositions. Keep development, failures, retries, unknowns, unverified or withdrawn and distinct production decisions separate. No approval or real credited contribution.": "a241e50750dbe9bde701905dea04be40410d398932f06e01025174aab54f4de2",
+    "Compare equivalent admitted operations using explicit nonmonetary assumptions and independently checked exact arithmetic. Include changed inputs, pressure, failure, replay, duplicate and incomplete evidence cases, bounded scenario totals and measured overhead. No invented benefit or valued transfer.": "b5f1af6b4a0aad4fc4d1ef68d2341ea0392f5e34472fbeb5e713fe9f60d635ba",
+    "Refuse changed evidence, duplicate ownership, unsupported inputs, invalid counters or signed-but-unadmitted claims. No persistence, model, peer contact, untrusted execution, publication or economics recommendation. Retain accurate zero activation and evidence limitations.": "25b5eb76dcf542a9120bfaec36cfd3ea30962af1bb78a620df1198171a5377d1"
+  }
+}
