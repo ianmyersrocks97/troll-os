@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T05:40:00+00:00",
+  "updated": "2026-12-15T05:57:14+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5772,7 +5772,7 @@
       "criteria": "Reproduce the lost focused Research label on the accepted desk at 62x20 before the fix. Use an automated regression with the actual Textual renderer. Then show every button simultaneously readable, full active label and unique non-colour > marker for each of 15 focus positions, including Research and Settings. Check 62x20 and 80x24, normal and high contrast and both traversal directions. Keep the advertised keyboard operation and visible names unchanged. Change presentation only, retain all current workflow, trust, control, bound job and temporary data guarantees. Rerun the real original HIVE journey and verify its independent archive proof, replay and emergency controls. HIVE has the sole authority. Preserve all existing assertions. Allow exactly the two changed W15 pins in the W16 launcher, verified from source, with no change to its executable logic, privilege, child or assertion. Retain prior contract and security tests, including fallback, no duplicate effects or receipts, cancellation, refusal and cleanup. No real user input, browser or external service. Record exact root cause, evidence and limits without broader accessibility, containment or activation claims.",
       "source": "W15",
       "parent": "W15",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W01",
         "W04",
@@ -5780,10 +5780,10 @@
       ],
       "rank": 65,
       "attempt": 1,
-      "updated": "2026-12-15T05:40:00+00:00",
+      "updated": "2026-12-15T05:57:14+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W15-FOCUS-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -5791,7 +5791,9 @@
         "BUILD_PLAN.md",
         "ledger/overseer/packets/W15/a1/criteria.json",
         "ledger/overseer/packets/W15/a1/failure.json",
-        "ledger/overseer/packets/W15-FOCUS/a1/criteria.json"
+        "ledger/overseer/packets/W15-FOCUS/a1/criteria.json",
+        "ledger/overseer/packets/W15-FOCUS/a1/integration.json",
+        "ledger/overseer/packets/W15-FOCUS/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -5799,7 +5801,11 @@
         "Change presentation only, retain all current workflow, trust, control, bound job and temporary data guarantees. Rerun the real original HIVE journey and verify its independent archive proof, replay and emergency controls. HIVE has the sole authority. Preserve all existing assertions. Allow exactly the two changed W15 pins in the W16 launcher, verified from source, with no change to its executable logic, privilege, child or assertion.",
         "Retain prior contract and security tests, including fallback, no duplicate effects or receipts, cancellation, refusal and cleanup. No real user input, browser or external service. Record exact root cause, evidence and limits without broader accessibility, containment or activation claims."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "review.md_sha256": "fb037495288f6e0e8000a1a8c7f3222e6430ab725a552faa581077beaee5bc98",
+      "integration.json_sha256": "85bfb2c45e7ed51efc8fa7d8e5d7fad74b608927da6f9e564fd95ece92cb64ae",
+      "protected.json_sha256": "cc4d48a8b1588d99faaccab85bb0c71773f6140cd1f0ac8cd8584997d22d9d12"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

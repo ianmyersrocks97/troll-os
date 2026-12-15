@@ -1,0 +1,157 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "test"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "3a254c9fa759bcf1e49433d27ff7b003839591d4b8324d3b24a094e2ab142dd1",
+    "seconds": 113.281
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "contract"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "c41d84361175719b6c06a0c39101fbbe617481a89571d54a8498c6b3023808de",
+    "seconds": 53.828
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "security"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "6f99e672493eb618241c8bf79b34c9a96ba51ffe929120d0cb14aaf3fe902d3b",
+    "seconds": 51.141
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "contract"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "bf03d4bbd324e95ce06d7c3caa5762bd39563ac062e08db189f58b718c029ed1",
+    "seconds": 30.281
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "test"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "a15eef98458422d23850a01252a830f3278f9a20a4168f915aad2c303facf66c",
+    "seconds": 92.328
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "c0de14ea61a7ee2cd494c42ab867440fc4bbfe24a1fe39ac04a9e0b70cfe6518",
+    "seconds": 0.64
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.422
+  },
+  "w16-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_contained_preview.py",
+      "test"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-w16-test.log",
+    "sha256": "8b0fe1400edd6e40a946fae96afb6b41c610d04e4e7588246ab8920f1c56d29b",
+    "seconds": 32.11
+  },
+  "w16-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_contained_preview.py",
+      "security"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-w16-security.log",
+    "sha256": "030cca8887a22f7313c1c1d007c0515db803b700faa35a3866070fd36c1b4fbd",
+    "seconds": 41.5
+  },
+  "w16-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_contained_preview.py",
+      "contract"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-w16-contract.log",
+    "sha256": "e5d6928563f672a8f78090298b7395d97ab34a1d41e50a707691598bc6c68448",
+    "seconds": 58.703
+  },
+  "focus-control": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import hashlib,json,ast\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve(strict=True)==Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/W15-FOCUS/a1/integrity.json'\nassert p.resolve(strict=True)==p and p.stat().st_size<18000 and p.stat().st_nlink==1\nr=json.loads(p.read_bytes())\nfor mod,digest in r['after_lf_sha256'].items():\n assert mod in ['pantheon_desk','test_pantheon_desk','test_contained_preview']\n f=root/'scaffold/workspace'/(mod+'.py')\n assert f.resolve(strict=True)==f and f.stat().st_size<=65536 and f.stat().st_nlink==1\n assert hashlib.sha256(f.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==digest\nnames=['1 Prints','2 Glass','P Plan','R Research','D Do','A Check','Z Pack','H Hold','U Resume','C Cancel','M Make','O Outputs','T Status','S Settings','Q Quit']\nassert len(names)==15\nfor label in ['R Research','O Outputs','S Settings']:\n i=names.index(label)\n expected=[' '.join(('> ' if x==label else '')+x for x in names[k:k+5]) for k in [0,5,10]]\n r0=r['red']['errors'][label]\n assert r0['actual']==[s.replace(label,label[0]) for s in expected] and r0['expected']==expected and r0['presses']==i\n for mode in ['narrow','wide']:assert r['green'][mode]['samples'][label]==expected\nprint(json.dumps(dict(identical_test=True,narrow_clips_before=3,narrow_clips_after=0,wide_clips_after=0,frames=sum(x['frames'] for x in r['green'].values()),lost_assertions=r['lost_assertions'],diff=r['preview_methods_changed'])))"
+    ],
+    "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-focus-control.log",
+    "sha256": "0e042f492b122265050425e113d0ed81355d095d36e6ceec4f010d31023be46c",
+    "seconds": 0.062
+  }
+}

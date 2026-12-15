@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T05:40:00+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T05:57:14+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation f464a026a31742f7c75ef3640d8c540cb0a2f05a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:40:00+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 838aa91ecd8e59661d1f8ffce1784787d272f533. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T05:57:14+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-84 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+85 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W15-FOCUS a1. Serial builder on hive/W15-FOCUS-a1. See [W15-FOCUS brief](packets/W15-FOCUS/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W15-FOCUS integrated at 838aa91ecd8e59661d1f8ffce1784787d272f533. Corrected three focused labels that clipped on the 62x20 desk. [Source and rendered rows](packets/W15-FOCUS/a1/integrity.json) verify the same regression on the original and fixed display, 256 frames, all 70 original assertions plus ten new ones. All W16 groups rerun with only the two changed LF pins. Headless synthetic evidence only. [Reproduce](../../reports/W15_FOCUS.md). W15 a1 remains failed pending a fresh full journey. See [integration](packets/W15-FOCUS/a1/integration.json).
 
 ## Session 9
 

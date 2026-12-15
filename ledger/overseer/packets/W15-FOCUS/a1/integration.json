@@ -1,0 +1,329 @@
+{
+  "id": "W15-FOCUS",
+  "built_commit": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+  "commit": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "d7b890f65e44833e11fd0647d2073b70df7a53544f243833b4df91f1e2d3d8eb",
+      "seconds": 94.562
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "contract"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "72de07434be3d7766293404fcc6eb4cc83f39a824deedfba16e003265a8962f0",
+      "seconds": 34.281
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "security"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "d24f9319170a93c43893c256348b48a7385f3aa6c04040cbf6a48f2a06fa57ff",
+      "seconds": 53.5
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "contract"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "ca1ea0317fe9597f7872f3f36bbf3a69f94f5ebf3239082aa961a22c960545df",
+      "seconds": 30.984
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "11041c1ffd7a5808089ffd5e2190b066f50c763334685aa16b4cc50f0bc1cbf5",
+      "seconds": 94.766
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "0471448c04aa1b612bfaf45629aa1d1c09decfb4fd8bf26b1937b097eb2e4878",
+      "seconds": 0.875
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 3.031
+    },
+    "w16-test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "test"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-w16-test.log",
+      "sha256": "78c73403af7234e515bd5358d200a35065bf3ab10c83ecf6cfd6621428cee476",
+      "seconds": 41.079
+    },
+    "w16-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "security"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-w16-security.log",
+      "sha256": "21763129cc213db69f264b1efd285fcf2bec20ed8a95e8642915ed8cf2c8133f",
+      "seconds": 41.671
+    },
+    "w16-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "contract"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-w16-contract.log",
+      "sha256": "ec040435e4d6bec70b2c4ce5c918c6cba7a3d5f9ff2850440ac51ed5d5545e40",
+      "seconds": 61.797
+    },
+    "focus-control": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import hashlib,json,ast\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve(strict=True)==Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/W15-FOCUS/a1/integrity.json'\nassert p.resolve(strict=True)==p and p.stat().st_size<18000 and p.stat().st_nlink==1\nr=json.loads(p.read_bytes())\nfor mod,digest in r['after_lf_sha256'].items():\n assert mod in ['pantheon_desk','test_pantheon_desk','test_contained_preview']\n f=root/'scaffold/workspace'/(mod+'.py')\n assert f.resolve(strict=True)==f and f.stat().st_size<=65536 and f.stat().st_nlink==1\n assert hashlib.sha256(f.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==digest\nnames=['1 Prints','2 Glass','P Plan','R Research','D Do','A Check','Z Pack','H Hold','U Resume','C Cancel','M Make','O Outputs','T Status','S Settings','Q Quit']\nassert len(names)==15\nfor label in ['R Research','O Outputs','S Settings']:\n i=names.index(label)\n expected=[' '.join(('> ' if x==label else '')+x for x in names[k:k+5]) for k in [0,5,10]]\n r0=r['red']['errors'][label]\n assert r0['actual']==[s.replace(label,label[0]) for s in expected] and r0['expected']==expected and r0['presses']==i\n for mode in ['narrow','wide']:assert r['green'][mode]['samples'][label]==expected\nprint(json.dumps(dict(identical_test=True,narrow_clips_before=3,narrow_clips_after=0,wide_clips_after=0,frames=sum(x['frames'] for x in r['green'].values()),lost_assertions=r['lost_assertions'],diff=r['preview_methods_changed'])))"
+      ],
+      "revision": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "branch": "hive/W15-FOCUS-a1",
+      "exit": 0,
+      "log": "before-focus-control.log",
+      "sha256": "0e042f492b122265050425e113d0ed81355d095d36e6ceec4f010d31023be46c",
+      "seconds": 0.047
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "3a254c9fa759bcf1e49433d27ff7b003839591d4b8324d3b24a094e2ab142dd1",
+      "seconds": 113.281
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "contract"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "c41d84361175719b6c06a0c39101fbbe617481a89571d54a8498c6b3023808de",
+      "seconds": 53.828
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "security"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "6f99e672493eb618241c8bf79b34c9a96ba51ffe929120d0cb14aaf3fe902d3b",
+      "seconds": 51.141
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "contract"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "bf03d4bbd324e95ce06d7c3caa5762bd39563ac062e08db189f58b718c029ed1",
+      "seconds": 30.281
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "a15eef98458422d23850a01252a830f3278f9a20a4168f915aad2c303facf66c",
+      "seconds": 92.328
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "c0de14ea61a7ee2cd494c42ab867440fc4bbfe24a1fe39ac04a9e0b70cfe6518",
+      "seconds": 0.64
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.422
+    },
+    "w16-test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "test"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-w16-test.log",
+      "sha256": "8b0fe1400edd6e40a946fae96afb6b41c610d04e4e7588246ab8920f1c56d29b",
+      "seconds": 32.11
+    },
+    "w16-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "security"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-w16-security.log",
+      "sha256": "030cca8887a22f7313c1c1d007c0515db803b700faa35a3866070fd36c1b4fbd",
+      "seconds": 41.5
+    },
+    "w16-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "contract"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-w16-contract.log",
+      "sha256": "e5d6928563f672a8f78090298b7395d97ab34a1d41e50a707691598bc6c68448",
+      "seconds": 58.703
+    },
+    "focus-control": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import hashlib,json,ast\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root.resolve(strict=True)==Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\np=root/'ledger/overseer/packets/W15-FOCUS/a1/integrity.json'\nassert p.resolve(strict=True)==p and p.stat().st_size<18000 and p.stat().st_nlink==1\nr=json.loads(p.read_bytes())\nfor mod,digest in r['after_lf_sha256'].items():\n assert mod in ['pantheon_desk','test_pantheon_desk','test_contained_preview']\n f=root/'scaffold/workspace'/(mod+'.py')\n assert f.resolve(strict=True)==f and f.stat().st_size<=65536 and f.stat().st_nlink==1\n assert hashlib.sha256(f.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==digest\nnames=['1 Prints','2 Glass','P Plan','R Research','D Do','A Check','Z Pack','H Hold','U Resume','C Cancel','M Make','O Outputs','T Status','S Settings','Q Quit']\nassert len(names)==15\nfor label in ['R Research','O Outputs','S Settings']:\n i=names.index(label)\n expected=[' '.join(('> ' if x==label else '')+x for x in names[k:k+5]) for k in [0,5,10]]\n r0=r['red']['errors'][label]\n assert r0['actual']==[s.replace(label,label[0]) for s in expected] and r0['expected']==expected and r0['presses']==i\n for mode in ['narrow','wide']:assert r['green'][mode]['samples'][label]==expected\nprint(json.dumps(dict(identical_test=True,narrow_clips_before=3,narrow_clips_after=0,wide_clips_after=0,frames=sum(x['frames'] for x in r['green'].values()),lost_assertions=r['lost_assertions'],diff=r['preview_methods_changed'])))"
+      ],
+      "revision": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-focus-control.log",
+      "sha256": "0e042f492b122265050425e113d0ed81355d095d36e6ceec4f010d31023be46c",
+      "seconds": 0.062
+    }
+  },
+  "evidence": {
+    "Reproduce the lost focused Research label on the accepted desk at 62x20 before the fix. Use an automated regression with the actual Textual renderer. Then show every button simultaneously readable, full active label and unique non-colour > marker for each of 15 focus positions, including Research and Settings. Check 62x20 and 80x24, normal and high contrast and both traversal directions. Keep the advertised keyboard operation and visible names unchanged.": "after-test.log",
+    "Change presentation only, retain all current workflow, trust, control, bound job and temporary data guarantees. Rerun the real original HIVE journey and verify its independent archive proof, replay and emergency controls. HIVE has the sole authority. Preserve all existing assertions. Allow exactly the two changed W15 pins in the W16 launcher, verified from source, with no change to its executable logic, privilege, child or assertion.": "after-contract.log",
+    "Retain prior contract and security tests, including fallback, no duplicate effects or receipts, cancellation, refusal and cleanup. No real user input, browser or external service. Record exact root cause, evidence and limits without broader accessibility, containment or activation claims.": "after-security.log"
+  },
+  "hashes": {
+    "Reproduce the lost focused Research label on the accepted desk at 62x20 before the fix. Use an automated regression with the actual Textual renderer. Then show every button simultaneously readable, full active label and unique non-colour > marker for each of 15 focus positions, including Research and Settings. Check 62x20 and 80x24, normal and high contrast and both traversal directions. Keep the advertised keyboard operation and visible names unchanged.": "3a254c9fa759bcf1e49433d27ff7b003839591d4b8324d3b24a094e2ab142dd1",
+    "Change presentation only, retain all current workflow, trust, control, bound job and temporary data guarantees. Rerun the real original HIVE journey and verify its independent archive proof, replay and emergency controls. HIVE has the sole authority. Preserve all existing assertions. Allow exactly the two changed W15 pins in the W16 launcher, verified from source, with no change to its executable logic, privilege, child or assertion.": "c41d84361175719b6c06a0c39101fbbe617481a89571d54a8498c6b3023808de",
+    "Retain prior contract and security tests, including fallback, no duplicate effects or receipts, cancellation, refusal and cleanup. No real user input, browser or external service. Record exact root cause, evidence and limits without broader accessibility, containment or activation claims.": "6f99e672493eb618241c8bf79b34c9a96ba51ffe929120d0cb14aaf3fe902d3b"
+  }
+}

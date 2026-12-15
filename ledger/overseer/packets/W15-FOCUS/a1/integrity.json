@@ -1,0 +1,177 @@
+{
+  "utc": "2026-12-15T05:46:58+00:00",
+  "base": "fc915fa73b8c7ea34f618c445b9e5a6148be44ea",
+  "built": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+  "before_lf_sha256": {
+    "pantheon_desk": "34c33821b42f6d60d3de9805f7c8a29a34d9b99efbd066fbfad64210dbab9b10",
+    "test_pantheon_desk": "ebdbe40c241d9297e973177a3db4ca6f141ea7318a8169b5686bda4692104f83",
+    "test_contained_preview": "883ab759dfa774f4da6c9c47acca28fe9bc431a193dab6f451d618449e4fa841"
+  },
+  "after_lf_sha256": {
+    "pantheon_desk": "8d4a0a9c1b5219cdac42dac66cdc1c64bf70927261337c42fd5a6e0184c5467e",
+    "test_pantheon_desk": "4f5dca8c2327f529fe925bff5fbc070f536e3dcb10dc7f657e73418c718cbad5",
+    "test_contained_preview": "5c73a11c545313c3a149a6a60214b0bbed419ba6a9deb89c422647db39d892a3"
+  },
+  "w16_changes": "byte identical except two recalculated LF pins",
+  "unchanged_code": [
+    "Desk",
+    "Reader",
+    "Stopped",
+    "check_result",
+    "contract",
+    "journal",
+    "lines_of_hash",
+    "output_text",
+    "references",
+    "status_text"
+  ],
+  "preview_methods_changed": [
+    "compose"
+  ],
+  "original_assertions": 70,
+  "added_assertions": 10,
+  "lost_assertions": 0,
+  "scope": "AST comparison for incumbent host and handlers, assert multiset in existing test. Behavioral proof remains separate.",
+  "red": {
+    "size": [
+      62,
+      20
+    ],
+    "frames": 128,
+    "errors": {
+      "R Research": {
+        "pack": "Plain",
+        "contrast": "Standard",
+        "key": "tab",
+        "presses": 3,
+        "actual": [
+          "1 Prints 2 Glass P Plan > R D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status S Settings Q Quit"
+        ],
+        "expected": [
+          "1 Prints 2 Glass P Plan > R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status S Settings Q Quit"
+        ]
+      },
+      "O Outputs": {
+        "pack": "Plain",
+        "contrast": "Standard",
+        "key": "tab",
+        "presses": 11,
+        "actual": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make > O T Status S Settings Q Quit"
+        ],
+        "expected": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make > O Outputs T Status S Settings Q Quit"
+        ]
+      },
+      "S Settings": {
+        "pack": "Plain",
+        "contrast": "Standard",
+        "key": "tab",
+        "presses": 13,
+        "actual": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status > S Q Quit"
+        ],
+        "expected": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status > S Settings Q Quit"
+        ]
+      }
+    },
+    "samples": {
+      "R Research": [
+        "1 Prints 2 Glass P Plan > R D Do",
+        "A Check Z Pack H Hold U Resume C Cancel",
+        "M Make O Outputs T Status S Settings Q Quit"
+      ],
+      "O Outputs": [
+        "1 Prints 2 Glass P Plan R Research D Do",
+        "A Check Z Pack H Hold U Resume C Cancel",
+        "M Make > O T Status S Settings Q Quit"
+      ],
+      "S Settings": [
+        "1 Prints 2 Glass P Plan R Research D Do",
+        "A Check Z Pack H Hold U Resume C Cancel",
+        "M Make O Outputs T Status > S Q Quit"
+      ]
+    }
+  },
+  "green": {
+    "narrow": {
+      "errors": {},
+      "frames": 128,
+      "samples": {
+        "O Outputs": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make > O Outputs T Status S Settings Q Quit"
+        ],
+        "R Research": [
+          "1 Prints 2 Glass P Plan > R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status S Settings Q Quit"
+        ],
+        "S Settings": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status > S Settings Q Quit"
+        ]
+      },
+      "size": [
+        62,
+        20
+      ]
+    },
+    "wide": {
+      "errors": {},
+      "frames": 128,
+      "samples": {
+        "O Outputs": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make > O Outputs T Status S Settings Q Quit"
+        ],
+        "R Research": [
+          "1 Prints 2 Glass P Plan > R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status S Settings Q Quit"
+        ],
+        "S Settings": [
+          "1 Prints 2 Glass P Plan R Research D Do",
+          "A Check Z Pack H Hold U Resume C Cancel",
+          "M Make O Outputs T Status > S Settings Q Quit"
+        ]
+      },
+      "size": [
+        80,
+        24
+      ]
+    }
+  },
+  "builder_inputs": {
+    "builder-red.log": {
+      "pantheon_desk.py": "148e36a821de8eb4403ef20092da1cc1878fb0626eb8bfd621fe6757fa291d5d",
+      "test_pantheon_desk.py": "9958d207f37a982ef650e16fdd96dcbc29818564f36230cce2e20e0f779f83a8",
+      "test_contained_preview.py": "6df8438d484b35a319e7afdc4dd19960e01d1435d53171ec80e8726c6512ae1b"
+    },
+    "builder-focus.log": {
+      "pantheon_desk.py": "c6daa65b2947e18ef392b3bd017a0e24a8830b7e6e28bb9da5bdbfa893d13ac9",
+      "test_pantheon_desk.py": "9958d207f37a982ef650e16fdd96dcbc29818564f36230cce2e20e0f779f83a8",
+      "test_contained_preview.py": "6df8438d484b35a319e7afdc4dd19960e01d1435d53171ec80e8726c6512ae1b"
+    }
+  },
+  "logs": {
+    "builder-red.log": "7bf741aaa9d940db35e5219576e0a191e81aa873fde1fd46e084e749b0aa451f",
+    "builder-focus.log": "771e14d8920a68603d5576d10b194e6ae9eb40de928b2e52327e5d6fe2c9adb3"
+  }
+}
