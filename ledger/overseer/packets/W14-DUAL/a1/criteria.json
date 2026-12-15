@@ -1,0 +1,9 @@
+{
+  "id": "W14-DUAL",
+  "criteria": [
+    "Extend the real W28 HIVE path on Linux. Retain one registry, policy, worker, durable store and evidence chain. Pin public inputs. Reject path escapes, duplicate workers, missing state and unauthorized requests.",
+    "Demonstrate a versioned local diagnostic contract, a comparison and checklist from the same notes, cited passages, retrieval checkpoint, process restart, one resume, replay deduplication, edited save and verified reopen, cancellation and actionable errors. Separate model readiness and deterministic results.",
+    "Provide a minimal accessible graphical Pantheon client for the same contract plus a reusable offline payload file list and service wiring. Record missing dependencies and untested guest behavior honestly. Preserve W28 and security tests."
+  ],
+  "runtime": true
+}

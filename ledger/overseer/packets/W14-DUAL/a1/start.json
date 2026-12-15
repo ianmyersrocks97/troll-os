@@ -1,0 +1,131 @@
+{
+  "base": "0476acfcc674a9509a7f3222022186d9f9dba17d",
+  "approval": "ledger/overseer/packets/W14-GUEST/a1/approval.md",
+  "pins": "ledger/overseer/packets/W28/a1/wheel.json[0] launcher, base, requirements.lock matched; both 2026-12-13 CLI pins matched",
+  "checks": [
+    {
+      "states": {
+        "DONE": 110,
+        "BLOCKED_HARD": 12,
+        "BLOCKED_OWNER": 12
+      },
+      "total": 134,
+      "ready": 0,
+      "done": 110,
+      "waiting": 0,
+      "running": 0,
+      "parked": 0,
+      "blocked": 24,
+      "next_ready": [],
+      "queue_sha256": "4610b277cf26c6e2419de56b310cf54d01c754f94ef53d511ae93f092e171d5b",
+      "mode": "BLOCKED",
+      "reason": "All 24 unresolved items have evidence or resource gaps. Local tests are authorized. The Fedora build guest passed. Two actual OS images, usable build environments, signed update and rollback, current package reviews and independent sealed evaluations remain outstanding."
+    },
+    {
+      "utc": "2026-12-15T18:51:34+00:00",
+      "continuation_head": "0476acfcc674a9509a7f3222022186d9f9dba17d",
+      "resume_sha256": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+      "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+      "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+      "matched": true,
+      "repository_or_fixture_changes": [],
+      "paths_changed": [],
+      "validator_exit": 0,
+      "manifest_drift": [],
+      "manifest_entries": 185,
+      "protected_paths": 29,
+      "coverage": 160,
+      "unresolved": [
+        "VANTA location not established in prior HI-00 inventory"
+      ]
+    },
+    "Verified five different boots with six SQL observations each and one rejection before SQL. Evidence replay only."
+  ],
+  "exit": 0,
+  "route": [
+    {
+      "task": "W28 Linux HIVE portable state and recipe implementation for W14 offline dual image with real policy, execution, deterministic evidence, and independent review.",
+      "routing": {
+        "method": "keyword",
+        "backend": "keyword matching (no match)",
+        "latencyMs": 0.20509999999194406,
+        "throughput": "4876 routes/s"
+      },
+      "matchedPattern": "no-match-default",
+      "matched": false,
+      "reason": "no-match-default",
+      "note": "No keyword or learned pattern matched.",
+      "semanticMatches": [
+        {
+          "pattern": "devops-task",
+          "score": 0.4
+        },
+        {
+          "pattern": "testing-task",
+          "score": 0.37
+        },
+        {
+          "pattern": "refactor-task",
+          "score": 0.32
+        }
+      ],
+      "primaryAgent": {
+        "type": "coder",
+        "confidence": 0.3,
+        "reason": "Nothing matched; default suggestion only. No keyword or learned pattern matched."
+      },
+      "alternativeAgents": [
+        {
+          "type": "researcher",
+          "confidence": 0.2,
+          "reason": "Default suggestion (nothing matched)"
+        },
+        {
+          "type": "tester",
+          "confidence": 0.1,
+          "reason": "Default suggestion (nothing matched)"
+        }
+      ],
+      "estimatedMetrics": {
+        "successProbability": null,
+        "estimatedDuration": "30-60 min",
+        "complexity": "medium"
+      },
+      "swarmRecommendation": {
+        "topology": "hierarchical",
+        "agents": [
+          "coder",
+          "researcher",
+          "tester"
+        ],
+        "coordination": "queen-led"
+      },
+      "embedder": "hash"
+    },
+    {
+      "model": "opus",
+      "confidence": 0.5738830768833771,
+      "uncertainty": 0.6622645901109974,
+      "complexity": 0.4313038961038961,
+      "reasoning": "Complexity: 43% | Confidence: 57% | Model: opus - Most capable for complex reasoning | Cost: 1x baseline",
+      "alternatives": [
+        {
+          "model": "sonnet",
+          "score": 1.5526940259740258
+        },
+        {
+          "model": "haiku",
+          "score": 0.13739220779220784
+        },
+        {
+          "model": "inherit",
+          "score": 0.1
+        }
+      ],
+      "inferenceTimeUs": 794.5999999938067,
+      "costMultiplier": 1,
+      "implementation": "heuristic-thompson-bandit"
+    }
+  ],
+  "choice": "Weak default. Serial native Codex builder for Windows-to-Linux port, Claude independent review requested via subscription lane. No API provider or local model swap."
+}

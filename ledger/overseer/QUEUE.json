@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T18:34:22+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-15T18:53:24+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -6891,9 +6891,50 @@
       "review.md_sha256": "c4fde82985b60c923361bcfab6eee9c2928088f7dfa974ccdf4396519d7a421b",
       "integration.json_sha256": "5433a7750d66f6b39a81a3f235a973fb31be8e36420017f3fef5f67b3b3908bd",
       "protected.json_sha256": "883fd814e60d1d06aec1608ba7e03f947c1dc6f3c84382b1d24c4d9587c21d3a"
+    },
+    {
+      "id": "W14-DUAL",
+      "title": "Shared offline Linux HIVE and Pantheon development slice",
+      "touches": [
+        "scaffold/workspace",
+        "scaffold/durable",
+        "os-image/hive",
+        "reports/W14_DUAL.md"
+      ],
+      "criteria": "Extend the real W28 HIVE path on Linux. Retain one registry, policy, worker, durable store and evidence chain. Pin public inputs. Reject path escapes, duplicate workers, missing state and unauthorized requests. Demonstrate a versioned local diagnostic contract, a comparison and checklist from the same notes, cited passages, retrieval checkpoint, process restart, one resume, replay deduplication, edited save and verified reopen, cancellation and actionable errors. Separate model readiness and deterministic results. Provide a minimal accessible graphical Pantheon client for the same contract plus a reusable offline payload file list and service wiring. Record missing dependencies and untested guest behavior honestly. Preserve W28 and security tests.",
+      "source": "W14",
+      "parent": "W14",
+      "state": "DISPATCHED",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "rank": 64,
+      "attempt": 1,
+      "updated": "2026-12-15T18:53:24+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W14-DUAL-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
+        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Extend the real W28 HIVE path on Linux. Retain one registry, policy, worker, durable store and evidence chain. Pin public inputs. Reject path escapes, duplicate workers, missing state and unauthorized requests.",
+        "Demonstrate a versioned local diagnostic contract, a comparison and checklist from the same notes, cited passages, retrieval checkpoint, process restart, one resume, replay deduplication, edited save and verified reopen, cancellation and actionable errors. Separate model readiness and deterministic results.",
+        "Provide a minimal accessible graphical Pantheon client for the same contract plus a reusable offline payload file list and service wiring. Record missing dependencies and untested guest behavior honestly. Preserve W28 and security tests."
+      ],
+      "runtime": true
     }
   ],
-  "reason": "All 24 unresolved items have evidence or resource gaps. Local tests are authorized. The Fedora build guest passed. Two actual OS images, usable build environments, signed update and rollback, current package reviews and independent sealed evaluations remain outstanding.",
+  "reason": "W14 dual image development. Separate W28 Linux port, current input checks and offline builders.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }
