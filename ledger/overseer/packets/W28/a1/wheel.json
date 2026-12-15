@@ -1,0 +1,29 @@
+[
+  {
+    "utc": "2026-12-15T16:04:00.303070+00:00",
+    "python": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "sha256": "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
+    "base_python": "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "base_sha256": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec",
+    "lock": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+    "pth": [
+      "pywin32.pth"
+    ],
+    "wheel_cache_digest": "8b979c682d0c37c182319098cb56d1107061b05d87ab877be74d225dbc92975f",
+    "cache_record_sha256": "bf2b6f75c0459d2f7ef4656ea5e3066412e8b0eec11a04f1681d41eb20683215",
+    "checked_records": {
+      "pywin32-312.dist-info": 614,
+      "litellm-1.113.3.dist-info": 4668,
+      "dbos-3.7.0.dist-info": 63
+    },
+    "scope": "Cached uv digest against S0-02 lock and installed RECORD. No original compressed wheel rehash or server execution."
+  },
+  {
+    "url": "https://files.pythonhosted.org/packages/dd/1b/ad9770d5a82f7a6d3e9cae0c336a11bca2a2c598b1219820bb0bbeaa735c/litellm-1.113.3-cp310-abi3-win_amd64.whl",
+    "bytes": 58763526,
+    "sha256": "8b979c682d0c37c182319098cb56d1107061b05d87ab877be74d225dbc92975f",
+    "publish": "2026-12-12T04:39:08.921010Z",
+    "utc": "2026-12-15T16:04:35.420440+00:00",
+    "scope": "In memory wheel SHA-256 matches lock and public PyPI. No install or execution."
+  }
+]

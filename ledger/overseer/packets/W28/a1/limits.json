@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-15 16:01:50 UTC",
+  "freeFloorBytes": {
+    "C": 50000000000,
+    "D": 64464000000
+  },
+  "kill": "STOP, floor breach, size cap, hash mismatch, new credential gate or deadline. No new execution. If a later authorized GPU trial, abort at >=80 C, <8 GiB free RAM, <2 GiB free VRAM or lost lease. One HIVE GPU lease only.",
+  "minRAMGiB": 8,
+  "minimumFreeVRAMGiB": 2,
+  "maximumGPUC": 80,
+  "metadataMiBperRow": 16,
+  "acquisitionDeadlineSecPerRow": 480,
+  "trialSecPerRow": 600,
+  "downloadMiB": {
+    "specter": 700,
+    "langchain": 8,
+    "kanana": 1800,
+    "llama": 700,
+    "longcat": 11000,
+    "deerflow": 0,
+    "layergen": 40,
+    "picoclaw": 75,
+    "origin": 20,
+    "openjutsu": 15,
+    "deepseek": 16
+  },
+  "placement": "New small model subsets only within C: hotset and 20GB aggregate D23 ceiling. Source + notices + metadata in worktree runtime. No model admissions, trial blocked until W28, receipt, isolation and pins."
+}

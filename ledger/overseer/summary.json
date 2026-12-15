@@ -2,17 +2,18 @@
   "states": {
     "DONE": 105,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12
+    "BLOCKED_OWNER": 12,
+    "DISPATCHED": 1
   },
-  "total": 129,
+  "total": 130,
   "ready": 0,
   "done": 105,
   "waiting": 0,
-  "running": 0,
+  "running": 1,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "86a334af26b6c566d9f18ddc47fd6807d291743039404857452c269a4abe4f75",
-  "mode": "BLOCKED",
-  "reason": "Current evidence requirements in OWNER_QUEUE.md. Development authorization remains in force. No running worker or dependency waits."
+  "queue_sha256": "813c5182ca44495894aa64d06e20092e3fb8acf3a6cd2fc345cb17eba61d55f8",
+  "mode": "ACTIVE",
+  "reason": "Session 10 W28 owner continuation. Original 129 tracked separately."
 }

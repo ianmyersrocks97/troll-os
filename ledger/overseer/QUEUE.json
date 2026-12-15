@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T12:41:44+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-15T16:08:37+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -6625,9 +6625,62 @@
       "review.md_sha256": "dfc7a2c39700f6b46953a3b90a5e20a9965845a0e30f55f66aafd643cf3d95cf",
       "integration.json_sha256": "10b2c39e2bc19a927a598697e935566c75c79774fbc7f5661a06d6f35d82cb16",
       "protected.json_sha256": "f0a330cbba35040665e5cfe19f26b12a6f069b966c124b551b6e8a16bd7ebcb5"
+    },
+    {
+      "id": "W28",
+      "title": "Durable local research and comparison from Pantheon",
+      "touches": [
+        "scaffold/workspace/genie.py",
+        "scaffold/durable/genie_workflow.py",
+        "scaffold/runner/genie_documents.py",
+        "scaffold/workspace/test_genie.py",
+        "reports/W28_JOURNEY.md"
+      ],
+      "criteria": [
+        "Launch a usable local Pantheon route through the existing HIVE authority and DBOS. Share retrieval and export between a cited brief and a comparison. Show exact citations, editable reports and independently parsed exports in a persistent project profile. Project fixtures count only as engineering evidence pending corpus scope.",
+        "Recover a controller interruption using the same job ID. Demonstrate idempotent commit and reopen, duplicate delivery, fenced stale results, pre/post-publication faults and cancellation, with no second job authority or uncontrolled side effects.",
+        "Refuse invalid output, missing verifier, lost consent, out-of-scope inputs and injected commands. Show STOP, safe rollback, working fallback and precise unavailable states. Exercise visible keyboard actions. Record test scope and limits separately from release."
+      ],
+      "source": "W23",
+      "parent": "W23",
+      "state": "DISPATCHED",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "rank": 73,
+      "attempt": 1,
+      "updated": "2026-12-15T16:08:37+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W28-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Launch a usable local Pantheon route through the existing HIVE authority and DBOS. Share retrieval and export between a cited brief and a comparison. Show exact citations, editable reports and independently parsed exports in a persistent project profile. Project fixtures count only as engineering evidence pending corpus scope.",
+        "Recover a controller interruption using the same job ID. Demonstrate idempotent commit and reopen, duplicate delivery, fenced stale results, pre/post-publication faults and cancellation, with no second job authority or uncontrolled side effects.",
+        "Refuse invalid output, missing verifier, lost consent, out-of-scope inputs and injected commands. Show STOP, safe rollback, working fallback and precise unavailable states. Exercise visible keyboard actions. Record test scope and limits separately from release."
+      ],
+      "runtime": true
     }
   ],
-  "reason": "Current evidence requirements in OWNER_QUEUE.md. Development authorization remains in force. No running worker or dependency waits.",
+  "reason": "Session 10 W28 owner continuation. Original 129 tracked separately.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }
