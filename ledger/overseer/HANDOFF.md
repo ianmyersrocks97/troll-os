@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T08:53:41+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T09:12:02+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 5d596a0fa82670060455913b3822d8e51d0e8276. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:53:41+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 37d757ff1f6c48cf948d30fa39254c57b57a430a. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:12:02+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-93 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+94 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W18-LOCAL a1. Serial builder on hive/W18-LOCAL-a1. See [W18-LOCAL brief](packets/W18-LOCAL/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W18-LOCAL integrated at 37d757ff1f6c48cf948d30fa39254c57b57a430a. Keyboard review stays disabled under D16. The real gateway refused the unregistered route. A held job resumed without duplicating work. Prints and Glass ran by separate local choice, with zero model calls. No provider activation, live billing or registered paid-route test. [Reproduce](../../reports/W18_LOCAL.md). See [integration](packets/W18-LOCAL/a1/integration.json).
 
 ## Session 9
 
+- [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. Cloud disabled, real gateway refusal, held-job restart and two offline samples. No provider trial.
 - [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.
 - [W13-TRACK](packets/W13-TRACK/a1/integration.json) 95110a6. Four motion clips, 243 keys, activity leads sound threshold by 38-41 ms. See [review methods](packets/W13-TRACK/a1/review.md).
 - [W03-ROUTE](packets/W03-ROUTE/a2/integration.json) c865e0a. Two public Inspect scores, 1 and 0. Lost replies and expired waits refused. [Prior failure](packets/W03-ROUTE/a1/failure.json) remains unexplained.
@@ -17,11 +18,10 @@ Prepared W18-LOCAL a1. Serial builder on hive/W18-LOCAL-a1. See [W18-LOCAL brief
 - [HI-06-DAG](packets/HI-06-DAG/a1/integration.json) 145913d. Checked 4,096 graphs beyond the baseline, two real jobs verified, parent pending. No candidate run.
 - [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.
 - [W15](packets/W15/a2/integration.json) 60a502a. Saved-state keyboard journey and [guide](../../reports/W15.md). Two restarts, two resizes, all 15 labels, no duplicate action. Only the submission timestamp changed on late Do.
-- [W15-FOCUS](packets/W15-FOCUS/a1/integration.json) 838aa91 repaired three labels found in [W15 a1](packets/W15/a1/failure.json). 256 rendered frames, W16 reruns and [foreground wrap](packets/W15-FOCUS/a1/s9-corrected-pty.json).
+- W15-FOCUS 838aa91 fixed three clipped labels. W15 a1 retained.
 - [HI-03-SCOPE](packets/HI-03-SCOPE/a1/integration.json) 27921aa. One synthetic lookup after restart, 2/2 with zero cross-scope. Withdrawal retained history. No live memory access or Ruflo activation.
 - W16-CONTAINED Windows Pilot plus Linux Landlock. Supervisor survives.
 - W14-FIXTURE Windows and WSL matched. No OS choice. W07-PROFILE verified two GGUF artifacts, no load.
-- W13-FILE one voice. W12 kept W08 and scalar.
 - W11 verified two synthetic sites. HIVE-437 candidate only. W09-DEV SQL, conflicts, prior repair red and green. W08 five families, 26 operations, 21 IDs.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 has no human anchors. W03 regression and Inspect test only.
 - [S0-05-IDENTITY](packets/S0-05-IDENTITY/a1/reproduction.json) 0f30156 reduced mismatched names accepted from 12 to 0. S0-05-PROJECT offline only. Real trials still need authentication.

@@ -1,0 +1,301 @@
+{
+  "id": "W18-LOCAL",
+  "built_commit": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+  "commit": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "test"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "9abe9a509998bdf10031f0e7c40c3f735707172ec116ece61a8f8bdcb7574416",
+      "seconds": 75.063
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "contract"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "1dedbf916698e39d2cffe983f47622f3dccdaa308caea7904c102b1474cd2023",
+      "seconds": 23.0
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "security"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "5439f0223bd7d0fdf091b4ca2e6d6cc97f722090cdd8c1a914220ae846e7cc21",
+      "seconds": 10.61
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "01d2912ec1eb573e1adc49946fe2c253648c99b4b52db3bfae9c29d878b95bd4",
+      "seconds": 96.015
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "test"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "30edc22f19d88d0ffa4ff22e03abf47733e68192000841502cad7fa2e8285c6b",
+      "seconds": 77.437
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "e9a5ed7ff8e6ce487e156b5e641b23d37d4703652084ab0592b9375150270ce2",
+      "seconds": 0.875
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 4.328
+    },
+    "prior-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "security"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-prior-security.log",
+      "sha256": "66a7a4694b1dc62c6323da0e72bb7391c80736d81a02b2b4abcd387d410d8baf",
+      "seconds": 56.5
+    },
+    "profile-control": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_model_profiles.py",
+        "contract"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-profile-control.log",
+      "sha256": "e86d09f45a9dd4d5a86abc23a51f89549895e69f3d169df114612c998e9cc001",
+      "seconds": 0.25
+    },
+    "local-bindings": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport re, hashlib,json\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\ndef read(p,sha):\n z=root/p\n assert z.resolve(strict=True)==z and z.stat().st_size<2500000 and z.stat().st_nlink==1\n raw=z.read_bytes()\n assert hashlib.sha256(raw).hexdigest()==sha\n return raw.decode('utf8')\nd=read(\"decisions/D16.md\",\"77ce4c2118d3c945b4f3ae31b6f1bfef9624c8f488f485290e84c8232447c201\")\ne=d.split('## Effective owner answer')[1]\nassert '$0 paid, all lanes.' in e and 'No paid or API-key provider is configured' in e and 'overrides the proposed NVIDIA free-tier exception' in e\ns=read(\"scaffold/config/litellm.config.yaml\",\"5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583\")\ndef local(s):\n routes=[x.strip().split(':',1)[1].strip() for x in s.splitlines() if x.strip().startswith('api_base:')]\n assert routes==['http://127.0.0.1:'+v+'/v1' for v in ('1234','8080','1234')]\n assert [x.strip() for x in s.splitlines() if x.strip().startswith(('telemetry:', 'turn_off_message_logging:'))]==['telemetry: false','turn_off_message_logging: true']\nlocal(s)\nfor a,b in [('127.0.0.1','example.invalid'),('telemetry: false','telemetry: true'),('1234','8080'),('message_logging: true','message_logging: false')]:\n try:local(s.replace(a,b))\n except AssertionError:continue\n raise ValueError('mutation not detected')\nm=json.loads(read(\"ledger/overseer/packets/W15/a2/integration.json\",\"166fd929508021497447305d18b42e9e80a28c7f16000dedfbc83c7578247980\"))\nassert m['id']=='W15' and all(r['exit']==0 and r['revision']==m['commit'] for r in m['after'].values())\nfor name,sha in [('pantheon_desk','c6daa65b2947e18ef392b3bd017a0e24a8830b7e6e28bb9da5bdbfa893d13ac9'),('test_pantheon_desk','9958d207f37a982ef650e16fdd96dcbc29818564f36230cce2e20e0f779f83a8')]:read('scaffold/workspace/'+name+'.py',sha)\nprint('Inert owner policy and local gateway observations only. 3 bindings on two loopback destinations, zero authorized paid spend. Four configuration mutations detected. W15 raw anchors unchanged. No provider execution.')"
+      ],
+      "revision": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "branch": "hive/W18-LOCAL-a1",
+      "exit": 0,
+      "log": "before-local-bindings.log",
+      "sha256": "5d955e264651c2dda79ef32a501b2296750c368f7f68aee1b51f4181029bd8d1",
+      "seconds": 0.063
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "test"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "f381b260e794569460f9f2129af8ad57da756ca5564b72c16e77a4c891272b04",
+      "seconds": 82.281
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "contract"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "758e03807297e67de8127e4ee28b1cb323b8e16159a46cc35639262c3a31e02b",
+      "seconds": 29.625
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "security"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "3297ab756f89cf267843c08d66580a89d1839f629ce1866ec0e50c8a88238e14",
+      "seconds": 12.984
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "500c43b5dc73fff6a3472c6d41597ea1e3fa9680fb3c163967013da8365e6585",
+      "seconds": 96.422
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "test"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "cd1ec884da9e3e5d816c77671747691f1cf9befe3cdbfe6740322d4437e9a2fc",
+      "seconds": 72.36
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "4c086ac1232d2490949eff0040ab48d130d9d87caa9f7ecaf2b5e2766b06773a",
+      "seconds": 1.25
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 3.516
+    },
+    "prior-security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "security"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-security.log",
+      "sha256": "e420bbad1ce734fb12ebe8b6d2bf2412d1d142bd2239e1fd1c5b8d2a3c93db90",
+      "seconds": 49.531
+    },
+    "profile-control": {
+      "command": [
+        "python",
+        "-IB",
+        "ops/test_model_profiles.py",
+        "contract"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-profile-control.log",
+      "sha256": "c18e7ee2c609dfec3ae672264278685c53842525ba0bae2b0d7710946de2670f",
+      "seconds": 0.203
+    },
+    "local-bindings": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport re, hashlib,json\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nassert Path.cwd()==root and not (root/'ledger/overseer/STOP').exists()\ndef read(p,sha):\n z=root/p\n assert z.resolve(strict=True)==z and z.stat().st_size<2500000 and z.stat().st_nlink==1\n raw=z.read_bytes()\n assert hashlib.sha256(raw).hexdigest()==sha\n return raw.decode('utf8')\nd=read(\"decisions/D16.md\",\"77ce4c2118d3c945b4f3ae31b6f1bfef9624c8f488f485290e84c8232447c201\")\ne=d.split('## Effective owner answer')[1]\nassert '$0 paid, all lanes.' in e and 'No paid or API-key provider is configured' in e and 'overrides the proposed NVIDIA free-tier exception' in e\ns=read(\"scaffold/config/litellm.config.yaml\",\"5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583\")\ndef local(s):\n routes=[x.strip().split(':',1)[1].strip() for x in s.splitlines() if x.strip().startswith('api_base:')]\n assert routes==['http://127.0.0.1:'+v+'/v1' for v in ('1234','8080','1234')]\n assert [x.strip() for x in s.splitlines() if x.strip().startswith(('telemetry:', 'turn_off_message_logging:'))]==['telemetry: false','turn_off_message_logging: true']\nlocal(s)\nfor a,b in [('127.0.0.1','example.invalid'),('telemetry: false','telemetry: true'),('1234','8080'),('message_logging: true','message_logging: false')]:\n try:local(s.replace(a,b))\n except AssertionError:continue\n raise ValueError('mutation not detected')\nm=json.loads(read(\"ledger/overseer/packets/W15/a2/integration.json\",\"166fd929508021497447305d18b42e9e80a28c7f16000dedfbc83c7578247980\"))\nassert m['id']=='W15' and all(r['exit']==0 and r['revision']==m['commit'] for r in m['after'].values())\nfor name,sha in [('pantheon_desk','c6daa65b2947e18ef392b3bd017a0e24a8830b7e6e28bb9da5bdbfa893d13ac9'),('test_pantheon_desk','9958d207f37a982ef650e16fdd96dcbc29818564f36230cce2e20e0f779f83a8')]:read('scaffold/workspace/'+name+'.py',sha)\nprint('Inert owner policy and local gateway observations only. 3 bindings on two loopback destinations, zero authorized paid spend. Four configuration mutations detected. W15 raw anchors unchanged. No provider execution.')"
+      ],
+      "revision": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-local-bindings.log",
+      "sha256": "5d955e264651c2dda79ef32a501b2296750c368f7f68aee1b51f4181029bd8d1",
+      "seconds": 0.062
+    }
+  },
+  "evidence": {
+    "Start from W15 in local mode with cloud disabled, explain scope, cost, terms and cancellation in ordinary language. Exercise explicit review, disabled, denied and cancelled states through the real UI. Prove no cloud configuration or egress across restart, including for a nominal free API key and unknown cost.": "after-test.log",
+    "Use existing HIVE policy and real gateway refusal for an unregistered route. Verify actual local bindings and D16. Enforce the spend ceiling independently of consent or client-supplied claims and refuse unsupported provider, stale authority or changed policy. No credential reads, account, external data, network, shell, real model, fake provider success or live registration.": "after-contract.log",
+    "After a refusal, let the operator separately choose a real permitted local task and verify the output. No automatic retry, duplicate effect, reused approval or authority change from a persona. Validate failure, cleanup, mock transport and disclosure controls. No fabricated measurements and no claims of a cloud success.": "after-security.log"
+  },
+  "hashes": {
+    "Start from W15 in local mode with cloud disabled, explain scope, cost, terms and cancellation in ordinary language. Exercise explicit review, disabled, denied and cancelled states through the real UI. Prove no cloud configuration or egress across restart, including for a nominal free API key and unknown cost.": "f381b260e794569460f9f2129af8ad57da756ca5564b72c16e77a4c891272b04",
+    "Use existing HIVE policy and real gateway refusal for an unregistered route. Verify actual local bindings and D16. Enforce the spend ceiling independently of consent or client-supplied claims and refuse unsupported provider, stale authority or changed policy. No credential reads, account, external data, network, shell, real model, fake provider success or live registration.": "758e03807297e67de8127e4ee28b1cb323b8e16159a46cc35639262c3a31e02b",
+    "After a refusal, let the operator separately choose a real permitted local task and verify the output. No automatic retry, duplicate effect, reused approval or authority change from a persona. Validate failure, cleanup, mock transport and disclosure controls. No fabricated measurements and no claims of a cloud success.": "3297ab756f89cf267843c08d66580a89d1839f629ce1866ec0e50c8a88238e14"
+  }
+}

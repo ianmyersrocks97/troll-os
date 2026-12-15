@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T08:53:41+00:00",
+  "updated": "2026-12-15T09:12:02+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6052,7 +6052,7 @@
       "criteria": "Start from W15 in local mode with cloud disabled, explain scope, cost, terms and cancellation in ordinary language. Exercise explicit review, disabled, denied and cancelled states through the real UI. Prove no cloud configuration or egress across restart, including for a nominal free API key and unknown cost. Use existing HIVE policy and real gateway refusal for an unregistered route. Verify actual local bindings and D16. Enforce the spend ceiling independently of consent or client-supplied claims and refuse unsupported provider, stale authority or changed policy. No credential reads, account, external data, network, shell, real model, fake provider success or live registration. After a refusal, let the operator separately choose a real permitted local task and verify the output. No automatic retry, duplicate effect, reused approval or authority change from a persona. Validate failure, cleanup, mock transport and disclosure controls. No fabricated measurements and no claims of a cloud success.",
       "source": "W18",
       "parent": "W18",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W04",
         "W06",
@@ -6061,16 +6061,18 @@
       ],
       "rank": 68,
       "attempt": 1,
-      "updated": "2026-12-15T08:53:41+00:00",
+      "updated": "2026-12-15T09:12:02+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W18-LOCAL-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W18-LOCAL/a1/criteria.json"
+        "ledger/overseer/packets/W18-LOCAL/a1/criteria.json",
+        "ledger/overseer/packets/W18-LOCAL/a1/integration.json",
+        "ledger/overseer/packets/W18-LOCAL/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6078,7 +6080,11 @@
         "Use existing HIVE policy and real gateway refusal for an unregistered route. Verify actual local bindings and D16. Enforce the spend ceiling independently of consent or client-supplied claims and refuse unsupported provider, stale authority or changed policy. No credential reads, account, external data, network, shell, real model, fake provider success or live registration.",
         "After a refusal, let the operator separately choose a real permitted local task and verify the output. No automatic retry, duplicate effect, reused approval or authority change from a persona. Validate failure, cleanup, mock transport and disclosure controls. No fabricated measurements and no claims of a cloud success."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "review.md_sha256": "7859129ef5e6ab0d5f734717749b4126981e3312b9ccd53eb96ced90029b0b88",
+      "integration.json_sha256": "3c5b8b1d7159dadd352e6a9ce0eae3a93bdf74c2cf30a48d257c9e85ccbb307d",
+      "protected.json_sha256": "02e361441eb516910717abeca32612da08cd942610c379e3877efbc7280980a9"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
