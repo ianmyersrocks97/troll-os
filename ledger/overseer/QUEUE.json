@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T00:49:15+00:00",
+  "updated": "2026-12-15T00:49:31+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5034,6 +5034,42 @@
       "review.md_sha256": "4bb82e2c2f4c2c97f8433d3c5cc7cbb0e25c5310c0a6778f971cd2f0b56cf52d",
       "integration.json_sha256": "52e0689c2d57f8dc691da90bc9392630f48e57223933c9d59b311ac7c9335ca9",
       "protected.json_sha256": "1fe9c1896a2d227a3cac33acd1c196cfa743e636b8c41898d72b2e962db4ca76"
+    },
+    {
+      "id": "W03-COMPOSITE",
+      "title": "Verify a provenance index across independently checked documents",
+      "touches": [
+        "scaffold/durable/composite_verification.py",
+        "scaffold/durable/test_composite_verification.py",
+        "reports/W03_COMPOSITE.md"
+      ],
+      "criteria": "Extend the W03 boundary with a real V7 HIVE-429 composite verification flow using the restricted producer, existing substantive verifier and a separate final oracle. Produce a useful multi-document location index with source provenance for two different synthetic inputs. Check all required child results and exercise an actually wrong result with plausible evidence. No pass from shape or producer assertion. Bind task, inputs, child identity and evidence, policy, ordered membership and final output to a host-only verifier. Reject substituted or incomplete child evidence, bad final counts or provenance even with genuine passing children, wrong route, malformed input and stale replay. Show explicit correct, wrong and invalid cases. Never present uncertain evidence as a pass. Preserve the existing document-only producer, scorer and host boundaries. Replay with zero producer re-executions or publication. Prove cancellation, cleanup and fallback. No general runner, new authority, live registration, real labels, owner data, network, package, GPU or model.",
+      "source": "W03",
+      "parent": "W03",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01"
+      ],
+      "rank": 53,
+      "attempt": 1,
+      "updated": "2026-12-15T00:49:31+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W03-COMPOSITE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W03-COMPOSITE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Extend the W03 boundary with a real V7 HIVE-429 composite verification flow using the restricted producer, existing substantive verifier and a separate final oracle. Produce a useful multi-document location index with source provenance for two different synthetic inputs. Check all required child results and exercise an actually wrong result with plausible evidence. No pass from shape or producer assertion.",
+        "Bind task, inputs, child identity and evidence, policy, ordered membership and final output to a host-only verifier. Reject substituted or incomplete child evidence, bad final counts or provenance even with genuine passing children, wrong route, malformed input and stale replay. Show explicit correct, wrong and invalid cases. Never present uncertain evidence as a pass.",
+        "Preserve the existing document-only producer, scorer and host boundaries. Replay with zero producer re-executions or publication. Prove cancellation, cleanup and fallback. No general runner, new authority, live registration, real labels, owner data, network, package, GPU or model."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
