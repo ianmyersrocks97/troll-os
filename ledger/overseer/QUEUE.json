@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T11:19:18+00:00",
+  "updated": "2026-12-15T11:31:47+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6331,7 +6331,7 @@
       "criteria": "Account for all 20 official acceptance journeys in order, each with scope, environment, exact requirements, development evidence, release status, unmet checks and limitations. Provide a machine-readable local result matrix and plain-language support summary, including the cross-journey release test, missing artifacts, licensing, release, support and rollback. No release declaration. Reconcile every linked reviewed integration to source revision, command sets, exit status, file hashes, receipt, review family and matched protection, plus the declared development artifacts with actual byte checks. Separate what ran on Windows, WSL and test fixtures, historical findings and missing evidence. Keep approvals, model execution, real-user trials, hardware and release distinct from local checks. Run a deterministic offline validator on the actual files. Refuse missing, duplicated or reordered gates, alternative but real receipts, changed revisions or limits, altered approval or admission, unearned device/OS support, false passes and tampered or unsafe input. Preserve unknown values and denied, failed and unrun distinctions. No external reads, activation or side effects.",
       "source": "W23",
       "parent": "W23",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W16",
         "W17",
@@ -6347,16 +6347,18 @@
       ],
       "rank": 73,
       "attempt": 1,
-      "updated": "2026-12-15T11:19:18+00:00",
+      "updated": "2026-12-15T11:31:47+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W23-EVIDENCE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W23-EVIDENCE/a1/criteria.json"
+        "ledger/overseer/packets/W23-EVIDENCE/a1/criteria.json",
+        "ledger/overseer/packets/W23-EVIDENCE/a1/integration.json",
+        "ledger/overseer/packets/W23-EVIDENCE/a1/review.md"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6364,7 +6366,11 @@
         "Reconcile every linked reviewed integration to source revision, command sets, exit status, file hashes, receipt, review family and matched protection, plus the declared development artifacts with actual byte checks. Separate what ran on Windows, WSL and test fixtures, historical findings and missing evidence. Keep approvals, model execution, real-user trials, hardware and release distinct from local checks.",
         "Run a deterministic offline validator on the actual files. Refuse missing, duplicated or reordered gates, alternative but real receipts, changed revisions or limits, altered approval or admission, unearned device/OS support, false passes and tampered or unsafe input. Preserve unknown values and denied, failed and unrun distinctions. No external reads, activation or side effects."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "review.md_sha256": "3a06949e209c34a19c4546fa28b4910529bf118ae3e6f2598111b2e32a7da016",
+      "integration.json_sha256": "3b516f648fe012da99aef4bc079d6a5b39bde2900017dc176dbe2c7cd9b272b7",
+      "protected.json_sha256": "0adc0a4465488765a980064d6b5123490ef90983c8601d97faa2844a6feb03f9"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

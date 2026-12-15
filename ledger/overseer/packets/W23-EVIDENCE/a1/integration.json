@@ -1,0 +1,193 @@
+{
+  "id": "W23-EVIDENCE",
+  "built_commit": "9232a2670119796c19e4980e40577cd5d0a014e6",
+  "commit": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ],
+      "revision": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "branch": "hive/W23-EVIDENCE-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "90c0199ccf85829bf661850e610370a92c1bebf486fe3db2a617614ae915a38f",
+      "seconds": 0.265
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ],
+      "revision": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "branch": "hive/W23-EVIDENCE-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "1003eb1c7842a2feccbd1b9f77e58a43d2bc3e70acf43369b53eb29d5df4d7ab",
+      "seconds": 0.375
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ],
+      "revision": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "branch": "hive/W23-EVIDENCE-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "a6a63ea60d4f477207b3b661246fc33664a9988e089cd4fcbecdb79150b79c15",
+      "seconds": 0.25
+    },
+    "retained-evidence": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,re\nR=Path('D:/hive-work/hx-resume-20261213/integration')\nP=R/'ledger/overseer/packets'\nassert R==Path.cwd().resolve() and not (P.parent/'STOP').exists()\ndef item(p,d):\n assert p.is_relative_to(R) and p.resolve(strict=True)==p and p.stat().st_nlink==1 and p.stat().st_size<4000000\n data=p.read_bytes()\n assert hashlib.sha256(data).hexdigest()==d\n return data\ndef verify(row,key):\n p=R/row['relative_dir']\n assert p.parent==P/key and re.fullmatch('a[1-3]',p.name) and row['builder']!=row['reviewer']\n raw={f:item(p/f,row['hashes'][f]) for f in ('review.md','integration.json','protected.json')}\n assert raw['review.md'].splitlines()[0]==b'ACCEPT'\n rec=json.loads(raw['integration.json'])\n prot=json.loads(raw['protected.json'])\n assert prot['matched'] is True and rec['id']==key and rec['built_commit']==row['accepted_build'] and rec['commit']==row['merge']==prot['continuation_head']\n assert set(rec['before'])==set(rec['after']) and len(rec['after'])==row['after']\n changed={k for k in rec['before'] if rec['before'][k]['command']!=rec['after'][k]['command']}\n assert changed=={'W09-DEV':{'challenge'},'W03-RUBRIC':{'pairs'}}.get(key,set()),(key,changed)\n for stage,sha in [('before',row['accepted_build']),('after',row['merge'])]:\n  for k,cmd in rec[stage].items():\n   assert cmd['revision']==sha and type(cmd['exit']) is int and cmd['exit']==0 and cmd['log']==stage+'-'+k+'.log' and re.fullmatch('[A-Za-z0-9_-]+',k)\n   item(p/cmd['log'],cmd['sha256'])\n return len(rec['before'])+len(rec['after'])\ndef check(name,h):\n c=json.loads(item(P/name,h))\n recs=c['integrations']\n total=sum(verify(row,k) for k,row in recs.items())\n for n,v in c.get('supplements',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n for n,v in c.get('paths',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n print('Retained development evidence:',len(recs),'reviewed merges,',total,'before and after raw logs,',len(c.get('paths',{})),'current byte pins.')\n return c\n\ny=check('W23/a1/s9-development.json','8ec2d692b19042d39bae60475346f0016f18fd138b8bfd7620b5126fb6051fa3')\nassert list(y['gates'])==['L%02d'%i for i in range(1,21)] and set(y['integrations'])=={i for k in y['gates'].values() for i in k}\nprint('Twenty ordered gates and complete cross-reference set.')"
+      ],
+      "revision": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "branch": "hive/W23-EVIDENCE-a1",
+      "exit": 0,
+      "log": "before-retained-evidence.log",
+      "sha256": "8ad800ea615a5fa64e98440e475a8967a9624614d874bc7a9f500d4d065ef137",
+      "seconds": 0.297
+    },
+    "evidence-map": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport json,hashlib\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\ndef read(p):return json.loads(p.read_bytes())\n\npath=L/'packets/W23/a1/s9-development.json'\nassert sha(path)=='8ec2d692b19042d39bae60475346f0016f18fd138b8bfd7620b5126fb6051fa3'\ncaps=read(path)\nassert len(caps['paths'])==103 and len(caps['gates'])==20\nspecial={}\nchanged={}\npairs=0\nfor k,v in caps['integrations'].items():\n folder=Path(v['relative_dir'])\n assert folder.resolve(strict=True)==root/folder and sha(folder/'integration.json')==v['hashes']['integration.json']\n r=read(folder/'integration.json')\n for crit,n in r['evidence'].items():\n  assert n in {x['log'] for x in r['after'].values()} and len(crit)>10\n  if n not in ['after-test.log','after-contract.log','after-security.log']:\n   special.setdefault(k,[]).append(n)\n for name,e in r['before'].items():\n  if e['command']!=r['after'][name]['command']:\n   assert e['sha256']==r['after'][name]['sha256']\n   changed[k]=name\n  pairs+=1\nassert changed=={'W03-RUBRIC':'pairs','W09-DEV':'challenge'} and pairs==354\nprint(special,changed,pairs)\nassert special=={'W04':['after-no_duplicate_effects.log'],'W05':['after-direct-evidence.log'],'W05-RECEIPT':['after-reproduction.log','after-windows-db.log']}\nassert len(caps['integrations'])==35 and len(caps['supplements'])==2\nfor name,r in caps['paths'].items():\n p=Path(name)\n assert (root/p).resolve(strict=True)==root/p and p.stat().st_nlink==1 and p.stat().st_size==r['bytes'] and sha(p)==r['sha256']\n body=p.read_bytes().replace(b'\\r\\n',b'\\n')\n normalized=hashlib.sha1(b'blob '+str(len(body)).encode()+b'\\x00'+body).hexdigest()\n if normalized!=r['current_blob']:\n  raw=p.read_bytes()\n  assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\x00'+raw).hexdigest()==r['current_blob']\nprint('All 103 blobs and 354 command pairs matched, including changed guards and the four supplementary evidence links.')\n"
+      ],
+      "revision": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "branch": "hive/W23-EVIDENCE-a1",
+      "exit": 0,
+      "log": "before-evidence-map.log",
+      "sha256": "ec3b2c2c7c9f89728181471fce42fff14bc31f543f11e0992ad916453da6548b",
+      "seconds": 0.11
+    },
+    "independent-status": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nfrom collections import Counter\nimport json,hashlib,math\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef pairs(p):\n d=dict(p)\n assert len(d)==len(p)\n return d\ndef safe(s):\n n=float(s)\n assert math.isfinite(n)\n return n\ndef doc(p,d=None):\n assert not p.is_absolute() and p.resolve(strict=True)==root/p and p.stat().st_nlink==1 and p.stat().st_size<1600000\n b=p.read_bytes()\n if d: assert hashlib.sha256(b).hexdigest()==d\n return json.loads(b,object_pairs_hook=pairs,parse_float=safe,parse_constant=safe)\ndef enc(v):return json.dumps(v,sort_keys=True,ensure_ascii=True,separators=(',',':'),allow_nan=False)\npath=L/'packets/W23/a1'\nreq=doc(path/'s9-acceptance.json','6d9b0168eb760909ce5d6184f46473b2482c79e4d1648786e758f98a21bb8f52')\ns=doc(path/'s9-development.json','8ec2d692b19042d39bae60475346f0016f18fd138b8bfd7620b5126fb6051fa3')\nm=doc(Path('receipts/release-readiness.json'))\nassert m['work_id']=='W23-EVIDENCE' and m['status']=='BLOCKED'\nr=m['release']\nfor key in ('admission','owner_approval','public_launch'):assert r[key]=='WITHHELD'\nfor key in ('activation','published'):assert r[key] is False\nfor key in ('release_commit','version','artifact_hashes','signature','environment'):assert r[key] is None\nassert r['supported_platforms']==[]\ne=m['evidence']\nassert enc(e['artifacts'])==enc(s['paths'])\nassert len(m['gates'])==20\nstatus=Counter()\nhistory=Counter()\nfor n,(row,expected) in enumerate(zip(m['gates'],req['gates'],strict=True),1):\n assert row['id']=='L%02d'%n\n assert all(row[k]==v for k,v in expected.items())\n assert row['reviewed']==s['gates'][row['id']]\n assert row['release']['status'] in ('BLOCKED','NOT_RUN')\n assert len(row['release']['next_test'])>30 and len(row['development']['scope'])>30\n status.update([row['release']['status']])\n history.update(v['status'] for v in row['observations'])\nassert len(e['integrations'])==35 and set(e['integrations'])==set(s['integrations'])\nc=0\nfor name,z in s['integrations'].items():\n item=e['integrations'][name]\n assert item['review']=='ACCEPT' and item['protected_matched'] is True and item['builder']==z['builder']!=z['reviewer']==item['reviewer']\n q=doc(Path(z['relative_dir'])/'integration.json',z['hashes']['integration.json'])\n for stage in ['before','after']:\n  cmds=item[stage]['commands']\n  assert set(cmds)==set(q[stage])\n  for k,v in q[stage].items():\n   assert all(enc(cmds[k][x])==enc(v[x]) for x in ('log','sha256','exit','seconds'))\n   assert type(cmds[k]['exit']) is int and cmds[k]['exit']==0\n   c+=1\nassert c==708\nprint('Release',dict(status),'recorded observations',dict(history),'commands',c,'cross references',sum(len(g['reviewed']) for g in m['gates']))\nassert status=={'BLOCKED':10,'NOT_RUN':10} and history=={'FAIL':9,'BLOCKED':2,'NOT_RUN':11,'PASS':9}\nassert sum(len(g['reviewed']) for g in m['gates'])==60"
+      ],
+      "revision": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "branch": "hive/W23-EVIDENCE-a1",
+      "exit": 0,
+      "log": "before-independent-status.log",
+      "sha256": "616263f7fcaea50408afabad23ba8cde1db6f14b4672ff3ee7303d3de9450816",
+      "seconds": 0.078
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ],
+      "revision": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "90c0199ccf85829bf661850e610370a92c1bebf486fe3db2a617614ae915a38f",
+      "seconds": 0.344
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ],
+      "revision": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "1003eb1c7842a2feccbd1b9f77e58a43d2bc3e70acf43369b53eb29d5df4d7ab",
+      "seconds": 0.422
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ],
+      "revision": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "a6a63ea60d4f477207b3b661246fc33664a9988e089cd4fcbecdb79150b79c15",
+      "seconds": 0.266
+    },
+    "retained-evidence": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,json,re\nR=Path('D:/hive-work/hx-resume-20261213/integration')\nP=R/'ledger/overseer/packets'\nassert R==Path.cwd().resolve() and not (P.parent/'STOP').exists()\ndef item(p,d):\n assert p.is_relative_to(R) and p.resolve(strict=True)==p and p.stat().st_nlink==1 and p.stat().st_size<4000000\n data=p.read_bytes()\n assert hashlib.sha256(data).hexdigest()==d\n return data\ndef verify(row,key):\n p=R/row['relative_dir']\n assert p.parent==P/key and re.fullmatch('a[1-3]',p.name) and row['builder']!=row['reviewer']\n raw={f:item(p/f,row['hashes'][f]) for f in ('review.md','integration.json','protected.json')}\n assert raw['review.md'].splitlines()[0]==b'ACCEPT'\n rec=json.loads(raw['integration.json'])\n prot=json.loads(raw['protected.json'])\n assert prot['matched'] is True and rec['id']==key and rec['built_commit']==row['accepted_build'] and rec['commit']==row['merge']==prot['continuation_head']\n assert set(rec['before'])==set(rec['after']) and len(rec['after'])==row['after']\n changed={k for k in rec['before'] if rec['before'][k]['command']!=rec['after'][k]['command']}\n assert changed=={'W09-DEV':{'challenge'},'W03-RUBRIC':{'pairs'}}.get(key,set()),(key,changed)\n for stage,sha in [('before',row['accepted_build']),('after',row['merge'])]:\n  for k,cmd in rec[stage].items():\n   assert cmd['revision']==sha and type(cmd['exit']) is int and cmd['exit']==0 and cmd['log']==stage+'-'+k+'.log' and re.fullmatch('[A-Za-z0-9_-]+',k)\n   item(p/cmd['log'],cmd['sha256'])\n return len(rec['before'])+len(rec['after'])\ndef check(name,h):\n c=json.loads(item(P/name,h))\n recs=c['integrations']\n total=sum(verify(row,k) for k,row in recs.items())\n for n,v in c.get('supplements',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n for n,v in c.get('paths',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n print('Retained development evidence:',len(recs),'reviewed merges,',total,'before and after raw logs,',len(c.get('paths',{})),'current byte pins.')\n return c\n\ny=check('W23/a1/s9-development.json','8ec2d692b19042d39bae60475346f0016f18fd138b8bfd7620b5126fb6051fa3')\nassert list(y['gates'])==['L%02d'%i for i in range(1,21)] and set(y['integrations'])=={i for k in y['gates'].values() for i in k}\nprint('Twenty ordered gates and complete cross-reference set.')"
+      ],
+      "revision": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-retained-evidence.log",
+      "sha256": "8ad800ea615a5fa64e98440e475a8967a9624614d874bc7a9f500d4d065ef137",
+      "seconds": 0.296
+    },
+    "evidence-map": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport json,hashlib\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\ndef read(p):return json.loads(p.read_bytes())\n\npath=L/'packets/W23/a1/s9-development.json'\nassert sha(path)=='8ec2d692b19042d39bae60475346f0016f18fd138b8bfd7620b5126fb6051fa3'\ncaps=read(path)\nassert len(caps['paths'])==103 and len(caps['gates'])==20\nspecial={}\nchanged={}\npairs=0\nfor k,v in caps['integrations'].items():\n folder=Path(v['relative_dir'])\n assert folder.resolve(strict=True)==root/folder and sha(folder/'integration.json')==v['hashes']['integration.json']\n r=read(folder/'integration.json')\n for crit,n in r['evidence'].items():\n  assert n in {x['log'] for x in r['after'].values()} and len(crit)>10\n  if n not in ['after-test.log','after-contract.log','after-security.log']:\n   special.setdefault(k,[]).append(n)\n for name,e in r['before'].items():\n  if e['command']!=r['after'][name]['command']:\n   assert e['sha256']==r['after'][name]['sha256']\n   changed[k]=name\n  pairs+=1\nassert changed=={'W03-RUBRIC':'pairs','W09-DEV':'challenge'} and pairs==354\nprint(special,changed,pairs)\nassert special=={'W04':['after-no_duplicate_effects.log'],'W05':['after-direct-evidence.log'],'W05-RECEIPT':['after-reproduction.log','after-windows-db.log']}\nassert len(caps['integrations'])==35 and len(caps['supplements'])==2\nfor name,r in caps['paths'].items():\n p=Path(name)\n assert (root/p).resolve(strict=True)==root/p and p.stat().st_nlink==1 and p.stat().st_size==r['bytes'] and sha(p)==r['sha256']\n body=p.read_bytes().replace(b'\\r\\n',b'\\n')\n normalized=hashlib.sha1(b'blob '+str(len(body)).encode()+b'\\x00'+body).hexdigest()\n if normalized!=r['current_blob']:\n  raw=p.read_bytes()\n  assert hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\\x00'+raw).hexdigest()==r['current_blob']\nprint('All 103 blobs and 354 command pairs matched, including changed guards and the four supplementary evidence links.')\n"
+      ],
+      "revision": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-evidence-map.log",
+      "sha256": "ec3b2c2c7c9f89728181471fce42fff14bc31f543f11e0992ad916453da6548b",
+      "seconds": 0.11
+    },
+    "independent-status": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nfrom collections import Counter\nimport json,hashlib,math\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef pairs(p):\n d=dict(p)\n assert len(d)==len(p)\n return d\ndef safe(s):\n n=float(s)\n assert math.isfinite(n)\n return n\ndef doc(p,d=None):\n assert not p.is_absolute() and p.resolve(strict=True)==root/p and p.stat().st_nlink==1 and p.stat().st_size<1600000\n b=p.read_bytes()\n if d: assert hashlib.sha256(b).hexdigest()==d\n return json.loads(b,object_pairs_hook=pairs,parse_float=safe,parse_constant=safe)\ndef enc(v):return json.dumps(v,sort_keys=True,ensure_ascii=True,separators=(',',':'),allow_nan=False)\npath=L/'packets/W23/a1'\nreq=doc(path/'s9-acceptance.json','6d9b0168eb760909ce5d6184f46473b2482c79e4d1648786e758f98a21bb8f52')\ns=doc(path/'s9-development.json','8ec2d692b19042d39bae60475346f0016f18fd138b8bfd7620b5126fb6051fa3')\nm=doc(Path('receipts/release-readiness.json'))\nassert m['work_id']=='W23-EVIDENCE' and m['status']=='BLOCKED'\nr=m['release']\nfor key in ('admission','owner_approval','public_launch'):assert r[key]=='WITHHELD'\nfor key in ('activation','published'):assert r[key] is False\nfor key in ('release_commit','version','artifact_hashes','signature','environment'):assert r[key] is None\nassert r['supported_platforms']==[]\ne=m['evidence']\nassert enc(e['artifacts'])==enc(s['paths'])\nassert len(m['gates'])==20\nstatus=Counter()\nhistory=Counter()\nfor n,(row,expected) in enumerate(zip(m['gates'],req['gates'],strict=True),1):\n assert row['id']=='L%02d'%n\n assert all(row[k]==v for k,v in expected.items())\n assert row['reviewed']==s['gates'][row['id']]\n assert row['release']['status'] in ('BLOCKED','NOT_RUN')\n assert len(row['release']['next_test'])>30 and len(row['development']['scope'])>30\n status.update([row['release']['status']])\n history.update(v['status'] for v in row['observations'])\nassert len(e['integrations'])==35 and set(e['integrations'])==set(s['integrations'])\nc=0\nfor name,z in s['integrations'].items():\n item=e['integrations'][name]\n assert item['review']=='ACCEPT' and item['protected_matched'] is True and item['builder']==z['builder']!=z['reviewer']==item['reviewer']\n q=doc(Path(z['relative_dir'])/'integration.json',z['hashes']['integration.json'])\n for stage in ['before','after']:\n  cmds=item[stage]['commands']\n  assert set(cmds)==set(q[stage])\n  for k,v in q[stage].items():\n   assert all(enc(cmds[k][x])==enc(v[x]) for x in ('log','sha256','exit','seconds'))\n   assert type(cmds[k]['exit']) is int and cmds[k]['exit']==0\n   c+=1\nassert c==708\nprint('Release',dict(status),'recorded observations',dict(history),'commands',c,'cross references',sum(len(g['reviewed']) for g in m['gates']))\nassert status=={'BLOCKED':10,'NOT_RUN':10} and history=={'FAIL':9,'BLOCKED':2,'NOT_RUN':11,'PASS':9}\nassert sum(len(g['reviewed']) for g in m['gates'])==60"
+      ],
+      "revision": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-independent-status.log",
+      "sha256": "616263f7fcaea50408afabad23ba8cde1db6f14b4672ff3ee7303d3de9450816",
+      "seconds": 0.078
+    }
+  },
+  "evidence": {
+    "Account for all 20 official acceptance journeys in order, each with scope, environment, exact requirements, development evidence, release status, unmet checks and limitations. Provide a machine-readable local result matrix and plain-language support summary, including the cross-journey release test, missing artifacts, licensing, release, support and rollback. No release declaration.": "after-test.log",
+    "Reconcile every linked reviewed integration to source revision, command sets, exit status, file hashes, receipt, review family and matched protection, plus the declared development artifacts with actual byte checks. Separate what ran on Windows, WSL and test fixtures, historical findings and missing evidence. Keep approvals, model execution, real-user trials, hardware and release distinct from local checks.": "after-contract.log",
+    "Run a deterministic offline validator on the actual files. Refuse missing, duplicated or reordered gates, alternative but real receipts, changed revisions or limits, altered approval or admission, unearned device/OS support, false passes and tampered or unsafe input. Preserve unknown values and denied, failed and unrun distinctions. No external reads, activation or side effects.": "after-security.log"
+  },
+  "hashes": {
+    "Account for all 20 official acceptance journeys in order, each with scope, environment, exact requirements, development evidence, release status, unmet checks and limitations. Provide a machine-readable local result matrix and plain-language support summary, including the cross-journey release test, missing artifacts, licensing, release, support and rollback. No release declaration.": "90c0199ccf85829bf661850e610370a92c1bebf486fe3db2a617614ae915a38f",
+    "Reconcile every linked reviewed integration to source revision, command sets, exit status, file hashes, receipt, review family and matched protection, plus the declared development artifacts with actual byte checks. Separate what ran on Windows, WSL and test fixtures, historical findings and missing evidence. Keep approvals, model execution, real-user trials, hardware and release distinct from local checks.": "1003eb1c7842a2feccbd1b9f77e58a43d2bc3e70acf43369b53eb29d5df4d7ab",
+    "Run a deterministic offline validator on the actual files. Refuse missing, duplicated or reordered gates, alternative but real receipts, changed revisions or limits, altered approval or admission, unearned device/OS support, false passes and tampered or unsafe input. Preserve unknown values and denied, failed and unrun distinctions. No external reads, activation or side effects.": "a6a63ea60d4f477207b3b661246fc33664a9988e089cd4fcbecdb79150b79c15"
+  }
+}
