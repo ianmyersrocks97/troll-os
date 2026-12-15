@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T03:02:16+00:00",
+  "updated": "2026-12-15T03:03:05+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5380,6 +5380,43 @@
       "review.md_sha256": "f2acc0ea8d131c630a4b8269cb811d71b30cf04a224cf94d479ef5b949edb896",
       "integration.json_sha256": "6f6bee2785d9b3e940ec7ea39b711210da03c61d5476afc6f7eee1d9e60f3cd8",
       "protected.json_sha256": "59778c90acb3ed129c6cfa927e3c5946b4eb3e3caa7f08cfc40b96970956969c"
+    },
+    {
+      "id": "W12-PCM",
+      "title": "Headless differential PCM engine comparison",
+      "touches": [
+        "tools/compare_pcm.py",
+        "tools/tests/test_compare_pcm.py",
+        "reports/W12_PCM.md"
+      ],
+      "criteria": "Compare the actual reviewed PCM workflow and the system CPython built-in audioop candidate on the same deterministic generated canonical bytes and limits. Require independent sample, duration, order, peak and quantization checks. Confirm genuine success cases and a measured differential with changed inputs and boundary values. The candidate cannot certify itself. Bind and account for the exact installed dependency identity and notice, the W08 contract and W02 IDs. Test cold and warm time, output and scratch footprint with clear methodology, variation and unknowns. Distinguish child launch from kernel and authorization time. Preserve equal inputs and budgets and avoid universal performance claims. Enforce hard semantic and safety gates before any recommendation, keep the reviewed fallback and prove it with real scoped calls. Refuse unsupported or malformed input, changed pins, stale evidence and denied authority without executing a candidate command. No activation, new backend install, policy changes, network, real media or arbitrary shell. Preserve earlier workflow, receipts and authority.",
+      "source": "W12",
+      "parent": "W12",
+      "state": "DISPATCHED",
+      "deps": [
+        "W08",
+        "W10"
+      ],
+      "rank": 62,
+      "attempt": 1,
+      "updated": "2026-12-15T03:03:05+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W12-PCM-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W12-PCM/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Compare the actual reviewed PCM workflow and the system CPython built-in audioop candidate on the same deterministic generated canonical bytes and limits. Require independent sample, duration, order, peak and quantization checks. Confirm genuine success cases and a measured differential with changed inputs and boundary values. The candidate cannot certify itself.",
+        "Bind and account for the exact installed dependency identity and notice, the W08 contract and W02 IDs. Test cold and warm time, output and scratch footprint with clear methodology, variation and unknowns. Distinguish child launch from kernel and authorization time. Preserve equal inputs and budgets and avoid universal performance claims.",
+        "Enforce hard semantic and safety gates before any recommendation, keep the reviewed fallback and prove it with real scoped calls. Refuse unsupported or malformed input, changed pins, stale evidence and denied authority without executing a candidate command. No activation, new backend install, policy changes, network, real media or arbitrary shell. Preserve earlier workflow, receipts and authority."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

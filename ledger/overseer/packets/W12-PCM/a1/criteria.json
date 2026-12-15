@@ -1,0 +1,9 @@
+{
+  "id": "W12-PCM",
+  "criteria": [
+    "Compare the actual reviewed PCM workflow and the system CPython built-in audioop candidate on the same deterministic generated canonical bytes and limits. Require independent sample, duration, order, peak and quantization checks. Confirm genuine success cases and a measured differential with changed inputs and boundary values. The candidate cannot certify itself.",
+    "Bind and account for the exact installed dependency identity and notice, the W08 contract and W02 IDs. Test cold and warm time, output and scratch footprint with clear methodology, variation and unknowns. Distinguish child launch from kernel and authorization time. Preserve equal inputs and budgets and avoid universal performance claims.",
+    "Enforce hard semantic and safety gates before any recommendation, keep the reviewed fallback and prove it with real scoped calls. Refuse unsupported or malformed input, changed pins, stale evidence and denied authority without executing a candidate command. No activation, new backend install, policy changes, network, real media or arbitrary shell. Preserve earlier workflow, receipts and authority."
+  ],
+  "runtime": true
+}
