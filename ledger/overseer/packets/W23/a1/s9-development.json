@@ -1,0 +1,1732 @@
+{
+  "utc": "2026-12-15T11:19:03+00:00",
+  "base": "a42256f6cab5a501fe9c42d566b15226ac8749c5",
+  "scope": "Read-only prior development checks. Coordinator checked review family, pinned ledger, chosen merge and second parent, zero exits, exact local log digests before and after, recorded protected result, ancestry and listed current blobs. Each receipt describes its own revision. Inputs list selected worktree files only, variable line endings normalized for Git comparison but checkout byte pins below are exact. Current identity does not transfer historical results to changed versions. No authorized publication, signature, shipping build, held-out trial, or production approval implied.",
+  "acceptance_sha256": "6d9b0168eb760909ce5d6184f46473b2482c79e4d1648786e758f98a21bb8f52",
+  "gates": {
+    "L01": [
+      "W14-FIXTURE",
+      "W20-SOURCE"
+    ],
+    "L02": [
+      "W16-CONTAINED",
+      "W15-WORKSPACE",
+      "W16"
+    ],
+    "L03": [
+      "W17",
+      "W04"
+    ],
+    "L04": [
+      "W15-WORKSPACE",
+      "W18-LOCAL",
+      "W08",
+      "W15"
+    ],
+    "L05": [
+      "W18-LOCAL"
+    ],
+    "L06": [
+      "W08",
+      "W22-CHANNELS",
+      "W13-TRACK",
+      "W13"
+    ],
+    "L07": [
+      "W15-WORKSPACE",
+      "W22-CHANNELS",
+      "HI-06-DAG"
+    ],
+    "L08": [
+      "W09-DEV",
+      "W22-CHANNELS",
+      "W03-ROUTE"
+    ],
+    "L09": [
+      "W17",
+      "W05",
+      "W05-RECEIPT"
+    ],
+    "L10": [
+      "W11",
+      "W22-CHANNELS"
+    ],
+    "L11": [
+      "W10"
+    ],
+    "L12": [
+      "W07-PROFILE",
+      "S0-05-ROUTES",
+      "S0-05-PROJECT",
+      "S0-05-IDENTITY",
+      "W07-PREFLIGHT"
+    ],
+    "L13": [
+      "W19-PAIR"
+    ],
+    "L14": [
+      "W06"
+    ],
+    "L15": [
+      "W15-WORKSPACE",
+      "W15"
+    ],
+    "L16": [
+      "HI-03-SCOPE",
+      "W13"
+    ],
+    "L17": [
+      "W10",
+      "W20-SOURCE"
+    ],
+    "L18": [
+      "W21-STAGE",
+      "W22-CHANNELS"
+    ],
+    "L19": [
+      "W15-WORKSPACE",
+      "W16-CONTAINED",
+      "W17",
+      "W15",
+      "W16"
+    ],
+    "L20": [
+      "W03-HOST",
+      "W03-COMPOSITE",
+      "W03-RUBRIC",
+      "W03-INSPECT",
+      "W03-TEST",
+      "W04",
+      "W05",
+      "W06",
+      "W09-DEV",
+      "REC-05-ROOT",
+      "W20-SOURCE",
+      "W03-ROUTE"
+    ]
+  },
+  "integrations": {
+    "HI-03-SCOPE": {
+      "relative_dir": "ledger/overseer/packets/HI-03-SCOPE/a1",
+      "hashes": {
+        "review.md": "f3ab714ed800e6e833f3f1f84bf1f45480159962c544743fed20c59944284f4b",
+        "protected.json": "2ee42cf8c057be386c036e93d16b36532eebf41b80a15a20ceba64f4b84532d7",
+        "integration.json": "a54600d6cca022b1863face220ae36efe0788c7f5bb6a7e84589c276c9b88de8"
+      },
+      "accepted_build": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+      "merge": "27921aa0a400e13735afc6942f55dde94a2ff81a",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/HI03_SCOPE.md",
+          "reviewed_blob": "ba06d47fdac405c6c89e3f889f6fec2ab65e22f4",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/scoped_recall.py",
+          "reviewed_blob": "04ca3269f7088d8809f9948a9790dfe4437c5396",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_scoped_recall.py",
+          "reviewed_blob": "08533c3d14ea8841a478d047d4154f60a851737a",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "HI-06-DAG": {
+      "relative_dir": "ledger/overseer/packets/HI-06-DAG/a1",
+      "hashes": {
+        "review.md": "0551f8b33a81fbb5ad4cac4db808271527cbfb93c7afb0a088f47fdc8cdd19b8",
+        "protected.json": "1d6d535d2237e4dfa347d484cae92ed789c10847eb7f51f191ec31560a5c362b",
+        "integration.json": "d6e605656d30031c973dedc1d51105497464edafd0caf53013862694a335ae43"
+      },
+      "accepted_build": "43cf568dba7410ee86a4c035d43765ceb8367023",
+      "merge": "145913d2a5a589c378ee0dfd3aff0ff81eeebf3c",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/HI06_DAG.md",
+          "reviewed_blob": "acdc42a4d4271fcb30c254a02e88e50da7e8d42b",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/checked_plan.py",
+          "reviewed_blob": "7d6d6e0f34499d68cf9db999533792cf83c33633",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_checked_plan.py",
+          "reviewed_blob": "931a1103082161c730253ca2dbdb90d2338cdc91",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "REC-05-ROOT": {
+      "relative_dir": "ledger/overseer/packets/REC-05-ROOT/a3",
+      "hashes": {
+        "review.md": "2eb364564f968c1e66276cf046ae1fbc4b1de494e4563dc46889e6163bfd6428",
+        "protected.json": "1f40dee42efa799f7049d906318ef398445384007590b293dee381b91ea49419",
+        "integration.json": "2e318f6c80c0c3e84ffd089604607643c3c0363f291b808a0922532c17fac03f"
+      },
+      "accepted_build": "97b4d67be5db232c813dade2dd067a74b334cecb",
+      "merge": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+      "reviewer": "codex",
+      "builder": "claude",
+      "after": 21,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "docs/SCOPED_COLLECTOR.md",
+          "reviewed_blob": "35daa5a5ef9f5513aa84b099660fc51d5d920ac3",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/run_workorder.py",
+          "reviewed_blob": "8d2e3e1d558330318ff6121254cbc632d0c3d018",
+          "unchanged_since": true
+        },
+        {
+          "name": "tools/telemetry.py",
+          "reviewed_blob": "36e0cf8260c32035ef75219c62cddb02d238b3e4",
+          "unchanged_since": true
+        },
+        {
+          "name": "tools/tests/test_scoped_reader.py",
+          "reviewed_blob": "9f6a7a42ad313f05e23d96af136445cf726e678b",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "S0-05-IDENTITY": {
+      "relative_dir": "ledger/overseer/packets/S0-05-IDENTITY/a1",
+      "hashes": {
+        "review.md": "1527e1ca9e42858a86dd4ea6c0464fc8f221b27692c944b58745564be5bc89a2",
+        "protected.json": "49cc9dea5c8353280a814eb65cfcd12e0e8d629fde7dcc2d92ada7324973fa46",
+        "integration.json": "6cdccffbc31a414842b6198dafab60c55192b147d96ce4d8cb04520041ec34c0"
+      },
+      "accepted_build": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "merge": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "docs/S0_05_ROUTES.md",
+          "reviewed_blob": "bb61f1d660a53662447d1eda5e4247f8f05f1aa2",
+          "unchanged_since": true
+        },
+        {
+          "name": "ops/project_s0_05_routes.py",
+          "reviewed_blob": "d923fba6ea17cd1126fc966e240ca6bea75ad1bc",
+          "unchanged_since": true
+        },
+        {
+          "name": "ops/test_s0_05_projection.py",
+          "reviewed_blob": "4d91702d035fd2ea7e7918b5309bc98221c6d21a",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "S0-05-PROJECT": {
+      "relative_dir": "ledger/overseer/packets/S0-05-PROJECT/a1",
+      "hashes": {
+        "review.md": "6947f32eee217516a8b4a9b5078d093d47b80ceb00c2c2d61060ffa552c7682a",
+        "protected.json": "305abc35454fc68db462e59f3e1719b794ac4fe77b40edd2ed9239e5d53278db",
+        "integration.json": "fcd265936a0118c4178d2b1227d8123943f7f48cf882005105e2a5e00067984f"
+      },
+      "accepted_build": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+      "merge": "b38f5f3f0b3fc0ab2f101cd674201d109dbd292c",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 12,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "docs/S0_05_ROUTES.md",
+          "reviewed_blob": "651476669632cc09f8a540954f9389c6cf52d01d",
+          "unchanged_since": false
+        },
+        {
+          "name": "ops/project_s0_05_routes.py",
+          "reviewed_blob": "a7093dd4baef21ff4426fcdc5c426e616fe6825e",
+          "unchanged_since": false
+        },
+        {
+          "name": "ops/test_s0_05_projection.py",
+          "reviewed_blob": "5a93f88e6ef268e37548b99c9043377ddb9a30fa",
+          "unchanged_since": false
+        }
+      ]
+    },
+    "S0-05-ROUTES": {
+      "relative_dir": "ledger/overseer/packets/S0-05-ROUTES/a1",
+      "hashes": {
+        "review.md": "8e98c117ed4949773fa22055bfad58cb4e26862b35344a78dea8480f02b42577",
+        "protected.json": "ff24222697ed6d8d9d0bebae1d6c232f84c7fa3951d9a56774c4457226fc5df5",
+        "integration.json": "b61106e727b8b611738c2b8b30b5b96840e0f091889db2c361060937ecb5e118"
+      },
+      "accepted_build": "0b049f5bea63a3441276140d2f9a148098641d21",
+      "merge": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 6,
+      "runtime": false,
+      "inputs": [
+        {
+          "name": "docs/S0_05_ROUTES.md",
+          "reviewed_blob": "29e30dd78c123cadd2a466ae172226f7777a022f",
+          "unchanged_since": false
+        },
+        {
+          "name": "ops/check_s0_05_routes.py",
+          "reviewed_blob": "0a33fd8fd482620b5ec9a1c8e410f0fe099146b4",
+          "unchanged_since": true
+        },
+        {
+          "name": "ops/test_s0_05_routes.py",
+          "reviewed_blob": "896471c245091797aa496e4f288b9cc0bc9ce15a",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W03-COMPOSITE": {
+      "relative_dir": "ledger/overseer/packets/W03-COMPOSITE/a2",
+      "hashes": {
+        "review.md": "12703a09ffcb0735c519a9bcb9a5f37b3f30b3274894210633baaf3fe3e78fa6",
+        "protected.json": "6f9836f27ff8ffdabe2df80ff2137b8dd1aa07fb3e466bbfa27827ea3233edf3",
+        "integration.json": "eb7a50d1b8a2c9d928edb3beb8d1702f088145d326f999bc8bee1001bd56f1e8"
+      },
+      "accepted_build": "6f393d8cb485f29e26fc007ac3ab7e955ffec064",
+      "merge": "c2797c43c4fd3dcaecbc4c187e3efe18d54ebffd",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 15,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W03_COMPOSITE.md",
+          "reviewed_blob": "43c7691f53a1461cac591541183825aa9ca96e00",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/composite_verification.py",
+          "reviewed_blob": "3001cd2d589eff091947f2035b55dddf7d9f023e",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_composite_verification.py",
+          "reviewed_blob": "315c707101d361909b2d7148196162c1a2f87c3d",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W03-HOST": {
+      "relative_dir": "ledger/overseer/packets/W03-HOST/a1",
+      "hashes": {
+        "review.md": "612e7377cf8007316c90b35a61b39e691923409204417ebea6f289792313cde2",
+        "protected.json": "5e1cc135e9fe21257a56c24d4f34eba0d00403612d8342627b7e5091d17113e6",
+        "integration.json": "aa44385dbeead0510b027b38ca72ab794f019c22c2978e7a5ff818d8d8794992"
+      },
+      "accepted_build": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "merge": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W03_HOST.md",
+          "reviewed_blob": "c2587e51d32169788baf5fb73ef7dc07f2a3ed38",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/extract_host.py",
+          "reviewed_blob": "608830696190a59a59ecb49b720f3e0a636f4792",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_extract_host.py",
+          "reviewed_blob": "536fabbc153a852038ab976dd7e1dc194992b46f",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W03-INSPECT": {
+      "relative_dir": "ledger/overseer/packets/W03-INSPECT/a1",
+      "hashes": {
+        "review.md": "204b54f0fb84c92cc4eb5d913f665b629b83b8d4985d2b95fb75b32e415345fb",
+        "protected.json": "ba6d1fcb2151f3e3014f3406d55526a829b4a772219a50f443d21a7345d2b297",
+        "integration.json": "99ecddd14805bdb3cdeedf1ed39f781907441aab46946c6105442557149b9384"
+      },
+      "accepted_build": "9c4b86c82ef13fc11e12a294341e628e90d0152b",
+      "merge": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W03_INSPECT.md",
+          "reviewed_blob": "9722a85a35686ad5e3221f0675db8caada3372d6",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/inspect_verification.py",
+          "reviewed_blob": "4ed424a99edae5c8518044e2af1447c4fdf5adda",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_inspect_verification.py",
+          "reviewed_blob": "4845e42f6ff2b565c2681134b0eef3324dfb455b",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W03-ROUTE": {
+      "relative_dir": "ledger/overseer/packets/W03-ROUTE/a2",
+      "hashes": {
+        "review.md": "1c6dc4b295c92a788edaa960522c23e4bcc78c9cc430177962197bd34ac755c3",
+        "protected.json": "16c55a77f1a86642d7af43902a7ceb9963997560c45555cae5321479a50cf607",
+        "integration.json": "e14521b21ffbc3d66250c7f1cee97ff5ccf5395ce58ee3a35d1110fb96cfa2bb"
+      },
+      "accepted_build": "22f0fd86a2b149676c122652b796ae474b5da0c8",
+      "merge": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 12,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W03_ROUTE.md",
+          "reviewed_blob": "cca36dfe15fbb56ca904cfbfcb257f7dc136ebb8",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_verified_city_route.py",
+          "reviewed_blob": "34f2b7ceda2af840c720e27f5c301e2d431afeb6",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/verified_city_route.py",
+          "reviewed_blob": "783e3bdec8cd124c590e2841c72a6817492fb090",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W03-RUBRIC": {
+      "relative_dir": "ledger/overseer/packets/W03-RUBRIC/a1",
+      "hashes": {
+        "review.md": "4bb82e2c2f4c2c97f8433d3c5cc7cbb0e25c5310c0a6778f971cd2f0b56cf52d",
+        "protected.json": "1fe9c1896a2d227a3cac33acd1c196cfa743e636b8c41898d72b2e962db4ca76",
+        "integration.json": "52e0689c2d57f8dc691da90bc9392630f48e57223933c9d59b311ac7c9335ca9"
+      },
+      "accepted_build": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "merge": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W03_RUBRIC.md",
+          "reviewed_blob": "6616d540f9e35acb19ea9266400af1bd26cf58cc",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/rubric_verification.py",
+          "reviewed_blob": "7a0e75b0d4cc628f4841f9a149969338c91065c4",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_rubric_verification.py",
+          "reviewed_blob": "4d77df3554889edd1293f34b745cd38ed2f44531",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W03-TEST": {
+      "relative_dir": "ledger/overseer/packets/W03-TEST/a1",
+      "hashes": {
+        "review.md": "bb61837d1b18e505454212d0048f698618ea14ecc4b00531dba5e360ce93251c",
+        "protected.json": "faa4e6d63126749b5cfd2d0c26d4816b48beb6d3bcf91bff914b3eea688c9d2e",
+        "integration.json": "72613cf4c09aa8a09fad988e1d76c68997f386f440060c29371e9df29cf13bc9"
+      },
+      "accepted_build": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+      "merge": "08aa3c7f50a29f49abed54894f046c3f660bb3ee",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W03_TEST.md",
+          "reviewed_blob": "71e967c1dc75131fb1cf73979180bde41d5dc806",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/regression_verifier.py",
+          "reviewed_blob": "e019bd4f433cc4e49263e13fb280078c30dd127d",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_regression_verifier.py",
+          "reviewed_blob": "1b8ea7eef62845e539171bb2f92f344aeb2b5173",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W04": {
+      "relative_dir": "ledger/overseer/packets/W04/a1",
+      "hashes": {
+        "review.md": "ba4c02534188ce348fa68ddb8a91e0b25dfb97539423ed24699d8e24af8e8f2c",
+        "protected.json": "22dba0bce5cc35d9d719759cd8837018b6ae54bc89ec4b3fdff743ce24329a2e",
+        "integration.json": "e2923010503e3d959d6201b5366569dc5499c4c4bd71549fbf10e49d4bc56b57"
+      },
+      "accepted_build": "ac59e93a6a5f014f48abd9b61daf2d3ace0c13b2",
+      "merge": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W04_AUTHORITY.md",
+          "reviewed_blob": "5ad8270fe8bc011ac39931a59f46e86a75b1c4c8",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/stage_receipt.py",
+          "reviewed_blob": "6f2ef4e1f46bc8fdff67756d940fd4dde1991085",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_stage_receipt.py",
+          "reviewed_blob": "611ddc1ba845fc78af52f580ed9431113d19790e",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W05": {
+      "relative_dir": "ledger/overseer/packets/W05/a1",
+      "hashes": {
+        "review.md": "d62cc69d04d1184531c54fde45387440588d0bfe2974d73089c314f05723a87d",
+        "protected.json": "57a62821d030de37bba28add4f9b8453608e2978a37a2aded1263cccd49dd9ed",
+        "integration.json": "5e1d5b442bc09cc28aea2cb02aaaa0cc52962b4cfb3056090665ac541a7a9012"
+      },
+      "accepted_build": "c42268a8a762950ede6e6e8eac7ad3b5ca7cbacd",
+      "merge": "023d7b6e2f50871967f681d0d3e94c1632fc6341",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "docs/W05_GAPS.md",
+          "reviewed_blob": "278b07ddba5bcd002522f319c017d871071510c3",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/owned_pipeline.py",
+          "reviewed_blob": "1a916c84c089a5c98e15835bb12e02bdda01bc05",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_owned_pipeline.py",
+          "reviewed_blob": "9e895f10286ade43dda884ee64195e27aaff8c28",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W05-RECEIPT": {
+      "relative_dir": "ledger/overseer/packets/W05-RECEIPT/a1",
+      "hashes": {
+        "review.md": "783b55ee090f388b7d8f8b675e0820de1bfaabd66d3b12dd939f73d704d82af1",
+        "protected.json": "5f881c16133ecf4466b91a6f4c4e5c6d4080e514aff7f914c8fc3abc06533c66",
+        "integration.json": "ece7998358c3482b7c7e627b5b82c60af5e55c694369fe90380f54caeb750a95"
+      },
+      "accepted_build": "10a35cc9de818b2418f08fb056730406d6f3d993",
+      "merge": "3b7f94fac0e037a74a08b2287929e246251d2780",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": false,
+      "inputs": [
+        {
+          "name": "docs/RECEIPT_RECONCILIATION.md",
+          "reviewed_blob": "0ee4b0a95718fb5c1a2bc8e97f8dac3b48d93bae",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/receipt_effect.py",
+          "reviewed_blob": "1b6e24f5ba3acf304c7c99423d728e0ccbbb6fc7",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_receipt_effect.py",
+          "reviewed_blob": "bdf9bfe611b508380045f43e54a3d7e555f2b7c5",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W06": {
+      "relative_dir": "ledger/overseer/packets/W06/a1",
+      "hashes": {
+        "review.md": "90399ba25d152836415c0236656dda90d44797b7228488fa31e48253177f1baf",
+        "protected.json": "3f62e7a4ff17d0efa5d9a374292b2ccfb0a73c1e4d8ddf0433d8beefe9e111fa",
+        "integration.json": "f0f3a60a49ddf7c44b1f03ffad820c384b85eb3edd5e15e1dd8d95e201888fe5"
+      },
+      "accepted_build": "8a97ee15eb8f426a8527be6700692beccffca194",
+      "merge": "016669318c7e1aec26e73cd0a1d0d80d25c108bb",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W06_RESOURCES.md",
+          "reviewed_blob": "a0c2ea56523e06820295f074922734dd56d2d145",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/resource_window.py",
+          "reviewed_blob": "7d73b48ed28a794639c71cc91545328a9c905e2e",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_resource_window.py",
+          "reviewed_blob": "4afee9957d3f3d8a370cd25d23f61613d8b60db6",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W07-PREFLIGHT": {
+      "relative_dir": "ledger/overseer/packets/W07-PREFLIGHT/a1",
+      "hashes": {
+        "review.md": "c105e9c7be87665359bea089c41c9e8ef07c3e7a44d67e140978ab74345ce571",
+        "protected.json": "c2a35f2a821e1ac42e77604e9cc4ea97b9b0c66a365779a1917ce394c21d46f6",
+        "integration.json": "51547a3f0c0b0b9faeba70ef74aa658d9c23482978d5a910f46b9d0ac2071ee5"
+      },
+      "accepted_build": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+      "merge": "cf38ba11353d713b2fb49b1aebcb5a5e182d3c5f",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "ops/local_route_preflight.py",
+          "reviewed_blob": "fcb7549798ffb4f8cf14800e77f10f9d1d6bf403",
+          "unchanged_since": true
+        },
+        {
+          "name": "ops/test_local_route_preflight.py",
+          "reviewed_blob": "0a5b3b871feb4f04729b671ed1cb422174ef37da",
+          "unchanged_since": true
+        },
+        {
+          "name": "reports/W07_PREFLIGHT.md",
+          "reviewed_blob": "37c8d0a4fc1a51708ca1aa6bd322f2fa99689789",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W07-PROFILE": {
+      "relative_dir": "ledger/overseer/packets/W07-PROFILE/a1",
+      "hashes": {
+        "review.md": "438c334ef4e46f1a041027097eecd16ab4de198ee7c1e776d8fe11810e6220f6",
+        "protected.json": "c1a58e271d3223f228657b2ceffb7eb89992a16dba32d1c978511d26ce243433",
+        "integration.json": "17e3ed1bfe4bdd2b72cf375bee9582fc7d8182402e2152db69470cbb25447c87"
+      },
+      "accepted_build": "4251b8fc79834cbdecc6352ce4ef52375e6a1dc7",
+      "merge": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": false,
+      "inputs": [
+        {
+          "name": "ops/check_model_profiles.py",
+          "reviewed_blob": "7fa458a16cde23f76b0605153daa4b7fcb85410e",
+          "unchanged_since": true
+        },
+        {
+          "name": "ops/test_model_profiles.py",
+          "reviewed_blob": "833ed3819dcbf6fabc34f20b8011886c23e7e8f3",
+          "unchanged_since": true
+        },
+        {
+          "name": "reports/W07_PROFILES.md",
+          "reviewed_blob": "7d0ddb7aa888d50546123a0acbb604c463d16367",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W08": {
+      "relative_dir": "ledger/overseer/packets/W08/a1",
+      "hashes": {
+        "review.md": "907628d39957a7ea3fbaf56914ec763684ae5ffa937b0798a57baf1fbb656e0b",
+        "protected.json": "de149bb4597779d0ca08804d7476d80651bd2c9771dd80a69614aa5df430e100",
+        "integration.json": "d906d90359a19364d4367913e75be54286654f385677b1d0cb083a981ec81c6c"
+      },
+      "accepted_build": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+      "merge": "a383c943cc261d7e8977eef67413ce7fc14d3704",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 23,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W08_NATIVE.md",
+          "reviewed_blob": "da7bc6c96527298e99c628706efb2a9ba47ecbc6",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_native_workflow.py",
+          "reviewed_blob": "e95c28c6e6b0df38fc65ea7e5b9158688352c728",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W09-DEV": {
+      "relative_dir": "ledger/overseer/packets/W09-DEV/a1",
+      "hashes": {
+        "review.md": "f2acc0ea8d131c630a4b8269cb811d71b30cf04a224cf94d479ef5b949edb896",
+        "protected.json": "59778c90acb3ed129c6cfa927e3c5946b4eb3e3caa7f08cfc40b96970956969c",
+        "integration.json": "6f6bee2785d9b3e940ec7ea39b711210da03c61d5476afc6f7eee1d9e60f3cd8"
+      },
+      "accepted_build": "f96ffaa62d10b42b947148f2edf5fdf7403b1229",
+      "merge": "def6a616d5d813fd4f223bdebf9fd320041651e5",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 14,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W09_DEV.md",
+          "reviewed_blob": "5a30e1fd295b348b72a8a0f144e17e2ee3ea9173",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/checked_families.py",
+          "reviewed_blob": "2085cd04f2a4b2099f49151c13fb1e9524701cb9",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/durable/test_checked_families.py",
+          "reviewed_blob": "e0466972f92dc6cb269d17cfea1ea77914a11c32",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W10": {
+      "relative_dir": "ledger/overseer/packets/W10/a1",
+      "hashes": {
+        "review.md": "5d083d989cb46f810cfd3b40a422ff780cae44d91769c7a85ec56c82f20a8097",
+        "protected.json": "34347fc6d2757d5cf62e17f14117026c5f7599c4ec866aa8b1cf7aa31bcd495d",
+        "integration.json": "cd43b3f806ba5473bb95c3483cb271b072d010d8069501c7f02313960732109f"
+      },
+      "accepted_build": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+      "merge": "2444b068f79efe82edd605e556be0abc8ae4f467",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W10_PROVISIONER.md",
+          "reviewed_blob": "9db18a4e652f258407ab653aa6568e3ab7e09902",
+          "unchanged_since": true
+        },
+        {
+          "name": "tools/provision_syft.py",
+          "reviewed_blob": "df954c667a993b6c422a4bfcacd1aaf32324226c",
+          "unchanged_since": true
+        },
+        {
+          "name": "tools/tests/test_provision_syft.py",
+          "reviewed_blob": "035499b00c6f550fcabe1db66b19ab49e6f30aa9",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W11": {
+      "relative_dir": "ledger/overseer/packets/W11/a1",
+      "hashes": {
+        "review.md": "a0ca4f4e2ba9529d43de0e261a8953cb6ebbdc3582ed5211e6be76ab934c6d04",
+        "protected.json": "9a9b456ffc0adaa23b4d0609ec88a34756a1dbb25a4ba16283d547c4e2322b8b",
+        "integration.json": "fbcddcf80d8228d02bc757ac9bf53d7fef1b81f8c514aae33d71e501c29ae2e5"
+      },
+      "accepted_build": "3ed11e975f65b2584912324dacaf6419dedae3bc",
+      "merge": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W11_RECIPE.md",
+          "reviewed_blob": "27f6ce285478070cda870e86eb9d9f2772185b71",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/site_recipe.py",
+          "reviewed_blob": "44f151c92abc66820e42a29fe6b95d77c020009c",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_site_recipe.py",
+          "reviewed_blob": "73b07d29df8cccc106e19cf035c138806fc48a0f",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/skills/site-preview-transfer/SKILL.md",
+          "reviewed_blob": "d168759195919000179f39b1f514c86df4a4ad76",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W13": {
+      "relative_dir": "ledger/overseer/packets/W13/a1",
+      "hashes": {
+        "review.md": "f22ce5a15455e2a794b343c8e46069e1643a846cb1e52e25f7ef906f39ca41de",
+        "protected.json": "359aa78f77d4d9a6f476d74a28930e0b3c39011f52fa365961df58302ace8afe",
+        "integration.json": "93f3d091250c95d6b47e48cd8d1692acb280430cf8366d9ab018b0dc920cbb7e"
+      },
+      "accepted_build": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "merge": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 11,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W13.md",
+          "reviewed_blob": "bd15bc269d64fa1c1a430b666299a85592dd960d",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/character_recording.py",
+          "reviewed_blob": "a07f1d04aa8474179ad800788d6e9c85f33b5ce7",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_character_recording.py",
+          "reviewed_blob": "20696a3ceb4d0faa58ee8c6a6c16dd4a39210fe5",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W13-TRACK": {
+      "relative_dir": "ledger/overseer/packets/W13-TRACK/a1",
+      "hashes": {
+        "review.md": "3e1d2738b0d00c90a8da2695b03cd8ec8dcd00c69ee599d091fa1b98c4ff411d",
+        "protected.json": "4797c8bf7b5ab450ff04fe495e4a90226671118b0cd40c21754cee57d6375ef6",
+        "integration.json": "b1838eddc1a162797afa1441e44f632ba88bb5bb356800e62cfa9fc2e9f666b5"
+      },
+      "accepted_build": "01fd9e827e0746d5c6ea69eb6bf9efa488c71e2f",
+      "merge": "95110a638747b6906acab9f40b96513bb8b5f634",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W13_TRACK.md",
+          "reviewed_blob": "c414a21b46b4f57bf608ffe6d5317eabdef16c80",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/expression_track.py",
+          "reviewed_blob": "a9e3f0c537e9acde196ae951b9fc92f2ee4c413a",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_expression_track.py",
+          "reviewed_blob": "2cbb129574f6bc9a48d04097c9d616acc3db03e0",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W14-FIXTURE": {
+      "relative_dir": "ledger/overseer/packets/W14-FIXTURE/a1",
+      "hashes": {
+        "review.md": "d1c4e1a79fdc8aae960547d392f4554749e84ea99cc07201b4a0aa978112fb37",
+        "protected.json": "ff1708cceb0e31b1d0773981d3d3a71147a0386a394a43e7fe02438ee47d288f",
+        "integration.json": "28c18fabea42640d5b9c672f6968da2a9cb876202db8060b2cc136a5e7a36621"
+      },
+      "accepted_build": "9e1e9e1e5e5f0cc385c656fcb28ced20c82e3369",
+      "merge": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "os-image/scripts/comparison_fixture.py",
+          "reviewed_blob": "1089e48ca15a16f7b6a772527fcd5f6582790af6",
+          "unchanged_since": true
+        },
+        {
+          "name": "os-image/tests/test_comparison_fixture.py",
+          "reviewed_blob": "b76d990843d8434d4a611a57ae63f1b5a0478152",
+          "unchanged_since": true
+        },
+        {
+          "name": "reports/W14_FIXTURE.md",
+          "reviewed_blob": "f43d85d2c7d240683519b3c35e3afe63d3f7980f",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W15": {
+      "relative_dir": "ledger/overseer/packets/W15/a2",
+      "hashes": {
+        "review.md": "c145abb0178f387f6c6852c533b29b9e7f47626f1f2c211a0a7145796687a98b",
+        "protected.json": "1a2a320f978c1f9d722d1d751a44b2842d398cf2f2f95d31906eaa9a339d0859",
+        "integration.json": "166fd929508021497447305d18b42e9e80a28c7f16000dedfbc83c7578247980"
+      },
+      "accepted_build": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+      "merge": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W15.md",
+          "reviewed_blob": "40b51fb568855f338b900f0da8843482a0b0deb6",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/test_workspace_journey.py",
+          "reviewed_blob": "df211090238ae63ab4b90f2c9bb116bc4a60cacc",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W15-WORKSPACE": {
+      "relative_dir": "ledger/overseer/packets/W15-WORKSPACE/a1",
+      "hashes": {
+        "review.md": "0bc34e4324e3d76a7b6bfa53cfe41d821ceee67922207842eccc4b6854785772",
+        "protected.json": "b9b8e1684f7af3bfac83fdd7bbdf6f3469a23a6b772f6403abfdb2d9398df5b6",
+        "integration.json": "0d8a1e2c79455a67222d2bd2c5ae3f25d345b647cab6ddc710c23f878c2335ca"
+      },
+      "accepted_build": "9fd0bc4a406c5519a241d15e35c67c050ff2df79",
+      "merge": "3185b9c74d933b576e5d5ff9516c8348b746f99c",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W15_WORKSPACE.md",
+          "reviewed_blob": "a579531f2c1f2f43f6b0c4a899bea7d57642ef0c",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/pantheon_desk.py",
+          "reviewed_blob": "13bae53ef08a5dd9cef2955cfa5ee0ecaa64fca2",
+          "unchanged_since": false
+        },
+        {
+          "name": "scaffold/workspace/test_pantheon_desk.py",
+          "reviewed_blob": "db5e8ae75021e58e40ef31c76fbb552694e20cef",
+          "unchanged_since": false
+        }
+      ]
+    },
+    "W16": {
+      "relative_dir": "ledger/overseer/packets/W16/a1",
+      "hashes": {
+        "review.md": "5b0e332c0c725c377afe878c77dd9ae67452492154500e6eccc0a2f85036a178",
+        "protected.json": "dde5ad00b93f8e94b9f6ff58773a4f7dd349b3926fed19293f6a0c55c15930b1",
+        "integration.json": "a9ff06d6329514a6abc566110672d3cf50767df807e211eea57ec7ddb3640a3b"
+      },
+      "accepted_build": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+      "merge": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 8,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W16.md",
+          "reviewed_blob": "98a4c1d8dccc7bff79185f0482ca9ef247cef131",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/preview_trial.py",
+          "reviewed_blob": "6b736f6f3bfbace8da96213e07fa478ad0495268",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/test_preview_trial.py",
+          "reviewed_blob": "3ae08c2c1888065731a58de85a09f55eb76e07ef",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W16-CONTAINED": {
+      "relative_dir": "ledger/overseer/packets/W16-CONTAINED/a1",
+      "hashes": {
+        "review.md": "1f92c9b9bc19c331c19614539ced12a6c793bb1b35f681a6358f387b7cd3a486",
+        "protected.json": "acbbf21afe3af0f6b8eb2d4a224d2aefd95ad40debe249917c69530ca2a665bf",
+        "integration.json": "de5bf77f07e7864d9d2c50a7f86814a7b122d008f9c732997989b55a48dcd30f"
+      },
+      "accepted_build": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "merge": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W16_CONTAINED.md",
+          "reviewed_blob": "d4a586cf048a246f15212043d74bbe1d25cd853f",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/contained_preview.py",
+          "reviewed_blob": "81e5f23db0fa5269dffe3893215771d1f365861d",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/test_contained_preview.py",
+          "reviewed_blob": "55ad7c3ae3a5d7580ec79571b6ade0d03e4f36fd",
+          "unchanged_since": false
+        }
+      ]
+    },
+    "W17": {
+      "relative_dir": "ledger/overseer/packets/W17/a1",
+      "hashes": {
+        "review.md": "50d283feef54061eb5acd6be61a772d57b187c8f11f61b25d225999b419cb1d7",
+        "protected.json": "5b768c68b632cdb16562ee98612c9e3f62c281b786ec21e7e8c6d4cdda0becca",
+        "integration.json": "e6b592b7555e626367b52fa19e8a8eeaf04f4fb10a3a93bd468fae99a85ab5d4"
+      },
+      "accepted_build": "77a106737fa7d71033119682460510c786b08e41",
+      "merge": "bab5ae4c884848f8030140a895fe6a89c162b6a7",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W17_EXPORT.md",
+          "reviewed_blob": "4b81c50d777effe21c91587f0710d9465dd4db38",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/host_export.py",
+          "reviewed_blob": "4074d69b5c9c7768d05f2a07fa35bded310fdb51",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/test_host_export.py",
+          "reviewed_blob": "6ef60a0c3cddb32f6a452b77b8d61634de6eee40",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W18-LOCAL": {
+      "relative_dir": "ledger/overseer/packets/W18-LOCAL/a1",
+      "hashes": {
+        "review.md": "7859129ef5e6ab0d5f734717749b4126981e3312b9ccd53eb96ced90029b0b88",
+        "protected.json": "02e361441eb516910717abeca32612da08cd942610c379e3877efbc7280980a9",
+        "integration.json": "3c5b8b1d7159dadd352e6a9ce0eae3a93bdf74c2cf30a48d257c9e85ccbb307d"
+      },
+      "accepted_build": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "merge": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 10,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W18_LOCAL.md",
+          "reviewed_blob": "06ec2da352cb3b380b8920abadf7609228030ca4",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/provider_settings.py",
+          "reviewed_blob": "9f5b3d325d887b2e3b1a0b56570c90e2ae11e508",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/test_provider_settings.py",
+          "reviewed_blob": "ecb7d905a82988ff8ca38e9aa3e5211f97d0e34e",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W19-PAIR": {
+      "relative_dir": "ledger/overseer/packets/W19-PAIR/a1",
+      "hashes": {
+        "review.md": "f60755a055c0065d512073fdbd21e2b6a455e346983505cfd35b62f4ba1ae56c",
+        "protected.json": "52eca5d7fe42f54406096c894a706725769dcee0e8d6ff4f799b27007f87c05c",
+        "integration.json": "8c68ce91d8ee30984189431319d21e9d969d3f0390e712be38990eb85c8b1119"
+      },
+      "accepted_build": "720153d0f62b61dfe2731af9d84653423fba64cd",
+      "merge": "9bff54a44209007080f6ece62bce3e3042949b78",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W19_PAIR.md",
+          "reviewed_blob": "0ae2f59b6af64d55a19f0a24b2a1d3a5a0869967",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/paired_trial.py",
+          "reviewed_blob": "e8d3cfa36a1ec3b7fdd2a3a3f6dd904a83b84b68",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/runner/test_paired_trial.py",
+          "reviewed_blob": "f550f74f6ae7ced78e71d7f05a9b0bce10cd4236",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W20-SOURCE": {
+      "relative_dir": "ledger/overseer/packets/W20-SOURCE/a3",
+      "hashes": {
+        "review.md": "949434806a57371b23711db6d637fb6dd7f3d715e909cf2d92bf776e67818077",
+        "protected.json": "8dfdb949b9d5638021f52bb5479eceb1445b4afeee55d50d487c3d615eb4f7f2",
+        "integration.json": "36957fb475827c40e18121bbcca05517f28f84236c1495f478379550e25bf1c1"
+      },
+      "accepted_build": "03835d590337ea3b47bb6772a8fb2784e0ceb5d4",
+      "merge": "91124a8d5ba790a9714f75315bb080724832e784",
+      "reviewer": "codex",
+      "builder": "claude",
+      "after": 9,
+      "runtime": false,
+      "inputs": [
+        {
+          "name": "os-image/scripts/check_source_identity.py",
+          "reviewed_blob": "5f4b803cfe3eca6bcfcd263022599ee5143ca090",
+          "unchanged_since": true
+        },
+        {
+          "name": "os-image/tests/test_source_identity.py",
+          "reviewed_blob": "0864a2f098bbad21069acf738e51461b5e7ce11d",
+          "unchanged_since": true
+        },
+        {
+          "name": "reports/W20_SOURCE.md",
+          "reviewed_blob": "6d0048eb59dd8ca449a3a06a9ee8a7fa95971dc5",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W21-STAGE": {
+      "relative_dir": "ledger/overseer/packets/W21-STAGE/a1",
+      "hashes": {
+        "review.md": "07a8769b75dbdc77b93e9c1a6e5c92f77dcbb8a1977d659cef4aae2d1bf7608c",
+        "protected.json": "529e994cdf2664c0ef7cd1599f7132c94fbbcd6967bb7cef39c928d2170b152d",
+        "integration.json": "3e6762c212f47acf07b60344e1c2dad8df40995c4905727097cecea5e424d6a2"
+      },
+      "accepted_build": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+      "merge": "9f3979706d83013fceb392b1351c8549317b9a09",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 5,
+      "runtime": false,
+      "inputs": [
+        {
+          "name": "reports/W21_STAGE.md",
+          "reviewed_blob": "993d4cd5f1be1dc0fa1e92bebf5df8c4483be5f8",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/website/hex-genesis/capabilities.json",
+          "reviewed_blob": "30beb1de6f0299791c7425497bdeef0ea7c39d10",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/website/hex-genesis/index.html",
+          "reviewed_blob": "853165d77ee89e2aa64dc1825a9c8a3c59f4269d",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/website/hex-genesis/preview.css",
+          "reviewed_blob": "b0195fc86a1db8aa0edb1cfcb74ffb563ae15fc5",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/website/test_static_preview.py",
+          "reviewed_blob": "b0103e44dac18dfcbd0ce0d4afae2b0942b22d8a",
+          "unchanged_since": true
+        }
+      ]
+    },
+    "W22-CHANNELS": {
+      "relative_dir": "ledger/overseer/packets/W22-CHANNELS/a1",
+      "hashes": {
+        "review.md": "540a76c691ee29a682d924095b3d81b894a0d4ed8370bb722988e71e179fa6cb",
+        "protected.json": "33778dcae6bb3ab665dc2eea1cb209afe1aa425c041570e7018612b6f643399b",
+        "integration.json": "4ed59460ea3d27536be139007636aad09ce4d8149703fd69f78704068f7e9142"
+      },
+      "accepted_build": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "merge": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true,
+      "inputs": [
+        {
+          "name": "reports/W22_CHANNELS.md",
+          "reviewed_blob": "5f9854f57616c401110d52b236b6c1136cd2ad4a",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/channel_report.py",
+          "reviewed_blob": "baf0113a40802f7fb89625fb2f457de34ca68e61",
+          "unchanged_since": true
+        },
+        {
+          "name": "scaffold/workspace/test_channel_report.py",
+          "reviewed_blob": "e53177092ec051c28ca25bcb714b1b1bdb530599",
+          "unchanged_since": true
+        }
+      ]
+    }
+  },
+  "paths": {
+    "reports/HI03_SCOPE.md": {
+      "current_blob": "ba06d47fdac405c6c89e3f889f6fec2ab65e22f4",
+      "bytes": 6705,
+      "sha256": "29bfabe91c0c3313a19f4941dc4bfadef0dea49f7d4cfc5e604f6dc3a44d1c42"
+    },
+    "scaffold/runner/scoped_recall.py": {
+      "current_blob": "04ca3269f7088d8809f9948a9790dfe4437c5396",
+      "bytes": 14735,
+      "sha256": "e680e6a9ffff9683ae064f9ab6b38d03de096df968ebb72e068a820c342fd38b"
+    },
+    "scaffold/runner/test_scoped_recall.py": {
+      "current_blob": "08533c3d14ea8841a478d047d4154f60a851737a",
+      "bytes": 20329,
+      "sha256": "527637fcb433b543a6b1d1bb31fd5d5049e9ba436464ebec0afaf11082e593a5"
+    },
+    "reports/HI06_DAG.md": {
+      "current_blob": "acdc42a4d4271fcb30c254a02e88e50da7e8d42b",
+      "bytes": 6968,
+      "sha256": "6210102e15c89d456a2f25d24e79c0d62df38d9d38398e510bb1b0abbf73b22f"
+    },
+    "scaffold/runner/checked_plan.py": {
+      "current_blob": "7d6d6e0f34499d68cf9db999533792cf83c33633",
+      "bytes": 11796,
+      "sha256": "293fa70c1737830b8e4587edf262c232b897ed58952f605e190052690dfa7014"
+    },
+    "scaffold/runner/test_checked_plan.py": {
+      "current_blob": "931a1103082161c730253ca2dbdb90d2338cdc91",
+      "bytes": 24411,
+      "sha256": "ad006dc1f3fe83a720951c9cbdba13c3a139d4eaba92ea03dff1c1433edeff12"
+    },
+    "docs/SCOPED_COLLECTOR.md": {
+      "current_blob": "35daa5a5ef9f5513aa84b099660fc51d5d920ac3",
+      "bytes": 6393,
+      "sha256": "050930d9e24fb95e8e99ea4c2a5610171fb1cc421ba22de0f2a05ca37c2e5f63"
+    },
+    "scaffold/runner/run_workorder.py": {
+      "current_blob": "8d2e3e1d558330318ff6121254cbc632d0c3d018",
+      "bytes": 34304,
+      "sha256": "1a37ea0e967a4510afa264f4c00ed268550c879c7cb0aea7a16d68c57c3f87f5"
+    },
+    "tools/telemetry.py": {
+      "current_blob": "36e0cf8260c32035ef75219c62cddb02d238b3e4",
+      "bytes": 20561,
+      "sha256": "01277238f851d738cb06781b2522a16296f548f52d7c30038816f889373171fa"
+    },
+    "tools/tests/test_scoped_reader.py": {
+      "current_blob": "9f6a7a42ad313f05e23d96af136445cf726e678b",
+      "bytes": 19461,
+      "sha256": "fd87ea2c92478dbc5bb5d4cb3013fe666721e073a64b4551dfb27f6a92035cc7"
+    },
+    "docs/S0_05_ROUTES.md": {
+      "current_blob": "bb61f1d660a53662447d1eda5e4247f8f05f1aa2",
+      "bytes": 10695,
+      "sha256": "7b285083a1dab8df91942098ec6fd21781aaf875322670c3ae1551e4654f56a9"
+    },
+    "ops/project_s0_05_routes.py": {
+      "current_blob": "d923fba6ea17cd1126fc966e240ca6bea75ad1bc",
+      "bytes": 10777,
+      "sha256": "148f5fbb6adecfcbc6239f0d83794d7a1ebbf91a8f79f7dacc93cece64928343"
+    },
+    "ops/test_s0_05_projection.py": {
+      "current_blob": "4d91702d035fd2ea7e7918b5309bc98221c6d21a",
+      "bytes": 21042,
+      "sha256": "cf40ceb909b43b34726d7da584d7200407adb7b4d084b67fcb7a82cfc1015bd4"
+    },
+    "ops/check_s0_05_routes.py": {
+      "current_blob": "0a33fd8fd482620b5ec9a1c8e410f0fe099146b4",
+      "bytes": 14071,
+      "sha256": "0121fb94829d30e282beaa57d0947f67954abe2f8e51b3fb5a7ad46b763cda45"
+    },
+    "ops/test_s0_05_routes.py": {
+      "current_blob": "896471c245091797aa496e4f288b9cc0bc9ce15a",
+      "bytes": 16253,
+      "sha256": "260f7016ed65397880b41efa93621391aa61dfb6a17bf4093d96d8bc271ccc71"
+    },
+    "reports/W03_COMPOSITE.md": {
+      "current_blob": "43c7691f53a1461cac591541183825aa9ca96e00",
+      "bytes": 7596,
+      "sha256": "216410c85162d5826a1ef8b1113d534d0a5bfb8bc743d22914e5815402d62b79"
+    },
+    "scaffold/durable/composite_verification.py": {
+      "current_blob": "3001cd2d589eff091947f2035b55dddf7d9f023e",
+      "bytes": 10732,
+      "sha256": "af608c13fc22924b5e039b95652881a4ac0582697a999fb27f020f581d66bb4b"
+    },
+    "scaffold/durable/test_composite_verification.py": {
+      "current_blob": "315c707101d361909b2d7148196162c1a2f87c3d",
+      "bytes": 19050,
+      "sha256": "2e8c2cb3154d9f5544d773d8b1591a432454709bc290874180386660ec861f71"
+    },
+    "reports/W03_HOST.md": {
+      "current_blob": "c2587e51d32169788baf5fb73ef7dc07f2a3ed38",
+      "bytes": 5053,
+      "sha256": "61f1a36f64e3f7c2aeb5fa5f267271e2ba046fa5001503f71c6508c04304b83e"
+    },
+    "scaffold/durable/extract_host.py": {
+      "current_blob": "608830696190a59a59ecb49b720f3e0a636f4792",
+      "bytes": 9108,
+      "sha256": "194262119c7aab218826ab72e4e6fc67a92eeed481c56c7b23c7d33eaabb1248"
+    },
+    "scaffold/durable/test_extract_host.py": {
+      "current_blob": "536fabbc153a852038ab976dd7e1dc194992b46f",
+      "bytes": 11466,
+      "sha256": "f0a2794db2f4007d537b5e6bbd3e95a2c1c6b7a3074e41db6949ee64d8e4a13a"
+    },
+    "reports/W03_INSPECT.md": {
+      "current_blob": "9722a85a35686ad5e3221f0675db8caada3372d6",
+      "bytes": 4957,
+      "sha256": "083be54247617e9fdc623f1cf4af6756bf3d53235377e431d1c615de88a869ad"
+    },
+    "scaffold/durable/inspect_verification.py": {
+      "current_blob": "4ed424a99edae5c8518044e2af1447c4fdf5adda",
+      "bytes": 14598,
+      "sha256": "901fd512eadf9fa3362ed1af3cbcb6f24b3f29d0902c9d478d71593d184f8b4a"
+    },
+    "scaffold/durable/test_inspect_verification.py": {
+      "current_blob": "4845e42f6ff2b565c2681134b0eef3324dfb455b",
+      "bytes": 12065,
+      "sha256": "189cc20035ddea970cecdf4889a5f977d853b3563460ab354584bf32bc8308e0"
+    },
+    "reports/W03_ROUTE.md": {
+      "current_blob": "cca36dfe15fbb56ca904cfbfcb257f7dc136ebb8",
+      "bytes": 7346,
+      "sha256": "c2ed59bf7c37f5de15fb18f70ae722d82d0617a7570bc16a3d481b499f65ea01"
+    },
+    "scaffold/durable/test_verified_city_route.py": {
+      "current_blob": "34f2b7ceda2af840c720e27f5c301e2d431afeb6",
+      "bytes": 21593,
+      "sha256": "c8940265b756dd9ca5736b83263667b12b36b1d8bfcbf3d64f59220809ba2c87"
+    },
+    "scaffold/durable/verified_city_route.py": {
+      "current_blob": "783e3bdec8cd124c590e2841c72a6817492fb090",
+      "bytes": 16044,
+      "sha256": "6d255bf9b66a3dcf9a37ee7f859e86145b81d2f96df4f8df50f129fce8f2955f"
+    },
+    "reports/W03_RUBRIC.md": {
+      "current_blob": "6616d540f9e35acb19ea9266400af1bd26cf58cc",
+      "bytes": 4199,
+      "sha256": "26cf6642f5c32e20409ab4836bcf8686f60b9e2f9ad40441f418650405d5880c"
+    },
+    "scaffold/durable/rubric_verification.py": {
+      "current_blob": "7a0e75b0d4cc628f4841f9a149969338c91065c4",
+      "bytes": 7218,
+      "sha256": "8cf9d6fbf198fc42c66b45eda7eb66ea15a0d8c40a06c3d60e543c81d0268af5"
+    },
+    "scaffold/durable/test_rubric_verification.py": {
+      "current_blob": "4d77df3554889edd1293f34b745cd38ed2f44531",
+      "bytes": 13001,
+      "sha256": "f2e116ff70ed0d5acb5ec9c67d93098b373488b0e194018f6079b55d0965574f"
+    },
+    "reports/W03_TEST.md": {
+      "current_blob": "71e967c1dc75131fb1cf73979180bde41d5dc806",
+      "bytes": 4313,
+      "sha256": "9aa03cdcef7d35485321712ecbb759d7df9e8088c74313d40d2accc3e3217739"
+    },
+    "scaffold/durable/regression_verifier.py": {
+      "current_blob": "e019bd4f433cc4e49263e13fb280078c30dd127d",
+      "bytes": 15322,
+      "sha256": "cda671303b7b6be981a523953841127081f27b5b1ba78cf81b15af8df8a4fbf9"
+    },
+    "scaffold/durable/test_regression_verifier.py": {
+      "current_blob": "1b8ea7eef62845e539171bb2f92f344aeb2b5173",
+      "bytes": 11827,
+      "sha256": "d14e6dc55f563e80f4d024b535805d092a8ebfda4748f9b63ce0c40acadd6719"
+    },
+    "reports/W04_AUTHORITY.md": {
+      "current_blob": "5ad8270fe8bc011ac39931a59f46e86a75b1c4c8",
+      "bytes": 4060,
+      "sha256": "acaaf75aaf8870dabacb420310c45523fe8b45d46d31d3b79934e3cbd1144010"
+    },
+    "scaffold/runner/stage_receipt.py": {
+      "current_blob": "6f2ef4e1f46bc8fdff67756d940fd4dde1991085",
+      "bytes": 8256,
+      "sha256": "4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037"
+    },
+    "scaffold/runner/test_stage_receipt.py": {
+      "current_blob": "611ddc1ba845fc78af52f580ed9431113d19790e",
+      "bytes": 18840,
+      "sha256": "e5397056564661f2f76c6f25332ceba6e7a1d0da46f0b8c015362677d29c6690"
+    },
+    "docs/W05_GAPS.md": {
+      "current_blob": "278b07ddba5bcd002522f319c017d871071510c3",
+      "bytes": 11510,
+      "sha256": "1eb0b1ea2aad56a6c46aa81f0193075bbbbab4b0a0eafabd8046ef25c1cc9efb"
+    },
+    "scaffold/durable/owned_pipeline.py": {
+      "current_blob": "1a916c84c089a5c98e15835bb12e02bdda01bc05",
+      "bytes": 8372,
+      "sha256": "5500d50516dea4d862697c14a47e193adbb7a0088a09d5f7863abad99fc5c267"
+    },
+    "scaffold/durable/test_owned_pipeline.py": {
+      "current_blob": "9e895f10286ade43dda884ee64195e27aaff8c28",
+      "bytes": 12556,
+      "sha256": "9ab958b739562607ff7f28b553ca26de5b748585a32f4d39ec431453c97eb5c8"
+    },
+    "docs/RECEIPT_RECONCILIATION.md": {
+      "current_blob": "0ee4b0a95718fb5c1a2bc8e97f8dac3b48d93bae",
+      "bytes": 1643,
+      "sha256": "9dada46b9acd9401acadd860bc4b335a52d1b3a0bfb64e1e453aca4f00aa11bf"
+    },
+    "scaffold/durable/receipt_effect.py": {
+      "current_blob": "1b6e24f5ba3acf304c7c99423d728e0ccbbb6fc7",
+      "bytes": 5901,
+      "sha256": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8"
+    },
+    "scaffold/durable/test_receipt_effect.py": {
+      "current_blob": "bdf9bfe611b508380045f43e54a3d7e555f2b7c5",
+      "bytes": 7487,
+      "sha256": "9ccdec0c74c9f786c106fb37ab1c12487f0ec4c8a1617cbe2dfcc6a543ac7de0"
+    },
+    "reports/W06_RESOURCES.md": {
+      "current_blob": "a0c2ea56523e06820295f074922734dd56d2d145",
+      "bytes": 4493,
+      "sha256": "ff329f9c5367e4043f6970ed59e78a844abcdd7a6126cc22ffeb3395bda4bb8b"
+    },
+    "scaffold/runner/resource_window.py": {
+      "current_blob": "7d73b48ed28a794639c71cc91545328a9c905e2e",
+      "bytes": 17068,
+      "sha256": "ee17d2f562e2c844524e1a5bd9a97556b26fdd690e63ce600283376e499798c5"
+    },
+    "scaffold/runner/test_resource_window.py": {
+      "current_blob": "4afee9957d3f3d8a370cd25d23f61613d8b60db6",
+      "bytes": 11997,
+      "sha256": "ad999bef899b2f61fec5c41d5dea9697b251e3fa57cf8f91930f9514f659999c"
+    },
+    "ops/local_route_preflight.py": {
+      "current_blob": "fcb7549798ffb4f8cf14800e77f10f9d1d6bf403",
+      "bytes": 12752,
+      "sha256": "1f82679dbe7e8b6fa5ac0bfd6b7c3727d423275d47ee454d79d3dab389da9c8e"
+    },
+    "ops/test_local_route_preflight.py": {
+      "current_blob": "0a5b3b871feb4f04729b671ed1cb422174ef37da",
+      "bytes": 21230,
+      "sha256": "8ea322050b4f2b7cda69005529aeb4fee1052459221d79a654d93c83ae2055fe"
+    },
+    "reports/W07_PREFLIGHT.md": {
+      "current_blob": "37c8d0a4fc1a51708ca1aa6bd322f2fa99689789",
+      "bytes": 6639,
+      "sha256": "ab68b2f0b744e0bc50d368bc7a2c862bf91c8305d7c2b112704f8e5e3c7e8732"
+    },
+    "ops/check_model_profiles.py": {
+      "current_blob": "7fa458a16cde23f76b0605153daa4b7fcb85410e",
+      "bytes": 13775,
+      "sha256": "cc4e0aadc9a2dcab82ab19f0090cede78d8f1193e201c9c5abcb69bdd19bace9"
+    },
+    "ops/test_model_profiles.py": {
+      "current_blob": "833ed3819dcbf6fabc34f20b8011886c23e7e8f3",
+      "bytes": 12394,
+      "sha256": "4b5e3c42bac451163ba232d3dbe1f7487bcff462bf964c8fb4ae7443ecbc5b87"
+    },
+    "reports/W07_PROFILES.md": {
+      "current_blob": "7d0ddb7aa888d50546123a0acbb604c463d16367",
+      "bytes": 7118,
+      "sha256": "edc988a709e996e7b0c952273a813d3b8388f1ee806fd06c0bb6261c048732c8"
+    },
+    "reports/W08_NATIVE.md": {
+      "current_blob": "da7bc6c96527298e99c628706efb2a9ba47ecbc6",
+      "bytes": 12648,
+      "sha256": "e3660854cd444b00c9b73a315814f6003d20ba640b788c74d1dea9a96fe52152"
+    },
+    "scaffold/runner/test_native_workflow.py": {
+      "current_blob": "e95c28c6e6b0df38fc65ea7e5b9158688352c728",
+      "bytes": 31314,
+      "sha256": "13749303fb07d9a9f7bedeb9efd649b7fbaea6844ebc9d5a5208577fb6cc75c5"
+    },
+    "reports/W09_DEV.md": {
+      "current_blob": "5a30e1fd295b348b72a8a0f144e17e2ee3ea9173",
+      "bytes": 6190,
+      "sha256": "6fdbdc9882e7a544f0fee5df319d37613cb3afa75384a96761337c9649f054a4"
+    },
+    "scaffold/durable/checked_families.py": {
+      "current_blob": "2085cd04f2a4b2099f49151c13fb1e9524701cb9",
+      "bytes": 14265,
+      "sha256": "7485f560e525e78bc5894a8135951321579f6de90e65d076445901a0f273f1cf"
+    },
+    "scaffold/durable/test_checked_families.py": {
+      "current_blob": "e0466972f92dc6cb269d17cfea1ea77914a11c32",
+      "bytes": 16694,
+      "sha256": "be87a7928469c4c83dd688605b2de3b500d7eb52f563b730574dddb9f7942acb"
+    },
+    "reports/W10_PROVISIONER.md": {
+      "current_blob": "9db18a4e652f258407ab653aa6568e3ab7e09902",
+      "bytes": 3977,
+      "sha256": "15a79feb4876e8e48dbfb2a0fcad9a644750b652a34de36027df4d1a8b80a0ae"
+    },
+    "tools/provision_syft.py": {
+      "current_blob": "df954c667a993b6c422a4bfcacd1aaf32324226c",
+      "bytes": 15843,
+      "sha256": "5e5d202af901f5ce7ceb2f3c31392b64302fbed8d562014c15a7323df689207c"
+    },
+    "tools/tests/test_provision_syft.py": {
+      "current_blob": "035499b00c6f550fcabe1db66b19ab49e6f30aa9",
+      "bytes": 16736,
+      "sha256": "f3097c9c74277ec2b172bffa6ab6aa3db420c71548744b7894850751ce699be9"
+    },
+    "reports/W11_RECIPE.md": {
+      "current_blob": "27f6ce285478070cda870e86eb9d9f2772185b71",
+      "bytes": 6392,
+      "sha256": "5e422b95a1a55db0958e0d2cfaf4f01722f342b212366944a4777445f322cb67"
+    },
+    "scaffold/runner/site_recipe.py": {
+      "current_blob": "44f151c92abc66820e42a29fe6b95d77c020009c",
+      "bytes": 20124,
+      "sha256": "b98e8647434606650962c1728f81b2bdc4db6787472b25ea96f7d54e398a162f"
+    },
+    "scaffold/runner/test_site_recipe.py": {
+      "current_blob": "73b07d29df8cccc106e19cf035c138806fc48a0f",
+      "bytes": 23278,
+      "sha256": "1a98df6b060f973ca5b7b78787357557cd53fd0fd0b04c2721025185b830e519"
+    },
+    "scaffold/skills/site-preview-transfer/SKILL.md": {
+      "current_blob": "d168759195919000179f39b1f514c86df4a4ad76",
+      "bytes": 728,
+      "sha256": "8c07c46ceca707f8ff5223f30168cd289cd7d9c2643329b574a41310b2d43514"
+    },
+    "reports/W13.md": {
+      "current_blob": "bd15bc269d64fa1c1a430b666299a85592dd960d",
+      "bytes": 7525,
+      "sha256": "ad74e986325e9f30f762e949987cbc88bf514ef6f46f19a43f797874e3ab7358"
+    },
+    "scaffold/runner/character_recording.py": {
+      "current_blob": "a07f1d04aa8474179ad800788d6e9c85f33b5ce7",
+      "bytes": 12856,
+      "sha256": "aa75f47e0f1720dcbb557bbedfc31421c9b244574bc01ad4f78a22760776e751"
+    },
+    "scaffold/runner/test_character_recording.py": {
+      "current_blob": "20696a3ceb4d0faa58ee8c6a6c16dd4a39210fe5",
+      "bytes": 29711,
+      "sha256": "e985fceb2afb5f2dc74e2e7568823669cb52421577e4e605eb29251ef9dd2e48"
+    },
+    "reports/W13_TRACK.md": {
+      "current_blob": "c414a21b46b4f57bf608ffe6d5317eabdef16c80",
+      "bytes": 6159,
+      "sha256": "fb7abfcdce7ed4860a0f812d36444644dfbc3d1baca79bccf732991fffd29bf1"
+    },
+    "scaffold/runner/expression_track.py": {
+      "current_blob": "a9e3f0c537e9acde196ae951b9fc92f2ee4c413a",
+      "bytes": 9472,
+      "sha256": "0687889a49a2147e632c9d58f228b9095bb7cea6f9597ba5bf9d1898f9531810"
+    },
+    "scaffold/runner/test_expression_track.py": {
+      "current_blob": "2cbb129574f6bc9a48d04097c9d616acc3db03e0",
+      "bytes": 21794,
+      "sha256": "e6640fc802284481e732ec9426876c12b203cf8dd6f06f83a9db11cf5c6e0ff6"
+    },
+    "os-image/scripts/comparison_fixture.py": {
+      "current_blob": "1089e48ca15a16f7b6a772527fcd5f6582790af6",
+      "bytes": 3834,
+      "sha256": "12db582e26d6a9f27a428e398def5a6cec88616994fd827d4e840022a0c88605"
+    },
+    "os-image/tests/test_comparison_fixture.py": {
+      "current_blob": "b76d990843d8434d4a611a57ae63f1b5a0478152",
+      "bytes": 17806,
+      "sha256": "5904c62f7adfcc418527d50575d61cda74c56c93ee6ddf871172449d8a888b2f"
+    },
+    "reports/W14_FIXTURE.md": {
+      "current_blob": "f43d85d2c7d240683519b3c35e3afe63d3f7980f",
+      "bytes": 10798,
+      "sha256": "a6da0cb9f00d53c42d01fe5660e48c01790c4b6c62729922ddae43d656cbbaa6"
+    },
+    "reports/W15.md": {
+      "current_blob": "40b51fb568855f338b900f0da8843482a0b0deb6",
+      "bytes": 11428,
+      "sha256": "c3f02967d20a96efc0e0b877721e818effbc98d221ec31d449a8d58810486a36"
+    },
+    "scaffold/workspace/test_workspace_journey.py": {
+      "current_blob": "df211090238ae63ab4b90f2c9bb116bc4a60cacc",
+      "bytes": 36003,
+      "sha256": "f8b461027bd2d1c44281e2c7b880771309140f018222e53587e9999dc1e6065c"
+    },
+    "reports/W15_WORKSPACE.md": {
+      "current_blob": "a579531f2c1f2f43f6b0c4a899bea7d57642ef0c",
+      "bytes": 7920,
+      "sha256": "a55d9ec90390c4b6d1f0083d5ee02208e05a3197812752cafea39cecace06098"
+    },
+    "scaffold/workspace/pantheon_desk.py": {
+      "current_blob": "0e74fa5c1e07b781c18352b6e316c60d4a93694c",
+      "bytes": 27981,
+      "sha256": "c6daa65b2947e18ef392b3bd017a0e24a8830b7e6e28bb9da5bdbfa893d13ac9"
+    },
+    "scaffold/workspace/test_pantheon_desk.py": {
+      "current_blob": "e353fe6de08f852b9dfd60e2766d6489c93b40a0",
+      "bytes": 31407,
+      "sha256": "9958d207f37a982ef650e16fdd96dcbc29818564f36230cce2e20e0f779f83a8"
+    },
+    "reports/W16.md": {
+      "current_blob": "98a4c1d8dccc7bff79185f0482ca9ef247cef131",
+      "bytes": 6656,
+      "sha256": "54c0cb07f162636cb4e894d36c816720a6686e8b100302f28d11b3897eaf2b67"
+    },
+    "scaffold/workspace/preview_trial.py": {
+      "current_blob": "6b736f6f3bfbace8da96213e07fa478ad0495268",
+      "bytes": 15946,
+      "sha256": "e4c24b07daae2ad8c5104c669b01018b4b1c7469610e5c4b96a95e6b7672c1cd"
+    },
+    "scaffold/workspace/test_preview_trial.py": {
+      "current_blob": "3ae08c2c1888065731a58de85a09f55eb76e07ef",
+      "bytes": 11745,
+      "sha256": "24d640225743148ea7ed987e5c7957580a873169e8e530d94fc1592346c775fa"
+    },
+    "reports/W16_CONTAINED.md": {
+      "current_blob": "d4a586cf048a246f15212043d74bbe1d25cd853f",
+      "bytes": 7379,
+      "sha256": "6688d299c951e2f98bef7820beeb8199a7d6a887ffc63d5aeb18c4203f6c68c6"
+    },
+    "scaffold/workspace/contained_preview.py": {
+      "current_blob": "81e5f23db0fa5269dffe3893215771d1f365861d",
+      "bytes": 19580,
+      "sha256": "65a52e745c4d5acec4b2a127f77f2fadce56e40dac1258010d57b3461ddc75c5"
+    },
+    "scaffold/workspace/test_contained_preview.py": {
+      "current_blob": "15d71367cd619228285dd78c9becc40c6408ffe0",
+      "bytes": 16564,
+      "sha256": "0800310f3705c77bbff2db81ccb9f9301bdd70847dbf1e5608fad6b96b3f55f2"
+    },
+    "reports/W17_EXPORT.md": {
+      "current_blob": "4b81c50d777effe21c91587f0710d9465dd4db38",
+      "bytes": 7537,
+      "sha256": "135929dfd67fb2bd7a94f258b73e1b58a3505011a1d0bb20c8ee3a0ce5b6edc7"
+    },
+    "scaffold/workspace/host_export.py": {
+      "current_blob": "4074d69b5c9c7768d05f2a07fa35bded310fdb51",
+      "bytes": 21200,
+      "sha256": "699a7a6ab526a39db50a0bfaab96186acf56ef84beda9b308f961eacd1dcce21"
+    },
+    "scaffold/workspace/test_host_export.py": {
+      "current_blob": "6ef60a0c3cddb32f6a452b77b8d61634de6eee40",
+      "bytes": 25338,
+      "sha256": "1f218194ee231deba00a8404244d8c5c035367b344526ba347342f727291914e"
+    },
+    "reports/W18_LOCAL.md": {
+      "current_blob": "06ec2da352cb3b380b8920abadf7609228030ca4",
+      "bytes": 6644,
+      "sha256": "8fb778cc575e323a6c7d803d7501ed11363a3715fd1886c6fc28ce6ca2bcc037"
+    },
+    "scaffold/workspace/provider_settings.py": {
+      "current_blob": "9f5b3d325d887b2e3b1a0b56570c90e2ae11e508",
+      "bytes": 8331,
+      "sha256": "dba1522ce3bed18af211b7eb76887df763e86c37d5ccd6f5482597722a458623"
+    },
+    "scaffold/workspace/test_provider_settings.py": {
+      "current_blob": "ecb7d905a82988ff8ca38e9aa3e5211f97d0e34e",
+      "bytes": 19427,
+      "sha256": "df42aaf922f033c3048676b36ee825487d52a1f8658f56f5c396629c93c2fc4d"
+    },
+    "reports/W19_PAIR.md": {
+      "current_blob": "0ae2f59b6af64d55a19f0a24b2a1d3a5a0869967",
+      "bytes": 5352,
+      "sha256": "c71b5e6d096ed29294f89aaef8db8a9391a9e33da9b7da47d8152e620074bf80"
+    },
+    "scaffold/runner/paired_trial.py": {
+      "current_blob": "e8d3cfa36a1ec3b7fdd2a3a3f6dd904a83b84b68",
+      "bytes": 20427,
+      "sha256": "83f5ed33a38e3503dea6adfd1f56621a11f4f5b56ccf2e270a01756a4597628a"
+    },
+    "scaffold/runner/test_paired_trial.py": {
+      "current_blob": "f550f74f6ae7ced78e71d7f05a9b0bce10cd4236",
+      "bytes": 22235,
+      "sha256": "66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6"
+    },
+    "os-image/scripts/check_source_identity.py": {
+      "current_blob": "5f4b803cfe3eca6bcfcd263022599ee5143ca090",
+      "bytes": 19859,
+      "sha256": "9a33ac1edc4ae21c3672f17a144b47cb3f10196b9319cc644ccac56f8ba6451d"
+    },
+    "os-image/tests/test_source_identity.py": {
+      "current_blob": "0864a2f098bbad21069acf738e51461b5e7ce11d",
+      "bytes": 60906,
+      "sha256": "d6dda8f5960ab65c464a8f2ae64b5c0eea5f57c9f5636bbcacb30cd14218da65"
+    },
+    "reports/W20_SOURCE.md": {
+      "current_blob": "6d0048eb59dd8ca449a3a06a9ee8a7fa95971dc5",
+      "bytes": 10252,
+      "sha256": "3cf42be88079559c22615a53d4ff9fd73ff3cbab62bed728c26fa5b576280df2"
+    },
+    "reports/W21_STAGE.md": {
+      "current_blob": "993d4cd5f1be1dc0fa1e92bebf5df8c4483be5f8",
+      "bytes": 6025,
+      "sha256": "d2043b2ca1c84e22e3258376d140be3186ec623c2325bac46538e2dd65dfda29"
+    },
+    "scaffold/website/hex-genesis/capabilities.json": {
+      "current_blob": "30beb1de6f0299791c7425497bdeef0ea7c39d10",
+      "bytes": 2045,
+      "sha256": "d656460f043cafedc0fe4c899b1e8cff59a8e3a8310d54e021dcae8efe89e7b2"
+    },
+    "scaffold/website/hex-genesis/index.html": {
+      "current_blob": "853165d77ee89e2aa64dc1825a9c8a3c59f4269d",
+      "bytes": 10244,
+      "sha256": "362ec4e7367613b3a738c510d785b91c3644d78fc28f864d560e00ec0f3c45b0"
+    },
+    "scaffold/website/hex-genesis/preview.css": {
+      "current_blob": "b0195fc86a1db8aa0edb1cfcb74ffb563ae15fc5",
+      "bytes": 4845,
+      "sha256": "445782760af1cfd1d3b324dbbc5681e85799ab472a257683ccd29557ead0303c"
+    },
+    "scaffold/website/test_static_preview.py": {
+      "current_blob": "b0103e44dac18dfcbd0ce0d4afae2b0942b22d8a",
+      "bytes": 25521,
+      "sha256": "cd548638b7a6aa21efa414f1073a375cd46b14af2904cd5edf13576a820cb1ad"
+    },
+    "reports/W22_CHANNELS.md": {
+      "current_blob": "5f9854f57616c401110d52b236b6c1136cd2ad4a",
+      "bytes": 7342,
+      "sha256": "2f2cb0e724a03f4499141bc4e5b7dad887d9bfc2b4ecd3b51b6fef6fc0f7a8f4"
+    },
+    "scaffold/workspace/channel_report.py": {
+      "current_blob": "baf0113a40802f7fb89625fb2f457de34ca68e61",
+      "bytes": 24028,
+      "sha256": "a895354b77d3400b27ee124b0f02d087973f994eb657453d403d6334cb8f8e56"
+    },
+    "scaffold/workspace/test_channel_report.py": {
+      "current_blob": "e53177092ec051c28ca25bcb714b1b1bdb530599",
+      "bytes": 36385,
+      "sha256": "0e1246eaa0c51c8509ff4f7e6314083e7119519c04638d6ce8a2ca607542673b"
+    }
+  },
+  "supplements": {
+    "ledger/overseer/packets/W14/a1/s9-public-metadata.json": {
+      "sha256": "a33a620d7746d754592584d161efcee0ebcab6a526c53f015d15b76a6c42cf68",
+      "bytes": 9588
+    },
+    "ledger/overseer/packets/W21-STAGE/a1/s9-markup-checks.json": {
+      "sha256": "274256a46b968934234333e477ff8f738086cddd2330420eb9ee8142882ef698",
+      "bytes": 3703
+    }
+  }
+}

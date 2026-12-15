@@ -1,0 +1,124 @@
+{
+  "utc": "2026-12-15T04:48:49+00:00",
+  "base": "b1f0cae6271990fd5be44fabc300a3fee1d576d0",
+  "scope": "Work order evidence requirements. No gate outcome, observation or admission inferred.",
+  "archive_sha256": "f07bda3de5d5127cb33a9d15a49e2439631d832912fe57699902c0fb45e7de55",
+  "inputs": {
+    "05_Consolidate.md": {
+      "size": 181835,
+      "sha256": "cdc9a8fcd28adba6fe69958a5acffd27db2ab6f0636e2d8efb1c57d06ed075a8"
+    },
+    "06_Build.md": {
+      "size": 30890,
+      "sha256": "27f6af3cbca44a62c65dca9e5b76bd809283d5ac9f27ac0e1070a59e89cc2c0c"
+    }
+  },
+  "gates": [
+    {
+      "id": "L01",
+      "journey": "Bootable OS",
+      "requirement": "VM + declared physical hardware, input/display/audio/network, supported GPU, first run"
+    },
+    {
+      "id": "L02",
+      "journey": "Contained preview",
+      "requirement": "actual supported task, saved state, restart, containment denial"
+    },
+    {
+      "id": "L03",
+      "journey": "Integrated preview",
+      "requirement": "scoped real host folder/app, ungranted access denied, cancel/cleanup"
+    },
+    {
+      "id": "L04",
+      "journey": "Local default",
+      "requirement": "advertised local tasks work offline after allowed setup; no silent cloud"
+    },
+    {
+      "id": "L05",
+      "journey": "Cloud option/profile",
+      "requirement": "add/disable provider, data/cost boundary, task and predictable fallback/failure"
+    },
+    {
+      "id": "L06",
+      "journey": "Make",
+      "requirement": "usable artifact opens/runs/plays, independent check and source/editability as required"
+    },
+    {
+      "id": "L07",
+      "journey": "Plan",
+      "requirement": "actionable dependencies, assumptions and constraints; no unrequested real action"
+    },
+    {
+      "id": "L08",
+      "journey": "Research",
+      "requirement": "source trace/date, uncertainty and conflicting evidence"
+    },
+    {
+      "id": "L09",
+      "journey": "Do",
+      "requirement": "observed authorized changed state; uncertain effect reconciled"
+    },
+    {
+      "id": "L10",
+      "journey": "Reuse",
+      "requirement": "distinct changed inputs and held-out outcome, no engine-code fork"
+    },
+    {
+      "id": "L11",
+      "journey": "Missing dependency",
+      "requirement": "approved acquisition verified or specific limit; failed install rollback"
+    },
+    {
+      "id": "L12",
+      "journey": "Recovery",
+      "requirement": "injected failure, genuinely different eligible route, explicit no-alternative state"
+    },
+    {
+      "id": "L13",
+      "journey": "Private devices",
+      "requirement": "pair/advertise/dispatch/verify/revoke; disconnect without duplicate effect"
+    },
+    {
+      "id": "L14",
+      "journey": "Foreground priority",
+      "requirement": "measured yield/resource limits, thermals/battery, no unrelated termination"
+    },
+    {
+      "id": "L15",
+      "journey": "Personas/themes",
+      "requirement": "switch views without task loss or authority change"
+    },
+    {
+      "id": "L16",
+      "journey": "Memory",
+      "requirement": "user vs agent/persona separation; scoped retrieval and export/delete test"
+    },
+    {
+      "id": "L17",
+      "journey": "Update/recovery",
+      "requirement": "reject/rollback bad package/release, user data and prior workflow retained"
+    },
+    {
+      "id": "L18",
+      "journey": "Website/distribution",
+      "requirement": "exact release artifacts and support scope; legacy route/unlock regressions"
+    },
+    {
+      "id": "L19",
+      "journey": "Ordinary-user path",
+      "requirement": "first setup + useful task without model/scheduler knowledge; accessibility basics"
+    },
+    {
+      "id": "L20",
+      "journey": "Evidence integrity",
+      "requirement": "exact versions, env/artifacts and actual end-to-end tests; no fake-tool-only claims"
+    }
+  ],
+  "accounting": "Record PASS/FAIL/BLOCKED/NOT_RUN per supported environment/route and exact receipt, never average away critical failures. Set test thresholds from B0 baseline and predeclare before comparisons. Track accepted task quality, time, tokens/cache/paid cost, energy where measured, reuse, interventions, reliability and resource peaks. If launch support narrows due to hardware evidence, disclose supported scope rather than pretend universal support. No silent product-scope cuts.",
+  "release_test": "Use the full 20 acceptance items in 05 \u00a77. W23 must publish a machine-readable result matrix and a plain-language limitation summary. Minimum four genuine user journeys, one local offline journey, one authorized paired worker job, one authorized integrated host action, both preview modes, physical and VM boot tests for declared hardware, a failed-update recovery, scoped memory/export, ordinary-user onboarding, actual website route and artifact integrity. Demonstrations may use isolated existing MOM projects; choose exact current checkout and approved fixtures from W00, not stale screenshot names. A concept animation or mock tool result is not an integrated proof.",
+  "orders": [
+    "| W23 Integrated release candidate | W16\u2013W22 + relevant W03\u2013W06 gates | CONSOLIDATE + VERIFY; full L01\u2013L20 acceptance on declared platforms, release manifest, support/license/rollback | PASS/FAIL/BLOCKED/NOT_RUN by gate, exact commit/artifact hashes and limitations; no untested public claim. |",
+    "| W24 Combined public launch | W23 + actual authorization | release owner + BUILD; bootable OS, both desktop preview modes and website together | verify exact published artifact versions, support and preserved routes; if not authorized remain staged. |"
+  ]
+}

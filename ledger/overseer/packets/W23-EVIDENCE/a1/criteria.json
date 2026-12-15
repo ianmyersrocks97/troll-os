@@ -1,0 +1,9 @@
+{
+  "id": "W23-EVIDENCE",
+  "criteria": [
+    "Account for all 20 official acceptance journeys in order, each with scope, environment, exact requirements, development evidence, release status, unmet checks and limitations. Provide a machine-readable local result matrix and plain-language support summary, including the cross-journey release test, missing artifacts, licensing, release, support and rollback. No release declaration.",
+    "Reconcile every linked reviewed integration to source revision, command sets, exit status, file hashes, receipt, review family and matched protection, plus the declared development artifacts with actual byte checks. Separate what ran on Windows, WSL and test fixtures, historical findings and missing evidence. Keep approvals, model execution, real-user trials, hardware and release distinct from local checks.",
+    "Run a deterministic offline validator on the actual files. Refuse missing, duplicated or reordered gates, alternative but real receipts, changed revisions or limits, altered approval or admission, unearned device/OS support, false passes and tampered or unsafe input. Preserve unknown values and denied, failed and unrun distinctions. No external reads, activation or side effects."
+  ],
+  "runtime": false
+}

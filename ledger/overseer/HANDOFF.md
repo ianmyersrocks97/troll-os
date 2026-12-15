@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T11:18:40+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T11:19:18+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:18:40+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation a42256f6cab5a501fe9c42d566b15226ac8749c5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:19:18+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-99 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+99 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W22-CHANNELS integrated at 775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7. Headless Make, Plan, Research and Do on two approved MOM TV inputs. Five members per temporary ZIP. Across both channels 19 script or stylesheet references depend on the declared base, plus four anchors. No duplicate steps on replay. Cancellation at a step boundary only. No browser, gameplay, device or Android test. [Reproduce](../../reports/W22_CHANNELS.md). See [integration](packets/W22-CHANNELS/a1/integration.json).
+Prepared W23-EVIDENCE a1. Serial builder on hive/W23-EVIDENCE-a1. See [W23-EVIDENCE brief](packets/W23-EVIDENCE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
