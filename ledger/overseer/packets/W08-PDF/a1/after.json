@@ -1,0 +1,157 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_pdf_primitives.py",
+      "test"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "b42f9ab0c8a3213c3e3eba1d5a0a422da217c1060188e5e26cd2c7dcffa60af6",
+    "seconds": 6.0
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_pdf_primitives.py",
+      "contract"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "ac7ecd8f180195de1d84b5c29f243d55a08321531517c2396b9a253ff4192ffd",
+    "seconds": 5.344
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_pdf_primitives.py",
+      "security"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "e674eda5179334a836dcb0d95679587b9a0ce21aa65a3ba1c2f1141dddd877ab",
+    "seconds": 2.734
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "test"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+    "seconds": 2.047
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_pdf_primitives.py",
+      "contract"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "ac7ecd8f180195de1d84b5c29f243d55a08321531517c2396b9a253ff4192ffd",
+    "seconds": 2.781
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "1bc711505bd1842173bce255fe6c7dd2b0fc11b0536469f1ab8b1b63e8fb3e45",
+    "seconds": 1.547
+  },
+  "catalog-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_catalog_migration.py",
+      "contract"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-catalog-contract.log",
+    "sha256": "06fa5f1712538320e8e8c4eced6524ff8138b6d80b2ed0d6946ed7c915bee4b5",
+    "seconds": 0.234
+  },
+  "prior-permissions": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-permissions.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 3.5
+  },
+  "file-family": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "test"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-file-family.log",
+    "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+    "seconds": 2.141
+  },
+  "native-reference": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport sys,json,subprocess as sp,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=Path('ledger/overseer')\nassert Path.cwd().resolve()==root\ndef sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()\nimport os\npowershell=Path('C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe')\nnative={powershell:'95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961',Path('C:/Windows/System32/WinMetadata/Windows.Data.winmd'):'9c8d7d80843b6a34f63ebfc73c2f77c1e944b65c4d8dfc8dc1b771ddf78f90ae',Path('C:/Windows/System32/Windows.Data.Pdf.dll'):'9f7f4945e9438c8cd16b82e30bc6526fcd2734fa86dff30cec91e641527affbc'}\nnative.update({Path('C:/Windows/Microsoft.Net/assembly/GAC_MSIL/System.Drawing/v4.0_4.0.0.0__b03f5f7f11d50a3a/System.Drawing.dll'):'182431d774d5b55f4c4eeda285fd61db39f49349e3673235bd9b3d5fbe865434',Path('C:/Windows/Microsoft.Net/assembly/GAC_MSIL/System.Runtime.WindowsRuntime/v4.0_4.0.0.0__b77a5c561934e089/System.Runtime.WindowsRuntime.dll'):'d8008d496d1e2bd448b26fae6f14cb141159604974c8b1680f59a1eced2b00dd'})\nassert all(p.resolve(strict=True)==p and sha(p)==s for p,s in native.items())\nenv={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT')}\nenv['PATH']=str(powershell.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32')\nenv['PSModulePath']=str(powershell.parent/'Modules')\nassert not (L/'STOP').exists()\nimport base64\ndef sample_pdf():\n pages=[b'0 g 0 0 36 72 re f\\n',b'0 g 36 0 36 72 re f\\n']\n content=bytearray(b'%PDF-1.4\\n%\\xE2\\xE3\\xCF\\xD3\\n')\n refs=[0]\n entries=[b'<< /Type /Catalog /Pages 2 0 R >>',b'<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>']\n for n in [5,6]:\n  entries.append(b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] /Resources << >> /Contents %d 0 R >>'%n)\n for page in pages:entries.append(b'<< /Length %d >>\\nstream\\n'%len(page)+page+b'endstream')\n for i,item in enumerate(entries,1):\n  refs.append(len(content))\n  content+=b'%d 0 obj\\n'%i+item+b'\\nendobj\\n'\n xref=len(content)\n content+=b'xref\\n0 7\\n0000000000 65535 f \\n'\n for offset in refs[1:]:content+=b'%010d 00000 n \\n'%offset\n content+=b'trailer\\n<< /Size 7 /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n'%xref\n return bytes(content)\ntestdata=sample_pdf()\n\nscript=json.loads(r\"\"\"\n\"$ErrorActionPreference='Stop'\\nAdd-Type -AssemblyName System.Runtime.WindowsRuntime\\n$documentType=[Windows.Data.Pdf.PdfDocument,Windows.Data.Pdf,ContentType=WindowsRuntime]\\n$streamType=[Windows.Storage.Streams.InMemoryRandomAccessStream,Windows.Storage.Streams,ContentType=WindowsRuntime]\\n$writerType=[Windows.Storage.Streams.DataWriter,Windows.Storage.Streams,ContentType=WindowsRuntime]\\n$readerType=[Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=WindowsRuntime]\\n$pageType=[Windows.Data.Pdf.PdfPage,Windows.Data.Pdf,ContentType=WindowsRuntime]\\n$assembly=[System.WindowsRuntimeSystemExtensions].Assembly.Location\\nAdd-Type -AssemblyName System.Drawing\\n$asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {$_.Name -eq 'AsTask' -and $_.IsGenericMethodDefinition -and $_.GetGenericArguments().Length -eq 1 -and $_.GetParameters().Length -eq 1 -and $_.GetParameters()[0].ParameterType.Name -like 'IAsyncOperation*'} | Select-Object -First 1\\nfunction Wait-PrivateOperation($operation,[type]$kind) {\\n $job = $asTask.MakeGenericMethod($kind).Invoke($null,@($operation))\\n if (-not $job.Wait(3000)) { throw 'operation timed out' }\\n return $job.GetAwaiter().GetResult()\\n}\\n$raw=[Convert]::FromBase64String([Console]::In.ReadLine())\\n$source=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()\\n$writer=[Windows.Storage.Streams.DataWriter]::new($source)\\n$writer.WriteBytes($raw)\\n$stored=Wait-PrivateOperation ($writer.StoreAsync()) ([uint32])\\nif ($stored -ne $raw.Length) {throw 'store length'}\\n$null=$writer.DetachStream()\\n$writer.Dispose()\\n$source.Seek(0)\\n$doc=Wait-PrivateOperation ($documentType::LoadFromStreamAsync($source)) $documentType\\n$records=@()\\nfor ($i=0; $i -lt $doc.PageCount; $i++){\\n $page=$doc.GetPage($i)\\n $dest=[Windows.Storage.Streams.InMemoryRandomAccessStream]::new()\\n $act=[System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {$_.Name -eq 'AsTask' -and -not $_.IsGenericMethodDefinition -and $_.GetParameters().Length -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncAction'} | Select-Object -First 1\\n $task=$act.Invoke($null,@($page.RenderToStreamAsync($dest)))\\n if (-not $task.Wait(3000)) {throw 'render timeout'}\\n if ($dest.Size -gt 65536) {throw 'oversize'}\\n $dest.Seek(0)\\n $reader=[Windows.Storage.Streams.DataReader]::new($dest)\\n $length=Wait-PrivateOperation ($reader.LoadAsync($dest.Size)) ([uint32])\\n $buf=[byte[]]::new($length)\\n $reader.ReadBytes($buf)\\n $mem=[System.IO.MemoryStream]::new($buf)\\n $bmp=[System.Drawing.Bitmap]::new($mem)\\n $records+=@{pixels=@($bmp.Width,$bmp.Height);left=$bmp.GetPixel(20,40).R;right=$bmp.GetPixel(70,40).R;size=$length}\\n $bmp.Dispose()\\n $mem.Dispose()\\n $reader.Dispose()\\n $dest.Dispose()\\n $page.Dispose()\\n}\\n$source.Dispose()\\n@{input=$stored;pages=$records;drawing=[System.Drawing.Bitmap].Assembly.Location;drawingHash=(Get-FileHash -LiteralPath ([System.Drawing.Bitmap].Assembly.Location) -Algorithm SHA256).Hash} | ConvertTo-Json -Compress -Depth 6\"\n\"\"\")\ndef render_demo(data):\n assert not (L/'STOP').exists() and len(data)==671\n run=sp.run([str(powershell),'-NoProfile','-NonInteractive','-NoLogo','-Command',script],env=env,input=base64.b64encode(data)+b'\\n',timeout=16,capture_output=True)\n assert run.returncode==0 and not run.stderr\n out=json.loads(run.stdout)\n assert out['input']==len(data) and len(out['pages'])==2 and all(row['pixels']==[96,96] for row in out['pages'])\n assert native[Path(out['drawing'])]==out['drawingHash'].lower()\n return dict(sha256=hashlib.sha256(data).hexdigest(),pixels=[[p['left'],p['right']] for p in out['pages']],render_bytes=[p['size'] for p in out['pages']])\nnormal=render_demo(testdata)\nreversed_order=render_demo(testdata.replace(b'[3 0 R 4 0 R]',b'[4 0 R 3 0 R]'))\nassert normal['sha256']=='2f15a685c958837d0ec259b9a4e4614488c1c5d1113459b51dc542de063475e5'\nassert normal['pixels']==[[0,255],[255,0]]==list(reversed(reversed_order['pixels']))\nassert normal['sha256']!=reversed_order['sha256']\nprint(normal,reversed_order)"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-native-reference.log",
+    "sha256": "326175a06f05506d1ce9a6e5f246f645f628a147a094600db2140d6cc44705d1",
+    "seconds": 1.422
+  },
+  "workflow": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W08-PDF/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\",\"scaffold/runner/file_primitives.py\":\"ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1\",\"scaffold/runner/pdf_primitives.py\":\"16a6e17f652c1b1e3702ad68f2e204f1295eef3fb612f4f1745e130fe1b4b22e\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08-PDF/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nfrom scaffold.runner import pdf_primitives as p\\nimport itertools,re\\nhost=p.PdfHost(here)\\ndef output_digest(x):return hashlib.sha256(x).hexdigest()\\ncounts=[0,0]\\ndef go(key,docs=(),bad=False,**kw):\\n scope=here/('pdf-'+secrets.token_hex(8))\\n scope.mkdir()\\n op='pdf_'+key\\n req=dict(work_id='HX-W08',operation=op,capability='HIVE-043' if key in ('create','read') else 'HIVE-044',**kw)\\n g=stage.Grant('HX-W08',op,scope/'result',p.input_digest(scope,req,docs),time.time_ns()+60_000_000_000)\\n f=host.bind_pdf(directory=scope,grant=g)\\n assert f(dict(req,work_id='HX-DENY'),docs)=='denied'\\n if key=='merge' and docs[0]!=docs[-1]:assert f(req,docs[::-1])=='denied'\\n if key=='split':assert f(dict(req,end=8),docs)=='denied'\\n a=f(req,docs)\\n assert list(scope.iterdir())==[]\\n if bad:\\n  assert a=='denied'\\n  counts[1]+=1\\n  return\\n assert a.operation==op and a.capability==req['capability']\\n assert f(req,docs)==a\\n g.revoke()\\n assert f(req,docs)=='denied' and list(scope.iterdir())==[]\\n counts[0]+=1\\n return a.value\\ndef bars(raw,expected):\\n assert type(raw) is bytes and raw.startswith(b'%PDF-') and raw.rstrip().endswith(b'%%EOF')\\n streams=re.findall(rb'(?m)^stream\\\\n(.*?)^endstream',raw,re.S)\\n assert len(streams)==len(expected)\\n result=[]\\n for payload in streams:\\n  cmds=payload.strip().splitlines()\\n  assert cmds[0]==b'0 g' and len(cmds)==5\\n  values=[]\\n  for i,line in enumerate(cmds[1:]):\\n   x,y,w,h,r,f=line.split()\\n   assert (int(x),int(y),int(w),r,f)==(9+i*15,12,9,b're',b'f') and int(h)%6==0\\n   values.append(int(h)//6)\\n  result.append(tuple(values))\\n return tuple(result)==expected\\ndata=((1,2,3,4),(8,7,6,5),(2,2,2,2),(7,1,1,7))\\nraw=go('create',pages=data)\\nassert bars(raw,data) and go('read',(raw,))==data\\npages=tuple(go('split',(raw,),start=i,end=i+1) for i in range(4))\\nassert all(bars(raw,(x,)) for raw,x in zip(pages,data))\\ndigests=set()\\nfor indices in itertools.permutations(range(4)):\\n docs=tuple(pages[i] for i in indices)\\n answer=go('merge',docs)\\n expected=tuple(data[i] for i in indices)\\n assert go('read',(answer,))==expected and bars(answer,expected)\\n assert (answer==raw)==(expected==data)\\n assert bars(answer,data)==(expected==data)\\n digests.add(output_digest(answer))\\nassert len(digests)==24\\nfor bogus in (raw[:-9],raw+b'more',raw.replace(b'9 12 9 6 re f',b'9 12 9 7 re f',1)):\\n assert bogus!=raw\\n go('read',(bogus,),True)\\nprint(json.dumps(dict(source=output_digest(raw),pages=4,orders=len(digests),different_content_orders=23,replay=counts[0],revoked=counts[0],malformed=counts[1],published=0)))\"],cwd=d,env=env,timeout=55,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+    ],
+    "revision": "1e7beb442295b75617fe0b326ded53c1b22971db",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-workflow.log",
+    "sha256": "9b549e5f0f2f4a6e8e245721d388570a01236dc05dfb3dd4f87fe8660fa77eb7",
+    "seconds": 2.39
+  }
+}

@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T01:39:32+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T01:48:50+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 18e3ba2162b1b1389a3323f664d577a7f49dc748. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:39:32+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 1e7beb442295b75617fe0b326ded53c1b22971db. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:48:50+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-70 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+71 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W08-PDF a1. Serial builder on hive/W08-PDF-a1. See [W08-PDF brief](packets/W08-PDF/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W08-PDF integrated at 1e7beb442295b75617fe0b326ded53c1b22971db. Generated, read, split and merged in-memory vector PDFs. Windows rendered six pages in three synthetic documents with changed content and order despite equal black pixel sample totals. Independent byte and page checks distinguished all 24 four-page permutations, with 54 identical replays and 54 revoked denials. Limited to up to eight four-bar pages. No general document ingestion or publication. See [integration](packets/W08-PDF/a1/integration.json).
 
 ## Session 9
 
