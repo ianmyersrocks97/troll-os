@@ -1,0 +1,301 @@
+{
+  "id": "W03-RUBRIC",
+  "built_commit": "8eff896a65d70c72df945409de3d6dacd703c11d",
+  "commit": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "test"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "e4ddc71a7b45a6231ca51cdb8337ceb15de4e05dc08cd667a5b151f555693872",
+      "seconds": 0.188
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "contract"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "7e5800068ade6ad9ba9e46ab30937c726d733145772241aa86ebfd77707728e9",
+      "seconds": 0.203
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "security"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "ae98efad24332c875d55c73af0d5bb184555f531615085e8f4fa079932133be8",
+      "seconds": 0.203
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "e5b36223df0cb987ca89fc9e2abbabd552348948b0a25b8a62a8cf4252984b2d",
+      "seconds": 0.172
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "contract"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "7e5800068ade6ad9ba9e46ab30937c726d733145772241aa86ebfd77707728e9",
+      "seconds": 0.187
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "917079ae4251db504a50bc6edda20a1cf7d57d81f1c117f877c9c252c14941ec",
+      "seconds": 1.297
+    },
+    "prior-boundary": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-prior-boundary.log",
+      "sha256": "dca49a0d8ee928d8c9a221464151b30abe36b86c9a837533e08281528c9b04a0",
+      "seconds": 0.157
+    },
+    "real-inspect": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_inspect_verification.py",
+        "contract"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-real-inspect.log",
+      "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+      "seconds": 42.062
+    },
+    "catalog": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-catalog.log",
+      "sha256": "8758f14b741cc43b63a035c6cb84340108c372e1924797f2bc8657d8fc078ba4",
+      "seconds": 0.266
+    },
+    "pairs": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,hmac,os,sys,types,json,itertools,collections\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nassert base.resolve()==Path.cwd()==base and not (base/'ledger/overseer/STOP').exists()\npath=base/'scaffold/durable/rubric_verification.py'\nsrc=path.read_bytes()\nH=lambda b:hashlib.sha256(b).hexdigest()\nassert path.resolve(strict=True)==path and H(src)=='7bc28fbbed81c4ae1d716d8b9343226add8d92ec9e015a0da21327e852b3ead1'\nv=types.ModuleType('independent_rubric_trial')\nv.__file__=str(path)\nexec(compile(src,str(path),'exec'),vars(v))\nkey=os.urandom(32)\njob=dict(document=\"Fact city: Oslo\\nClaim city: Lima\\n\",route=\"HIVE-429\",work_id=\"test-\"+os.urandom(5).hex(),version=\"1\")\ndef proposal(name):\n start=job['document'].index(name)\n return dict(completion=json.dumps(dict(city=dict(status='value',spans=[dict(quote=name,value=name,start=start,end=start+4)]),name=None,code=None),sort_keys=True,separators=(',',':')))\nscope=('synthetic','HIVE-429','city-coverage-support-v1','example-v1','calibration-v1')\nroles=('synthetic-worker','synthetic-anchor','synthetic-left','synthetic-right')\ndef pair(i,l):\n a=i%3\n return v.Pair(H(('Fact city: City%d\\nClaim city: City%d\\n'%(2*i,2*i+1)).encode()),a,l,a)\nref=tuple(pair(i,i%3) for i in range(5))\nideal=tuple(i%3 for i in range(5,10))\ndef simulate(name,labels):\n out=proposal(name)\n initial=v.verify(job,out,binding_key=key,today=137)\n assert initial['score'] is None and initial['reason']=='missing_human_anchors'\n assert initial['incumbent']['passed']==(name=='Oslo')\n e=v.Evidence(scope,roles,H(out['completion'].encode()),(55,110,132),ref,tuple(pair(i,l) for i,l in enumerate(labels,5)),(2,2))\n seal=['f13c75ae41724f596200b47a1251f04f22b1c4bb157e18aa75211c3cba53f36a',scope,(80,75,75,20,75,90,30,7),'synthetic-input',initial['incumbent']['binding'],e]\n control=v.Synthetic(e,hmac.digest(key,json.dumps(seal,sort_keys=True,separators=(',',':')).encode(),'sha256').hex())\n r=v.verify(job,out,binding_key=key,today=137,synthetic=control)\n assert r['audit'] and r['score'] is None and 'passed' not in r and initial['incumbent']==r['incumbent']\n assert v.audit_matches(r['audit'],job,out,binding_key=key,today=137,synthetic=control)\n assert not v.audit_matches(r['audit'],job,out,binding_key=key,today=138,synthetic=control)\n return r['reason'],r['simulation']\nassert simulate('Lima',ideal)==('exact_mismatch',dict(coverage=1,calibration=1,agreement=1,drift=0,would_meet=False))\ncounts=collections.Counter()\nfor labels in itertools.product([0,1,2,None],repeat=5):\n covered=[a for a,b in zip(ideal,labels) if b is not None]\n complete=len(covered)\n correct=sum(a==b for a,b in zip(ideal,labels))\n rows=tuple(pair(i,l) for i,l in enumerate(labels,5))\n e=v.Evidence(scope,roles,'unused',(55,110,132),ref,rows,(2,2))\n reason,m=v._simulate(e,137,True)\n if len(set(covered))<3:\n  assert m is None and reason=='insufficient_pairs'\n else:\n  exp='insufficient_coverage' if complete<4 else 'uncalibrated' if correct*4<3*complete else 'drift' if correct*5<4*complete else 'missing_human_anchors'\n  assert reason==exp and m==dict(coverage=complete/5,calibration=correct/complete,agreement=correct/complete,drift=(complete-correct)/complete,would_meet=(exp=='missing_human_anchors'))\n if not counts[reason]:assert (reason,m)==simulate('Oslo',labels)\n counts[reason]+=1\nassert sum(counts.values())==1024 and len(counts)==5\nprint(json.dumps(dict(scope='synthetic left panel permutations; full public interface by outcome',cases=counts,exact_wrong='refused despite full marks',human_score=None,activation='NOT_RUN'),sort_keys=True))"
+      ],
+      "revision": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "branch": "hive/W03-RUBRIC-a1",
+      "exit": 0,
+      "log": "before-pairs.log",
+      "sha256": "2a49486dd02084df9f9964686383c7b55d565e06a6b94e3041e4ac88ece94564",
+      "seconds": 0.109
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "test"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "e4ddc71a7b45a6231ca51cdb8337ceb15de4e05dc08cd667a5b151f555693872",
+      "seconds": 0.172
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "contract"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "7e5800068ade6ad9ba9e46ab30937c726d733145772241aa86ebfd77707728e9",
+      "seconds": 0.203
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "security"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "ae98efad24332c875d55c73af0d5bb184555f531615085e8f4fa079932133be8",
+      "seconds": 0.219
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "e5b36223df0cb987ca89fc9e2abbabd552348948b0a25b8a62a8cf4252984b2d",
+      "seconds": 0.156
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "contract"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "7e5800068ade6ad9ba9e46ab30937c726d733145772241aa86ebfd77707728e9",
+      "seconds": 0.188
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "8a335bdee2925dfec65ccf0ed4821c9327ea35e8efc851bd9edf9c99a4df700d",
+      "seconds": 0.796
+    },
+    "prior-boundary": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-boundary.log",
+      "sha256": "dca49a0d8ee928d8c9a221464151b30abe36b86c9a837533e08281528c9b04a0",
+      "seconds": 0.157
+    },
+    "real-inspect": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_inspect_verification.py",
+        "contract"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-real-inspect.log",
+      "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+      "seconds": 42.281
+    },
+    "catalog": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-catalog.log",
+      "sha256": "53440707bf717e326e0ae79791362fe40300da3a256e96bd6dae14c92b5001f3",
+      "seconds": 0.234
+    },
+    "pairs": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "from pathlib import Path\nimport hashlib,hmac,os,sys,types,json,itertools,collections\nbase=Path('D:/hive-work/hx-resume-20261213/integration')\nassert base.resolve()==Path.cwd()==base and not (base/'ledger/overseer/STOP').exists()\npath=base/'scaffold/durable/rubric_verification.py'\nraw=path.read_bytes()\nlf=raw.replace(b'\\r\\n',b'\\n')\nassert hashlib.sha256(raw).hexdigest()=='8cf9d6fbf198fc42c66b45eda7eb66ea15a0d8c40a06c3d60e543c81d0268af5'\nassert hashlib.sha256(lf).hexdigest()=='541e33f795988b3110404f2957670be73fd680af04ef5cbb5d0ce6a69de791b2'\nassert raw.count(b'\\r\\n')==174 and lf.count(b'\\n')==174 and raw==lf.replace(b'\\n',b'\\r\\n')\nassert hashlib.sha256(lf[:-1]+b'\\r\\n').hexdigest()=='7bc28fbbed81c4ae1d716d8b9343226add8d92ec9e015a0da21327e852b3ead1'\nsrc=raw\nH=lambda b:hashlib.sha256(b).hexdigest()\nassert path.resolve(strict=True)==path and H(src)=='8cf9d6fbf198fc42c66b45eda7eb66ea15a0d8c40a06c3d60e543c81d0268af5'\nv=types.ModuleType('independent_rubric_trial')\nv.__file__=str(path)\nexec(compile(src,str(path),'exec'),vars(v))\nkey=os.urandom(32)\njob=dict(document=\"Fact city: Oslo\\nClaim city: Lima\\n\",route=\"HIVE-429\",work_id=\"test-\"+os.urandom(5).hex(),version=\"1\")\ndef proposal(name):\n start=job['document'].index(name)\n return dict(completion=json.dumps(dict(city=dict(status='value',spans=[dict(quote=name,value=name,start=start,end=start+4)]),name=None,code=None),sort_keys=True,separators=(',',':')))\nscope=('synthetic','HIVE-429','city-coverage-support-v1','example-v1','calibration-v1')\nroles=('synthetic-worker','synthetic-anchor','synthetic-left','synthetic-right')\ndef pair(i,l):\n a=i%3\n return v.Pair(H(('Fact city: City%d\\nClaim city: City%d\\n'%(2*i,2*i+1)).encode()),a,l,a)\nref=tuple(pair(i,i%3) for i in range(5))\nideal=tuple(i%3 for i in range(5,10))\ndef simulate(name,labels):\n out=proposal(name)\n initial=v.verify(job,out,binding_key=key,today=137)\n assert initial['score'] is None and initial['reason']=='missing_human_anchors'\n assert initial['incumbent']['passed']==(name=='Oslo')\n e=v.Evidence(scope,roles,H(out['completion'].encode()),(55,110,132),ref,tuple(pair(i,l) for i,l in enumerate(labels,5)),(2,2))\n seal=['f13c75ae41724f596200b47a1251f04f22b1c4bb157e18aa75211c3cba53f36a',scope,(80,75,75,20,75,90,30,7),'synthetic-input',initial['incumbent']['binding'],e]\n control=v.Synthetic(e,hmac.digest(key,json.dumps(seal,sort_keys=True,separators=(',',':')).encode(),'sha256').hex())\n r=v.verify(job,out,binding_key=key,today=137,synthetic=control)\n assert r['audit'] and r['score'] is None and 'passed' not in r and initial['incumbent']==r['incumbent']\n assert v.audit_matches(r['audit'],job,out,binding_key=key,today=137,synthetic=control)\n assert not v.audit_matches(r['audit'],job,out,binding_key=key,today=138,synthetic=control)\n return r['reason'],r['simulation']\nassert simulate('Lima',ideal)==('exact_mismatch',dict(coverage=1,calibration=1,agreement=1,drift=0,would_meet=False))\ncounts=collections.Counter()\nfor labels in itertools.product([0,1,2,None],repeat=5):\n covered=[a for a,b in zip(ideal,labels) if b is not None]\n complete=len(covered)\n correct=sum(a==b for a,b in zip(ideal,labels))\n rows=tuple(pair(i,l) for i,l in enumerate(labels,5))\n e=v.Evidence(scope,roles,'unused',(55,110,132),ref,rows,(2,2))\n reason,m=v._simulate(e,137,True)\n if len(set(covered))<3:\n  assert m is None and reason=='insufficient_pairs'\n else:\n  exp='insufficient_coverage' if complete<4 else 'uncalibrated' if correct*4<3*complete else 'drift' if correct*5<4*complete else 'missing_human_anchors'\n  assert reason==exp and m==dict(coverage=complete/5,calibration=correct/complete,agreement=correct/complete,drift=(complete-correct)/complete,would_meet=(exp=='missing_human_anchors'))\n if not counts[reason]:assert (reason,m)==simulate('Oslo',labels)\n counts[reason]+=1\nassert sum(counts.values())==1024 and len(counts)==5\nprint(json.dumps(dict(scope='synthetic left panel permutations; full public interface by outcome',cases=counts,exact_wrong='refused despite full marks',human_score=None,activation='NOT_RUN'),sort_keys=True))"
+      ],
+      "revision": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-pairs.log",
+      "sha256": "2a49486dd02084df9f9964686383c7b55d565e06a6b94e3041e4ac88ece94564",
+      "seconds": 0.11
+    }
+  },
+  "evidence": {
+    "Extend the existing verifier path for W02 HIVE-566. Compute calibration, agreement, coverage and drift from independent held-out label pairs using host-owned policy and bindings. Keep exact and semantic requirements mandatory. Test a genuinely wrong result with high rubric marks that still fails. Never accept on the producer\u2019s score or a caller-supplied pass flag.": "after-test.log",
+    "Bind the actual proposal digest and route to independent reviewers, anchors, rubric/version, disjoint reference and calibration membership, applicability, recency and policy. Reject reused items, duplicates and malformed bindings. Abstain with no credit and a reason for missing, stale, uncalibrated, drifted, dependent or disputed evidence. Show boundary and changed-input controls, disagreement, replay and audit without persisting labels.": "after-contract.log",
+    "Use invented in-memory fixtures marked synthetic. Never call them human evidence. Require unknown on the current route without authentic human anchors, even if a simulation is perfect. No model grader, release, learning, registration, holdout, raw content, private data, external access or agent memory. Prove incumbent fallback and no duplicate effects or receipts.": "after-security.log"
+  },
+  "hashes": {
+    "Extend the existing verifier path for W02 HIVE-566. Compute calibration, agreement, coverage and drift from independent held-out label pairs using host-owned policy and bindings. Keep exact and semantic requirements mandatory. Test a genuinely wrong result with high rubric marks that still fails. Never accept on the producer\u2019s score or a caller-supplied pass flag.": "e4ddc71a7b45a6231ca51cdb8337ceb15de4e05dc08cd667a5b151f555693872",
+    "Bind the actual proposal digest and route to independent reviewers, anchors, rubric/version, disjoint reference and calibration membership, applicability, recency and policy. Reject reused items, duplicates and malformed bindings. Abstain with no credit and a reason for missing, stale, uncalibrated, drifted, dependent or disputed evidence. Show boundary and changed-input controls, disagreement, replay and audit without persisting labels.": "7e5800068ade6ad9ba9e46ab30937c726d733145772241aa86ebfd77707728e9",
+    "Use invented in-memory fixtures marked synthetic. Never call them human evidence. Require unknown on the current route without authentic human anchors, even if a simulation is perfect. No model grader, release, learning, registration, holdout, raw content, private data, external access or agent memory. Prove incumbent fallback and no duplicate effects or receipts.": "ae98efad24332c875d55c73af0d5bb184555f531615085e8f4fa079932133be8"
+  }
+}
