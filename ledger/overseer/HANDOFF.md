@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T00:11:53+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T00:12:07+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation b38f5f3f0b3fc0ab2f101cd674201d109dbd292c. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:11:52+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 717562483fecf3b2db18679db704cce191c49b07. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:12:07+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-63 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+63 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. S0-05-PROJECT integrated at b38f5f3f0b3fc0ab2f101cd674201d109dbd292c. The S0-05 host adapter uses the original checker and verified Inspect objects with generated data. It checks the ordered sample UUIDs, deployments, scores, cache-inclusive input counts, time and completion. Host authentication and real evidence remain necessary. No model, file log import, evaluation or change to runtime routing. The host must establish the correct Inspect task for its suite and protect the whole trial against stale replay. See [review](packets/S0-05-PROJECT/a1/review.md). See [integration](packets/S0-05-PROJECT/a1/integration.json).
+Prepared W03-INSPECT a1. Serial builder on hive/W03-INSPECT-a1. See [W03-INSPECT brief](packets/W03-INSPECT/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

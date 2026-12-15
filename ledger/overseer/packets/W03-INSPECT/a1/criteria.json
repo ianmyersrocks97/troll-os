@@ -1,0 +1,9 @@
+{
+  "id": "W03-INSPECT",
+  "criteria": [
+    "Verify two typed development routes using the real pinned Inspect task scorer functions for HIVE-156 public read-only SQL and HIVE-429 synthetic source-span extraction. Accept right outputs, reject plausible wrong answers even with process exit zero, and demonstrate independent, route-bound schema and exact semantics checks with an explicit metric and a conjunctive decision.",
+    "Use trusted host inputs and evaluator choices, pinned versions, task and data digests, no producer-supplied verdict, target, metadata, route selection, file path or policy. Verify replay against the exact prior input, route, output and evaluation. Refuse incomplete, stale or substituted evidence. No alternate registry, persistence or credential handling.",
+    "Test malformed, alternate valid answer, unknown policy, fault and substitution cases. Deny unsupported test or rubric grading for lack of trusted evidence. Use private development examples only. No changes to fixtures, scorer or owner sources, no network, installation, generation, untrusted code, live task, provider, protected access or sealed evaluation. Preserve existing independent scorer fallback."
+  ],
+  "runtime": true
+}
