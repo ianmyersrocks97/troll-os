@@ -1,0 +1,88 @@
+{
+  "utc": "2026-12-15T03:56:08+00:00",
+  "revision": "6374567afb17656c5fcd01a7713f281d87ba967d",
+  "scope": "Independent preflight. Two exact S0-02 GGUF file hashes, checked links, sizes, first 24 bytes. No model load. Separate local health and headroom observations only. No credential, prompt or response, setting, process inventory, model execution, per-sample provenance, fallback or file-type verdict. Versioned upstream constants and public GGUF reference consulted on 2026-12-15. Do not confuse file type with tensor type, trained length with configured context, or quantization name with measured precision.",
+  "inputs": {
+    "pins.yaml": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+    "tools/admit_model.py": "17b2f54d32f6455cd39e33eb2dd9a29a5b43eafee8377dea2d55521b7ae54fff",
+    "scaffold/config/litellm.config.yaml": "5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583",
+    "scaffold/config/llama-swap.yaml": "15d622d606f25222468ab65581b82d3c249cf4c21608cd64579e45277ac69339",
+    "ledger/overseer/packets/S0-05/a1/s9-public-route-evidence.json": "00702de20919f122f97426495709d6ea624d5db944914214e274a0aea574db55"
+  },
+  "observed": [
+    {
+      "utc": "2026-12-15T03:47:07+00:00",
+      "session": 9,
+      "event": "W07 runtime preflight observation",
+      "evidence": {
+        "utc": "2026-12-15T03:47:07+00:00",
+        "local_liveness": 200,
+        "endpoint": "http://127.0.0.1:4000/health/liveliness",
+        "gpu": {
+          "driver": "610.88",
+          "total_mib": 16303,
+          "used_mib": 15646,
+          "free_mib": 352,
+          "temperature_c": 44,
+          "query_exe_sha256": "bcff816616b9e2df104e601ae9b0ac116003a66e27e937bc09f79f29afe342d0"
+        },
+        "prior_floor_mib": 2048,
+        "meets_prior_floor": false,
+        "scope": "One read-only Windows driver sample and an unauthenticated HTTP status code on the configured LiteLLM loopback port. No redirects, credentials or content read. Liveness does not identify a service, prove a backend or qualify a job. No inference, device or model changes. The floor is from the prior executor check, not a measurement of model requirements."
+      },
+      "prior": "Minimal Windows environment returned exit 255. No inference."
+    },
+    {
+      "utc": "2026-12-15T03:48:41+00:00",
+      "session": 9,
+      "event": "W07 streamed byte verification",
+      "at": "2026-12-15T03:48:41+00:00",
+      "evidence": {
+        "nanbeige": {
+          "sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+          "bytes": 2793675360,
+          "filename": "Nanbeige4.3-3B-Q4_K_M.gguf",
+          "revision": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+          "version": 3,
+          "tensors": 201,
+          "fields": 41,
+          "first24_sha256": "6cbb815ff8f21956f95272d47b4ff32c076ece4f7c03bba2e3adcafac1c9abfc",
+          "seconds": 1.875
+        },
+        "incumbent": {
+          "sha256": "65d06d31a3977d553cb3af137b5c26b5f1e9297a6aaa29ae7caa98788cde53ab",
+          "bytes": 12109565632,
+          "filename": "gpt-oss-20b-MXFP4.gguf",
+          "revision": "21f8a86825e36be34d24601e6d5ab45e2d366f4b",
+          "version": 3,
+          "tensors": 459,
+          "fields": 33,
+          "first24_sha256": "e1c55420e1e7fd5369e7ceca5b8d3539dfbacb4eafdfff4e8c6af1d3d8d42cce",
+          "seconds": 11.281
+        }
+      },
+      "scope": "Exact two admitted GGUF paths. Header counts and full SHA-256, read-only, no runtime or profile actions."
+    }
+  ],
+  "references": [
+    "https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
+    "https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/gguf-py/gguf/constants.py#L7523-L7610",
+    "https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/ggml/include/ggml.h#L237"
+  ],
+  "reference_key": {
+    "GGMLQuantizationType": {
+      "0": "F32",
+      "1": "F16",
+      "8": "Q8_0",
+      "12": "Q4_K",
+      "14": "Q6_K",
+      "30": "BF16",
+      "39": "MXFP4"
+    },
+    "LlamaFileType": {
+      "15": "MOSTLY_Q4_K_M",
+      "38": "MOSTLY_MXFP4_MOE"
+    }
+  },
+  "runtime": "NOT_RUN"
+}

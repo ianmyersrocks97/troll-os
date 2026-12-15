@@ -1,0 +1,9 @@
+{
+  "id": "W07-PROFILE",
+  "criteria": [
+    "Verify both current pinned path identities, sizes, complete file hashes and bounded GGUF metadata and tensor inventory. Show the observed architectures, context declarations, file types and tensor mixtures for both profiles. Identify the associated API names, gateway order, server, quantization and thinking settings with source and exact limits on what is known.",
+    "Keep model admission, runtime eligibility and live evidence separate. Connect the static records to the actual prior S0-05 development evidence and checker for the mixed baseline, direct control and fault. Preserve missing counters and unverified settings. No model load, change to defaults, switching, recovery or deployment claim. Require distinct actual artifacts and explicitly refuse an absent or substituted alternate.",
+    "Test identity, config, lifetime and parsing failures using harmless in-memory changes and the real file control. Refuse swapped artifact, incompatible assertions, aliases, redirected inputs, malformed metadata, altered binding and invented runtime results. No credential access, model code, transcript, private directory enumeration, network, process or write. Preserve historical controls."
+  ],
+  "runtime": false
+}

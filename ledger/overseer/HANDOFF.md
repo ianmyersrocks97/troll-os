@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T03:55:57+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T03:56:50+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 63e1cea1bc6c5dc283a73a4e14ef92f740c2fecc. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:55:57+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 6374567afb17656c5fcd01a7713f281d87ba967d. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:56:50+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-79 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+79 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W13-FILE integrated at 63e1cea1bc6c5dc283a73a4e14ef92f740c2fecc. One stock voice, three original configurations and three fixed phrases. Nine distinct replies and nine W08 edits reproduced across four runs. Rechecked timing markers, 16,000-frame clips and profile cleanup. End of turn uses a fixed 100 ms quiet rule. Timing interruption is metadata only. No recording, playback, microphone, persona data, broadcast or general recognition claim. See [integration](packets/W13-FILE/a1/integration.json).
+Prepared W07-PROFILE a1. Serial builder on hive/W07-PROFILE-a1. See [W07-PROFILE brief](packets/W07-PROFILE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
+- [W13-FILE](packets/W13-FILE/a1/integration.json) 63e1cea. Nine fixed speech turns and nine W08 edits. Three characters, one voice. Median 2.01 s, max 7.22 s for 36 file turns. No devices, OBS or animation.
 - [W12](packets/W12/a1/integration.json) 4793f38. Keep W08 for exact audio and scalar for three synthetic meshes. 24,580 mismatches and 268 face reversals checked.
 - [W11](packets/W11/a1/integration.json) 1af7dba. Verified changed-input recipe, fresh resume, two invalid audits and replay. Only the synthetic index and direct CSS links covered. HIVE-437 candidate only.
 - [W09-DEV](packets/W09-DEV/a1/integration.json) def6a61 public SQL 40 vs 39, quote spans and a historical repair. Six replay substitutions denied. [Prior failure](packets/W09/a1/s9-trace.json) reproduced. No live solver or sealed evaluation.
@@ -19,7 +20,7 @@ No active worker. W13-FILE integrated at 63e1cea1bc6c5dc283a73a4e14ef92f740c2fec
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Pinned proxy, 3 normal, 0 private and 3 restored events. Synthetic transport. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. [All 24](../../receipts/README.md#final-disposition-receipts) reviewed. 14 deferred, 9 blocked for execution, 1 archive. 0 admitted. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 inputs with no attributed packages. A-03 to A-06 complete. Ruflo 3.88.0 differs from acquisition. No root LongHorizon coverage. [Image gates](packets/S0-09/a1/s9-gates.json).
-- W04, W05, W06 and W10 integrated with existing authority, Windows Job and DBOS control, resource checks and staged Syft. HI-02-BASE demonstrated fresh context restart with surviving supervisor. [W03-HOST](packets/W03-HOST/a1/integration.json) 3aa71d2 restricted fixed Linux producer. [Inspect pair](packets/W03/a1/s9-inspect-pair.json) and [W08 preflight](packets/W08/a1/s9-file-scope.json). See the receipt index for each merge, review, limits, protection checks and observed resource data. At 03:02 UTC on December 15, 42 integrations and 816 command logs reverified.
+- W04, W05, W06 and W10 integrated with existing authority, Windows Job and DBOS control, resource checks and staged Syft. HI-02-BASE demonstrated fresh context restart with surviving supervisor. [W03-HOST](packets/W03-HOST/a1/integration.json) 3aa71d2 restricted fixed Linux producer. [Inspect pair](packets/W03/a1/s9-inspect-pair.json) and [W08 preflight](packets/W08/a1/s9-file-scope.json). See the receipt index for each merge, review, limits, protection checks and observed resource data. At 03:56 UTC on December 15, 46 integrations and 900 command logs reverified.
 
 Session 8 closed at 66c2a92. Keep W01 byte-level checks intact. S0-04 requires an authenticated sample lease and independent VERIFY. S0-07/08 still need isolated live export. Do not touch 4318. Use the receipt index for timelines and limits.
 

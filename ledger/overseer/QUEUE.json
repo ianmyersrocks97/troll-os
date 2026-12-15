@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T03:55:57+00:00",
+  "updated": "2026-12-15T03:56:50+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5524,6 +5524,44 @@
       "review.md_sha256": "4504c0029f1e8c2702357d0d1be7d33f356065e7054634e88a2ac7e082792ff0",
       "integration.json_sha256": "9903e87da7cc48ba68da73714fd97cd6bfcab838bf65e478007dc459754385f7",
       "protected.json_sha256": "4503331c6f29d415a5993968693241b650ad4639b4e1e53f88000f7935f92125"
+    },
+    {
+      "id": "W07-PROFILE",
+      "title": "Read-only backend profiles from the two admitted local weight files",
+      "touches": [
+        "ops/check_model_profiles.py",
+        "ops/test_model_profiles.py",
+        "reports/W07_PROFILES.md"
+      ],
+      "criteria": "Verify both current pinned path identities, sizes, complete file hashes and bounded GGUF metadata and tensor inventory. Show the observed architectures, context declarations, file types and tensor mixtures for both profiles. Identify the associated API names, gateway order, server, quantization and thinking settings with source and exact limits on what is known. Keep model admission, runtime eligibility and live evidence separate. Connect the static records to the actual prior S0-05 development evidence and checker for the mixed baseline, direct control and fault. Preserve missing counters and unverified settings. No model load, change to defaults, switching, recovery or deployment claim. Require distinct actual artifacts and explicitly refuse an absent or substituted alternate. Test identity, config, lifetime and parsing failures using harmless in-memory changes and the real file control. Refuse swapped artifact, incompatible assertions, aliases, redirected inputs, malformed metadata, altered binding and invented runtime results. No credential access, model code, transcript, private directory enumeration, network, process or write. Preserve historical controls.",
+      "source": "W07",
+      "parent": "W07",
+      "state": "DISPATCHED",
+      "deps": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "rank": 57,
+      "attempt": 1,
+      "updated": "2026-12-15T03:56:50+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W07-PROFILE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W07-PROFILE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Verify both current pinned path identities, sizes, complete file hashes and bounded GGUF metadata and tensor inventory. Show the observed architectures, context declarations, file types and tensor mixtures for both profiles. Identify the associated API names, gateway order, server, quantization and thinking settings with source and exact limits on what is known.",
+        "Keep model admission, runtime eligibility and live evidence separate. Connect the static records to the actual prior S0-05 development evidence and checker for the mixed baseline, direct control and fault. Preserve missing counters and unverified settings. No model load, change to defaults, switching, recovery or deployment claim. Require distinct actual artifacts and explicitly refuse an absent or substituted alternate.",
+        "Test identity, config, lifetime and parsing failures using harmless in-memory changes and the real file control. Refuse swapped artifact, incompatible assertions, aliases, redirected inputs, malformed metadata, altered binding and invented runtime results. No credential access, model code, transcript, private directory enumeration, network, process or write. Preserve historical controls."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
