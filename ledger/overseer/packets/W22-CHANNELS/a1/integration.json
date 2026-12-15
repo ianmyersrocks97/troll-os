@@ -1,0 +1,273 @@
+{
+  "id": "W22-CHANNELS",
+  "built_commit": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+  "commit": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+  "before": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "test"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "ffe6c9366f5485360aa05ad5cdaf6faf3c64a6dce651a9fa5b6587158fa8132d",
+      "seconds": 71.344
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "contract"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "7433a0f1325c6e3ab68ad0362cf5eaefb7f8214e0afb9e462e63d4b4616d8445",
+      "seconds": 60.672
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "security"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "0cb761ebf4d297a47c05fa9e5cd34509b228ec90d59ef0fbb20763633db42200",
+      "seconds": 45.468
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "12a296d89efcd04f805dcd884250bf3bc570ca55c143f345767b42394f2e17a3",
+      "seconds": 89.485
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "contract"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "9f7cb04dbca6fcf5ec0bad7eb12b6bd2bd814aed280ee08008432c81dc607d3f",
+      "seconds": 66.359
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "d193541b8c5bbb14dbd401b5b6b2dc10392b2011bae6339f3dec802b11af2902",
+      "seconds": 0.688
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 3.0
+    },
+    "site-recipe": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_site_recipe.py",
+        "test"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-site-recipe.log",
+      "sha256": "0bf3b831ea7f8767ead269251fd0e317bba431212760626dec4f242df72e3e43",
+      "seconds": 15.468
+    },
+    "source": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=root/'ledger/overseer'\nassert root==Path.cwd()\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef read(p):return json.loads(Path(p).read_bytes())\nimport re,shutil\nfrom html.parser import HTMLParser\nfrom urllib.parse import urljoin,urlsplit\nassert not (L/'STOP').exists()\np=L/'packets/W21/a1/s9-public-links.json'\nassert sha(p)=='3aa94e44b5f5b6e31555f7c68a8623d7bae14db78197cd6f4775eef1a27d5629'\nr=read(p)\nsite=Path('D:/Repos/mominc-mbs.github.io')\nassert site.resolve()==site\ndef public(path,expected):\n f=site/path\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<=500000 and sha(f)==expected\n return f.read_text(encoding='utf8')\nclass Links(HTMLParser):\n def handle_starttag(self,tag,a):\n  a=dict(a)\n  if tag=='base':\n   assert a['href']=='../../tv/' and not bases\n   bases.append(urljoin('https://mominc.online/'+n,a['href']))\n   return\n  for name in ('href','src','data-src'):\n   if name in a and a[name]:\n    u=urlsplit(urljoin(bases[0] if bases else 'https://mominc.online/'+n,a[name]))\n    if name=='href' and tag=='a' and a[name].startswith('#'): \n     fragments.append(1)\n     continue\n    if u.netloc=='mominc.online' and re.fullmatch(r'/[a-zA-Z0-9/._-]{0,130}',u.path): refs.append([tag,name,u.path])\n    else: refs.append([tag,name,'other'])\nmanifest=json.loads(public('tv/channel-manifest.json','72d9560e9b24e548e6d00a4f12aa0f1972b32853c76678bffaa2588351a3b980'))\n\nitems={}\nfor ident in ('corgi','djscratch'):\n c=next(z for z in manifest['channels'] if z.get('gameRoute')==f'/games/{ident}/' and z.get('active') is True)\n assert c['route']==f'?ch={ident}'\n pages={}\n for route in (f'/play/{ident}/',c['gameRoute']):\n  n=route[1:]+'index.html';d=r['public_targets'][route]\n  body=public(n,d['sha256']);refs=[];fragments=[];bases=[]\n  Links().feed(body)\n  indicators={k:len(re.findall(pat,body,re.I)) for k,pat in {'endless':r'endless','corgi':r'corgi','apk':r'\\.apk\\b','manifest':r'\\.webmanifest','unlock':r'unlock'}.items()}\n  pages[route]=dict(**d,base=bases,script_links=[x[2] for x in refs if x[0:2]==['script','src']],stylesheet_links=[x[2] for x in refs if x[0:2]==['link','href'] and x[2].lower().endswith('.css')],anchors=[x[2] for x in refs if x[0:2]==['a','href'] and x[2]!='other'],fragment_count=len(fragments),indicators=indicators)\n items[ident]=dict(**{k:c[k] for k in ['id','title','route','gameRoute','active']},pages=pages)\nprint([(k,[(name,len(v['script_links']),len(v['stylesheet_links']),len(v['anchors']),v['fragment_count'],v['indicators']['apk'],v['indicators']['endless']) for name,v in j['pages'].items()]) for k,j in items.items()])\nprint('crosslinks',[(k,x['pages'][x['gameRoute']]['anchors']) for k,x in items.items()])\n\nprint('sha',hashlib.sha256(json.dumps(items,sort_keys=True,separators=(',',':')).encode('ascii')).hexdigest())\nimport stat\nseen={}\nfor v in items.values():\n for e in v['pages'].values():\n  for key in e['script_links']+e['stylesheet_links']:\n   assert key.startswith(('/play/corgi/','/play/djscratch/','/tv/')) and key.endswith(('.css','.js')) and '..' not in key\n   path=site/key[1:]\n   assert path.resolve()==path and path.is_relative_to(site)\n   if not path.exists():\n    seen[key]={'found':False}\n    continue\n   assert path.is_file() and path.stat().st_nlink==1 and path.stat().st_size<=5000000 and not any((j.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT) for j in (path,*path.parents))\n   seen[key]={'found':True,'bytes':path.stat().st_size,'sha256':sha(path)}\n   if key[1:] in r['assets']:assert seen[key]==r['assets'][key[1:]]\nprint(len(seen),sum(x.get('bytes',0) for x in seen.values()),'missing',[k for k,v in seen.items() if not v['found']])\nprint('duplicate hashes',len({v['sha256'] for v in seen.values() if v['found']}))\n\nf=L/'packets/W22/a1/s9-channel-projection.json'\nassert sha(f)=='aa97d4ae0c17362410788517f543229faafd90fe499b79b49360e1bc8eef1fe3'\nassert items==read(f)['channels'] and seen==read(f)['assets'] and len(seen)==20\nprint('Compared 4 marketing routes, 2 public channel identities and 20 local resources to prior observations.')\n\nfrom collections import Counter\nimport html \nclass Counts(HTMLParser):\n def __init__(self,base):\n  super().__init__(); self.source=self.effective=base\n  self.inventory=[]; self.counts=Counter(); self.hops=[]\n def handle_starttag(self,name,pairs):\n  attrs=dict(pairs)\n  if name=='base':\n   assert self.inventory==[('script','/tv/game-loader.js'),('script','/tv/retro-pointer.js')]\n   assert self.source==self.effective and attrs['href']=='../../tv/'\n   self.effective=urljoin(self.source,attrs['href'])\n   self.counts['base']+=1\n   return\n  if name not in ('a','script','link'):return\n  url=attrs.get('src' if name=='script' else 'href')\n  if not url:return\n  if name=='a' and url.startswith('#'):\n   self.counts['fragment-only']+=1\n   return\n  a=urlsplit(urljoin(self.effective,url));b=urlsplit(urljoin(self.source,url))\n  if a.netloc!='mominc.online' or a.scheme!='https':\n   self.counts['external']+=1\n   return\n  if name=='link' and not a.path.endswith('.css'):return\n  self.inventory.append((name,a.path))\n  self.counts[name]+=1\n  if a.query:self.counts[name+'-query']+=1\n  if a.fragment:self.counts[name+'-fragment']+=1\n  if a.path!=b.path:self.counts['changed-'+name]+=1\n  if a.path.startswith('/play/') and name=='a':self.hops.append(a.path)\nassert sha(L/'packets/W22/a1/s9-channel-projection.json')=='aa97d4ae0c17362410788517f543229faafd90fe499b79b49360e1bc8eef1fe3'\nchannels=read(L/'packets/W22/a1/s9-channel-projection.json')['channels']\ngroups={}\nfor key in ('corgi','djscratch'):\n item=channels[key]\n for route,expected in item['pages'].items():\n  parser=Counts('https://mominc.online'+route)\n  parser.feed(public(route[1:]+'index.html',expected['sha256']))\n  parser.close()\n  for kind,field in (('script','script_links'),('link','stylesheet_links'),('a','anchors')):\n   assert [path for tag,path in parser.inventory if tag==kind]==expected[field]\n  assert parser.counts['fragment-only']==expected['fragment_count']\n  assert parser.hops==([f'/play/{key}/'] if route.startswith('/games/') else [])\n  groups[route]=dict(parser.counts)\nfor k,w in groups.items():\n if k.startswith('/games/'):\n  assert w==dict(script=10,link=3,a=7,external=1,**{'script-query':3,'fragment-only':3,'a-query':4})\n else:\n  n=3+int('djscratch' in k)\n  assert w==dict(script=13,link=n,a=2,base=1,**{'script-query':4,'changed-link':n,'changed-script':6,'a-query':2,'changed-a':2})\nprint('two pre-base scripts per play page. 19 script and CSS references and four anchors depend on the declared base. Query occurrences, scripts 14 and anchors 12. Six fragment-only anchors excluded.')\nunique={k:{u for page in row[\"pages\"].values() for kind in ('script_links','stylesheet_links') for u in page[kind]} for k,row in items.items()}\nassert set(unique)=={'corgi','djscratch'} and unique['djscratch']==set(seen)\nassert unique['corgi']<unique['djscratch'] and unique['djscratch']-unique['corgi']=={'/tv/dj-booth.css'}\nassert [sum(seen[name]['bytes'] for name in unique[k]) for k in ['corgi','djscratch']]==[183125,203943]\nprint('Distinct verified styles and scripts: Corgi 19 totaling 183125 bytes. DJ Scratch 20 totaling 203943 bytes. The extra stylesheet has 20818 bytes.')\n"
+      ],
+      "revision": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "branch": "hive/W22-CHANNELS-a1",
+      "exit": 0,
+      "log": "before-source.log",
+      "sha256": "66b19058a27f3da9583678d02fad7dea13da06992908afd5c5deff707eb7b88c",
+      "seconds": 0.11
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "test"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "093b2e1783720c629d14ed8511689a7a91b5f3462209b594c66bbe14134055b4",
+      "seconds": 90.687
+    },
+    "contract": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "contract"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "3716c03060af86db108087fb342f1101e7c085e5284fe03a02a1301f92aba4ef",
+      "seconds": 74.703
+    },
+    "security": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "security"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "e1b372f4395fd4ab782a7beda98e1b1e868d683703af659346b148d78e1f17a8",
+      "seconds": 53.875
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "580a30821abf2f239565370dc43cfb61a81c71d269dd239de1a86493ab5ee0de",
+      "seconds": 96.781
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/workspace/test_channel_report.py",
+        "contract"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "2ac8f5f88d14a8f12ec0f677732829d24e6f3ee957275edc2b30e0a3429673f0",
+      "seconds": 61.703
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "138e3a1255939949b99c4e33a3c4e3517be2ca0aee21e39d9b5d804b198100da",
+      "seconds": 0.735
+    },
+    "authority": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-authority.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.297
+    },
+    "site-recipe": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_site_recipe.py",
+        "test"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-site-recipe.log",
+      "sha256": "04fb4a0292451fc3a7caf39f868d1cee6cd1f5a9e6e96f3d772e5335eca6882b",
+      "seconds": 15.969
+    },
+    "source": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=root/'ledger/overseer'\nassert root==Path.cwd()\ndef sha(p):return hashlib.sha256(Path(p).read_bytes()).hexdigest()\ndef read(p):return json.loads(Path(p).read_bytes())\nimport re,shutil\nfrom html.parser import HTMLParser\nfrom urllib.parse import urljoin,urlsplit\nassert not (L/'STOP').exists()\np=L/'packets/W21/a1/s9-public-links.json'\nassert sha(p)=='3aa94e44b5f5b6e31555f7c68a8623d7bae14db78197cd6f4775eef1a27d5629'\nr=read(p)\nsite=Path('D:/Repos/mominc-mbs.github.io')\nassert site.resolve()==site\ndef public(path,expected):\n f=site/path\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<=500000 and sha(f)==expected\n return f.read_text(encoding='utf8')\nclass Links(HTMLParser):\n def handle_starttag(self,tag,a):\n  a=dict(a)\n  if tag=='base':\n   assert a['href']=='../../tv/' and not bases\n   bases.append(urljoin('https://mominc.online/'+n,a['href']))\n   return\n  for name in ('href','src','data-src'):\n   if name in a and a[name]:\n    u=urlsplit(urljoin(bases[0] if bases else 'https://mominc.online/'+n,a[name]))\n    if name=='href' and tag=='a' and a[name].startswith('#'): \n     fragments.append(1)\n     continue\n    if u.netloc=='mominc.online' and re.fullmatch(r'/[a-zA-Z0-9/._-]{0,130}',u.path): refs.append([tag,name,u.path])\n    else: refs.append([tag,name,'other'])\nmanifest=json.loads(public('tv/channel-manifest.json','72d9560e9b24e548e6d00a4f12aa0f1972b32853c76678bffaa2588351a3b980'))\n\nitems={}\nfor ident in ('corgi','djscratch'):\n c=next(z for z in manifest['channels'] if z.get('gameRoute')==f'/games/{ident}/' and z.get('active') is True)\n assert c['route']==f'?ch={ident}'\n pages={}\n for route in (f'/play/{ident}/',c['gameRoute']):\n  n=route[1:]+'index.html';d=r['public_targets'][route]\n  body=public(n,d['sha256']);refs=[];fragments=[];bases=[]\n  Links().feed(body)\n  indicators={k:len(re.findall(pat,body,re.I)) for k,pat in {'endless':r'endless','corgi':r'corgi','apk':r'\\.apk\\b','manifest':r'\\.webmanifest','unlock':r'unlock'}.items()}\n  pages[route]=dict(**d,base=bases,script_links=[x[2] for x in refs if x[0:2]==['script','src']],stylesheet_links=[x[2] for x in refs if x[0:2]==['link','href'] and x[2].lower().endswith('.css')],anchors=[x[2] for x in refs if x[0:2]==['a','href'] and x[2]!='other'],fragment_count=len(fragments),indicators=indicators)\n items[ident]=dict(**{k:c[k] for k in ['id','title','route','gameRoute','active']},pages=pages)\nprint([(k,[(name,len(v['script_links']),len(v['stylesheet_links']),len(v['anchors']),v['fragment_count'],v['indicators']['apk'],v['indicators']['endless']) for name,v in j['pages'].items()]) for k,j in items.items()])\nprint('crosslinks',[(k,x['pages'][x['gameRoute']]['anchors']) for k,x in items.items()])\n\nprint('sha',hashlib.sha256(json.dumps(items,sort_keys=True,separators=(',',':')).encode('ascii')).hexdigest())\nimport stat\nseen={}\nfor v in items.values():\n for e in v['pages'].values():\n  for key in e['script_links']+e['stylesheet_links']:\n   assert key.startswith(('/play/corgi/','/play/djscratch/','/tv/')) and key.endswith(('.css','.js')) and '..' not in key\n   path=site/key[1:]\n   assert path.resolve()==path and path.is_relative_to(site)\n   if not path.exists():\n    seen[key]={'found':False}\n    continue\n   assert path.is_file() and path.stat().st_nlink==1 and path.stat().st_size<=5000000 and not any((j.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT) for j in (path,*path.parents))\n   seen[key]={'found':True,'bytes':path.stat().st_size,'sha256':sha(path)}\n   if key[1:] in r['assets']:assert seen[key]==r['assets'][key[1:]]\nprint(len(seen),sum(x.get('bytes',0) for x in seen.values()),'missing',[k for k,v in seen.items() if not v['found']])\nprint('duplicate hashes',len({v['sha256'] for v in seen.values() if v['found']}))\n\nf=L/'packets/W22/a1/s9-channel-projection.json'\nassert sha(f)=='aa97d4ae0c17362410788517f543229faafd90fe499b79b49360e1bc8eef1fe3'\nassert items==read(f)['channels'] and seen==read(f)['assets'] and len(seen)==20\nprint('Compared 4 marketing routes, 2 public channel identities and 20 local resources to prior observations.')\n\nfrom collections import Counter\nimport html \nclass Counts(HTMLParser):\n def __init__(self,base):\n  super().__init__(); self.source=self.effective=base\n  self.inventory=[]; self.counts=Counter(); self.hops=[]\n def handle_starttag(self,name,pairs):\n  attrs=dict(pairs)\n  if name=='base':\n   assert self.inventory==[('script','/tv/game-loader.js'),('script','/tv/retro-pointer.js')]\n   assert self.source==self.effective and attrs['href']=='../../tv/'\n   self.effective=urljoin(self.source,attrs['href'])\n   self.counts['base']+=1\n   return\n  if name not in ('a','script','link'):return\n  url=attrs.get('src' if name=='script' else 'href')\n  if not url:return\n  if name=='a' and url.startswith('#'):\n   self.counts['fragment-only']+=1\n   return\n  a=urlsplit(urljoin(self.effective,url));b=urlsplit(urljoin(self.source,url))\n  if a.netloc!='mominc.online' or a.scheme!='https':\n   self.counts['external']+=1\n   return\n  if name=='link' and not a.path.endswith('.css'):return\n  self.inventory.append((name,a.path))\n  self.counts[name]+=1\n  if a.query:self.counts[name+'-query']+=1\n  if a.fragment:self.counts[name+'-fragment']+=1\n  if a.path!=b.path:self.counts['changed-'+name]+=1\n  if a.path.startswith('/play/') and name=='a':self.hops.append(a.path)\nassert sha(L/'packets/W22/a1/s9-channel-projection.json')=='aa97d4ae0c17362410788517f543229faafd90fe499b79b49360e1bc8eef1fe3'\nchannels=read(L/'packets/W22/a1/s9-channel-projection.json')['channels']\ngroups={}\nfor key in ('corgi','djscratch'):\n item=channels[key]\n for route,expected in item['pages'].items():\n  parser=Counts('https://mominc.online'+route)\n  parser.feed(public(route[1:]+'index.html',expected['sha256']))\n  parser.close()\n  for kind,field in (('script','script_links'),('link','stylesheet_links'),('a','anchors')):\n   assert [path for tag,path in parser.inventory if tag==kind]==expected[field]\n  assert parser.counts['fragment-only']==expected['fragment_count']\n  assert parser.hops==([f'/play/{key}/'] if route.startswith('/games/') else [])\n  groups[route]=dict(parser.counts)\nfor k,w in groups.items():\n if k.startswith('/games/'):\n  assert w==dict(script=10,link=3,a=7,external=1,**{'script-query':3,'fragment-only':3,'a-query':4})\n else:\n  n=3+int('djscratch' in k)\n  assert w==dict(script=13,link=n,a=2,base=1,**{'script-query':4,'changed-link':n,'changed-script':6,'a-query':2,'changed-a':2})\nprint('two pre-base scripts per play page. 19 script and CSS references and four anchors depend on the declared base. Query occurrences, scripts 14 and anchors 12. Six fragment-only anchors excluded.')\nunique={k:{u for page in row[\"pages\"].values() for kind in ('script_links','stylesheet_links') for u in page[kind]} for k,row in items.items()}\nassert set(unique)=={'corgi','djscratch'} and unique['djscratch']==set(seen)\nassert unique['corgi']<unique['djscratch'] and unique['djscratch']-unique['corgi']=={'/tv/dj-booth.css'}\nassert [sum(seen[name]['bytes'] for name in unique[k]) for k in ['corgi','djscratch']]==[183125,203943]\nprint('Distinct verified styles and scripts: Corgi 19 totaling 183125 bytes. DJ Scratch 20 totaling 203943 bytes. The extra stylesheet has 20818 bytes.')\n"
+      ],
+      "revision": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-source.log",
+      "sha256": "66b19058a27f3da9583678d02fad7dea13da06992908afd5c5deff707eb7b88c",
+      "seconds": 0.109
+    }
+  },
+  "evidence": {
+    "Demonstrate an actual local Make, Plan, Research, Do operator journey producing a readable offline MOM website report. Use actual W15 headless keyboard actions, the existing HIVE Store and authority. Resolve Corgi and DJ Scratch inputs against the W21 records and the W22 independent source projection. Run the same reviewed recipe on a changed channel with distinct content and a materially different asset list, then open and inspect each completed ZIP and report.": "after-test.log",
+    "Bind the real local source identity, declared HTML base and references, goal, task, evidence, approved working destination, persisted result and verification. Independently rederive the meaningful observations, catch a plausible wrong result with unchanged totals, bad base, channel substitution, static dependencies or receipt drift and an untrusted claim despite plausible output. Do not interpret source script or content. No edits, activation, secret scanning or collection, borrowed code, source reproduction or site access outside fixed local reads.": "after-contract.log",
+    "Enforce STOP, scope, revocation, duplicate prevention, owner gates, bounded teardown, interruption, recovery and fallback. Reopened evidence must survive a fresh interpreter without running the job twice. Separate measured development proof from unrun components, browser, game correctness, pairing, public release and the distinct Endless Corgi Android project. No service, device, APK, signing or live change.": "after-security.log"
+  },
+  "hashes": {
+    "Demonstrate an actual local Make, Plan, Research, Do operator journey producing a readable offline MOM website report. Use actual W15 headless keyboard actions, the existing HIVE Store and authority. Resolve Corgi and DJ Scratch inputs against the W21 records and the W22 independent source projection. Run the same reviewed recipe on a changed channel with distinct content and a materially different asset list, then open and inspect each completed ZIP and report.": "093b2e1783720c629d14ed8511689a7a91b5f3462209b594c66bbe14134055b4",
+    "Bind the real local source identity, declared HTML base and references, goal, task, evidence, approved working destination, persisted result and verification. Independently rederive the meaningful observations, catch a plausible wrong result with unchanged totals, bad base, channel substitution, static dependencies or receipt drift and an untrusted claim despite plausible output. Do not interpret source script or content. No edits, activation, secret scanning or collection, borrowed code, source reproduction or site access outside fixed local reads.": "3716c03060af86db108087fb342f1101e7c085e5284fe03a02a1301f92aba4ef",
+    "Enforce STOP, scope, revocation, duplicate prevention, owner gates, bounded teardown, interruption, recovery and fallback. Reopened evidence must survive a fresh interpreter without running the job twice. Separate measured development proof from unrun components, browser, game correctness, pairing, public release and the distinct Endless Corgi Android project. No service, device, APK, signing or live change.": "e1b372f4395fd4ab782a7beda98e1b1e868d683703af659346b148d78e1f17a8"
+  }
+}

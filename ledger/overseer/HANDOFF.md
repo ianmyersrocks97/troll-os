@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T10:48:54+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T11:18:40+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 65cdbf95d16d8b8408199f6315608bfe1868df26. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T10:48:54+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:18:40+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-98 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+99 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W22-CHANNELS a1. Serial builder on hive/W22-CHANNELS-a1. See [W22-CHANNELS brief](packets/W22-CHANNELS/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W22-CHANNELS integrated at 775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7. Headless Make, Plan, Research and Do on two approved MOM TV inputs. Five members per temporary ZIP. Across both channels 19 script or stylesheet references depend on the declared base, plus four anchors. No duplicate steps on replay. Cancellation at a step boundary only. No browser, gameplay, device or Android test. [Reproduce](../../reports/W22_CHANNELS.md). See [integration](packets/W22-CHANNELS/a1/integration.json).
 
 ## Session 9
 
+- [W22-CHANNELS](packets/W22-CHANNELS/a1/integration.json) 775e5da. Corgi and DJ Scratch headless report trials, 20 local assets. No APK or live game.
 - [W07-PREFLIGHT](packets/W07-PREFLIGHT/a1/integration.json) cf38ba1. 204 of 4,097 leave insufficient output reserve. Offline only. No lease issued.
 - [W21-STAGE](packets/W21-STAGE/a1/integration.json) 9f39797. Detached preview. No browser, release or deployment. See [source](../../scaffold/website/hex-genesis/index.html).
 - [W20-SOURCE](packets/W20-SOURCE/a3/integration.json) 91124a8. 59 source files, 132 guard omissions, 72 provenance substitutions. [a1](packets/W20-SOURCE/a1/review.md) and [a2](packets/W20-SOURCE/a2/review.md) rejected. No OS release.
