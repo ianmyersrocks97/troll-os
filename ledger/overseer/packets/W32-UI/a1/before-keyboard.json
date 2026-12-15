@@ -1,0 +1,52 @@
+{
+  "utc": "2026-12-15T17:02:03.361500+00:00",
+  "results": [
+    {
+      "columns": 80,
+      "lines": 24,
+      "max_width": 78,
+      "max_height": 21,
+      "frames": 12,
+      "keys": [
+        "s",
+        "a",
+        "o",
+        "n",
+        "b",
+        "2",
+        "s",
+        "o",
+        "p",
+        "1",
+        "r",
+        "q"
+      ],
+      "sha256": "d9df51075af6a204fa9886ffb8e22ab88afbf963e00329279f00176135991d48",
+      "exit": 0
+    },
+    {
+      "columns": 62,
+      "lines": 20,
+      "max_width": 60,
+      "max_height": 18,
+      "frames": 12,
+      "keys": [
+        "s",
+        "a",
+        "o",
+        "n",
+        "b",
+        "2",
+        "s",
+        "o",
+        "p",
+        "1",
+        "r",
+        "q"
+      ],
+      "sha256": "cd98a6412cc76b7121c0049749b5f851b1692319a5850bdcb9b1bb75b8336ef6",
+      "exit": 0
+    }
+  ],
+  "scope": "Terminal dimension injection at the size reader. Keyboard via stdin, real local jobs and viewer. Eight report files and surface unchanged across both launches. No physical screen-reader trial."
+}

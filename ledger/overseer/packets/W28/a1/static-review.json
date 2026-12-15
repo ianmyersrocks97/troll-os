@@ -1,0 +1,1570 @@
+{
+  "utc": "2026-12-15T16:57:10.609991+00:00",
+  "scope": "Pinned sampled source and archived scripts. No execution. Signals include possible documentation and false positives. No hits do not establish safety. Native binaries, compiled dependencies, transitive and runtime traffic unassessed. No approvals.",
+  "records": {
+    "specter": {
+      "files": [],
+      "signals": {},
+      "incomplete": []
+    },
+    "langchain": {
+      "files": [
+        {
+          "file": "langchain/__init__.py",
+          "sha256": "085944b18bf69a0ae71ba6f5d5dcc96e71a53898c968237d50fb6c22775bc977",
+          "bytes": 61,
+          "signals": {},
+          "imports": []
+        },
+        {
+          "file": "langchain/agents/__init__.py",
+          "sha256": "c5233363f3d7cca99f39454f9262fc25c5da388ab9e71b4fd830de6ffb034a82",
+          "bytes": 285,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "langchain"
+          ]
+        },
+        {
+          "file": "langchain/agents/_subagent_transformer.py",
+          "sha256": "a7ecb306d4f080eeef15bda54ccf8f2c07de4e84499093d76585cd20f6dd689d",
+          "bytes": 11713,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "langchain_protocol",
+            "langgraph",
+            "logging",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/factory.py",
+          "sha256": "9e171b7ed7222db73ec2b052cdf4b9364a755f4895ab0d28cbec1182e0ccae0d",
+          "bytes": 94191,
+          "signals": {
+            "external_fetch": 8
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "functools",
+            "importlib",
+            "itertools",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "langsmith",
+            "re",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/structured_output.py",
+          "sha256": "5e608ab3d43fbe9b7867943a74cc8c07448307ea483a18352597e72870ae9eb4",
+          "bytes": 15774,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "json",
+            "langchain_core",
+            "pydantic",
+            "types",
+            "typing",
+            "typing_extensions",
+            "uuid"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/__init__.py",
+          "sha256": "b6164200053e43163aa0b80d27701c09738974f18c038860acc978311bf9b69a",
+          "bytes": 3871,
+          "signals": {
+            "external_fetch": 2
+          },
+          "imports": [
+            "langchain",
+            "langgraph"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/_execution.py",
+          "sha256": "6ecda7fdf206c5c55353a79cd1585fdab16ce1fc1b1e9278cba1a8303e1a4347",
+          "bytes": 14194,
+          "signals": {
+            "shell_or_subprocess": 15,
+            "startup_hook": 1
+          },
+          "imports": [
+            "__future__",
+            "abc",
+            "collections",
+            "dataclasses",
+            "json",
+            "os",
+            "pathlib",
+            "resource",
+            "shutil",
+            "subprocess",
+            "sys",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/_redaction.py",
+          "sha256": "999d70cf55fc425b95aa341d26c6b9fce5cee567987cf52099a30c497935701e",
+          "bytes": 14097,
+          "signals": {
+            "external_fetch": 3
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "hashlib",
+            "ipaddress",
+            "langchain_core",
+            "operator",
+            "re",
+            "typing",
+            "typing_extensions",
+            "urllib"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/_retry.py",
+          "sha256": "023f62957546664395c7c85e2d389f073edafdedb6746eb7e7d65fd1bdf55c90",
+          "bytes": 4150,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "langchain_core",
+            "random",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/_trace_policy.py",
+          "sha256": "2f7181ad446ede924d77dabba02f21d06e0e9d57fc1bd545c9a15ff7e6807854",
+          "bytes": 2307,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "langgraph",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/auto_mode.py",
+          "sha256": "a824c27c6170727dafcc58bbd9b3f3eeefff13a457c407b77d6791bafd7a9e25",
+          "bytes": 8836,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "pydantic",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/context_editing.py",
+          "sha256": "76bd1fb5b2e2f96dcfe490ff66aa39d19a32361a91e0ef9825eb3978b045405b",
+          "bytes": 10142,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "copy",
+            "dataclasses",
+            "langchain",
+            "langchain_core",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/file_search.py",
+          "sha256": "0c49760855323f0d931f14e11f5db4ee5caffff79b32e3ded03fbdbcec459eae",
+          "bytes": 15222,
+          "signals": {
+            "shell_or_subprocess": 6
+          },
+          "imports": [
+            "__future__",
+            "contextlib",
+            "datetime",
+            "fnmatch",
+            "json",
+            "langchain",
+            "langchain_core",
+            "operator",
+            "os",
+            "pathlib",
+            "re",
+            "subprocess",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/human_in_the_loop.py",
+          "sha256": "1485864f87adc5e2ab3a279a284d678abbe6a6921530f100c9d6a002f6d9ab82",
+          "bytes": 41810,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "json",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "pydantic",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/internal_call_transformer.py",
+          "sha256": "e8c72da37872ed62b6e7d3b29353062b5bb32e8ee5b16b01761c01f6aded889d",
+          "bytes": 5355,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "__future__",
+            "langchain_core",
+            "langgraph",
+            "secrets",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/model_call_limit.py",
+          "sha256": "55c6d70da0a684cc4003c7acdf48ed316b43a8c1f6799f313d97c56a5973f5a3",
+          "bytes": 9302,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/model_fallback.py",
+          "sha256": "24e421b7e3ce432d153d0e26645443626b12e317bfe3ef310f714994a7de848c",
+          "bytes": 17990,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "logging",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/model_refusal.py",
+          "sha256": "b9404eadb48b518047508c007d4cfbc24f34c8ce9893286a5ee31ccc2c135f51",
+          "bytes": 2658,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/model_retry.py",
+          "sha256": "df8eb377fb71f6796b6ab39ce0667ba7f90eb9c2fb0be61485b43850d918f5b3",
+          "bytes": 11675,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "asyncio",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "time",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/model_router.py",
+          "sha256": "dbbfd6af5af27ad76a4827cb9124287c65adeef1c7b94b675324e8d7438403d0",
+          "bytes": 6949,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "pydantic",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/pii.py",
+          "sha256": "a5eceb62adcbb05e6aad9adc3b3ab6ca5297468262aa5d455ab6b5f28668dce5",
+          "bytes": 43469,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "contextlib",
+            "dataclasses",
+            "functools",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/provider_tool_search.py",
+          "sha256": "3fe2bd221721d83dc15279d050a7a8c928bff84ae0463a70bdb34fbb6789cad2",
+          "bytes": 11997,
+          "signals": {
+            "external_fetch": 1,
+            "startup_hook": 4
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/shell_tool.py",
+          "sha256": "e4dffbe341c4654670d083bd4a7fe4a2b006d8f8b6e72414a99d1e144b5825b3",
+          "bytes": 34397,
+          "signals": {
+            "shell_or_subprocess": 6
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "contextlib",
+            "dataclasses",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "logging",
+            "os",
+            "pathlib",
+            "pydantic",
+            "queue",
+            "signal",
+            "subprocess",
+            "tempfile",
+            "threading",
+            "time",
+            "typing",
+            "typing_extensions",
+            "uuid",
+            "weakref"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/summarization.py",
+          "sha256": "7efe4ac9cb0feb9a77fef53d34c2e3809565cd65b440574cba0a482424c62a56",
+          "bytes": 43680,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "collections",
+            "functools",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "logging",
+            "typing",
+            "typing_extensions",
+            "uuid",
+            "warnings"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/todo.py",
+          "sha256": "7e6e64b2d85a21f24d304b944a1189d70efcf2f2dc4726de5943354e076b5221",
+          "bytes": 15533,
+          "signals": {},
+          "imports": [
+            "collections",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "pydantic",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/tool_call_limit.py",
+          "sha256": "134da54b7ae6bf5451ee57cf7f7b06edf09d8c2bc6ec97bdc9279dff596b0fef",
+          "bytes": 19340,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/tool_emulator.py",
+          "sha256": "9de667416a9d1f835ea7d5a974c2369b0bfd52cb89a782f7bc309c59e9a7bde1",
+          "bytes": 9077,
+          "signals": {
+            "installer": 1
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "typing",
+            "warnings"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/tool_error.py",
+          "sha256": "3bba2a45edd577157854eb27f913391623441956d37d6cce703c80c2b51f95c7",
+          "bytes": 8489,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/tool_retry.py",
+          "sha256": "c60658ccdc6be6728005cc5178b5448d5c994c3c9e9068243c96189e27cfd97d",
+          "bytes": 15437,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "asyncio",
+            "collections",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "time",
+            "typing",
+            "warnings"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/tool_search.py",
+          "sha256": "e36e00e1b018acbfc6a5e11a8e3be6e7789d8a3d26da2c197e66418575666297",
+          "bytes": 41885,
+          "signals": {
+            "installer": 1,
+            "startup_hook": 8
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "functools",
+            "hashlib",
+            "importlib",
+            "inspect",
+            "json",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "math",
+            "re",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/tool_selection.py",
+          "sha256": "a3ea3eff57f45bf3ff3682224f041176966a36086c9be4182776f5bf7a585f60",
+          "bytes": 19621,
+          "signals": {
+            "startup_hook": 4
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "logging",
+            "pydantic",
+            "typing",
+            "typing_extensions"
+          ]
+        },
+        {
+          "file": "langchain/agents/middleware/types.py",
+          "sha256": "232f0fc1773259a23f51f05d4f79b75452a9ad21969d9bebb537f82c35ba0473",
+          "bytes": 80969,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "dataclasses",
+            "inspect",
+            "langchain",
+            "langchain_core",
+            "langgraph",
+            "typing",
+            "typing_extensions",
+            "warnings"
+          ]
+        },
+        {
+          "file": "langchain/chat_models/__init__.py",
+          "sha256": "8f55d904d302f3579169ce5e2ece766b2401f1a4d7064d0fefc67e9c6fd818de",
+          "bytes": 286,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "langchain",
+            "langchain_core"
+          ]
+        },
+        {
+          "file": "langchain/chat_models/base.py",
+          "sha256": "a262e7462be3fce14895904553d43f5b33569ebafe6487677591800789c79f53",
+          "bytes": 43833,
+          "signals": {
+            "external_fetch": 35,
+            "installer": 8
+          },
+          "imports": [
+            "__future__",
+            "collections",
+            "functools",
+            "importlib",
+            "langchain_core",
+            "pydantic",
+            "types",
+            "typing",
+            "typing_extensions",
+            "warnings"
+          ]
+        },
+        {
+          "file": "langchain/embeddings/__init__.py",
+          "sha256": "5047c00fb083b09d6ac68d2db58c4ef0505cd18136506a31565c548f5c1b952f",
+          "bytes": 587,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "langchain",
+            "langchain_core"
+          ]
+        },
+        {
+          "file": "langchain/embeddings/base.py",
+          "sha256": "2ffffe503d7ad8aee230f6c1e2eacc7710ef899d6965cb124b33779e1f1e694c",
+          "bytes": 10590,
+          "signals": {
+            "external_fetch": 12,
+            "installer": 3
+          },
+          "imports": [
+            "collections",
+            "functools",
+            "importlib",
+            "langchain_core",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/mcp/__init__.py",
+          "sha256": "2aa46f23b7f5c64ffeaaec9ef67dd4e4616a98111ed5e02e0f652ffe115d6b40",
+          "bytes": 1549,
+          "signals": {},
+          "imports": [
+            "langchain",
+            "langchain_core",
+            "warnings"
+          ]
+        },
+        {
+          "file": "langchain/mcp/adapter.py",
+          "sha256": "310fe50b32363b8122b6ed2594904f9e6048e94af5246a7866289b3a7abbd918",
+          "bytes": 10748,
+          "signals": {
+            "external_fetch": 1,
+            "shell_or_subprocess": 3,
+            "installer": 1
+          },
+          "imports": [
+            "__future__",
+            "fastmcp",
+            "langchain",
+            "langchain_core",
+            "mcp",
+            "pathlib",
+            "pydantic",
+            "types",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/mcp/elicitation.py",
+          "sha256": "fba5369c8166b5e2a4f5a2d63c5ddfe13c2b3de2aa9b5fae0847a8bbb054f68a",
+          "bytes": 14184,
+          "signals": {},
+          "imports": [
+            "__future__",
+            "collections",
+            "fastmcp",
+            "langgraph",
+            "mcp",
+            "typing",
+            "warnings"
+          ]
+        },
+        {
+          "file": "langchain/mcp/tools.py",
+          "sha256": "b296bc4364ae2a5882ebdb5b0abd15892ecf345c2f23744a6d659e8a8cf339ab",
+          "bytes": 14800,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "__future__",
+            "anyio",
+            "fastmcp",
+            "httpx2",
+            "langchain",
+            "langchain_core",
+            "mcp",
+            "typing"
+          ]
+        },
+        {
+          "file": "langchain/messages/__init__.py",
+          "sha256": "800fb678a156c607fdee54535ab476f1edd0322063b8f5ea68d775ea3905f69d",
+          "bytes": 1626,
+          "signals": {},
+          "imports": [
+            "langchain_core"
+          ]
+        },
+        {
+          "file": "langchain/rate_limiters/__init__.py",
+          "sha256": "e78f74c543617addfb3769d7ea46c994381ff2ed435fe0b50acfebedeb579fc0",
+          "bytes": 351,
+          "signals": {},
+          "imports": [
+            "langchain_core"
+          ]
+        },
+        {
+          "file": "langchain/tools/__init__.py",
+          "sha256": "03a2ba473f054930031b047bd777e7d4f68c72a2d3cde4077db1c70662b61cb6",
+          "bytes": 394,
+          "signals": {},
+          "imports": [
+            "langchain",
+            "langchain_core"
+          ]
+        },
+        {
+          "file": "langchain/tools/tool_node.py",
+          "sha256": "d4344cb26e6d737d53efaaedaada8990620dc3b9f2d73a95085f95886532985b",
+          "bytes": 477,
+          "signals": {},
+          "imports": [
+            "langgraph"
+          ]
+        }
+      ],
+      "signals": {
+        "external_fetch": 70,
+        "dynamic_eval": 0,
+        "shell_or_subprocess": 30,
+        "installer": 14,
+        "remote_code": 0,
+        "unsafe_checkpoint_review": 0,
+        "startup_hook": 17,
+        "host_listener": 0,
+        "patches": 0
+      },
+      "incomplete": []
+    },
+    "kanana": {
+      "files": [
+        {
+          "file": "audio_features.py",
+          "sha256": "dca3ddd6d0b18bc5336b9911710accd5bd38aa268fca90ac493a14a41edcd908",
+          "bytes": 3009,
+          "signals": {},
+          "imports": [
+            "math",
+            "numpy",
+            "torch"
+          ]
+        },
+        {
+          "file": "chat_template.jinja",
+          "sha256": "30d1c04dab7a30deba10156ef6ce6ca13dbdbc7f443c6a638d501d0b41c00702",
+          "bytes": 8840,
+          "signals": {}
+        },
+        {
+          "file": "configuration.py",
+          "sha256": "4ca304ab8f0c250d78f273337216855566043e84a20b14c3186ddc48833ce6a8",
+          "bytes": 20124,
+          "signals": {},
+          "imports": [
+            "copy",
+            "math",
+            "transformers"
+          ]
+        },
+        {
+          "file": "modeling.py",
+          "sha256": "f97f1aacf9466cc514f7748e8a47584c8c14433f8caf50c4fb523e6c23f0342b",
+          "bytes": 11840,
+          "signals": {
+            "startup_hook": 2
+          },
+          "imports": [
+            "configuration",
+            "modeling_audio",
+            "modeling_text",
+            "modeling_vision",
+            "rope",
+            "torch",
+            "transformers"
+          ]
+        },
+        {
+          "file": "modeling_audio.py",
+          "sha256": "00b9b01ecdeb21bf69b63c57e15eb46f1ed0c8d67269df23bd676ad5390ec343",
+          "bytes": 15394,
+          "signals": {},
+          "imports": [
+            "rope",
+            "torch"
+          ]
+        },
+        {
+          "file": "modeling_text.py",
+          "sha256": "b264d5b98ffd904752fe65aaa9f82a2320a164fd23f69b605cfb84a8061333d9",
+          "bytes": 9862,
+          "signals": {},
+          "imports": [
+            "rope",
+            "torch",
+            "transformers"
+          ]
+        },
+        {
+          "file": "modeling_vision.py",
+          "sha256": "424f78b721c10731ad29d8ceed8fce6734e3e5647d900a55bc0dfca70e245511",
+          "bytes": 11402,
+          "signals": {
+            "startup_hook": 2
+          },
+          "imports": [
+            "functools",
+            "math",
+            "torch"
+          ]
+        },
+        {
+          "file": "processing.py",
+          "sha256": "5747b3b45b534034fc9a58b93eb6421b3587ce1bc3de4396d12c39e98cd6d62f",
+          "bytes": 13828,
+          "signals": {
+            "external_fetch": 2
+          },
+          "imports": [
+            "audio_features",
+            "json",
+            "numpy",
+            "os",
+            "re",
+            "shutil",
+            "sys",
+            "torch",
+            "transformers"
+          ]
+        },
+        {
+          "file": "requirements.txt",
+          "sha256": "79d3aca68a6d68ccd7843702cdb7d374754cbad3ad5c2dd62abf6365b3da6c85",
+          "bytes": 157,
+          "signals": {
+            "installer": 1
+          }
+        },
+        {
+          "file": "rope.py",
+          "sha256": "5fc3519e98b332e0cf841ca03999ac15c744230fac04dd7e5c1ce512a91777d0",
+          "bytes": 3603,
+          "signals": {},
+          "imports": [
+            "math",
+            "torch"
+          ]
+        }
+      ],
+      "signals": {
+        "external_fetch": 2,
+        "dynamic_eval": 0,
+        "shell_or_subprocess": 0,
+        "installer": 1,
+        "remote_code": 0,
+        "unsafe_checkpoint_review": 0,
+        "startup_hook": 4,
+        "host_listener": 0,
+        "patches": 0
+      },
+      "incomplete": []
+    },
+    "llama": {
+      "files": [],
+      "signals": {},
+      "incomplete": []
+    },
+    "longcat": {
+      "files": [],
+      "signals": {},
+      "incomplete": []
+    },
+    "deerflow": {
+      "files": [
+        {
+          "file": "frontend/package.json",
+          "sha256": "271e68d1ba7a696e0efe259a34d1fc90619863cb8acccb0dd5299c5ba6505668",
+          "bytes": 4432,
+          "signals": {
+            "installer": 2
+          },
+          "lifecycle": [
+            "build",
+            "dev",
+            "start"
+          ]
+        },
+        {
+          "file": "backend/pyproject.toml",
+          "sha256": "bb9b34b8b52f878e841b5cd84947793887c0dea73ae569f13e360bc4ac737b39",
+          "bytes": 5454,
+          "signals": {
+            "external_fetch": 1
+          }
+        },
+        {
+          "file": "Makefile",
+          "sha256": "089edee59f03da881fdd4f176d0cc3089b92f700bd763d036db8309b42a0f3e4",
+          "bytes": 11177,
+          "signals": {
+            "installer": 8
+          }
+        }
+      ],
+      "signals": {
+        "external_fetch": 1,
+        "dynamic_eval": 0,
+        "shell_or_subprocess": 0,
+        "installer": 10,
+        "remote_code": 0,
+        "unsafe_checkpoint_review": 0,
+        "startup_hook": 0,
+        "host_listener": 0,
+        "patches": 0
+      },
+      "incomplete": []
+    },
+    "layergen": {
+      "files": [
+        {
+          "file": "install.js",
+          "sha256": "1ef5e80b42689ed309b954e7e2e01957d762d1c253f32baf2713f59f2368da98",
+          "bytes": 261,
+          "signals": {
+            "shell_or_subprocess": 1
+          }
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/extension/__init__.py",
+          "sha256": "d9e500920447a817d4d8a9c8cadc08f0570747923af373d3a7e703571482d874",
+          "bytes": 17187,
+          "signals": {
+            "external_fetch": 4
+          },
+          "imports": [
+            "PIL",
+            "aiohttp",
+            "asyncio",
+            "folder_paths",
+            "io",
+            "json",
+            "mlx_split",
+            "os",
+            "pathlib",
+            "psutil",
+            "re",
+            "secrets",
+            "server",
+            "shutil",
+            "time",
+            "torch",
+            "urllib",
+            "uuid",
+            "zipfile"
+          ]
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/extension/mlx_split.py",
+          "sha256": "05b273235102d87aa67dcf90e596452bcc83a85865a19eaceb842f31da9caba1",
+          "bytes": 4398,
+          "signals": {
+            "shell_or_subprocess": 4
+          },
+          "imports": [
+            "PIL",
+            "comfy",
+            "folder_paths",
+            "json",
+            "logging",
+            "os",
+            "pathlib",
+            "re",
+            "subprocess",
+            "sys",
+            "tempfile",
+            "time",
+            "uuid"
+          ]
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/serve.py",
+          "sha256": "6aa720e0936ccf07298450a8c75dd7533bbeee3a69fada5cef48704e7c377a13",
+          "bytes": 3519,
+          "signals": {
+            "shell_or_subprocess": 2,
+            "host_listener": 1
+          },
+          "imports": [
+            "argparse",
+            "json",
+            "os",
+            "pathlib",
+            "setup_studio",
+            "shutil",
+            "subprocess",
+            "sys",
+            "torch"
+          ]
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/setup_studio.py",
+          "sha256": "7a1efedfaf5f96abcac170cd1fbe9a1de526f07b502069467cd4172215dfffbe",
+          "bytes": 10079,
+          "signals": {
+            "external_fetch": 2,
+            "shell_or_subprocess": 7
+          },
+          "imports": [
+            "argparse",
+            "hashlib",
+            "json",
+            "math",
+            "os",
+            "pathlib",
+            "platform",
+            "subprocess",
+            "sys",
+            "tempfile"
+          ]
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/web/board.js",
+          "sha256": "e265f3113b2f374dde667a1aba7e0d793f46bc8bc5b05b36e9846ce6af542501",
+          "bytes": 34533,
+          "signals": {}
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/web/layer-geometry.js",
+          "sha256": "4dd8ee47d58ee441ff56425eacd13a38c1d48b42f0b5e68cad9325c4fb4af1bf",
+          "bytes": 1330,
+          "signals": {}
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/web/layer-picker.js",
+          "sha256": "60e02d8dfc4e424a5ef672083123b6682b1687b69e20ea339cb066298f0bbcc7",
+          "bytes": 6861,
+          "signals": {}
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/web/projects.js",
+          "sha256": "02c438b5e19ae533e5bfc9d8264d261f8694e2fa61e02ecc32c9509872dfda13",
+          "bytes": 2567,
+          "signals": {
+            "external_fetch": 1
+          }
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/web/splits.js",
+          "sha256": "c3204d017034dfa746747109ce82d0b124b6e69ac6cb10999586e8c96d1ebfd7",
+          "bytes": 8532,
+          "signals": {
+            "external_fetch": 1,
+            "startup_hook": 5
+          }
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/web/studio.js",
+          "sha256": "bb3a8b1a3e3ad73a9a5db5fc1652f70fd978ab5d47669064bc1a9eccbbdfbd2e",
+          "bytes": 43376,
+          "signals": {
+            "startup_hook": 1
+          }
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/app/web/theme.js",
+          "sha256": "e0646bb05e8ffdbfaef4aac4abc397ef76cf4b474a470982f12b153ee75b5534",
+          "bytes": 1176,
+          "signals": {}
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/install.js",
+          "sha256": "1ef5e80b42689ed309b954e7e2e01957d762d1c253f32baf2713f59f2368da98",
+          "bytes": 261,
+          "signals": {
+            "shell_or_subprocess": 1
+          }
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/pinokio.js",
+          "sha256": "aa41186d9657f67dbf8f5a53b0e1d0f2c2aa85e7cca4cf056e59e6cc968eb2ca",
+          "bytes": 2777,
+          "signals": {
+            "startup_hook": 2
+          }
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/reset.js",
+          "sha256": "5777777fa21d036ac3057ccb6329ff2dd27c537bcdbe638e27575734091f5974",
+          "bytes": 193,
+          "signals": {}
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/start.js",
+          "sha256": "d9dffc19305476f292204c497b72f45aa1eb070cd1651fe85f4962152cb82b88",
+          "bytes": 490,
+          "signals": {
+            "shell_or_subprocess": 1
+          }
+        },
+        {
+          "file": "layergen-73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12/update.js",
+          "sha256": "954802b78da418526a1f4d9a80d44fd4241fd590921cdce5f404c0a59684d6cc",
+          "bytes": 229,
+          "signals": {
+            "shell_or_subprocess": 1,
+            "startup_hook": 1
+          }
+        }
+      ],
+      "signals": {
+        "external_fetch": 8,
+        "dynamic_eval": 0,
+        "shell_or_subprocess": 17,
+        "installer": 0,
+        "remote_code": 0,
+        "unsafe_checkpoint_review": 0,
+        "startup_hook": 9,
+        "host_listener": 1,
+        "patches": 0
+      },
+      "incomplete": []
+    },
+    "picoclaw": {
+      "files": [
+        {
+          "file": "go.mod",
+          "sha256": "6a21a3a94dd9917a6f007e9dd378ae8d04999378fd496818dc2a3ae2f09ce853",
+          "bytes": 7081,
+          "signals": {}
+        }
+      ],
+      "signals": {
+        "external_fetch": 0,
+        "dynamic_eval": 0,
+        "shell_or_subprocess": 0,
+        "installer": 0,
+        "remote_code": 0,
+        "unsafe_checkpoint_review": 0,
+        "startup_hook": 0,
+        "host_listener": 0,
+        "patches": 0
+      },
+      "incomplete": []
+    },
+    "origin": {
+      "files": [],
+      "signals": {},
+      "incomplete": []
+    },
+    "openjutsu": {
+      "files": [
+        {
+          "file": "package.json",
+          "sha256": "28660e68e20e74fbca8d55558b5777fab6c6fe6ba41484864e96440119215918",
+          "bytes": 631,
+          "signals": {
+            "host_listener": 2
+          },
+          "lifecycle": [
+            "build",
+            "dev",
+            "start"
+          ]
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/jobs/[id]/events/route.ts",
+          "sha256": "25fa1ef2711fe77b2c3e90cdc650ddab467e9df2ff1ec06d4467b66c1a9abe2c",
+          "bytes": 2937,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/jobs/[id]/outputs/[outputId]/route.ts",
+          "sha256": "dfee1ac255d4548da86b75e5c0ac1f72d499d2518eb1a860aaceb5775bd620f6",
+          "bytes": 1768,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/jobs/[id]/route.ts",
+          "sha256": "0cb8c632b80fb33be57ec7031297da02953956a90978c12e38494b3ef018e1ed",
+          "bytes": 1162,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/jobs/route.ts",
+          "sha256": "4b5b3f8b47510f1121c7d7c32c809801488a7e999d7e018c1a56f70b23fc89e7",
+          "bytes": 16451,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/models/route.ts",
+          "sha256": "0cecf1886d991937aa9887c000266b3b47d75c7a9df89d08214410a72600b09e",
+          "bytes": 612,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/picture/route.ts",
+          "sha256": "3b554382fa06f3542fb8af1814181ed7978068103c18e627b212f3f716fc982b",
+          "bytes": 14313,
+          "signals": {
+            "external_fetch": 3,
+            "startup_hook": 8
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/presets/route.ts",
+          "sha256": "389f9c25f980c17791a175143671afdbe132d4488d2458bfa62de2cb48a799eb",
+          "bytes": 403,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/api/setup/route.ts",
+          "sha256": "d5af55f6d2aa0977cb0ac43725748d3e44b6ff61139d4adacfaa301ea2406e0e",
+          "bytes": 1103,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/layout.tsx",
+          "sha256": "4f516239a67130de6f1692fa6c51fc4058a3bdc31ffb917822b6d949341bb89d",
+          "bytes": 389,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/app/page.tsx",
+          "sha256": "7e2bddb59ad1d40512f96103b8066f4b45fbfacf1fe5a75882989e4a6896355e",
+          "bytes": 117,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/components/from-picture.tsx",
+          "sha256": "b6149142ea8d7c414a01a96ee6973d9302ecc7b03103b8505a8474bb16fcea31",
+          "bytes": 29682,
+          "signals": {
+            "external_fetch": 12,
+            "startup_hook": 37
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/components/object-placement.tsx",
+          "sha256": "4e21b330ef1586bd3abcf452f6b325a40c4422abe18bf56bce6ae71d48b513b2",
+          "bytes": 9187,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/components/openjutsu.tsx",
+          "sha256": "59c18a859f9f5a5fbb60d2e55fdcd5fd2db5e43c61f52385c6f88bcb98a0fb5c",
+          "bytes": 89764,
+          "signals": {
+            "external_fetch": 9
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/components/welcome.tsx",
+          "sha256": "e41ecfade4ad4c39d6b85916e09e416791909e5753df8e566f8445b4d9415d70",
+          "bytes": 6803,
+          "signals": {
+            "external_fetch": 3
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/instrumentation.ts",
+          "sha256": "9b4a6aef9ddb0cc8f42f66e8f258fa2b2adbe52995a4f7c3eb716609006423bf",
+          "bytes": 1176,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/advanced.ts",
+          "sha256": "4f11bfb8cafb5af6e69a5184096c7e4f45c9dfc61a193509f951e90a0cd5eba3",
+          "bytes": 4291,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/clips.ts",
+          "sha256": "fd98ba65bb8e629d9024c9fb924dedcd4d4e8d6e2b9ce1e915668b5288d596c5",
+          "bytes": 1850,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/color.ts",
+          "sha256": "5b48efcaced385fd89c190837bcda754dbb16cf1a06fb07c9859dc21d71d05ec",
+          "bytes": 3531,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/comfy.ts",
+          "sha256": "365166bb83fd4d130149e9a995918bbd7a22972e8e6a21be6334ef6eab2edf22",
+          "bytes": 15342,
+          "signals": {
+            "external_fetch": 4
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/face.ts",
+          "sha256": "9def1c5a1cbb61413ce024244199c9d84b488b6d97d31e84c2407a9d9c668295",
+          "bytes": 1932,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/http.ts",
+          "sha256": "dca5f49a78f8a3b01f4de4a5a560f9826173384efaabbbb0a12c2ca58fb28c07",
+          "bytes": 12566,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/model.ts",
+          "sha256": "49620486c5c94b2831b896b9bc426d096405dfedc525faef870e69e242d4685f",
+          "bytes": 6031,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/montage.ts",
+          "sha256": "fc34b36fb90e97ce23da287dca012829fc268e0077e1b2f31f78e48f8d18bcd6",
+          "bytes": 4062,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/object.ts",
+          "sha256": "26ae500261928c9c3ffc0f007b7deeb46d2107cf8b16b26deaef612203f6b25c",
+          "bytes": 12554,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/picture.ts",
+          "sha256": "d90801a4ca5c8437e2b306f34b97cb1313e638f30538d2d063ce5ce04df0afc2",
+          "bytes": 21129,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/progress.ts",
+          "sha256": "993d81803de9243ef92e4ba4f32097c45e67f1a40f17b91db562878f32aa1125",
+          "bytes": 1825,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/setup.ts",
+          "sha256": "7fc899c3ad56fc320fe30117a4e4f1e17899d9510e5220ff30fa8cc122e32199",
+          "bytes": 8851,
+          "signals": {
+            "external_fetch": 14
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/lib/simple.ts",
+          "sha256": "bfdf4f85d30338090ec0371cdcb529ce81d61f67ac79f2e43371c907884ce653",
+          "bytes": 8957,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/next-env.d.ts",
+          "sha256": "0f70629890b72a0a82e91972cc032c04b658b26c265373cb711cf576bfbf8fcc",
+          "bytes": 296,
+          "signals": {
+            "external_fetch": 1
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/next.config.ts",
+          "sha256": "35d7b344ac035de7eeb09c0c705cb9292dce9a3a696f022c0c3add836ad81ebe",
+          "bytes": 799,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/package.json",
+          "sha256": "28660e68e20e74fbca8d55558b5777fab6c6fe6ba41484864e96440119215918",
+          "bytes": 631,
+          "signals": {
+            "host_listener": 2
+          },
+          "lifecycle": [
+            "build",
+            "dev",
+            "start"
+          ]
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/patch_proxy.py",
+          "sha256": "8b1cd83846e9ce3fe866f8f4cee3cdc2d077cbe5a39a1df7a3c96aed7e4a63c0",
+          "bytes": 4185,
+          "signals": {},
+          "imports": [
+            "importlib",
+            "pathlib",
+            "sys"
+          ]
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/proxy.ts",
+          "sha256": "eb216ca4716c59a52c38ea1a768f66addfea3574908826598382d13be23f0cb5",
+          "bytes": 324,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/start_openjutsu.bat",
+          "sha256": "cf042f3c85759c04eb3469206b9257cef886e9e35688560105cb139ae0536e43",
+          "bytes": 1591,
+          "signals": {
+            "external_fetch": 5,
+            "installer": 3
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/advanced.test.ts",
+          "sha256": "0a2f972bebb1d92e773a5f61d1b3aa065d1168ca4200362f79612960a85abdfa",
+          "bytes": 6075,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/color.test.ts",
+          "sha256": "b0cc9f3be9c064eca23fd28ab12185b2b77eea1d8f343a926aa8b5c2000a6938",
+          "bytes": 2547,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/face.test.ts",
+          "sha256": "ac31c114632c0b1564d214725cf14245f121bf9ccabe15d0707823fae5eae851",
+          "bytes": 2929,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/http.test.ts",
+          "sha256": "6dc3a254f31204e5513f54fa9b2fcef42b8920ec4f9f5ed39b58eca56e55a505",
+          "bytes": 17005,
+          "signals": {
+            "external_fetch": 27,
+            "host_listener": 4
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/jobs.test.ts",
+          "sha256": "d3d43068a99a0f3522b78a1a797d792461ba57fa2c7cc5a204d0f23d18cb4d00",
+          "bytes": 12305,
+          "signals": {
+            "external_fetch": 5
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/model.test.ts",
+          "sha256": "3bf75577430f3a79db3c361be344577e92b63c8674a9851cfd80f41df0995871",
+          "bytes": 9306,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/montage.test.ts",
+          "sha256": "00ee33e4935a15af0c0545f987247a797e700b7af9516815df27c06a9f6d6b8d",
+          "bytes": 7522,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/object.test.ts",
+          "sha256": "4ccf6ba545eb6509433594fd1b6ec6f6531787af19e5d661108f5c0e595ea2cb",
+          "bytes": 14295,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/picture-pipeline.test.ts",
+          "sha256": "156027ef82d2a9c697f23704892bc1066c752a539aedd570c0f109363a3fe6d7",
+          "bytes": 7479,
+          "signals": {
+            "startup_hook": 10
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/picture-route.test.ts",
+          "sha256": "367a2b9e064ce1b3f169264af5039d9e6b49ed7e083ce04345a791a2edc7aca8",
+          "bytes": 15654,
+          "signals": {
+            "external_fetch": 4,
+            "startup_hook": 6,
+            "host_listener": 2
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/picture-settings.test.ts",
+          "sha256": "88fdb2c1f9edd9f8c913f6ec2c401ed0d65bdfbeb10faa758fd4162a9e7d9e09",
+          "bytes": 6999,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/proxy.ts",
+          "sha256": "2b8408067b5f047372d193d81b3b9a39269d77432c65ddac9848cbb0e211fef6",
+          "bytes": 7200,
+          "signals": {
+            "external_fetch": 1,
+            "host_listener": 2
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/setup.test.ts",
+          "sha256": "0406591fc4c70ce4500b05cd41600285c8e2bb21eff7a4524957388fb71f0503",
+          "bytes": 13695,
+          "signals": {
+            "external_fetch": 12
+          }
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/test/simple.test.ts",
+          "sha256": "e5f7e59a7b0e995d1a071ae6cb6a26d01faa2accf1de6c5346ada2b4f376463f",
+          "bytes": 8798,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/workflows/build/oneclick_advanced_build.js",
+          "sha256": "3ebb676d0bb3ddadba667dd8bd30a8983ef48105eadce04c104e5f66254109be",
+          "bytes": 22722,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/workflows/build/oneclick_object_build.js",
+          "sha256": "ee9f6bebd02f6fc04e312b9061d95caffbcaca19c2c37a0a9a629eff89deed73",
+          "bytes": 14542,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/workflows/build/oneclick_single_build.js",
+          "sha256": "ebba184fb3e8e88b2b8de34a92bc6f55678b9793db855b598a062805c6c9452e",
+          "bytes": 19031,
+          "signals": {}
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/workflows/build/openjutsu_face_build.py",
+          "sha256": "42119a80d9711c1c22b41f5d2a18c39d6419f6ce008f3610eb9d6ad458f9294f",
+          "bytes": 6211,
+          "signals": {
+            "external_fetch": 1
+          },
+          "imports": [
+            "json",
+            "pathlib",
+            "sys",
+            "urllib"
+          ]
+        },
+        {
+          "file": "openjutsu-7fe118bb5a61fcfac0148e1bfea3dd29884dbf26/workflows/build/openjutsu_picture_pipeline.py",
+          "sha256": "9895ef20c0e3794eb796efd5d3cfaad07dbf1ded6ac3524297640f6df6d033b7",
+          "bytes": 18895,
+          "signals": {
+            "startup_hook": 12
+          },
+          "imports": [
+            "argparse",
+            "copy",
+            "json",
+            "pathlib"
+          ]
+        }
+      ],
+      "signals": {
+        "external_fetch": 101,
+        "dynamic_eval": 0,
+        "shell_or_subprocess": 0,
+        "installer": 3,
+        "remote_code": 0,
+        "unsafe_checkpoint_review": 0,
+        "startup_hook": 73,
+        "host_listener": 12,
+        "patches": 0
+      },
+      "incomplete": []
+    },
+    "deepseek": {
+      "files": [],
+      "signals": {},
+      "incomplete": []
+    }
+  }
+}

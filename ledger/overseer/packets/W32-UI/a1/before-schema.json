@@ -1,0 +1,17 @@
+{
+  "utc": "2026-12-15T16:59:28.039491+00:00",
+  "scope": "A2UI 1.0 publisher message schemas and independently constructed closed local catalog. No general renderer claim.",
+  "layout_sha256": "71889e13609b36ebfbe3f4b90ed19c294921431201486e00752bb315a894b041",
+  "version": "https://a2ui.org/specification/v1_0/agent_to_renderer.json",
+  "catalog": "hexGenieOS:research-v1",
+  "negative": [
+    "unknown",
+    "wrong-event",
+    "cycle",
+    "duplicate",
+    "bad-version",
+    "foreign-surface"
+  ],
+  "events": 2,
+  "nodes": 5
+}

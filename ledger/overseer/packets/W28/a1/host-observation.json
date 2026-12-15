@@ -1,0 +1,33 @@
+﻿{
+    "utc":  "2026-12-15T17:00:50.6296329Z",
+    "zone":  "America/Los_Angeles",
+    "windowsZone":  "Pacific Standard Time",
+    "cpu":  "AMD Ryzen 7 5800 8-Core Processor",
+    "logical":  16,
+    "percent":  26,
+    "freeRamKiB":  31597120,
+    "totalRamKiB":  67009392,
+    "volumes":  [
+                    {
+                        "Name":  "C",
+                        "Free":  63424212992,
+                        "Used":  430682619904
+                    },
+                    {
+                        "Name":  "D",
+                        "Free":  343478841344,
+                        "Used":  656590028800
+                    }
+                ],
+    "gpu":  [
+                "name, driver_version, memory.used [MiB], memory.free [MiB], memory.total [MiB], temperature.gpu, utilization.gpu [%]",
+                "NVIDIA GeForce RTX 5070 Ti, 610.88, 15750 MiB, 248 MiB, 16303 MiB, 40, 3 %"
+            ],
+    "ports":  [
+                  8080,
+                  4318,
+                  4000,
+                  1234
+              ],
+    "scope":  "Sample only. No service probed, account accessed or workload changed."
+}

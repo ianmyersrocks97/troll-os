@@ -1,0 +1,12 @@
+{
+  "utc": "2026-12-15T16:57:46.886525+00:00",
+  "base": "1fca6ed50db27145fe6fa8e560599a09a9ee3354",
+  "app": "1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e",
+  "normalized_pins": {
+    "scaffold/workspace/genie.py": "306e05e99fea687559c6a7ee7d12410f819cc6d8920b260e571d970f3ad48bc4",
+    "scaffold/durable/genie_workflow.py": "7a2824d860acfdf33d571eab7722728169951e4a5a46b3bea71220fb3d611178",
+    "scaffold/runner/genie_documents.py": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec"
+  },
+  "local_diff": "b822213bb38a1e44d4821988de6cec7bc9bf4cc5a90f0ed7cbdfc2ac7753d2fa",
+  "issue": "During live C + cancel, HIVE cancelled an in-flight ranking but the desk compare-and-set lost to another checkpoint. No publication. See controls.log. Preserve previous verified outputs with exact spec checks."
+}

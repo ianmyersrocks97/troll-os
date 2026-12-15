@@ -1,0 +1,323 @@
+{
+  "utc": "2026-12-15T17:03:27Z",
+  "scope": "Incognito T3 rendering on the current host. Local manual terminal pair, scroll, keyboard, source inspection, switch from desktop to phone-sized viewport, refresh and disconnect. No physical phone or assistive technology. No authentication material saved. A punctuation issue detected here was corrected for the final build.",
+  "views": [
+    {
+      "name": "wide",
+      "dimensions": [
+        1280,
+        800
+      ],
+      "text": "HexGenieOS\nD1 approved · Local\nDisconnect\n\nRESEARCH   /   READ ONLY\n\nRecovery and cancellation\nRecovery brief\nCSV & PDF\nRefresh\nProgress\nSources\nActions\nPreview\n\nProgress\nACCEPTED\n\n2 of 2 ranked · Attempts 2\n\nHIVE / wo-859083e238638f6e\n\nVerified Markdown and HTML\n\nSources\n[1] docs/RECEIPT_RECONCILIATION.md\n[2] docs/REPAIR_LEASE_RELEASE.md\nActions\n\nInspect commands for the local desk.\n\nShow commands\nPreview\nVerified Markdown and HTML\nWhat happens on replay?\nInvalid input raises `ValueError`. A canonical match returns `exists_identical`.\n[1] docs/RECEIPT_RECONCILIATION.md · L6\nWhat happens on cancellation?\n**EXTEND** the [offline Inspect adapter](REPAIR_INSPECT_CANDIDATE.md). One task enters and exits each lease so task-bound contexts stay valid. Cleanup closes the sample to new work and signals that task. The owner waits for the existing worker lock before exiting. Cleanup and invalid-ID rollback keep joining the owner through native cancellation. If teardown fails, all callers see that failure. Otherwise the first pending native cancellation propagates after release.\n[2] docs/REPAIR_LEASE_RELEASE.md · L3\nOffline · Local CPU only\nResources and connectivity",
+      "controls": [
+        "- button \"Disconnect\" ",
+        "- heading \"Recovery and cancellation\" [level=1] ",
+        "- button \"Recovery brief\" [pressed] ",
+        "- button \"CSV & PDF\" ",
+        "- button \"Refresh\" [active] ",
+        "- link \"Progress\" ",
+        "- link \"Sources\" ",
+        "- link \"Actions\" ",
+        "- link \"Preview\" ",
+        "- heading \"Progress\" [level=2] ",
+        "- heading \"Sources\" [level=2] ",
+        "- heading \"Actions\" [level=2] ",
+        "- heading \"Preview\" [level=2] ",
+        "- heading \"What happens on replay?\" [level=3] ",
+        "- heading \"What happens on cancellation?\" [level=3] "
+      ],
+      "console_count": 0
+    },
+    {
+      "name": "phone",
+      "dimensions": [
+        375,
+        812
+      ],
+      "text": "HexGenieOS\nD1 approved · Local\nDisconnect\n\nRESEARCH   /   READ ONLY\n\nCSV and PDF output contracts\nRecovery brief\nCSV & PDF\nRefresh\nProgress\nSources\nActions\nPreview\n\nProgress\nACCEPTED\n\n2 of 2 ranked · Attempts 1\n\nHIVE / wo-a0f861060bc31a25\n\nVerified Markdown and HTML\n\nSources\n[1] reports/W08_DATA.md\n[2] reports/W08_PDF.md\nActions\n\nInspect commands for the local desk.\n\nShow commands\nPreview\nVerified Markdown and HTML\nCSV round trip\n| HIVE-070 | `data_csv`, `data_json` | Typed JSON array to canonical CSV bytes and back, with independent parsing and type-sensitive round-trip comparison. |\n[1] reports/W08_DATA.md · L12\nPDF creation\n| HIVE-043 | `pdf_create` | `pages` | Empty tuple | Canonical PDF bytes |\n[2] reports/W08_PDF.md · L12\nOffline · Local CPU only\nResources and connectivity",
+      "controls": [
+        "- button \"Disconnect\" ",
+        "- button \"Recovery brief\" ",
+        "- button \"CSV & PDF\" [active] [pressed] ",
+        "- button \"Refresh\" ",
+        "- link \"Progress\" ",
+        "- link \"Sources\" ",
+        "- link \"Actions\" ",
+        "- link \"Preview\" ",
+        "- generic \"[1] reports/W08_DATA.md\" ",
+        "- generic \"[1] reports/W08_DATA.md · L12\" ",
+        "- generic \"Resources and connectivity\" "
+      ],
+      "console_count": 0
+    }
+  ],
+  "observations": [
+    {
+      "step": "wide",
+      "value": {
+        "active": "BUTTON Refresh",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(18, 98, 82) none 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "Research desk",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    },
+    {
+      "step": "keyboard",
+      "value": {
+        "active": "A Progress",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(147, 46, 18) solid 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "Research desk",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    },
+    {
+      "step": "comparison focus",
+      "value": {
+        "active": "BUTTON CSV & PDF",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(147, 46, 18) solid 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "Research desk",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    },
+    {
+      "step": "comparison",
+      "value": {
+        "active": "BUTTON CSV & PDF",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(147, 46, 18) solid 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "CSV and PDF output contracts",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    },
+    {
+      "step": "phone width",
+      "value": {
+        "active": "BUTTON CSV & PDF",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(147, 46, 18) solid 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "CSV and PDF output contracts",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 360,
+        "w": 360
+      }
+    },
+    {
+      "step": "expanded source",
+      "value": {
+        "citations": [
+          "[1] reports/W08_DATA.md\n\nQuery / canonical CSV bytes\n\nSHA-256 0b7b46d79f0cd6201a9fffae4707a1a6b8f5b3c159eb9495f191650fd17011e3"
+        ],
+        "fits": true
+      }
+    },
+    {
+      "step": "resource facts",
+      "value": {
+        "fits": true,
+        "footer": "Offline · Local CPU only\nResources and connectivity\n\nViewer CPU 15.97 s ? Free disk 319.9 GiB ? Available RAM 29.7 GiB\n\nVerified tools / pantheon.lexrank ? HIVE-049 ? HIVE-023\n\nApplication SHA-256 1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e\n\nModel calls 0 ? Input and output tokens unknown.\n\nOS controls and paired devices unsupported."
+      }
+    },
+    {
+      "step": "rendered color pairs",
+      "value": [
+        [
+          "rgb(20, 46, 43) / rgb(243, 245, 241)",
+          "H1"
+        ],
+        [
+          "rgb(71, 96, 91) / rgb(243, 245, 241)",
+          "P"
+        ],
+        [
+          "rgb(18, 98, 82) / rgb(255, 254, 250)",
+          "SUMMARY"
+        ],
+        [
+          "rgb(255, 255, 255) / rgb(18, 98, 82)",
+          "BUTTON"
+        ],
+        [
+          "rgb(18, 98, 82) / rgb(243, 245, 241)",
+          "SUMMARY"
+        ],
+        [
+          "rgb(20, 46, 43) / rgb(255, 254, 250)",
+          "BLOCKQUOTE"
+        ],
+        [
+          "rgb(18, 98, 82) / rgb(226, 242, 233)",
+          "SPAN"
+        ],
+        [
+          "rgb(71, 96, 91) / rgb(255, 254, 250)",
+          "CODE"
+        ]
+      ]
+    },
+    {
+      "step": "resource separator",
+      "value": [
+        [
+          "s ? Free disk",
+          [
+            115,
+            32,
+            63,
+            32,
+            70,
+            114,
+            101,
+            101,
+            32,
+            100,
+            105,
+            115,
+            107
+          ]
+        ],
+        [
+          "lexrank ? HIVE",
+          [
+            108,
+            101,
+            120,
+            114,
+            97,
+            110,
+            107,
+            32,
+            63,
+            32,
+            72,
+            73,
+            86,
+            69
+          ]
+        ]
+      ]
+    },
+    {
+      "step": "manual refresh",
+      "value": {
+        "active": "BUTTON Refresh",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(18, 98, 82) none 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "CSV and PDF output contracts",
+        "resources": "lexrank ? HIVE-049 ? HIVE-023\n\nApplication SHA-256 1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e\n\nModel calls 0 ? Input and output tokens unknown.\n\nOS controls and paired devices unsupported.",
+        "scripts": 1,
+        "scroll": 360,
+        "w": 360
+      }
+    },
+    {
+      "step": "disconnect",
+      "value": {
+        "heading": "Research desk",
+        "links": 0,
+        "privateTextLeft": false
+      }
+    }
+  ],
+  "contrast": [
+    [
+      "rgb(20, 46, 43) / rgb(243, 245, 241)",
+      "H1",
+      13.152
+    ],
+    [
+      "rgb(71, 96, 91) / rgb(243, 245, 241)",
+      "P",
+      6.191
+    ],
+    [
+      "rgb(18, 98, 82) / rgb(255, 254, 250)",
+      "SUMMARY",
+      7.189
+    ],
+    [
+      "rgb(255, 255, 255) / rgb(18, 98, 82)",
+      "BUTTON",
+      7.255
+    ],
+    [
+      "rgb(18, 98, 82) / rgb(243, 245, 241)",
+      "SUMMARY",
+      6.613
+    ],
+    [
+      "rgb(20, 46, 43) / rgb(255, 254, 250)",
+      "BLOCKQUOTE",
+      14.298
+    ],
+    [
+      "rgb(18, 98, 82) / rgb(226, 242, 233)",
+      "SPAN",
+      6.257
+    ],
+    [
+      "rgb(71, 96, 91) / rgb(255, 254, 250)",
+      "CODE",
+      6.73
+    ]
+  ],
+  "disconnect_cleared_data": true,
+  "closed": true
+}

@@ -1,0 +1,165 @@
+{
+  "utc": "2026-12-15T17:04:56Z",
+  "scope": "Second fresh foreground T3 incognito loopback pairing. No external service. Desktop followed by 320 and 375 CSS pixels, expanded the active citation. Stopped the viewer and refreshed in the same session, stale job and receipt details disappeared. Both QA listeners and tabs closed. Browser viewport only.",
+  "views": [
+    {
+      "name": "corrected phone width",
+      "dimensions": [
+        375,
+        812
+      ],
+      "text": "HexGenieOS\nD1 approved · Local\nDisconnect\n\nRESEARCH   /   READ ONLY\n\nCSV and PDF output contracts\nRecovery brief\nCSV & PDF\nRefresh\nProgress\nSources\nActions\nPreview\n\nProgress\nACCEPTED\n\n2 of 2 ranked · Attempts 1\n\nHIVE / wo-a0f861060bc31a25\n\nVerified Markdown and HTML\n\nSources\n[1] reports/W08_DATA.md\n[2] reports/W08_PDF.md\nActions\n\nInspect commands for the local desk.\n\nShow commands\nPreview\nVerified Markdown and HTML\nCSV round trip\n| HIVE-070 | `data_csv`, `data_json` | Typed JSON array to canonical CSV bytes and back, with independent parsing and type-sensitive round-trip comparison. |\n[1] reports/W08_DATA.md · L12\nByte 562 + 157\nSHA-256 0b7b46d79f0cd6201a9fffae4707a1a6b8f5b3c159eb9495f191650fd17011e3\nPDF creation\n| HIVE-043 | `pdf_create` | `pages` | Empty tuple | Canonical PDF bytes |\n[2] reports/W08_PDF.md · L12\nOffline · Local CPU only\nResources and connectivity\n\nViewer CPU 4.84 s | Free disk 319.9 GiB | Available RAM 30 GiB\n\nVerified tools / pantheon.lexrank | HIVE-049 | HIVE-023\n\nApplication SHA-256 1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e\n\nModel calls 0 | Input and output tokens unknown.\n\nOS controls and paired devices unsupported.",
+      "controls": [
+        "- button \"Disconnect\" ",
+        "- button \"Recovery brief\" ",
+        "- button \"CSV & PDF\" [pressed] ",
+        "- button \"Refresh\" ",
+        "- link \"Progress\" ",
+        "- link \"Sources\" ",
+        "- link \"Actions\" ",
+        "- link \"Preview\" ",
+        "- generic \"[1] reports/W08_DATA.md\" ",
+        "- generic \"[1] reports/W08_DATA.md · L12\" [active] ",
+        "- generic \"Resources and connectivity\" "
+      ],
+      "console_count": 0
+    }
+  ],
+  "observations": [
+    {
+      "step": "desktop",
+      "value": {
+        "active": "BUTTON Refresh",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(18, 98, 82) none 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "Recovery and cancellation",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    },
+    {
+      "step": "corrected resources",
+      "value": {
+        "clear": true,
+        "display": "Offline · Local CPU only\nResources and connectivity\n\nViewer CPU 2.12 s | Free disk 319.9 GiB | Available RAM 29.9 GiB\n\nVerified tools / pantheon.lexrank | HIVE-049 | HIVE-023\n\nApplication SHA-256 1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e\n\nModel calls 0 | Input and output tokens unknown.\n\nOS controls and paired devices unsupported."
+      }
+    },
+    {
+      "step": "width 320",
+      "value": {
+        "active": "BUTTON CSV & PDF",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(255, 255, 255) none 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "CSV and PDF output contracts",
+        "resources": "lexrank | HIVE-049 | HIVE-023\n\nApplication SHA-256 1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e\n\nModel calls 0 | Input and output tokens unknown.\n\nOS controls and paired devices unsupported.",
+        "scripts": 1,
+        "scroll": 305,
+        "w": 305
+      }
+    },
+    {
+      "step": "width 375",
+      "value": {
+        "active": "BUTTON CSV & PDF",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(255, 255, 255) none 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "CSV and PDF output contracts",
+        "resources": "lexrank | HIVE-049 | HIVE-023\n\nApplication SHA-256 1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e\n\nModel calls 0 | Input and output tokens unknown.\n\nOS controls and paired devices unsupported.",
+        "scripts": 1,
+        "scroll": 360,
+        "w": 360
+      }
+    },
+    {
+      "step": "citation expansion",
+      "value": {
+        "fits": true,
+        "text": [
+          "[1] reports/W08_DATA.md · L12\nByte 562 + 157\nSHA-256 0b7b46d79f0cd6201a9fffae4707a1a6b8f5b3c159eb9495f191650fd17011e3",
+          "Resources and connectivity\n\nViewer CPU 4.84 s | Free disk 319.9 GiB | Available RAM 30 GiB\n\nVerified tools / pantheon.lexrank | HIVE-049 | HIVE-023\n\nAppl"
+        ]
+      }
+    },
+    {
+      "step": "viewer offline",
+      "value": {
+        "oldData": false,
+        "view": "HexGenieOS\nD1 approved · Local\nDisconnect\n\nRESEARCH   /   READ ONLY\n\nCSV and PDF output contracts\nRecovery brief\nCSV & PDF\nRefresh\n\nChecking access and verification…\n\nOffline · Local CPU only\nResources and connectivity\n\nLocal readings unavailable.\n\nOS controls and paired devices unsupported."
+      }
+    },
+    {
+      "step": "connection loss",
+      "value": {
+        "oldData": false,
+        "view": "HexGenieOS\nD1 approved · Local\nDisconnect\n\nRESEARCH   /   READ ONLY\n\nCSV and PDF output contracts\nRecovery brief\nCSV & PDF\nRefresh\n\nOffline or unavailable. Check the local desk, then refresh.\n\nOffline · Local CPU only\nResources and connectivity\n\nLocal readings unavailable.\n\nOS controls and paired devices unsupported."
+      }
+    }
+  ],
+  "contrast": [
+    [
+      "rgb(20, 46, 43) / rgb(243, 245, 241)",
+      "H1",
+      13.152
+    ],
+    [
+      "rgb(71, 96, 91) / rgb(243, 245, 241)",
+      "P",
+      6.191
+    ],
+    [
+      "rgb(18, 98, 82) / rgb(255, 254, 250)",
+      "SUMMARY",
+      7.189
+    ],
+    [
+      "rgb(255, 255, 255) / rgb(18, 98, 82)",
+      "BUTTON",
+      7.255
+    ],
+    [
+      "rgb(18, 98, 82) / rgb(243, 245, 241)",
+      "SUMMARY",
+      6.613
+    ],
+    [
+      "rgb(20, 46, 43) / rgb(255, 254, 250)",
+      "BLOCKQUOTE",
+      14.298
+    ],
+    [
+      "rgb(18, 98, 82) / rgb(226, 242, 233)",
+      "SPAN",
+      6.257
+    ],
+    [
+      "rgb(71, 96, 91) / rgb(255, 254, 250)",
+      "CODE",
+      6.73
+    ]
+  ],
+  "pairing_reference_matched": true,
+  "closed": true
+}

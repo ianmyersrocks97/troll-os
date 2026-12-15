@@ -107,3 +107,13 @@ Owner rows need separately controlled inputs, a decision or hardware. Technical 
 | W27 | Owner | Cross-owner devices, public isolation and separate security and economic decisions are unavailable. | [W27_SIM.md](../../reports/W27_SIM.md) |
 
 The S0-09 historical image record includes 18 AGPL entries, 1,262 unresolved licence occurrences across inventories and 53 scan findings. The counts do not establish legal status or confirm any exposed value. No finding contents were inspected. The known route to port 4318 writes to the owner ledger and stays untouched. No candidate runtime was admitted from the 24-source inventory.
+
+## Session 10 | Local decisions on 15 December 2026
+
+- D1 is resolved for two local reports only. Ian approved HexGenieOS `docs/` and `reports/` for both. The [record](packets/W32-UI/a1/D1.md) and [four exact pins](packets/W32-UI/a1/after-bundles.json) keep this separate from earlier fixtures. Markdown and printable HTML were the implementation choices.
+- D2 remains open for HI-05, DeerFlow and Kanana. No project Docker approval was established. D3 leaves H3 and Openjutsu parked. D4 needs an explicit GPL distribution decision for any ComfyUI image. Existing AGPL exclusion remains.
+- D5 needs an independent custodian for held-out data. W03 needs human anchors, W25 needs at least 20 sealed unseen cases and S0-05 needs separately sealed suites. Keep the [frozen policy](packets/W28/a1/evaluation-freeze.json) independent of the builders.
+- D6 uses loopback and simulated widths only. There is no grant for a LAN companion or distinct peer. D7 uses SQLite locally in development. Production storage and portable recovery remain open. D8 leaves voice cloning off. The incumbent voice is unchanged.
+- The earlier S0-02 wheel admission stays limited to its verified environment. W18 remains disabled under D16. W20 needs base provenance and a recovery-tested VM before any later target selection. No launch under W24.
+
+See [all 24 concrete prerequisites](packets/W28/a1/remaining.md) and [the session report](../../receipts/W28-session10.md). No blanket release or activation was requested.

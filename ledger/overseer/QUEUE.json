@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T16:50:27+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-15T17:22:03+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -6704,7 +6704,7 @@
       ],
       "source": "W23",
       "parent": "W23",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W16",
         "W17",
@@ -6720,17 +6720,18 @@
       ],
       "rank": 73,
       "attempt": 1,
-      "updated": "2026-12-15T16:50:27+00:00",
+      "updated": "2026-12-15T17:22:02+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W32-UI-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "receipts/release-readiness.json",
-        "reports/W23_EVIDENCE.md"
+        "reports/W23_EVIDENCE.md",
+        "ledger/overseer/packets/W32-UI/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6739,10 +6740,14 @@
         "Demonstrate keyboard operation at 80x24 and 62x20, accessible web roles, readable contrast, focus and reduced motion. Prove fallback to W28 with original accepted reports still reopening. Record scope and live limits.",
         "Use Ian-approved docs/ and reports/ in a fresh durable owner profile for both real local recipes with Markdown and HTML. Bind explicit scope to identity, retain all W28 verifier and restart guarantees, separate legacy fixtures and refuse test faults on the approved path. Reopen original accepted jobs without weakening version checks for new work."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "eb8110db8c52ddb191fa6c65c9fc193592496089",
+      "review.md_sha256": "eb8be70ceece912c1e2ff3f6b9d547ccd9ad57a2a14edf50eb5af0516e0d19e5",
+      "integration.json_sha256": "b04dc902e789c1868f2e624a7b55d12452aa391d18806082a7945f02f410c08a",
+      "protected.json_sha256": "44a4a388380c861567ac323e87d12b1affa9641e7d6cd4848befa037d9b988e6"
     }
   ],
-  "reason": "Session 10 W28 owner continuation. Original 129 tracked separately.",
+  "reason": "Original 24 require the separate prerequisites in packets/W28/a1/remaining.md. Local reports and layout accepted only. No deployment.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

@@ -1,0 +1,71 @@
+{
+  "utc": "2026-12-15T17:16:25Z",
+  "head": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+  "observations": [
+    {
+      "step": "after",
+      "value": {
+        "active": "BUTTON Refresh",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(18, 98, 82) none 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "Recovery and cancellation",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    },
+    {
+      "step": "keyboard focus",
+      "value": {
+        "active": "A Progress",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(147, 46, 18) solid 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "Recovery and cancellation",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    },
+    {
+      "step": "after Enter",
+      "value": {
+        "active": "SECTION ProgressACCEPTED2 of 2 ranked · A",
+        "animations": 0,
+        "external": 0,
+        "indicator": "rgb(147, 46, 18) solid 3px",
+        "panels": [
+          "Progress",
+          "Sources",
+          "Actions",
+          "Preview"
+        ],
+        "report": "Recovery and cancellation",
+        "resources": "Offline · Local CPU only\nResources and connectivity",
+        "scripts": 1,
+        "scroll": 1265,
+        "w": 1265
+      }
+    }
+  ],
+  "messages": 2,
+  "leafEvents": 4,
+  "pairing": "Matched terminal and browser reference. Disconnected and closed.",
+  "shutdownExit": 0,
+  "listenersRemaining": 0
+}

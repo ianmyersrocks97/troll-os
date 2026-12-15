@@ -1,0 +1,27 @@
+{
+  "command": [
+    "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+    "-IB",
+    "scaffold/workspace/genie.py",
+    "local",
+    "restart"
+  ],
+  "job": "wo-859083e238638f6e",
+  "result": {
+    "exit_code": 0,
+    "stop_reason": "QA_CONTROLLER_INTERRUPTION",
+    "elapsed_seconds": 6.781,
+    "stdout": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W32-UI\\a1\\local-interrupt.out",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W32-UI\\a1\\local-interrupt.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tree_control": "Windows kill-on-close Job assigned before child resumes"
+  },
+  "utc": "2026-12-15T16:54:19.354139+00:00"
+}

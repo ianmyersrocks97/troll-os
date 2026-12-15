@@ -1,0 +1,263 @@
+{
+  "summary": {
+    "brief": {
+      "first": 4.2098,
+      "warm_n": 5,
+      "median": 4.4523,
+      "minimum": 4.1237,
+      "maximum": 5.4284,
+      "peak_working_set_bytes": 4800512
+    },
+    "compare": {
+      "first": 4.5111,
+      "warm_n": 5,
+      "median": 4.8817,
+      "minimum": 4.7872,
+      "maximum": 4.987,
+      "peak_working_set_bytes": 4796416
+    }
+  },
+  "observations": [
+    {
+      "utc": "2026-12-15T17:17:59.339717+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "brief",
+      "job": "wo-859083e238638f6e",
+      "trial": 0,
+      "wall_s": 4.2098,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-859083e238638f6e"
+      ],
+      "exit": 0,
+      "sha256": "fe928f91f69da943e25a31f2e2573d00a360262cbfa9678d133f80e56107067a",
+      "peak_working_set_bytes": 4747264,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:04.017929+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "brief",
+      "job": "wo-859083e238638f6e",
+      "trial": 1,
+      "wall_s": 4.6766,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-859083e238638f6e"
+      ],
+      "exit": 0,
+      "sha256": "fe928f91f69da943e25a31f2e2573d00a360262cbfa9678d133f80e56107067a",
+      "peak_working_set_bytes": 4792320,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:08.288322+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "brief",
+      "job": "wo-859083e238638f6e",
+      "trial": 2,
+      "wall_s": 4.2544,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-859083e238638f6e"
+      ],
+      "exit": 0,
+      "sha256": "fe928f91f69da943e25a31f2e2573d00a360262cbfa9678d133f80e56107067a",
+      "peak_working_set_bytes": 4800512,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:13.718940+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "brief",
+      "job": "wo-859083e238638f6e",
+      "trial": 3,
+      "wall_s": 5.4284,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-859083e238638f6e"
+      ],
+      "exit": 0,
+      "sha256": "fe928f91f69da943e25a31f2e2573d00a360262cbfa9678d133f80e56107067a",
+      "peak_working_set_bytes": 4739072,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:18.172696+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "brief",
+      "job": "wo-859083e238638f6e",
+      "trial": 4,
+      "wall_s": 4.4523,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-859083e238638f6e"
+      ],
+      "exit": 0,
+      "sha256": "fe928f91f69da943e25a31f2e2573d00a360262cbfa9678d133f80e56107067a",
+      "peak_working_set_bytes": 4796416,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:22.316611+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "brief",
+      "job": "wo-859083e238638f6e",
+      "trial": 5,
+      "wall_s": 4.1237,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-859083e238638f6e"
+      ],
+      "exit": 0,
+      "sha256": "fe928f91f69da943e25a31f2e2573d00a360262cbfa9678d133f80e56107067a",
+      "peak_working_set_bytes": 4743168,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:26.830617+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "compare",
+      "job": "wo-a0f861060bc31a25",
+      "trial": 0,
+      "wall_s": 4.5111,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-a0f861060bc31a25"
+      ],
+      "exit": 0,
+      "sha256": "9eaece2f0eec87a6ef0b0729a61a75742d51c2755fd1a90fa9762acc3d9af998",
+      "peak_working_set_bytes": 4734976,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:31.632159+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "compare",
+      "job": "wo-a0f861060bc31a25",
+      "trial": 1,
+      "wall_s": 4.7872,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-a0f861060bc31a25"
+      ],
+      "exit": 0,
+      "sha256": "9eaece2f0eec87a6ef0b0729a61a75742d51c2755fd1a90fa9762acc3d9af998",
+      "peak_working_set_bytes": 4796416,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:36.595932+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "compare",
+      "job": "wo-a0f861060bc31a25",
+      "trial": 2,
+      "wall_s": 4.9629,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-a0f861060bc31a25"
+      ],
+      "exit": 0,
+      "sha256": "9eaece2f0eec87a6ef0b0729a61a75742d51c2755fd1a90fa9762acc3d9af998",
+      "peak_working_set_bytes": 4747264,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:41.585808+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "compare",
+      "job": "wo-a0f861060bc31a25",
+      "trial": 3,
+      "wall_s": 4.987,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-a0f861060bc31a25"
+      ],
+      "exit": 0,
+      "sha256": "9eaece2f0eec87a6ef0b0729a61a75742d51c2755fd1a90fa9762acc3d9af998",
+      "peak_working_set_bytes": 4739072,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:46.407272+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "compare",
+      "job": "wo-a0f861060bc31a25",
+      "trial": 4,
+      "wall_s": 4.8198,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-a0f861060bc31a25"
+      ],
+      "exit": 0,
+      "sha256": "9eaece2f0eec87a6ef0b0729a61a75742d51c2755fd1a90fa9762acc3d9af998",
+      "peak_working_set_bytes": 4792320,
+      "identity_and_citations": true
+    },
+    {
+      "utc": "2026-12-15T17:18:51.290514+00:00",
+      "rev": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "recipe": "compare",
+      "job": "wo-a0f861060bc31a25",
+      "trial": 5,
+      "wall_s": 4.8817,
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/workspace/genie.py",
+        "local",
+        "open",
+        "wo-a0f861060bc31a25"
+      ],
+      "exit": 0,
+      "sha256": "9eaece2f0eec87a6ef0b0729a61a75742d51c2755fd1a90fa9762acc3d9af998",
+      "peak_working_set_bytes": 4739072,
+      "identity_and_citations": true
+    }
+  ],
+  "scope": "Reopen in fresh processes with mixed host load. Filesystem caches already in use. Wall seconds. Peak working set refers to the pinned launch process alone, which may be a virtual environment redirector. Whole tree and host peaks are unknown. No generation or model tests."
+}

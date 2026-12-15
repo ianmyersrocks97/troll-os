@@ -1,0 +1,60 @@
+{
+  "utc": "2026-12-15T16:55:02.684522+00:00",
+  "paths": {
+    "scaffold/durable/rubric_verification.py": "8cf9d6fbf198fc42c66b45eda7eb66ea15a0d8c40a06c3d60e543c81d0268af5",
+    "scaffold/durable/test_rubric_verification.py": "f2e116ff70ed0d5acb5ec9c67d93098b373488b0e194018f6079b55d0965574f",
+    "reports/W03_RUBRIC.md": "26cf6642f5c32e20409ab4836bcf8686f60b9e2f9ad40441f418650405d5880c",
+    "reports/W25_SHADOW.md": "cf2c4683a233dfe63d75795a661da8d94020bd245ec8aafb6f0573f53b7acc1a",
+    "scaffold/durable/test_extraction_shadow.py": "b8160a6df07aa1b4f4fd167976e8a5f1fb1405cb10b2e8032e906a14d711c287",
+    "scaffold/durable/extraction_shadow.py": "2c4fc9ddf5aa52eee8ea50c48259aba7866ddeac123b7740223a804d9305d94f",
+    "ops/check_model_profiles.py": "cc4e0aadc9a2dcab82ab19f0090cede78d8f1193e201c9c5abcb69bdd19bace9",
+    "reports/W07_PREFLIGHT.md": "ab68b2f0b744e0bc50d368bc7a2c862bf91c8305d7c2b112704f8e5e3c7e8732",
+    "workorders/S0-05.md": "766433fc8fb29fa5d341b47ff051d7393a3fac3cca3f62387aaaf89af6ea6174"
+  },
+  "policies": {
+    "W03": {
+      "required": "Independently sourced human anchors, approved human review and two ratings per case. A rehearsal cannot admit a human score.",
+      "frozen_synthetic_bounds": {
+        "min_pair_coverage": 0.8,
+        "min_anchor_match": 0.75,
+        "min_pair_agreement": 0.75,
+        "max_abs_drift": 0.2,
+        "proposal_matches": true,
+        "min_normalized_mean": 0.75,
+        "require_exact_verifier": true
+      },
+      "independent_score": null
+    },
+    "W25": {
+      "training_rule": "Keep the original development rule and source/receipt pins. No retraining on held-out items or scoring data.",
+      "test": "At least 20 independently supplied cases with source hashes, labels and access separation. Run the pinned control and frozen correction on identical inputs. Report exact supported fields, incorrect spans, regressions, rejected cases, failures and paired differences. No admission on an open set.",
+      "source": "D5 pending independent custodian. Original 10/10 stays development-only."
+    },
+    "S0-05": {
+      "required": "Freshly sealed, independent VERIFY rights and at least two eligible live local routes. Force loss of only the disposable primary process. Require one independently verified fallback receipt and restored routing. Never count substitute samples as fallback.",
+      "available": "NO_ALTERNATIVE"
+    },
+    "W07": {
+      "configured": [
+        "hive-default / gpt-oss-20b",
+        "local-second / Nanbeige 4.3 3B"
+      ],
+      "live_context": null,
+      "tokenizer_verified": false,
+      "worker_max_input_before_system_tools_margin": 3072,
+      "output_reserve": 1024,
+      "active_lease": false,
+      "disabled": "Insufficient free VRAM and no two authorized proven routes. Never evict another workload."
+    },
+    "W29": {
+      "retrieval": "SPECTER-Bench plus >=50 owner questions labeled before trial. Compare BM25 to pinned candidates on identical deduplicated permitted chunks, eager attention singleton parity and nDCG@10, recall@5. No labeled set received.",
+      "tools": "Freeze 500 real and decoy entries with independent labels including denied, missing and confusing tools. Same workflow success required and >=50 percent fewer tokens with five summaries or fewer. Report accuracy with 95 percent Wilson interval.",
+      "quality": "First independently verify correctness including output parsing, cancellation and permission loss. Then at least five matched warm trials with a cold trial if feasible. No speed claim unless ranges do not overlap or gain >= twice incumbent spread.",
+      "workflow": "Matched instruction A/B on the same frozen tasks and settings. Score verified completions per 1000 actual input, cached and output tokens with cache counted once. N=0, unavailable usage telemetry. No estimated savings."
+    }
+  },
+  "unseen_cases_received": 0,
+  "live_runs": 0,
+  "holdout_access": "NOT_GRANTED",
+  "release_credit": false
+}

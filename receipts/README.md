@@ -363,3 +363,9 @@ Reviewed individual decisions cover 24 of 24 records. The [admission report](../
 ## Verification
 
 The [protocol log](../ledger/overseer/packets/S0-04/a1/protocol.log) covers 14 successful synthetic tests. The real engine, held-out scoring, live CLI smoke, signing, VM rollback and physical boot remain gated. [Tool checks](../ledger/overseer/packets/BOOT/a2/checks.json) include expected refusals. [Negative controls](../ledger/overseer/packets/BOOT/a2/negatives.json) used synthetic temporary inputs. The runner was syntax-checked only. Unknown limits and measurements remain unknown.
+
+## Session 10 | Approved local research and dashboard
+
+[Four outcomes](W28-session10.md) · [Machine-readable results](W28-session10.json) · [Open the dashboard](../reports/W32_DASHBOARD.md) · [Candidate intake](../ledger/overseer/packets/W28/a1/intake-report.md) · [Next steps by task](../ledger/overseer/packets/W28/a1/remaining.md) · [Release matrix](../ledger/overseer/packets/W28/a1/release-current.json)
+
+The approved profile contains two saved local reports. W28 and W32-UI are new development work. The earlier 129 tasks, 24 acquisition targets and 20 release requirements retain their own denominators.

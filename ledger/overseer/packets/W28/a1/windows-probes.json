@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-15T16:54:15.175960+00:00",
+  "build": 26300,
+  "windows_exports": {
+    "CreateAppContainerProfile": true,
+    "DeriveAppContainerSidFromAppContainerName": true,
+    "CreateJobObjectW": true,
+    "WHvGetCapability": true,
+    "OpenVirtualDisk": true
+  },
+  "path_only": {
+    "docker": true,
+    "podman": false,
+    "qemu-system-x86_64": false,
+    "mkosi": false,
+    "bootc": false,
+    "adb": true,
+    "emulator": false,
+    "mxc": false,
+    "hcsdiag": true,
+    "wsl": true,
+    "osv-scanner": false,
+    "pip-audit": false,
+    "syft": false,
+    "diffoscope": false,
+    "scancode": false,
+    "gguf-radar": false
+  },
+  "scope": "Existence only. No profile created, virtual disk opened, engine contacted, enrollment, VM, driver or authorization inferred. LPAC, AppContainer and MXC not tested as execution environments."
+}

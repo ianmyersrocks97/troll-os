@@ -1,0 +1,69 @@
+{
+  "models": [
+    {
+      "model": "Nanbeige/Nanbeige4.3-3B",
+      "utc": "2026-12-15T16:53:35.188944+00:00",
+      "source": "https://huggingface.co/Nanbeige/Nanbeige4.3-3B/resolve/2840e39d4ab71e0b7fc34c9ee2b3acfcae134a12/tokenizer_config.json",
+      "source_git_blob": "00946f0ef9517230d7db61f70b4ae1212936f30c",
+      "metadata_sha256": "91f4aec9f1fafb9924659bc3d843130bd3b092418327f31a998156aa07aa44b7",
+      "file": "Nanbeige4.3-3B-Q4_K_M.gguf",
+      "gguf_fields": 41,
+      "tensors": 201,
+      "templates": [
+        "tokenizer.chat_template"
+      ],
+      "expected": {
+        "bytes": 8417,
+        "sha256": "f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c",
+        "control": 0,
+        "concerning_tokens": [],
+        "longest_line": 246
+      },
+      "embedded": {
+        "bytes": 8417,
+        "sha256": "f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c",
+        "control": 0,
+        "concerning_tokens": [],
+        "longest_line": 246
+      },
+      "identical": true,
+      "lines_match": true,
+      "removed": 0,
+      "added": 0,
+      "delta_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "utc": "2026-12-15T16:53:35.693921+00:00",
+      "source": "https://huggingface.co/openai/gpt-oss-20b/resolve/6cee5e81ee83917806bbde320786a8fb61efebee/chat_template.jinja",
+      "source_git_blob": "dc7bb11927d29f653ba2740f2db2c688fd77592f",
+      "metadata_sha256": "a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146",
+      "file": "gpt-oss-20b-MXFP4.gguf",
+      "gguf_fields": 33,
+      "tensors": 459,
+      "templates": [
+        "tokenizer.chat_template"
+      ],
+      "expected": {
+        "bytes": 16738,
+        "sha256": "a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146",
+        "control": 0,
+        "concerning_tokens": [],
+        "longest_line": 366
+      },
+      "embedded": {
+        "bytes": 15934,
+        "sha256": "f8d9255777615591a7cc1a7c932f5a69e181128902295e1b81221d20d983cac7",
+        "control": 0,
+        "concerning_tokens": [],
+        "longest_line": 358
+      },
+      "identical": false,
+      "lines_match": false,
+      "removed": 68,
+      "added": 134,
+      "delta_sha256": "7a966c13d6e6c6081cb7bbb4941305367351a01eb3881a6f549f5ad003890e48"
+    }
+  ],
+  "scope": "W07-PROFILE checks file extent and full hash. Comparison here uses pinned upstream base metadata, not a statement of conversion ancestry. Heuristic only. No template interpreted or admitted. Keep explicit reviewed template gate."
+}

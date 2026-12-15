@@ -1,0 +1,15 @@
+{
+  "head": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+  "utc": "2026-12-15 17:15:40 UTC",
+  "command": "pinned python -IB scaffold/workspace/test_pantheon_desk.py desk",
+  "observed": "Interactive W15 desk, Prints and Glass forms, checked woodcut portfolio plan, quit cleanly. No activation.",
+  "exit": 0,
+  "result": {
+    "group": "desk",
+    "pins": 1065,
+    "unchanged": true,
+    "cleanup": true,
+    "activation": "NOT_RUN",
+    "wall_s": 174.797
+  }
+}

@@ -1,19 +1,18 @@
 {
   "states": {
-    "DONE": 106,
+    "DONE": 107,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12,
-    "DISPATCHED": 1
+    "BLOCKED_OWNER": 12
   },
   "total": 131,
   "ready": 0,
-  "done": 106,
+  "done": 107,
   "waiting": 0,
-  "running": 1,
+  "running": 0,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "a63bc7f4fb8ee5f8443ae2dd15082e0da38672b46545c84dadf44fa7dbd081e8",
-  "mode": "ACTIVE",
-  "reason": "Session 10 W28 owner continuation. Original 129 tracked separately."
+  "queue_sha256": "653ee61d8cca09735998ce1b6743565e996546f5ba35cfc61f8f3fc39397ffec",
+  "mode": "BLOCKED",
+  "reason": "Original 24 require the separate prerequisites in packets/W28/a1/remaining.md. Local reports and layout accepted only. No deployment."
 }

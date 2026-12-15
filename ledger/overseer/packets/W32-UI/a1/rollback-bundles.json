@@ -1,0 +1,183 @@
+{
+  "utc": "2026-12-15T17:15:41.588558+00:00",
+  "verified": [
+    {
+      "profile": "local",
+      "job": "wo-859083e238638f6e",
+      "recipe": "brief",
+      "folder": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\local\\wo-859083e238638f6e\\saved",
+      "files": {
+        "evidence.json": "fd70aeef56058a41c5317716ed819f88c265672d113e4d1ac152e7795dbf1d89",
+        "receipt.json": "7cac927abf95aaa4d13b78e1ef5c8624601af33186ac1062d6bbaf471b6f5316",
+        "report.html": "95cea0fa247885630b66290ffbac58ac85d224f4207279e777061435d7d7ddf0",
+        "report.md": "0303c1c11fb3036c937a55629737a41c9f10594e394d6e5b08030b155b636119"
+      },
+      "application": "1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e",
+      "scope": "D1:hexGenieOS:docs+reports:brief+compare:offline:md+html:v1",
+      "usage": {
+        "input_tokens": null,
+        "model_calls": 0,
+        "output_tokens": null,
+        "paid_usd": 0,
+        "unknowns": [
+          "registered subprocess does not meter tokens"
+        ]
+      },
+      "routes": [
+        "pantheon.lexrank",
+        "HIVE-049",
+        "HIVE-023"
+      ],
+      "citations": [
+        {
+          "path": "docs/RECEIPT_RECONCILIATION.md",
+          "sha256": "9dada46b9acd9401acadd860bc4b335a52d1b3a0bfb64e1e453aca4f00aa11bf",
+          "line": 6,
+          "offset": 206,
+          "length": 80
+        },
+        {
+          "path": "docs/REPAIR_LEASE_RELEASE.md",
+          "sha256": "96da800d46c41a9a08ca718abd63eba3ad0e33f97dfdcc072a3c3b486fd8671b",
+          "line": 3,
+          "offset": 33,
+          "length": 471
+        }
+      ]
+    },
+    {
+      "profile": "local",
+      "job": "wo-a0f861060bc31a25",
+      "recipe": "compare",
+      "folder": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\local\\wo-a0f861060bc31a25\\saved",
+      "files": {
+        "evidence.json": "fb05999cbde44d294a82a7757281c3cc495ea41f2988b1e9553dfaa2b1aa020d",
+        "receipt.json": "32d0b8fc54a259f140782ceea6fc50426c97ee512dae85b83963fae4b45a9b04",
+        "report.html": "91ac0070080efcfb451e0758a519446b465414c893478040a3cc993977044e5b",
+        "report.md": "0deee667a92bd3d1a776690755979da94c17b0d8d926908661e8a60bb95fe2da"
+      },
+      "application": "1ce843dfc66f5856d47f2de7c7a74824d633938f24215d0c3496e15476219a5e",
+      "scope": "D1:hexGenieOS:docs+reports:brief+compare:offline:md+html:v1",
+      "usage": {
+        "input_tokens": null,
+        "model_calls": 0,
+        "output_tokens": null,
+        "paid_usd": 0,
+        "unknowns": [
+          "registered subprocess does not meter tokens"
+        ]
+      },
+      "routes": [
+        "pantheon.lexrank",
+        "HIVE-049",
+        "HIVE-023"
+      ],
+      "citations": [
+        {
+          "path": "reports/W08_DATA.md",
+          "sha256": "0b7b46d79f0cd6201a9fffae4707a1a6b8f5b3c159eb9495f191650fd17011e3",
+          "line": 12,
+          "offset": 562,
+          "length": 157
+        },
+        {
+          "path": "reports/W08_PDF.md",
+          "sha256": "f8b7abb758dfb8dae7ee42b9541c67afa0e9e64fd36fa323919bb6ec7273c013",
+          "line": 12,
+          "offset": 660,
+          "length": 73
+        }
+      ]
+    },
+    {
+      "profile": "desk",
+      "job": "wo-63056c1c9f848914",
+      "recipe": "brief",
+      "folder": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\desk\\wo-63056c1c9f848914\\saved",
+      "files": {
+        "evidence.json": "c7a2c0f33885d88446ae6eb72d7fe1fb335342f64c18e454d988bb3a8dde9232",
+        "receipt.json": "3ceeb3a619dff812f80bf629ea15b653f72983548a5312d365414b4bcf84d2c3",
+        "report.html": "910798bf804009398838b5b4119bb661272a66fd36c2bde742a40ea5a5f623ac",
+        "report.md": "1193b7cccc45228859c5fc4eb8f7e84ad4946f4b3fbc9cfcb152187d0cee0737"
+      },
+      "application": "0fb01a66512d6f537d6a77effbb25640284ccdb46dd472aab23532ad93695267",
+      "scope": "project fixture",
+      "usage": {
+        "input_tokens": null,
+        "model_calls": 0,
+        "output_tokens": null,
+        "paid_usd": 0,
+        "unknowns": [
+          "registered subprocess does not meter tokens"
+        ]
+      },
+      "routes": [
+        "pantheon.lexrank",
+        "HIVE-049",
+        "HIVE-023"
+      ],
+      "citations": [
+        {
+          "path": "docs/RECEIPT_RECONCILIATION.md",
+          "sha256": "9dada46b9acd9401acadd860bc4b335a52d1b3a0bfb64e1e453aca4f00aa11bf",
+          "line": 6,
+          "offset": 206,
+          "length": 80
+        },
+        {
+          "path": "docs/REPAIR_LEASE_RELEASE.md",
+          "sha256": "96da800d46c41a9a08ca718abd63eba3ad0e33f97dfdcc072a3c3b486fd8671b",
+          "line": 3,
+          "offset": 33,
+          "length": 471
+        }
+      ]
+    },
+    {
+      "profile": "desk",
+      "job": "wo-1cff3e6854729fae",
+      "recipe": "compare",
+      "folder": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\desk\\wo-1cff3e6854729fae\\saved",
+      "files": {
+        "evidence.json": "ac03bf6fdaf9b825e962f4040d204da31a9c08bb9502aecdd59bb3c7781a3f38",
+        "receipt.json": "c10320e938114aefded9294413cf9667305f6f12d3034c9ac1847e151923b322",
+        "report.html": "50973de226c5d8402e2409bca0fc51ba4c0b393681e448a0c00c180c9866c7cb",
+        "report.md": "d174454c4be0740287c6bda3bad91cb7d729ddf749d0ec4957aad683197efbfa"
+      },
+      "application": "0fb01a66512d6f537d6a77effbb25640284ccdb46dd472aab23532ad93695267",
+      "scope": "project fixture",
+      "usage": {
+        "input_tokens": null,
+        "model_calls": 0,
+        "output_tokens": null,
+        "paid_usd": 0,
+        "unknowns": [
+          "registered subprocess does not meter tokens"
+        ]
+      },
+      "routes": [
+        "pantheon.lexrank",
+        "HIVE-049",
+        "HIVE-023"
+      ],
+      "citations": [
+        {
+          "path": "reports/W08_DATA.md",
+          "sha256": "0b7b46d79f0cd6201a9fffae4707a1a6b8f5b3c159eb9495f191650fd17011e3",
+          "line": 12,
+          "offset": 562,
+          "length": 157
+        },
+        {
+          "path": "reports/W08_PDF.md",
+          "sha256": "f8b7abb758dfb8dae7ee42b9541c67afa0e9e64fd36fa323919bb6ec7273c013",
+          "line": 12,
+          "offset": 660,
+          "length": 73
+        }
+      ]
+    }
+  ],
+  "profiles_disjoint": true,
+  "scope": "Raw rescan. Original fixture and approved artifacts retained independently. Four distinct reports and eight passage checks including prior fixtures."
+}

@@ -1,0 +1,126 @@
+{
+  "utc": "2026-12-15T16:52:01.176426+00:00",
+  "scope": "HTML-linked ZIP byte, central directory and bounded read controls only. No delivery, package signing, execution, authentication, APK, external link or unlock proof.",
+  "files": [
+    {
+      "path": "/hive/downloads/HIVE_Readiness_v0_3_0_dev4.zip",
+      "bytes": 28008769,
+      "sha256": "c3cf3e4633391efeb6f8659821fc4bdb6b112fe6dc4f5ea31bc00b531f3102ce",
+      "entries": 488,
+      "expanded": 27904939,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Operational_Prototype_v0_4_0_dev1.zip",
+      "bytes": 33233229,
+      "sha256": "9b7cc292eaefc2bd3d4e308e866b1393e48aa547c576dcce5376da513fd1e1f9",
+      "entries": 1035,
+      "expanded": 32979541,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Framework_Research_Vault.zip",
+      "bytes": 2479710,
+      "sha256": "2b726d055a17a25495854890d8d0001cb791006273e0f8eb5515788b7e00c61a",
+      "entries": 318,
+      "expanded": 3940027,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Adaptive_Controller_v0.2.1.zip",
+      "bytes": 650853,
+      "sha256": "cd0c782e476f52c75952c923abc5cf16ca6dcbcd3a188c6f4f3c60102f03c445",
+      "entries": 95,
+      "expanded": 637937,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Adaptive_Controller_v0.2.zip",
+      "bytes": 616465,
+      "sha256": "1355fdefc4e973f9ba224d0cc53374643cba15fe01c7d9add91939d058c0e73a",
+      "entries": 91,
+      "expanded": 604169,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Integration_v0_3_0_dev3.zip",
+      "bytes": 2427881,
+      "sha256": "b6ce91b1c3829821a4da7695260a4109dfe1214e5aaf6f79779c4f8dd571b33d",
+      "entries": 268,
+      "expanded": 2373395,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Integration_Run_Source_28239ab.zip",
+      "bytes": 1741910,
+      "sha256": "8044ce6f422eb8624b7b11cac82c3ca3e85d9b581883b583d204270c01a8a107",
+      "entries": 183,
+      "expanded": 1714830,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Objective_Testing_v0_3_0_dev5.zip",
+      "bytes": 30242550,
+      "sha256": "b6f9050c3aff751d5660cda2d23e8703cf67299e07f654c71300cf920eeb8e00",
+      "entries": 721,
+      "expanded": 30063448,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Autonomous_Local_v0.1_9c6c331.zip",
+      "bytes": 131808,
+      "sha256": "89a8085e185545a6bb66283331f778a6bf4cb76910bbc4d8adc1e8d4309006c0",
+      "entries": 93,
+      "expanded": 443187,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/evidence/caption-pilot-1/reproduce.zip",
+      "bytes": 42391,
+      "sha256": "bce04a93eabd5913df60a03440b1e9386639007c1f29f15746303501bb3488ef",
+      "entries": 81,
+      "expanded": 117651,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_v0.3_Foundation_dev1.zip",
+      "bytes": 1039736,
+      "sha256": "8db57c9fad3302eb2ee54d27f5abf6aca7f3e6292b7b13eb3d0b77b5a0557108",
+      "entries": 127,
+      "expanded": 1021868,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    },
+    {
+      "path": "/hive/downloads/HIVE_Working_Prototype_dev2.zip",
+      "bytes": 1310066,
+      "sha256": "7c312b15b598dcde87f548aa550d57c192ab9cac34635601a0fdb0c05ebadf96",
+      "entries": 155,
+      "expanded": 1287804,
+      "path_or_encryption_flags": 0,
+      "case_collisions": 0,
+      "crc": "PASS"
+    }
+  ]
+}

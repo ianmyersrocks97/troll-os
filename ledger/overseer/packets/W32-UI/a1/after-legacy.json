@@ -1,0 +1,47 @@
+{
+  "legacy_security": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie.py",
+      "security"
+    ],
+    "revision": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-legacy_security.log",
+    "sha256": "101a9877aeaa3c29afb5e70b786cc4dc856ad7e795816a96cdf8607301098f47",
+    "seconds": 209.437,
+    "utc": "2026-12-15T17:13:26.341987+00:00"
+  },
+  "legacy_contract": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie.py",
+      "contract"
+    ],
+    "revision": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-legacy_contract.log",
+    "sha256": "ed23e76288f962462d583a01d6d360dfc3feb1502c007703395ecb5d096429a3",
+    "seconds": 152.234,
+    "utc": "2026-12-15T17:13:26.342988+00:00"
+  },
+  "legacy_test": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie.py",
+      "test"
+    ],
+    "revision": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-legacy_test.log",
+    "sha256": "8b82afa9456eb48cf9f367d175d5db3b0233412a93748b7751c69324411c98d8",
+    "seconds": 135.0,
+    "utc": "2026-12-15T17:13:26.340989+00:00"
+  }
+}

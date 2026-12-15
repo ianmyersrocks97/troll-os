@@ -1,0 +1,37 @@
+[
+  {
+    "utc": "2026-12-15T16:32:57.256189+00:00",
+    "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/3ffa7d47d6b3877e06dc3c2a1047664e962a21e1/specification/v1_0/json/agent_to_renderer.json",
+    "git_blob": "bfa0dfbc43fe1d16ce0b95d30069670dc843b98b",
+    "sha256": "2f575f783fdda0e4d175fe5d331661655e4a4901613262322792dae7e823761d",
+    "local": "a2ui-agent_to_renderer.json"
+  },
+  {
+    "utc": "2026-12-15T16:32:57.520797+00:00",
+    "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/3ffa7d47d6b3877e06dc3c2a1047664e962a21e1/specification/v1_0/json/catalog_definition.json",
+    "git_blob": "68400640b3f7f59db1c0e01e1c70d6a1545beae1",
+    "sha256": "836a48b2deb7ae76c3b68cb4e79c2faa24cba36d4d5396474894796797364d44",
+    "local": "a2ui-catalog_definition.json"
+  },
+  {
+    "utc": "2026-12-15T16:32:57.849697+00:00",
+    "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/3ffa7d47d6b3877e06dc3c2a1047664e962a21e1/specification/v1_0/json/common_types.json",
+    "git_blob": "166fd3b39e5f28b4d29f7ff8b8e7650e52a72040",
+    "sha256": "c4e78305be1de73eecb37f8179ba169730250611703683af291b18135a6430dc",
+    "local": "a2ui-common_types.json"
+  },
+  {
+    "utc": "2026-12-15T16:32:58.024745+00:00",
+    "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/3ffa7d47d6b3877e06dc3c2a1047664e962a21e1/specification/v1_0/json/renderer_data_model.json",
+    "git_blob": "8fac05f765bea08357844b844604d3d82dfbb1e2",
+    "sha256": "16f7d6a9aa31fed6fd3a1deb924db14a759ff6514bfe386a0dca8c48389cdbc8",
+    "local": "a2ui-renderer_data_model.json"
+  },
+  {
+    "utc": "2026-12-15T16:32:58.212905+00:00",
+    "url": "https://raw.githubusercontent.com/a2ui-project/a2ui/3ffa7d47d6b3877e06dc3c2a1047664e962a21e1/specification/v1_0/json/sample.json",
+    "git_blob": "ca54959a317ef47aeb03e3a6edad5c7b54e172ed",
+    "sha256": "7df58a955dfcd5241bfd5631df8fd291eb02d66f2f9a12304d5395517d64202f",
+    "local": "a2ui-sample.json"
+  }
+]

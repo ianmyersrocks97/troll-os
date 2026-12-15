@@ -1,0 +1,58 @@
+{
+  "state": [
+    {
+      "job": "wo-859083e238638f6e",
+      "recipe": "brief",
+      "state": "ACCEPTED",
+      "action": "open",
+      "attempts": 2,
+      "generation": 2,
+      "committed": true,
+      "digest": "a9f9d7a6f198bdc09f04233ebfbfaa6c256986c8820a2cdc8d92c63bcf8a405e",
+      "reason": null,
+      "step": 2
+    },
+    {
+      "job": "wo-a0f861060bc31a25",
+      "recipe": "compare",
+      "state": "ACCEPTED",
+      "action": "open",
+      "attempts": 1,
+      "generation": 1,
+      "committed": true,
+      "digest": "3a261178a961e101f09c7ccae88cbbe5abde9ba37a3c301b543d2091b2f0396f",
+      "reason": null,
+      "step": 2
+    }
+  ],
+  "artifacts": [
+    {
+      "job": "wo-859083e238638f6e",
+      "recipe": "brief",
+      "hashes": {
+        "evidence.json": "fd70aeef56058a41c5317716ed819f88c265672d113e4d1ac152e7795dbf1d89",
+        "receipt.json": "7cac927abf95aaa4d13b78e1ef5c8624601af33186ac1062d6bbaf471b6f5316",
+        "report.html": "95cea0fa247885630b66290ffbac58ac85d224f4207279e777061435d7d7ddf0",
+        "report.md": "0303c1c11fb3036c937a55629737a41c9f10594e394d6e5b08030b155b636119"
+      },
+      "sources": [
+        "docs/RECEIPT_RECONCILIATION.md",
+        "docs/REPAIR_LEASE_RELEASE.md"
+      ]
+    },
+    {
+      "job": "wo-a0f861060bc31a25",
+      "recipe": "compare",
+      "hashes": {
+        "evidence.json": "fb05999cbde44d294a82a7757281c3cc495ea41f2988b1e9553dfaa2b1aa020d",
+        "receipt.json": "32d0b8fc54a259f140782ceea6fc50426c97ee512dae85b83963fae4b45a9b04",
+        "report.html": "91ac0070080efcfb451e0758a519446b465414c893478040a3cc993977044e5b",
+        "report.md": "0deee667a92bd3d1a776690755979da94c17b0d8d926908661e8a60bb95fe2da"
+      },
+      "sources": [
+        "reports/W08_DATA.md",
+        "reports/W08_PDF.md"
+      ]
+    }
+  ]
+}
