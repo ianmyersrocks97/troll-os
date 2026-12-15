@@ -1,0 +1,9 @@
+{
+  "id": "W13-FILE",
+  "criteria": [
+    "Use a single configuration-driven pipeline on exactly three original synthetic characters, with one fixed grammar speech task and a distinct second audio workflow. Demonstrate actual file-only recognition and synthesis under the pinned native path and ordinary system policy. Measure content, frame-accurate timing, end-of-turn and interruption costs using real audio bytes. Retain an independent oracle, changed input and a plausible wrong answer.",
+    "Bind each operation, consent, work ID, exact audio and configuration. Refuse missing, stale or cross-character permission and unsafe content. Use isolated temporary state per character, real W04 decisions and existing W08 PCM adapters where applicable. No access to user or agent memories, microphone, speaker, OBS, arbitrary speech, services or live models.",
+    "Test timeout, STOP, interruption, malformed samples, missing speech engine, revoked consent, cross-config swaps and restart. No duplicate effects, cleanup private scratch, no publication. Exercise an actual retained fallback, report per-stage time, audio synchrony limits, unknowns and no live or general speech claim."
+  ],
+  "runtime": true
+}

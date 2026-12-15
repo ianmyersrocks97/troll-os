@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T03:41:19+00:00",
+  "updated": "2026-12-15T03:41:39+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5480,6 +5480,44 @@
       "review.md_sha256": "4a52805d0273f6e456bddfa95a385a6aa8e7b72b1258ea2d356dc9d0254b7128",
       "integration.json_sha256": "79ba97df12a68e146c393ef6be1a1080532e27429889505983eb9281408cec20",
       "protected.json_sha256": "314d8c9da794a9d1c43b341aa55de8a4eb0308f33607f85da69e12a278b5096e"
+    },
+    {
+      "id": "W13-FILE",
+      "title": "Offline synthetic speech, interruption and timing across three character configurations",
+      "touches": [
+        "scaffold/runner/file_character.py",
+        "scaffold/runner/test_file_character.py",
+        "reports/W13_FILE.md"
+      ],
+      "criteria": "Use a single configuration-driven pipeline on exactly three original synthetic characters, with one fixed grammar speech task and a distinct second audio workflow. Demonstrate actual file-only recognition and synthesis under the pinned native path and ordinary system policy. Measure content, frame-accurate timing, end-of-turn and interruption costs using real audio bytes. Retain an independent oracle, changed input and a plausible wrong answer. Bind each operation, consent, work ID, exact audio and configuration. Refuse missing, stale or cross-character permission and unsafe content. Use isolated temporary state per character, real W04 decisions and existing W08 PCM adapters where applicable. No access to user or agent memories, microphone, speaker, OBS, arbitrary speech, services or live models. Test timeout, STOP, interruption, malformed samples, missing speech engine, revoked consent, cross-config swaps and restart. No duplicate effects, cleanup private scratch, no publication. Exercise an actual retained fallback, report per-stage time, audio synchrony limits, unknowns and no live or general speech claim.",
+      "source": "W13",
+      "parent": "W13",
+      "state": "DISPATCHED",
+      "deps": [
+        "W08",
+        "W10",
+        "W11"
+      ],
+      "rank": 63,
+      "attempt": 1,
+      "updated": "2026-12-15T03:41:39+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W13-FILE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W13-FILE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Use a single configuration-driven pipeline on exactly three original synthetic characters, with one fixed grammar speech task and a distinct second audio workflow. Demonstrate actual file-only recognition and synthesis under the pinned native path and ordinary system policy. Measure content, frame-accurate timing, end-of-turn and interruption costs using real audio bytes. Retain an independent oracle, changed input and a plausible wrong answer.",
+        "Bind each operation, consent, work ID, exact audio and configuration. Refuse missing, stale or cross-character permission and unsafe content. Use isolated temporary state per character, real W04 decisions and existing W08 PCM adapters where applicable. No access to user or agent memories, microphone, speaker, OBS, arbitrary speech, services or live models.",
+        "Test timeout, STOP, interruption, malformed samples, missing speech engine, revoked consent, cross-config swaps and restart. No duplicate effects, cleanup private scratch, no publication. Exercise an actual retained fallback, report per-stage time, audio synchrony limits, unknowns and no live or general speech claim."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

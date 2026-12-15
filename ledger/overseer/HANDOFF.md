@@ -1,17 +1,16 @@
-# Overseer handoff | 2026-12-15T03:41:19+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T03:41:39+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4793f385d3f93172ef88f97fb8b762ed3ba96cf4. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:41:19+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 94b895b84daa61443e072b839f6b958debf56b40. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:41:39+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-78 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+78 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W12 integrated at 4793f385d3f93172ef88f97fb8b762ed3ba96cf4. Replayed both reviewed comparisons and independently recomputed timing summaries across four fresh paired reports. Retain W08 on exactness and the scalar reference for the three fixed solids. The PCM alternative changed 24,580 values. All three STL hashes matched. Timing observations reflect the measured harness. No installation, general rendering or CAD qualification, release or activation. See [integration](packets/W12/a1/integration.json).
+Prepared W13-FILE a1. Serial builder on hive/W13-FILE-a1. See [W13-FILE brief](packets/W13-FILE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
-- [W12-GEO](packets/W12-GEO/a1/integration.json) 6a79362. Verified 268 face reversals and equal-volume open seam. Three synthetic solids only. Scalar fallback.
-- [W12-PCM](packets/W12-PCM/a1/integration.json) 161163e. Keep W08. Candidate changed 24,580 samples over 16 cases. Different validation paths limit timing comparisons.
+- [W12](packets/W12/a1/integration.json) 4793f38. Keep W08 for exact audio and scalar for three synthetic meshes. 24,580 mismatches and 268 face reversals checked.
 - [W11](packets/W11/a1/integration.json) 1af7dba. Verified changed-input recipe, fresh resume, two invalid audits and replay. Only the synthetic index and direct CSS links covered. HIVE-437 candidate only.
 - [W09-DEV](packets/W09-DEV/a1/integration.json) def6a61 public SQL 40 vs 39, quote spans and a historical repair. Six replay substitutions denied. [Prior failure](packets/W09/a1/s9-trace.json) reproduced. No live solver or sealed evaluation.
 - [W08](packets/W08/a1/integration.json) a383c94. Five families, 26 operations across 21 IDs. Public queries, file and ZIP checks, generated PDFs, PCM and scoped tools. Two sample reports independently reproduced. One private preview receipt each. [DrvFS controls](packets/W08/a1/s9-file-links.json) and [render check](packets/W08/a1/s9-native-pdf.json). Use outer Windows Job for tool group. No registration.
