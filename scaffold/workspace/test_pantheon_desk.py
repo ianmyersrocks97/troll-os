@@ -25,7 +25,8 @@ OWNER = Path("C:/hive-work/cmp")
 SOURCE = BASE / "scaffold/workspace/pantheon_desk.py"
 CLOSURE = BASE / "scaffold/durable/executor_dependencies.json"
 START = time.monotonic()
-GROUPS = {"test": ("hold", "resume", "glass"), "contract": ("fallback", "cancel"),
+FOCUS = {"narrow": (62, 20), "wide": (80, 24)}
+GROUPS = {"focus": tuple(FOCUS), "test": ("hold", "resume", "glass", *FOCUS), "contract": ("fallback", "cancel"),
           "security": ("authority", "drift", "missing", "spoof"), "desk": ("foreground",)}
 HOME = ("TMP", "TEMP", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME", "XDG_CACHE_HOME",
         "XDG_CONFIG_HOME", "XDG_DATA_HOME", "HIVE_STATE_DIR")
@@ -234,6 +235,9 @@ def launch(group):
                     report = json.loads(output)
                     checkpoint = report["checkpoint"]
                     assert tree(here) == checkpoint["tree"] and report["phase"] == step
+                    if step in FOCUS and report["facts"]["errors"]:
+                        print("FAIL", step, json.dumps(report["facts"]))
+                        raise SystemExit(1)
                     if step in ("resume", "glass"):
                         completed.append(report["facts"])
                     print("PASS", step, json.dumps(report, sort_keys=True), flush=True)
@@ -292,7 +296,60 @@ def child(phase):
                               checkpoint=dict(ticket=host.ticket, tree=tree(here)))))
 
 
+async def walk_focus(phase, desk, host):
+    """Compare all three painted rows, including gaps, after each keyboard move."""
+    size = FOCUS[phase]
+    rows = ("1 Prints 2 Glass P Plan R Research D Do", "A Check Z Pack H Hold U Resume C Cancel",
+            "M Make O Outputs T Status S Settings Q Quit")
+    labels = tuple(desk.LABELS.values())
+    assert len(labels) == 15
+    app = desk.Preview(host)
+    errors, samples = {}, {}
+    frames = 0
+    async with app.run_test(size=size) as pilot:
+        for toggle, pack, contrast in (("", "Plain", "Standard"), ("b", "Plain", "High"),
+                                       ("g", "Greek", "High"), ("b", "Greek", "Standard")):
+            if toggle:
+                await pilot.press(toggle)
+            for key, delta in (("tab", 1), ("shift+tab", -1)):
+                for n in range(16):  # Include both the starting point and wraparound.
+                    if n:
+                        await pilot.press(key)
+                    await pilot.pause()
+                    frame = [strip.text.rstrip() for strip in app.screen._compositor.render_strips()]
+                    assert app.is_headless and app.size == size and len(frame) == size[1]
+                    assert "Tab to move   Enter to choose   PgUp/PgDn to scroll" in frame[-1]
+                    if toggle:
+                        assert all(word in "\n".join(frame) for word in (pack, contrast, "Queued"))
+                    else:
+                        assert "Choose a sample" in frame[2]
+                    label = labels[n * delta % 15]
+                    assert app.focused.id == "key" + label[0].lower()
+                    marked = "> " + label
+                    actual = [" ".join(line.split()) for line in frame[-5:-2]]
+                    expected = [row.replace(label, marked) for row in rows]
+                    if actual != expected or marked not in "\n".join(frame[-5:-2]):
+                        errors.setdefault(label, dict(pack=pack, contrast=contrast, key=key, presses=n,
+                                                      actual=actual, expected=expected))
+                    if label in ("R Research", "O Outputs", "S Settings"):
+                        samples.setdefault(label, actual)
+                    frames += 1
+            if not toggle:
+                assert not host.ticket and not host.name and not host.planned
+                await pilot.press("1", "p", "d")
+                await pilot.pause()
+                assert host.ticket and host.name == "prints" and host.planned
+                ticket, before = host.ticket.copy(), tree(host.root)
+            else:
+                assert host.ticket == ticket and tree(host.root) == before
+        await pilot.press("q")
+    assert not app.is_running
+    return dict(size=size, frames=frames, errors=errors, samples=samples)
+
+
 async def exercise(phase, desk, host, blocked, denied):
+    if phase in FOCUS:
+        return await walk_focus(phase, desk, host)
     if phase == "foreground":
         await desk.Preview(host).run_async(mouse=False)
         return
