@@ -1,18 +1,16 @@
-# Overseer handoff | 2026-12-15T02:06:25+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T02:20:54+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9bc35d6b95ae2214b0c4c3285651e3aa19c32524. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:06:25+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation a383c943cc261d7e8977eef67413ce7fc14d3704. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:20:54+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-72 DONE, 1 in progress, 31 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+73 DONE, 0 in progress, 31 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W08 a1. Serial builder on hive/W08-a1. See [W08 brief](packets/W08/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W08 integrated at a383c943cc261d7e8977eef67413ce7fc14d3704. Verified 26 development operations across 21 W02 IDs and five families. Independent reference matched CSV, index, both page streams, PDF and ZIP for 40 customers and 120 orders and the changed 36/168 case. Equal-frequency false tables rejected. One private NOT_RUN preview receipt per sample, replay and conflict preserved. Four tool cases ran under an outer Windows Job. No registration, live model or publication. See [integration](packets/W08/a1/integration.json).
 
 ## Session 9
 
-- [W08-TOOLS](packets/W08-TOOLS/a1/integration.json) 99d2fa9. Five scoped operations, temporary Python package, 18 denials. Inner tool timeout stops the helper only. Use outer Windows Job for the group.
-- [W08-PDF](packets/W08-PDF/a1/integration.json) 1e7beb4 checked six rendered vector pages and 24 page orders. Three generated native samples only. [W08-MEDIA](packets/W08-MEDIA/a1/integration.json) 8a560e3 verified three scoped PCM operations, ten replays, no playback. [PDF control](packets/W08/a1/s9-native-pdf.json) checked rendering and swapped order in memory.
-- [W08-DATA](packets/W08-DATA/a1/integration.json) da7761c and [W08-FILES](packets/W08-FILES/a1/integration.json) a6d24a9. Seven operations each. Real permission gateway. Public SQL, synthetic files. [Real DrvFS controls](packets/W08/a1/s9-file-links.json) rejected both link types. No publication.
+- [W08](packets/W08/a1/integration.json) a383c94. Five families, 26 operations across 21 IDs. Public queries, file and ZIP checks, generated PDFs, PCM and scoped tools. Two sample reports independently reproduced. One private preview receipt each. [DrvFS controls](packets/W08/a1/s9-file-links.json) and [render check](packets/W08/a1/s9-native-pdf.json). Use outer Windows Job for tool group. No registration.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and a four-second timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for an unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 had no human anchors. [Regression](packets/W03-TEST/a1/integration.json) 08aa3c7 and [Inspect](packets/W03-INSPECT/a1/integration.json) 1f66999 verified pinned receipt conflict, SQL and extraction.
 - [S0-05-PROJECT](packets/S0-05-PROJECT/a1/integration.json) b38f5f3 and [route checker](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Offline Inspect projection only. Bind the authenticated trial and correct task name at the host. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) include mixed SQL 13/3. Historical per-sample results unknown.
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Pinned proxy, 3 normal, 0 private and 3 restored events. Synthetic transport. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).

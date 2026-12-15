@@ -1,0 +1,325 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_native_workflow.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "8814e95319a9e1d7b1eec6908e624e62a6447c54742a47dbf74888a6b554a40d",
+    "seconds": 6.828
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_native_workflow.py",
+      "contract"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "ad9ec02243fee4617ac3600dacfb41a32f9738c2cbe50ed579b9a8c095442596",
+    "seconds": 1.609
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_native_workflow.py",
+      "security"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "c0a1627ea54c2cc4a0c55f9c5f712315c7784385aa19d5fa97df56d0f4f66929",
+    "seconds": 2.125
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+    "seconds": 1.657
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_native_workflow.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "8814e95319a9e1d7b1eec6908e624e62a6447c54742a47dbf74888a6b554a40d",
+    "seconds": 6.422
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "9cd804fa4a776f55d433bab8709542d0618a3862994dd405adec474cc3b27735",
+    "seconds": 0.546
+  },
+  "catalog-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_catalog_migration.py",
+      "contract"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-catalog-contract.log",
+    "sha256": "8758f14b741cc43b63a035c6cb84340108c372e1924797f2bc8657d8fc078ba4",
+    "seconds": 0.219
+  },
+  "reference": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nfrom collections import Counter\nfrom statistics import median\nfrom contextlib import closing\nimport sqlite3,json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndb=root/'evals/hive_sql/data/shop.sqlite'\ndef sha(f):\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<2000000\n return hashlib.sha256(f.read_bytes()).hexdigest()\nassert sha(db)=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not any(db.with_name(db.name+x).exists() for x in ('-wal','-shm','-journal'))\nwith closing(sqlite3.connect(db.as_uri()+'?mode=ro&immutable=1',uri=True,timeout=2)) as conn:\n conn.execute('pragma query_only=1')\n customers=[r[0] for r in conn.execute('select id from customers order by id')]\n ids=[r[0] for r in conn.execute('select customer_id from orders')]\n assert len(customers)==len(set(customers))==40 and set(ids)<=set(customers)\n hist=Counter(ids)\n counts=[hist[n] for n in customers]\n expected=sorted(zip(customers,counts),key=lambda p:(-p[1],p[0]))\n rows=conn.execute('select c.id, count(o.id) from customers c left join orders o on o.customer_id=c.id group by c.id order by count(o.id) desc,c.id asc').fetchall()\n assert expected==rows and sum(r[1] for r in rows)==len(ids)\n assert rows!=sorted(rows) and any(n>1 for n in Counter(counts).values())\n assert conn.execute('select count(*) from orders').fetchone()[0]==len(ids)\n\nimport io,csv\ndef h(data):return hashlib.sha256(data).hexdigest()\ndef check(pairs):\n n=len(pairs)\n assert len(dict(pairs))==n and all(0<=freq<8 for k,freq in pairs)\n buckets=[sum(count==value for key,count in pairs) for value in range(8)]\n assert sum(buckets)==n and all(1<=x<=8 for x in buckets)\n csv_data=b'customer_id,order_count,tier\\n'+b''.join(b'%d,%d,\\n'%r for r in pairs)\n readback=list(csv.reader(io.StringIO(csv_data.decode('ascii'))))\n assert all(not row[2] for row in readback[1:]) and [(int(x),int(y)) for x,y,_ in readback[1:]]==pairs\n plots=[b\"0 g\\n\"+b\"\".join(b\"%d 12 9 %d re f\\n\"%(9+(i%4)*15,buckets[i]*6) for i in range(start,start+4)) for start in (0,4)]\n axis=b'page,bar,orders,customers\\n'+b''.join(b'%d,%d,%d,%d\\n'%(1+i//4,1+i%4,i,count) for i,count in enumerate(buckets))\n import re,zipfile\n def document(a,b):\n  doc=(b'%PDF-1.4\\n1 0 obj\\n<< /Type /Catalog /Pages 2 0 R >>\\nendobj\\n'\n       b'2 0 obj\\n<< /Type /Pages /Count 2 /Kids [3 0 R 5 0 R] >>\\nendobj\\n')\n  for no,plot in [(3,a),(5,b)]:\n   doc+=f'{no} 0 obj\\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] /Resources << >> /Contents {no+1} 0 R >>\\nendobj\\n'.encode('ascii')\n   doc+=f'{no+1} 0 obj\\n<< /Length {len(plot)} >>\\nstream\\n'.encode('ascii')+plot+b'\\nendstream\\nendobj\\n'\n  xref=len(doc)\n  table=[m.start() for m in re.finditer(b'(?m)^[1-6] 0 obj$',doc)]\n  assert len(table)==6\n  doc+=b'xref\\n0 7\\n0000000000 65535 f \\n'+b''.join(f'{i:010d} 00000 n \\n'.encode('ascii') for i in table)\n  return doc+b'trailer\\n<< /Size 7 /Root 1 0 R >>\\nstartxref\\n'+str(xref).encode('ascii')+b'\\n%%EOF\\n'\n pdf=document(*plots)\n assert pdf!=document(*reversed(plots))\n package={'chart.pdf':pdf,'index.csv':axis,'orders.csv':csv_data}\n buf=io.BytesIO()\n with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as out:\n  for name,value in package.items():\n   info=zipfile.ZipInfo(name)\n   info.create_system=3\n   info.external_attr=0x81800000\n   out.writestr(info,value,compress_type=zipfile.ZIP_DEFLATED,compresslevel=6)\n with zipfile.ZipFile(buf) as z:\n  assert z.testzip() is None and z.namelist()==list(package)\n  assert all(z.read(k)==v for k,v in package.items())\n return dict(pdf_sha256=h(pdf),zip_sha256=h(buf.getvalue()),rows=n,orders=sum(n for _,n in pairs),ordered_pairs_sha256=h(json.dumps(pairs,separators=(',',':')).encode('ascii')),frequencies=buckets,table_sha256=h(csv_data),chart_streams=[h(data) for data in plots],index_sha256=h(axis))\nbaseline=check(expected)\nassert baseline['ordered_pairs_sha256']=='9340873a91f91207ea3ff42113fa43166191fc20d50ea03b04236a53c4a6d089'\nassert baseline['frequencies']==[6,6,6,4,7,6,3,2]\nalt=sorted([(n+1,k) for n,k in enumerate([i for i in range(8) for _ in range(i+1)])],key=lambda x:(-x[1],x[0]))\nchanged=check(alt)\nassert changed['frequencies']==list(range(1,9))\nreverse_ties=check(sorted(expected,key=lambda a:(-a[1],-a[0])))\nassert reverse_ties['table_sha256']!=baseline['table_sha256'] and reverse_ties['chart_streams']==baseline['chart_streams']\nwrong=[(k,1 if n==0 else 0 if n==1 else n) for k,n in expected]\nassert check(wrong)['frequencies']==baseline['frequencies'] and check(wrong)['table_sha256']!=baseline['table_sha256']\nassert sha(db)=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nprint(json.dumps(dict(public=baseline,synthetic=changed,identical_histogram_bad_tables=2,activation='NOT_RUN')))"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-reference.log",
+    "sha256": "a33f3a59d31c18ab65b675c2eb7e695755943311b515e24db43b6dbf0a0fe203",
+    "seconds": 0.078
+  },
+  "file-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-file-test.log",
+    "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+    "seconds": 1.891
+  },
+  "file-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "contract"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-file-contract.log",
+    "sha256": "5bd19534d2af8689ae2fbd084e005d86f4fd7a8ec38653b8c57470b10377bb8c",
+    "seconds": 1.828
+  },
+  "file-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "security"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-file-security.log",
+    "sha256": "7018b7cba5de5c0e4ffa6d21c59accf2ff85d3698445dbd70b10da0ddb810326",
+    "seconds": 1.938
+  },
+  "data-test": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/runner/test_data_primitives.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-data-test.log",
+    "sha256": "eff19f2903ae0cbbdb7741aad5a22260d312366fc65dd694113a698036a426c9",
+    "seconds": 1.75
+  },
+  "data-contract": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/runner/test_data_primitives.py",
+      "contract"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-data-contract.log",
+    "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+    "seconds": 1.859
+  },
+  "data-security": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/runner/test_data_primitives.py",
+      "security"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-data-security.log",
+    "sha256": "87034408dacd793954604010aa430344af9e025d1520d6ddf08bba28c28efce6",
+    "seconds": 1.86
+  },
+  "media-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-media-test.log",
+    "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+    "seconds": 1.687
+  },
+  "media-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "contract"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-media-contract.log",
+    "sha256": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+    "seconds": 1.703
+  },
+  "media-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_media_primitives.py",
+      "security"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-media-security.log",
+    "sha256": "8c3681effdf18e8167d7318b39a04c49ebf28e73768c4b8e5a1ce4d6fac61979",
+    "seconds": 1.766
+  },
+  "pdf-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_pdf_primitives.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-pdf-test.log",
+    "sha256": "b42f9ab0c8a3213c3e3eba1d5a0a422da217c1060188e5e26cd2c7dcffa60af6",
+    "seconds": 3.719
+  },
+  "pdf-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_pdf_primitives.py",
+      "contract"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-pdf-contract.log",
+    "sha256": "ac7ecd8f180195de1d84b5c29f243d55a08321531517c2396b9a253ff4192ffd",
+    "seconds": 1.703
+  },
+  "pdf-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_pdf_primitives.py",
+      "security"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-pdf-security.log",
+    "sha256": "e674eda5179334a836dcb0d95679587b9a0ce21aa65a3ba1c2f1141dddd877ab",
+    "seconds": 1.609
+  },
+  "tool-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_tool_primitives.py",
+      "test"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-tool-test.log",
+    "sha256": "1d183b8f65c037249279777fa5d9daff9d06e060fdf70e2eec1665e08053252d",
+    "seconds": 4.375
+  },
+  "tool-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_tool_primitives.py",
+      "contract"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-tool-contract.log",
+    "sha256": "6594a07262e654f1870a1ef2a738a648e30de06ae5b8a3635d8489250c23de36",
+    "seconds": 3.781
+  },
+  "tool-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_tool_primitives.py",
+      "security"
+    ],
+    "revision": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+    "branch": "hive/W08-a1",
+    "exit": 0,
+    "log": "before-tool-security.log",
+    "sha256": "1f8ab96c6ec497df761cee670a8e93f59222abb30b6ec97803682892a84a7597",
+    "seconds": 1.813
+  }
+}
