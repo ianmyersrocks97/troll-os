@@ -1,0 +1,9 @@
+{
+  "id": "W03-TEST",
+  "criteria": [
+    "Extend the existing durable verification boundary with one V3 test route. Exercise the actual reviewed receipt-conflict test in separate fresh isolated child processes on the two exact historical writer revisions. Original must fail for the specified missing conflict and repaired must pass. Require complete, nonempty bounded structured evidence and a matching exit. No success inferred from process exit or producer claim.",
+    "Bind the identity, revision, inputs and evidence to a host-selected immutable oracle and pins, challenge and verification route. Recheck on replay without durable effects. Refuse changed or swapped code, a different test, text injection, stale or partial answers, vanishing tests, missing checks and unknown tools. Include positive, negative and invalid controls.",
+    "Use a narrow fixed verifier, no job-controlled command, path, repository, environment, test code, release, actual outside receipt, real ledger, DBOS or engine. Bound time, output and scratch and prove failure cleanup, no duplicate receipts and incumbent behavior. Prove all checker and fixture files remain unchanged. No shell, package, third-party, network or model execution."
+  ],
+  "runtime": true
+}

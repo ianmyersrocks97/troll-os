@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T00:26:12+00:00",
+  "updated": "2026-12-15T00:26:41+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -4950,6 +4950,42 @@
       "review.md_sha256": "204b54f0fb84c92cc4eb5d913f665b629b83b8d4985d2b95fb75b32e415345fb",
       "integration.json_sha256": "99ecddd14805bdb3cdeedf1ed39f781907441aab46946c6105442557149b9384",
       "protected.json_sha256": "ba6d1fcb2151f3e3014f3406d55526a829b4a772219a50f443d21a7345d2b297"
+    },
+    {
+      "id": "W03-TEST",
+      "title": "Verify a real regression with the same pinned test on both revisions",
+      "touches": [
+        "scaffold/durable/regression_verifier.py",
+        "scaffold/durable/test_regression_verifier.py",
+        "reports/W03_TEST.md"
+      ],
+      "criteria": "Extend the existing durable verification boundary with one V3 test route. Exercise the actual reviewed receipt-conflict test in separate fresh isolated child processes on the two exact historical writer revisions. Original must fail for the specified missing conflict and repaired must pass. Require complete, nonempty bounded structured evidence and a matching exit. No success inferred from process exit or producer claim. Bind the identity, revision, inputs and evidence to a host-selected immutable oracle and pins, challenge and verification route. Recheck on replay without durable effects. Refuse changed or swapped code, a different test, text injection, stale or partial answers, vanishing tests, missing checks and unknown tools. Include positive, negative and invalid controls. Use a narrow fixed verifier, no job-controlled command, path, repository, environment, test code, release, actual outside receipt, real ledger, DBOS or engine. Bound time, output and scratch and prove failure cleanup, no duplicate receipts and incumbent behavior. Prove all checker and fixture files remain unchanged. No shell, package, third-party, network or model execution.",
+      "source": "W03",
+      "parent": "W03",
+      "state": "DISPATCHED",
+      "deps": [
+        "W01"
+      ],
+      "rank": 53,
+      "attempt": 1,
+      "updated": "2026-12-15T00:26:41+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W03-TEST-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W03-TEST/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Extend the existing durable verification boundary with one V3 test route. Exercise the actual reviewed receipt-conflict test in separate fresh isolated child processes on the two exact historical writer revisions. Original must fail for the specified missing conflict and repaired must pass. Require complete, nonempty bounded structured evidence and a matching exit. No success inferred from process exit or producer claim.",
+        "Bind the identity, revision, inputs and evidence to a host-selected immutable oracle and pins, challenge and verification route. Recheck on replay without durable effects. Refuse changed or swapped code, a different test, text injection, stale or partial answers, vanishing tests, missing checks and unknown tools. Include positive, negative and invalid controls.",
+        "Use a narrow fixed verifier, no job-controlled command, path, repository, environment, test code, release, actual outside receipt, real ledger, DBOS or engine. Bound time, output and scratch and prove failure cleanup, no duplicate receipts and incumbent behavior. Prove all checker and fixture files remain unchanged. No shell, package, third-party, network or model execution."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

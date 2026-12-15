@@ -1,16 +1,17 @@
-# Overseer handoff | 2026-12-15T00:26:12+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T00:26:41+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 1f6699955b1daf6ec39d26d659381c037c0dfe61. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:26:11+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 848d77d92ab2c6d8e2f76c648872955a667f15fc. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:26:41+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-64 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+64 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W03-INSPECT integrated at 1f6699955b1daf6ec39d26d659381c037c0dfe61. The [two Inspect checks](../../reports/W03_INSPECT.md) accepted correct and alternate answers. Wrong counts and a real but incorrect quote failed even when the child exited successfully. Both fallback runs reproduced the [six original control results](packets/W03/a1/s9-inspect-pair.json). Replay rechecks the score and binding. Public SQL and synthetic text only. No live route, human calibration or sealed evaluation. See [integration](packets/W03-INSPECT/a1/integration.json).
+Prepared W03-TEST a1. Serial builder on hive/W03-TEST-a1. See [W03-TEST brief](packets/W03-TEST/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
-- [S0-05-PROJECT](packets/S0-05-PROJECT/a1/integration.json) b38f5f3 and [route checker](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Offline Inspect projection only. Bind the signed trial and correct task name at the host. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) include mixed SQL 13/3. Historical per-sample results unknown.
+- [W03-INSPECT](packets/W03-INSPECT/a1/integration.json) 1f66999 verified fixed SQL and extraction via genuine scorers. [W03 test pair](packets/W03/a1/s9-test-pair.json) found the known missing conflict on the old writer only.
+- [S0-05-PROJECT](packets/S0-05-PROJECT/a1/integration.json) b38f5f3 and [route checker](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Offline Inspect projection only. Bind the authenticated trial and correct task name at the host. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) include mixed SQL 13/3. Historical per-sample results unknown.
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Pinned proxy, 3 normal, 0 private and 3 restored events. Synthetic transport. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
 - [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.
 - [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. [All 24](../../receipts/README.md#final-disposition-receipts) reviewed. 14 deferred, 9 blocked for execution, 1 archive. 0 admitted. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 inputs with no attributed packages. A-03 to A-06 complete. Ruflo 3.88.0 differs from acquisition. No root LongHorizon coverage. [Image gates](packets/S0-09/a1/s9-gates.json).

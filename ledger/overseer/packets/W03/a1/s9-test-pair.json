@@ -1,0 +1,43 @@
+{
+  "utc": "2026-12-15T00:26:24+00:00",
+  "base": "848d77d92ab2c6d8e2f76c648872955a667f15fc",
+  "oracle": {
+    "file": "scaffold/durable/test_receipt_effect.py",
+    "commit": "3b7f94fac0e037a74a08b2287929e246251d2780",
+    "sha256": "441f9f7a1fdbb98cfb504c3cbd295d78f1131e917170a443597a38c8b2280a6f",
+    "case": "Publication.test_replay_and_conflict"
+  },
+  "subject": "scaffold/durable/receipt_effect.py",
+  "trial_commits": [
+    "4c00967e87a87ce4ae0ec2e1d6af29be9cfdf494",
+    "3b7f94fac0e037a74a08b2287929e246251d2780"
+  ],
+  "trials": [
+    {
+      "sha256": "3711d8cf1512ad5ddd8256f8556fb64997c1847c2b4ae2e40f80e421e3f8dc0d",
+      "exit": 1,
+      "tests": 1,
+      "missed_conflict": 1,
+      "success": false,
+      "remaining": 0
+    },
+    {
+      "sha256": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
+      "exit": 0,
+      "tests": 1,
+      "missed_conflict": 0,
+      "success": true,
+      "remaining": 0
+    }
+  ],
+  "scope": "Public local writer from two immutable Git blobs under -IB -S. Exact same test source from reviewed merge in each fresh isolated Python process. No checkout, other test imports, production receipts, database, candidate input, engine, external files or holdout. Negative expected Conflict not raised only. All temp output in W03/a1 removed by TemporaryDirectory.",
+  "python_sha256": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec",
+  "argv": [
+    "current Python",
+    "-IB",
+    "-S",
+    "-c",
+    "<synthetic test only>"
+  ],
+  "verifier_source_sha256": "1e08bfe32068b96093f0512a13295295bc099d2a021dfb2a70626fad763e1f4b"
+}
