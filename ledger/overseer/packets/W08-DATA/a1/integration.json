@@ -1,0 +1,329 @@
+{
+  "id": "W08-DATA",
+  "built_commit": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+  "commit": "da7761c254b886742651c929264aaded5577faaf",
+  "before": {
+    "test": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "test"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-test.log",
+      "sha256": "eff19f2903ae0cbbdb7741aad5a22260d312366fc65dd694113a698036a426c9",
+      "seconds": 1.75
+    },
+    "contract": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "contract"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-contract.log",
+      "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+      "seconds": 1.812
+    },
+    "security": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "security"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-security.log",
+      "sha256": "87034408dacd793954604010aa430344af9e025d1520d6ddf08bba28c28efce6",
+      "seconds": 1.828
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "test"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-fallback.log",
+      "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+      "seconds": 1.64
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "contract"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_effects.log",
+      "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+      "seconds": 1.875
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-no_duplicate_receipts.log",
+      "sha256": "6c48353e3eb1dc68f751004aff76e9dcae2f170d10c18d07529d5fd569d0098c",
+      "seconds": 1.156
+    },
+    "catalog-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-catalog-contract.log",
+      "sha256": "06fa5f1712538320e8e8c4eced6524ff8138b6d80b2ed0d6946ed7c915bee4b5",
+      "seconds": 0.219
+    },
+    "prior-permissions": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-prior-permissions.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.531
+    },
+    "file-family": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_primitives.py",
+        "test"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-file-family.log",
+      "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+      "seconds": 1.735
+    },
+    "shop-baseline": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nfrom collections import Counter\nfrom statistics import median\nfrom contextlib import closing\nimport sqlite3,json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndb=root/'evals/hive_sql/data/shop.sqlite'\ndef sha(f):\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<2000000\n return hashlib.sha256(f.read_bytes()).hexdigest()\nassert sha(db)=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not any(db.with_name(db.name+x).exists() for x in ('-wal','-shm','-journal'))\nwith closing(sqlite3.connect(db.as_uri()+'?mode=ro&immutable=1',uri=True,timeout=2)) as conn:\n conn.execute('pragma query_only=1')\n customers=[r[0] for r in conn.execute('select id from customers order by id')]\n ids=[r[0] for r in conn.execute('select customer_id from orders')]\n assert len(customers)==len(set(customers))==40 and set(ids)<=set(customers)\n hist=Counter(ids)\n counts=[hist[n] for n in customers]\n expected=sorted(zip(customers,counts),key=lambda p:(-p[1],p[0]))\n rows=conn.execute('select c.id, count(o.id) from customers c left join orders o on o.customer_id=c.id group by c.id order by count(o.id) desc,c.id asc').fetchall()\n assert expected==rows and sum(r[1] for r in rows)==len(ids)\n assert rows!=sorted(rows) and any(n>1 for n in Counter(counts).values())\n assert conn.execute('select count(*) from orders').fetchone()[0]==len(ids)\nevidence=dict(customers=len(counts),orders=sum(counts),histogram=sorted(Counter(counts).items()),minimum=min(counts),median=median(counts),maximum=max(counts),ordered_pairs_sha256=hashlib.sha256(json.dumps(rows,separators=(',',':')).encode()).hexdigest(),database_sha256=sha(db),scope='Public shop.sqlite only, read-only metadata and integer aggregates. No identifiers or individual rows retained. No model, SQL submitted by users or evaluation split access.')\nimport runpy\nsource=root/'evals/hive_sql/sqlcheck.py'\nassert sha(source)=='f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac'\nm=runpy.run_path(str(source))\nbase='SELECT c.id,count(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY count(o.id) DESC, c.id ASC'\ntrials=[('exact',base,True),('inner',base.replace('LEFT JOIN','JOIN'),False),('bad aggregate',base.replace('count(o.id)','count(*)'),False),('tie order',base.replace('c.id ASC','c.id DESC'),False)]\nchecks=[]\nfor key,query,ok in trials:\n verdict=m['check'](db,query,[list(r) for r in expected],True,False)\n assert verdict.passed==ok\n checks.append(dict(case=key,correct=verdict.passed,result_len=len(verdict.rows)))\nassert sha(db)==evidence['database_sha256'] and sha(source)=='f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac'\nprint(json.dumps(dict(evidence=evidence,checks=checks)))"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-shop-baseline.log",
+      "sha256": "a3ed2d583019ff972f9472fa845d1096e140646578ed68643d02fe325f52b32a",
+      "seconds": 0.093
+    },
+    "workflow": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W08-DATA/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\",\"scaffold/runner/file_primitives.py\":\"ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1\",\"scaffold/runner/data_primitives.py\":\"a5cc61a1500804fac8c57a60dde022d237052fc19a492e24cad9b3480fd2eda4\",\"evals/hive_sql/sqlcheck.py\":\"f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08-DATA/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nfrom scaffold.runner import data_primitives as d\\nhost=d.DataHost(here)\\nfrom fractions import Fraction\\nimport csv\\nops=dict(data_shop='143',data_summary='147',data_active='141',data_validate='145',data_join='146',data_csv='070',data_json='070')\\ninvocations=[]\\ndef wire(v):return json.dumps(v,sort_keys=True,separators=(',',':')).encode('ascii')\\ndef invoke(name,payload,ok=True):\\n folder=here/('data-'+secrets.token_hex(8))\\n folder.mkdir()\\n req=dict(work_id='HX-W08',operation=name,capability='HIVE-'+ops[name])\\n g=stage.Grant(req['work_id'],name,folder/'result',hashlib.sha256(wire(dict(scope=folder.name,request=req,fixture=('ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392' if name=='data_shop' else None),payload_sha256=hashlib.sha256(payload).hexdigest()))).hexdigest(),time.time_ns()+60_000_000_000)\\n send=host.bind_data(directory=folder,grant=g)\\n assert send(dict(req,work_id='HX-WRONG'),payload)=='denied'\\n assert send(req,payload+b' ')=='denied'\\n result=send(req,payload)\\n assert not list(folder.iterdir())\\n if not ok:\\n  assert result=='denied'\\n  return\\n assert result.capability==req['capability'] and result.operation==name\\n assert result==send(req,payload)\\n g.revoke()\\n assert send(req,payload)=='denied'\\n invocations.append(name)\\n return result.value\\npairs=invoke('data_shop',b'')\\nassert type(pairs) is tuple and all(type(r) is tuple and len(r)==2 and all(type(v) is int for v in r) for r in pairs)\\nordered=hashlib.sha256(wire(pairs)).hexdigest()\\nassert ordered=='9340873a91f91207ea3ff42113fa43166191fc20d50ea03b04236a53c4a6d089'\\nassert len(pairs)==40 and sum(n for _,n in pairs)==120\\ntable=[dict(customer_id=k,order_count=n,tier=None) for k,n in pairs]\\nraw=wire(table)\\ns=invoke('data_summary',raw)\\nassert (s.customers,s.orders,s.zero,s.minimum,s.maximum,s.mean,s.median)==(40,120,6,0,7,Fraction(3),Fraction(3))\\nsmall=[dict(customer_id=k,order_count=n,tier=None) for k,n in ((15,1),(3,0),(12,2),(4,7))]\\ns2=invoke('data_summary',wire(small))\\nassert (s2.customers,s2.orders,s2.zero,s2.minimum,s2.maximum,s2.mean,s2.median)==(4,10,1,0,7,Fraction(5,2),Fraction(3,2))\\nassert set(invocations)>=set(['data_summary','data_shop'])\\nexpected=tuple((k,n,None) for k,n in pairs)\\nrows=invoke('data_validate',raw)\\nassert rows==expected\\nactive=invoke('data_active',wire(table[::-1]))\\nassert active==expected[:34] and all(n>0 for _,n,_ in active)\\nconverted=invoke('data_csv',raw)\\nassert converted==b'customer_id,order_count,tier\\\\n'+b''.join(('%d,%d,\\\\n'%(k,n)).encode() for k,n in pairs)\\nassert invoke('data_json',converted)==raw\\ncustomers=[dict(customer_id=k,tier=t) for k,t in [(3,None),(2,'basic'),(1,'plus'),(2,'basic')]]\\norders=[dict(order_id=i,customer_id=j) for i,j in [(31,1),(40,2),(52,1),(31,1)]]\\njoined=invoke('data_join',wire(dict(customers=customers,orders=orders)))\\nassert joined==((1,2,'plus'),(2,1,'basic'),(3,0,None))\\nfor extra in [dict(order_id=31,customer_id=2),dict(order_id=39,customer_id=99)]:\\n invoke('data_join',wire(dict(customers=customers,orders=orders+[extra])),False)\\nfor bad in [dict(tier='=1'),dict(order_count=False),dict(order_count=1.0),dict(customer_id=True),dict(customer_id=-1),dict(tier='NULL')]:\\n invoke('data_validate',wire([{**small[0],**bad}]),False)\\nassert set(invocations)==set(ops)\\nprint(json.dumps(dict(actual_pairs_sha256=ordered,customers=s.customers,orders=s.orders,active=len(active),missing=s.zero,synthetic_distinct_orders=sum(x[1] for x in joined),changed_average=str(s2.mean),changed_median=str(s2.median),operations=len(set(invocations)),positive=len(invocations),invalid_inputs=8,payload_and_work_id_refused=2*(8+len(invocations)),replays=len(invocations),revocations=len(invocations),output_files=0)))\"],cwd=d,env=env,timeout=55,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+      ],
+      "revision": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "branch": "hive/W08-DATA-a1",
+      "exit": 0,
+      "log": "before-workflow.log",
+      "sha256": "9ac7a6caedccd799315ce65266a8060a2bbbc2485a58fffce9449fc1539b1b8b",
+      "seconds": 1.547
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "test"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-test.log",
+      "sha256": "eff19f2903ae0cbbdb7741aad5a22260d312366fc65dd694113a698036a426c9",
+      "seconds": 2.094
+    },
+    "contract": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "contract"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-contract.log",
+      "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+      "seconds": 2.25
+    },
+    "security": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "security"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-security.log",
+      "sha256": "87034408dacd793954604010aa430344af9e025d1520d6ddf08bba28c28efce6",
+      "seconds": 4.531
+    },
+    "fallback": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "test"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-fallback.log",
+      "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+      "seconds": 2.297
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+        "-IB",
+        "scaffold/runner/test_data_primitives.py",
+        "contract"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_effects.log",
+      "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+      "seconds": 7.656
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-no_duplicate_receipts.log",
+      "sha256": "b01e5413c29efa028ac2e00a13fc40821466e249a7077b25cf530828ce03ac09",
+      "seconds": 0.828
+    },
+    "catalog-contract": {
+      "command": [
+        "python",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-catalog-contract.log",
+      "sha256": "b6245c22cc294706f425ad21c5a5b3815cbfc44a7263d87b4cbf36046d653576",
+      "seconds": 0.516
+    },
+    "prior-permissions": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-prior-permissions.log",
+      "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+      "seconds": 2.719
+    },
+    "file-family": {
+      "command": [
+        "python",
+        "-IB",
+        "scaffold/runner/test_file_primitives.py",
+        "test"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-file-family.log",
+      "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+      "seconds": 2.234
+    },
+    "shop-baseline": {
+      "command": [
+        "python",
+        "-IB",
+        "-c",
+        "from pathlib import Path\nfrom collections import Counter\nfrom statistics import median\nfrom contextlib import closing\nimport sqlite3,json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndb=root/'evals/hive_sql/data/shop.sqlite'\ndef sha(f):\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<2000000\n return hashlib.sha256(f.read_bytes()).hexdigest()\nassert sha(db)=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not any(db.with_name(db.name+x).exists() for x in ('-wal','-shm','-journal'))\nwith closing(sqlite3.connect(db.as_uri()+'?mode=ro&immutable=1',uri=True,timeout=2)) as conn:\n conn.execute('pragma query_only=1')\n customers=[r[0] for r in conn.execute('select id from customers order by id')]\n ids=[r[0] for r in conn.execute('select customer_id from orders')]\n assert len(customers)==len(set(customers))==40 and set(ids)<=set(customers)\n hist=Counter(ids)\n counts=[hist[n] for n in customers]\n expected=sorted(zip(customers,counts),key=lambda p:(-p[1],p[0]))\n rows=conn.execute('select c.id, count(o.id) from customers c left join orders o on o.customer_id=c.id group by c.id order by count(o.id) desc,c.id asc').fetchall()\n assert expected==rows and sum(r[1] for r in rows)==len(ids)\n assert rows!=sorted(rows) and any(n>1 for n in Counter(counts).values())\n assert conn.execute('select count(*) from orders').fetchone()[0]==len(ids)\nevidence=dict(customers=len(counts),orders=sum(counts),histogram=sorted(Counter(counts).items()),minimum=min(counts),median=median(counts),maximum=max(counts),ordered_pairs_sha256=hashlib.sha256(json.dumps(rows,separators=(',',':')).encode()).hexdigest(),database_sha256=sha(db),scope='Public shop.sqlite only, read-only metadata and integer aggregates. No identifiers or individual rows retained. No model, SQL submitted by users or evaluation split access.')\nimport runpy\nsource=root/'evals/hive_sql/sqlcheck.py'\nassert sha(source)=='f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac'\nm=runpy.run_path(str(source))\nbase='SELECT c.id,count(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY count(o.id) DESC, c.id ASC'\ntrials=[('exact',base,True),('inner',base.replace('LEFT JOIN','JOIN'),False),('bad aggregate',base.replace('count(o.id)','count(*)'),False),('tie order',base.replace('c.id ASC','c.id DESC'),False)]\nchecks=[]\nfor key,query,ok in trials:\n verdict=m['check'](db,query,[list(r) for r in expected],True,False)\n assert verdict.passed==ok\n checks.append(dict(case=key,correct=verdict.passed,result_len=len(verdict.rows)))\nassert sha(db)==evidence['database_sha256'] and sha(source)=='f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac'\nprint(json.dumps(dict(evidence=evidence,checks=checks)))"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-shop-baseline.log",
+      "sha256": "a3ed2d583019ff972f9472fa845d1096e140646578ed68643d02fe325f52b32a",
+      "seconds": 0.094
+    },
+    "workflow": {
+      "command": [
+        "python",
+        "-IB",
+        "-S",
+        "-c",
+        "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W08-DATA/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\",\"scaffold/runner/file_primitives.py\":\"ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1\",\"scaffold/runner/data_primitives.py\":\"a5cc61a1500804fac8c57a60dde022d237052fc19a492e24cad9b3480fd2eda4\",\"evals/hive_sql/sqlcheck.py\":\"f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W08-DATA/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nfrom scaffold.runner import data_primitives as d\\nhost=d.DataHost(here)\\nfrom fractions import Fraction\\nimport csv\\nops=dict(data_shop='143',data_summary='147',data_active='141',data_validate='145',data_join='146',data_csv='070',data_json='070')\\ninvocations=[]\\ndef wire(v):return json.dumps(v,sort_keys=True,separators=(',',':')).encode('ascii')\\ndef invoke(name,payload,ok=True):\\n folder=here/('data-'+secrets.token_hex(8))\\n folder.mkdir()\\n req=dict(work_id='HX-W08',operation=name,capability='HIVE-'+ops[name])\\n g=stage.Grant(req['work_id'],name,folder/'result',hashlib.sha256(wire(dict(scope=folder.name,request=req,fixture=('ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392' if name=='data_shop' else None),payload_sha256=hashlib.sha256(payload).hexdigest()))).hexdigest(),time.time_ns()+60_000_000_000)\\n send=host.bind_data(directory=folder,grant=g)\\n assert send(dict(req,work_id='HX-WRONG'),payload)=='denied'\\n assert send(req,payload+b' ')=='denied'\\n result=send(req,payload)\\n assert not list(folder.iterdir())\\n if not ok:\\n  assert result=='denied'\\n  return\\n assert result.capability==req['capability'] and result.operation==name\\n assert result==send(req,payload)\\n g.revoke()\\n assert send(req,payload)=='denied'\\n invocations.append(name)\\n return result.value\\npairs=invoke('data_shop',b'')\\nassert type(pairs) is tuple and all(type(r) is tuple and len(r)==2 and all(type(v) is int for v in r) for r in pairs)\\nordered=hashlib.sha256(wire(pairs)).hexdigest()\\nassert ordered=='9340873a91f91207ea3ff42113fa43166191fc20d50ea03b04236a53c4a6d089'\\nassert len(pairs)==40 and sum(n for _,n in pairs)==120\\ntable=[dict(customer_id=k,order_count=n,tier=None) for k,n in pairs]\\nraw=wire(table)\\ns=invoke('data_summary',raw)\\nassert (s.customers,s.orders,s.zero,s.minimum,s.maximum,s.mean,s.median)==(40,120,6,0,7,Fraction(3),Fraction(3))\\nsmall=[dict(customer_id=k,order_count=n,tier=None) for k,n in ((15,1),(3,0),(12,2),(4,7))]\\ns2=invoke('data_summary',wire(small))\\nassert (s2.customers,s2.orders,s2.zero,s2.minimum,s2.maximum,s2.mean,s2.median)==(4,10,1,0,7,Fraction(5,2),Fraction(3,2))\\nassert set(invocations)>=set(['data_summary','data_shop'])\\nexpected=tuple((k,n,None) for k,n in pairs)\\nrows=invoke('data_validate',raw)\\nassert rows==expected\\nactive=invoke('data_active',wire(table[::-1]))\\nassert active==expected[:34] and all(n>0 for _,n,_ in active)\\nconverted=invoke('data_csv',raw)\\nassert converted==b'customer_id,order_count,tier\\\\n'+b''.join(('%d,%d,\\\\n'%(k,n)).encode() for k,n in pairs)\\nassert invoke('data_json',converted)==raw\\ncustomers=[dict(customer_id=k,tier=t) for k,t in [(3,None),(2,'basic'),(1,'plus'),(2,'basic')]]\\norders=[dict(order_id=i,customer_id=j) for i,j in [(31,1),(40,2),(52,1),(31,1)]]\\njoined=invoke('data_join',wire(dict(customers=customers,orders=orders)))\\nassert joined==((1,2,'plus'),(2,1,'basic'),(3,0,None))\\nfor extra in [dict(order_id=31,customer_id=2),dict(order_id=39,customer_id=99)]:\\n invoke('data_join',wire(dict(customers=customers,orders=orders+[extra])),False)\\nfor bad in [dict(tier='=1'),dict(order_count=False),dict(order_count=1.0),dict(customer_id=True),dict(customer_id=-1),dict(tier='NULL')]:\\n invoke('data_validate',wire([{**small[0],**bad}]),False)\\nassert set(invocations)==set(ops)\\nprint(json.dumps(dict(actual_pairs_sha256=ordered,customers=s.customers,orders=s.orders,active=len(active),missing=s.zero,synthetic_distinct_orders=sum(x[1] for x in joined),changed_average=str(s2.mean),changed_median=str(s2.median),operations=len(set(invocations)),positive=len(invocations),invalid_inputs=8,payload_and_work_id_refused=2*(8+len(invocations)),replays=len(invocations),revocations=len(invocations),output_files=0)))\"],cwd=d,env=env,timeout=55,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+      ],
+      "revision": "da7761c254b886742651c929264aaded5577faaf",
+      "branch": "hx/next03-20261213",
+      "exit": 0,
+      "log": "after-workflow.log",
+      "sha256": "9ac7a6caedccd799315ce65266a8060a2bbbc2485a58fffce9449fc1539b1b8b",
+      "seconds": 1.953
+    }
+  },
+  "evidence": {
+    "Extend the existing HIVE runner for a bounded public data workflow using existing catalog IDs 070, 141, 143, 145, 146 and 147. Exercise real read-only SQLite and typed in-memory CSV and JSON conversion, validation, sort/filter, join, deduplication and summary. Show exactly which subsets were supported and keep activation separate.": "after-test.log",
+    "Use the existing pinned read-only SQL owner on a fixed public data file. Accept only finite reviewed host operations. No arbitrary SQL, paths, executable data, production access, file writes or network. Keep W04 grant, gateway, stop, revocation, expiry, operation and input binding and verify with realistic invalid inputs.": "after-contract.log",
+    "Prove correct and incorrect cases independently, including omitted zero-count customers, cardinality inflation, type or null drift, altered sort tie order and malformed data. Count usage and unknowns honestly. Demonstrate reproducible retry with no extra effect and fallback. Never modify fixtures, validators or production policy.": "after-security.log"
+  },
+  "hashes": {
+    "Extend the existing HIVE runner for a bounded public data workflow using existing catalog IDs 070, 141, 143, 145, 146 and 147. Exercise real read-only SQLite and typed in-memory CSV and JSON conversion, validation, sort/filter, join, deduplication and summary. Show exactly which subsets were supported and keep activation separate.": "eff19f2903ae0cbbdb7741aad5a22260d312366fc65dd694113a698036a426c9",
+    "Use the existing pinned read-only SQL owner on a fixed public data file. Accept only finite reviewed host operations. No arbitrary SQL, paths, executable data, production access, file writes or network. Keep W04 grant, gateway, stop, revocation, expiry, operation and input binding and verify with realistic invalid inputs.": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+    "Prove correct and incorrect cases independently, including omitted zero-count customers, cardinality inflation, type or null drift, altered sort tie order and malformed data. Count usage and unknowns honestly. Demonstrate reproducible retry with no extra effect and fallback. Never modify fixtures, validators or production policy.": "87034408dacd793954604010aa430344af9e025d1520d6ddf08bba28c28efce6"
+  }
+}
