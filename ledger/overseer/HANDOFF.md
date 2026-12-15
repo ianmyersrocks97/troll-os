@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T09:29:38+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T09:34:12+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4ee3b39a95e6901800fe8163f2efdedf3971f98b. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:12:22+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9bff54a44209007080f6ece62bce3e3042949b78. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T09:34:12+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-94 DONE, 1 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+95 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-W19-PAIR builder 720153d0f62b61dfe2731af9d84653423fba64cd has passed local pre-merge checks. Fresh independent review pending. The continuation branch is checked out, and the task branch is hive/W19-PAIR-a1.
+No active worker. W19-PAIR integrated at 9bff54a44209007080f6ece62bce3e3042949b78. One Windows host, two processes and synthetic sensors. TLS 1.3, 12 attempts with eight accepted and four cancelled in each comparison run. A separate disconnect led to one receipt over two attempts. No PC-to-PC pairing or relay claim. Use the full interpreter path in [Checks](packets/W19-PAIR/a1/integration.json) for [these tests](../../reports/W19_PAIR.md). Bare system Python [stopped before launch](packets/W19-PAIR/a1/before-wrong-interpreter.log). See [integration](packets/W19-PAIR/a1/integration.json).
 
 ## Session 9
 
+- [W19-PAIR](packets/W19-PAIR/a1/integration.json) 9bff54a. Same-host TLS. Real disconnect, one receipt after fresh enrollment. No network or hardware claim.
 - [W18-LOCAL](packets/W18-LOCAL/a1/integration.json) 37d757f. [Eight jobs](packets/W18-LOCAL/a1/s9-continuity.json), disabled, real refusal and held-job restart. No provider trial.
 - [W13](packets/W13/a1/integration.json) 19de72a. Four in-memory recordings, 239 frames. Read-only OBS counters. No playback, device or streaming.
 - [W13-TRACK](packets/W13-TRACK/a1/integration.json) 95110a6. Four motion clips, 243 keys, activity leads sound threshold by 38-41 ms. See [review methods](packets/W13-TRACK/a1/review.md).
@@ -17,9 +18,9 @@ W19-PAIR builder 720153d0f62b61dfe2731af9d84653423fba64cd has passed local pre-m
 - [W16](packets/W16/a1/integration.json) 3bbe201. [Console](packets/W16/a1/s9-console-after.json) approved Glass twice across restart and quit Prints before any read. Trial only.
 - [HI-06-DAG](packets/HI-06-DAG/a1/integration.json) 145913d. Checked 4,096 graphs beyond the baseline, two real jobs verified, parent pending. No candidate run.
 - [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.
-- [W15](packets/W15/a2/integration.json) 60a502a. Saved-state keyboard journey and [guide](../../reports/W15.md). Two restarts, two resizes, all 15 labels, no duplicate action. Only the submission timestamp changed on late Do.
+- W15 60a502a. Keyboard [guide](../../reports/W15.md) and saved workflow.
 - W15-FOCUS 838aa91 fixed three clipped labels. W15 a1 retained.
-- [HI-03-SCOPE](packets/HI-03-SCOPE/a1/integration.json) 27921aa. One synthetic lookup after restart, 2/2 with zero cross-scope. Withdrawal retained history. No live memory access or Ruflo activation.
+- HI-03-SCOPE 27921aa. 2/2 scoped lookups, no live memory.
 - W16-CONTAINED Windows Pilot plus Linux Landlock. Supervisor survives.
 - W14-FIXTURE Windows and WSL matched. No OS choice. W07-PROFILE verified two GGUF artifacts, no load.
 - W11 verified two synthetic sites. HIVE-437 candidate only. W09-DEV SQL, conflicts, prior repair red and green. W08 five families, 26 operations, 21 IDs.

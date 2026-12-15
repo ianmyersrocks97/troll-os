@@ -1,0 +1,129 @@
+{
+  "test": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/runner/test_paired_trial.py",
+      "test"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "49f5497b39b297c56a48850b32f55ae46ce7f3bef9f9ab1baa1af7cc6d48a7c5",
+    "seconds": 45.75
+  },
+  "contract": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/runner/test_paired_trial.py",
+      "contract"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "cf1ee8921e9a468e246267babca1d86a27be3484aedfb0fe87653bbf61a0510e",
+    "seconds": 18.859
+  },
+  "security": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/runner/test_paired_trial.py",
+      "security"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "00aacbfcf711adf3f4d0e293b53ee0194c2c101c2003c26fc16ad85361b429de",
+    "seconds": 9.641
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "test"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+    "seconds": 1.766
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+      "-IB",
+      "scaffold/runner/test_paired_trial.py",
+      "test"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "54b6091c43d6128c19a304ac25ea24f5e857e41a4adc70b878a218c8b4022c2d",
+    "seconds": 26.328
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "34c98b8db3d4b2d14f64b8ae6e76bb39d11dfe26375463c03cfbc759a3920c0c",
+    "seconds": 0.703
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.843
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_resource_window.py",
+      "security"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-security.log",
+    "sha256": "8c4c096abb1a80033008ddd8c85d89b86f28398b0f7d2dfeb1164b73830a5a3e",
+    "seconds": 21.172
+  },
+  "deps": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from email.parser import BytesHeaderParser\nfrom pathlib import Path,PurePosixPath\nimport sys,csv,base64,hashlib,io,json,stat,os,re\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert Path.cwd().resolve()==root and not (root/'ledger/overseer/STOP').exists()\ndef get(path):\n assert path.resolve(strict=True)==path and all(not (p.lstat().st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT) for p in (path,*path.parents))\n assert path.is_file() and path.stat().st_size<16_000_000\n return path.read_bytes()\ndef sha(data):return hashlib.sha256(data).hexdigest()\ndef checked(path,digest):\n raw=get(path)\n assert sha(raw)==digest\n return json.loads(raw)\npins=checked(root/'pins.yaml','5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef')\nenv=checked(root/'ledger/overseer/packets/W05/a1/s9-dbos-preflight.json','a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7')\nosv=checked(Path('D:/Plans/hexGenieOS/evidence/s0-02/lock-osv.json'),'337e42db73d5b1870216c95dce211bb16736c0aaafd03b14c18e4acc7f991624')\nlock=get(root/'requirements.lock')\nassert sha(lock)==env['lock_sha256']==osv['lock_sha256']==pins['python_lock']['sha256']\ninterpreter=Path(env['python'])\nvenv=interpreter.parents[1]\nassert sha(get(interpreter))==env['interpreter_sha256'] and venv==Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix')\nsite=venv/'Lib/site-packages'\ndeps={}\nfor name in ('cryptography','cffi','pycparser'):\n info=pins['tools'][name]\n version,=re.findall(r'(?m)^'+name+r'==([0-9.]+) ',lock.decode())\n assert version==info['version'] and info['sha256_manifest_digest']==sha(lock)\n assert info['status']=='HASH_VERIFIED_INSTALLED' and info['advisories']['status']=='NO_MATCH'\n idx,=[i for i,q in enumerate(osv['request']['queries']) if q=={'package':{'name':name,'ecosystem':'PyPI'},'version':version}]\n assert osv['response']['results'][idx]=={}\n folder=site/(name+'-'+version+'.dist-info')\n meta=BytesHeaderParser().parsebytes(get(folder/'METADATA'))\n assert meta['Name'].lower()==name and meta['Version']==version\n edges=[e for e in meta.get_all('Requires-Dist',[]) if 'extra' not in e]\n assert all(e.split('>')[0].split(';')[0].strip() in ('cffi','pycparser') or e==\"typing-extensions>=4.13.2 ; python_full_version < '3.11'\" for e in edges)\n record=get(folder/'RECORD')\n native={};notices={};seen=set();excluded=[];size=0\n for label,digest,n in csv.reader(io.StringIO(record.decode('utf8'))):\n  rel=PurePosixPath(label.replace('\\\\','/'))\n  if rel.as_posix()=='../../Scripts/cffi-gen-src.exe':\n   assert name=='cffi';excluded.append('cffi-gen-src.exe');continue\n  assert not rel.is_absolute() and ':' not in label and '..' not in rel.parts and rel.suffix not in {'.exe','.pth','.bat','.ps1'}\n  if not digest:\n   assert rel.as_posix()==folder.name+'/RECORD' or rel.suffix=='.pyc'\n   continue\n  assert rel not in seen\n  raw=get(site/rel)\n  assert int(n)==len(raw) and digest=='sha256='+base64.urlsafe_b64encode(bytes.fromhex(sha(raw))).decode().rstrip('='),label\n  if rel.suffix.lower() in ('.pyd','.dll'):native[rel.as_posix()]=sha(raw)\n  if '.dist-info/' in label and 'license' in label.lower():notices[label]=sha(raw)\n  seen.add(rel);size+=len(raw)\n assert len(seen)>2 and notices\n deps[name]=dict(version=version,record_sha256=sha(record),records=len(seen),bytes=size,native=native,excluded_entrypoints=excluded,labels=edges,terms_lead=info['license'],notices=notices,osv_index=idx,osv_capture_time=osv['checked_at'],osv_matches_then=0)\nprint(json.dumps(deps,sort_keys=True))"
+    ],
+    "revision": "9bff54a44209007080f6ece62bce3e3042949b78",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-deps.log",
+    "sha256": "6252e8af2e48ea4fc0124fabadb1c05c28f4b3a031f18da86e2480a156c235a6",
+    "seconds": 0.203
+  }
+}
