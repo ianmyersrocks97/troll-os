@@ -1,0 +1,9 @@
+{
+  "id": "HI-02",
+  "criteria": [
+    "Synthetic multi-step job, context refresh, injected crash and independent audit. Show accepted checkpoint survives. Compare the installed direct runner to the existing DBOS arm for this requirement with real, scoped fresh processes and precise limits. Identify any wrong next step, lost progress or duplicate action under the preregistered criteria. No live model, unadmitted package or real CLI.",
+    "Prove a new explicit retry after cancellation before publication using a fresh controller with no access to producer-supplied state beyond the verified host-owned handoff. Verify the job, inputs, DBOS progress, HIVE history and effects, output and receipt independently across cancellation, retry and replay. Demonstrate real invalid and substituted evidence refused before launch, absence of implicit retry or automatic revival, STOP and cleanup. Do not modify or duplicate the existing runner, scheduler, Store, pipeline, authority, checkpoints, or production policy.",
+    "Make the conditional HI-02 pilot decision only for this exact task. Distinguish the installed recovery result from a candidate run. Keep the incumbent when the measured gap is absent. Account for TGT-05 and actual requirements. Attribute quality, time, attempts, resource, token and rollback limits honestly. Compare to the uninterrupted and interrupted controls, repeat authority, direct fallback and one-effect checks. No new runtime approval, holdout, automatic promotion or live effect."
+  ],
+  "runtime": true
+}

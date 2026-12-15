@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T11:53:37+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T11:54:34+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 448988851424c153a1cfbc79ee1a89c4058be4cf. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:53:36+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation d09abce3e471ae38a8f8779af09e16bb41d4c505. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T11:54:34+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-102 DONE, 0 in progress, 25 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+102 DONE, 1 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W25-SHADOW integrated at 448988851424c153a1cfbc79ee1a89c4058be4cf. Frozen structure-only correction scored 10/10 vs 4/10 with one attempt each on open synthetic examples. Six more documents scored 2/2/6 across three rules. The 3,888 additional pure calls test offsets only. Replay trusts host choice. No independent sealed trial, policy or production change. [Reproduce](../../reports/W25_SHADOW.md). See [integration](packets/W25-SHADOW/a1/integration.json).
+Prepared HI-02 a1. Serial builder on hive/HI-02-a1. See [HI-02 brief](packets/HI-02/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
