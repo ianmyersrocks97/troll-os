@@ -1,0 +1,337 @@
+{
+  "historical_pin": "e18e158509fc5d447dcc50e9cbefc090b6934ddcf9efe4f1d6038ddddde29381",
+  "source_records": 76235,
+  "scope": "Only the first two checks read the full historical inventory. The other cases isolate behaviors on derived controls. No change to the original image, metadata, package database, or files.",
+  "results": {
+    "stored historical inventory": {
+      "exit": 0,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "historical"
+      ],
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout": {
+        "build": false,
+        "counts": {
+          "distinct": 65141,
+          "empty": 116,
+          "files": 76235,
+          "incomplete": 404,
+          "matched_distinct": 421,
+          "matched_records": 429,
+          "ostree": 4,
+          "other": 0,
+          "packaged_paths": 425,
+          "reference": 421,
+          "reference_sha256": "eba0d605ff4ace6d982720a2fb789c9fdfed42b906ceabe487ffd2b838d754c0"
+        },
+        "coverage_complete": false,
+        "finding": "KNOWN_BYTES",
+        "legal_clearance": false,
+        "mode": "historical",
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "same inventory as later candidate": {
+      "exit": 1,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "e18e158509fc5d447dcc50e9cbefc090b6934ddcf9efe4f1d6038ddddde29381",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "e18e158509fc5d447dcc50e9cbefc090b6934ddcf9efe4f1d6038ddddde29381",
+      "stdout": {
+        "build": false,
+        "counts": {
+          "distinct": 65141,
+          "empty": 116,
+          "files": 76235,
+          "incomplete": 404,
+          "matched_distinct": 421,
+          "matched_records": 429,
+          "ostree": 4,
+          "other": 0,
+          "packaged_paths": 425,
+          "reference": 421,
+          "reference_sha256": "eba0d605ff4ace6d982720a2fb789c9fdfed42b906ceabe487ffd2b838d754c0"
+        },
+        "coverage_complete": false,
+        "finding": "KNOWN_BYTES",
+        "legal_clearance": false,
+        "mode": "candidate",
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "package rows stripped": {
+      "exit": 1,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "935061fb42a43b9a677251211d858dbe6c20c99942e79ed4a5e640338a56c676",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "935061fb42a43b9a677251211d858dbe6c20c99942e79ed4a5e640338a56c676",
+      "stdout": {
+        "build": false,
+        "counts": {
+          "distinct": 4,
+          "empty": 0,
+          "files": 4,
+          "incomplete": 0,
+          "matched_distinct": 4,
+          "matched_records": 4,
+          "ostree": 4,
+          "other": 0,
+          "packaged_paths": 0,
+          "reference": 421,
+          "reference_sha256": "eba0d605ff4ace6d982720a2fb789c9fdfed42b906ceabe487ffd2b838d754c0"
+        },
+        "coverage_complete": false,
+        "finding": "KNOWN_BYTES",
+        "legal_clearance": false,
+        "mode": "candidate",
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "only renamed copies": {
+      "exit": 1,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "5394c481a2898eb352893ea4d315341a0f3c25f4134734dc7b816102c0665e6b",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "5394c481a2898eb352893ea4d315341a0f3c25f4134734dc7b816102c0665e6b",
+      "stdout": {
+        "build": false,
+        "counts": {
+          "distinct": 4,
+          "empty": 0,
+          "files": 4,
+          "incomplete": 0,
+          "matched_distinct": 4,
+          "matched_records": 4,
+          "ostree": 0,
+          "other": 4,
+          "packaged_paths": 0,
+          "reference": 421,
+          "reference_sha256": "eba0d605ff4ace6d982720a2fb789c9fdfed42b906ceabe487ffd2b838d754c0"
+        },
+        "coverage_complete": false,
+        "finding": "KNOWN_BYTES",
+        "legal_clearance": false,
+        "mode": "candidate",
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "same name different payload": {
+      "exit": 0,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "d83202f5efde2443dd093d2416cdec13e99c1df2cfb3df91a72b65e266a6082e",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "d83202f5efde2443dd093d2416cdec13e99c1df2cfb3df91a72b65e266a6082e",
+      "stdout": {
+        "build": false,
+        "counts": {
+          "distinct": 1,
+          "empty": 0,
+          "files": 1,
+          "incomplete": 0,
+          "matched_distinct": 0,
+          "matched_records": 0,
+          "ostree": 0,
+          "other": 0,
+          "packaged_paths": 0,
+          "reference": 421,
+          "reference_sha256": "eba0d605ff4ace6d982720a2fb789c9fdfed42b906ceabe487ffd2b838d754c0"
+        },
+        "coverage_complete": false,
+        "finding": "NO_MATCH_OBSERVED",
+        "legal_clearance": false,
+        "mode": "candidate",
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "incomplete coverage": {
+      "exit": 2,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "776a48dba8efbdacd8af40fa7dfa782128720474a50eede5d43cf639c6047548",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "776a48dba8efbdacd8af40fa7dfa782128720474a50eede5d43cf639c6047548",
+      "stdout": {
+        "build": false,
+        "coverage_complete": false,
+        "finding": "INVALID_EVIDENCE",
+        "legal_clearance": false,
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "wrong expected manifest": {
+      "exit": 2,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "935061fb42a43b9a677251211d858dbe6c20c99942e79ed4a5e640338a56c676",
+        "3333333333333333333333333333333333333333333333333333333333333333",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "935061fb42a43b9a677251211d858dbe6c20c99942e79ed4a5e640338a56c676",
+      "stdout": {
+        "build": false,
+        "coverage_complete": false,
+        "finding": "INVALID_EVIDENCE",
+        "legal_clearance": false,
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "wrong inventory pin": {
+      "exit": 2,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "3333333333333333333333333333333333333333333333333333333333333333",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "935061fb42a43b9a677251211d858dbe6c20c99942e79ed4a5e640338a56c676",
+      "stdout": {
+        "build": false,
+        "coverage_complete": false,
+        "finding": "INVALID_EVIDENCE",
+        "legal_clearance": false,
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "wrong size": {
+      "exit": 2,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "128ac5af078f50cad06f18c64ba94caf92e669f0f82162b8ad0783741cced5a6",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "128ac5af078f50cad06f18c64ba94caf92e669f0f82162b8ad0783741cced5a6",
+      "stdout": {
+        "build": false,
+        "coverage_complete": false,
+        "finding": "INVALID_EVIDENCE",
+        "legal_clearance": false,
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "duplicate observed object": {
+      "exit": 2,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "94e2d8751a467784e6c83903387ad96b10d658ffd07e2858e8364cb2c60fad85",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "94e2d8751a467784e6c83903387ad96b10d658ffd07e2858e8364cb2c60fad85",
+      "stdout": {
+        "build": false,
+        "coverage_complete": false,
+        "finding": "INVALID_EVIDENCE",
+        "legal_clearance": false,
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    },
+    "ambiguous JSON": {
+      "exit": 2,
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/scripts/check_residue.py",
+        "candidate",
+        "a8d2daf7e1942ddbe4e4b6b64484c4473ffe2ba06dc4384fb457c25a45e70707",
+        "866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+        "e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+        "localhost/hexgenieos-image@sha256:f0c5d5f4dce9e7bf5917f9843872767add08b8b4dd804feda87623febdf8b669"
+      ],
+      "sha256": "a8d2daf7e1942ddbe4e4b6b64484c4473ffe2ba06dc4384fb457c25a45e70707",
+      "stdout": {
+        "build": false,
+        "coverage_complete": false,
+        "finding": "INVALID_EVIDENCE",
+        "legal_clearance": false,
+        "release": false,
+        "sign": false,
+        "status": "BLOCKED",
+        "vm": false
+      }
+    }
+  }
+}

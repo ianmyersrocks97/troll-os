@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-15T17:58:50.061712+00:00",
+  "scope": "Approved D1 reports reopened in fresh controller processes. Verified both hashes and stable file identities and timestamps. No submissions or mutations requested.",
+  "inputs": "34452d198487ecd1f0629d07c8fcf31cfeac64a0d218a685a4926a808001466e",
+  "rows": [
+    {
+      "job": "wo-859083e238638f6e",
+      "recipe": "brief",
+      "files_checked": 4,
+      "unchanged": true,
+      "readback": "fe928f91f69da943e25a31f2e2573d00a360262cbfa9678d133f80e56107067a"
+    },
+    {
+      "job": "wo-a0f861060bc31a25",
+      "recipe": "compare",
+      "files_checked": 4,
+      "unchanged": true,
+      "readback": "9eaece2f0eec87a6ef0b0729a61a75742d51c2755fd1a90fa9762acc3d9af998"
+    }
+  ],
+  "state_unchanged": true
+}

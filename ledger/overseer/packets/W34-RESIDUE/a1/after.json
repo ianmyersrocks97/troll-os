@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "test"
+    ],
+    "revision": "8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "5eb9bb52ac71161961541fefac4326889f2c0dfce03845ca00070775abaab52d",
+    "seconds": 2.579
+  },
+  "contract": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "contract"
+    ],
+    "revision": "8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "45dec306d8c175c48a60bd0354e3d2e4fbd69baa4b36b3a24bcb01e6c1e5256f",
+    "seconds": 2.625
+  },
+  "security": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "security"
+    ],
+    "revision": "8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "4e166684ce16ab13d8d2dda0c5844a9758678f7b63c3f926d3beb6681f856675",
+    "seconds": 2.484
+  }
+}

@@ -369,3 +369,7 @@ The [protocol log](../ledger/overseer/packets/S0-04/a1/protocol.log) covers 14 s
 [Four outcomes](W28-session10.md) · [Machine-readable results](W28-session10.json) · [Open the dashboard](../reports/W32_DASHBOARD.md) · [Candidate intake](../ledger/overseer/packets/W28/a1/intake-report.md) · [Next steps by task](../ledger/overseer/packets/W28/a1/remaining.md) · [Release matrix](../ledger/overseer/packets/W28/a1/release-current.json)
 
 The approved profile contains two saved local reports. W28 and W32-UI are new development work. The earlier 129 tasks, 24 acquisition targets and 20 release requirements retain their own denominators.
+
+## Session 11 | OS rollback and package checks
+
+[Owner decisions needed](W34-session11.md) / [Verification record](W34-session11.json) / [Rollback evidence](../reports/W34_ROLLBACK.md) / [Known file check](../reports/W34_RESIDUE.md)

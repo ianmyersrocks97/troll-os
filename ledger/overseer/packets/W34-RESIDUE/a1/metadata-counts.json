@@ -1,0 +1,13 @@
+{
+  "sbom": "e18e158509fc5d447dcc50e9cbefc090b6934ddcf9efe4f1d6038ddddde29381",
+  "file_records": 76235,
+  "with_sha256": 75831,
+  "without_sha256": 404,
+  "missing_in_ostree": 404,
+  "unknown_with_build_id": 388,
+  "known_elf_ids": 4,
+  "distinct_unknown_elf_ids": 388,
+  "previously_unmatched_elf_ids": 0,
+  "overlap_with_flagged_ids": 0,
+  "scope": "Counts from historical Syft metadata only. Build IDs are a lead, never a substitute for a content hash. Missing entries remain unknown. No source files, layer contents or scan finding values accessed."
+}

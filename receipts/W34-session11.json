@@ -1,0 +1,89 @@
+{
+  "scope": "Local development only",
+  "utc": "2026-12-15T18:00:55.645212+00:00",
+  "branch": "hx/next03-20261213",
+  "start": "33eda76dfbf4db768be96db274299bf0696d454a",
+  "head": "8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf",
+  "integrations": {
+    "W34-ROLLBACK": {
+      "merge": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+      "revision": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
+      "review_hash": "8d6d224ea2c434880db232aec0123a9bb7204c4a4882c05413e06c4d13fdc912",
+      "integration_hash": "556f63a603180b27f91a519bde3641443c9fc968dfaeef69800441eca3bbf206",
+      "protected_hash": "1857df8ea8bf155830efbd2186c552bca54a19be2fff7413bdf98aa93389fa12"
+    },
+    "W34-RESIDUE": {
+      "merge": "8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf",
+      "revision": "15c17d8b6d049b574d4e0d92da103632f810d111",
+      "review_hash": "7ffc93c82263eeea4b75cd0df7c59f1944bf3625ca641813077ea4a9b357ec13",
+      "integration_hash": "2d7612d392a39ebd5501ddebd96b278ace01ad2ba0bb6699f70b8dab95c0ba66",
+      "protected_hash": "4022fa2b484f0fc69c7baced17b3cec17ad8ed9dd5ce97bd235f6c1a4c831624"
+    }
+  },
+  "unchanged_prior_work": 105,
+  "original_total": 129,
+  "summary": {
+    "states": {
+      "DONE": 109,
+      "BLOCKED_HARD": 12,
+      "BLOCKED_OWNER": 12
+    },
+    "total": 133,
+    "ready": 0,
+    "done": 109,
+    "waiting": 0,
+    "running": 0,
+    "parked": 0,
+    "blocked": 24,
+    "next_ready": [],
+    "queue_sha256": "d3e477a176649e14c4b503f1031f3318efa28190aa0b87e768da6de50d99a1cf",
+    "mode": "BLOCKED",
+    "reason": "Both W34 offline checks integrated. The original 24 need the resources, decisions or verification listed in packets/W28/a1/remaining.md. No live OS trial or production release."
+  },
+  "prior_release_gates": {
+    "BLOCKED": 10,
+    "NOT_RUN": 10
+  },
+  "release_credit": false,
+  "vm": "NOT_RUN",
+  "signed_recovery": "NOT_RUN",
+  "physical_boot": "NOT_RUN",
+  "published": false,
+  "protection": {
+    "utc": "2026-12-15T18:00:54+00:00",
+    "matched": true,
+    "manifest_entries": 185,
+    "protected_paths": 29,
+    "coverage": 160,
+    "unresolved": [
+      "VANTA location not established in prior HI-00 inventory"
+    ]
+  },
+  "regression_checks": 39,
+  "local_report_files": 8,
+  "coordinator_rollback_cases": 16,
+  "inventory_cases": 14,
+  "files": {
+    "ledger/overseer/packets/W34-ROLLBACK/a1/coordinator-replay.json": "248dbb9c148118f98e8de2714d79e0db0b93a871827ca83be5bacf20afa1f294",
+    "ledger/overseer/packets/W34-ROLLBACK/a1/package-witness.json": "966f7c05d250f2e2b3a5b0151ffdcd55a8799459b9019930286f94f8f51dfac5",
+    "ledger/overseer/packets/W34-ROLLBACK/a1/host-readback.json": "c486c801df89a65a6ac5c73c551dfb16a6888250fe8eb21e817d2cf23bb11add",
+    "ledger/overseer/packets/W34-RESIDUE/a1/regression.json": "9e57ed5dab13fa2f51f48ddf6178dfc0da262c06fb16308d408ae143d24cae9b",
+    "ledger/overseer/packets/W34-RESIDUE/a1/observations.json": "6617620f45afedfe2a403ec844112e0efe176cae8f7004f53ff392400335230f",
+    "ledger/overseer/packets/W34-RESIDUE/a1/post-recheck.json": "6d9536ec437c8f1528376588a09de8ff4839637149b56f77cbc469be5a194f13",
+    "ledger/overseer/packets/W34-RESIDUE/a1/metadata-counts.py": "c5d34b90c1383c3de8424223c8e4f83f614c257840909123c472766b6d57687b",
+    "ledger/overseer/packets/W34-RESIDUE/a1/metadata-counts.json": "02d1d8d5a17ee172cd52503dec1e17951224ea0a51800f38e1bcd99c053a432c",
+    "ledger/overseer/packets/W34-RESIDUE/a1/d1-reopen.json": "3e44a2c712bdaea5c26c6dada23904748c4778941ee529728d8503dd262aed11",
+    "receipts/W34-session11.md": "bc1a39ac5455bf3a9244a24f883523246cbfe5b85961fd0a7643af2fc309b4bc"
+  },
+  "usage": {
+    "input_tokens": null,
+    "cached": null,
+    "output_tokens": null,
+    "elapsed_minutes": 21.19,
+    "clock_start": "Initial protection check",
+    "memory_peak": null,
+    "gpu_peak": null,
+    "paid_api_usd": 0,
+    "unknowns": "No aggregate provider counters or full process-tree peaks available. Subscription usage not metered per call."
+  }
+}
