@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T08:02:28+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T08:15:50+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 8c57e0d9ff8c1b0007d80bfb2fe4ab960254f1e9. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:02:28+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation b4d6e76d866d3529292fba36cf070d64f3f40491. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T08:02:28+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-90 DONE, 2 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+90 DONE, 1 in progress, 27 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W03-ROUTE a1. Serial builder on hive/W03-ROUTE-a1. See [W03-ROUTE brief](packets/W03-ROUTE/a1/brief.md). Confirm branch and packet before resuming.
+[W03-ROUTE a1](packets/W03-ROUTE/a1/failure.json) lost evidence during the second production. Preserve and retry with bounded stage diagnostics. W13-TRACK review returned ACCEPT, verify receipt and integrate first.
 
 ## Session 9
 

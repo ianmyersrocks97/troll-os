@@ -1,0 +1,32 @@
+{
+  "utc": "2026-12-15T08:15:49+00:00",
+  "id": "W03-ROUTE",
+  "attempt": 1,
+  "base": "b4d6e76d866d3529292fba36cf070d64f3f40491",
+  "built": "cd0a92bb081507d2d224e1651eb90f9859b3b289",
+  "reason": "AssertionError: unexpectedly None, Contract.test_two_attempts_and_rescore_only, test_verified_city_route.py line 89. Second real valid production lacked evidence. Source of loss unknown. Must keep the assertions and checks.",
+  "failure_class": "implementation defect",
+  "commands": [
+    {
+      "command": "python -IB scaffold/durable/test_verified_city_route.py test",
+      "exit": 0,
+      "log": "before-test.log"
+    },
+    {
+      "command": "python -IB scaffold/durable/test_verified_city_route.py contract",
+      "exit": 1,
+      "log": "before-contract.log"
+    }
+  ],
+  "logs": {
+    "before-contract.log": "8853f33167c17748ec6177c5324193590b69824b8f0e2c8dabd1a3c380bc5c51",
+    "before-test.log": "bfa61f2bf5c80f5323f1a4ad8d680f5bea906a16792d3cb184ea06e16cbacbec",
+    "builder-contract.log": "beef2a3d1c7702c7cd07f6db7ae9809f9db88119d2baaf5a3f1932d2412a61db",
+    "builder-security.log": "d59ea2d4f6e26916a337f4bd8286bc01847eeb82b87cbd83c8a9d07d8ead7862",
+    "builder-test.log": "03d4b76e7999725c2748e477072f4266bc6d1ec2ee4464f03925d2487a71f722",
+    "diagnosis.log": "2c43f6b2ec9717fbf7756f2b0e87a4497dd0590d0e2f337d47ff790f9211a1bb"
+  },
+  "patch_sha256": "f43663e59f5e8ce0dd98263fc0bec07f392ed37de8efeb0f595be7eb8fc95d1e",
+  "diagnosis_sha256": "58fe31ce1ec0a75e74d73e2415c70d041fb6a280f957081543a81befcc241527",
+  "scope": "The authenticated pair and first production were valid. The second production lacked usable evidence at the full contract check (45.707 s). One instrumented rerun succeeded (25.312 s), trace capped at 220 events during invalid fixture controls, original cause unknown. Preserve this failure. Security and further pre-merge checks were not reached. No merge or grant."
+}
