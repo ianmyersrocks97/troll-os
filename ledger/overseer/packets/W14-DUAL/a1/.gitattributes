@@ -1,0 +1,4 @@
+# Retain exact receipt and challenge bytes across Windows and Linux.
+* -text
+*.bin -diff
+*.diff -diff

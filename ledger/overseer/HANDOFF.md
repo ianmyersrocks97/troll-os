@@ -1,3 +1,7 @@
+# Session 13 | W14 development checkpoint
+
+The W14-DUAL Linux slice passed independent review, integration at 8491157 and queue gatecheck. Post-merge deterministic tests and all W28 Windows groups passed. See packets/W14-DUAL/a1/integration.json, builder4/verified.json and configuration-gate.md. No product gate passed. W14 stays open. No production selection or URL. The task total includes one new development slice.
+
 # hexGenieOS handoff | Session 12 | Interactive | 15 December 2026
 
 **BLOCKED** with 110 of 134 done. 24 original technical or owner prerequisites remain. Zero running, waiting, ready or parked after unblock. [Summary](summary.json) and [results](../../receipts/W14-session12.md).

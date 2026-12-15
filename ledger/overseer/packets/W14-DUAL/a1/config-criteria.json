@@ -1,0 +1,22 @@
+{
+  "mode": "builder only, no product trial",
+  "fields": {
+    "LB_DISTRIBUTION": "trixie",
+    "LB_ARCHITECTURE": "amd64",
+    "LB_SECURITY": "true",
+    "LB_UPDATES": "true",
+    "LB_APT_SECURE": "true",
+    "LB_MIRROR_BOOTSTRAP": "file:///mirror/debian",
+    "LB_MIRROR_CHROOT": "file:///mirror/debian",
+    "LB_MIRROR_CHROOT_SECURITY": "file:///mirror/debian-security"
+  },
+  "fields_sha256": "611b90fbb1424f616f69b4ad1b0d75319e0f9382c1ade9d8d9ec9cb6d832f7de",
+  "version_sha256": "7b7226c09df9ab3292f9beb3462f57c7c6e5e2aa6bd402896dc55a455b682652",
+  "files": {
+    "config_host.py": "dcaa91875ae6decda51b2d79d598453ca8607300fb378c599485d6e38402755b",
+    "config_probe.py": "31dbd2eedb73eb4fcc4d7eb68b8ca113c487a309edec86717efd7d23e2b25692",
+    "unpack2.py": "ba1a7bf51035db9f38e6d61a85539493b574f31570136a88faac2687ef463126",
+    "builder2/boot.py": "23c2c82fb7611374bcf58254da0a906e22387aef764edfacfb605f40bdec6e0d",
+    "media_probe2.py": "37e43754df126ba51ce5e5a72c61687c95a1497a11b9eec3c238341b01da8ace"
+  }
+}

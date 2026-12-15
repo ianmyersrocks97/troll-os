@@ -1,0 +1,12 @@
+{
+  "group": "contract",
+  "argv": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie.py",
+    "contract"
+  ],
+  "exit": 0,
+  "sha256": "488ae39e932e2a1d002271d509c511770766242071fee4eca81b73a6d5c155d7",
+  "seconds": 107.11
+}

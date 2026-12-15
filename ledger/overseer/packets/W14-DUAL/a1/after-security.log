@@ -1,0 +1,3 @@
+{"test": "source_stage", "files": 88, "manifest_sha256": "469e419291d3fc0984d6d1cfdea0d6bf8328a3632849ac287b493a941fef7cdd", "payload_sha256": "634e7fe9fc8a547b5259068103698a9a54dfff018c8d6a0fdf98d442b33c09e3"}
+{"test": "refusals", "duplicate_worker": true, "absent_state": true, "malformed": 5, "paths": true, "scope": true, "stop": true, "no_work_admitted": true}
+{"test": "finished", "private_lab_removed": true}

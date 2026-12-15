@@ -1,0 +1,117 @@
+{
+  "security": {
+    "revision": "84911573706ac88ccec784b6f1156e922237d132",
+    "branch": "hx/next03-20261213",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/workspace/test_linux_genie.py",
+      "--security"
+    ],
+    "exit": 0,
+    "seconds": 2.89,
+    "log": "after-security.log",
+    "sha256": "e2ab2a6351b9cd68c0036abecddf99b65d50da20fc386f30bbf4f5a38192290d"
+  },
+  "test": {
+    "revision": "84911573706ac88ccec784b6f1156e922237d132",
+    "branch": "hx/next03-20261213",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/workspace/test_linux_genie.py"
+    ],
+    "exit": 0,
+    "seconds": 94.266,
+    "log": "after-test.log",
+    "sha256": "616482041ab7a9358a7ba35241d4f33c91e045f22d81fc08db0ffa6179f9b159"
+  },
+  "contract": {
+    "revision": "84911573706ac88ccec784b6f1156e922237d132",
+    "branch": "hx/next03-20261213",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/workspace/test_linux_genie.py"
+    ],
+    "exit": 0,
+    "seconds": 94.266,
+    "log": "after-test.log",
+    "sha256": "616482041ab7a9358a7ba35241d4f33c91e045f22d81fc08db0ffa6179f9b159"
+  },
+  "no_duplicate_effects": {
+    "revision": "84911573706ac88ccec784b6f1156e922237d132",
+    "branch": "hx/next03-20261213",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/workspace/test_linux_genie.py"
+    ],
+    "exit": 0,
+    "seconds": 94.266,
+    "log": "after-test.log",
+    "sha256": "616482041ab7a9358a7ba35241d4f33c91e045f22d81fc08db0ffa6179f9b159"
+  },
+  "no_duplicate_receipts": {
+    "revision": "84911573706ac88ccec784b6f1156e922237d132",
+    "branch": "hx/next03-20261213",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/workspace/test_linux_genie.py"
+    ],
+    "exit": 0,
+    "seconds": 94.266,
+    "log": "after-test.log",
+    "sha256": "616482041ab7a9358a7ba35241d4f33c91e045f22d81fc08db0ffa6179f9b159"
+  },
+  "fallback": {
+    "revision": "84911573706ac88ccec784b6f1156e922237d132",
+    "branch": "hx/next03-20261213",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/workspace/test_linux_genie.py"
+    ],
+    "exit": 0,
+    "seconds": 94.266,
+    "log": "after-test.log",
+    "sha256": "616482041ab7a9358a7ba35241d4f33c91e045f22d81fc08db0ffa6179f9b159"
+  }
+}

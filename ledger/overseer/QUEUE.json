@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T19:14:11+00:00",
+  "updated": "2026-12-15T19:17:26+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6904,14 +6904,14 @@
       "criteria": "Extend the real W28 HIVE path on Linux. Retain one registry, policy, worker, durable store and evidence chain. Pin public inputs. Reject path escapes, duplicate workers, missing state and unauthorized requests. Demonstrate a versioned local diagnostic contract, a comparison and checklist from the same notes, cited passages, retrieval checkpoint, process restart, one resume, replay deduplication, edited save and verified reopen, cancellation and actionable errors. Separate model readiness and deterministic results. Provide a minimal accessible graphical Pantheon client for the same contract plus a reusable offline payload file list and service wiring. Record missing dependencies and untested guest behavior honestly. Preserve W28 and security tests.",
       "source": "W14",
       "parent": "W14",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "W00",
         "W01"
       ],
       "rank": 64,
       "attempt": 1,
-      "updated": "2026-12-15T19:14:11+00:00",
+      "updated": "2026-12-15T19:17:26+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -6925,7 +6925,8 @@
         "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
         "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json",
         "ledger\\overseer\\packets\\W14-DUAL\\a1\\before-checks.json",
-        "ledger\\overseer\\packets\\W14-DUAL\\a1\\review.md"
+        "ledger\\overseer\\packets\\W14-DUAL\\a1\\review.md",
+        "ledger\\overseer\\packets\\W14-DUAL\\a1\\integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6935,7 +6936,9 @@
       ],
       "runtime": true,
       "built_commit": "250d1c3f3adfa9367856ccfffdbd33e9b9faa0a1",
-      "review.md_sha256": "718aca65c08483b54aaef0d2ad2e078736c94cf350b5efa18aa231227277c937"
+      "review.md_sha256": "718aca65c08483b54aaef0d2ad2e078736c94cf350b5efa18aa231227277c937",
+      "integration.json_sha256": "8ddc6895714e413b3a7e02db3b0ff12375bbf25bdf6ebf0ffcde6d20b51a6123",
+      "protected.json_sha256": "2056e37a4633cd5378df99e906738dcad99a62edf024aa8a7605d46e9f8a481e"
     }
   ],
   "reason": "W14 dual image development. Separate W28 Linux port, current input checks and offline builders.",

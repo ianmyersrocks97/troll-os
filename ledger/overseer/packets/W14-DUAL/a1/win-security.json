@@ -1,0 +1,12 @@
+{
+  "group": "security",
+  "argv": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie.py",
+    "security"
+  ],
+  "exit": 0,
+  "sha256": "11ac633d4849b0204d93602de1bd6358bed91b9378ddc13ea0b0ed624eb82642",
+  "seconds": 153.906
+}
