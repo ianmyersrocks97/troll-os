@@ -1,16 +1,16 @@
-# Overseer handoff | 2026-12-15T01:48:50+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T01:50:59+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 1e7beb442295b75617fe0b326ded53c1b22971db. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:48:50+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 339e0b4699544a06cec30f1d65fb337acc1c1b03. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T01:50:59+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-71 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+71 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W08-PDF integrated at 1e7beb442295b75617fe0b326ded53c1b22971db. Generated, read, split and merged in-memory vector PDFs. Windows rendered six pages in three synthetic documents with changed content and order despite equal black pixel sample totals. Independent byte and page checks distinguished all 24 four-page permutations, with 54 identical replays and 54 revoked denials. Limited to up to eight four-bar pages. No general document ingestion or publication. See [integration](packets/W08-PDF/a1/integration.json).
+Prepared W08-TOOLS a1. Serial builder on hive/W08-TOOLS-a1. See [W08-TOOLS brief](packets/W08-TOOLS/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
-- [W08-MEDIA](packets/W08-MEDIA/a1/integration.json) 8a560e3 verified three scoped PCM operations, ten replays, no playback. [PDF control](packets/W08/a1/s9-native-pdf.json) checked rendering and swapped order in memory.
+- [W08-PDF](packets/W08-PDF/a1/integration.json) 1e7beb4 checked six rendered vector pages and 24 page orders. Three generated native samples only. [W08-MEDIA](packets/W08-MEDIA/a1/integration.json) 8a560e3 verified three scoped PCM operations, ten replays, no playback. [PDF control](packets/W08/a1/s9-native-pdf.json) checked rendering and swapped order in memory.
 - [W08-DATA](packets/W08-DATA/a1/integration.json) da7761c and [W08-FILES](packets/W08-FILES/a1/integration.json) a6d24a9. Seven operations each. Real permission gateway. Public SQL, synthetic files. [Real DrvFS controls](packets/W08/a1/s9-file-links.json) rejected both link types. No publication.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and a four-second timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for an unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 had no human anchors. [Regression](packets/W03-TEST/a1/integration.json) 08aa3c7 and [Inspect](packets/W03-INSPECT/a1/integration.json) 1f66999 verified pinned receipt conflict, SQL and extraction.
 - [S0-05-PROJECT](packets/S0-05-PROJECT/a1/integration.json) b38f5f3 and [route checker](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Offline Inspect projection only. Bind the authenticated trial and correct task name at the host. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) include mixed SQL 13/3. Historical per-sample results unknown.

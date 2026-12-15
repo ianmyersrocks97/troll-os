@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T01:48:50+00:00",
+  "updated": "2026-12-15T01:50:59+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5261,6 +5261,45 @@
       "review.md_sha256": "daae817f881b9ec2320d579db1b6abde669898443d262b7489e04beac62d028c",
       "integration.json_sha256": "dea314346a8779c780f0e47edb6cd9c80cb0d41ed74ead7277b012a874aa1c6d",
       "protected.json_sha256": "d08a2b00dc81219c6d17a0a7f14402139e2e8af7094b347fa27fdcb0a7f5b026"
+    },
+    {
+      "id": "W08-TOOLS",
+      "title": "Verify scoped system, Git, source, library build and test operations",
+      "touches": [
+        "scaffold/runner/tool_primitives.py",
+        "scaffold/runner/test_tool_primitives.py",
+        "reports/W08_TOOLS.md"
+      ],
+      "criteria": "Implement a bounded development workflow through the existing runner with five scoped operations. Probe two trusted tools, inspect one Git revision pair, locate real source symbols, build and smoke a reproducible pure Python zip library, and run its known red/green regression via W03-TEST. Exercise the actual trusted tools. Preserve W02 IDs and the W01 owner. State partial coverage honestly. Use W04 real DecisionGateway and per-operation grant, expiry, revoke, STOP, target and input bindings. No arbitrary command, path, revision, flags, code or test. Do not invoke any source from a catalog or external checkout. Refuse wrong revisions or digests, an unexpected tool, changed package, redirects, aliases, empty test, malformed evidence and revoked grants before effect. Keep immutable inputs and no global install, checkout or policy changes. Provide independent known positive, negative and invalid controls and a changed-input task. Reconcile package content and actual smoke results, Git parents and path changes, test selection, semantic failure vs pass and sensor identity. Bound run time, bytes, scratch and child lifetime. Verify repeat, cleanup and existing fallback, no duplicate effects or receipts, no egress or secrets.",
+      "source": "W08",
+      "parent": "W08",
+      "state": "DISPATCHED",
+      "deps": [
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "rank": 58,
+      "attempt": 1,
+      "updated": "2026-12-15T01:50:59+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W08-TOOLS-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W08-TOOLS/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Implement a bounded development workflow through the existing runner with five scoped operations. Probe two trusted tools, inspect one Git revision pair, locate real source symbols, build and smoke a reproducible pure Python zip library, and run its known red/green regression via W03-TEST. Exercise the actual trusted tools. Preserve W02 IDs and the W01 owner. State partial coverage honestly.",
+        "Use W04 real DecisionGateway and per-operation grant, expiry, revoke, STOP, target and input bindings. No arbitrary command, path, revision, flags, code or test. Do not invoke any source from a catalog or external checkout. Refuse wrong revisions or digests, an unexpected tool, changed package, redirects, aliases, empty test, malformed evidence and revoked grants before effect. Keep immutable inputs and no global install, checkout or policy changes.",
+        "Provide independent known positive, negative and invalid controls and a changed-input task. Reconcile package content and actual smoke results, Git parents and path changes, test selection, semantic failure vs pass and sensor identity. Bound run time, bytes, scratch and child lifetime. Verify repeat, cleanup and existing fallback, no duplicate effects or receipts, no egress or secrets."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

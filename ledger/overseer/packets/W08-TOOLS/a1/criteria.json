@@ -1,0 +1,9 @@
+{
+  "id": "W08-TOOLS",
+  "criteria": [
+    "Implement a bounded development workflow through the existing runner with five scoped operations. Probe two trusted tools, inspect one Git revision pair, locate real source symbols, build and smoke a reproducible pure Python zip library, and run its known red/green regression via W03-TEST. Exercise the actual trusted tools. Preserve W02 IDs and the W01 owner. State partial coverage honestly.",
+    "Use W04 real DecisionGateway and per-operation grant, expiry, revoke, STOP, target and input bindings. No arbitrary command, path, revision, flags, code or test. Do not invoke any source from a catalog or external checkout. Refuse wrong revisions or digests, an unexpected tool, changed package, redirects, aliases, empty test, malformed evidence and revoked grants before effect. Keep immutable inputs and no global install, checkout or policy changes.",
+    "Provide independent known positive, negative and invalid controls and a changed-input task. Reconcile package content and actual smoke results, Git parents and path changes, test selection, semantic failure vs pass and sensor identity. Bound run time, bytes, scratch and child lifetime. Verify repeat, cleanup and existing fallback, no duplicate effects or receipts, no egress or secrets."
+  ],
+  "runtime": true
+}
