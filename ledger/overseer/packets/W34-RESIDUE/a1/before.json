@@ -1,0 +1,44 @@
+{
+  "test": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "test"
+    ],
+    "revision": "15c17d8b6d049b574d4e0d92da103632f810d111",
+    "branch": "hive/W34-RESIDUE-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "d37286ec60c88f8d1d170c11718ef3632d15d4a969a9d20b4a2009e5d13ffa89",
+    "seconds": 2.485
+  },
+  "contract": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "contract"
+    ],
+    "revision": "15c17d8b6d049b574d4e0d92da103632f810d111",
+    "branch": "hive/W34-RESIDUE-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "145901154d3188772547205c78096edc0177f991c80e1891b9d45d8c9a31f1f5",
+    "seconds": 2.579
+  },
+  "security": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/tests/test_residue.py",
+      "security"
+    ],
+    "revision": "15c17d8b6d049b574d4e0d92da103632f810d111",
+    "branch": "hive/W34-RESIDUE-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "a413ad6c43b85f1518d4325457c835396f0bf85bb5ebf0208e6575e139ff8769",
+    "seconds": 2.469
+  }
+}

@@ -3,7 +3,7 @@
     "DONE": 108,
     "BLOCKED_HARD": 12,
     "BLOCKED_OWNER": 12,
-    "DISPATCHED": 1
+    "REVIEWED": 1
   },
   "total": 133,
   "ready": 0,
@@ -13,7 +13,7 @@
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "faf4d6999594c9566793db3558ea1bd42c1208d3cf7dfb1ab0d45aa3a596b378",
+  "queue_sha256": "16efc69ef32d518d686d916cea23e93f1077db08f9ebcaf622edaea43235bba2",
   "mode": "ACTIVE",
   "reason": "Development-only check for retained bytes in OS inventories. Live VM and release requirements stay open."
 }

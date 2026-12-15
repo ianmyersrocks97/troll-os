@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T17:50:30+00:00",
+  "updated": "2026-12-15T17:59:12+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6809,7 +6809,7 @@
       ],
       "source": "W20",
       "parent": "W20",
-      "state": "DISPATCHED",
+      "state": "REVIEWED",
       "deps": [
         "W10",
         "W14",
@@ -6817,10 +6817,10 @@
       ],
       "rank": 70,
       "attempt": 1,
-      "updated": "2026-12-15T17:50:30+00:00",
+      "updated": "2026-12-15T17:59:12+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W34-RESIDUE-a1",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
@@ -6835,7 +6835,9 @@
         "Exercise the real archived inventory, independently confirm the four matching OSTree object records and normal packaged locations, and reject a stripped package list retaining only copied bytes in controls. Require expected inventory and image identity separately from the input. Report incomplete coverage honestly. Missing evidence or no matches can never authorize a build, sign-off, VM, shipment or legal decision.",
         "Bound input, refuse malformed, ambiguous, mismatched or empty evidence, and include tests for changed paths, size mismatch, missing digests, duplicates, contextual false positives and path-only lookalikes. Never execute inventory contents, follow embedded paths, dump arbitrary strings or inspect credential material. Document exact reproduction, limits of file fingerprints and need for actual all-layer and post-build scans. No network, image execution, system or owner-file changes."
       ],
-      "runtime": false
+      "runtime": false,
+      "built_commit": "15c17d8b6d049b574d4e0d92da103632f810d111",
+      "review.md_sha256": "7ffc93c82263eeea4b75cd0df7c59f1944bf3625ca641813077ea4a9b357ec13"
     }
   ],
   "reason": "Development-only check for retained bytes in OS inventories. Live VM and release requirements stay open.",
