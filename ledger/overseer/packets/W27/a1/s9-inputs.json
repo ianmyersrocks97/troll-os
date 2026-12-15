@@ -1,0 +1,89 @@
+{
+  "utc": "2026-12-15T12:28:13+00:00",
+  "base": "4f3b1265cb326275fc3e1dfe97ff81fda8cc48f2",
+  "scope": "Selected same-host and inert local trials only. Coordinator checked Git ancestry, reviewers, protection and all before/after log hashes at the recorded development integrations. Read only the six indicated logs per integration. No proof of production, credits, users, earnings, billed units or transferable authority.",
+  "integrations": {
+    "W19-PAIR": {
+      "relative_dir": "ledger/overseer/packets/W19-PAIR/a1",
+      "hashes": {
+        "review.md": "f60755a055c0065d512073fdbd21e2b6a455e346983505cfd35b62f4ba1ae56c",
+        "protected.json": "52eca5d7fe42f54406096c894a706725769dcee0e8d6ff4f799b27007f87c05c",
+        "integration.json": "8c68ce91d8ee30984189431319d21e9d969d3f0390e712be38990eb85c8b1119"
+      },
+      "accepted_build": "720153d0f62b61dfe2731af9d84653423fba64cd",
+      "merge": "9bff54a44209007080f6ece62bce3e3042949b78",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true
+    },
+    "W26-QUARANTINE": {
+      "relative_dir": "ledger/overseer/packets/W26-QUARANTINE/a1",
+      "hashes": {
+        "review.md": "03d1d139970adffc913a6b1e88155a0a025ba7409b7ff0c8943864f23a88e9ec",
+        "protected.json": "2cb6efece298a4e4300fe93e0659b1929e5cead63992a8e5b951d60374e4bfa2",
+        "integration.json": "75c8369fee1a5b513de96786ec2a5dbca864b853930252488fb51bc069352f55"
+      },
+      "accepted_build": "de0e2f17182261598f023140968d8113f2f57735",
+      "merge": "efe0c94d607dbbf61fe9407f5140e5fcf6eeb2be",
+      "reviewer": "claude",
+      "builder": "codex",
+      "after": 9,
+      "runtime": true
+    }
+  },
+  "logs": {
+    "W19-PAIR": {
+      "before-test.log": {
+        "sha256": "b5b96651340c809630dc37bba2dc7e5d83aeed28d0294df834d5f884d006291e",
+        "bytes": 985
+      },
+      "before-contract.log": {
+        "sha256": "b43bc7b27627ef7d8b1f496d4b262ee63277c56ddc30578bbc8842f079c96dc5",
+        "bytes": 246
+      },
+      "before-security.log": {
+        "sha256": "fa4a51e71e7a716e949993e56c5adabeb88c0d5ac92c1b73c5a876d5f30cde78",
+        "bytes": 279
+      },
+      "after-test.log": {
+        "sha256": "49f5497b39b297c56a48850b32f55ae46ce7f3bef9f9ab1baa1af7cc6d48a7c5",
+        "bytes": 986
+      },
+      "after-contract.log": {
+        "sha256": "cf1ee8921e9a468e246267babca1d86a27be3484aedfb0fe87653bbf61a0510e",
+        "bytes": 246
+      },
+      "after-security.log": {
+        "sha256": "00aacbfcf711adf3f4d0e293b53ee0194c2c101c2003c26fc16ad85361b429de",
+        "bytes": 279
+      }
+    },
+    "W26-QUARANTINE": {
+      "before-test.log": {
+        "sha256": "95c44754f854d9b1bfe21ee2eb20ee78e00cb66d6033ae6648fc10a2a20a368d",
+        "bytes": 525
+      },
+      "before-contract.log": {
+        "sha256": "1c4231671693f0b4c6232cc300ff27eb987ae55b53f7f59d6376d788341ff78c",
+        "bytes": 523
+      },
+      "before-security.log": {
+        "sha256": "cfe7c3cf93ff019168f94daaaa29e479c9828d0eb7ab3935d3a1fa85115b692f",
+        "bytes": 489
+      },
+      "after-test.log": {
+        "sha256": "6f416b48c2eb8937ab66abab85f2ef11437d8390114d68398ecc027266e91ad4",
+        "bytes": 524
+      },
+      "after-contract.log": {
+        "sha256": "cb748f84b3caf468b5b7daebc6b0d2592b6a44c2318d9532f6229cf87fa33391",
+        "bytes": 523
+      },
+      "after-security.log": {
+        "sha256": "568794c02a5efd38fc65e5150d390ecd92702d36127aa118e2dd23fc7102af44",
+        "bytes": 491
+      }
+    }
+  }
+}

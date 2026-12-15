@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T12:28:06+00:00",
+  "updated": "2026-12-15T12:28:27+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6517,6 +6517,43 @@
       "review.md_sha256": "03d1d139970adffc913a6b1e88155a0a025ba7409b7ff0c8943864f23a88e9ec",
       "integration.json_sha256": "75c8369fee1a5b513de96786ec2a5dbca864b853930252488fb51bc069352f55",
       "protected.json_sha256": "2cb6efece298a4e4300fe93e0659b1929e5cead63992a8e5b951d60374e4bfa2"
+    },
+    {
+      "id": "W27-SIM",
+      "title": "Read-only resource scenarios and duplicate contribution controls",
+      "touches": [
+        "tools/check_contribution_scenarios.py",
+        "tools/test_contribution_scenarios.py",
+        "reports/W27_SIM.md"
+      ],
+      "criteria": "Bind offline W19 and W26 evidence to the exact reviewed integrations, observed measurements and dispositions. Keep development, failures, retries, unknowns, unverified or withdrawn and distinct production decisions separate. No approval or real credited contribution. Compare equivalent admitted operations using explicit nonmonetary assumptions and independently checked exact arithmetic. Include changed inputs, pressure, failure, replay, duplicate and incomplete evidence cases, bounded scenario totals and measured overhead. No invented benefit or valued transfer. Refuse changed evidence, duplicate ownership, unsupported inputs, invalid counters or signed-but-unadmitted claims. No persistence, model, peer contact, untrusted execution, publication or economics recommendation. Retain accurate zero activation and evidence limitations.",
+      "source": "W27",
+      "parent": "W27",
+      "state": "DISPATCHED",
+      "deps": [
+        "W19",
+        "W26"
+      ],
+      "rank": 77,
+      "attempt": 1,
+      "updated": "2026-12-15T12:28:27+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W27-SIM-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W27-SIM/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Bind offline W19 and W26 evidence to the exact reviewed integrations, observed measurements and dispositions. Keep development, failures, retries, unknowns, unverified or withdrawn and distinct production decisions separate. No approval or real credited contribution.",
+        "Compare equivalent admitted operations using explicit nonmonetary assumptions and independently checked exact arithmetic. Include changed inputs, pressure, failure, replay, duplicate and incomplete evidence cases, bounded scenario totals and measured overhead. No invented benefit or valued transfer.",
+        "Refuse changed evidence, duplicate ownership, unsupported inputs, invalid counters or signed-but-unadmitted claims. No persistence, model, peer contact, untrusted execution, publication or economics recommendation. Retain accurate zero activation and evidence limitations."
+      ],
+      "runtime": false
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

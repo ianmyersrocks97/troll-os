@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T12:28:06+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T12:28:27+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation efe0c94d607dbbf61fe9407f5140e5fcf6eeb2be. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T12:28:06+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 4f3b1265cb326275fc3e1dfe97ff81fda8cc48f2. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T12:28:27+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-104 DONE, 0 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+104 DONE, 1 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W26-QUARANTINE integrated at efe0c94d607dbbf61fe9407f5140e5fcf6eeb2be. Two W11 sightings produced one signed 586-byte inventory in a 664-byte archive. Interrupted import required fresh fixture consent. Replay stayed unchanged and withdrawal succeeded. Rejected 24 signed invalid payloads. The first coordinator launch refused default Python. Use D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe for the three skill test groups as recorded in Checks. No promotion, rights, installation or external use. [Reproduce](../../reports/W26_QUARANTINE.md). See [integration](packets/W26-QUARANTINE/a1/integration.json).
+Prepared W27-SIM a1. Serial builder on hive/W27-SIM-a1. See [W27-SIM brief](packets/W27-SIM/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
