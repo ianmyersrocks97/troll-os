@@ -1,0 +1,62 @@
+{
+  "recorded": "2026-12-15T07:38:10+00:00",
+  "built": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+  "merge": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+  "raw_program_hash": "e4c24b07daae2ad8c5104c669b01018b4b1c7469610e5c4b96a95e6b7672c1cd",
+  "git_blob_lf": "54ab541f8641d917f51846e60fe03320c68bdbf268139aaa264fbe0b335751b7",
+  "scope": "Two actual private Windows pseudo-terminal launches at the same program bytes as the reviewed revision. Both ran on the continuation after merge. No physical keyboard or human trial. No user files, networking, OS installation, or public release. Untracked logs are the terminal byte sequence as returned by the host in UTF-8. No temporary Desk directories at the end.",
+  "command": [
+    "python",
+    "-IB",
+    "scaffold/workspace/preview_trial.py"
+  ],
+  "observations": [
+    {
+      "utc_start": "2026-12-15T07:36:47.2866249Z",
+      "scenario": "glass",
+      "keys": [
+        "2",
+        "b",
+        "v",
+        "s",
+        "r",
+        "v"
+      ],
+      "enter_after_each": true,
+      "exit": 0,
+      "read_prompts": 2,
+      "verified_rows": [
+        "Glass forms  /  index.html",
+        "Cobalt bowl  /  bowl.svg",
+        "Process  /  kiln.html",
+        "Cast blue glass, cooled slowly and polished.",
+        "Style  /  light.css  +  grid.svg"
+      ],
+      "appearances": 2,
+      "reported_cleanup": true,
+      "cancellation_before_read": false,
+      "log": "pty-after-glass.log",
+      "sha256": "c864839788de75e499a2875cbb5648b53927e01fbb45a99ef04ff3b56f8e9e14",
+      "observed_seconds_including_input": 54.367
+    },
+    {
+      "utc_start": "2026-12-15T07:37:42.0997116Z",
+      "scenario": "prints-cancel",
+      "keys": [
+        "1",
+        "b",
+        "q"
+      ],
+      "enter_after_each": true,
+      "exit": 1,
+      "read_prompts": 1,
+      "verified_rows": [],
+      "appearances": 0,
+      "reported_cleanup": false,
+      "cancellation_before_read": true,
+      "log": "pty-after-prints-cancel.log",
+      "sha256": "6c315315303fd493d325ae7dc2081918333da894c738ed444108a2bcf9d236be",
+      "observed_seconds_including_input": 28.125
+    }
+  ]
+}

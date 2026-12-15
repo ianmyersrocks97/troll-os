@@ -1,0 +1,114 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "test"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "83404cceec44ddf6d8ce86044eb99da466da0d1c170c69d6f17310f9734cf979",
+    "seconds": 60.719
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "contract"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "04f5af75cb3ff9ac81557e574146bc8b6c54199a168991644e7d2eaa06a7d7d3",
+    "seconds": 63.25
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "security"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "1631810d073ec7b3b873b738a1f40a93cf1cf9c64e28accbd23bd1442d58a8e1",
+    "seconds": 55.219
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "contract"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "fc6d13b1d07d24a8842be766841906bf574a9e07ecc5e80f4a1464a5e853e2a5",
+    "seconds": 35.219
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "test"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "113a1f679b71424d9c499f95633ad9f36437d54f000a87694822939a4427fe44",
+    "seconds": 61.453
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "8fcdae7679e706fe0898f00c002cc763ae02c0ba56a336f510f4c61d72f967cf",
+    "seconds": 1.0
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.265
+  },
+  "prior-containment": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_contained_preview.py",
+      "security"
+    ],
+    "revision": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+    "branch": "hive/W16-a1",
+    "exit": 0,
+    "log": "before-prior-containment.log",
+    "sha256": "4b4fc8483a141468bbbb4ddf4e953b8ec09343d04f7dddbea47cc75869980bfa",
+    "seconds": 43.282
+  }
+}

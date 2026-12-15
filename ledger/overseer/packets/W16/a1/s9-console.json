@@ -1,0 +1,61 @@
+{
+  "recorded": "2026-12-15T07:35:41+00:00",
+  "built": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+  "raw_program_hash": "54ab541f8641d917f51846e60fe03320c68bdbf268139aaa264fbe0b335751b7",
+  "git_blob_lf": "54ab541f8641d917f51846e60fe03320c68bdbf268139aaa264fbe0b335751b7",
+  "scope": "Two actual private Windows pseudo-terminal launches at the same program bytes as the reviewed revision. The first began before commit. No physical keyboard or human trial. No user files, networking, OS installation, or public release. Untracked logs are the terminal byte sequence as returned by the host in UTF-8. No temporary Desk directories at the end.",
+  "command": [
+    "python",
+    "-IB",
+    "scaffold/workspace/preview_trial.py"
+  ],
+  "observations": [
+    {
+      "utc_start": "2026-12-15T07:30:25.2991186Z",
+      "scenario": "glass",
+      "keys": [
+        "2",
+        "b",
+        "v",
+        "s",
+        "r",
+        "v"
+      ],
+      "enter_after_each": true,
+      "exit": 0,
+      "read_prompts": 2,
+      "verified_rows": [
+        "Glass forms  /  index.html",
+        "Cobalt bowl  /  bowl.svg",
+        "Process  /  kiln.html",
+        "Cast blue glass, cooled slowly and polished.",
+        "Style  /  light.css  +  grid.svg"
+      ],
+      "appearances": 2,
+      "reported_cleanup": true,
+      "cancellation_before_read": false,
+      "log": "pty-glass.log",
+      "sha256": "4747ed544c932bdcee86adfed9f3cbf2f1c0519f726178e2cc96869308779de2",
+      "observed_seconds_including_input": 54.359
+    },
+    {
+      "utc_start": "2026-12-15T07:31:36.4115109Z",
+      "scenario": "prints-cancel",
+      "keys": [
+        "1",
+        "b",
+        "q"
+      ],
+      "enter_after_each": true,
+      "exit": 1,
+      "read_prompts": 1,
+      "verified_rows": [],
+      "appearances": 0,
+      "reported_cleanup": false,
+      "cancellation_before_read": true,
+      "log": "pty-prints-cancel.log",
+      "sha256": "5822a531a9bbe892127b6f6d4c1c23cd9dc079a237cce364b533f387f3e0fba5",
+      "observed_seconds_including_input": 33.142
+    }
+  ]
+}

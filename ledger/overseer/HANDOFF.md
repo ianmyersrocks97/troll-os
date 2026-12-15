@@ -1,21 +1,22 @@
-# Overseer handoff | 2026-12-15T07:19:40+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T07:41:22+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 0394c790e0abcf3a1c1f1b965e02bbbbcf7cbde0. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:19:40+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3bbe2016b6e4e45636b5b0c352c24ead124ca628. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:41:21+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-89 DONE, 1 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+90 DONE, 0 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W16 a1. Serial builder on hive/W16-a1. See [W16 brief](packets/W16/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W16 integrated at 3bbe2016b6e4e45636b5b0c352c24ead124ca628. [Console before](packets/W16/a1/s9-console.json) and [after merge](packets/W16/a1/s9-console-after.json) reopened Glass with new consent and no repeat work. Quitting Prints withheld the view. Temporary trial, no human study or browser. Linux restrictions cover the reader only. [Reproduce](../../reports/W16.md). See [integration](packets/W16/a1/integration.json).
 
 ## Session 9
 
+- [W16](packets/W16/a1/integration.json) 3bbe201. [Console](packets/W16/a1/s9-console-after.json) approved Glass twice across restart and quit Prints before any read. Trial only.
 - [HI-06-DAG](packets/HI-06-DAG/a1/integration.json) 145913d. Checked 4,096 graphs beyond the baseline, two real jobs verified, parent pending. No candidate run.
 - [W17](packets/W17/a1/integration.json) bab5ae4. Two temporary Windows exports verified with separate grants. Esc closes review. End of trial removes scratch. Restart assumes the parent survives.
 - [W15](packets/W15/a2/integration.json) 60a502a. Saved-state keyboard journey and [guide](../../reports/W15.md). Two restarts, two resizes, all 15 labels, no duplicate action. Only the submission timestamp changed on late Do.
 - [W15-FOCUS](packets/W15-FOCUS/a1/integration.json) 838aa91 repaired three labels found in [W15 a1](packets/W15/a1/failure.json). 256 rendered frames, W16 reruns and [foreground wrap](packets/W15-FOCUS/a1/s9-corrected-pty.json).
 - [HI-03-SCOPE](packets/HI-03-SCOPE/a1/integration.json) 27921aa. One synthetic lookup after restart, 2/2 with zero cross-scope. Withdrawal retained history. No live memory access or Ruflo activation.
-- [W16-CONTAINED](packets/W16-CONTAINED/a1/integration.json) 3da56c6. Windows Pilot restarted with the same ZIP and profile. Thirteen Linux readers before and after merge. Timeout, revocation and readiness checked. File denial only, surviving supervisor. [Reopen evidence](packets/W16-CONTAINED/a1/reopened.json).
+- [W16-CONTAINED](packets/W16-CONTAINED/a1/integration.json) 3da56c6. Windows Pilot restarted with the same ZIP and profile. Linux reader only. Surviving supervisor.
 - [W15-WORKSPACE](packets/W15-WORKSPACE/a1/integration.json) 3185b9c. [Foreground](packets/W15/a1/s9-foreground.json) Glass on private 80x24 PTY, no human trial.
 - W14-FIXTURE Windows and WSL matched. No OS choice. W07-PROFILE verified two GGUF artifacts, no load.
 - W13-FILE single voice only. W12 retained W08 and scalar.

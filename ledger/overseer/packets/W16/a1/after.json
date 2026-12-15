@@ -1,0 +1,114 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "test"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "c6c8065739dd896069a183e9c6fcdb8cf0bff6771e701927453f8cd616df8ffb",
+    "seconds": 59.485
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "contract"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "ec3bed4fb0f6e2572627a7c8d10f7053544bab515c581ee605daac342d94be48",
+    "seconds": 63.969
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "security"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "563b936bc6505f63f08ae3a2fa9c420d9bc1d74243cab77c15d09c0c793a110a",
+    "seconds": 51.234
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_pantheon_desk.py",
+      "contract"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "2507d7856955da6e5f87dec53e114a49925bd34df37b477510604f779fe0179a",
+    "seconds": 36.703
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_preview_trial.py",
+      "test"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "20dc4b4c2f6e35067e01cea3d471fe00d464019f37a508cf5f08b8c45cf923cf",
+    "seconds": 56.719
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "a1f0be4d954535e0642f162555439b44d2b438b76c55dea42f6012c0bb376df1",
+    "seconds": 0.891
+  },
+  "authority": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "security"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-authority.log",
+    "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+    "seconds": 2.656
+  },
+  "prior-containment": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/workspace/test_contained_preview.py",
+      "security"
+    ],
+    "revision": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-containment.log",
+    "sha256": "de16a782c4cc1dda1e171d6d7c00cd90b91307b71fe92457dc83a7e57dc7a1f8",
+    "seconds": 43.734
+  }
+}
