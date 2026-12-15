@@ -1,0 +1,88 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_staged_release.py",
+      "test"
+    ],
+    "revision": "99ea69ab7c8a9bb505d9a840192b240594e5f5e0",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "d04a8f9defa21a4c620088ce928e07b8de5f6aa3bfa767e73575780c3eeeba3e",
+    "seconds": 0.157
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_staged_release.py",
+      "contract"
+    ],
+    "revision": "99ea69ab7c8a9bb505d9a840192b240594e5f5e0",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "1e1167d008e2a98784ef4f2442d7fe5f21997d511409ff793e7b00b00ee4b4bf",
+    "seconds": 0.187
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_staged_release.py",
+      "security"
+    ],
+    "revision": "99ea69ab7c8a9bb505d9a840192b240594e5f5e0",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "b3372453c79b2ae7d5df3c756e37ebc8e12e1a9037d30bf8abc1f1ec882e7286",
+    "seconds": 0.188
+  },
+  "retained-evidence": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nimport hashlib,json,re\nR=Path('D:/hive-work/hx-resume-20261213/integration')\nP=R/'ledger/overseer/packets'\nassert R==Path.cwd().resolve() and not (P.parent/'STOP').exists()\ndef item(p,d):\n assert p.is_relative_to(R) and p.resolve(strict=True)==p and p.stat().st_nlink==1 and p.stat().st_size<4000000\n data=p.read_bytes()\n assert hashlib.sha256(data).hexdigest()==d\n return data\ndef verify(row,key):\n p=R/row['relative_dir']\n assert p.parent==P/key and re.fullmatch('a[1-3]',p.name) and row['builder']!=row['reviewer']\n raw={f:item(p/f,row['hashes'][f]) for f in ('review.md','integration.json','protected.json')}\n assert raw['review.md'].splitlines()[0]==b'ACCEPT'\n rec=json.loads(raw['integration.json'])\n prot=json.loads(raw['protected.json'])\n assert prot['matched'] is True and rec['id']==key and rec['built_commit']==row['accepted_build'] and rec['commit']==row['merge']==prot['continuation_head']\n assert set(rec['before'])==set(rec['after']) and len(rec['after'])==row['after']\n changed={k for k in rec['before'] if rec['before'][k]['command']!=rec['after'][k]['command']}\n assert changed=={'W09-DEV':{'challenge'},'W03-RUBRIC':{'pairs'}}.get(key,set()),(key,changed)\n for stage,sha in [('before',row['accepted_build']),('after',row['merge'])]:\n  for k,cmd in rec[stage].items():\n   assert cmd['revision']==sha and type(cmd['exit']) is int and cmd['exit']==0 and cmd['log']==stage+'-'+k+'.log' and re.fullmatch('[A-Za-z0-9_-]+',k)\n   item(p/cmd['log'],cmd['sha256'])\n return len(rec['before'])+len(rec['after'])\ndef check(name,h):\n c=json.loads(item(P/name,h))\n recs=c['integrations']\n total=sum(verify(row,k) for k,row in recs.items())\n for n,v in c.get('supplements',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n for n,v in c.get('paths',{}).items():assert len(item(R/n,v['sha256']))==v['bytes']\n print('Retained development evidence:',len(recs),'reviewed merges,',total,'before and after raw logs,',len(c.get('paths',{})),'current byte pins.')\n return c\n\ny=check('W24/a1/s9-staging.json','26818db9b32b73929c32e0c018f6a8cdec6310f50c557cf48c6d941de8c1ddf6')\nassert set(y['integrations'])=={'W16','W17','W21-STAGE','W23-EVIDENCE'} and len(y['prior'])==4\nfor n,h in y['prior'].items():item(R/n,h)\nprint('All four prior inputs match.')"
+    ],
+    "revision": "99ea69ab7c8a9bb505d9a840192b240594e5f5e0",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-retained-evidence.log",
+    "sha256": "36e2e112ae4f9db7e4aab1ccf3bcabff0a2ada8521ba80363d571a67c7e4e812",
+    "seconds": 0.078
+  },
+  "prior-matrix": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "contract"
+    ],
+    "revision": "99ea69ab7c8a9bb505d9a840192b240594e5f5e0",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-matrix.log",
+    "sha256": "1003eb1c7842a2feccbd1b9f77e58a43d2bc3e70acf43369b53eb29d5df4d7ab",
+    "seconds": 0.39
+  },
+  "independent-routes": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "from pathlib import Path\nfrom collections import Counter\nimport json,hashlib,math\nroot=Path(\"D:/hive-work/hx-resume-20261213/integration\")\nL=Path(\"ledger/overseer\")\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef pairs(p):\n d=dict(p)\n assert len(d)==len(p)\n return d\ndef safe(s):\n n=float(s)\n assert math.isfinite(n)\n return n\ndef doc(p,d=None):\n assert not p.is_absolute() and p.resolve(strict=True)==root/p and p.stat().st_nlink==1 and p.stat().st_size<1600000\n b=p.read_bytes()\n if d: assert hashlib.sha256(b).hexdigest()==d\n return json.loads(b,object_pairs_hook=pairs,parse_float=safe,parse_constant=safe)\ndef enc(v):return json.dumps(v,sort_keys=True,ensure_ascii=True,separators=(',',':'),allow_nan=False)\nbase=L/'packets'\nrootset=doc(base/'W24/a1/s9-staging.json','26818db9b32b73929c32e0c018f6a8cdec6310f50c557cf48c6d941de8c1ddf6')\nprior={Path(p).name:doc(Path(p),h) for p,h in rootset['prior'].items()}\nsites=prior['s9-public-links.json']\na,b=sites['public_targets'],sites['active_game_routes']\nshared=set(a)&set(b)\nassert len(shared)==4 and all(a[k]==b[k] for k in shared)\nroutes={**a,**b}\nassert len(a)==55 and len(b)==5 and len(routes)==sites['union_target_count']==56\nassert all(r['found'] is True and r['bytes']>0 for r in routes.values())\nassert sum(v['sha256'] is None for v in routes.values())==29 and sites['hashed_targets']==27\nassert sites['live']=='NOT_RUN' and sites['browser_state_access'] is False and sites['download_paths']==0\nassert len(sites['assets'])==32 and all(v['found'] and len(v['sha256'])==64 for v in sites['assets'].values())\nassert sites['unfollowed_external_or_non_https_links']==26\nsrc=Path('scaffold/website/hex-genesis')\ncap=doc(src/'capabilities.json',rootset['paths'][(src/'capabilities.json').as_posix()]['sha256'])\nassert enc(cap['release'])==enc(dict(published=False,download=None,signed_update=None,public_support=False,runtime_activations=0))\nfor k in ['index.html','preview.css']:\n f=src/k\n assert f.resolve(strict=True)==root/f and f.stat().st_nlink==1 and f.stat().st_size<=512000\n body=f.read_bytes()\n assert hashlib.sha256(body).hexdigest()==rootset['paths'][f.as_posix()]['sha256']\n assert hashlib.sha256(body.replace(b'\\r\\n',b'\\n')).hexdigest()==cap['content_sha256_lf'][k]\nm=doc(Path('receipts/release-readiness.json'),rootset['paths']['receipts/release-readiness.json']['sha256'])\nr=m['release']\nassert r['public_launch']=='WITHHELD' and r['release_commit'] is None and r['signature'] is None and r['version'] is None and r['artifact_hashes'] is None\nassert Counter(row['release']['status'] for row in m['gates'])=={'BLOCKED':10,'NOT_RUN':10}\nassert all(m['evidence']['integrations'][key]['hashes']==rootset['integrations'][key]['hashes'] for key in ('W16','W17','W21-STAGE'))\nprint('Historical destination union 55 + 5 - 4 = 56. Hashed 27, size-only 29. Assets 32. No APK. No live visits. Raw and LF staging pins matched, all three previous proofs agree, 20 release gates unmet.')\nd=doc(Path('receipts/staged-release.json'))\nassert enc(d['release'])==enc(dict(status='WITHHELD',all_four_required=True,common_candidate=None,support=[],rollback='NOT_RUN',approval='WITHHELD',published=False))\nused={}\nassert len(d['surfaces'])==4\nfor row,key,gate in zip(d['surfaces'],['W23-EVIDENCE','W16','W17','W21-STAGE'],['L01','L02','L03','L18'],strict=True):\n assert row['development_evidence']==key and row['gate']==gate\n assert row['release_test']==m['gates'][int(gate[1:])-1]['release']['status']\n assert all(row[k] is None for k in ['signed_digest','version','distribution'])\n assert key not in used\n used[key]=row['source_sha256']\n assert used[key]=={k:z['sha256'] for k,z in rootset['paths'].items() if z['id']==key}\nassert sum(map(len,used.values()))==14\nfailed=Counter(g['id'] for g in m['gates'] for v in g['observations'] if v['status']=='FAIL')\nassert enc(d['readiness']['historical_failures'])==enc(failed) and sum(failed.values())==9\nassert d['readiness']['cross_journey']==m['cross_journey']['status']=='BLOCKED'\nassert m['cross_journey']['checks'][0][1]=='NOT_RUN'\nprint('14 source hashes on four separate surfaces. Nine historic failed observations, no release or approval. Four-journey test not run.')"
+    ],
+    "revision": "99ea69ab7c8a9bb505d9a840192b240594e5f5e0",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-independent-routes.log",
+    "sha256": "f641dee6796842ca65936e3cdcd53d3ccfca78296b4a96b4ff3e4a98bc2e990f",
+    "seconds": 0.063
+  }
+}
