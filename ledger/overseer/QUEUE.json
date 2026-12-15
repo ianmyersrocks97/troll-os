@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T02:45:02+00:00",
+  "updated": "2026-12-15T03:02:16+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1005,19 +1005,21 @@
         "scaffold/skills/site-preview-transfer/hive.capability.yaml"
       ],
       "rank": 61,
-      "state": "DISPATCHED",
+      "state": "DONE",
       "attempt": 1,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "branch": "hive/W11-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/W11/a1/criteria.json"
+        "ledger/overseer/packets/W11/a1/criteria.json",
+        "ledger/overseer/packets/W11/a1/integration.json",
+        "ledger/overseer/packets/W11/a1/review.md"
       ],
       "blocker": null,
-      "updated": "2026-12-15T02:45:02+00:00",
+      "updated": "2026-12-15T03:02:16+00:00",
       "canonical_dependency": "W08,W09,W10",
       "criteria": "original successful task and independent changed-input task without engine fork or copied answer.",
       "record": "06_Build.md section 5",
@@ -1041,7 +1043,11 @@
         "Use independently authorized synthetic fixtures only and check the actual audit coverage, references, byte identity, ZIP entries against the expected output, job identity, provenance and descriptor preconditions on resume. Confirm independent acceptance fails on a plausible but wrong result even where the incumbent considers the audit performed. Refuse stale descriptors, unresolved/escaping references, changed input after submission, links, substitution, tamper, unauthorized or uncertain state before further effects. No arbitrary registry, path or command.",
         "Prove unverified jobs cannot become recipes, fresh-context transfer works, and replay of the finished job is effect-free. Check cancellation or STOP between steps, no repeated attempt or duplicate receipt during recovery, and original built-in workflow fallback. Bound time, disk usage and outputs, demonstrate cleanup, state resource counts and limits. Preserve existing gates and isolation."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "3ed11e975f65b2584912324dacaf6419dedae3bc",
+      "review.md_sha256": "a0ca4f4e2ba9529d43de0e261a8953cb6ebbdc3582ed5211e6be76ab934c6d04",
+      "integration.json_sha256": "fbcddcf80d8228d02bc757ac9bf53d7fef1b81f8c514aae33d71e501c29ae2e5",
+      "protected.json_sha256": "9a9b456ffc0adaa23b4d0609ec88a34756a1dbb25a4ba16283d547c4e2322b8b"
     },
     {
       "id": "W12",

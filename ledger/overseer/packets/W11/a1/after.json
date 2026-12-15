@@ -1,0 +1,144 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_site_recipe.py",
+      "test"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "82e310c5314f4a58e2843e5e1b810cc69f90c44979f3959d01113ff0ccf06379",
+    "seconds": 33.625
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_site_recipe.py",
+      "contract"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "aa05b390c2ed5f10269970d5b29345e928c1cc961a698888d9c1b3bab18f14a9",
+    "seconds": 10.812
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_site_recipe.py",
+      "security"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "3d90a7a467d057c6bed408a4fc7bfd9d2735d5b442b16979711d1b47f4995eee",
+    "seconds": 12.547
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W11/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W11/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nos.environ['HIVE_RESOURCE_FIXTURE']='1'\\nowner=Path('C:/hive-work/cmp')\\ndeps=root/'scaffold/durable/executor_dependencies.json'\\ndef h(p):\\n assert p.resolve(strict=True)==p and p.stat().st_size<1_500_000 and p.stat().st_nlink==1\\n return hashlib.sha256(p.read_bytes()).hexdigest()\\nassert h(deps)=='80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce'\\npins={**json.loads(deps.read_bytes())['files'],**{\\\"src/hive/windows_speech.ps1\\\":\\\"122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38\\\",\\\"configs/agent_context_policy.yaml\\\":\\\"9c559cfc34b16e99420655bd441826b885f41bd313054130496cceea0b584cea\\\",\\\"configs/local_profile.json\\\":\\\"e69342aa3d543620617cf0791b417d1a4f12bad1cd954fd08299357043ece228\\\",\\\"configs/roles.yaml\\\":\\\"72527271a63796c22094fcb07a7b3c497fe31daeccb7eaac569f1ff743d112b5\\\",\\\"build/build-path-20261208/budgets.yaml\\\":\\\"994396bf2f791c5d4f792cbf9874c252b4c0e64e5b6c697690b3296de26d2ee5\\\",\\\"configs/resource_amendment.json\\\":\\\"b139b572b29b9e3d23277f57901100a253c0c06381a56f48b51b3cb397dc3a44\\\"}}\\nallowed={owner/k for k in pins}\\nallowed_dirs={owner,owner/'src',owner/'src/hive',owner/'src/hive/adapters',owner/'scripts',owner/'configs'}\\ndef verify_pins():\\n assert all(h(owner/k)==v for k,v in pins.items())\\nverify_pins()\\ndenied=[]\\ndef constrain(event,args):\\n if event in ('sqlite3.connect','sqlite3.connect/handle'):\\n  if event=='sqlite3.connect':safe(args[0])\\n if event in ('open','os.scandir','os.listdir','os.walk') and type(args[0]) not in (int,type(None)):\\n  p=Path(args[0]).resolve()\\n  if p.is_relative_to(owner) and p not in allowed and p not in allowed_dirs:\\n   denied.append(1)\\n   raise PermissionError('unapproved source')\\n  if event=='open' and p in allowed and h_guard_ready[0]:\\n   h_guard_ready[0]=False\\n   try:\\n    if h(p)!=pins[p.relative_to(owner).as_posix()]:raise PermissionError('pin')\\n   finally:h_guard_ready[0]=True\\nh_guard_ready=[True]\\nsys.addaudithook(constrain)\\nsys.pycache_prefix=str(here/'pycache')\\nstage._gateway_module()\\nfrom hive import work_orders as wo, workflow_graph as graph, resource_leases as leases\\nassert leases._is_fx(None)\\nfor mod in (wo,graph,leases):\\n assert Path(mod.__file__) in allowed\\nimport zipfile\\nsite=here/'case'\\nsite.mkdir()\\nstate=here/'state'\\nwitness={'index.html':b'<link rel=\\\"stylesheet\\\" href=\\\"paper.css\\\">\\\\n','paper.css':b'main {background:url(star.svg)}\\\\n','star.svg':b'<svg width=\\\"12\\\" height=\\\"12\\\"/>\\\\n'}\\nfor name,data in witness.items():(site/name).write_bytes(data)\\norder=dict(input=str(site),goal='Audit local references and make a development preview archive',wall_s=20,steps=[dict(capability='site.audit',action='styles',attempts=1),dict(capability='site.preview',action='package',attempts=1)])\\nj=wo.submit(state,order)\\nassert j['state']=='QUEUED'\\ntry:graph.compile_recipe(state,j['job_id'])\\nexcept ValueError:pass\\nelse:raise AssertionError\\nout=wo.run_job(state,j['job_id'])\\nassert not denied and out['state']=='VERIFIED'\\nassert out['usage']['model_calls']==0 and out['cursor']==2\\naudit=Path(out['steps'][0]['accepted'])\\nbundle=Path(out['steps'][1]['accepted'])\\nassert all(p.resolve(strict=True).is_relative_to(state) for p in [audit,bundle])\\nwith zipfile.ZipFile(bundle) as z:\\n assert z.namelist()==sorted(witness) and all(z.read(n)==d for n,d in witness.items())\\ndata=json.loads(audit.with_suffix('.json').read_bytes())\\nassert data['coverage']=={'css_url_level':True,'css_files_examined':['paper.css']}\\nassert sorted(x['path'] for x in data['references'])==['paper.css','star.svg']\\nrecord=graph.compile_recipe(state,j['job_id'])\\nrec=record['recipe']\\nassert rec['evidence_job']==j['job_id']\\nkinds=[s['type'] for s in rec['stages']]\\nassert kinds==['retrieve','execute','verify','execute','verify','combine']\\nassert graph.compile_recipe(state,j['job_id'])['recipe_ref']==record['recipe_ref']\\nassert wo.run_job(state,j['job_id'])==out\\nverify_pins()\\nassert not denied and not (root/'ledger/overseer/STOP').exists()\\nprint(json.dumps(dict(denied_inputs=0,schema=rec['schema'],stages=kinds,verified=True,unproven_refused=True,replay_identical=True,files=len(witness),coverage=data['coverage'],links=len(data['references']),model_calls=out['usage']['model_calls'],accounting='HIVE_RESOURCE_FIXTURE=1',attempts=[len(s['attempts']) for s in out['steps']])))\"],cwd=d,env=env,timeout=70,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "5f41558b741945112b725d8f3b06216377285e9243406f23cff3cc7f0cbc653e",
+    "seconds": 7.047
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_site_recipe.py",
+      "test"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "2b4b726dd935ebf57af37c86173281385966b60fcb2acf762ccf9d64450e9a06",
+    "seconds": 15.906
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "b5192025e96a4ce7d3c9e840dedbbccf162af06a0706840996d7fb74ced664a7",
+    "seconds": 0.703
+  },
+  "file-test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_file_primitives.py",
+      "test"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-file-test.log",
+    "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+    "seconds": 1.782
+  },
+  "catalog-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "tools/test_catalog_migration.py",
+      "contract"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-catalog-contract.log",
+    "sha256": "96672e00ab4862780b2480e7383449f42086e93f36337e213b2c7ad41364fd57",
+    "seconds": 0.234
+  },
+  "permission-control": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/runner/test_stage_receipt.py",
+      "test"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-permission-control.log",
+    "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+    "seconds": 1.766
+  },
+  "transfer": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import sys,os,subprocess,tempfile,hashlib,json\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==root.resolve()==Path.cwd()\nL=root/'ledger/overseer'\nsandbox=L/'packets/W11/a1'\nassert not (L/'STOP').exists() and sandbox.resolve(strict=True)==sandbox\ndef h(p):\n assert p.resolve(strict=True)==p and p.stat().st_size<20_000_000\n return hashlib.sha256(p.read_bytes()).hexdigest()\npf=L/'packets/W05/a1/s9-dbos-preflight.json'\nassert h(pf)=='a64a36da34d3a589767192f1e24db8054a77cb1eb0f539ed207dcffc29723cc7'\npre=json.loads(pf.read_bytes())\nexe=Path('D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe')\nassert exe==Path(pre['python']) and h(exe)==pre['interpreter_sha256']=='21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082'\nassert h(root/'requirements.lock')==pre['lock_sha256']\nsite=exe.parents[1]/'Lib/site-packages'\nassert all(h(site/n/'RECORD')==entry['record_hash'] for n,entry in pre['records'].items())\nassert h(root/'evals/hive_sql/data/shop.sqlite')=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nfiles={\"scaffold/runner/stage_receipt.py\":\"4299d4f944b40d5b6512640a96e98bd8b0d83eff2c0f8a5dfdd1736b8f291037\",\"scaffold/durable/executor_bridge.py\":\"d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277\",\"scaffold/durable/receipt_effect.py\":\"bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8\"}\ndef trusted():\n for n,want in files.items():\n  p=root/n\n  assert p.resolve(strict=True)==p and p.stat().st_size<250000\n  if n in [\"scaffold/runner/stage_receipt.py\",\"scaffold/durable/executor_bridge.py\",\"scaffold/durable/receipt_effect.py\"]:assert h(p)==want\n  else:assert hashlib.sha256(p.read_bytes().replace(b'\\r\\n',b'\\n')).hexdigest()==want,(n,'pin')\ntrusted()\nwith tempfile.TemporaryDirectory(dir=sandbox,prefix='reference-') as d:\n env={k:v for k,v in os.environ.items() if k.upper() in {'SYSTEMROOT','WINDIR','COMSPEC','SYSTEMDRIVE','PROCESSOR_ARCHITECTURE','NUMBER_OF_PROCESSORS','PATHEXT','OS'}}\n env.update(dict.fromkeys(('TMP','TEMP','APPDATA','LOCALAPPDATA','USERPROFILE','HOME','XDG_CACHE_HOME','XDG_CONFIG_HOME','XDG_DATA_HOME','HIVE_STATE_DIR'), d))\n env.update(PATH=str(exe.parent)+';'+os.path.join(os.environ['SystemRoot'],'System32'),DBOS_DISABLE_TELEMETRY='true',DO_NOT_TRACK='1',OTEL_SDK_DISABLED='true',PYTHONDONTWRITEBYTECODE='1')\n assert Path(d)==Path(d).resolve() and not (L/'STOP').exists()\n child=subprocess.run([str(exe),'-IB','-c',\"from pathlib import Path\\nimport sys,os,json,time,hashlib,io,secrets\\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\\nhere=Path.cwd()\\nassert here==here.resolve() and here.parent==root/'ledger/overseer/packets/W11/a1' and not any(here.iterdir())\\nassert not (root/'ledger/overseer/STOP').exists()\\ndef safe(p):\\n if type(p) is not int and p!=os.devnull:assert Path(p).resolve().is_relative_to(here)\\ndef audit(event,a):\\n if event.startswith(('socket.','os.system','os.spawn','os.exec','subprocess.')):raise PermissionError\\n if event=='open' and a[2] & (os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND):safe(a[0])\\n if event in ('os.remove','os.chmod','os.mkdir','os.rmdir'):safe(a[0])\\n if event in ('os.rename','os.link','os.symlink'):safe(a[0]);safe(a[1])\\nsys.addaudithook(audit)\\nsys.path.insert(0,str(root))\\nfrom scaffold.runner import stage_receipt as stage\\nwith (here/'policy.yaml').open('x',encoding='ascii') as f:f.write('policy_version: 1\\\\n')\\nos.environ['HIVE_RESOURCE_FIXTURE']='1'\\nowner=Path('C:/hive-work/cmp')\\ndeps=root/'scaffold/durable/executor_dependencies.json'\\ndef h(p):\\n assert p.resolve(strict=True)==p and p.stat().st_size<1_500_000 and p.stat().st_nlink==1\\n return hashlib.sha256(p.read_bytes()).hexdigest()\\nassert h(deps)=='80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce'\\npins={**json.loads(deps.read_bytes())['files'],**{\\\"src/hive/windows_speech.ps1\\\":\\\"122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38\\\",\\\"configs/agent_context_policy.yaml\\\":\\\"9c559cfc34b16e99420655bd441826b885f41bd313054130496cceea0b584cea\\\",\\\"configs/local_profile.json\\\":\\\"e69342aa3d543620617cf0791b417d1a4f12bad1cd954fd08299357043ece228\\\",\\\"configs/roles.yaml\\\":\\\"72527271a63796c22094fcb07a7b3c497fe31daeccb7eaac569f1ff743d112b5\\\",\\\"build/build-path-20261208/budgets.yaml\\\":\\\"994396bf2f791c5d4f792cbf9874c252b4c0e64e5b6c697690b3296de26d2ee5\\\",\\\"configs/resource_amendment.json\\\":\\\"b139b572b29b9e3d23277f57901100a253c0c06381a56f48b51b3cb397dc3a44\\\"}}\\nallowed={owner/k for k in pins}\\nallowed_dirs={owner,owner/'src',owner/'src/hive',owner/'src/hive/adapters',owner/'scripts',owner/'configs'}\\ndef verify_pins():\\n assert all(h(owner/k)==v for k,v in pins.items())\\nverify_pins()\\ndenied=[]\\ndef constrain(event,args):\\n if event in ('sqlite3.connect','sqlite3.connect/handle'):\\n  if event=='sqlite3.connect':safe(args[0])\\n if event in ('open','os.scandir','os.listdir','os.walk') and type(args[0]) not in (int,type(None)):\\n  p=Path(args[0]).resolve()\\n  if p.is_relative_to(owner) and p not in allowed and p not in allowed_dirs:\\n   denied.append(1)\\n   raise PermissionError('unapproved source')\\n  if event=='open' and p in allowed and h_guard_ready[0]:\\n   h_guard_ready[0]=False\\n   try:\\n    if h(p)!=pins[p.relative_to(owner).as_posix()]:raise PermissionError('pin')\\n   finally:h_guard_ready[0]=True\\nh_guard_ready=[True]\\nsys.addaudithook(constrain)\\nsys.pycache_prefix=str(here/'pycache')\\nstage._gateway_module()\\nfrom hive import work_orders as wo, workflow_graph as graph, resource_leases as leases\\nassert leases._is_fx(None)\\nfor mod in (wo,graph,leases):\\n assert Path(mod.__file__) in allowed\\nimport zipfile\\nsite=here/'case'\\nsite.mkdir()\\nstate=here/'state'\\nwitness={'index.html':b'<link rel=\\\"stylesheet\\\" href=\\\"paper.css\\\">\\\\n','paper.css':b'main {background:url(star.svg)}\\\\n','star.svg':b'<svg width=\\\"12\\\" height=\\\"12\\\"/>\\\\n'}\\nfor name,data in witness.items():(site/name).write_bytes(data)\\norder=dict(input=str(site),goal='Audit local references and make a development preview archive',wall_s=20,steps=[dict(capability='site.audit',action='styles',attempts=1),dict(capability='site.preview',action='package',attempts=1)])\\nj=wo.submit(state,order)\\nassert j['state']=='QUEUED'\\ntry:graph.compile_recipe(state,j['job_id'])\\nexcept ValueError:pass\\nelse:raise AssertionError\\nout=wo.run_job(state,j['job_id'])\\nassert not denied and out['state']=='VERIFIED'\\nassert out['usage']['model_calls']==0 and out['cursor']==2\\naudit=Path(out['steps'][0]['accepted'])\\nbundle=Path(out['steps'][1]['accepted'])\\nassert all(p.resolve(strict=True).is_relative_to(state) for p in [audit,bundle])\\nwith zipfile.ZipFile(bundle) as z:\\n assert z.namelist()==sorted(witness) and all(z.read(n)==d for n,d in witness.items())\\ndata=json.loads(audit.with_suffix('.json').read_bytes())\\nassert data['coverage']=={'css_url_level':True,'css_files_examined':['paper.css']}\\nassert sorted(x['path'] for x in data['references'])==['paper.css','star.svg']\\nrecord=graph.compile_recipe(state,j['job_id'])\\nrec=record['recipe']\\nassert rec['evidence_job']==j['job_id']\\nkinds=[s['type'] for s in rec['stages']]\\nassert kinds==['retrieve','execute','verify','execute','verify','combine']\\nassert graph.compile_recipe(state,j['job_id'])['recipe_ref']==record['recipe_ref']\\nassert wo.run_job(state,j['job_id'])==out\\nverify_pins()\\nassert not denied and not (root/'ledger/overseer/STOP').exists()\\n\\ndef digest(b):return hashlib.sha256(b).hexdigest()\\nprior=[digest(x.read_bytes()) for x in (audit,bundle)]\\nextra={'index.html':b'<link rel=\\\"stylesheet\\\" href=\\\"atlas.css\\\">\\\\n','atlas.css':b'h1 { background: url(river.svg) }\\\\nmain { background:url(rocks.svg) }\\\\n','river.svg':b'<svg width=\\\"8\\\" height=\\\"11\\\"/>\\\\n','rocks.svg':b'<svg width=\\\"9\\\" height=\\\"26\\\"/>\\\\n'}\\nchanged=here/'almanac'\\nchanged.mkdir()\\nfor name,raw in extra.items():(changed/name).write_bytes(raw)\\nassert not (root/'ledger/overseer/STOP').exists()\\ntransfer=graph.submit_recipe(state,record['recipe_ref'],str(changed),goal='Check the local atlas and package this changed input')\\nassert transfer['job_id']!=j['job_id'] and transfer['recipe_ref']==record['recipe_ref'] and transfer['input_identity']=='new input (reuse)'\\ncheck=wo.run_job(state,transfer['job_id'])\\nassert check['state']=='VERIFIED' and check['cursor']==2\\nassert [len(x['attempts']) for x in check['steps']]==[1,1] and check['usage']['model_calls']==0\\na,b=[Path(s['accepted']) for s in check['steps']]\\nfor path in (a,b): assert path.resolve(strict=True).is_relative_to(state)\\nnew=[digest(x.read_bytes()) for x in (a,b)]\\nassert all(x!=y for x,y in zip(prior,new,strict=True))\\nwith zipfile.ZipFile(b) as z:\\n assert z.namelist()==sorted(extra) and all(z.read(k)==v for k,v in extra.items())\\n assert z.testzip() is None\\njson_file=a.with_suffix('.json')\\nassert json_file.resolve(strict=True).is_relative_to(state)\\nfacts=json.loads(json_file.read_bytes())\\nassert facts['coverage']=={'css_url_level':True,'css_files_examined':['atlas.css']}\\npaths=sorted(x['path'] for x in facts['references'])\\nassert paths==['atlas.css','river.svg','rocks.svg']\\nassert wo.run_job(state,transfer['job_id'])==check and wo.run_job(state,j['job_id'])==out\\nassert prior==[digest(x.read_bytes()) for x in (audit,bundle)]\\nassert new==[digest(x.read_bytes()) for x in (a,b)]\\nassert graph.compile_recipe(state,j['job_id'])==record\\nverify_pins()\\nassert not denied and not (root/'ledger/overseer/STOP').exists()\\nprint(json.dumps(dict(transfer=True,replayed_steps=0,input_counts=[3,4],audit_links=[2,3],changed_input_digests={k:digest(v) for k,v in extra.items()},distinct_outputs=2,source_unchanged=True,authority='fixture',attempts=[1,1],model_calls=0)))\"],cwd=d,env=env,timeout=70,capture_output=True)\n if child.returncode or child.stderr:\n  import re\n  print('clean-room child failure',child.returncode,re.findall('line ([0-9]{1,5})',child.stderr.decode('utf8','replace'))[-5:])\n  sys.exit(1)\n assert len(child.stdout)<8000\n record=json.loads(child.stdout)\ntrusted()\nassert not Path(d).exists()\nprint(json.dumps({'result':record,'pins':'unchanged','private_scratch_removed':True,'activation':'NOT_RUN'},sort_keys=True))"
+    ],
+    "revision": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-transfer.log",
+    "sha256": "c86b992a131704b7bf807f8ddf1701570e9134328a3d31ee2411dd09da3e6d65",
+    "seconds": 6.906
+  }
+}

@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T02:45:02+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T03:02:16+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation a35860de6f934c0550b5871e5478cdad940a6d08. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T02:45:02+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:02:16+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-74 DONE, 1 in progress, 30 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+75 DONE, 0 in progress, 30 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W11 a1. Serial builder on hive/W11-a1. See [W11 brief](packets/W11/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W11 integrated at 1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9. Two synthetic sites through six native recipe stages and three interpreters. STOP preserved the first invocation. Four attempts, two terminal receipts, five substituted sightings refused. Missing and escaping links blocked before packaging. Independent 3-to-4-file transfer preserved both originals. Fixture accounting, direct CSS and index only. Candidate HIVE-437, no promotion, model, deployment or holdout. See [integration](packets/W11/a1/integration.json).
 
 ## Session 9
 
+- [W11](packets/W11/a1/integration.json) 1af7dba. Verified changed-input recipe, fresh resume, two invalid audits and replay. Only the synthetic index and direct CSS links covered. HIVE-437 candidate only.
 - [W09-DEV](packets/W09-DEV/a1/integration.json) def6a61 public SQL 40 vs 39, quote spans and a historical repair. Six replay substitutions denied. [Prior failure](packets/W09/a1/s9-trace.json) reproduced. No live solver or sealed evaluation.
 - [W08](packets/W08/a1/integration.json) a383c94. Five families, 26 operations across 21 IDs. Public queries, file and ZIP checks, generated PDFs, PCM and scoped tools. Two sample reports independently reproduced. One private preview receipt each. [DrvFS controls](packets/W08/a1/s9-file-links.json) and [render check](packets/W08/a1/s9-native-pdf.json). Use outer Windows Job for tool group. No registration.
 - [W03-COMPOSITE](packets/W03-COMPOSITE/a2/integration.json) c2797c4 checked 24 citation orders and a four-second timeout. [First attempt](packets/W03-COMPOSITE/a1/failure.json) lost one decision for an unknown reason. [Rubric](packets/W03-RUBRIC/a1/integration.json) 0493d29 had no human anchors. [Regression](packets/W03-TEST/a1/integration.json) 08aa3c7 and [Inspect](packets/W03-INSPECT/a1/integration.json) 1f66999 verified pinned receipt conflict, SQL and extraction.
