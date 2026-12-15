@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T12:13:57+00:00",
+  "updated": "2026-12-15T12:14:13+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6474,6 +6474,43 @@
       "review.md_sha256": "cacdad79b917c90b980b1f44b17518cac74bf0b9dbb2434ad82cb35c037ffcd1",
       "integration.json_sha256": "ea2ba3a91c6873fff2742438d0aeb9cbba89a7dcd2cd16ca476fd25c9549c895",
       "protected.json_sha256": "d85584b320044f83f06f29729c5f2da5e74b36a340fb9c596de4cb0e0a99d800"
+    },
+    {
+      "id": "W26-QUARANTINE",
+      "title": "Quarantine and withdraw a local skill preview without installation",
+      "touches": [
+        "scaffold/runner/skill_quarantine.py",
+        "scaffold/runner/test_skill_quarantine.py",
+        "reports/W26_QUARANTINE.md"
+      ],
+      "criteria": "Show a real opt-in, low-resource development trial over W11's two accepted synthetic sightings. Derive an inert local candidate, use W08 and W04 to verify a sanitized round trip in memory and import to quarantine only. Bind actual content and evidence to a fresh test signer, independently check provenance and prevent implicit authority, grant, installation, publication, credit or promotion. Require a live explicit grant, affirmative idle input, no foreground pressure, no STOP, only pinned public development materials and no private memory per operation. Demonstrate interruption while processing, resumed authorization, idempotent replay and revocation without extra effects. Preserve original skill and fallback. Show bounded size, time, cost, process teardown and no user state, shell, device or network activity. Reject altered content, attribution substitution, signature changes, revoked, stale and unknown issuers, nested archives, hostile names, keys, unapproved instructions, excess resources, overclaims and cross-scope evidence. Export no raw source, keys, prompt text, secret, account, logs or identifiers. Disclose synthetic provenance, separate quarantine, trust and use, and report all gaps. No live activity, financial, public or release claim.",
+      "source": "W26",
+      "parent": "W26",
+      "state": "DISPATCHED",
+      "deps": [
+        "W23",
+        "W24"
+      ],
+      "rank": 76,
+      "attempt": 1,
+      "updated": "2026-12-15T12:14:13+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W26-QUARANTINE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W26-QUARANTINE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Show a real opt-in, low-resource development trial over W11's two accepted synthetic sightings. Derive an inert local candidate, use W08 and W04 to verify a sanitized round trip in memory and import to quarantine only. Bind actual content and evidence to a fresh test signer, independently check provenance and prevent implicit authority, grant, installation, publication, credit or promotion.",
+        "Require a live explicit grant, affirmative idle input, no foreground pressure, no STOP, only pinned public development materials and no private memory per operation. Demonstrate interruption while processing, resumed authorization, idempotent replay and revocation without extra effects. Preserve original skill and fallback. Show bounded size, time, cost, process teardown and no user state, shell, device or network activity.",
+        "Reject altered content, attribution substitution, signature changes, revoked, stale and unknown issuers, nested archives, hostile names, keys, unapproved instructions, excess resources, overclaims and cross-scope evidence. Export no raw source, keys, prompt text, secret, account, logs or identifiers. Disclose synthetic provenance, separate quarantine, trust and use, and report all gaps. No live activity, financial, public or release claim."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

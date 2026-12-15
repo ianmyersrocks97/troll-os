@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T12:13:57+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T12:14:13+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 7a834e1e3363bd7942b4618e0f1782bffdae339f. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T12:13:57+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation fb23f61ba060a6a6eb32f17aee721a238642c8a7. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T12:14:13+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-103 DONE, 0 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+103 DONE, 1 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. HI-02 integrated at 7a834e1e3363bd7942b4618e0f1782bffdae339f. KEEP_INCUMBENT for the controlled Windows worker-loss test. Direct cancellation and DBOS recovery are distinct checks. Fresh explicit retry after a cancelled publication preserved four checkpoints and produced one receipt at invocation six. Surviving supervisor, synthetic job and simulated STOP gate. No LongHorizon run or eligibility, no live route. [Reproduce](../../reports/HI02_RECOVERY.md). See [integration](packets/HI-02/a1/integration.json).
+Prepared W26-QUARANTINE a1. Serial builder on hive/W26-QUARANTINE-a1. See [W26-QUARANTINE brief](packets/W26-QUARANTINE/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 
