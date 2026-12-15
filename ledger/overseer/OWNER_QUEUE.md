@@ -1,5 +1,11 @@
 # Owner queue
 
+## Session 12 | 15 December 2026
+
+[Local trial approval received](packets/W14-GUEST/a1/approval.md). This resolves the VM question from session 11. Continue planned local additions and tests after their checks. [Stock Fedora guest and Debian package results](../../receipts/W14-session12.md) leave actual product boot and signed recovery open.
+
+The next useful owner input is the name of an independent custodian for at least 20 unseen evaluation cases under D5. Keep hidden material separate. No drive, keys, spend, device changes or launch requested.
+
 ## Development authorization at reopening
 
 [Owner release](owner-release-20261213.json) reopens all 50 unfinished tasks for development. At reopening, local development could proceed. See the [current requirements](#session-9--evidence-required-to-resume) for the work still open. Earlier incident and hold text below is historical. Keep the evidence and technical requirements in view.

@@ -1,0 +1,103 @@
+{
+  "after": {
+    "contract": {
+      "branch": "hx/next03-20261213",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_guest_probe.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "after-contract.log",
+      "revision": "192755d8543d3786121f84be2496674ab510a43d",
+      "seconds": 0.31,
+      "sha256": "5511f4f8d7bcc4495f15b2126ef956e48a973979c1478dd3f2934dc4a0ad6c1a"
+    },
+    "security": {
+      "branch": "hx/next03-20261213",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_guest_probe.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "after-security.log",
+      "revision": "192755d8543d3786121f84be2496674ab510a43d",
+      "seconds": 0.38,
+      "sha256": "23b6d5b242f6619d26871fe9de37a0674987e33af9e4bdc41d4b74414304c274"
+    },
+    "test": {
+      "branch": "hx/next03-20261213",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_guest_probe.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "after-test.log",
+      "revision": "192755d8543d3786121f84be2496674ab510a43d",
+      "seconds": 0.38,
+      "sha256": "6471d9180c615702dabcc56f8295f4647a38caa6c9b0f85925a97c0a007c5188"
+    }
+  },
+  "before": {
+    "contract": {
+      "branch": "hive/W14-GUEST-a1",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_guest_probe.py",
+        "contract"
+      ],
+      "exit": 0,
+      "log": "before-contract.log",
+      "revision": "2682a66680958aa52f00132130521403c57d07d1",
+      "seconds": 0.34,
+      "sha256": "5511f4f8d7bcc4495f15b2126ef956e48a973979c1478dd3f2934dc4a0ad6c1a"
+    },
+    "security": {
+      "branch": "hive/W14-GUEST-a1",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_guest_probe.py",
+        "security"
+      ],
+      "exit": 0,
+      "log": "before-security.log",
+      "revision": "2682a66680958aa52f00132130521403c57d07d1",
+      "seconds": 0.39,
+      "sha256": "23b6d5b242f6619d26871fe9de37a0674987e33af9e4bdc41d4b74414304c274"
+    },
+    "test": {
+      "branch": "hive/W14-GUEST-a1",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "os-image/tests/test_guest_probe.py",
+        "test"
+      ],
+      "exit": 0,
+      "log": "before-test.log",
+      "revision": "2682a66680958aa52f00132130521403c57d07d1",
+      "seconds": 0.38,
+      "sha256": "6471d9180c615702dabcc56f8295f4647a38caa6c9b0f85925a97c0a007c5188"
+    }
+  },
+  "built_commit": "2682a66680958aa52f00132130521403c57d07d1",
+  "commit": "192755d8543d3786121f84be2496674ab510a43d",
+  "evidence": {
+    "Demonstrate one actual disposable Fedora build guest cold boot and one repeat with a different challenge, new guest boot ID and the same verified outputs. Record guest OS, privilege, Python and SQLite identities, absence of non-loopback network devices, clean shutdown, no retained guest writes and the unchanged backing hash. Host preflight and VM launch handled by the coordinator. Do not count the build guest as the product image, Debian comparison, signed update or rollback.": "guest-pair.json",
+    "Reject missing, malformed, duplicate, mismatched, stale or incomplete records, changed inputs and failed checks. Include deterministic contract, negative and security controls. Preserve W14 and W20, previous build disk, app data, hardware and all existing acceptance gates. No promotion or release authority.": "after-security.log",
+    "Reuse the W14 fixed archive, hashes and six exact SQL observations. Prepare an offline first-boot workload for the pinned Fedora Cloud 44 build guest using only the four public files, a fresh 128-bit challenge and fixed guest instructions. No accounts, credentials, network, host shares or external code. The SQL child must run unprivileged, isolated and bounded.": "after-contract.log"
+  },
+  "hashes": {
+    "Demonstrate one actual disposable Fedora build guest cold boot and one repeat with a different challenge, new guest boot ID and the same verified outputs. Record guest OS, privilege, Python and SQLite identities, absence of non-loopback network devices, clean shutdown, no retained guest writes and the unchanged backing hash. Host preflight and VM launch handled by the coordinator. Do not count the build guest as the product image, Debian comparison, signed update or rollback.": "e1dd83bab2387e5e4c54a323d74e551c6bf8d94f6b29c77fc1abe7419bbdbccd",
+    "Reject missing, malformed, duplicate, mismatched, stale or incomplete records, changed inputs and failed checks. Include deterministic contract, negative and security controls. Preserve W14 and W20, previous build disk, app data, hardware and all existing acceptance gates. No promotion or release authority.": "23b6d5b242f6619d26871fe9de37a0674987e33af9e4bdc41d4b74414304c274",
+    "Reuse the W14 fixed archive, hashes and six exact SQL observations. Prepare an offline first-boot workload for the pinned Fedora Cloud 44 build guest using only the four public files, a fresh 128-bit challenge and fixed guest instructions. No accounts, credentials, network, host shares or external code. The SQL child must run unprivileged, isolated and bounded.": "5511f4f8d7bcc4495f15b2126ef956e48a973979c1478dd3f2934dc4a0ad6c1a"
+  },
+  "id": "W14-GUEST"
+}

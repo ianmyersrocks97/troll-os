@@ -1,0 +1,67 @@
+{
+  "indirect": {
+    "grub-efi-amd64-unsigned": {
+      "sha256": "bd3b5f8b4b6f3592bb1b597c6fb4557516db1a3a51a8c0ade5eb1e0dd09a7e1e",
+      "target": "grub-common"
+    },
+    "grub-pc-bin": {
+      "sha256": "bd3b5f8b4b6f3592bb1b597c6fb4557516db1a3a51a8c0ade5eb1e0dd09a7e1e",
+      "target": "grub-common"
+    },
+    "klibc-utils": {
+      "sha256": "d0f580bd7629b15b6bb1b36468b51182545a8002612a030fca39fec2e3203707",
+      "target": "libklibc"
+    },
+    "kmod": {
+      "sha256": "86ed604b818ec1e47ad0e364b6261b8a11e2544af6f833c625dcf2311c1c8f13",
+      "target": "libkmod2"
+    },
+    "libgcc-s1": {
+      "sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+      "target": "gcc-14-base"
+    },
+    "libncursesw6": {
+      "sha256": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7",
+      "target": "libtinfo6"
+    },
+    "libpython3.13-stdlib": {
+      "sha256": "f1cbf908e1daa8789b389fdcf17811ed36b675d736b39a103591399861350382",
+      "target": "libpython3.13-minimal"
+    },
+    "libstdc++6": {
+      "sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+      "target": "gcc-14-base"
+    },
+    "linux-image-amd64": {
+      "sha256": "2ae27ed8a5581e2cc4969c266e655a280a8982f87dfe72c011c3f03d91897076",
+      "target": "linux-image-6.12.117+deb13-amd64"
+    }
+  },
+  "mentions": {
+    "base-files": [
+      {
+        "line": 29,
+        "line_hash": "851b8a82bc5c831cd7e603af8d07a78e1b5e564c6bfa212ac7d4d11f52db83f8",
+        "path": "usr/share/doc/base-files/copyright"
+      }
+    ],
+    "ca-certificates": [
+      {
+        "line": 110,
+        "line_hash": "887cc4b9d1650ae9c158593bf9b87187c9b6c94286fcb402101e834fd480ea72",
+        "path": "usr/share/doc/ca-certificates/copyright"
+      }
+    ],
+    "python3-certifi": [
+      {
+        "line": 67,
+        "line_hash": "887cc4b9d1650ae9c158593bf9b87187c9b6c94286fcb402101e834fd480ea72",
+        "path": "usr/share/doc/python3-certifi/copyright"
+      }
+    ]
+  },
+  "plan": "f212a312dd38d5b6d0c2e4910940100e7239fa236148fe7fad99b5fa42b07e49",
+  "scope": "Package document directory symlinks resolved by exact name within the same proposed package plan. No filesystem links followed. No determination of license or redistribution rights.",
+  "unresolved": [],
+  "utc": "2026-12-15T18:33:32.766676+00:00"
+}

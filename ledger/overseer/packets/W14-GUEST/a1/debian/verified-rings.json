@@ -1,0 +1,57 @@
+{
+  "original": [
+    {
+      "document": "live-build_20250505+deb13u1.dsc",
+      "document_sha256": "06a47dd5b8f1d451b3fa71d4ec9efeb85633dc4eae57478d8439621011214e49",
+      "errors": [],
+      "exit": 0,
+      "keyring": "debian-keyring.gpg",
+      "keyring_sha256": "3b29497edee416287ac0867d485c0113401093e4dc7b84d4970208e453c948a2",
+      "valid_signatures": [
+        "AC24AAC7DDC420F18ECA6B91286BF7EFCD77241E"
+      ]
+    },
+    {
+      "document": "trixie.InRelease",
+      "document_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+      "errors": [
+        "ERRSIG",
+        "NO_PUBKEY",
+        "ERRSIG",
+        "NO_PUBKEY"
+      ],
+      "exit": 2,
+      "keyring": "debian-archive-keyring.gpg",
+      "keyring_sha256": "0ae76038c1b1c9dd42647f0d71733523a7633b371d2f2ce9b7ea39b1a95e53ce",
+      "valid_signatures": [
+        "4CB50190207B4758A3F73A796ED0E7B82643E131"
+      ]
+    },
+    {
+      "document": "bookworm.InRelease",
+      "document_sha256": "77737fa4b34f2693e982cc9ee35736816c35a7778fc2d326cc1bbf5b301fe1aa",
+      "errors": [
+        "ERRSIG",
+        "NO_PUBKEY"
+      ],
+      "exit": 2,
+      "keyring": "debian-archive-keyring.gpg",
+      "keyring_sha256": "0ae76038c1b1c9dd42647f0d71733523a7633b371d2f2ce9b7ea39b1a95e53ce",
+      "valid_signatures": [
+        "4CB50190207B4758A3F73A796ED0E7B82643E131",
+        "4D64FEC119C2029067D6E791F8D2585B8783D481"
+      ]
+    }
+  ],
+  "rings": {
+    "debian-archive-keyring": {
+      "package_sha256": "569ff79d0f53744f46ef22cc5f88b88180f95a21fd03c065d416b8de4d58efa0",
+      "ring_sha256": "0ae76038c1b1c9dd42647f0d71733523a7633b371d2f2ce9b7ea39b1a95e53ce"
+    },
+    "debian-keyring": {
+      "package_sha256": "fc86164d9488af80f95278ffe8dc1f6be50ded62ed9ef620f4f49f63728d0336",
+      "ring_sha256": "3b29497edee416287ac0867d485c0113401093e4dc7b84d4970208e453c948a2"
+    }
+  },
+  "ubuntu_verified_index": "687ffc969e7700137677b9cfe2f614ee2d638052a91a7c9bf31f3f6a3040a99a"
+}

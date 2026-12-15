@@ -1,19 +1,18 @@
 {
   "states": {
-    "DONE": 109,
+    "DONE": 110,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12,
-    "REVIEWED": 1
+    "BLOCKED_OWNER": 12
   },
   "total": 134,
   "ready": 0,
-  "done": 109,
+  "done": 110,
   "waiting": 0,
-  "running": 1,
+  "running": 0,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "bed70f67f1da62f512ebf4e20f371cc5a57565a0b64b49239d3118b9de0b7cdf",
-  "mode": "ACTIVE",
-  "reason": "Ian authorized planned local tests and additions. Verify independent disposable build guests before product trials."
+  "queue_sha256": "4610b277cf26c6e2419de56b310cf54d01c754f94ef53d511ae93f092e171d5b",
+  "mode": "BLOCKED",
+  "reason": "All 24 unresolved items have evidence or resource gaps. Local tests are authorized. The Fedora build guest passed. Two actual OS images, usable build environments, signed update and rollback, current package reviews and independent sealed evaluations remain outstanding."
 }

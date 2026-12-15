@@ -1,0 +1,24 @@
+{
+  "index": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+  "packages": {
+    "cpio": {
+      "Version": "2.15+dfsg-2",
+      "Filename": "pool/main/c/cpio/cpio_2.15+dfsg-2_amd64.deb",
+      "Architecture": "amd64",
+      "Size": "252116",
+      "SHA256": "d8faece250bcf72e91ac15a5fef198be173af18c9f48bae257e7ee937fbc6cdc",
+      "Depends": "libc6 (>= 2.38)"
+    },
+    "debootstrap": {
+      "Version": "1.0.141",
+      "Filename": "pool/main/d/debootstrap/debootstrap_1.0.141_all.deb",
+      "Architecture": "all",
+      "Size": "50094",
+      "SHA256": "8c02cb8ad712eb67afb0d23fab175c562804cc97eda70b70cb0f3bc2a21732d7",
+      "Depends": "wget, distro-info"
+    }
+  },
+  "installed": false,
+  "executed": false,
+  "transitive_resolution": false
+}

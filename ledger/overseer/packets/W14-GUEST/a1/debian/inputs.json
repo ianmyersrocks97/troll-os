@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-15T18:16:55.452125+00:00",
+  "prior_pins": "43fc5420fe98e0f10be553b649d864bb634da26b75876ac6f37c53a23b4bf413",
+  "records": [
+    {
+      "filename": "live-build_20250505+deb13u1.dsc",
+      "url": "https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1.dsc",
+      "pin": "06a47dd5b8f1d451b3fa71d4ec9efeb85633dc4eae57478d8439621011214e49",
+      "expected_size": null,
+      "observed_sha256": "06a47dd5b8f1d451b3fa71d4ec9efeb85633dc4eae57478d8439621011214e49",
+      "bytes": 1948,
+      "verified": true
+    },
+    {
+      "filename": "live-build_20250505+deb13u1.tar.xz",
+      "url": "https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1.tar.xz",
+      "pin": "1aad324e433d6cb6d038193252b74fd0ed1c1e1d7e1c6cf410c8fb09c5225b9e",
+      "expected_size": 254340,
+      "observed_sha256": "1aad324e433d6cb6d038193252b74fd0ed1c1e1d7e1c6cf410c8fb09c5225b9e",
+      "bytes": 254340,
+      "verified": true
+    },
+    {
+      "filename": "live-build_20250505+deb13u1_all.deb",
+      "url": "https://deb.debian.org/debian/pool/main/l/live-build/live-build_20250505+deb13u1_all.deb",
+      "pin": "58e09779881cbcc631c49ceb703413e0247a87db01823e597b2a1c40a2afd8f4",
+      "expected_size": 204276,
+      "observed_sha256": "58e09779881cbcc631c49ceb703413e0247a87db01823e597b2a1c40a2afd8f4",
+      "bytes": 204276,
+      "verified": true
+    }
+  ],
+  "installed": false,
+  "executed": false,
+  "signature": "NOT_RUN"
+}

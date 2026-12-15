@@ -1,0 +1,10 @@
+# Preserve packet byte hashes and serial framing across Windows checkouts.
+*.json text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+verified.json -text whitespace=cr-at-eol
+*.bin -text -diff
+*.log -text whitespace=cr-at-eol
+debian/direct-dependencies.json -text whitespace=cr-at-eol
+debian/inputs.json -text whitespace=cr-at-eol
+debian/verified-cache.json -text whitespace=cr-at-eol

@@ -1,45 +1,46 @@
-# Session 12 | 15 December 2026 | Interactive
+# hexGenieOS handoff | Session 12 | Interactive | 15 December 2026
 
-W14-GUEST a1 REVIEWED at 2682a66680958aa52f00132130521403c57d07d1. [Independent review](packets/W14-GUEST/a1/review.md) accepted. Three successful probe records. The stale-marker control stopped before SQL and returned no record. [Authorization](packets/W14-GUEST/a1/approval.md).
+**BLOCKED** with 110 of 134 done. 24 original technical or owner prerequisites remain. Zero running, waiting, ready or parked after unblock. [Summary](summary.json) and [results](../../receipts/W14-session12.md).
 
-# hexGenieOS handoff | Session 11 | Interactive | 2026-12-15
+Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-20261213`. No public URL. Started at d340d19. Merge `192755d8543d3786121f84be2496674ab510a43d`. Find the subsequent evidence checkpoint with `git --no-optional-locks log -1 --format=%H -- ledger/overseer/HANDOFF.md`. [Run-specific exception](../../decisions/OWNER_2026-12-13_full_access.md), [serial isolation](isolation.json), [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md) and D16 apply. Use one in-place task branch at a time. Never operate on the drive-root repository or the original dirty checkout. Verify root, branch and STOP before writes.
 
-**BLOCKED** on the original 24 requirements. 109 local development completions in 133 entries. Zero ready, waiting, parked or running. No service or schedule started. No public deployment, model activity, paid calls, signing, guest or release test. [Current summary](summary.json) / [Next decisions and results](../../receipts/W34-session11.md) / [Detailed open work](packets/W28/a1/remaining.md)
+## Local trial outcome
 
-Work only in `D:/hive-work/hx-resume-20261213/integration`, branch `hx/next03-20261213`. Session start `33eda76`. Product merge `8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf`. The subsequent checkpoint records evidence. Confirm with `git --no-optional-locks log -1 --format=%H -- ledger/overseer/HANDOFF.md`. [Run-specific exception](../../decisions/OWNER_2026-12-13_full_access.md), [serial isolation](isolation.json), [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md) and D16 apply. Keep the original checkout and drive root untouched. Check STOP, toplevel and branch before writes.
+- Ian [authorized the planned local tests and additions](packets/W14-GUEST/a1/approval.md). Do not ask again. This covers disposable local OS trials after the relevant checks. No host boot, physical device, deployment or signing authority inferred. Keep spend at zero and preserve all running apps.
+- W14-GUEST passed [independent review](packets/W14-GUEST/a1/review.md), [integration](packets/W14-GUEST/a1/integration.json) and [protected-state checks](packets/W14-GUEST/a1/protected.json). Five clean, distinct stock Fedora 44 build-guest observations. One separate stale-marker negative. Initial smoke excluded. Read the [SSH failure and other limits](../../receipts/W14-session12.md). No active VM from this run. No product boot, signed rollback or base selection.
+- [189 archive pins](packets/W14-GUEST/a1/debian/offline-plans.json) from trixie main, with [control and notice checks](packets/W14-GUEST/a1/debian/package-inspection.json). Cached data stays local. Resolve security updates, source and license coverage and actual build tool requirements before admission. No claims for a Debian guest yet.
+- [Prior W34 checks](../../receipts/W34-session11.md) remain development only. Preserve the 18 historical AGPL records, 1,262 unresolved license occurrences, 53 scan findings and four known retained OSTree copies as unresolved evidence for the earlier Fedora candidate. Require a clean rebuild and independent all-layer scans before product trials. Historical rollback script exit codes alone are insufficient.
+- [Session receipt](../../receipts/W14-session12.json) records the Codex builder, Claude reviewer, before and after tests and resource limits. No observed rate limit. No GPU lease or paid API. Actual token counts and peak resources unknown. Protection covered 160 repositories or fixtures, 29 paths and 185 manifest entries. Prior VANTA location remains unresolved.
 
-- [W34-ROLLBACK](packets/W34-ROLLBACK/a1/integration.json) merged at e5e53d8. [W34-RESIDUE](packets/W34-RESIDUE/a1/integration.json) merged at 8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf. Codex builders, separate Claude Sonnet 5.5 reviews. Three groups before and after each merge. Prior W20 and W34 rollback suites ran 39 checks. No observed subscription limit. Quota and tokens unknown. No local GPU lease.
-- Scope is offline development only. Preserve the historical shell as evidence. Never accept its unsigned switch exit as proof. The new evaluator matches normalized evidence only. Verify a real authenticated observer before live use. Require actual signatures, pre/post-switch state, fault configuration, reboot IDs and recovered health.
-- The historical SBOM shows four retained OSTree file matches and 404 unmeasured file records. An uninstall is insufficient. Inspect all layers, regenerate inventories and rescan a separately authorized clean image. The fresh guest, signature and physical trials are unrun. [W28/W32](../../receipts/W28-session10.md) reviewed earlier. Use [launch instructions](../../reports/W32_DASHBOARD.md) for the two D1 jobs. Never run fault tests on those originals.
-- [Current protection](packets/W34-RESIDUE/a1/protected.json) matched across 160 repository or fixture checks, 29 paths and 185 manifest entries. Prior VANTA location unresolved. [Original owner queue](OWNER_QUEUE.md) preserves the prior constraints. The original 105 of 129 is unchanged. Keep all 20 release journeys uncredited.
+## All remaining work
 
-## Open requirements
-
-- **S0-04** Bind an authenticated disposable repair runner and a separate evaluator with no repair access.
-- **S0-07** Retain redacted CLI and gateway exports in an approved isolate. Check the canaries without touching the owner ledger.
-- **S0-08** Provide two isolated disposable worktrees and signed results for both CLI orders.
-- **W09** Run a repaired artifact under the sealed W09 harness and independently verify its spans, trace and SQL.
-- **HI-03** Review three native build paths and five terms, pin one approved version and prove isolation.
-- **HI-04** Clear hooks and dependencies. Supply disjoint disposable worktrees for its paired trial.
-- **HI-05** Authorize one dependency set and an isolated, pinned worker image. Repeat the same artifact and cancellation tests.
-- **HI-06** Admit one lock and isolated runtime for the same split, join and replay workloads.
-- **HI-08** Admit a pinned generator on an isolated runner, then score its revision on a sealed set.
-- **S0-05** Separately seal the fresh suites and qualify two routes before a controlled primary-loss and restore test.
-- **W03** Obtain independently sourced anchors and held-out human ratings for the frozen rubric.
-- **W25** D5 needs an independent custodian and at least 20 sealed unseen cases under the frozen policy.
-- **W07** Provide a free HIVE lease and two eligible routes. Measure context and reserve and recover one accepted result.
-- **W18** Name the provider, authorized data and spending controls before a separate live trial. Do not supply credentials here.
-- **W19** Provide a distinct approved peer and relay for pairing, power, disconnect and withdrawal checks.
-- **W22** Identify the correct Android source and a separate permitted target. Test an actual transfer and restart.
-- **W21** Bind the intended legacy originals and APK manifest, then verify the allowed download, unlock and play paths.
-- **W26** Provide a vetted signed library, isolated scan path and a consenting idle trial with independent attribution.
-- **W27** Two consenting hosts under separate owners, verified isolation and separate security and economic decisions.
-- **S0-09** Bind a fresh authorized candidate and reviewed notices. Verify its signed recovery path in a disposable VM.
-- **W14** Pin the comparison base and live-build and bootc hosts, then boot two offline guests and exercise recovery.
-- **W20** Select the base. Resolve D13 and image provenance, then select a spare drive only after VM rollback is proven.
-- **W24** Bind signed OS and packaged previews to the verified site and rollback evidence before a separate launch decision.
-- **W23** Provide an installable candidate and clean permitted user profile or guest. Execute all 20 release journeys on that build.
+- **S0-04** (BLOCKED_HARD) No authenticated disposable repair engine or separate VERIFY environment for sealed suites.
+- **S0-05** (BLOCKED_OWNER) Requires separately resealed suites and a controlled failover and restore on two eligible live routes.
+- **S0-07** (BLOCKED_HARD) Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.
+- **S0-08** (BLOCKED_HARD) Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.
+- **S0-09** (BLOCKED_HARD) Historical attempt ended before product boot. Local development trials authorized. A replacement artifact still needs provenance, terms, scan resolution, signature enforcement and verified VM rollback.
+- **W03** (BLOCKED_OWNER) No independent human references and held-out ratings for the anchored rubric.
+- **W07** (BLOCKED_OWNER) Live route identity, resource headroom and tested failover to a second model are unproven.
+- **W09** (BLOCKED_HARD) Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.
+- **W14** (BLOCKED_HARD) Disposable tests authorized. Stock Fedora guest verified and 189 Debian inputs cached. Need a checked build environment, current security updates, two actual artifacts and signed update, failure and recovery evidence.
+- **W18** (BLOCKED_OWNER) D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.
+- **W19** (BLOCKED_OWNER) No second authorized PC or relay for independent pairing, disconnect and power measurements.
+- **W20** (BLOCKED_OWNER) Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.
+- **W21** (BLOCKED_OWNER) Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs.
+- **W22** (BLOCKED_OWNER) No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.
+- **W23** (BLOCKED_HARD) No common release candidate for twenty journeys. Ten blocked and ten unrun.
+- **W24** (BLOCKED_OWNER) No signed OS and packaged previews with the site, rollback proof and public launch approval.
+- **W25** (BLOCKED_OWNER) No independently sealed retention set for evaluating the development-only correction experiment.
+- **W26** (BLOCKED_OWNER) No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.
+- **W27** (BLOCKED_OWNER) Cross-owner devices, public isolation and separate security and economic decisions are unavailable.
+- **HI-03** (BLOCKED_HARD) Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.
+- **HI-04** (BLOCKED_HARD) Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.
+- **HI-05** (BLOCKED_HARD) No admitted, isolated DeerFlow, Hermes or OpenHands build for a verified specialist trial.
+- **HI-06** (BLOCKED_HARD) Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.
+- **HI-08** (BLOCKED_HARD) No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness².
 
 ## Resume
 
-Use [OVERSEER.md](OVERSEER.md), decisions and this handoff. Check the exception, root, STOP and new evidence first. Run the pinned `D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe` with `-IB tools/overseer/queue.py summary` then `-IB tools/overseer/queue.py protect`. Reconcile exact inputs before dispatching under section 6. The owner has not selected a production image or granted a new VM trial in this session. No physical disk or boot changes. Keep holdouts separate from builders. No labels in chat.
+Read [OVERSEER.md](OVERSEER.md), [owner queue](OWNER_QUEUE.md) and [historical detailed prerequisites](packets/W28/a1/remaining.md). Run `D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe` with `-IB tools/overseer/queue.py summary` and `-IB tools/overseer/queue.py protect`. Verify W14-GUEST with `-IB ledger/overseer/packets/W14-GUEST/a1/replay.py`. That command checks saved evidence only. Keep holdouts away from builders.
+
+Prioritize isolated build host admission, complete and current input pins, and an explicit Debian signed recovery design. Test both actual candidate images using the same offline cases and recovery requirements. Preserve old disks and failures. Do not count a stock cloud guest or a discarded overlay as a product recovery. No spare drive is needed at this stage.

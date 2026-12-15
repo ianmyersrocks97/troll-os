@@ -1,0 +1,20 @@
+{
+  "blob": "f28a58b1c00c9133bf149b47a44dda19961f1f9542e8d100c99d7c0505b6f4e0",
+  "boot_id": "17b676a8-3c48-4266-af98-7d5b8b7f46aa",
+  "console_sha256": "fd627227922c8239af479b69bc033c7b534da0292fe1c6cc79b76bee55f5332f",
+  "duplicate_marker_rejected": true,
+  "elapsed_seconds": 60.765,
+  "full_stream_verified": true,
+  "merge": "192755d8543d3786121f84be2496674ab510a43d",
+  "missing_marker_rejected": true,
+  "seed": "58bc8fea240ba8148dcb6693dac6e126454adddf5c27f8e4020a9731b54c4c61",
+  "warning_counts": {
+    "failed": 8,
+    "failed to mount": 0,
+    "failed to start": 1,
+    "failed with result": 0,
+    "preset": 6,
+    "read-only": 6
+  },
+  "working_copy": "18e14419d11da49757796f57ce1fe543c7e9b3c33e1c1409b117ba6e48e59580"
+}

@@ -1,0 +1,45 @@
+{
+  "blob": "f28a58b1c00c9133bf149b47a44dda19961f1f9542e8d100c99d7c0505b6f4e0",
+  "boot_id": "70a6d611-9a23-4226-a074-d03b3b038756",
+  "console_sha256": "af7ac655349ae0c3c688b890fbffd4f24d5003b43d02c0ab1c939b9aed5438cc",
+  "duplicate_marker_rejected": true,
+  "elapsed_seconds": 52.864,
+  "failed_units_before_poweroff": [],
+  "full_stream_verified": true,
+  "log_failed_units": [
+    "sshd.service"
+  ],
+  "merge": "192755d8543d3786121f84be2496674ab510a43d",
+  "missing_marker_rejected": true,
+  "remaining_warnings": [
+    "fb374f93a517d0b21304f134a56d1e5fde0927d8d46d598b5aecf5442826dc18",
+    "2deda170cc91eb5460aaffeaa8caa5b14289a697dac30edf24d11f3c49e92702"
+  ],
+  "seed": "a77e1c18ba875044974fd8d29e92e5b7ed1c3c64f9f49663e6e6c4ffd447065b",
+  "warning_counts": {
+    "failed": 9,
+    "failed to mount": 0,
+    "failed to start": 1,
+    "failed with result": 0,
+    "preset": 6,
+    "read-only": 6
+  },
+  "warning_origins": {
+    "cloud-init": 2,
+    "failed to start": 1,
+    "firstboot": 0,
+    "initial-setup": 0,
+    "initrd": 0,
+    "keygen": 0,
+    "mount": 0,
+    "network": 0,
+    "nm-": 0,
+    "preset": 6,
+    "selinux": 0,
+    "ssh": 1,
+    "sshd": 1,
+    "systemd": 6,
+    "udev": 0
+  },
+  "working_copy": "18e14419d11da49757796f57ce1fe543c7e9b3c33e1c1409b117ba6e48e59580"
+}

@@ -1,0 +1,49 @@
+{
+  "backing": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f",
+  "builder": "2682a66680958aa52f00132130521403c57d07d1",
+  "guest_probe_sha256": "f28a58b1c00c9133bf149b47a44dda19961f1f9542e8d100c99d7c0505b6f4e0",
+  "scope": "Offline Fedora 44 development VM only. Fresh overlay after rejection. No product rollback or release result.",
+  "trials": {
+    "boot1": {
+      "boot_id": "2c208041-1f5f-43b9-910a-1d311e64316f",
+      "challenge": "016cbd33b95c8a3f4d913d59a3522d61",
+      "cross_trial_rejected": true,
+      "duration": 48.898,
+      "guest_shutdown": true,
+      "no_scratch": true,
+      "observation_sha256": "4e09df1d3e1a44ffc12896efd4d5458d2be20f3874636a81e641f362a71e065e",
+      "oracle": "16020698eac74ba0f043671ad47776882c394dbf58d36167680a73e4e013b9c8",
+      "verified_sha256": "e919e8995457b2e692b405695f8a11241ebd8a4fcf01b0d3144d04443ad985c5"
+    },
+    "boot2": {
+      "boot_id": "bb965534-9b59-4a6e-8325-5a05ddb6532e",
+      "challenge": "ead723ba450abec44eed8ea804f3c011",
+      "cross_trial_rejected": true,
+      "duration": 49.25,
+      "guest_shutdown": true,
+      "no_scratch": true,
+      "observation_sha256": "0507a611b3f7e02e9b1f0d118a9cb990d3953bf6cffb9f374e61b89dc994544d",
+      "oracle": "16020698eac74ba0f043671ad47776882c394dbf58d36167680a73e4e013b9c8",
+      "verified_sha256": "f53054c57f53cfd84ca5b8c3d9f5294c5b054c2cdd88786f783fb8224ee92a85"
+    },
+    "fault1": {
+      "challenge": "851e7577c449b7ab757ffa1ed67c7657",
+      "duration": 49.645,
+      "guest_shutdown": true,
+      "no_scratch": true,
+      "observation_sha256": "90fd8f302510cd2842489ef54f0a2ad3b00e923c86f28ad3f9fff86e80831ff8",
+      "rejected_preexisting_marker": true
+    },
+    "recovery1": {
+      "boot_id": "b45a0c50-0315-44ed-b8bd-8067453dde63",
+      "challenge": "4f40c75e952771631eae067d7629f28c",
+      "cross_trial_rejected": true,
+      "duration": 56.749,
+      "guest_shutdown": true,
+      "no_scratch": true,
+      "observation_sha256": "15d190f0abd9dfd82668ae4d24f8f99f7760074a65f8f3e8c686b814dd5393f9",
+      "oracle": "16020698eac74ba0f043671ad47776882c394dbf58d36167680a73e4e013b9c8",
+      "verified_sha256": "1abbb241fa7f5e6d50fca79e6980b7594ede9b54330155ae9342969f92cd59c9"
+    }
+  }
+}

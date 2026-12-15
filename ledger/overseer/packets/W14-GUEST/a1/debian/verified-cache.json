@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-15T18:32:09.608541+00:00",
+  "scope": "Public .deb files cached by SHA256 as inert data only. No package scripts, installs, key enrollment, system changes, images or release.",
+  "index": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+  "plan": "f212a312dd38d5b6d0c2e4910940100e7239fa236148fe7fad99b5fa42b07e49",
+  "checked": 189,
+  "failed": {},
+  "bytes": 182757726,
+  "source": "https://deb.debian.org/debian/"
+}

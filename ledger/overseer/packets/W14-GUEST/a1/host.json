@@ -1,0 +1,123 @@
+{
+  "additional_trial_max": 7000000000,
+  "base_info": {
+    "actual-size": 583733248,
+    "children": [
+      {
+        "info": {
+          "actual-size": 583733248,
+          "children": [],
+          "dirty-flag": false,
+          "filename": "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2",
+          "format": "file",
+          "format-specific": {
+            "data": {},
+            "type": "file"
+          },
+          "virtual-size": 583729152
+        },
+        "name": "file"
+      }
+    ],
+    "cluster-size": 65536,
+    "dirty-flag": false,
+    "filename": "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2",
+    "format": "qcow2",
+    "format-specific": {
+      "data": {
+        "compat": "1.1",
+        "compression-type": "zlib",
+        "corrupt": false,
+        "extended-l2": false,
+        "lazy-refcounts": false,
+        "refcount-bits": 16
+      },
+      "type": "qcow2"
+    },
+    "virtual-size": 5368709120
+  },
+  "executable": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+  "headroom": 343468048384,
+  "libraries": {
+    "qemu-img": {
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libaio.so.1t64.0.2": "9dbba7441fe096f6654bfd31bfdbba52f41a209bd4a560468293c226ff63c998",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libnuma.so.1.0.0": "02d7582c5d391e460e56aa67a414360e3183b968206645b9123f9dc7bff5d009",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/liburing.so.2.5": "51594b92ac35f96595d3fcec9c3ec5d190637d9b426d5f8a8f4207875d2962f6",
+      "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "bc3a160bc03c5b3d03f8eefada00cc99cb9dee5b0c1057565551b667e087df64",
+      "/usr/lib/x86_64-linux-gnu/libc.so.6": "097407f53c91508039447fce0de01efeb60360abaa6508a47ec9023ff1d63514",
+      "/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4": "00f593fe192f2851b8ce23b25cec2488d769beb5a8f63e8c9e563071e1075153",
+      "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0": "96ef9163aee942bdc09e6f4a1acd2fd6b178c03af824c569741440d63ac9f4f4",
+      "/usr/lib/x86_64-linux-gnu/libgmodule-2.0.so.0.8000.0": "556b3e8f3c18dbb0255971b1792a076dbd07338482927fe7f9f6c597b1801833",
+      "/usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0": "0ccdfb6d6f5c039465f6d002cf7e4c072d48ac6a2cffc8dd6c748dec31592804",
+      "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1": "ddbae2995750875c07bc218d12a062d73f8250678f54dedda7e9be5068781c98",
+      "/usr/lib/x86_64-linux-gnu/libhogweed.so.6.8": "c3c606139d4f7776efa4dbd4a6b62e30c916b07a0cafd8c3ef173d6f093607e3",
+      "/usr/lib/x86_64-linux-gnu/libidn2.so.0.4.0": "6e632fd9a3125db60bbc623719bbc17b0470330321c5b1c57f1ff7190e5551ad",
+      "/usr/lib/x86_64-linux-gnu/libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+      "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8": "a245ed916229583d6fe0b07657b3ed945bc148c28cc08b5266295f620d2b91cc",
+      "/usr/lib/x86_64-linux-gnu/libp11-kit.so.0.3.1": "a59efd4792d3343dedea1d26a28f5597abfe3369082deb504c4802a31b014897",
+      "/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.11.2": "6075a70c30fd7216b9214ae50f2def0ce835092b034088ed9bd64c6a376c740f",
+      "/usr/lib/x86_64-linux-gnu/libtasn1.so.6.6.3": "59994414d0cdec4f678ef91eaaafc44b26b00bca507e4cc7978caaf79f584173",
+      "/usr/lib/x86_64-linux-gnu/libunistring.so.5.0.0": "7bcf825cd449892db5105ad2aed91dcf94a27b796426600c765720c584c54dd1",
+      "/usr/lib/x86_64-linux-gnu/libz.so.1.3": "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242",
+      "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.5": "05321a36c964ac042689b635bb13a90d4cc550c4d4cef8d099f8f3a413333114"
+    },
+    "qemu-system-x86_64": {
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libaio.so.1t64.0.2": "9dbba7441fe096f6654bfd31bfdbba52f41a209bd4a560468293c226ff63c998",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libdaxctl.so.1.2.5": "9b81e8d837bc49013099d5dc8b5263772d645dfcb205d9566e91e7d414839b59",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libfdt-1.7.0.so": "66c111808e61c7f6be6715b4b03d0fe75beb5bc5b3a8809608d58d99a6bc9828",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libibverbs.so.1.14.50.0": "249242c3ba29d72b7a9be560b768bf43fc5924c8a166f4e3bbb224bd81ade3ab",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libndctl.so.6.1.21": "97859d906e55e67786f6c3d2f568553f8638d9c717880cf1295cc53e6b0d433c",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libnl-3.so.200.26.0": "afcb69e2ef0b46c2ce7b7483848332fa9462776d33163f64209acf01f86eddd7",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libnl-route-3.so.200.26.0": "088b0021d638306f5541e7baab06a0182b07db0a280e19b3b40c746f729b3773",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libnuma.so.1.0.0": "02d7582c5d391e460e56aa67a414360e3183b968206645b9123f9dc7bff5d009",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libpmem.so.1.0.0": "52f14a3f2a80464be81a56ac7098ba1a457309cd353e05a319ce55a915def9c0",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/librdmacm.so.1.3.50.0": "18609553ba84c9206739d0a6d62ae5371d4713058ed4b68c665e627d967df648",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/libslirp.so.0.4.0": "1f71a24af59f3aa76c1e0bcf7852de08c1c21c40524479b9d5df404d903b2280",
+      "/home/hexgenie/hx-probe/root/usr/lib/x86_64-linux-gnu/liburing.so.2.5": "51594b92ac35f96595d3fcec9c3ec5d190637d9b426d5f8a8f4207875d2962f6",
+      "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "bc3a160bc03c5b3d03f8eefada00cc99cb9dee5b0c1057565551b667e087df64",
+      "/usr/lib/x86_64-linux-gnu/libblkid.so.1.1.0": "5a1189119105390acd80a0680f11bcfca68b87b2a000298ecc7f9146c54e79ba",
+      "/usr/lib/x86_64-linux-gnu/libbpf.so.1.3.0": "0e9998e17e38d78e5ce953f89a5e6a7c8b457d3e1bfe71e3ec5a1cfb05bbd1c3",
+      "/usr/lib/x86_64-linux-gnu/libc.so.6": "097407f53c91508039447fce0de01efeb60360abaa6508a47ec9023ff1d63514",
+      "/usr/lib/x86_64-linux-gnu/libcap.so.2.66": "6ac6abc86ac891c6e13486470e26f1d939f47fda9e6b5d5508a7f5ec881adc84",
+      "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "2785b623b3867b92d9c996b65b475a2e7ea048fd62155b80db5fbc1ead88b05e",
+      "/usr/lib/x86_64-linux-gnu/libelf-0.190.so": "0c8efd477d82b230c5be54dba6f881dfa8396ae629c6f56e599b3db34909ba25",
+      "/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4": "00f593fe192f2851b8ce23b25cec2488d769beb5a8f63e8c9e563071e1075153",
+      "/usr/lib/x86_64-linux-gnu/libfuse3.so.3.14.0": "f1e75247f42d414df611ee554c8399bfe74565f89eed7c4501e2d97c48f21eab",
+      "/usr/lib/x86_64-linux-gnu/libgio-2.0.so.0.8000.0": "d72a56593ae024d868cb7b494f7e48c76e90e4ced9498ab4da2eb3bece85bda3",
+      "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.8000.0": "96ef9163aee942bdc09e6f4a1acd2fd6b178c03af824c569741440d63ac9f4f4",
+      "/usr/lib/x86_64-linux-gnu/libgmodule-2.0.so.0.8000.0": "556b3e8f3c18dbb0255971b1792a076dbd07338482927fe7f9f6c597b1801833",
+      "/usr/lib/x86_64-linux-gnu/libgmp.so.10.5.0": "0ccdfb6d6f5c039465f6d002cf7e4c072d48ac6a2cffc8dd6c748dec31592804",
+      "/usr/lib/x86_64-linux-gnu/libgnutls.so.30.37.1": "ddbae2995750875c07bc218d12a062d73f8250678f54dedda7e9be5068781c98",
+      "/usr/lib/x86_64-linux-gnu/libgobject-2.0.so.0.8000.0": "7a8981c2df678797438cc92f246402b81d185604623d12ab71c1ff1c2840e9fc",
+      "/usr/lib/x86_64-linux-gnu/libhogweed.so.6.8": "c3c606139d4f7776efa4dbd4a6b62e30c916b07a0cafd8c3ef173d6f093607e3",
+      "/usr/lib/x86_64-linux-gnu/libidn2.so.0.4.0": "6e632fd9a3125db60bbc623719bbc17b0470330321c5b1c57f1ff7190e5551ad",
+      "/usr/lib/x86_64-linux-gnu/libjpeg.so.8.2.2": "ac09f2cd6f8a3b8e3cb123999ce275f9bcbe31c6cf9e20212c8f297772591d15",
+      "/usr/lib/x86_64-linux-gnu/libkmod.so.2.4.1": "6108903e15200313fd0bb71bb7e17d8fb8d01a01fa7f3dd1649d4f0c6187c8d3",
+      "/usr/lib/x86_64-linux-gnu/liblzma.so.5.4.5": "26b37d25f7ca2a2d348de8ecabacda12e921cd933b21fa069a179760db77219d",
+      "/usr/lib/x86_64-linux-gnu/libm.so.6": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416",
+      "/usr/lib/x86_64-linux-gnu/libmount.so.1.1.0": "20c91557f09f92002a823c23753689de4b20d6fe32283fd42a7bbfb87b96bf56",
+      "/usr/lib/x86_64-linux-gnu/libnettle.so.8.8": "a245ed916229583d6fe0b07657b3ed945bc148c28cc08b5266295f620d2b91cc",
+      "/usr/lib/x86_64-linux-gnu/libp11-kit.so.0.3.1": "a59efd4792d3343dedea1d26a28f5597abfe3369082deb504c4802a31b014897",
+      "/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.11.2": "6075a70c30fd7216b9214ae50f2def0ce835092b034088ed9bd64c6a376c740f",
+      "/usr/lib/x86_64-linux-gnu/libpixman-1.so.0.42.2": "73aa0daeedb7228754d798b194e2ff69c8b82a689b9aa4f1d8ab32a8763b0cc5",
+      "/usr/lib/x86_64-linux-gnu/libpng16.so.16.43.0": "89c0c6569a8c00480d451401ad4c0a74942e62dc57f229a970592fdc5adb29e8",
+      "/usr/lib/x86_64-linux-gnu/libsasl2.so.2.0.25": "d3563d9017796d7304a815c959cfc5f4bb2cd3b9c2779188af4261f6870ce14e",
+      "/usr/lib/x86_64-linux-gnu/libseccomp.so.2.5.5": "b4d9140a7797ccf3ac14f5d9d579b64f157111662940cb8330c632b11a8cea8e",
+      "/usr/lib/x86_64-linux-gnu/libselinux.so.1": "0ec0843463f90e227b0e138e1f379774f50b5514bd7f5dbd4c8a87aca0aa6670",
+      "/usr/lib/x86_64-linux-gnu/libtasn1.so.6.6.3": "59994414d0cdec4f678ef91eaaafc44b26b00bca507e4cc7978caaf79f584173",
+      "/usr/lib/x86_64-linux-gnu/libudev.so.1.7.8": "0d6934adafb2ef3c640382440c14d6bd60f391e688c000796ffcea0c72849269",
+      "/usr/lib/x86_64-linux-gnu/libunistring.so.5.0.0": "7bcf825cd449892db5105ad2aed91dcf94a27b796426600c765720c584c54dd1",
+      "/usr/lib/x86_64-linux-gnu/libuuid.so.1.3.0": "1f948265b4fb93282cf6cc720a61779cf14a6a063d1e275564589f15dc0bd33b",
+      "/usr/lib/x86_64-linux-gnu/libz.so.1.3": "f61677c7bdb7c2aa2a243ea781bfd16afcb361cede7b4ef76127a9d8eb9a5242",
+      "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.5": "05321a36c964ac042689b635bb13a90d4cc550c4d4cef8d099f8f3a413333114"
+    }
+  },
+  "prior": {
+    "inode": 50060,
+    "mtime_ns": 1797186703732524532,
+    "size": 20297809920
+  },
+  "reserved_conservative": 43002783744,
+  "retained_build_capacity": 36000000000,
+  "utc": "2026-12-15T18:13:45.269790+00:00"
+}

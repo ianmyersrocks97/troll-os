@@ -1,0 +1,57 @@
+{
+  "contract": {
+    "branch": "hive/W14-GUEST-a1",
+    "command": [
+      "C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "contract"
+    ],
+    "exit": 0,
+    "log": "before-w14-contract.log",
+    "revision": "2682a66680958aa52f00132130521403c57d07d1",
+    "seconds": 0.19,
+    "sha256": "fe550e1471eb9f68426cdb7b664c17051a8a257300d22df08235951747e7236d"
+  },
+  "security": {
+    "branch": "hive/W14-GUEST-a1",
+    "command": [
+      "C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "security"
+    ],
+    "exit": 0,
+    "log": "before-w14-security.log",
+    "revision": "2682a66680958aa52f00132130521403c57d07d1",
+    "seconds": 0.2,
+    "sha256": "500a4fe3cb814dc4cbcf84b98b73a844a450bdbc531309ace469faa83986fc63"
+  },
+  "test": {
+    "branch": "hive/W14-GUEST-a1",
+    "command": [
+      "C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "test"
+    ],
+    "exit": 0,
+    "log": "before-w14-test.log",
+    "revision": "2682a66680958aa52f00132130521403c57d07d1",
+    "seconds": 1.11,
+    "sha256": "87c4c2683f7ab5a0b58b99104f1235427b90d92dc8b49af3ce3bdf6a03d0baf4"
+  },
+  "w20": {
+    "branch": "hive/W14-GUEST-a1",
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "os-image/scripts/check_source_identity.py"
+    ],
+    "exit": 0,
+    "log": "before-w20.log",
+    "revision": "2682a66680958aa52f00132130521403c57d07d1",
+    "seconds": 0.28,
+    "sha256": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d"
+  }
+}

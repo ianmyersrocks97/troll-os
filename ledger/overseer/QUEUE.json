@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T18:26:44+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-15T18:34:22+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -377,10 +377,11 @@
         "../../hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/S0-09/a1/s9-gates.json",
-        "reports/W20_SOURCE.md"
+        "reports/W20_SOURCE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/approval.md"
       ],
-      "blocker": "Prior spike budget exhausted. Image provenance, terms and scan findings unresolved. Signed VM rollback unproven.",
-      "updated": "2026-12-15T12:40:59+00:00",
+      "blocker": "Historical attempt ended before product boot. Local development trials authorized. A replacement artifact still needs provenance, terms, scan resolution, signature enforcement and verified VM rollback.",
+      "updated": "2026-12-15T18:34:22+00:00",
       "remaining": "Keep release, image and physical boot gates separate.",
       "missing_record": "Trusted origin and licence record for ddtrace-internal 0.1.0, or admitted replacement. Preserve all image and release gates.",
       "prior_hold": {
@@ -1205,10 +1206,12 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/W14/a1/s9-local-tools.json",
-        "reports/W14_FIXTURE.md"
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
+        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json"
       ],
-      "blocker": "No admitted live-build and bootc build hosts or matched disposable guests for update and rollback tests.",
-      "updated": "2026-12-15T12:41:03+00:00",
+      "blocker": "Disposable tests authorized. Stock Fedora guest verified and 189 Debian inputs cached. Need a checked build environment, current security updates, two actual artifacts and signed update, failure and recovery evidence.",
+      "updated": "2026-12-15T18:34:22+00:00",
       "canonical_dependency": "W00,W01; early staging allowed",
       "criteria": "two comparable disposable artifacts where feasible; same task, boot/hardware/recovery evidence, select one production chain by measured fit; no live disk writes.",
       "record": "06_Build.md section 5",
@@ -6857,14 +6860,14 @@
       ],
       "source": "W14",
       "parent": "W14",
-      "state": "REVIEWED",
+      "state": "DONE",
       "deps": [
         "W00",
         "W01"
       ],
       "rank": 64,
       "attempt": 1,
-      "updated": "2026-12-15T18:26:44+00:00",
+      "updated": "2026-12-15T18:30:26+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
@@ -6874,7 +6877,8 @@
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/W14/a1/s9-local-tools.json",
-        "reports/W14_FIXTURE.md"
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -6884,10 +6888,12 @@
       ],
       "runtime": false,
       "built_commit": "2682a66680958aa52f00132130521403c57d07d1",
-      "review.md_sha256": "c4fde82985b60c923361bcfab6eee9c2928088f7dfa974ccdf4396519d7a421b"
+      "review.md_sha256": "c4fde82985b60c923361bcfab6eee9c2928088f7dfa974ccdf4396519d7a421b",
+      "integration.json_sha256": "5433a7750d66f6b39a81a3f235a973fb31be8e36420017f3fef5f67b3b3908bd",
+      "protected.json_sha256": "883fd814e60d1d06aec1608ba7e03f947c1dc6f3c84382b1d24c4d9587c21d3a"
     }
   ],
-  "reason": "Ian authorized planned local tests and additions. Verify independent disposable build guests before product trials.",
+  "reason": "All 24 unresolved items have evidence or resource gaps. Local tests are authorized. The Fedora build guest passed. Two actual OS images, usable build environments, signed update and rollback, current package reviews and independent sealed evaluations remain outstanding.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }
