@@ -1,28 +1,18 @@
 {
   "states": {
     "DONE": 105,
-    "READY": 24
+    "BLOCKED_HARD": 12,
+    "BLOCKED_OWNER": 12
   },
   "total": 129,
-  "ready": 24,
+  "ready": 0,
   "done": 105,
   "waiting": 0,
   "running": 0,
   "parked": 0,
-  "blocked": 0,
-  "next_ready": [
-    "S0-04",
-    "S0-05",
-    "S0-07",
-    "S0-08",
-    "S0-09",
-    "HI-03",
-    "HI-04",
-    "HI-05",
-    "HI-06",
-    "HI-08"
-  ],
-  "queue_sha256": "d2bcd65dc8a08062a421b1c97d6e44f6c071e9f739de4453a42ed17ddc097e73",
-  "mode": "ACTIVE",
-  "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required."
+  "blocked": 24,
+  "next_ready": [],
+  "queue_sha256": "86a334af26b6c566d9f18ddc47fd6807d291743039404857452c269a4abe4f75",
+  "mode": "BLOCKED",
+  "reason": "Current evidence requirements in OWNER_QUEUE.md. Development authorization remains in force. No running worker or dependency waits."
 }

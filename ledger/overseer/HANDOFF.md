@@ -1,42 +1,52 @@
-# Overseer handoff | 2026-12-15T12:39:57+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T12:41:52+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation c5d749c7482386aa77490a012a96552065fad2d5. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T12:39:57+00:00. VANTA location unconfirmed.
+Exit BLOCKED · resume_after none. No active workers or pending reviews. STOP absent at preparation.
+Worktree D:/hive-work/hx-resume-20261213/integration · branch hx/next03-20261213 · pre-ledger HEAD 3e0257d530e73cbe95fb7f4637383657532350d8. Verify current HEAD.
+[Access exception](../../decisions/OWNER_2026-12-13_full_access.md) for this continuation. Serial in place per [isolation record](isolation.json). Guard top level and branch before every Git write. No Git at drive root.
+Protection matched at 2026-12-15T12:41:51+00:00 against [baseline](baseline.json) with [I-03](resume-I-03.json) preserved. [Latest check](protected-exit.json). VANTA location unconfirmed.
+Codex and Claude subscription work succeeded, future quotas unknown. No model swap. Live local fallback unproven.
 
 ## Queue
 
-105 DONE, 0 in progress, 24 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+105 DONE · 0 running · 0 READY · 0 waiting · 0 parked · 24 blocked. No next ready task or waiting chain after unblock. [Requirements and evidence](OWNER_QUEUE.md#session-9--evidence-required-to-resume) · [proof](blocked-chains.json).
+Owner means BLOCKED_OWNER. Technical means BLOCKED_HARD. The scheduling release stands. These are current unmet requirements.
 
-No active worker. W27-SIM integrated at c5d749c7482386aa77490a012a96552065fad2d5. Rechecked the same-host pair and inert import records. Eighteen successful checksum observations covered two distinct inputs. Both recovery copy counters were missing. Totals stay unknown. No contribution attributed, paid or activated. [Reproduce](../../reports/W27_SIM.md) ? [Explicit interpreter rerun](packets/W27-SIM/a1/interpreter-check.json). See [integration](packets/W27-SIM/a1/integration.json).
+- S0-04 (technical) No authenticated disposable repair engine or separate VERIFY environment for sealed suites.
+- S0-05 (owner) Requires separately resealed suites and a controlled failover and restore on two eligible live routes.
+- S0-07 (technical) Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.
+- S0-08 (technical) Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.
+- S0-09 (technical) Prior spike budget exhausted. Image provenance, terms and scan findings unresolved. Signed VM rollback unproven.
+- HI-03 (technical) Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.
+- HI-04 (technical) Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.
+- HI-05 (technical) No admitted, isolated DeerFlow, Hermes or OpenHands build for a verified specialist trial.
+- HI-06 (technical) Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.
+- HI-08 (technical) No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness².
+- W03 (owner) No independent human references and held-out ratings for the anchored rubric.
+- W07 (owner) Live route identity, resource headroom and tested failover to a second model are unproven.
+- W09 (technical) Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.
+- W14 (technical) No admitted live-build and bootc build hosts or matched disposable guests for update and rollback tests.
+- W18 (owner) D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.
+- W19 (owner) No second authorized PC or relay for independent pairing, disconnect and power measurements.
+- W20 (owner) Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.
+- W21 (owner) Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs.
+- W22 (owner) No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.
+- W23 (technical) No common release candidate for twenty journeys. Ten blocked and ten unrun.
+- W24 (owner) No signed OS and packaged previews with the site, rollback proof and public launch approval.
+- W25 (owner) No independently sealed retention set for evaluating the development-only correction experiment.
+- W26 (owner) No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.
+- W27 (owner) Cross-owner devices, public isolation and separate security and economic decisions are unavailable.
 
 ## Session 9
 
-- [W27-SIM](../../reports/W27_SIM.md) c5d749c. 18 completions, two distinct inputs. No attribution or issuance.
-- [W26-QUARANTINE](../../reports/W26_QUARANTINE.md) efe0c94. One inert inventory withdrawn. Synthetic opt-in and issuer only.
-- [HI-02](../../reports/HI02_RECOVERY.md) 7a834e1. Direct cancel, fresh DBOS context, explicit retry and one receipt. No unmet gap on this fixture. LongHorizon NOT_RUN.
-- [W25-SHADOW](../../reports/W25_SHADOW.md) 4489888. Open synthetic comparison 4 to 10 of 10. No sealed evaluation or promotion.
-- [W24-STAGE](../../reports/W24_STAGE.md) 99ea69a. Four development inputs only. No common release, signing or distribution.
-- [W23-EVIDENCE](../../reports/W23_EVIDENCE.md) 94bd3d7. 10 release gates blocked, 10 unrun. No release. [Matrix](../../receipts/release-readiness.json).
-- [W22-CHANNELS](packets/W22-CHANNELS/a1/integration.json) 775e5da. Corgi and DJ Scratch headless report trials, 20 local assets. No APK or live game.
-- [W07-PREFLIGHT](packets/W07-PREFLIGHT/a1/integration.json) cf38ba1. 204 of 4,097 leave insufficient output reserve. Offline only. No lease issued.
-- [W21-STAGE](packets/W21-STAGE/a1/integration.json) 9f39797. Detached preview. No browser, release or deployment. See [source](../../scaffold/website/hex-genesis/index.html).
-- [W20-SOURCE](packets/W20-SOURCE/a3/integration.json) 91124a8. 59 source files, 132 guard omissions, 72 provenance substitutions. [a1](packets/W20-SOURCE/a1/review.md) and [a2](packets/W20-SOURCE/a2/review.md) rejected. No OS release.
-- W19-PAIR proved same-host TLS only. W18-LOCAL denied a disabled route. W17 verified temporary Windows exports. W16 PTY needed fresh permission. W15 fixed focus. [Keyboard guide](../../reports/W15.md).
-- W14 used a public workload in Windows and WSL. W13 produced four in-memory synthetic clips. [Motion review limits](packets/W13-TRACK/a1/review.md). No playback or device use.
-- W11 synthetic sites reused one recipe. W09-DEV public only. W08 checked 26 operations. HI-03-SCOPE synthetic only. HI-06-DAG parent still pending. W03-ROUTE scored 1 and 0. W03-ROUTE and W03-COMPOSITE first failures unexplained, follow-up reviews accepted. Human anchors missing.
-- [S0-05-IDENTITY](packets/S0-05-IDENTITY/a1/reproduction.json) 0f30156 reduced mismatched names accepted from 12 to 0. S0-05-PROJECT offline only. Real trials still need authentication.
-- [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Synthetic transport only. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).
-- [W01-ROOT](packets/W01-ROOT/a1/integration.json) 12869b0 refreshed runner measurement after [REC-05-ROOT](packets/REC-05-ROOT/a3/integration.json) f9d051c. [Four trials](packets/REC-05-ROOT/a3/snapshot-reruns.json) 40/16 with verified growth and replay. Older direct setup in test_scoped_collector.py:144 remains timing sensitive. Sender, private launcher and reader verified. No subscription CLI invocation.
-- [HX-NEXT-06](packets/HX-NEXT-06/a1/integration.json) 4c7872e. [All 24](../../receipts/README.md#final-disposition-receipts) reviewed. 14 deferred, 9 blocked for execution, 1 archive. 0 admitted. [Attribution](packets/HX-NEXT-06/a1/s9-attribution.json) 670 inputs with no attributed packages. A-03 to A-06 complete. Ruflo 3.88.0 differs from acquisition. No root LongHorizon coverage. [Image gates](packets/S0-09/a1/s9-gates.json).
-- W04 W05 W06 W10 integrated with existing authority, Windows Job, DBOS, resource checks and staged Syft. HI-02-BASE verified fresh context with surviving supervisor. At 10:45 UTC, 64 integrations and 1,230 logs reverified.
-
-Session 8 closed at 66c2a92. Keep W01 byte-level checks intact. S0-04 requires an authenticated sample lease and independent VERIFY. S0-07/08 still need isolated live export. Do not touch 4318. Use the receipt index for timelines and limits.
+- 72 reviewed integrations and 1,358 command logs rechecked by revision and hash. Last merges W25-SHADOW 4489888, HI-02 7a834e1, W26-QUARANTINE efe0c94, W27-SIM c5d749c. [Index and reproduction](../../receipts/README.md).
+- All 24 source decisions filed. Nine blocked, fourteen deferred, one archived. No new candidate runtime admitted. Prior claims and failures retained.
+- Development fixtures only for recipe sharing and contribution scenarios. No promotion, transfers or publication. [Release evidence](../../receipts/release-readiness.json) · [Staging](../../receipts/staged-release.json).
+- W03 composite and route first failures remain unexplained. Private collector tests used synthetic inputs. Leave owner port 4318 untouched. No push or deployment.
 
 ## Owner direction
 
-Ian said "No I authorize removals of all blocks and halts and waits". The previous seven task holds and 43 dependency waits are released. Local development can proceed on all unfinished work. Dependencies describe engineering inputs, not scheduler stops. Missing hardware, licenses, live measurements, isolation evidence or acceptance remain visible. Never count an authorization as a successful check. Do not reapply the old Slice 0 blanket hold or prior retry freezes. Respect STOP, current host permissions, owner assets and independent review. No push or deployment requested.
+Ian reopened unfinished local development. Do not restore historical scheduler holds. Keep tests, isolation, independent review, STOP and asset protections. Never treat authorization as a pass.
 
 ## Resume
 
-Read OVERSEER.md with the later owner release, this handoff and python -IB tools/overseer/queue.py summary. Use ready and show for bounded reads. Check STOP and verify actual worker status before acting. Read-only protection check at every integration and exit. The original [closure proof](owner-release-20261213.json) is retained for provenance. CLI pins and collector checks are in [receipts](../../receipts/README.md). REC-05-ROLLUP and REC-05-RECEIPT merged at 5837eb0 and 5d125f1. Real collector was tested with synthetic inputs. The occupied 4318 endpoint writes to the owner ledger. No owner services or files changed.
-
-Serial in place per [isolation record](isolation.json). D:/hive-work/hexgenie-tasks unused. Check exact root and branch before each Git write. Commit the ledger before dispatch. No queue or handoff writes while on a task branch. Merge only independently reviewed work. Codex and Claude subscriptions, quotas unknown. The GPU had 372 MiB free at session 9 preflight. No model swap. Ruflo routing not invoked on unadmitted code. No persistent overseer or unattended worker started.
+Check access under section 1, read [OVERSEER.md](OVERSEER.md), this handoff and python -IB tools/overseer/queue.py summary. Use ready and show only for bounded queue reads. Verify protection and STOP. Reopen the affected row when its concrete obstacle changes, then follow section 6. Commit the ledger before serial dispatch. No queue or handoff writes on task branches.

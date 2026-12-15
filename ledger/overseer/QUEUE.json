@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T12:39:57+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-15T12:41:44+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -179,7 +179,7 @@
         "scaffold/repair"
       ],
       "rank": 24,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -197,10 +197,11 @@
         "ledger/overseer/packets/S0-04/a1/s8-cleanup-preflight.json",
         "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json",
         "ledger/overseer/packets/REC-01-PEER/a1/integration.json",
-        "docs/REPAIR_PEER.md"
+        "docs/REPAIR_PEER.md",
+        "docs/REPAIR_LEASE_RELEASE.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T19:49:42+00:00",
+      "blocker": "No authenticated disposable repair engine or separate VERIFY environment for sealed suites.",
+      "updated": "2026-12-15T12:40:57+00:00",
       "remaining": "Verify REC-01 lease, remote termination and real engine acceptance. Do not attach an engine without admission.",
       "waiting_on": [],
       "prior_hold": {
@@ -211,7 +212,8 @@
         "gate_note": null,
         "disposition": null,
         "updated": "2026-12-14T00:58:22+00:00"
-      }
+      },
+      "failure_class": "isolation failure"
     },
     {
       "id": "S0-05",
@@ -225,7 +227,7 @@
         "evals"
       ],
       "rank": 25,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -235,10 +237,11 @@
         "workorders/S0-05.md",
         "../../../Plans/hexGenieOS/receipts/HX-S0-05.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W07_PREFLIGHT.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Requires separately resealed suites and a controlled failover and restore on two eligible live routes.",
+      "updated": "2026-12-15T12:40:58+00:00",
       "remaining": "Fresh eligible SQL, extraction, repair and fault evidence.",
       "waiting_on": [],
       "prior_hold": {
@@ -251,7 +254,8 @@
         "gate_note": "S0-04 real repair acceptance and VERIFY replacement of two exposed SQL rows required.",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "unavailable model/provider"
     },
     {
       "id": "S0-07",
@@ -264,7 +268,7 @@
         "tools/ledger_rollup.py"
       ],
       "rank": 27,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -284,10 +288,12 @@
         "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
         "ledger/overseer/packets/S0-07/a1/s9-pinned-ack.json",
         "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
-        "docs/SCOPED_RECEIPT_SENDER.md"
+        "docs/SCOPED_RECEIPT_SENDER.md",
+        "docs/SCOPED_COLLECTOR.md",
+        "ledger/overseer/packets/S0-07/a1/s9-root-boundary.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T19:57:49+00:00",
+      "blocker": "Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.",
+      "updated": "2026-12-15T12:40:58+00:00",
       "remaining": "Separate class records and detect conflicting replays. Keep historical gaps explicit.",
       "prior_hold": {
         "state": "BLOCKED_OWNER",
@@ -298,7 +304,8 @@
         "disposition": null,
         "updated": "2026-12-14T03:42:35+00:00"
       },
-      "waiting_on": []
+      "waiting_on": [],
+      "failure_class": "isolation failure"
     },
     {
       "id": "S0-08",
@@ -311,7 +318,7 @@
         "scaffold/runner"
       ],
       "rank": 28,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -329,10 +336,11 @@
         "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
         "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
         "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
-        "docs/SCOPED_RECEIPT_SENDER.md"
+        "docs/SCOPED_RECEIPT_SENDER.md",
+        "ledger/overseer/isolation.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T19:57:50+00:00",
+      "blocker": "Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.",
+      "updated": "2026-12-15T12:40:58+00:00",
       "remaining": "No live enqueue until the held lane is released.",
       "prior_hold": {
         "state": "BLOCKED_OWNER",
@@ -343,7 +351,8 @@
         "disposition": null,
         "updated": "2026-12-14T03:42:36+00:00"
       },
-      "waiting_on": []
+      "waiting_on": [],
+      "failure_class": "isolation failure"
     },
     {
       "id": "S0-09",
@@ -356,7 +365,7 @@
         "os-image"
       ],
       "rank": 29,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -367,10 +376,11 @@
         "../../../Plans/hexGenieOS/receipts/HX-S0-09.json",
         "../../hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json",
         "BUILD_PLAN.md",
-        "ledger/overseer/packets/S0-09/a1/s9-gates.json"
+        "ledger/overseer/packets/S0-09/a1/s9-gates.json",
+        "reports/W20_SOURCE.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T19:51:01+00:00",
+      "blocker": "Prior spike budget exhausted. Image provenance, terms and scan findings unresolved. Signed VM rollback unproven.",
+      "updated": "2026-12-15T12:40:59+00:00",
       "remaining": "Keep release, image and physical boot gates separate.",
       "missing_record": "Trusted origin and licence record for ddtrace-internal 0.1.0, or admitted replacement. Preserve all image and release gates.",
       "prior_hold": {
@@ -382,7 +392,8 @@
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
       },
-      "waiting_on": []
+      "waiting_on": [],
+      "failure_class": "unsafe installation"
     },
     {
       "id": "W00",
@@ -579,7 +590,7 @@
         "Verifier spine"
       ],
       "rank": 53,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -587,10 +598,11 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W03_RUBRIC.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No independent human references and held-out ratings for the anchored rubric.",
+      "updated": "2026-12-15T12:41:02+00:00",
       "canonical_dependency": "W01",
       "criteria": "positive/negative/invalid fixtures, producer cannot access gold or modify verifier, actual wrong result rejected.",
       "record": "06_Build.md section 5",
@@ -606,7 +618,8 @@
         "gate_note": "Requires W01",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W04",
@@ -794,7 +807,7 @@
         "Local model profiles and second route"
       ],
       "rank": 57,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -802,10 +815,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W07_PREFLIGHT.md",
+        "reports/W07_PROFILES.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Live route identity, resource headroom and tested failover to a second model are unproven.",
+      "updated": "2026-12-15T12:41:02+00:00",
       "canonical_dependency": "W03,W04,W06",
       "criteria": "exact runtime/quant/thinking/model manifest, real completion and recoverable injected fault with genuine alternative; no fallback if absent.",
       "record": "06_Build.md section 5",
@@ -823,7 +838,8 @@
         "gate_note": "Requires W03,W04,W06",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "unavailable model/provider"
     },
     {
       "id": "W08",
@@ -897,7 +913,7 @@
         "Three checked task families"
       ],
       "rank": 59,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -905,10 +921,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W09_DEV.md",
+        "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.",
+      "updated": "2026-12-15T12:41:02+00:00",
       "canonical_dependency": "W07,W08",
       "criteria": "actual read-only SQL equality; before/after failing/pass regression; extracted facts + source span accuracy; dev and sealed held-out evidence separated.",
       "record": "06_Build.md section 5",
@@ -925,7 +943,8 @@
         "gate_note": "Requires W07,W08",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "isolation failure"
     },
     {
       "id": "W10",
@@ -1176,7 +1195,7 @@
         "OS-base comparison"
       ],
       "rank": 64,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1184,10 +1203,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No admitted live-build and bootc build hosts or matched disposable guests for update and rollback tests.",
+      "updated": "2026-12-15T12:41:03+00:00",
       "canonical_dependency": "W00,W01; early staging allowed",
       "criteria": "two comparable disposable artifacts where feasible; same task, boot/hardware/recovery evidence, select one production chain by measured fit; no live disk writes.",
       "record": "06_Build.md section 5",
@@ -1204,7 +1225,8 @@
         "gate_note": "Requires W00,W01; early staging allowed",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W15",
@@ -1403,7 +1425,7 @@
         "Cloud-oriented profile"
       ],
       "rank": 68,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1411,10 +1433,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W18_LOCAL.md",
+        "decisions/OWNER_2026-12-12.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.",
+      "updated": "2026-12-15T12:41:03+00:00",
       "canonical_dependency": "W04,W06,W07,W15",
       "criteria": "authorized test only; default off locally, provider enable/disable, explicit data/cost, no paid use without grant; unsupported states honest.",
       "record": "06_Build.md section 5",
@@ -1433,7 +1457,8 @@
         "gate_note": "Requires W04,W06,W07,W15",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W19",
@@ -1449,7 +1474,7 @@
         "Private paired-device worker"
       ],
       "rank": 69,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1457,10 +1482,11 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W19_PAIR.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No second authorized PC or relay for independent pairing, disconnect and power measurements.",
+      "updated": "2026-12-15T12:41:04+00:00",
       "canonical_dependency": "W04,W05,W06,W08",
       "criteria": "discovery/pair/advertise/real job/verify, cancellation, revoke, disconnect/reconnect and stale duplicate commit rejection; measure direct/relay overhead.",
       "record": "06_Build.md section 5",
@@ -1479,7 +1505,8 @@
         "gate_note": "Requires W04,W05,W06,W08",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W20",
@@ -1494,7 +1521,7 @@
         "OS release packaging"
       ],
       "rank": 70,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1502,10 +1529,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W20_SOURCE.md",
+        "decisions/OWNER_2026-12-12.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.",
+      "updated": "2026-12-15T12:41:04+00:00",
       "canonical_dependency": "W10,W14,W15; incorporate W19/W18 where supported",
       "criteria": "bootable VM + authorized physical hardware, local offline task, persistence and recovery where claimed; signed hash and supported matrix.",
       "record": "06_Build.md section 5",
@@ -1523,7 +1552,8 @@
         "gate_note": "Requires W10,W14,W15; incorporate W19/W18 where supported",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W21",
@@ -1538,7 +1568,7 @@
         "MOM website staging"
       ],
       "rank": 71,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1546,10 +1576,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W21_STAGE.md",
+        "ledger/overseer/packets/W21/a1/s9-static-routes.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs.",
+      "updated": "2026-12-15T12:41:05+00:00",
       "canonical_dependency": "W00,W01,W02; parallel from start",
       "criteria": "staged site tests, all legacy regression routes and download hash checks, accurate preview/roadmap labels, no deployment without authority.",
       "record": "06_Build.md section 5",
@@ -1567,7 +1599,8 @@
         "gate_note": "Requires W00,W01,W02; parallel from start",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W22",
@@ -1583,7 +1616,7 @@
         "Real integrated campaigns"
       ],
       "rank": 72,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1591,10 +1624,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W22_CHANNELS.md",
+        "ledger/overseer/packets/W22/a1/s9-channel-projection.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.",
+      "updated": "2026-12-15T12:41:05+00:00",
       "canonical_dependency": "W09,W11,W15,W19; W12/W13 for chosen examples",
       "criteria": "artifact opens/runs/plays, independent transfer, source/receipt, actual APK source/sign/ADB where applicable; no live activation.",
       "record": "06_Build.md section 5",
@@ -1613,7 +1648,8 @@
         "gate_note": "Requires W09,W11,W15,W19; W12/W13 for chosen examples",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W23",
@@ -1636,7 +1672,7 @@
         "Integrated release candidate"
       ],
       "rank": 73,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1644,10 +1680,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No common release candidate for twenty journeys. Ten blocked and ten unrun.",
+      "updated": "2026-12-15T12:41:06+00:00",
       "canonical_dependency": "W16\u2013W22 + relevant W03\u2013W06 gates",
       "criteria": "PASS/FAIL/BLOCKED/NOT_RUN by gate, exact commit/artifact hashes and limitations; no untested public claim.",
       "record": "06_Build.md section 5",
@@ -1673,7 +1711,8 @@
         "gate_note": "Requires W16\u2013W22 + relevant W03\u2013W06 gates",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W24",
@@ -1686,7 +1725,7 @@
         "Combined public launch"
       ],
       "rank": 74,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1694,10 +1733,12 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "receipts/staged-release.json",
+        "reports/W24_STAGE.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No signed OS and packaged previews with the site, rollback proof and public launch approval.",
+      "updated": "2026-12-15T12:41:06+00:00",
       "canonical_dependency": "W23 + actual authorization",
       "criteria": "verify exact published artifact versions, support and preserved routes; if not authorized remain staged.",
       "record": "06_Build.md section 5",
@@ -1713,7 +1754,8 @@
         "gate_note": "Requires W23 + actual authorization",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W25",
@@ -1729,7 +1771,7 @@
         "Controlled learning lane"
       ],
       "rank": 75,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1737,10 +1779,11 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W25_SHADOW.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No independently sealed retention set for evaluating the development-only correction experiment.",
+      "updated": "2026-12-15T12:41:07+00:00",
       "canonical_dependency": "W03,W06,W09,W11; parallel safe shadow only",
       "criteria": "independently evaluated deltas, regression/cost and rollback, no weight or default promotion without policy.",
       "record": "06_Build.md section 5",
@@ -1759,7 +1802,8 @@
         "gate_note": "Requires W03,W06,W09,W11; parallel safe shadow only",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W26",
@@ -1773,7 +1817,7 @@
         "Community and dreaming"
       ],
       "rank": 76,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1781,10 +1825,11 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W26_QUARANTINE.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.",
+      "updated": "2026-12-15T12:41:07+00:00",
       "canonical_dependency": "W23/W24 as applicable + scoped gates",
       "criteria": "import/export and hostile package tests, preemption, no automatic public/financial activation.",
       "record": "06_Build.md section 5",
@@ -1801,7 +1846,8 @@
         "gate_note": "Requires W23/W24 as applicable + scoped gates",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "W27",
@@ -1815,7 +1861,7 @@
         "Wider devices/public compute/economy"
       ],
       "rank": 77,
-      "state": "READY",
+      "state": "BLOCKED_OWNER",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -1823,10 +1869,11 @@
       "branch": null,
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "reports/W27_SIM.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Cross-owner devices, public isolation and separate security and economic decisions are unavailable.",
+      "updated": "2026-12-15T12:41:08+00:00",
       "canonical_dependency": "W19,W26 + separate security/economic/owner decisions",
       "criteria": "measured benefits/abuse/security tests, no live token issuance, payments, mining or market without distinct authorization/review.",
       "record": "06_Build.md section 5",
@@ -1843,7 +1890,8 @@
         "gate_note": "Requires W19,W26 + separate security/economic/owner decisions",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "missing dependency"
     },
     {
       "id": "HI-00",
@@ -2006,7 +2054,7 @@
         "Existing Ruflo reuse"
       ],
       "rank": 33,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2020,10 +2068,11 @@
         "ledger/overseer/resume-I-03.json",
         "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json",
         "ledger/overseer/packets/A-03/a1/integration.json",
-        "reports/RUFLO_OUTPUTS.md"
+        "reports/RUFLO_OUTPUTS.md",
+        "reports/HI03_SCOPE.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T19:42:41+00:00",
+      "blocker": "Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.",
+      "updated": "2026-12-15T12:40:59+00:00",
       "criteria": "Relevant retrieval and scoped write fixture; verify production data not changed; no EverOS/Letta unless explicit unmet gap.",
       "canonical_dependency": "HI-00, S0-02 for new adapter code/deps",
       "prior_hold": {
@@ -2035,7 +2084,8 @@
         "disposition": null,
         "updated": "2026-12-14T03:42:36+00:00"
       },
-      "waiting_on": []
+      "waiting_on": [],
+      "failure_class": "unsafe installation"
     },
     {
       "id": "HI-04",
@@ -2049,7 +2099,7 @@
         "Gas City formula"
       ],
       "rank": 34,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2058,10 +2108,12 @@
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
-        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "receipts/targets/TGT-09.json",
+        "ledger/overseer/isolation.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.",
+      "updated": "2026-12-15T12:41:00+00:00",
       "criteria": "Disposable repo, parallel tasks with disjoint worktrees and independent review, no merge/push. Export repeatable recipe.",
       "canonical_dependency": "HI-01 or existing runner, S0-02, S0-04",
       "waiting_on": [],
@@ -2075,7 +2127,8 @@
         "gate_note": "S0-04 required for the existing runner path.",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "unsafe installation"
     },
     {
       "id": "HI-05",
@@ -2090,7 +2143,7 @@
         "Specialist worker"
       ],
       "rank": 35,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2099,10 +2152,14 @@
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
-        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "reports/HARNESS_ADMISSION.md",
+        "receipts/targets/TGT-07.json",
+        "receipts/targets/TGT-08.json",
+        "receipts/targets/TGT-17.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No admitted, isolated DeerFlow, Hermes or OpenHands build for a verified specialist trial.",
+      "updated": "2026-12-15T12:41:00+00:00",
       "criteria": "One of DeerFlow/Hermes/OpenHands depending on task gap. Local-only research or repair fixture. Add next worker only if distinct value.",
       "canonical_dependency": "HI-01 or existing runner, S0-02, S0-04; S0-03 for real local inference",
       "waiting_on": [],
@@ -2116,7 +2173,8 @@
         "gate_note": "S0-04 and an admitted specialist required.",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "unsafe installation"
     },
     {
       "id": "HI-06",
@@ -2130,7 +2188,7 @@
         "Raven/Aden workflow challenger"
       ],
       "rank": 36,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2139,10 +2197,13 @@
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
-        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "reports/HI06_DAG.md",
+        "receipts/targets/TGT-01.json",
+        "receipts/targets/TGT-03.json"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.",
+      "updated": "2026-12-15T12:41:01+00:00",
       "criteria": "Compare bounded planner/delegation feature against baseline; no second state authority. If no improvement, archive/reference.",
       "canonical_dependency": "HI-02, S0-02",
       "waiting_on": [],
@@ -2156,7 +2217,8 @@
         "gate_note": "HI-02 comparison and a distinct gap required.",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "unsafe installation"
     },
     {
       "id": "HI-07",
@@ -2215,7 +2277,7 @@
         "MetaHarness, Raven Evolver, Harness\u00b2"
       ],
       "rank": 38,
-      "state": "READY",
+      "state": "BLOCKED_HARD",
       "attempt": 0,
       "builder_family": null,
       "reviewer_family": null,
@@ -2224,10 +2286,12 @@
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
         "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
-        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md"
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "reports/HARNESS_ADMISSION.md",
+        "reports/W25_SHADOW.md"
       ],
-      "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "blocker": "No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness\u00b2.",
+      "updated": "2026-12-15T12:41:01+00:00",
       "criteria": "Static generation/offline candidate improvements evaluated against held-out tasks; no automatic execution of generated commands or production self-modification.",
       "canonical_dependency": "W11/W25 scope and S0-02 admission",
       "waiting_on": [],
@@ -2242,7 +2306,8 @@
         "gate_note": "W11/W25 offline evaluation scope required.",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "failure_class": "unsafe installation"
     },
     {
       "id": "HI-09",
@@ -6562,7 +6627,7 @@
       "protected.json_sha256": "f0a330cbba35040665e5cfe19f26b12a6f069b966c124b551b6e8a16bd7ebcb5"
     }
   ],
-  "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
+  "reason": "Current evidence requirements in OWNER_QUEUE.md. Development authorization remains in force. No running worker or dependency waits.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

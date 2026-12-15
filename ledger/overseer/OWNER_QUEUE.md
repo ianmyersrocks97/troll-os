@@ -1,8 +1,8 @@
 # Owner queue
 
-## Current execution authority
+## Development authorization at reopening
 
-[Owner release](owner-release-20261213.json) reopens all 50 unfinished tasks for development. No owner decision is pending for local work. Earlier incident and hold text below is historical. Keep the evidence and technical requirements in view.
+[Owner release](owner-release-20261213.json) reopens all 50 unfinished tasks for development. At reopening, local development could proceed. See the [current requirements](#session-9--evidence-required-to-resume) for the work still open. Earlier incident and hold text below is historical. Keep the evidence and technical requirements in view.
 
 ## Historical record
 
@@ -72,3 +72,38 @@ The [cleanup regression](packets/S0-04/a1/s8-cleanup-preflight.json) reproduces 
 - **S0-09** [Upstream wheel checks](packets/S0-09/a1/s9-litellm-wheel-records.json) and [independent review](packets/S0-09/a1/s9-litellm-wheel-review.md) cover historic LiteLLM 1.113.3 only. Of the [detect-secrets 1.5.0 wheel](https://pypi.org/pypi/detect-secrets/1.5.0/json) members outside RECORD, all 94 match saved Python inventory hashes and sizes. The 10,834-byte LICENSE digest also matches the [v1.5.0 tag](https://github.com/Yelp/detect-secrets/blob/v1.5.0/LICENSE). Metadata remains UNKNOWN. The [ddtrace-internal 0.1.0 wheel](https://pypi.org/pypi/ddtrace-internal/0.1.0/json) has five corresponding matches, including both modules, with no license member. The ddtrace 4.15.6 declaration pins that dependency. Do not infer parent terms. The comparison excludes mutable RECORD and installed-only files. No package ran. Image verification, current build provenance and terms approval remain open.
 - [Historical license gaps](packets/S0-09/a1/s9-coverage-groups.json) reconcile all 1,262 unresolved occurrences in the three prior inventories. They group into 554 exact type, name and version combinations. Across 540 distinct Go combinations, 294 have H1 metadata at every occurrence, 24 have it on some occurrences, and 222 have none. H1 format alone supplies no source or rights proof. Preserve every occurrence, including OSTree copies. Existing AGPL, secret scan, signing, VM and boot gates are unchanged.
 - **W03 human review** remains unmeasured. The [current rubric](../../reports/W03_RUBRIC.md) only rehearses synthetic controls. A human score would require independently sourced and authorized reference labels, separate held-out ratings, verified assessor independence and current thresholds for this task. No personal data or real ratings are in the test set. This does not prevent local deterministic work.
+
+## Session 9 | Evidence required to resume
+
+The owner reopened local development. Each remaining task below has a specific unmet requirement after that work. The prior holds stay historical. Resolve each row independently. There is no request for a blanket grant, credentials in chat or a change to the current access mode.
+
+Owner rows need separately controlled inputs, a decision or hardware. Technical rows need a verified environment or dependency resolution. Both require fresh evidence. An owner decision alone cannot satisfy a test. See the [reviewed integrations](../../receipts/README.md) for the work already available.
+
+| Task | Needs | Requirement | Evidence |
+| --- | --- | --- | --- |
+| S0-04 | Technical | No authenticated disposable repair engine or separate VERIFY environment for sealed suites. | [s9-engine-inventory.json](../../ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json) · [REPAIR_LEASE_RELEASE.md](../../docs/REPAIR_LEASE_RELEASE.md) |
+| S0-05 | Owner | Requires separately resealed suites and a controlled failover and restore on two eligible live routes. | [W07_PREFLIGHT.md](../../reports/W07_PREFLIGHT.md) · [S0-05.md](../../workorders/S0-05.md) |
+| S0-07 | Technical | Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger. | [SCOPED_COLLECTOR.md](../../docs/SCOPED_COLLECTOR.md) · [s9-root-boundary.json](../../ledger/overseer/packets/S0-07/a1/s9-root-boundary.json) |
+| S0-08 | Technical | Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only. | [isolation.json](../../ledger/overseer/isolation.json) · [s9-binary-and-listener.json](../../ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json) |
+| S0-09 | Technical | Prior spike budget exhausted. Image provenance, terms and scan findings unresolved. Signed VM rollback unproven. | [s9-gates.json](../../ledger/overseer/packets/S0-09/a1/s9-gates.json) · [W20_SOURCE.md](../../reports/W20_SOURCE.md) |
+| HI-03 | Technical | Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven. | [RUFLO_OUTPUTS.md](../../reports/RUFLO_OUTPUTS.md) · [HI03_SCOPE.md](../../reports/HI03_SCOPE.md) |
+| HI-04 | Technical | Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial. | [TGT-09.json](../../receipts/targets/TGT-09.json) · [isolation.json](../../ledger/overseer/isolation.json) |
+| HI-05 | Technical | No admitted, isolated DeerFlow, Hermes or OpenHands build for a verified specialist trial. | [HARNESS_ADMISSION.md](../../reports/HARNESS_ADMISSION.md) · [TGT-07.json](../../receipts/targets/TGT-07.json) · [TGT-08.json](../../receipts/targets/TGT-08.json) · [TGT-17.json](../../receipts/targets/TGT-17.json) |
+| HI-06 | Technical | Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance. | [HI06_DAG.md](../../reports/HI06_DAG.md) · [TGT-01.json](../../receipts/targets/TGT-01.json) · [TGT-03.json](../../receipts/targets/TGT-03.json) |
+| HI-08 | Technical | No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness². | [HARNESS_ADMISSION.md](../../reports/HARNESS_ADMISSION.md) · [W25_SHADOW.md](../../reports/W25_SHADOW.md) |
+| W03 | Owner | No independent human references and held-out ratings for the anchored rubric. | [W03_RUBRIC.md](../../reports/W03_RUBRIC.md) |
+| W07 | Owner | Live route identity, resource headroom and tested failover to a second model are unproven. | [W07_PREFLIGHT.md](../../reports/W07_PREFLIGHT.md) · [W07_PROFILES.md](../../reports/W07_PROFILES.md) |
+| W09 | Technical | Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification. | [W09_DEV.md](../../reports/W09_DEV.md) · [s9-engine-inventory.json](../../ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json) |
+| W14 | Technical | No admitted live-build and bootc build hosts or matched disposable guests for update and rollback tests. | [s9-local-tools.json](../../ledger/overseer/packets/W14/a1/s9-local-tools.json) · [W14_FIXTURE.md](../../reports/W14_FIXTURE.md) |
+| W18 | Owner | D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls. | [W18_LOCAL.md](../../reports/W18_LOCAL.md) · [OWNER_2026-12-12.md](../../decisions/OWNER_2026-12-12.md) |
+| W19 | Owner | No second authorized PC or relay for independent pairing, disconnect and power measurements. | [W19_PAIR.md](../../reports/W19_PAIR.md) |
+| W20 | Owner | Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive. | [W20_SOURCE.md](../../reports/W20_SOURCE.md) · [OWNER_2026-12-12.md](../../decisions/OWNER_2026-12-12.md) |
+| W21 | Owner | Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs. | [W21_STAGE.md](../../reports/W21_STAGE.md) · [s9-static-routes.json](../../ledger/overseer/packets/W21/a1/s9-static-routes.json) |
+| W22 | Owner | No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi. | [W22_CHANNELS.md](../../reports/W22_CHANNELS.md) · [s9-channel-projection.json](../../ledger/overseer/packets/W22/a1/s9-channel-projection.json) |
+| W23 | Technical | No common release candidate for twenty journeys. Ten blocked and ten unrun. | [release-readiness.json](../../receipts/release-readiness.json) · [W23_EVIDENCE.md](../../reports/W23_EVIDENCE.md) |
+| W24 | Owner | No signed OS and packaged previews with the site, rollback proof and public launch approval. | [staged-release.json](../../receipts/staged-release.json) · [W24_STAGE.md](../../reports/W24_STAGE.md) |
+| W25 | Owner | No independently sealed retention set for evaluating the development-only correction experiment. | [W25_SHADOW.md](../../reports/W25_SHADOW.md) |
+| W26 | Owner | No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic. | [W26_QUARANTINE.md](../../reports/W26_QUARANTINE.md) |
+| W27 | Owner | Cross-owner devices, public isolation and separate security and economic decisions are unavailable. | [W27_SIM.md](../../reports/W27_SIM.md) |
+
+The S0-09 historical image record includes 18 AGPL entries, 1,262 unresolved licence occurrences across inventories and 53 scan findings. The counts do not establish legal status or confirm any exposed value. No finding contents were inspected. The known route to port 4318 writes to the owner ledger and stays untouched. No candidate runtime was admitted from the 24-source inventory.
