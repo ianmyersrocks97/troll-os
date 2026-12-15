@@ -1,15 +1,16 @@
-# Overseer handoff | 2026-12-15T00:26:41+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T00:36:53+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 848d77d92ab2c6d8e2f76c648872955a667f15fc. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:26:41+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 08aa3c7f50a29f49abed54894f046c3f660bb3ee. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T00:36:53+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-64 DONE, 1 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+65 DONE, 0 in progress, 32 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W03-TEST a1. Serial builder on hive/W03-TEST-a1. See [W03-TEST brief](packets/W03-TEST/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W03-TEST integrated at 08aa3c7f50a29f49abed54894f046c3f660bb3ee. [HIVE-167](../../reports/W03_TEST.md) ran one pinned regression on two trusted revisions. The original missed the work ID conflict, the repair rejected all three conflicts and kept one receipt. Independent reproduction matched the [preflight](packets/W03/a1/s9-test-pair.json) on each side. Four pairs across test and replay had stable reports with eight distinct output hashes. Timeout injection is simulated and scratch limits rely on reviewed source. No candidate execution or activation. See [integration](packets/W03-TEST/a1/integration.json).
 
 ## Session 9
 
+- [W03-TEST](packets/W03-TEST/a1/integration.json) 08aa3c7 measured the same conflict test on both pinned writers. The repaired writer published once, the original twice in scratch.
 - [W03-INSPECT](packets/W03-INSPECT/a1/integration.json) 1f66999 verified fixed SQL and extraction via genuine scorers. [W03 test pair](packets/W03/a1/s9-test-pair.json) found the known missing conflict on the old writer only.
 - [S0-05-PROJECT](packets/S0-05-PROJECT/a1/integration.json) b38f5f3 and [route checker](packets/S0-05-ROUTES/a1/integration.json) b3560b8. Offline Inspect projection only. Bind the authenticated trial and correct task name at the host. [Six historical aggregates](packets/S0-05/a1/s9-public-route-evidence.json) include mixed SQL 13/3. Historical per-sample results unknown.
 - [REC-01-PRIVATE](packets/REC-01-PRIVATE/a1/integration.json) dd6c6e6 and [peer](packets/REC-01-PEER/a1/integration.json) fb8b384. Pinned proxy, 3 normal, 0 private and 3 restored events. Synthetic transport. [No dedicated engine](packets/S0-04/a1/s9-engine-inventory.json).

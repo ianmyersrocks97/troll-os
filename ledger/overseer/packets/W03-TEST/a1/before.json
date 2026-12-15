@@ -1,0 +1,114 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "test"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-test.log",
+    "sha256": "1015f1ce65723a88fa58381811521396eef8a7d042f035a05927b751db594d05",
+    "seconds": 2.188
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "contract"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-contract.log",
+    "sha256": "7abd30130bbf11a4bf04aa44d441c8923d7faee249a97c57d07739191ea169b1",
+    "seconds": 4.906
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "security"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-security.log",
+    "sha256": "ae8382b075f7b646eda1dc2b1ad2679a8cbeb4eaf5bd086064293d4f8a54ed7c",
+    "seconds": 1.812
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-fallback.log",
+    "sha256": "33fbac9593a66cc144fc9bc24237e22c0d02b56470cf6000e1dbd4fd0ab6b39c",
+    "seconds": 0.625
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_regression_verifier.py",
+      "contract"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_effects.log",
+    "sha256": "98db4e1194a6b3922afded97e4e3e6a6bbe50a0fd8d134544de44283a3f96315",
+    "seconds": 4.938
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "contract"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-no_duplicate_receipts.log",
+    "sha256": "513488bd603de9931f940322301f9a9fbd06cc907362eb59686e82cddf8c967a",
+    "seconds": 0.25
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "security"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-prior-security.log",
+    "sha256": "72e0319e945202b9c7f047e127b6c731fd9bff5a01ffb04dfdc3a143e75ac114",
+    "seconds": 0.359
+  },
+  "same-test": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nimport subprocess as sp, time, os, sys, tempfile, json, hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=root/'ledger/overseer'\nassert Path.cwd().resolve()==root and not (L/'STOP').exists()\ndef git(*a):\n return sp.check_output(['git','--no-optional-locks','--no-replace-objects',*a],timeout=15)\nassert Path(git('rev-parse','--show-toplevel').decode().strip())==root\ndef sha(data):return hashlib.sha256(data).hexdigest()\ninitial='4c00967e87a87ce4ae0ec2e1d6af29be9cfdf494'\naccepted='3b7f94fac0e037a74a08b2287929e246251d2780'\nassert git('merge-base',initial,accepted).decode().strip()==initial\nassert git('merge-base',accepted,'HEAD').decode().strip()==accepted\nexpect=['3711d8cf1512ad5ddd8256f8556fb64997c1847c2b4ae2e40f80e421e3f8dc0d','bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8','441f9f7a1fdbb98cfb504c3cbd295d78f1131e917170a443597a38c8b2280a6f']\nprod='scaffold/durable/receipt_effect.py'\nsuite='scaffold/durable/test_receipt_effect.py'\nblobs=[git('show',revision+':'+filename) for revision,filename in [(initial,prod),(accepted,prod),(accepted,suite)]]\nassert list(map(sha,blobs))==expect\nsandbox=L/'packets/W03/a1'\nassert sandbox.resolve(strict=True)==sandbox\nchild=\"\"\"from pathlib import Path\nimport os,sys,unittest,json,types,hashlib\nroot=Path.cwd().resolve()\nassert root.parent==Path('D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W03/a1')\nassert not list(root.iterdir())\ndef inside(f):\n if isinstance(f,int):return\n assert Path(f).resolve().is_relative_to(root)\ndef monitor(event,a):\n if event.startswith(('subprocess','os.system','os.exec','os.spawn','socket.')):raise PermissionError\n if event=='open' and a[2]&(os.O_CREAT|os.O_TRUNC|os.O_APPEND|os.O_RDWR|os.O_WRONLY):inside(a[0])\n if event in ('os.remove','os.rmdir','os.mkdir','os.chmod'):inside(a[0])\n if event in ('os.rename','os.link','os.symlink'):inside(a[0]);inside(a[1])\nsys.addaudithook(monitor)\npacket=root/'ledger/overseer/packets/W05-RECEIPT/a1'\npacket.mkdir(parents=True)\nmodules=json.loads(sys.stdin.buffer.read(24000))\nfor name,txt in zip(('receipt_effect','test_receipt_effect'),modules,strict=True):\n m=types.ModuleType(name)\n sys.modules[name]=m\n m.__file__=str(root/'scaffold/durable'/(name+'.py'))\n exec(compile(txt,m.__file__,'exec'),m.__dict__)\nrc=unittest.TestResult()\nm.Publication('test_replay_and_conflict').run(rc)\nassert rc.testsRun==1 and not rc.errors and not rc.skipped and not rc.unexpectedSuccesses and not rc.expectedFailures\nassert not any(packet.iterdir())\nif rc.failures:assert len(rc.failures)==1 and 'Conflict not raised' in rc.failures[0][1]\nprint(json.dumps(dict(tests=rc.testsRun,missed_conflict=len(rc.failures),success=rc.wasSuccessful(),remaining=0)))\nsys.exit(0 if rc.wasSuccessful() else 1)\"\"\"\nout=[]\nfor source in blobs[:2]:\n assert not (L/'STOP').exists()\n with tempfile.TemporaryDirectory(dir=sandbox,prefix='conflict-check-') as d:\n  env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','WINDIR','SYSTEMDRIVE')}\n  env.update(TEMP=d,TMP=d,APPDATA=d,LOCALAPPDATA=d,USERPROFILE=d,HOME=d)\n  r=sp.run([sys.executable,'-IB','-S','-c',child],input=json.dumps([source.decode('utf8'),blobs[2].decode('utf8')]).encode(),env=env,capture_output=True,timeout=12,cwd=d)\n  assert not r.stderr,r.stderr[-580:]\n  result=json.loads(r.stdout)\n  out.append({'sha256':sha(source),'exit':r.returncode,**result})\n assert not Path(d).exists()\nassert [(v['exit'],v['missed_conflict'],v['success']) for v in out]==[(1,1,False),(0,0,True)]\nprint(json.dumps(dict(oracle=expect[2],trials=out,profile_removed=True,activation='NOT_RUN')))"
+    ],
+    "revision": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+    "branch": "hive/W03-TEST-a1",
+    "exit": 0,
+    "log": "before-same-test.log",
+    "sha256": "29c85e7af77da024ece0df2b5e89cb273ee1538ae96785bbc97f813d86ef4932",
+    "seconds": 0.813
+  }
+}
