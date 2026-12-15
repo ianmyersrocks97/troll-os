@@ -1,0 +1,9 @@
+{
+  "id": "W08-FILES",
+  "criteria": [
+    "Implement a small typed file family in the existing runner aligned with W02 HIVE-021 through HIVE-026. Exercise a real bounded private workflow over benign files and directories. Include listing, name search, deterministic archive creation and safe unpack, SHA-256 checksums, byte-verified duplicate grouping and logical usage. Supply independently checked expected results. No full catalog activation or unsupported platform claims.",
+    "Use the existing pinned HIVE DecisionGateway, W04 operation scope, revocation, expiry and approved input/output identities for each request, with STOP. Fail closed on collisions, tampering, changed scope and untrusted paths without leakage or execution. Preserve unrelated content. Test replay, no duplicate effects, refusal and a usable incumbent fallback.",
+    "Exercise paths, filesystem links, types, size and count limits and unsafe archives including duplicates, aliases and traversal, without arbitrary shell, deletion, egress, untrusted code or owner data. Include negative and changed-answer controls checked independently of producer logic. Record capability, proof, authority limits and verification steps."
+  ],
+  "runtime": true
+}

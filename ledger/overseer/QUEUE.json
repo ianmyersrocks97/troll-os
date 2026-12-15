@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T01:07:44+00:00",
+  "updated": "2026-12-15T01:08:17+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5081,6 +5081,45 @@
       },
       "integration.json_sha256": "eb7a50d1b8a2c9d928edb3beb8d1702f088145d326f999bc8bee1001bd56f1e8",
       "protected.json_sha256": "6f9836f27ff8ffdabe2df80ff2137b8dd1aa07fb3e466bbfa27827ea3233edf3"
+    },
+    {
+      "id": "W08-FILES",
+      "title": "Bind scoped file and archive primitives to the catalog and gateway",
+      "touches": [
+        "scaffold/runner/file_primitives.py",
+        "scaffold/runner/test_file_primitives.py",
+        "reports/W08_FILES.md"
+      ],
+      "criteria": "Implement a small typed file family in the existing runner aligned with W02 HIVE-021 through HIVE-026. Exercise a real bounded private workflow over benign files and directories. Include listing, name search, deterministic archive creation and safe unpack, SHA-256 checksums, byte-verified duplicate grouping and logical usage. Supply independently checked expected results. No full catalog activation or unsupported platform claims. Use the existing pinned HIVE DecisionGateway, W04 operation scope, revocation, expiry and approved input/output identities for each request, with STOP. Fail closed on collisions, tampering, changed scope and untrusted paths without leakage or execution. Preserve unrelated content. Test replay, no duplicate effects, refusal and a usable incumbent fallback. Exercise paths, filesystem links, types, size and count limits and unsafe archives including duplicates, aliases and traversal, without arbitrary shell, deletion, egress, untrusted code or owner data. Include negative and changed-answer controls checked independently of producer logic. Record capability, proof, authority limits and verification steps.",
+      "source": "W08",
+      "parent": "W08",
+      "state": "DISPATCHED",
+      "deps": [
+        "W02",
+        "W03",
+        "W04",
+        "W05"
+      ],
+      "rank": 58,
+      "attempt": 1,
+      "updated": "2026-12-15T01:08:17+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W08-FILES-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W08-FILES/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Implement a small typed file family in the existing runner aligned with W02 HIVE-021 through HIVE-026. Exercise a real bounded private workflow over benign files and directories. Include listing, name search, deterministic archive creation and safe unpack, SHA-256 checksums, byte-verified duplicate grouping and logical usage. Supply independently checked expected results. No full catalog activation or unsupported platform claims.",
+        "Use the existing pinned HIVE DecisionGateway, W04 operation scope, revocation, expiry and approved input/output identities for each request, with STOP. Fail closed on collisions, tampering, changed scope and untrusted paths without leakage or execution. Preserve unrelated content. Test replay, no duplicate effects, refusal and a usable incumbent fallback.",
+        "Exercise paths, filesystem links, types, size and count limits and unsafe archives including duplicates, aliases and traversal, without arbitrary shell, deletion, egress, untrusted code or owner data. Include negative and changed-answer controls checked independently of producer logic. Record capability, proof, authority limits and verification steps."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
