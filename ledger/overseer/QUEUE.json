@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T09:12:22+00:00",
+  "updated": "2026-12-15T09:29:38+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6097,7 +6097,7 @@
       "criteria": "Exercise the existing HIVE Store and driver with a real, explicitly paired offline worker in a separate owned process. Bind fresh test identities, role, operation and task authorization. Use standard mutual TLS. Show a real useful hash or checksum job on approved synthetic bytes and independent local verification. No remote host, real device or LAN claim. Prove one commit under one current lease. Test withdrawal, cancellation, disconnect, re-pair, duplicate, expired or stale generations, changed output, malformed data, cross-peer and non-public material denial. Show bounded process teardown and no leakage of credentials, contents or private paths. Preserve prior local fallback. Measure direct and forwarded local exchanges with equivalent payloads and outcomes. Reconcile accepted results, bytes, attempts and errors with no duplicate receipts. Preserve authority, token accounting, setup and cleanup. Distinguish this same-machine test from a second PC, actual relay, hardware guardrails and release.",
       "source": "W19",
       "parent": "W19",
-      "state": "DISPATCHED",
+      "state": "VERIFIED",
       "deps": [
         "W04",
         "W05",
@@ -6106,7 +6106,7 @@
       ],
       "rank": 69,
       "attempt": 1,
-      "updated": "2026-12-15T09:12:22+00:00",
+      "updated": "2026-12-15T09:29:38+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": null,
@@ -6123,7 +6123,8 @@
         "Prove one commit under one current lease. Test withdrawal, cancellation, disconnect, re-pair, duplicate, expired or stale generations, changed output, malformed data, cross-peer and non-public material denial. Show bounded process teardown and no leakage of credentials, contents or private paths. Preserve prior local fallback.",
         "Measure direct and forwarded local exchanges with equivalent payloads and outcomes. Reconcile accepted results, bytes, attempts and errors with no duplicate receipts. Preserve authority, token accounting, setup and cleanup. Distinguish this same-machine test from a second PC, actual relay, hardware guardrails and release."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "720153d0f62b61dfe2731af9d84653423fba64cd"
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

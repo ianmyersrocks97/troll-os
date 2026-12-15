@@ -2,7 +2,7 @@
   "states": {
     "DONE": 94,
     "READY": 25,
-    "DISPATCHED": 1
+    "VERIFIED": 1
   },
   "total": 120,
   "ready": 25,
@@ -23,7 +23,7 @@
     "HI-05",
     "HI-06"
   ],
-  "queue_sha256": "3fbdf0105a06be5fb9d4d925983ec14eead54f01953677e4eaef98db502b6f1d",
+  "queue_sha256": "b6e30ae4137c0fd752dc6b156fa9d515a91c3cebc46786eec0c34abe43dd8919",
   "mode": "ACTIVE",
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required."
 }
