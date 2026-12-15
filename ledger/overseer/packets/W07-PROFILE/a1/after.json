@@ -1,0 +1,130 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_model_profiles.py",
+      "test"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "67eaca23696a55c903b35adc54f2478850a0f7fb595a9e0569381facd71ae1fd",
+    "seconds": 12.562
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_model_profiles.py",
+      "contract"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "81609e498fa45bc9746085a017aafa700b23a35c02e99dcb23e535aef6a4cf65",
+    "seconds": 0.203
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_model_profiles.py",
+      "security"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "2c3fb01356da454f59796db6ae916672933e1fe2180dda2592be9fa34cd201e2",
+    "seconds": 0.204
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "test"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "0f6ca590e04626587fda8c2e145f010e304903bc51646dece5e7a6212925d703",
+    "seconds": 0.109
+  },
+  "prior-contract": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "contract"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-contract.log",
+    "sha256": "0ab1c0b15d75ea1a4b51654cc3b06e69a2a3e8c6fd08c9119cd9132604c7c431",
+    "seconds": 0.125
+  },
+  "prior-security": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_routes.py",
+      "security"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-prior-security.log",
+    "sha256": "31813348bee2d1618e3180fb734ff99299d8056a53afc47d6852c3ea2dd2a872",
+    "seconds": 0.141
+  },
+  "projection": {
+    "command": [
+      "python",
+      "-IB",
+      "ops/test_s0_05_projection.py",
+      "contract"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-projection.log",
+    "sha256": "aada5d1cb561e062b264c8618015df77c1f0ee597428401fd536a1b9f5f6c090",
+    "seconds": 2.453
+  },
+  "whole-files": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import os,sys,stat,json,time,hashlib,struct\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nstop=root/'ledger/overseer/STOP'\nassert Path.cwd().resolve()==root and not stop.exists() and sys.flags.isolated and sys.dont_write_bytecode\ndef checked(p):\n assert p.resolve(strict=True)==p and p.is_absolute()\n for a in [*reversed(p.parents),p]:\n  assert not (a.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)\n s=p.stat()\n assert stat.S_ISREG(s.st_mode) and s.st_nlink==1\n return s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns\npins=root/'pins.yaml'\nchecked(pins)\nb=pins.read_bytes()\nassert hashlib.sha256(b).hexdigest()=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\nmodels=json.loads(b)['models']\nfixed={'nanbeige':'C:/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf','incumbent':'D:/LMStudio/models/lmstudio-community/gpt-oss-20b-GGUF/gpt-oss-20b-MXFP4.gguf'}\nassert set(models)==set(fixed)\nout={}\nfor key,n in fixed.items():\n path=Path(n)\n before=checked(path)\n v=models[key]\n assert v['status']=='ADMITTED' and Path(v['path'])==path and v['filename']==path.name and before[2]==v['size_bytes'] and before[2]<13_000_000_000\n h=hashlib.sha256()\n ts=time.monotonic()\n with path.open('rb',buffering=0) as f:\n  assert os.path.samestat(path.stat(),os.fstat(f.fileno()))\n  head=f.read(24)\n  h.update(head)\n  while part:=f.read(4<<20):\n   h.update(part)\n   if f.tell()%(256<<20)==24:assert not stop.exists() and time.monotonic()-ts<190\n  assert f.tell()==v['size_bytes'] and os.path.samestat(path.stat(),os.fstat(f.fileno()))\n assert before==checked(path) and h.hexdigest()==v['sha256']\n magic,version,tensors,fields=struct.unpack('<4sIQQ',head)\n assert magic==b'GGUF' and version==3 and 0<tensors<10000 and 0<fields<4096\n out[key]=dict(sha256=h.hexdigest(),bytes=before[2],filename=path.name,revision=v['revision'],version=version,tensors=tensors,fields=fields,first24_sha256=hashlib.sha256(head).hexdigest(),seconds=round(time.monotonic()-ts,3))\nprint(json.dumps(out))"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-whole-files.log",
+    "sha256": "9e8b184774f6346a5b43005b6961f003d2e343b3faafbe0fb1d6f0bd8b93a5fc",
+    "seconds": 9.843
+  },
+  "typed-fields": {
+    "command": [
+      "python",
+      "-IB",
+      "-S",
+      "-c",
+      "import os,sys,stat,json,time,hashlib,struct\nfrom pathlib import Path\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nstop=root/'ledger/overseer/STOP'\nassert Path.cwd().resolve()==root and not stop.exists() and sys.flags.isolated and sys.dont_write_bytecode\ndef checked(p):\n assert p.resolve(strict=True)==p and p.is_absolute()\n for a in [*reversed(p.parents),p]:\n  assert not (a.lstat().st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT)\n s=p.stat()\n assert stat.S_ISREG(s.st_mode) and s.st_nlink==1\n return s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns\npins=root/'pins.yaml'\nchecked(pins)\nb=pins.read_bytes()\nassert hashlib.sha256(b).hexdigest()=='5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef'\nmodels=json.loads(b)['models']\nfixed={'nanbeige':'C:/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf','incumbent':'D:/LMStudio/models/lmstudio-community/gpt-oss-20b-GGUF/gpt-oss-20b-MXFP4.gguf'}\nassert set(models)==set(fixed)\nout={}\nfor key,n in fixed.items():\n path=Path(n)\n before=checked(path)\n v=models[key]\n assert v['status']=='ADMITTED' and Path(v['path'])==path and v['filename']==path.name and before[2]==v['size_bytes'] and before[2]<13_000_000_000\n with path.open('rb') as stream:\n  assert os.path.samestat(path.stat(),os.fstat(stream.fileno()))\n  initial=stream.read({'nanbeige':3967582,'incumbent':13007294}[key])\n assert checked(path)==before\n def find(name,kind):\n  field=struct.pack('<Q',len(name))+name.encode('ascii')+struct.pack('<I',kind)\n  assert initial.count(field)==1,name\n  return initial.index(field)+len(field)\n def uint(name):return struct.unpack_from('<I',initial,find(name,4))[0]\n cursor=find('general.architecture',8)\n count=struct.unpack_from('<Q',initial,cursor)[0]\n assert 0<count<=32\n architecture=initial[cursor+8:cursor+8+count].decode('ascii')\n assert architecture.replace('-','').isalnum()\n row=dict(architecture=architecture,file_type=uint('general.file_type'),context=uint(architecture+'.context_length'),heads=uint(architecture+'.attention.head_count'),kv=uint(architecture+'.attention.head_count_kv'))\n import re,collections,math\n candidates=[]\n for match in re.finditer(rb'[\\x01-\\x7f]\\x00{7}[A-Za-z0-9_.]{1,127}[\\x01-\\x04]\\0{3}',initial):\n  i=match.start()\n  n=initial[i]\n  if i+12+n!=match.end(): continue\n  rank=initial[match.end()-4]\n  values=struct.unpack_from('<'+'Q'*rank+'IQ',initial,match.end())\n  if any(not 0<x<20_000_000 for x in values[:rank]) or values[-1]%32 or values[-1]>=before[2] or values[-2]>64: continue\n  candidates.append((i,match.end()+8*rank+12,values[-2],values[-1]))\n runs=[]\n for t in candidates:\n  if not runs or runs[-1][-1][1]!=t[0]: runs.append([])\n  runs[-1].append(t)\n count=struct.unpack_from('<Q',initial,8)[0]\n valid=[ts for ts in runs if len(ts)==count and ts[0][-1]==0 and len(set(t[-1] for t in ts))==count]\n assert len(valid)==1, (key,count,[len(r) for r in runs[-6:]])\n row['directory_scan']=dict(collections.Counter(t[2] for t in valid[0]))\n row['directory_bytes']=valid[0][-1][1]-valid[0][0][0]\n row['end']=valid[0][-1][1]\n out[key]=row\nassert out['incumbent']['heads']==64 and out['nanbeige']['heads']==48\nassert out['incumbent']==dict(architecture='gpt-oss',file_type=38,context=131072,heads=64,kv=8,directory_scan={8:98,0:289,39:72},directory_bytes=27906,end=13007294)\nassert out['nanbeige']==dict(architecture='nanbeige',file_type=15,context=524288,heads=48,kv=8,directory_scan={14:52,0:45,13:12,12:88,8:4},directory_bytes=11906,end=3967582)\nprint(json.dumps(out))"
+    ],
+    "revision": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-typed-fields.log",
+    "sha256": "3c65567041aaf4ae1ea85bcb5271c08ada8be74b1da5f82e3c74d6e95bf317bc",
+    "seconds": 0.235
+  }
+}

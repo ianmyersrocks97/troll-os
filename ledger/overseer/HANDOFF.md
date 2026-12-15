@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T03:56:50+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T04:07:30+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 6374567afb17656c5fcd01a7713f281d87ba967d. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T03:56:50+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:07:30+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-79 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+80 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W07-PROFILE a1. Serial builder on hive/W07-PROFILE-a1. See [W07-PROFILE brief](packets/W07-PROFILE/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W07-PROFILE integrated at 9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d. Both current local files matched all 14,903,240,992 bytes by SHA-256. Independent directory scan confirmed all 660 tensor records by type and the declared contexts. The configured Nanbeige context is 4096. No runtime context, eligibility, completion or failover claim. Retained the S0-05 historical and projection controls. See [integration](packets/W07-PROFILE/a1/integration.json).
 
 ## Session 9
 
