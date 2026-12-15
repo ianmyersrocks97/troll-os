@@ -1,0 +1,9 @@
+{
+  "id": "W03-COMPOSITE",
+  "criteria": [
+    "Extend the W03 boundary with a real V7 HIVE-429 composite verification flow using the restricted producer, existing substantive verifier and a separate final oracle. Produce a useful multi-document location index with source provenance for two different synthetic inputs. Check all required child results and exercise an actually wrong result with plausible evidence. No pass from shape or producer assertion.",
+    "Bind task, inputs, child identity and evidence, policy, ordered membership and final output to a host-only verifier. Reject substituted or incomplete child evidence, bad final counts or provenance even with genuine passing children, wrong route, malformed input and stale replay. Show explicit correct, wrong and invalid cases. Never present uncertain evidence as a pass.",
+    "Preserve the existing document-only producer, scorer and host boundaries. Replay with zero producer re-executions or publication. Prove cancellation, cleanup and fallback. No general runner, new authority, live registration, real labels, owner data, network, package, GPU or model."
+  ],
+  "runtime": true
+}

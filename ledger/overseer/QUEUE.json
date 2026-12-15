@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T01:00:11+00:00",
+  "updated": "2026-12-15T01:00:37+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5046,23 +5046,24 @@
       "criteria": "Extend the W03 boundary with a real V7 HIVE-429 composite verification flow using the restricted producer, existing substantive verifier and a separate final oracle. Produce a useful multi-document location index with source provenance for two different synthetic inputs. Check all required child results and exercise an actually wrong result with plausible evidence. No pass from shape or producer assertion. Bind task, inputs, child identity and evidence, policy, ordered membership and final output to a host-only verifier. Reject substituted or incomplete child evidence, bad final counts or provenance even with genuine passing children, wrong route, malformed input and stale replay. Show explicit correct, wrong and invalid cases. Never present uncertain evidence as a pass. Preserve the existing document-only producer, scorer and host boundaries. Replay with zero producer re-executions or publication. Prove cancellation, cleanup and fallback. No general runner, new authority, live registration, real labels, owner data, network, package, GPU or model.",
       "source": "W03",
       "parent": "W03",
-      "state": "READY",
+      "state": "DISPATCHED",
       "deps": [
         "W01"
       ],
       "rank": 53,
-      "attempt": 1,
-      "updated": "2026-12-15T01:00:11+00:00",
+      "attempt": 2,
+      "updated": "2026-12-15T01:00:37+00:00",
       "blocker": null,
       "builder_family": "codex",
       "reviewer_family": "claude",
-      "branch": "hive/W03-COMPOSITE-a1",
+      "branch": "hive/W03-COMPOSITE-a2",
       "worktree": "D:/hive-work/hx-resume-20261213/integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "ledger/overseer/packets/W03-COMPOSITE/a1/criteria.json",
-        "ledger/overseer/packets/W03-COMPOSITE/a1/failure.json"
+        "ledger/overseer/packets/W03-COMPOSITE/a1/failure.json",
+        "ledger/overseer/packets/W03-COMPOSITE/a2/criteria.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -5072,7 +5073,10 @@
       ],
       "runtime": true,
       "built_commit": "5ae4f99181b4847199615327d2f9046834962eea",
-      "review.md_sha256": "084e4ca7fac4d8894abafc49f99b6b2438377a979d35605750fe75aa385ab41b"
+      "review.md_sha256": "084e4ca7fac4d8894abafc49f99b6b2438377a979d35605750fe75aa385ab41b",
+      "retired_attempts": {
+        "1": "5ae4f99181b4847199615327d2f9046834962eea"
+      }
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
