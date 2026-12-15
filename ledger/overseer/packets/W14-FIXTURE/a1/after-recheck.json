@@ -1,0 +1,191 @@
+{
+  "utc": "2026-12-15T04:19:06+00:00",
+  "commit": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+  "scope": "Coordinator exercising the direct recheck entry after independent review. Exact four USTAR members rebuilt from Git in fresh temporary directories, no launch in a guest. Separate challenge per host. No extra output files or changes. Removed temporary profiles.",
+  "results": [
+    {
+      "host": "windows",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "-S",
+        "comparison_fixture.py",
+        "recheck"
+      ],
+      "exit": 0,
+      "sha256": "5a476d9c1d2c6cbd4b8c193481de210440c3398060915dc3f0021077f31afb8b",
+      "report": {
+        "files": {
+          "cases.json": "3de9d461156ee49a183318752bd03fadbd602b541e4d5f803a9cb90d31a96ec5",
+          "comparison_fixture.py": "2c45773a531ecee1f61fcfd6a9c345fb10ea7c7714976b0cccb4ba236088cfd0",
+          "shop.sqlite": "ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392",
+          "sqlcheck.py": "f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac"
+        },
+        "observed": [
+          [
+            "SELECT COUNT(*) FROM customers",
+            [
+              [
+                40
+              ]
+            ],
+            "result matches",
+            true
+          ],
+          [
+            "SELECT COUNT(1) FROM customers",
+            [
+              [
+                40
+              ]
+            ],
+            "result matches",
+            true
+          ],
+          [
+            "SELECT COUNT(*) - 1 FROM customers",
+            [
+              [
+                39
+              ]
+            ],
+            "result differs",
+            false
+          ],
+          [
+            "SELECT id FROM customers ORDER BY id LIMIT 2",
+            [
+              [
+                1
+              ],
+              [
+                2
+              ]
+            ],
+            "result matches",
+            true
+          ],
+          [
+            "SELECT id FROM customers ORDER BY id DESC LIMIT 2",
+            [
+              [
+                40
+              ],
+              [
+                39
+              ]
+            ],
+            "result differs",
+            false
+          ],
+          [
+            "DELETE FROM customers",
+            null,
+            "not a SELECT/WITH statement",
+            false
+          ]
+        ],
+        "trial": "46404f22a9e5a7bc241c5431d9f2a4b3"
+      },
+      "truncated_challenge_exit": 1,
+      "truncated_challenge_output_bytes": 0,
+      "cleanup_retries": 0
+    },
+    {
+      "host": "hexgenie",
+      "command": [
+        "C:\\Windows\\System32\\wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-FIXTURE/a1/recheck-nakvn9ih",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "-S",
+        "comparison_fixture.py",
+        "recheck"
+      ],
+      "exit": 0,
+      "sha256": "37589701863fb1ced40b430556cadcd1b623d16da8c1e52eef97b4aca172fd8a",
+      "report": {
+        "files": {
+          "cases.json": "3de9d461156ee49a183318752bd03fadbd602b541e4d5f803a9cb90d31a96ec5",
+          "comparison_fixture.py": "2c45773a531ecee1f61fcfd6a9c345fb10ea7c7714976b0cccb4ba236088cfd0",
+          "shop.sqlite": "ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392",
+          "sqlcheck.py": "f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac"
+        },
+        "observed": [
+          [
+            "SELECT COUNT(*) FROM customers",
+            [
+              [
+                40
+              ]
+            ],
+            "result matches",
+            true
+          ],
+          [
+            "SELECT COUNT(1) FROM customers",
+            [
+              [
+                40
+              ]
+            ],
+            "result matches",
+            true
+          ],
+          [
+            "SELECT COUNT(*) - 1 FROM customers",
+            [
+              [
+                39
+              ]
+            ],
+            "result differs",
+            false
+          ],
+          [
+            "SELECT id FROM customers ORDER BY id LIMIT 2",
+            [
+              [
+                1
+              ],
+              [
+                2
+              ]
+            ],
+            "result matches",
+            true
+          ],
+          [
+            "SELECT id FROM customers ORDER BY id DESC LIMIT 2",
+            [
+              [
+                40
+              ],
+              [
+                39
+              ]
+            ],
+            "result differs",
+            false
+          ],
+          [
+            "DELETE FROM customers",
+            null,
+            "not a SELECT/WITH statement",
+            false
+          ]
+        ],
+        "trial": "99596ece777d1a00ef820f10b2df6e38"
+      },
+      "truncated_challenge_exit": 1,
+      "truncated_challenge_output_bytes": 0,
+      "cleanup_retries": 0
+    }
+  ]
+}

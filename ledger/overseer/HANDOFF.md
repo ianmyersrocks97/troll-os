@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T04:07:53+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T04:20:21+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 65a2a226498f1151ff08667931ee9583f2d9e140. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:07:53+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 33c586f7526d9060190fbd9989c6a55e06d9b5dc. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T04:20:21+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-80 DONE, 1 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+81 DONE, 0 in progress, 29 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-Prepared W14-FIXTURE a1. Serial builder on hive/W14-FIXTURE-a1. See [W14-FIXTURE brief](packets/W14-FIXTURE/a1/brief.md). Confirm branch and packet before resuming.
+No active worker. W14-FIXTURE integrated at 33c586f7526d9060190fbd9989c6a55e06d9b5dc. Windows and non-root WSL re-created the same 40,960-byte USTAR payload and six public SQL observations. Independent reconstruction of the USTAR headers from Git matched the archive hash. No guest boot, OS selection, signing, hardware or recovery claim. Direct recheck on both hosts rejected a truncated challenge [before](packets/W14-FIXTURE/a1/before-recheck.json) and [after](packets/W14-FIXTURE/a1/after-recheck.json) merge. One initial supplementary run ended with WinError 32 on empty folder removal. The folder was removed and the bounded cleanup rerun finished with zero retries. See [integration](packets/W14-FIXTURE/a1/integration.json).
 
 ## Session 9
 

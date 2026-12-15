@@ -1,0 +1,123 @@
+{
+  "test": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "test"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-test.log",
+    "sha256": "c7e23b352d69eb128bf8606bd35ddfbda8afd699c5fb78176c5956e4ff241301",
+    "seconds": 1.265
+  },
+  "contract": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "contract"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-contract.log",
+    "sha256": "82647ebe0e70c1b11f150506b72de7714b800d6bceeb9b3ec377954f6c6fad5e",
+    "seconds": 0.172
+  },
+  "security": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "security"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-security.log",
+    "sha256": "500a4fe3cb814dc4cbcf84b98b73a844a450bdbc531309ace469faa83986fc63",
+    "seconds": 0.203
+  },
+  "fallback": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_checked_families.py",
+      "test"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-fallback.log",
+    "sha256": "769e8f9b14bbfa24b3c2bf2f5519d944ceecb140637b40ab61eac289a6344efd",
+    "seconds": 37.735
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "python",
+      "-IB",
+      "os-image/tests/test_comparison_fixture.py",
+      "test"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_effects.log",
+    "sha256": "5ca9373ebf98705f407fc6b125b81e98dbed92ff6bcc75014a79a201f2342cef",
+    "seconds": 1.078
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "python",
+      "-IB",
+      "scaffold/durable/test_receipt_effect.py",
+      "test"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-no_duplicate_receipts.log",
+    "sha256": "6b2e0940beee5ab8e8fd32c951bfcfa681b0c8ba69b0785399d51a638e75c7aa",
+    "seconds": 0.547
+  },
+  "sql-control": {
+    "command": [
+      "python",
+      "-IB",
+      "-c",
+      "from pathlib import Path\nfrom collections import Counter\nfrom statistics import median\nfrom contextlib import closing\nimport sqlite3,json,hashlib\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\ndb=root/'evals/hive_sql/data/shop.sqlite'\ndef sha(f):\n assert f.resolve(strict=True)==f and f.stat().st_nlink==1 and f.stat().st_size<2000000\n return hashlib.sha256(f.read_bytes()).hexdigest()\nassert sha(db)=='ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392'\nassert not any(db.with_name(db.name+x).exists() for x in ('-wal','-shm','-journal'))\nwith closing(sqlite3.connect(db.as_uri()+'?mode=ro&immutable=1',uri=True,timeout=2)) as conn:\n conn.execute('pragma query_only=1')\n customers=[r[0] for r in conn.execute('select id from customers order by id')]\n ids=[r[0] for r in conn.execute('select customer_id from orders')]\n assert len(customers)==len(set(customers))==40 and set(ids)<=set(customers)\n hist=Counter(ids)\n counts=[hist[n] for n in customers]\n expected=sorted(zip(customers,counts),key=lambda p:(-p[1],p[0]))\n rows=conn.execute('select c.id, count(o.id) from customers c left join orders o on o.customer_id=c.id group by c.id order by count(o.id) desc,c.id asc').fetchall()\n assert expected==rows and sum(r[1] for r in rows)==len(ids)\n assert rows!=sorted(rows) and any(n>1 for n in Counter(counts).values())\n assert conn.execute('select count(*) from orders').fetchone()[0]==len(ids)\nevidence=dict(customers=len(counts),orders=sum(counts),histogram=sorted(Counter(counts).items()),minimum=min(counts),median=median(counts),maximum=max(counts),ordered_pairs_sha256=hashlib.sha256(json.dumps(rows,separators=(',',':')).encode()).hexdigest(),database_sha256=sha(db),scope='Public shop.sqlite only, read-only metadata and integer aggregates. No identifiers or individual rows retained. No model, SQL submitted by users or evaluation split access.')\nimport runpy\nsource=root/'evals/hive_sql/sqlcheck.py'\nassert sha(source)=='f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac'\nm=runpy.run_path(str(source))\nbase='SELECT c.id,count(o.id) FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY count(o.id) DESC, c.id ASC'\ntrials=[('exact',base,True),('inner',base.replace('LEFT JOIN','JOIN'),False),('bad aggregate',base.replace('count(o.id)','count(*)'),False),('tie order',base.replace('c.id ASC','c.id DESC'),False)]\nchecks=[]\nfor key,query,ok in trials:\n verdict=m['check'](db,query,[list(r) for r in expected],True,False)\n assert verdict.passed==ok\n checks.append(dict(case=key,correct=verdict.passed,result_len=len(verdict.rows)))\nassert sha(db)==evidence['database_sha256'] and sha(source)=='f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac'\nprint(json.dumps(dict(evidence=evidence,checks=checks)))"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-sql-control.log",
+    "sha256": "a3ed2d583019ff972f9472fa845d1096e140646578ed68643d02fe325f52b32a",
+    "seconds": 0.094
+  },
+  "linux-metadata": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "-S",
+      "-c",
+      "import os,sys,json,stat,hashlib\nfrom pathlib import Path\nroot=Path('/mnt/d/hive-work/hx-resume-20261213/integration')\nassert root==Path.cwd().resolve() and not (root/'ledger/overseer/STOP').exists()\nassert os.getuid()!=0 and os.getuid()==os.geteuid() and sys.flags.no_site and sys.flags.isolated and sys.dont_write_bytecode\ndef sha(p):\n h=hashlib.sha256()\n with p.open('rb') as f:\n  for block in iter(lambda:f.read(131072),b''):h.update(block)\n return h.hexdigest()\ndef info(p):\n p=Path(p)\n if not p.exists():return {'present':False}\n real=p.resolve(strict=True)\n assert (real.is_relative_to('/usr') or (real==p and real.parent==Path('/home/hexgenie/hx-probe/root/usr/bin'))) and real.stat().st_size<200_000_000\n return dict(present=True,executable=os.access(p,os.X_OK),bytes=real.stat().st_size,sha256=sha(real))\npaths=['/usr/bin/'+x for x in ['lb','debootstrap','mmdebstrap','mkosi','simple-cdd','qemu-system-x86_64','qemu-img','podman','docker','buildah','bootc','skopeo','cosign','mksquashfs','xorriso','grub-mkrescue','systemd-repart','ukify','bwrap','unshare','proot','nix','syft','grype']]+['/usr/sbin/'+x for x in ('debootstrap','mksquashfs','mkfs.ext4','losetup')]+['/usr/bin/python3','/usr/lib/bootc/bootc-image-builder']\npaths += ['/home/hexgenie/hx-probe/root/usr/bin/'+i for i in ('qemu-system-x86_64','qemu-img')]\nrelease={k:v.strip('\"') for k,v in (line.split('=',1) for line in Path('/etc/os-release').read_text().splitlines() if '=' in line) if k in ('ID','VERSION_ID')}\nkvm=Path('/dev/kvm')\nbootable=dict(exists=kvm.exists(),character_device=kvm.exists() and stat.S_ISCHR(kvm.stat().st_mode),rw_permission=os.access(kvm,os.R_OK|os.W_OK))\nprint(json.dumps(dict(release=release,uid=os.getuid(),kernel=os.uname().release,platform=os.uname().machine,kvm_metadata_only=bootable,paths={p:info(p) for p in paths},probed_executables_run=False,boot_attempted=False)))"
+    ],
+    "revision": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+    "branch": "hx/next03-20261213",
+    "exit": 0,
+    "log": "after-linux-metadata.log",
+    "sha256": "1850200e89507a3892dec0797179178a99de1a73d173567e3f1da21e663fbe07",
+    "seconds": 0.781
+  }
+}
