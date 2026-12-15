@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T05:08:40+00:00",
+  "updated": "2026-12-15T05:13:21+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5700,6 +5700,49 @@
       "review.md_sha256": "1f92c9b9bc19c331c19614539ced12a6c793bb1b35f681a6358f387b7cd3a486",
       "integration.json_sha256": "de5bf77f07e7864d9d2c50a7f86814a7b122d008f9c732997989b55a48dcd30f",
       "protected.json_sha256": "acbbf21afe3af0f6b8eb2d4a224d2aefd95ad40debe249917c69530ca2a665bf"
+    },
+    {
+      "id": "HI-03-SCOPE",
+      "title": "Verify synthetic retrieval, export and withdrawal in the existing HIVE Store",
+      "touches": [
+        "scaffold/runner/scoped_recall.py",
+        "scaffold/runner/test_scoped_recall.py",
+        "reports/HI03_SCOPE.md"
+      ],
+      "criteria": "Exercise the existing pinned HIVE MemoryStore, Store, W04 gateway and disposable local fixtures across a fresh interpreter restart. Verify retrieval, provenance, a narrow in-memory export and logical removal. Compare a plain synthetic lookup and the scoped path on the same labelled corpus, at most five results, and report correct retrieval, cross-scope hits, latency, budget, storage and limits. Require explicit host authorization bound to the exact synthetic subject, namespace, operation, digest and destination with expiry, revocation and STOP. Demonstrate user, persona, agent and similarly named scopes remain disjoint. Filter before limiting results. Refuse invalid or substituted evidence, stale reads, untrusted instructions, cross-scope access, changed payload or index, credential-like values, hidden or aliased paths and unsupported retention claims. No arbitrary path, command, query or policy from untrusted input. Prove fresh replay and prior fallback, no duplicated effect or receipt, surviving unrelated entry, no erased history claim and no implicit disclosure. Bound storage, effects and cleanup with interruption or denial, preserve audit evidence inside the fixture until teardown. No owner, private memory, live agent, service, model, semantic or general memory admission. Never invoke Ruflo or Laya. Nothing registered or promoted.",
+      "source": "HI-03",
+      "parent": "HI-03",
+      "state": "DISPATCHED",
+      "deps": [
+        "HI-00",
+        "S0-02"
+      ],
+      "rank": 33,
+      "attempt": 1,
+      "updated": "2026-12-15T05:13:21+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/HI-03-SCOPE-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json",
+        "ledger/overseer/resume-I-03.json",
+        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json",
+        "ledger/overseer/packets/A-03/a1/integration.json",
+        "reports/RUFLO_OUTPUTS.md",
+        "ledger/overseer/packets/HI-03-SCOPE/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Exercise the existing pinned HIVE MemoryStore, Store, W04 gateway and disposable local fixtures across a fresh interpreter restart. Verify retrieval, provenance, a narrow in-memory export and logical removal. Compare a plain synthetic lookup and the scoped path on the same labelled corpus, at most five results, and report correct retrieval, cross-scope hits, latency, budget, storage and limits.",
+        "Require explicit host authorization bound to the exact synthetic subject, namespace, operation, digest and destination with expiry, revocation and STOP. Demonstrate user, persona, agent and similarly named scopes remain disjoint. Filter before limiting results. Refuse invalid or substituted evidence, stale reads, untrusted instructions, cross-scope access, changed payload or index, credential-like values, hidden or aliased paths and unsupported retention claims. No arbitrary path, command, query or policy from untrusted input.",
+        "Prove fresh replay and prior fallback, no duplicated effect or receipt, surviving unrelated entry, no erased history claim and no implicit disclosure. Bound storage, effects and cleanup with interruption or denial, preserve audit evidence inside the fixture until teardown. No owner, private memory, live agent, service, model, semantic or general memory admission. Never invoke Ruflo or Laya. Nothing registered or promoted."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",

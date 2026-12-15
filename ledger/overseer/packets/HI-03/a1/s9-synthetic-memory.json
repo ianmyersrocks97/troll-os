@@ -1,0 +1,30 @@
+{
+  "utc": "2026-12-15T04:47:08+00:00",
+  "base": "b1f0cae6271990fd5be44fabc300a3fee1d576d0",
+  "scope": "Independent HIVE Store + MemoryStore baseline, fixed synthetic scratch only. Three verified entries across two prefixes shared one query. No agent data, owner files, Ruflo, Laya, retrieval service, model, publication, funding, production, or live scope. This is keyword search, not semantic retrieval. Scope enforcement must happen before untrusted access. Deindex is not erasure. Sweep is a no-op on this pin. No release.",
+  "exit": 0,
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "-S",
+    "-c",
+    "import os,sys,json,hashlib,stat,pathlib,sqlite3,uuid,time,typing,re\nfrom pathlib import Path\nassert sys.flags.isolated and sys.dont_write_bytecode and sys.flags.no_site and sys.version_info[:2]==(3,11)\nroot=Path('D:/hive-work/hx-resume-20261213/integration')\nL=root/'ledger/overseer'\nscratch=Path.cwd()\nassert not (L/'STOP').exists() and scratch==scratch.resolve() and scratch.parent==L/'packets/HI-03/a1' and re.fullmatch('memcheck-[a-z0-9_]{8}',scratch.name)\nowner=Path('C:/hive-work/cmp/src/hive')\ndeps=root/'scaffold/durable/executor_dependencies.json'\nassert hashlib.sha256(deps.read_bytes()).hexdigest()=='80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce'\nallpins=json.loads(deps.read_bytes())['files']\npins={owner/n:allpins['src/hive/'+n] for n in ('__init__.py','storage.py','memory_store.py')}\nfor p,d in pins.items():\n assert p.resolve()==p and p.stat().st_nlink==1 and p.stat().st_size<=32768 and hashlib.sha256(p.read_bytes()).hexdigest()==d\nassert not any(p.lstat().st_file_attributes&stat.FILE_ATTRIBUTE_REPARSE_POINT for p in (scratch,*scratch.parents,owner,*owner.parents))\nsys.pycache_prefix=str(scratch/'empty')\nsys.path.insert(0,str(owner.parent))\ndef check(event,args):\n if event.startswith(('subprocess.','socket.','os.system','os.startfile','os.spawn','os.exec','os.link','os.symlink','os.chdir','sqlite3.load_extension','sqlite3.enable_load_extension')):raise PermissionError()\n if event=='open' and type(args[0])!=int:\n  p=Path(args[0]).resolve()\n  if p.is_relative_to(scratch):return\n  if (args[2]&(os.O_CREAT|os.O_TRUNC|os.O_WRONLY|os.O_RDWR|os.O_APPEND)) or (p not in pins and not p.is_relative_to(Path(sys.base_prefix)/'Lib')):raise PermissionError()\n if event=='sqlite3.connect' and Path(args[0]).resolve()!=scratch/'state/hive.sqlite3':raise PermissionError()\n if event in ('os.rename','os.mkdir','os.rmdir','os.remove','os.chmod','os.utime','os.truncate'):\n  if not all(Path(p).resolve().is_relative_to(scratch) for p in args[:2 if event=='os.rename' else 1]):raise PermissionError()\nsys.addaudithook(check)\nfrom hive import storage,memory_store\nassert Path(memory_store.__file__)==owner/'memory_store.py' and Path(storage.__file__)==owner/'storage.py'\na='sample/a';b='sample/ab';s=scratch/'state'\ndef row(name):return {'key':name,'value':'sample swatch','source':'synthetic'}\ndb=storage.Store(s)\ntry:\n m=memory_store.MemoryStore(db)\n for k in (a,a+'/child',b):m.store_verified(**row(k))\n m.store_unverified_scratch(**row('sample/scratch'),ttl_seconds=1)\n values=m.search('swatch',limit=5)\n assert {v['key'] for v in values}=={a,a+'/child',b}\n assert m.get_verified('sample/scratch') is None\n expiry=m.sweep_expired(now=time.time()+600)\n assert expiry==0 and m.get('sample/scratch') is not None\n assert m.deindex(a)==2 and m.deindex(a)==0\n assert m.get_verified(a) is None\nfinally:db.close()\ndb=storage.Store(s)\ntry:\n m=memory_store.MemoryStore(db)\n assert [v['key'] for v in m.search('swatch',limit=5)]==[b]\n artifacts=len(list(db.artifacts.glob('*.json')))\n logs=db.db.execute(\"select count(*) from kv where key like 'audit:%'\").fetchone()[0]\n assert artifacts==4 and logs==6\n print(json.dumps(dict(shared_query_hits=3,scratch_verified=False,logical_removals=2,repeated_removals=0,reopened_query_hits=1,retained_artifacts=artifacts,audit_rows=logs,swept=expiry,expired_scratch_retained=True,pins={n.name:d for n,d in pins.items()})))\nfinally:db.close()"
+  ],
+  "evidence": {
+    "shared_query_hits": 3,
+    "scratch_verified": false,
+    "logical_removals": 2,
+    "repeated_removals": 0,
+    "reopened_query_hits": 1,
+    "retained_artifacts": 4,
+    "audit_rows": 6,
+    "swept": 0,
+    "expired_scratch_retained": true,
+    "pins": {
+      "__init__.py": "d03e4251573bc42eb86852ce4557029ebbb552f8d079f554545710ccb1e32e38",
+      "storage.py": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
+      "memory_store.py": "7f13b565491ecfd6f520c493f026260546fe2821ccb6c2e00731bd4967a0c202"
+    }
+  },
+  "scratch_removed": true
+}

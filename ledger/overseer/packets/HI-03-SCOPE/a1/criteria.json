@@ -1,0 +1,9 @@
+{
+  "id": "HI-03-SCOPE",
+  "criteria": [
+    "Exercise the existing pinned HIVE MemoryStore, Store, W04 gateway and disposable local fixtures across a fresh interpreter restart. Verify retrieval, provenance, a narrow in-memory export and logical removal. Compare a plain synthetic lookup and the scoped path on the same labelled corpus, at most five results, and report correct retrieval, cross-scope hits, latency, budget, storage and limits.",
+    "Require explicit host authorization bound to the exact synthetic subject, namespace, operation, digest and destination with expiry, revocation and STOP. Demonstrate user, persona, agent and similarly named scopes remain disjoint. Filter before limiting results. Refuse invalid or substituted evidence, stale reads, untrusted instructions, cross-scope access, changed payload or index, credential-like values, hidden or aliased paths and unsupported retention claims. No arbitrary path, command, query or policy from untrusted input.",
+    "Prove fresh replay and prior fallback, no duplicated effect or receipt, surviving unrelated entry, no erased history claim and no implicit disclosure. Bound storage, effects and cleanup with interruption or denial, preserve audit evidence inside the fixture until teardown. No owner, private memory, live agent, service, model, semantic or general memory admission. Never invoke Ruflo or Laya. Nothing registered or promoted."
+  ],
+  "runtime": true
+}
