@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T07:19:22+00:00",
+  "updated": "2026-12-15T07:19:40+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -1265,21 +1265,24 @@
         "W15"
       ],
       "touches": [
-        "Contained preview"
+        "scaffold/workspace/preview_trial.py",
+        "scaffold/workspace/test_preview_trial.py",
+        "reports/W16.md"
       ],
       "rank": 66,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W16-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W16/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-15T07:19:40+00:00",
       "canonical_dependency": "W01,W04,W05,W15",
       "criteria": "start/install, complete/save/restart, containment denial and independent test.",
       "record": "06_Build.md section 5",
@@ -1298,7 +1301,13 @@
         "gate_note": "Requires W01,W04,W05,W15",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Start a keyboard trial directly from Windows. Complete the real W15 HIVE sample and read actual verified content through the W16 file-restricted worker. Show meaningful output for two different sites and permit a deliberate save, close and reopen without host export.",
+        "Reopen the exact saved result in a fresh desk process. Verify job, ticket, tree, ZIP and receipts, require fresh W04 permission and an explicit read on restart. Reject a plausible substitution, stale or missing evidence, STOP and invalid input without replaying work, forging success or exposing private data.",
+        "Exercise real file denials and restricted Linux process cleanup, EOF or cancellation, limits and unchanged prior fallback. One result, no repeated work, clear limitations and ordinary-user directions with no service, install, activation, production claims or additional authority."
+      ],
+      "runtime": true
     },
     {
       "id": "W17",
