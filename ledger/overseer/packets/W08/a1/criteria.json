@@ -1,0 +1,9 @@
+{
+  "id": "W08",
+  "criteria": [
+    "Demonstrate 20 to 30 distinct typed deterministic operations across the five reviewed W08 families. Reconcile executable operation names, original W02 capability IDs and owners, and reference the reviewed real checks and limits for each. No synthetic admission, renamed duplicates, additional registry, shell, deletion or activation.",
+    "Run a real integrated development job. Produce an independently checked report and archive from the public SQLite result using the existing scoped operations. Validate changed-input transfer, both plots and actual archive bytes. Verify the existing gateway at each step and use W03 independent checking and W05 publication or replay controls where applicable. Keep targets and authority host-owned.",
+    "Reject a plausible but wrong equal-count result, altered archive and source bytes, stale or revoked grants and STOP before publication. Show repeat and cleanup, no duplicate effect or receipt, preserved incumbent fallback and accurate usage limits. Keep all earlier suites and pins unchanged."
+  ],
+  "runtime": true
+}

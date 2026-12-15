@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T02:05:39+00:00",
+  "updated": "2026-12-15T02:06:25+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -836,21 +836,23 @@
         "W05"
       ],
       "touches": [
-        "Core native primitives"
+        "scaffold/runner/test_native_workflow.py",
+        "reports/W08_NATIVE.md"
       ],
       "rank": 58,
-      "state": "READY",
-      "attempt": 0,
-      "builder_family": null,
+      "state": "DISPATCHED",
+      "attempt": 1,
+      "builder_family": "codex",
       "reviewer_family": null,
-      "worktree": null,
-      "branch": null,
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "branch": "hive/W08-a1",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
-        "BUILD_PLAN.md"
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W08/a1/criteria.json"
       ],
       "blocker": null,
-      "updated": "2026-12-14T04:11:30+00:00",
+      "updated": "2026-12-15T02:06:25+00:00",
       "canonical_dependency": "W02,W03,W04,W05",
       "criteria": "typed file/hash/archive/read-only SQL/data/PDF/media/Git/build/test/system probes; independent positive and negative fixtures; no arbitrary shell or deletion.",
       "record": "06_Build.md section 5",
@@ -869,7 +871,13 @@
         "gate_note": "Requires W02,W03,W04,W05",
         "disposition": null,
         "updated": "2026-12-13T23:34:34+00:00"
-      }
+      },
+      "acceptance": [
+        "Demonstrate 20 to 30 distinct typed deterministic operations across the five reviewed W08 families. Reconcile executable operation names, original W02 capability IDs and owners, and reference the reviewed real checks and limits for each. No synthetic admission, renamed duplicates, additional registry, shell, deletion or activation.",
+        "Run a real integrated development job. Produce an independently checked report and archive from the public SQLite result using the existing scoped operations. Validate changed-input transfer, both plots and actual archive bytes. Verify the existing gateway at each step and use W03 independent checking and W05 publication or replay controls where applicable. Keep targets and authority host-owned.",
+        "Reject a plausible but wrong equal-count result, altered archive and source bytes, stale or revoked grants and STOP before publication. Show repeat and cleanup, no duplicate effect or receipt, preserved incumbent fallback and accurate usage limits. Keep all earlier suites and pins unchanged."
+      ],
+      "runtime": true
     },
     {
       "id": "W09",
