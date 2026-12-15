@@ -1,0 +1,8 @@
+{
+  "id": "W14-PROMPT",
+  "criteria": [
+    "Accept Ian's exact approved comparison wording in both GTK and protocol v1, retaining the original scoped question, rejecting unapproved variants, and demonstrating real comparison, cited offsets, edit, restart and replay through the diagnostic client.",
+    "Ensure failed controller initialization cannot allow requests to skip confinement on retry. Test an injected setup failure without weakening service guards. Update the immutable staged pins and documentation. Preserve the previous Linux and Windows work."
+  ],
+  "runtime": true
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T19:17:26+00:00",
+  "updated": "2026-12-15T19:26:21+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -6939,6 +6939,45 @@
       "review.md_sha256": "718aca65c08483b54aaef0d2ad2e078736c94cf350b5efa18aa231227277c937",
       "integration.json_sha256": "8ddc6895714e413b3a7e02db3b0ff12375bbf25bdf6ebf0ffcde6d20b51a6123",
       "protected.json_sha256": "2056e37a4633cd5378df99e906738dcad99a62edf024aa8a7605d46e9f8a481e"
+    },
+    {
+      "id": "W14-PROMPT",
+      "title": "Exact question and fail-closed Linux startup",
+      "touches": [
+        "scaffold/workspace",
+        "os-image/hive/payload.json",
+        "reports/W14_DUAL.md"
+      ],
+      "criteria": "Accept Ian's exact approved comparison wording in both GTK and protocol v1, retaining the original scoped question, rejecting unapproved variants, and demonstrating real comparison, cited offsets, edit, restart and replay through the diagnostic client. Ensure failed controller initialization cannot allow requests to skip confinement on retry. Test an injected setup failure without weakening service guards. Update the immutable staged pins and documentation. Preserve the previous Linux and Windows work.",
+      "source": "W14",
+      "parent": "W14",
+      "state": "DISPATCHED",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "rank": 64,
+      "attempt": 1,
+      "updated": "2026-12-15T19:26:21+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W14-PROMPT-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
+        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Accept Ian's exact approved comparison wording in both GTK and protocol v1, retaining the original scoped question, rejecting unapproved variants, and demonstrating real comparison, cited offsets, edit, restart and replay through the diagnostic client.",
+        "Ensure failed controller initialization cannot allow requests to skip confinement on retry. Test an injected setup failure without weakening service guards. Update the immutable staged pins and documentation. Preserve the previous Linux and Windows work."
+      ],
+      "runtime": true
     }
   ],
   "reason": "W14 dual image development. Separate W28 Linux port, current input checks and offline builders.",

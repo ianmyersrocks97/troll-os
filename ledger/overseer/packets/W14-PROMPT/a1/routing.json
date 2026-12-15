@@ -1,0 +1,92 @@
+{
+  "recommendation": [
+    [
+      {
+        "task": "W14-PROMPT W28 Linux exact user question and fail closed worker initialization, signed payload compatibility",
+        "routing": {
+          "method": "keyword",
+          "backend": "keyword matching (no match)",
+          "latencyMs": 0.26860000006854534,
+          "throughput": "3723 routes/s"
+        },
+        "matchedPattern": "no-match-default",
+        "matched": false,
+        "reason": "no-match-default",
+        "note": "No keyword or learned pattern matched.",
+        "semanticMatches": [
+          {
+            "pattern": "bugfix-task",
+            "score": 0.04
+          },
+          {
+            "pattern": "bugfix-task",
+            "score": 0.02
+          },
+          {
+            "pattern": "security-task",
+            "score": -0.02
+          }
+        ],
+        "primaryAgent": {
+          "type": "coder",
+          "confidence": 0.3,
+          "reason": "Nothing matched; default suggestion only. No keyword or learned pattern matched."
+        },
+        "alternativeAgents": [
+          {
+            "type": "researcher",
+            "confidence": 0.2,
+            "reason": "Default suggestion (nothing matched)"
+          },
+          {
+            "type": "tester",
+            "confidence": 0.1,
+            "reason": "Default suggestion (nothing matched)"
+          }
+        ],
+        "estimatedMetrics": {
+          "successProbability": null,
+          "estimatedDuration": "30-60 min",
+          "complexity": "medium"
+        },
+        "swarmRecommendation": {
+          "topology": "hierarchical",
+          "agents": [
+            "coder",
+            "researcher",
+            "tester"
+          ],
+          "coordination": "queen-led"
+        },
+        "embedder": "hash"
+      }
+    ],
+    [
+      {
+        "model": "opus",
+        "confidence": 0.5323211647162623,
+        "uncertainty": 0.6410405928225076,
+        "complexity": 0.2272979591836735,
+        "reasoning": "Complexity: 23% | Confidence: 53% | Model: opus - Most capable for complex reasoning | Cost: 1x baseline",
+        "alternatives": [
+          {
+            "model": "haiku",
+            "score": 1.068992
+          },
+          {
+            "model": "sonnet",
+            "score": 0.8182726530612244
+          },
+          {
+            "model": "inherit",
+            "score": 0.1
+          }
+        ],
+        "inferenceTimeUs": 374.7000000439584,
+        "costMultiplier": 1,
+        "implementation": "heuristic-thompson-bandit"
+      }
+    ]
+  ],
+  "actual": "Codex serial builder and Claude Sonnet subscription reviewer. No API spend. Weak routing default, use reviewed prior lane."
+}
