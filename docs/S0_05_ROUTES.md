@@ -12,7 +12,7 @@ python -IB ops/test_s0_05_routes.py contract
 python -IB ops/test_s0_05_routes.py security
 ```
 
-The first group requires the unchanged, untracked public capture at `ledger/overseer/packets/S0-05/a1/s9-public-route-evidence.json`. Its SHA-256 is `00702de20919f122f97426495709d6ea624d5db944914214e274a0aea574db55`. Missing or altered bytes fail closed. All other examples use invented IDs, timestamps, scores and deployment IDs. They read no dataset and perform no inference. The synthetic fault has five incumbent successes and eleven alternate successes. The negative controls include an exchange of serving identities between the first and last samples with totals and success flags unchanged, two HTTP 200 responses for one sample, and a failed restore with reported state equality.
+The first group requires the unchanged, committed public capture at `ledger/overseer/packets/S0-05/a1/s9-public-route-evidence.json`. Its SHA-256 is `00702de20919f122f97426495709d6ea624d5db944914214e274a0aea574db55`. Missing or altered bytes fail closed. All other examples use invented IDs, timestamps, scores and deployment IDs. They read no dataset and perform no inference. The synthetic fault has five incumbent successes and eleven alternate successes. The negative controls include an exchange of serving identities between the first and last samples with totals and success flags unchanged, two HTTP 200 responses for one sample, and a failed restore with reported state equality.
 
 ## Trusted host contract
 
@@ -25,6 +25,25 @@ Call `check(expected, inspect, headers, samples, result)` in `ops/check_s0_05_ro
 * Each stream is limited to 65,536 UTF-8 bytes. Use exactly 16 SQL or 14 extraction samples with one binary score per sample (`C` or `I`, or numeric one or zero). IDs use simple ASCII tokens or nonnegative integers. Unknown shapes require separate review. There can be at most four times as many header rows as samples. Contiguous HTTP 408, 429, 500, 502, 503 or 504 retries may precede exactly one 200. A retry may have fully absent backend details or a complete known binding. Retry statuses are counted separately. The harness takes the last 200, which alone cannot exclude earlier successes.
 
 The local model and API base pairs come from `scaffold/config/litellm.config.yaml`, following the header interpretation in `scaffold/gateway/measure_s003.py`. The incumbent is `openai/openai/gpt-oss-20b` at `http://127.0.0.1:1234/v1`. The alternate is `openai/nanbeige4.3-3b` at `http://127.0.0.1:8080/v1`. These are comparison strings only. Neither aliases nor pin metadata establish which weights actually ran.
+
+## Project a host-bound Inspect log
+
+Use `ops.project_s0_05_routes.check(expected, origin, log, headers, samples, result)` inside the verifier's pinned Inspect 0.3.297 environment. The adapter is optional and offline. It returns the existing checker's summary or raises a fixed `ValueError`. It has no command or file interface.
+
+1. Bind one public dev trial before processing any claims. Supply the checker's `Expected` with the outer run name and independent SHA-256 digests of the **original** header JSONL, sample JSONL and full 29-field harness result JSON, in that order. Supply `Origin(run_id, eval_id, task_id, task)` with the independently recorded Inspect identifiers and task name for that suite. All four run, evaluation and task IDs, including the outer name, must be distinct. Pin the ordered dataset ID and Inspect UUID pairs, scorer and deployment IDs as above.
+2. The host must separately authenticate and bind the fully materialized `EvalLog` to that same trial. This function does **not** authenticate raw `.eval` bytes. It cannot detect an authentic old trial replayed with its entire old manifest. Never derive identities from a filename, the result, a header or the log under test. The log location is compared as text only.
+3. Pass the three original byte streams unchanged. The adapter checks digests before parsing. Each stream has the 65,536-byte limit above. Result data, including discarded fields, allow at most 12 nesting levels, 128 entries per container, 8,192 UTF-8 bytes per string, no NULs and finite numbers of magnitude below 2^53. It compares the full single log summary with Inspect results, checks successful command shapes when a fault is expected, and hashes only the reduced result anew for the existing checker. Command output, locations, OBS, GPU paths, free text and sample bodies stay out of the projection.
+4. Require a single epoch, sequential samples, zero Inspect error retries and a complete unchanged run. The full sample list and planned, total and completed counts must agree. Inspect can leave `logged_samples` null on ordinary runs. Any explicit count must agree too. Reject invalidations, early stops, limits hit, errors and model fallbacks. Match the score, response alias, elapsed time, output count and input count including both cache fields. Null usage stays null. The sample's own `output.metadata.gateway_backend` must match the response, including deployment. HTTP retries remain subject to the original rules.
+
+Run these groups from the same worktree with Windows Python 3.11. Each also runs its corresponding original group.
+
+```text
+python -IB ops/test_s0_05_projection.py test
+python -IB ops/test_s0_05_projection.py contract
+python -IB ops/test_s0_05_projection.py security
+```
+
+The wrapper checks the pinned S0-02 interpreter, lock, Inspect RECORD and source hashes against the W05 and S0-05 preflights. It runs a bounded child with Python network and subprocess calls denied and a disposable profile under the task packet. These checks use synthetic Inspect objects and the committed aggregate capture. They establish offline consistency only. They do not validate a live switch, authenticate an executable, recompute a score from a response or establish recovery. To roll back, omit the adapter and supply trusted, manually reduced inputs to the unchanged checker. The live evidence and independent review requirements below still apply.
 
 ## Public history
 
