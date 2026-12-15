@@ -1,12 +1,12 @@
-# Overseer handoff | 2026-12-15T07:41:22+00:00 | Session 9 | interactive
+# Overseer handoff | 2026-12-15T07:41:34+00:00 | Session 9 | interactive
 
-ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 3bbe2016b6e4e45636b5b0c352c24ead124ca628. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:41:21+00:00. VANTA location unconfirmed.
+ACTIVE. [Owner access exception](../../decisions/OWNER_2026-12-13_full_access.md) applies to this continuation. Worktree D:/hive-work/hx-resume-20261213/integration, branch hx/next03-20261213, HEAD at last ledger preparation 660a1803a63c8dd31be45644a5df4d3b96c230aa. Resolve current HEAD before work. No git at drive root. Keep original baselines and [I-03](resume-I-03.json) intact. [Last protection check](protected-exit.json) at 2026-12-15T07:41:34+00:00. VANTA location unconfirmed.
 
 ## Queue
 
-90 DONE, 0 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
+90 DONE, 1 in progress, 26 READY, 0 waiting, 0 parked, 0 blocked. Next five by rank S0-04, S0-05, S0-07, S0-08, S0-09. See [receipt index](../../receipts/README.md) and [outstanding evidence](OWNER_QUEUE.md).
 
-No active worker. W16 integrated at 3bbe2016b6e4e45636b5b0c352c24ead124ca628. [Console before](packets/W16/a1/s9-console.json) and [after merge](packets/W16/a1/s9-console-after.json) reopened Glass with new consent and no repeat work. Quitting Prints withheld the view. Temporary trial, no human study or browser. Linux restrictions cover the reader only. [Reproduce](../../reports/W16.md). See [integration](packets/W16/a1/integration.json).
+Prepared W13-TRACK a1. Serial builder on hive/W13-TRACK-a1. See [W13-TRACK brief](packets/W13-TRACK/a1/brief.md). Confirm branch and packet before resuming.
 
 ## Session 9
 

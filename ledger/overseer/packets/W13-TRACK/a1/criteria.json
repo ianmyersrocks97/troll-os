@@ -1,0 +1,9 @@
+{
+  "id": "W13-TRACK",
+  "criteria": [
+    "Derive actual in-memory VRM Animation expression clips from real W13-FILE turns across all three synthetic configurations plus a changed input. Independently verify decoded GLB, PCM, time base and motion against the raw signal. Document measured synchronization and limitations. No borrowed fixtures, assets or live action.",
+    "Bind authority to each exact audio/actor and operation using W04, demonstrate pause, interruption, STOP and revocation with no stale material and no extra native launches on replay. Retain approved separate audio fallback and scoped cleanup.",
+    "Reject credible wrong motions, substituted actor, malformed structure and unapproved content even when counts and labels match. No personal memory, OBS, account, production, broadcast or device access. No equivalence claim for intensity and phoneme tracking."
+  ],
+  "runtime": true
+}

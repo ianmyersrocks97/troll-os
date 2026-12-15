@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-15T07:41:22+00:00",
+  "updated": "2026-12-15T07:41:34+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -5934,6 +5934,44 @@
       "review.md_sha256": "0551f8b33a81fbb5ad4cac4db808271527cbfb93c7afb0a088f47fdc8cdd19b8",
       "integration.json_sha256": "d6e605656d30031c973dedc1d51105497464edafd0caf53013862694a335ae43",
       "protected.json_sha256": "1d6d535d2237e4dfa347d484cae92ed789c10847eb7f51f191ec31560a5c362b"
+    },
+    {
+      "id": "W13-TRACK",
+      "title": "Synchronize synthetic speech with an offline VRM expression track",
+      "touches": [
+        "scaffold/runner/expression_track.py",
+        "scaffold/runner/test_expression_track.py",
+        "reports/W13_TRACK.md"
+      ],
+      "criteria": "Derive actual in-memory VRM Animation expression clips from real W13-FILE turns across all three synthetic configurations plus a changed input. Independently verify decoded GLB, PCM, time base and motion against the raw signal. Document measured synchronization and limitations. No borrowed fixtures, assets or live action. Bind authority to each exact audio/actor and operation using W04, demonstrate pause, interruption, STOP and revocation with no stale material and no extra native launches on replay. Retain approved separate audio fallback and scoped cleanup. Reject credible wrong motions, substituted actor, malformed structure and unapproved content even when counts and labels match. No personal memory, OBS, account, production, broadcast or device access. No equivalence claim for intensity and phoneme tracking.",
+      "source": "W13",
+      "parent": "W13",
+      "state": "DISPATCHED",
+      "deps": [
+        "W08",
+        "W10",
+        "W11"
+      ],
+      "rank": 63,
+      "attempt": 1,
+      "updated": "2026-12-15T07:41:34+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W13-TRACK-a1",
+      "worktree": "D:/hive-work/hx-resume-20261213/integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W13-TRACK/a1/criteria.json"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Derive actual in-memory VRM Animation expression clips from real W13-FILE turns across all three synthetic configurations plus a changed input. Independently verify decoded GLB, PCM, time base and motion against the raw signal. Document measured synchronization and limitations. No borrowed fixtures, assets or live action.",
+        "Bind authority to each exact audio/actor and operation using W04, demonstrate pause, interruption, STOP and revocation with no stale material and no extra native launches on replay. Retain approved separate audio fallback and scoped cleanup.",
+        "Reject credible wrong motions, substituted actor, malformed structure and unapproved content even when counts and labels match. No personal memory, OBS, account, production, broadcast or device access. No equivalence claim for intensity and phoneme tracking."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Owner reopened all scheduling holds. READY permits development. Evidence and review remain required.",
