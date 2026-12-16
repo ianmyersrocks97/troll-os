@@ -11,6 +11,11 @@ timeline.value=timeline.max
 let active='Map',cursor=run.final.tasks.length?cursorOf(run.final.tasks[0]):null
 const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
 function draw(){
+  $('depths').hidden=!['Map','Work orders'].includes(active)
+  if(active==='Work orders')$('depth').selectedIndex=3
+  if(active==='Map'&&$('depth').selectedIndex===3)$('depth').selectedIndex=0
+  const depth=$('depth').selectedIndex
+  $('illustrate').hidden=depth!==2
   const frame=run.frames[Number(timeline.value)]
   if(!frame?.tasks.length){
     update(active,$('plain').checked)
@@ -31,7 +36,7 @@ function draw(){
   lifecycle.report(revision,'data','ready')
   const stage=selected.kind
   if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
-  else lifecycle.caption='Order recorded'
+  else lifecycle.caption=selected.blocker||stage+' / '+selected.state
   $('stage').textContent=lifecycle.caption+' / '+(lifecycle.can('provider')?'Provider ready':'Provider offline')
   const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
   const view=direct(frame,cursor,active==='Work orders'?3:0,
@@ -40,7 +45,7 @@ function draw(){
   $('title').textContent=active
   $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),frame.ageMs+' ms old','effects off'].join(' / ')
   const views={
-    'Map':widget(view,cols)+'\n\n'+routes(frame),
+    'Map':depth===1?campaign(frame):depth===2?inspect(selected,$('template').checked):widget(view,cols)+'\n\n'+routes(frame),
     'Work orders':widget(view,cols)+'\n'+stationView(frame),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
@@ -71,6 +76,8 @@ $('recording').onchange=()=>{
 }
 $('station').onchange=()=>seek($('station').selectedIndex)
 $('route').onclick=()=>seek(nextStation(run.frames,+timeline.value))
+$('depth').onchange=()=>{active=$('depth').selectedIndex===3?'Work orders':'Map';draw()}
+$('template').onchange=draw
 timeline.oninput=()=>seek(+timeline.value)
 $('plain').onchange=draw
 window.addEventListener('resize',draw)

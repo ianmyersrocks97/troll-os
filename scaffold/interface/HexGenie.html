@@ -29,10 +29,24 @@ dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:
 <div class="row" id="tools"><button id="menu">Menu (F2)</button><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
 <nav aria-label="Commands"></nav>
 <article><header><h2 id="title"></h2><button id="pose" title="Hold one second, then drag">Butler</button></header>
-<small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
+<div id="depths" class="row"><label>Depth <select id="depth"><option>Minimap</option><option>Campaign</option><option>Object</option><option>Thread</option></select></label><label id="illustrate"><input id="template" type="checkbox"> Illustration</label></div><small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
 <div id="actions" class="row"><button id="route">Jump to encounter</button><select aria-label="Station" id="station"></select></div></article>
 <footer><label>Recording <select id="recording"><option>G1 admission</option><option>Alpha export</option></select></label><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
 <dialog id="wheel" aria-label="Action wheel"><button>Cancel</button></dialog></main><script>const recordings=[{"caption":"REPLAY | synthetic-15 | simulated | 2026-12-16T09:00:03.000Z | 2000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":0,"eventId":"[\"G1\",0]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":1,"eventId":"check","ts":1797411601000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":2,"eventId":"wait","ts":1797411602000,"role":"plan","kind":"wait","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":2000,"pendingSnapshot":false}},{"caption":"REPLAY | synthetic-forge | simulated | 2026-12-16T09:00:06.000Z | 1000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":0,"eventId":"[\"Alpha\",1]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"Waiting for fixture inputs"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":1,"eventId":"alpha-0","ts":1797411601000,"role":"craft","kind":"survey","truth":"simulated","state":"running","artifact":"Input mesh"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":2,"eventId":"alpha-1","ts":1797411602000,"role":"craft","kind":"assemble","truth":"simulated","state":"running","artifact":"Camera and lighting"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":3,"eventId":"alpha-2","ts":1797411603000,"role":"craft","kind":"trial","truth":"simulated","state":"running","artifact":"RGBA test frame"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":4,"ts":1797411604000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":5,"ts":1797411605000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}},{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":2,"role":"craft","kind":"repair","truth":"simulated","seq":5,"ts":1797411605000,"eventId":"alpha-4","state":"running","artifact":"RGBA exporter"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":6,"ts":1797411606000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}},{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":2,"role":"craft","kind":"unlock","truth":"simulated","seq":6,"ts":1797411606000,"eventId":"alpha-5","state":"done","artifact":"Transparent preview","checks":{"passed":2,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":6,"ts":1797411606000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}},{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":2,"role":"craft","kind":"unlock","truth":"simulated","seq":6,"ts":1797411606000,"eventId":"alpha-5","state":"done","artifact":"Transparent preview","checks":{"passed":2,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":1000,"pendingSnapshot":false}}];
+
+
+function campaign(s         ){
+ const milestones=s.tasks.filter(t=>t.state==='done'&&t.checks&&t.checks.passed===t.checks.total)
+ const failed=s.tasks.filter(t=>t.state==='failed')
+ return [routes(s),'','Milestones / '+(milestones.map(t=>t.task+' #'+t.attempt).join(', ')||'none verified'),
+   'Failed attempts / '+failed.length,'Learning cycles / unknown'].join('\n')
+}
+function inspect(t                          ,illustrated        ){
+ if(illustrated)return ['ILLUSTRATIVE / template','   +----+','  /    /|',' +----+ |',' |    | +',' +----+/',t.task].join('\n')
+ return [t.truth.toUpperCase()+' / object record',t.artifact??'No recorded artifact',
+  'Preview unavailable / no object bytes',t.blocker??t.state].join('\n')
+}
+
 
 const stations=['survey','assemble','trial','encounter','repair','unlock']
 function stationView(s         ){
@@ -372,6 +386,11 @@ timeline.value=timeline.max
 let active='Map',cursor=run.final.tasks.length?cursorOf(run.final.tasks[0]):null
 const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
 function draw(){
+  $('depths').hidden=!['Map','Work orders'].includes(active)
+  if(active==='Work orders')$('depth').selectedIndex=3
+  if(active==='Map'&&$('depth').selectedIndex===3)$('depth').selectedIndex=0
+  const depth=$('depth').selectedIndex
+  $('illustrate').hidden=depth!==2
   const frame=run.frames[Number(timeline.value)]
   if(!frame?.tasks.length){
     update(active,$('plain').checked)
@@ -392,7 +411,7 @@ function draw(){
   lifecycle.report(revision,'data','ready')
   const stage=selected.kind
   if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
-  else lifecycle.caption='Order recorded'
+  else lifecycle.caption=selected.blocker||stage+' / '+selected.state
   $('stage').textContent=lifecycle.caption+' / '+(lifecycle.can('provider')?'Provider ready':'Provider offline')
   const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
   const view=direct(frame,cursor,active==='Work orders'?3:0,
@@ -401,7 +420,7 @@ function draw(){
   $('title').textContent=active
   $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),frame.ageMs+' ms old','effects off'].join(' / ')
   const views={
-    'Map':widget(view,cols)+'\n\n'+routes(frame),
+    'Map':depth===1?campaign(frame):depth===2?inspect(selected,$('template').checked):widget(view,cols)+'\n\n'+routes(frame),
     'Work orders':widget(view,cols)+'\n'+stationView(frame),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
@@ -432,6 +451,8 @@ $('recording').onchange=()=>{
 }
 $('station').onchange=()=>seek($('station').selectedIndex)
 $('route').onclick=()=>seek(nextStation(run.frames,+timeline.value))
+$('depth').onchange=()=>{active=$('depth').selectedIndex===3?'Work orders':'Map';draw()}
+$('template').onchange=draw
 timeline.oninput=()=>seek(+timeline.value)
 $('plain').onchange=draw
 window.addEventListener('resize',draw)
