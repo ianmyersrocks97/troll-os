@@ -71,21 +71,56 @@ def portable(p, name):
             regular(p.parents[len(name.split('/')) - 1] / entry['linux'])
 
 
+def child_env(manager=False):
+    """Separate clean child environments. No inherited paths, credentials or broker handles."""
+    env = {'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin'}
+    if os.name == 'nt':
+        env = {'SystemRoot': os.environ['SystemRoot']}
+    elif manager:
+        runtime = '/run/user/' + str(os.geteuid())
+        env.update(XDG_RUNTIME_DIR=runtime, DBUS_SESSION_BUS_ADDRESS='unix:path=' + runtime + '/bus')
+    return env
+
+
+def git_scratch(history_size):
+    # Conservative working allowance for pack, indexes and Git's temporary database.
+    # Not a decompression sandbox. Only reviewed synthetic state is eligible.
+    require(type(history_size) is int and 0 < history_size <= 250_000_000_000)
+    return 16 * CHUNK + 2 * history_size
+
+
 def check_tree(root, names, scratch):
     require({n.split('/')[0] for n in names} == REQUIRED)
     require(len(set(n.casefold() for n in names)) == len(names))
     for name in names:
         portable(root / name, name)
+    total = sum((root / name).stat().st_size for name in names)
+    history = root / 'repo/history.bundle'
+    regular(history)
+    floor = reserve(scratch, total)
+    require(total <= 250_000_000_000 and shutil.disk_usage(scratch).free >=
+            floor + git_scratch(history.stat().st_size))
+    git = shutil.which('git') if os.name == 'nt' else '/usr/bin/git'
+    extra = {}
+    if floor == GUEST_FLOOR and os.name == 'posix':
+        for staged in (Path('/usr/local/bin/git'), Path('/opt/hx/git')):
+            if staged.is_file():
+                regular(staged)
+                git = str(staged)
+                extra['GIT_EXEC_PATH'] = str(staged.parent)
+                break
+    require(git and Path(git).is_absolute())
     # Verify a self-contained history in a fresh bare object database.
     with tempfile.TemporaryDirectory(dir=scratch) as db:
         for args in (['init', '-q', '--bare', '--template=', db],
                      ['-C', db, 'bundle', 'verify', str(root / 'repo/history.bundle')],
                      ['-C', db, 'bundle', 'unbundle', str(root / 'repo/history.bundle')],
                      ['-C', db, 'fsck', '--full', '--no-reflogs']):
-            subprocess.run(['git', *args], stdin=subprocess.DEVNULL, capture_output=True,
-                           check=True, timeout=120, env={**{k: v for k, v in os.environ.items()
-                           if not k.upper().startswith('GIT_')}, 'GIT_CONFIG_NOSYSTEM': '1',
-                           'GIT_CONFIG_GLOBAL': os.devnull})
+            subprocess.run([git, *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, check=True, timeout=120, cwd=db,
+                           env={**child_env(), **extra, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+                                'GIT_TERMINAL_PROMPT': '0', 'GIT_ALLOW_PROTOCOL': 'file',
+                                'TMPDIR': db, 'TEMP': db, 'TMP': db})
 
 
 def cipher(key, salt):
@@ -116,7 +151,7 @@ def reserve(parent, total):
         if st.st_dev != parent.stat().st_dev or os.getuid() != os.geteuid():
             return HOST_FLOOR
         virt = subprocess.run(['/usr/bin/systemd-detect-virt', '--vm'], capture_output=True,
-                              text=True, check=True, timeout=5, stdin=subprocess.DEVNULL)
+                              text=True, check=True, timeout=5, stdin=subprocess.DEVNULL, env=child_env())
         if guest_proof(virt.stdout.strip(), Path('/etc/os-release').read_text(),
                        {p.name for p in Path('/sys/class/net').iterdir()},
                        tuple(Path('/sys/block', disk, 'ro').read_text().strip()
@@ -192,7 +227,7 @@ def import_bundle(source, target, key):
         require(json.dumps(manifest, sort_keys=True).encode() == data)
         total = sum(row[0] for row in manifest.values())
         require(0 <= total <= 250_000_000_000)
-        require(shutil.disk_usage(target.parent).free >= total + manifest['repo/history.bundle'][0] + reserve(target.parent, total) + len(data))
+        require(shutil.disk_usage(target.parent).free >= total + git_scratch(manifest['repo/history.bundle'][0]) + reserve(target.parent, total) + len(data))
         counter = 0
         for name, (size, digest) in manifest.items():
             validate(name)
@@ -255,7 +290,8 @@ def selftest(state):
     results = {'disk_free_bytes': shutil.disk_usage(state).free}
     def check(name, args):
         try:
-            proc = subprocess.run(args, capture_output=True, timeout=120, stdin=subprocess.DEVNULL)
+            proc = subprocess.run(args, capture_output=True, timeout=120, stdin=subprocess.DEVNULL,
+                                  env=child_env(manager=args[0] == '/usr/bin/systemctl'), cwd=os.path.abspath(os.sep))
             results[name] = 'pass' if proc.returncode == 0 else 'failed'
             return proc.stdout
         except (OSError, subprocess.TimeoutExpired):
@@ -281,10 +317,26 @@ def selftest(state):
         check('cpu-inference', [hooks + 'cpu-inference'])
         if results['gpu'] == 'pass':
             check('gpu-inference', [hooks + 'gpu-inference'])
-        for unit in ('hexgenie-hive.service', 'hexgenie-genie.service', 'hexgenie-t3.service'):
-            check(unit, ['/usr/bin/systemctl', '--user', 'start', unit])
-        check('replay', [hooks + 'replay'])
-        check('idle', ['/usr/bin/systemctl', '--user', 'start', 'hexgenie-idle.timer'])
+        services = ('hexgenie-hive.service', 'hexgenie-genie.service', 'hexgenie-t3.service')
+        ctl = ['/usr/bin/systemctl', '--user']
+        for unit in services:
+            check(unit, [*ctl, 'start', unit])
+            if results[unit] == 'pass':
+                check(unit + '.active', [*ctl, 'is-active', '--quiet', unit])
+        if all(results.get(unit + '.active') == 'pass' for unit in services):
+            check('replay', [hooks + 'replay'])
+        else:
+            results['replay'] = 'blocked'
+        if all(not isinstance(v, str) or v in ('pass', 'physical-pending') for v in results.values()):
+            for unit in services:
+                check(unit + '.ready', [*ctl, 'is-active', '--quiet', unit])
+            if all(results[unit + '.ready'] == 'pass' for unit in services):
+                check('idle', [*ctl, 'start', 'hexgenie-idle.timer'])
+                check('hexgenie-idle.timer.ready', [*ctl, 'is-active', '--quiet', 'hexgenie-idle.timer'])
+            else:
+                results['idle'] = 'blocked'
+        else:
+            results['idle'] = 'blocked'
     except Exception:
         results['exception'] = 'blocked'
     results['status'] = 'blocked' if any(isinstance(x, str) and x not in ('pass', 'physical-pending')

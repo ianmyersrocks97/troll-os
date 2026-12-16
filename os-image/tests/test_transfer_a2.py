@@ -112,6 +112,96 @@ class Transfer(unittest.TestCase):
         self.assertIn("LoadCredential=transfer.key\n", unit)
         self.assertIn("ConditionPathExists=!/var/lib/hexgenie/firstboot/selftest.done", unit)
 
+    def test_no_git_if_scratch_would_break_reserve(self):
+        mod = runpy.run_path(str(HIVE))
+        self.invoke('export')
+        with patch('shutil.disk_usage', return_value=SimpleNamespace(free=mod['HOST_FLOOR'] + 3 * mod['CHUNK'])), \
+                patch('subprocess.run') as launch:
+            with self.assertRaises(ValueError):
+                mod['export_bundle'](self.src, self.base / 'too-small.hx', self.key)
+            with self.assertRaises(ValueError):
+                mod['import_bundle'](self.arc, self.dst, self.key)
+            launch.assert_not_called()
+            self.assertFalse(self.dst.exists())
+            self.assertFalse((self.base / 'too-small.hx').exists())
+
+    def test_import_retry_idle_and_environment(self):
+        mod = runpy.run_path(str(HIVE))
+        self.invoke('export')
+        self.arc.rename(self.base / 'transfer.hx')
+        broker = self.base / 'broker'
+        broker.mkdir()
+        (broker / 'transfer.key').write_bytes(self.key)
+        real = subprocess.run
+        fail = True
+        events = []
+        attempts = []
+        def fake(args, **kwargs):
+            env = kwargs['env']
+            attempts.append(dict(env))
+            if Path(args[0]).name.lower() in ('git', 'git.exe'):
+                events.append('git')
+                return real(args, **kwargs)
+            events.append(' '.join(args))
+            code = int(fail and 'is-active' in args and args[-1] == 'hexgenie-t3.service')
+            return subprocess.CompletedProcess(args, code, b'')
+        with patch.dict(os.environ, CREDENTIALS_DIRECTORY=str(broker), TEST_HIVE_SECRET='synthetic-only',
+                        HIVE_TOKEN='synthetic-only', GIT_CONFIG_COUNT='9999', LD_PRELOAD='synthetic-only',
+                        DBUS_SESSION_BUS_ADDRESS='unix:path=/synthetic-only'), \
+                patch('subprocess.run', side_effect=fake), patch.object(os, 'sysconf', create=True, return_value=100):
+            self.assertEqual(mod['selftest'](self.base), 2)
+            r = json.loads((self.base / 'selftest.json').read_bytes())
+            self.assertEqual(r['import'], 'pass')
+            self.assertEqual(r['hexgenie-t3.service.active'], 'failed')
+            self.assertEqual(r['idle'], 'blocked')
+            self.assertFalse(any('hexgenie-idle.timer' in x for x in events))
+            self.assertFalse((self.base / 'selftest.done').exists())
+            self.assertIn('git', events)
+            manifest = self.dst / 'manifest.json'
+            before = manifest.stat().st_mtime_ns
+            fail = False
+            events.clear()
+            self.assertEqual(mod['selftest'](self.base), 0)
+            self.assertEqual(before, manifest.stat().st_mtime_ns)
+            self.assertIn('git', events)
+            self.assertIn('/usr/bin/systemctl --user is-active --quiet hexgenie-idle.timer', events)
+            self.assertTrue((self.base / 'selftest.done').is_file())
+        for env in attempts:
+            self.assertFalse(set(env) & {'CREDENTIALS_DIRECTORY', 'TEST_HIVE_SECRET', 'HIVE_TOKEN',
+                                         'GIT_CONFIG_COUNT', 'LD_PRELOAD'})
+            self.assertNotIn('synthetic-only', json.dumps(env))
+
+    def test_health_lost_after_start(self):
+        test = runpy.run_path(str(HIVE))['selftest']
+        probes = []
+        def guest(args, **kwargs):
+            if 'is-active' in args:
+                probes.append(args[-1])
+            rc = int('is-active' in args and args[-1] == 'hexgenie-hive.service' and
+                     probes.count('hexgenie-hive.service') == 2)
+            return subprocess.CompletedProcess(args, rc, b'')
+        with patch('subprocess.run', side_effect=guest), patch.object(os, 'sysconf', create=True, return_value=100):
+            self.assertEqual(test(self.base), 2)
+        report = json.loads((self.base / 'selftest.json').read_bytes())
+        self.assertEqual(report['hexgenie-hive.service.ready'], 'failed')
+        self.assertFalse((self.base / 'selftest.done').exists())
+
+    def test_invalid_credential_blocks_hooks(self):
+        mod = runpy.run_path(str(HIVE))
+        self.invoke('export')
+        self.arc.rename(self.base / 'transfer.hx')
+        (self.base / 'transfer.key').write_bytes(os.urandom(32))
+        seen = []
+        def guest(args, **kwargs):
+            seen.append(args[0])
+            return subprocess.CompletedProcess(args, 0, b'')
+        with patch.dict(os.environ, CREDENTIALS_DIRECTORY=str(self.base)), \
+                patch('subprocess.run', side_effect=guest), patch.object(os, 'sysconf', create=True, return_value=100):
+            self.assertEqual(mod['selftest'](self.base), 2)
+        self.assertEqual(seen, ['/usr/bin/nvidia-smi', '/usr/bin/systemd-detect-virt'])
+        self.assertFalse(self.dst.exists())
+        self.assertFalse((self.base / 'selftest.done').exists())
+
     def test_corruption(self):
         self.invoke('export')
         original = self.arc.read_bytes()
