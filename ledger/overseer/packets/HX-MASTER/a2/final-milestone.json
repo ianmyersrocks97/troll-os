@@ -1,0 +1,3563 @@
+{
+  "counts": {
+    "expected": 146,
+    "references": 159,
+    "captured": 146,
+    "pass_count": 146,
+    "failed": 0,
+    "unrun": 0,
+    "excluded_interpreter_attempts": 0
+  },
+  "missing": [],
+  "failed": [],
+  "runs": [
+    [
+      {
+        "utc": "2026-12-16T06:56:31.214812+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W00",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_live_baseline.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.109,
+        "sha256": "5576486b7c0f5498dcb50cb5c0486ccd38e87e988575d353ce50a177a42c93f0",
+        "pointer": "milestone.jsonl#L1"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.214812+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W01",
+            "test"
+          ],
+          [
+            "W01-FLUSH",
+            "test"
+          ],
+          [
+            "W01-ROOT",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_ownership_map.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.125,
+        "sha256": "dd299e4f0ba6c6d50b23cf24410948bd2510c917d75b347521c614eeaba03c93",
+        "pointer": "milestone.jsonl#L2"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.323086+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W00",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_live_baseline.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.063,
+        "sha256": "013dc81c67d08bfd5f1347eba2c10960af5f4c2c3a278510b11d5dd543a80048",
+        "pointer": "milestone.jsonl#L3"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.336129+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W01",
+            "contract"
+          ],
+          [
+            "W01-FLUSH",
+            "contract"
+          ],
+          [
+            "W01-ROOT",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_ownership_map.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.078,
+        "sha256": "5a74ae3182b50c7b2d1637a9cb480407155baa660a22e26f4685fb5eee51191f",
+        "pointer": "milestone.jsonl#L4"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.390375+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W00",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_live_baseline.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.062,
+        "sha256": "74bd01883d3dc3a18da34324f1f34e33b0b86cd941c1da4c6fd7387edef91c7a",
+        "pointer": "milestone.jsonl#L5"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.423333+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W01",
+            "security"
+          ],
+          [
+            "W01-FLUSH",
+            "security"
+          ],
+          [
+            "W01-ROOT",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_ownership_map.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.109,
+        "sha256": "20ed82f44ad4a256dea4a11c6a7035b461b8ec9060978f9f1db170830058a4f7",
+        "pointer": "milestone.jsonl#L6"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.453356+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W02",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/test_catalog_migration.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.328,
+        "sha256": "0b1ac23e6f964ba3834a98579ac407a17feb1a6da23f7377b843902c5d14e69f",
+        "pointer": "milestone.jsonl#L7"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.771624+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W02",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/test_catalog_migration.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.235,
+        "sha256": "e707b53a45d1c1183187cffbd1f4ec08c819bf540297af82b334ef8cfb79431d",
+        "pointer": "milestone.jsonl#L8"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:32.010186+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W02",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/test_catalog_migration.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.265,
+        "sha256": "246957e3cf376437851aaae0d1bbcaa8eb7bc2f98c88566e5481d2a26d063454",
+        "pointer": "milestone.jsonl#L9"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.519390+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W04",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_stage_receipt.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 1.954,
+        "sha256": "bc288d46fec2ff096e7314d5a15627b42389662d1f244074748f4b45ca5a3629",
+        "pointer": "milestone.jsonl#L10"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.213809+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-COMPOSITE",
+            "test"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_composite_verification.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 2.687,
+        "sha256": "3a605f1e3d3568d2937cf81d7b1ea59aef86d9ae312fe8309ce5099b99c3ff40",
+        "pointer": "milestone.jsonl#L11"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:33.477291+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W04",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_stage_receipt.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 1.937,
+        "sha256": "cfb1d5e355009f3a5daa30f38717b7edc9cc26addecf573aea94d7cf05cfd499",
+        "pointer": "milestone.jsonl#L12"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:33.894688+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-COMPOSITE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_composite_verification.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 3.469,
+        "sha256": "da8b92751de54de71ebfacf79e92a4938b7a531269154094ccee1d1fd3fa7463",
+        "pointer": "milestone.jsonl#L13"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:35.421278+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W04",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_stage_receipt.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 2.453,
+        "sha256": "32fbae9b0d8d0cc7ef6b3100a133f46d57c37ef144d0626ffea14c0843887ae0",
+        "pointer": "milestone.jsonl#L14"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:37.875154+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W05-RECEIPT",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_receipt_effect.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.656,
+        "sha256": "e80f13dbd6913f363b72dc3e53cdaf1bb2777183a9c366f97845752d9b65ae1e",
+        "pointer": "milestone.jsonl#L15"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:38.524350+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W05-RECEIPT",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_receipt_effect.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.266,
+        "sha256": "c465a43b7e4f0e005e20bb71e069c25179b2a4a8b5ae1a6da775411121ceeec4",
+        "pointer": "milestone.jsonl#L16"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:38.791042+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W05-RECEIPT",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_receipt_effect.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.391,
+        "sha256": "19c6d535b56a76af9967237803af8c108ccb27cef7334178202d071e9c0ffb4d",
+        "pointer": "milestone.jsonl#L17"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:37.378522+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-COMPOSITE",
+            "security"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_composite_verification.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 5.797,
+        "sha256": "6f2cb1267f3bd0c4bf292611911a9835035ce34df594c09c8d7921c0c955345c",
+        "pointer": "milestone.jsonl#L18"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:43.185647+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-EXTRACT",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_extract_verifier.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.187,
+        "sha256": "f2f42276d4dd6822cb383edf9db2c602d3e9f37017a6fc31b5d3fea7eae075a0",
+        "pointer": "milestone.jsonl#L19"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:43.372061+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-EXTRACT",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_extract_verifier.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.188,
+        "sha256": "14f865eaf18526dfc06ab838ab9772e596fba6ab61c0a9d29757995baedc98ba",
+        "pointer": "milestone.jsonl#L20"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:43.554913+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-EXTRACT",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_extract_verifier.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.172,
+        "sha256": "6636bab8bec3adb2cf2b18e9bebf0d1373656ec6a6814cf0d5a7a3cea4b9257b",
+        "pointer": "milestone.jsonl#L21"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:43.734054+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-HOST",
+            "test"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_extract_host.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.468,
+        "sha256": "91beac1a40659121f4b468b57850f1e3c5202865107fcfb300839317e093f497",
+        "pointer": "milestone.jsonl#L22"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:44.207083+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-HOST",
+            "contract"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_extract_host.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 1.016,
+        "sha256": "3d6711e9ba616369719d0d4a55490cb9d3ed339cc836c664e66d55fdef0c61cd",
+        "pointer": "milestone.jsonl#L23"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:39.187851+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W07-PREFLIGHT",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "ops/test_local_route_preflight.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 7.109,
+        "sha256": "cb9336ac281f143969864de9b1189dc82eaba4922fe1b5f77b5257b5d4f158c1",
+        "pointer": "milestone.jsonl#L24"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:45.223864+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-HOST",
+            "security"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_extract_host.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 1.64,
+        "sha256": "ef21a98a55d5b5ddec39c8003eec9dbdcca01210eadac62c6f3c5f13cecf5f84",
+        "pointer": "milestone.jsonl#L25"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:46.287740+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W07-PREFLIGHT",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "ops/test_local_route_preflight.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 2.234,
+        "sha256": "d703b4ae16a018b83bc6e709db0624b6fe917bd69387a1e2edbb06f3cd1617b1",
+        "pointer": "milestone.jsonl#L26"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:32.282890+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W05",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_owned_pipeline.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 16.782,
+        "sha256": "f233ce502445be8a006342e44f2cf13f3e057817881aa9c3afbf89492a169b7c",
+        "pointer": "milestone.jsonl#L27"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:48.525097+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W07-PREFLIGHT",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "ops/test_local_route_preflight.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 2.125,
+        "sha256": "5dd3398a4624c97efe0b8b5c9b0c38c4ed37ebeb17e28dfc1d7d676d8f2d96c8",
+        "pointer": "milestone.jsonl#L28"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:49.060889+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W05",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_owned_pipeline.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 11.078,
+        "sha256": "239a66ef2372b52d07c5c09d62d15b7ab629be311add357f64f7e25db512dec2",
+        "pointer": "milestone.jsonl#L29"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:50.646060+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W07-PROFILE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "ops/test_model_profiles.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 13.625,
+        "sha256": "f9acee46cb25a0ad145286c688f55a52f7a4aea6e1879f5e9acf7236ee61a922",
+        "pointer": "milestone.jsonl#L30"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:04.277987+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W07-PROFILE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "ops/test_model_profiles.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.219,
+        "sha256": "e7301e3942b99afd3ac284874b47d584c82073068e3ea3fcb54d7818b6890b9d",
+        "pointer": "milestone.jsonl#L31"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:04.493549+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W07-PROFILE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "ops/test_model_profiles.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.203,
+        "sha256": "10cf676d707fd94b74b842973a5cd7b7fe2c0d9aa19da82262eb5eae0130cad5",
+        "pointer": "milestone.jsonl#L32"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:00.141704+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W05",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_owned_pipeline.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 6.281,
+        "sha256": "36d8372866ce206f75d4f58bfb3663dbfab9f298d0ce7be08e71337b55bbb4a0",
+        "pointer": "milestone.jsonl#L33"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:04.697505+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-DATA",
+            "test"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_data_primitives.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 2.032,
+        "sha256": "eff19f2903ae0cbbdb7741aad5a22260d312366fc65dd694113a698036a426c9",
+        "pointer": "milestone.jsonl#L34"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:06.416910+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-FILES",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_file_primitives.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 2.25,
+        "sha256": "404b2881950d4c2100e0ecfe3d04882ca460a312b108463868299e85fa19fade",
+        "pointer": "milestone.jsonl#L35"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:06.728151+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-DATA",
+            "contract"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_data_primitives.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 2.328,
+        "sha256": "f6f1eaa7e66c6b8baae9641d6ada10ad26672fa1cfa1d0da1a94673b784195c1",
+        "pointer": "milestone.jsonl#L36"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:08.675003+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-FILES",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_file_primitives.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 2.188,
+        "sha256": "5bd19534d2af8689ae2fbd084e005d86f4fd7a8ec38653b8c57470b10377bb8c",
+        "pointer": "milestone.jsonl#L37"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:09.064156+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-DATA",
+            "security"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_data_primitives.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 2.125,
+        "sha256": "87034408dacd793954604010aa430344af9e025d1520d6ddf08bba28c28efce6",
+        "pointer": "milestone.jsonl#L38"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:10.849453+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-FILES",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_file_primitives.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 2.296,
+        "sha256": "7018b7cba5de5c0e4ffa6d21c59accf2ff85d3698445dbd70b10da0ddb810326",
+        "pointer": "milestone.jsonl#L39"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:11.183382+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-MEDIA",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_media_primitives.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 1.984,
+        "sha256": "79ca7a70a89aaf7952f75ce827148600f47aeda1eb0bf77ed1ad7dd1ee2bd854",
+        "pointer": "milestone.jsonl#L40"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:13.170174+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-MEDIA",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_media_primitives.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 2.016,
+        "sha256": "b028b986659a6f8df3cd7b69de70ff3d961e549ac5e7004d256721f605198317",
+        "pointer": "milestone.jsonl#L41"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:15.191252+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-MEDIA",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_media_primitives.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 2.203,
+        "sha256": "8c3681effdf18e8167d7318b39a04c49ebf28e73768c4b8e5a1ce4d6fac61979",
+        "pointer": "milestone.jsonl#L42"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:13.157141+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-PDF",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_pdf_primitives.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 4.469,
+        "sha256": "b42f9ab0c8a3213c3e3eba1d5a0a422da217c1060188e5e26cd2c7dcffa60af6",
+        "pointer": "milestone.jsonl#L43"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:17.617702+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-PDF",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_pdf_primitives.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 2.031,
+        "sha256": "ac7ecd8f180195de1d84b5c29f243d55a08321531517c2396b9a253ff4192ffd",
+        "pointer": "milestone.jsonl#L44"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:19.644710+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-PDF",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_pdf_primitives.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 1.907,
+        "sha256": "e674eda5179334a836dcb0d95679587b9a0ce21aa65a3ba1c2f1141dddd877ab",
+        "pointer": "milestone.jsonl#L45"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:46.864617+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-INSPECT",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_inspect_verification.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 34.781,
+        "sha256": "768d86be6ba93cbe3fb3ed5a83239602653c88e0468e997e084a2be0d3bbf793",
+        "pointer": "milestone.jsonl#L46"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:21.565800+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W11",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_site_recipe.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 20.125,
+        "sha256": "75fa740ad512461f68ef08b63d37c3107d704d61c6bd3f9275a92c21c4bb0274",
+        "pointer": "milestone.jsonl#L47"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:41.684414+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W11",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_site_recipe.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 6.75,
+        "sha256": "3d096b6d2bf807e74a81a590f0fa38a3d0241476e1e6df83d3f5523ed5898671",
+        "pointer": "milestone.jsonl#L48"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:48.430649+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W11",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_site_recipe.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 20.156,
+        "sha256": "5cdcd31f47bd3547dfbdc7f1245d325c6d06831df9c171096ddc9e24b23719d3",
+        "pointer": "milestone.jsonl#L49"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:17.380092+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W09-DEV",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_checked_families.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 51.375,
+        "sha256": "769e8f9b14bbfa24b3c2bf2f5519d944ceecb140637b40ab61eac289a6344efd",
+        "pointer": "milestone.jsonl#L50"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:57:21.649322+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-INSPECT",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_inspect_verification.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 59.016,
+        "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+        "pointer": "milestone.jsonl#L51"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:56:31.213809+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-DUAL",
+            "test"
+          ],
+          [
+            "W14-DUAL",
+            "contract"
+          ],
+          [
+            "W14-PROMPT",
+            "test"
+          ],
+          [
+            "W14-PROMPT",
+            "contract"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "-d",
+          "hexgenie",
+          "-u",
+          "hexgenie",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/workspace/test_linux_genie.py"
+        ],
+        "exit": 0,
+        "seconds": 111.203,
+        "sha256": "a64d864a1e3136f92403d1bd419bc502eb7ff5e7f6eb3e7c679643c462825812",
+        "pointer": "milestone.jsonl#L52"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:22.418707+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-DUAL",
+            "security"
+          ],
+          [
+            "W14-PROMPT",
+            "security"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "-d",
+          "hexgenie",
+          "-u",
+          "hexgenie",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/workspace/test_linux_genie.py",
+          "--security"
+        ],
+        "exit": 0,
+        "seconds": 3.813,
+        "sha256": "b2e7087693ed467ef728de46b0af17c261bd5dc5ea20f6766a2c914a721e18d8",
+        "pointer": "milestone.jsonl#L53"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:20.678343+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-INSPECT",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_inspect_verification.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 6.843,
+        "sha256": "7b05bb160c9c95f29445404ca37c32ba1fcdb79eec3dcf0a21db8fc31e18e030",
+        "pointer": "milestone.jsonl#L54"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:08.588294+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_engine_choice.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 19.844,
+        "sha256": "86e9c85adb1901440c2a5a558d263d0675523f0e9f3a5cf2ff116345ba4210a7",
+        "pointer": "milestone.jsonl#L55"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:28.429735+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_engine_choice.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.218,
+        "sha256": "da37665ca452278baec1532d5df19fb10ee278e6360ec94619fe86c115f4d487",
+        "pointer": "milestone.jsonl#L56"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:28.655751+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_engine_choice.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.329,
+        "sha256": "dd972bf25bce118458e626830c95bc559f5652bd90f36e8c2dcd496e38885d46",
+        "pointer": "milestone.jsonl#L57"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:08.756599+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W09-DEV",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_checked_families.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 23.422,
+        "sha256": "18349988df8910573df7b69ecbcaf1248419616db3056e2603a69581130e0557",
+        "pointer": "milestone.jsonl#L58"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:28.974799+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12-PCM",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_compare_pcm.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 6.078,
+        "sha256": "b006db6e4241fc728070455c6e6d582cf832b2188c2c2bce4a80d91e79a9fd53",
+        "pointer": "milestone.jsonl#L59"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:35.066226+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12-PCM",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_compare_pcm.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.422,
+        "sha256": "57644c5c652d222d205060c830bbaa9948c6b449e32b78e131e830613e870c98",
+        "pointer": "milestone.jsonl#L60"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:35.490297+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12-PCM",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_compare_pcm.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 2.39,
+        "sha256": "bfb8a52a0d7209253408714524877bcbddf17547501403702871d218b3524c34",
+        "pointer": "milestone.jsonl#L61"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:26.230309+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12-GEO",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_compare_geometry.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 11.656,
+        "sha256": "1cf1f9bd151fa4e031cefc99187886f9a102d5c9df136824f128bd9b3246a657",
+        "pointer": "milestone.jsonl#L62"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:37.883936+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12-GEO",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_compare_geometry.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.531,
+        "sha256": "13ff776e97c99d96cd124b61875d74ce7d008537fde6486b81573797222e116f",
+        "pointer": "milestone.jsonl#L63"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:27.522342+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-ROUTE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_verified_city_route.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 13.125,
+        "sha256": "513cd005d801a14b3446c73dc30070a58b7e739a491178cf84f3b242df88ed28",
+        "pointer": "milestone.jsonl#L64"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:38.427294+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W12-GEO",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_compare_geometry.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 3.859,
+        "sha256": "436a36e2a63bc16dc7ade976993044ee44a9131fed52a79726dd60b306694c07",
+        "pointer": "milestone.jsonl#L65"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:32.189416+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W09-DEV",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_checked_families.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 11.078,
+        "sha256": "8d60df425a47fe11164146f04b74a06d1804100042fc54d167ca8ae1dc59c282",
+        "pointer": "milestone.jsonl#L66"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:37.879390+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_character_recording.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 16.719,
+        "sha256": "4de28e8500c1669e495cbbb3dd0f8060a5ce8ee5f3c388d766e40c8df3a90c51",
+        "pointer": "milestone.jsonl#L67"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:43.269971+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13-TRACK",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_expression_track.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 14.64,
+        "sha256": "d7b7b9d90ceca11bfcce3788015ee8875ce2fed31862c0730e1238b3856c3338",
+        "pointer": "milestone.jsonl#L68"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:54.596052+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_character_recording.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 9.359,
+        "sha256": "b3a0a71f609b7b22cdecae34007679a10f095ca343bcd008175f6d784c4e09a8",
+        "pointer": "milestone.jsonl#L69"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:42.286066+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13-FILE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_file_character.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 24.594,
+        "sha256": "79484d7dca7a1ca16de9fdc78089510ce87ea9ca8e5214b48d37e281b77a529d",
+        "pointer": "milestone.jsonl#L70"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:57.906043+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13-TRACK",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_expression_track.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 9.0,
+        "sha256": "2e35bb11d36722a92066ba2a00d982091ab216ebde03a9e6af756891c5f49c65",
+        "pointer": "milestone.jsonl#L71"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:06.873371+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13-FILE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_file_character.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 6.735,
+        "sha256": "8666ab4740857b8835ab5421d0420ac85ca10534cdf2c2a6397925876f9faccd",
+        "pointer": "milestone.jsonl#L72"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:03.953826+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_character_recording.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 10.578,
+        "sha256": "8f22d0211462e8b271f931531c0d432d277926988c2a3594da256157f088681a",
+        "pointer": "milestone.jsonl#L73"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:14.524134+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-FIXTURE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "os-image/tests/test_comparison_fixture.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 1.25,
+        "sha256": "e6ec5dc4846e2b91ae42edcd00ba4bcdc872c9795e54757aa3ece0531de375ad",
+        "pointer": "milestone.jsonl#L74"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:15.780598+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-FIXTURE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "os-image/tests/test_comparison_fixture.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.188,
+        "sha256": "399619d6c71400955760d051e6e4388fe40fbcdab18c1989049413d277dee729",
+        "pointer": "milestone.jsonl#L75"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:15.970083+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-FIXTURE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "os-image/tests/test_comparison_fixture.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.25,
+        "sha256": "500a4fe3cb814dc4cbcf84b98b73a844a450bdbc531309ace469faa83986fc63",
+        "pointer": "milestone.jsonl#L76"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:16.221516+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-GUEST",
+            "test"
+          ]
+        ],
+        "command": [
+          "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+          "-IB",
+          "os-image/tests/test_guest_probe.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.406,
+        "sha256": "6471d9180c615702dabcc56f8295f4647a38caa6c9b0f85925a97c0a007c5188",
+        "pointer": "milestone.jsonl#L77"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:16.618533+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-GUEST",
+            "contract"
+          ]
+        ],
+        "command": [
+          "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+          "-IB",
+          "os-image/tests/test_guest_probe.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.391,
+        "sha256": "5511f4f8d7bcc4495f15b2126ef956e48a973979c1478dd3f2934dc4a0ad6c1a",
+        "pointer": "milestone.jsonl#L78"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:17.018542+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W14-GUEST",
+            "security"
+          ]
+        ],
+        "command": [
+          "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+          "-IB",
+          "os-image/tests/test_guest_probe.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.437,
+        "sha256": "23b6d5b242f6619d26871fe9de37a0674987e33af9e4bdc41d4b74414304c274",
+        "pointer": "milestone.jsonl#L79"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:58:40.656406+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-ROUTE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_verified_city_route.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 37.516,
+        "sha256": "04b38aa54460e9b0c5430ac8e89fc6c66ab8a98838112038dba5a8dcada8c08c",
+        "pointer": "milestone.jsonl#L80"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:17.452699+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_workspace_journey.py",
+          "test"
+        ],
+        "exit": 1,
+        "seconds": 0.969,
+        "sha256": "d872b8e8cb8c49b32e0b783dffd38d448a37d812969d83c6299ec0f37b6b1228",
+        "pointer": "milestone.jsonl#L81"
+      },
+      {
+        "utc": "2026-12-16T07:10:57.809206+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_workspace_journey.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 80.438,
+        "sha256": "27206fafcb2eef39ac55e8e99a3f660266b0214ef9c503c80b43d5d29cf94173",
+        "pointer": "retry.jsonl#L2"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:18.420052+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_workspace_journey.py",
+          "contract"
+        ],
+        "exit": 1,
+        "seconds": 0.875,
+        "sha256": "d872b8e8cb8c49b32e0b783dffd38d448a37d812969d83c6299ec0f37b6b1228",
+        "pointer": "milestone.jsonl#L82"
+      },
+      {
+        "utc": "2026-12-16T07:12:18.254210+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_workspace_journey.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 14.406,
+        "sha256": "a8632f9559767608b270ef8e94650282469ff674078a342bb07ce23213bd7219",
+        "pointer": "retry.jsonl#L4"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:19.292844+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_workspace_journey.py",
+          "security"
+        ],
+        "exit": 1,
+        "seconds": 0.859,
+        "sha256": "d872b8e8cb8c49b32e0b783dffd38d448a37d812969d83c6299ec0f37b6b1228",
+        "pointer": "milestone.jsonl#L83"
+      },
+      {
+        "utc": "2026-12-16T07:12:32.659535+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_workspace_journey.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 96.234,
+        "sha256": "2a4c5f38e72f26451c4f25f9a5901e8642e151f894fdb96c7e8f9d883fc58009",
+        "pointer": "retry.jsonl#L9"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:06.908149+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13-TRACK",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_expression_track.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 14.844,
+        "sha256": "7a4cbc1784a5b38e116267b97b7d3706e92732172a7cbb50af51772884120f05",
+        "pointer": "milestone.jsonl#L84"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:13.613547+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W13-FILE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_file_character.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 8.453,
+        "sha256": "aa4b98d567a9e7f30df740edb42343002e8f62c2e3c2f2a7574199366cf9daa2",
+        "pointer": "milestone.jsonl#L85"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:18.173439+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-ROUTE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_verified_city_route.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 19.438,
+        "sha256": "ee263f82cc75ae9ae22649328021a8239bdd12ad5db87a618067d39712403b1b",
+        "pointer": "milestone.jsonl#L86"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:37.608307+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-RUBRIC",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_rubric_verification.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.187,
+        "sha256": "e4ddc71a7b45a6231ca51cdb8337ceb15de4e05dc08cd667a5b151f555693872",
+        "pointer": "milestone.jsonl#L87"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:37.790600+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-RUBRIC",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_rubric_verification.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.188,
+        "sha256": "7e5800068ade6ad9ba9e46ab30937c726d733145772241aa86ebfd77707728e9",
+        "pointer": "milestone.jsonl#L88"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:37.990571+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-RUBRIC",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_rubric_verification.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.218,
+        "sha256": "ba0697cb00ef284b21b61283ae4910925e4d8350e1bf47c10b31aaa3d313f13f",
+        "pointer": "milestone.jsonl#L89"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:22.063192+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W16-CONTAINED",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_contained_preview.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 41.64,
+        "sha256": "272ab7aa3c8665ac5d5d02e4e185bf95807b54d16a200f946b806c45bf423ecd",
+        "pointer": "milestone.jsonl#L90"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:21.748586+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W16",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_preview_trial.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 72.953,
+        "sha256": "ca3968611e0bd6d14d5ab03783cd85c67b23d327a7fce5cc70d3948fdb86a53a",
+        "pointer": "milestone.jsonl#L91"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:38.198098+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W17",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_host_export.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 67.938,
+        "sha256": "b60465499c6894397947762bfe408c2d768ea5a52d1e8fc28febb4bb6c16fa6e",
+        "pointer": "milestone.jsonl#L92"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T06:59:20.153728+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15-FOCUS",
+            "test"
+          ],
+          [
+            "W15-WORKSPACE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_pantheon_desk.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 109.782,
+        "sha256": "ff37bfca8af34b0cef8318b991225631a8f2a383498b00a5c5646cd51d821ea1",
+        "pointer": "milestone.jsonl#L93"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:00:03.709577+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W16-CONTAINED",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_contained_preview.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 79.0,
+        "sha256": "ab0dcd61698e94023dca8681d6b6ac60d9e9c887882ce67cd8f6fb7915cbd5a6",
+        "pointer": "milestone.jsonl#L94"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:00:34.713065+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W16",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_preview_trial.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 69.984,
+        "sha256": "e515512561c292423c5298b450398edbf46f5e0b04f22731ea2d3bf93ebf4726",
+        "pointer": "milestone.jsonl#L95"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:01:09.944657+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15-FOCUS",
+            "contract"
+          ],
+          [
+            "W15-WORKSPACE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_pantheon_desk.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 39.734,
+        "sha256": "21efa284645b7cbf34d8f9ba3090a685b19a5ae03c479f8f65e8308c690ffbf0",
+        "pointer": "milestone.jsonl#L96"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:01:22.708225+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W16-CONTAINED",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_contained_preview.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 53.344,
+        "sha256": "37e56f08d3cb30e93a870e97d069a8851991540fde14a3b8d3ee11a1e02828b3",
+        "pointer": "milestone.jsonl#L97"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:16.044029+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W18-LOCAL",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_provider_settings.py",
+          "test"
+        ],
+        "exit": 1,
+        "seconds": 0.672,
+        "sha256": "41d41bf222cc450019344b3e69883c7b58593f2e88ecd4b094650a58f27d6c58",
+        "pointer": "milestone.jsonl#L98"
+      },
+      {
+        "utc": "2026-12-16T07:10:57.809206+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W18-LOCAL",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_provider_settings.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 73.859,
+        "sha256": "c955c99005cc12ca5c4cd8cb94f123a6803f640363e345cce36978268fc5a150",
+        "pointer": "retry.jsonl#L1"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:16.724750+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W18-LOCAL",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_provider_settings.py",
+          "contract"
+        ],
+        "exit": 1,
+        "seconds": 0.609,
+        "sha256": "41d41bf222cc450019344b3e69883c7b58593f2e88ecd4b094650a58f27d6c58",
+        "pointer": "milestone.jsonl#L99"
+      },
+      {
+        "utc": "2026-12-16T07:12:11.675185+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W18-LOCAL",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_provider_settings.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 19.829,
+        "sha256": "742704b6225229ac4a55b83a4c97838023fbd9ff9eeea2804e85e5fa8081a9cb",
+        "pointer": "retry.jsonl#L3"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:17.328443+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W18-LOCAL",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_provider_settings.py",
+          "security"
+        ],
+        "exit": 1,
+        "seconds": 0.657,
+        "sha256": "41d41bf222cc450019344b3e69883c7b58593f2e88ecd4b094650a58f27d6c58",
+        "pointer": "milestone.jsonl#L100"
+      },
+      {
+        "utc": "2026-12-16T07:12:31.501410+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W18-LOCAL",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_provider_settings.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 11.078,
+        "sha256": "49fd54e3c717db6845a4cf34e0d1ffdbac33ee0d103256f962f762cf6ccb2b78",
+        "pointer": "retry.jsonl#L5"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:01:44.714773+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W16",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_preview_trial.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 54.969,
+        "sha256": "f1ba6911633fc30431d045c0bb20297f97a40ea7ec2bbc8097faa5371c906c3e",
+        "pointer": "milestone.jsonl#L101"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:39.688913+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W20-SOURCE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "os-image/tests/test_source_identity.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.547,
+        "sha256": "466b0787e7bb6bc774837fa059f1aa4ba2904f3ce37cd821667a14dbc6293852",
+        "pointer": "milestone.jsonl#L102"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:40.243341+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W20-SOURCE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "os-image/tests/test_source_identity.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.781,
+        "sha256": "1f1a649b572d8c8fd71e60dcd1960b94392e3841d2123e7129281dedc80757f3",
+        "pointer": "milestone.jsonl#L103"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:17.988802+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W19-PAIR",
+            "test"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_paired_trial.py",
+          "test"
+        ],
+        "exit": 1,
+        "seconds": 33.359,
+        "sha256": "f69504e603657d83ce8bc56726525ad7de3332e9b340966c0a16643a7c6245d3",
+        "pointer": "milestone.jsonl#L104"
+      },
+      {
+        "utc": "2026-12-16T07:14:08.895129+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W19-PAIR",
+            "test"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_paired_trial.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 22.906,
+        "sha256": "ce577813e96bcf9eac4cf43da26c782621d61dcda5a98a3a88685389cdf8a0bd",
+        "pointer": "retry.jsonl#L10"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:00:46.148885+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W17",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_host_export.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 137.453,
+        "sha256": "66477de84cc242aaa64de0477c5fcdc8e45fcb6fcf0f2ad356b89a3c0524200a",
+        "pointer": "milestone.jsonl#L105"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:01:49.669339+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W15-FOCUS",
+            "security"
+          ],
+          [
+            "W15-WORKSPACE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_pantheon_desk.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 105.344,
+        "sha256": "4a94118306c45beeef4f22265f054824ff0a41fc67cca0cbc265d8255d4319fe",
+        "pointer": "milestone.jsonl#L106"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:35.018206+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W21-STAGE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/website/test_static_preview.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.062,
+        "sha256": "56329bce7a2ad18aede5d9e06732ec12dc518c335589ee578d4f1cef476279e0",
+        "pointer": "milestone.jsonl#L107"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:35.086247+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W21-STAGE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/website/test_static_preview.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.172,
+        "sha256": "e037b89d2dc6a4cff8152a185b2419e62ad6b60a7e4934185ee07f7d31f1398b",
+        "pointer": "milestone.jsonl#L108"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:35.252562+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W21-STAGE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/website/test_static_preview.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.266,
+        "sha256": "ae898c87b40be716413d8eaee87f154f94840ed601386c8e09ba04697bf07cfd",
+        "pointer": "milestone.jsonl#L109"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:51.355806+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W19-PAIR",
+            "contract"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_paired_trial.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 44.359,
+        "sha256": "d4a69f03731491aff090184f75090f99f37a0c5923dc3388b9cb09010ffe22b9",
+        "pointer": "milestone.jsonl#L110"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:35.713788+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W19-PAIR",
+            "security"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_paired_trial.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 11.782,
+        "sha256": "792490a88759c89e145effbd67263a91a3c78c326b1e58d7526dfe5450dd1d58",
+        "pointer": "milestone.jsonl#L111"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:47.484581+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W23-EVIDENCE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_release_readiness.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.359,
+        "sha256": "90c0199ccf85829bf661850e610370a92c1bebf486fe3db2a617614ae915a38f",
+        "pointer": "milestone.jsonl#L112"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:47.844013+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W23-EVIDENCE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_release_readiness.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.437,
+        "sha256": "1003eb1c7842a2feccbd1b9f77e58a43d2bc3e70acf43369b53eb29d5df4d7ab",
+        "pointer": "milestone.jsonl#L113"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:48.287955+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W23-EVIDENCE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_release_readiness.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.297,
+        "sha256": "a6a63ea60d4f477207b3b661246fc33664a9988e089cd4fcbecdb79150b79c15",
+        "pointer": "milestone.jsonl#L114"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:48.591669+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W24-STAGE",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_staged_release.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.235,
+        "sha256": "d04a8f9defa21a4c620088ce928e07b8de5f6aa3bfa767e73575780c3eeeba3e",
+        "pointer": "milestone.jsonl#L115"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:48.819600+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W24-STAGE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_staged_release.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.218,
+        "sha256": "1e1167d008e2a98784ef4f2442d7fe5f21997d511409ff793e7b00b00ee4b4bf",
+        "pointer": "milestone.jsonl#L116"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:49.040863+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W24-STAGE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/check_staged_release.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.204,
+        "sha256": "b3372453c79b2ae7d5df3c756e37ebc8e12e1a9037d30bf8abc1f1ec882e7286",
+        "pointer": "milestone.jsonl#L117"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:02:41.026668+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W20-SOURCE",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "os-image/tests/test_source_identity.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 77.297,
+        "sha256": "9a47f3205230a8660accdd42f674493dfada2f0e0d8ea1ad9580a4ddec41eb61",
+        "pointer": "milestone.jsonl#L118"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:58.321787+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W26-QUARANTINE",
+            "test"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_skill_quarantine.py",
+          "test"
+        ],
+        "exit": 1,
+        "seconds": 0.312,
+        "sha256": "eff94871f5357765adc3dd4fae55ae1f957a3408c52a32b2618ca61f3debcab7",
+        "pointer": "milestone.jsonl#L119"
+      },
+      {
+        "utc": "2026-12-16T07:12:42.581262+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W26-QUARANTINE",
+            "test"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_skill_quarantine.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 2.718,
+        "sha256": "19df601c0e811042ee4e6544fcb92c77cbaa8c05235f880d1473b7d60d87bc17",
+        "pointer": "retry.jsonl#L6"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:58.639248+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W26-QUARANTINE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_skill_quarantine.py",
+          "contract"
+        ],
+        "exit": 1,
+        "seconds": 0.344,
+        "sha256": "eff94871f5357765adc3dd4fae55ae1f957a3408c52a32b2618ca61f3debcab7",
+        "pointer": "milestone.jsonl#L120"
+      },
+      {
+        "utc": "2026-12-16T07:12:45.294600+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W26-QUARANTINE",
+            "contract"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_skill_quarantine.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 2.625,
+        "sha256": "0592dc0cf390887729995da5d9f9843571b63ae6c855ea244dc4f03c1819cd41",
+        "pointer": "retry.jsonl#L7"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:58.976317+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W26-QUARANTINE",
+            "security"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_skill_quarantine.py",
+          "security"
+        ],
+        "exit": 1,
+        "seconds": 0.312,
+        "sha256": "eff94871f5357765adc3dd4fae55ae1f957a3408c52a32b2618ca61f3debcab7",
+        "pointer": "milestone.jsonl#L121"
+      },
+      {
+        "utc": "2026-12-16T07:12:47.926814+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W26-QUARANTINE",
+            "security"
+          ]
+        ],
+        "command": [
+          "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe",
+          "-IB",
+          "scaffold/runner/test_skill_quarantine.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 3.063,
+        "sha256": "fe72eb2a39f2215bd743c92cec988957f83f9fec4e67efe07cf34312cf73c440",
+        "pointer": "retry.jsonl#L8"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:59.281388+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W27-SIM",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/test_contribution_scenarios.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 0.094,
+        "sha256": "a241e50750dbe9bde701905dea04be40410d398932f06e01025174aab54f4de2",
+        "pointer": "milestone.jsonl#L122"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:59.388515+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W27-SIM",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/test_contribution_scenarios.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 0.141,
+        "sha256": "b5f1af6b4a0aad4fc4d1ef68d2341ea0392f5e34472fbeb5e713fe9f60d635ba",
+        "pointer": "milestone.jsonl#L123"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:59.516967+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W27-SIM",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/test_contribution_scenarios.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.203,
+        "sha256": "25b5eb76dcf542a9120bfaec36cfd3ea30962af1bb78a620df1198171a5377d1",
+        "pointer": "milestone.jsonl#L124"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:49.235764+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W25-SHADOW",
+            "test"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_extraction_shadow.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 10.64,
+        "sha256": "efd11552c3f95e185e1e032b8596ad9093caaf14b83923a2aecb629b5bf98848",
+        "pointer": "milestone.jsonl#L125"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:59.874555+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W25-SHADOW",
+            "contract"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_extraction_shadow.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 1.078,
+        "sha256": "7a409b8a2f9650e7111e357e6e4700e0684188342f27f6420dac51c6e6453798",
+        "pointer": "milestone.jsonl#L126"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:04:00.955087+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W25-SHADOW",
+            "security"
+          ]
+        ],
+        "command": [
+          "wsl.exe",
+          "--distribution",
+          "hexgenie",
+          "--user",
+          "hexgenie",
+          "--cd",
+          "/mnt/d/hive-work/hx-resume-20261213/integration",
+          "--exec",
+          "/usr/bin/python3",
+          "-IB",
+          "scaffold/durable/test_extraction_shadow.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 0.891,
+        "sha256": "98e9fcdffbe7f1d97fe42e773081fba0c670b63f08538df64c802206da83569b",
+        "pointer": "milestone.jsonl#L127"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:35.523522+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W22-CHANNELS",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_channel_report.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 82.922,
+        "sha256": "904f06cc2c52647c0e4db9be07e3e4ac1b9976b7ee1bba398eb5c0729080696d",
+        "pointer": "milestone.jsonl#L128"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:03:03.597512+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W17",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_host_export.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 175.812,
+        "sha256": "1324fc63a770780bf4394736353e0b9e6168a653a122bc8358bfd978de7bbb38",
+        "pointer": "milestone.jsonl#L129"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:04:58.445169+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W22-CHANNELS",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_channel_report.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 64.39,
+        "sha256": "1558ff10236584d1ac85c7b93481c9851ca4b96505360db9309af9c398998d6f",
+        "pointer": "milestone.jsonl#L130"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:06:02.843574+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W22-CHANNELS",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/workspace/test_channel_report.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 46.328,
+        "sha256": "5f4bde8a948fef32354c19f0c874415ea4682953d9baff6e87663736688fa86e",
+        "pointer": "milestone.jsonl#L131"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:06:49.171325+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-TEST",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_regression_verifier.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 2.297,
+        "sha256": "cc904142146f648c4e3a596e57977765a97e1800119c93d110368d2c84c1b646",
+        "pointer": "milestone.jsonl#L132"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:06:51.460645+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-TEST",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_regression_verifier.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 5.032,
+        "sha256": "34705cd3ba9f7e7ffe7211d2b5c057446700cd5cdb654a4c6c8f021645913612",
+        "pointer": "milestone.jsonl#L133"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:06:56.492378+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W03-TEST",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/durable/test_regression_verifier.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 1.843,
+        "sha256": "a3112e0c46a6f8bc6ed0b2f80343abd67c6546cd05ccafa4271746c9ff4a2a05",
+        "pointer": "milestone.jsonl#L134"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:06:58.345967+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W06",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_resource_window.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 7.094,
+        "sha256": "d7a02f3561d44f0d660376bc2fbe5a54d6f10ddeea19e6014ceef8101bd5effc",
+        "pointer": "milestone.jsonl#L135"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:05.431967+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W06",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_resource_window.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 6.719,
+        "sha256": "bfed8d3d5cacee6d97e91abde3a8dd2a05a7b7fcfaebe7b678546f812a5d207a",
+        "pointer": "milestone.jsonl#L136"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:12.145851+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W06",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_resource_window.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 22.609,
+        "sha256": "c9e0ee3a32106265208cafc46d1bef5c7d9b4c3ab37351a536b4fc6109f732c1",
+        "pointer": "milestone.jsonl#L137"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:34.757970+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_native_workflow.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 6.485,
+        "sha256": "8814e95319a9e1d7b1eec6908e624e62a6447c54742a47dbf74888a6b554a40d",
+        "pointer": "milestone.jsonl#L138"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:41.247348+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_native_workflow.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 1.609,
+        "sha256": "ad9ec02243fee4617ac3600dacfb41a32f9738c2cbe50ed579b9a8c095442596",
+        "pointer": "milestone.jsonl#L139"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:42.864288+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_native_workflow.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 2.109,
+        "sha256": "c0a1627ea54c2cc4a0c55f9c5f712315c7784385aa19d5fa97df56d0f4f66929",
+        "pointer": "milestone.jsonl#L140"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:44.966658+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-TOOLS",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_tool_primitives.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 4.297,
+        "sha256": "1d183b8f65c037249279777fa5d9daff9d06e060fdf70e2eec1665e08053252d",
+        "pointer": "milestone.jsonl#L141"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:49.265261+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-TOOLS",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_tool_primitives.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 3.453,
+        "sha256": "6594a07262e654f1870a1ef2a738a648e30de06ae5b8a3635d8489250c23de36",
+        "pointer": "milestone.jsonl#L142"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:52.709085+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W08-TOOLS",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "scaffold/runner/test_tool_primitives.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 1.782,
+        "sha256": "1f8ab96c6ec497df761cee670a8e93f59222abb30b6ec97803682892a84a7597",
+        "pointer": "milestone.jsonl#L143"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:54.500829+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W10",
+            "test"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_provision_syft.py",
+          "test"
+        ],
+        "exit": 0,
+        "seconds": 3.359,
+        "sha256": "f22ac3d9764a5e0991970335f428b4b897739aaa7529cc5f62511d092035e8a2",
+        "pointer": "milestone.jsonl#L144"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:57.849304+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W10",
+            "contract"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_provision_syft.py",
+          "contract"
+        ],
+        "exit": 0,
+        "seconds": 1.328,
+        "sha256": "1bca61b1604994668ffd9da7e9c71566c24ef5409b9952aa05dc8683141b4cf5",
+        "pointer": "milestone.jsonl#L145"
+      }
+    ],
+    [
+      {
+        "utc": "2026-12-16T07:07:59.190579+00:00",
+        "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+        "refs": [
+          [
+            "W10",
+            "security"
+          ]
+        ],
+        "command": [
+          "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+          "-IB",
+          "tools/tests/test_provision_syft.py",
+          "security"
+        ],
+        "exit": 0,
+        "seconds": 6.828,
+        "sha256": "e82dbdddb5c8f5876da88cb37b874c240336e4ae756e68e1ca6d42fa7b9fe1ac",
+        "pointer": "milestone.jsonl#L146"
+      }
+    ]
+  ],
+  "wrong_interpreter": []
+}

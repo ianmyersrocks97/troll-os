@@ -1,0 +1,1908 @@
+{
+  "adduser": {
+    "bytes": 340411,
+    "content_hash": "e50984d2e1ef6300e3fd51303839842189a077b10cb5cadff1923df10c61c493",
+    "control": "68e1d45ac2e5a8e3d2b2724459ed6f637f5e588bd2610a05cf6693d9ca04767f",
+    "files": 124,
+    "notice_provider": "adduser",
+    "notice_sha256": "46a62796c410dd88c0df99066519127a29ddca803078f7a8554fc779c30101bb",
+    "path_mode_inventory": "05d387829ef9238e3711103a72a795f428613c30061ea69509a16fb8a194f120",
+    "scripts": {
+      "postrm": "e917d60a2b71383d56d7fec793bf2a40912d4dc7ec45bcdf35aa09f9b0061ccf",
+      "preinst": "7f6b6affc5b83a6bbe3c620457d13a96671b8482b9389ebfc393548dff92dff5"
+    },
+    "source": "adduser"
+  },
+  "apt": {
+    "bytes": 4298291,
+    "content_hash": "15c2030e0fb46580af4f1b4cc303f4bd26da781b004e99763bc9eff7cf8e19b8",
+    "control": "bc23e5cb53b00a2adca8b7cb1482835c759d1f1a4fa6b6f0f0051ee96adb8908",
+    "files": 366,
+    "notice_provider": "apt",
+    "notice_sha256": "77ab918ade9bce20b07524572fc8eab3f8c0cab4d246f282043892aaa9538803",
+    "path_mode_inventory": "d5c54473b2cfa9f045c072857db685ba8f81d852c88594e9203af4dfd7309a16",
+    "scripts": {
+      "postinst": "799f93260841676d2eee8f4c132d2613ec6b0a84fd69e67ddaf0dc1689cbc041",
+      "postrm": "06f8919ea007066aafcea57d3f89efbbeec10fc3b346cace209ca80eb8576e40",
+      "preinst": "a8007a3c0d266dcecef6b554083ac437871aee4f3c971c3d412cc9b71d518601",
+      "prerm": "b7d5dc9b8698213c89195927892084d9dfd3a21f459d9ac30928ccfde7903f4c",
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "apt"
+  },
+  "apt-utils": {
+    "bytes": 946280,
+    "content_hash": "a77b3af564bb5143e7babb6aa6b098c6426be56b3811623748afc700a0af0e8c",
+    "control": "be88d33ac07fa40d7387f2c7c83eda705d7ea5c8a3783d7109c409781ad04f5c",
+    "files": 196,
+    "notice_provider": "apt-utils",
+    "notice_sha256": "77ab918ade9bce20b07524572fc8eab3f8c0cab4d246f282043892aaa9538803",
+    "path_mode_inventory": "99681e34ce8771ba2cfcac27b9fcc639593af88cd00507f1ebf2f9acb092e1cf",
+    "scripts": {},
+    "source": "apt"
+  },
+  "base-files": {
+    "bytes": 418606,
+    "content_hash": "f5a0546098f38bad5843380521781fe7214e5a283d3bed63f79c505545f262af",
+    "control": "afb433fbcdc710c10377cc992f99c44bdbf37e9467fe1aeeb226511c7d0eb64f",
+    "files": 100,
+    "notice_provider": "base-files",
+    "notice_sha256": "c84c664bce3a83eaa327bb9e354c0df588bc535b5e95474aab7ca3cce74937cd",
+    "path_mode_inventory": "90734572aba2632ad4f6e7a8ceeea8beb4d43a53d0b511e1d2ff147dd4eb8558",
+    "scripts": {
+      "postinst": "c3afcbe1aa12e56b62955e75bbf432f21446c4901e66f19468f68351791b08be",
+      "postrm": "08b8f72d44d8cd41407138f6b4e1819054fe41d59a8db53d2a5a858b79f1774b",
+      "preinst": "e593a5b0e3be354a3c0c0c0b5905de242da960e50bc0bb6d8f128247f125088a",
+      "triggers": "c3b51e0e72961c4cc3c1a07e0f219f0a87eaeaa1af3eca7ce5c31b324b740477"
+    },
+    "source": "base-files"
+  },
+  "base-passwd": {
+    "bytes": 87809,
+    "content_hash": "cf31c6956ab5f65815d9d9ea1615c4f78ecd2893c31119658248a4756cee83e7",
+    "control": "86786b6fbbe70b2626600a3ffa0cb5bf0c8034fe4d049ccdbf9b882a5c2eca3e",
+    "files": 44,
+    "notice_provider": "base-passwd",
+    "notice_sha256": "0f1cde79bd80a75f9029ae9a8c252b642223027ef36f6989c63a8230aae576a7",
+    "path_mode_inventory": "a6e17f8cea08f3edfbbdcf1b326003f55cc10c3fd2156c358bcaddcf9da312e9",
+    "scripts": {
+      "postinst": "1cff0ea9b8dd12bcb4f6da505bdbd225c905df423f89f4a1be871667ab40c7c6",
+      "postrm": "1d2b4e91d7ff2083faeb43b75b57e22341ef7996af5d91697cfde82c936267f8",
+      "preinst": "47f6f8ee55faa32f7ff23337772c05bfcc7c01aa0804e1ffeffd71ebff0e21b9"
+    },
+    "source": "base-passwd"
+  },
+  "bash": {
+    "bytes": 7231007,
+    "content_hash": "2fd7b04f1b7caa29c4e683f5216e6af354a41e3cdcf6e75394d7cda680f9ab82",
+    "control": "ddaf34e112764102b06b26de002afbece5573980fc791bea4bf7f93fdc6b2bcd",
+    "files": 166,
+    "notice_provider": "bash",
+    "notice_sha256": "06319d84c3e5ed096036f6a9310a030c7e84e50dff2b8a6792285c83ec0ada73",
+    "path_mode_inventory": "34607ff89191e2c2578a24696fcea9b453ac2fa1177f1969b1761160a2e3e491",
+    "scripts": {
+      "postinst": "6d1b5aafa381703582cefe6ba5e4b7b0cfa7f10b0b0a9b299361c4afd5172a21",
+      "postrm": "e8f835625839bd2403fd46b7707dd84caab180dfce1fd2fc04883050d84f16b0",
+      "prerm": "8d4c0e961f582ca7821cd5b81c8ba304a90f2ddfd6efd963f58cf6020eb2198a"
+    },
+    "source": "bash (5.2.37-2)"
+  },
+  "bsdutils": {
+    "bytes": 385441,
+    "content_hash": "d935a5102752a1108bdf1e815c89a84ac88d1949bf049a784178f946a09b14da",
+    "control": "f273f1622305ceda88d1488af81fa553c84a38a292c005d3ded199d05b9744b1",
+    "files": 35,
+    "notice_provider": "bsdutils",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "4017bbf5ba37a63f828e13f676642fc5d7d9d73dbd24296fd4197127479921a3",
+    "scripts": {},
+    "source": "util-linux (2.41.5-0+deb13u1)"
+  },
+  "coreutils": {
+    "bytes": 18562575,
+    "content_hash": "1299ab6f9389a288eb2f5f3dd222c26cc777b9a2d5ecb6ee4cbd340cebcdada2",
+    "control": "06d27f11497e62379a1a4fc599709da32a6b0684bf20b4bc63be36da9bc6aed0",
+    "files": 463,
+    "notice_provider": "coreutils",
+    "notice_sha256": "3a63d4b11a7ba4c1c17175072ea28e07b0f80c7bc1ca042b27431fe65a14755b",
+    "path_mode_inventory": "e749135fda0a5bd6fcbf43014d9edc7742d31d652328a1b8b3e483b712981db5",
+    "scripts": {},
+    "source": "coreutils"
+  },
+  "cpio": {
+    "bytes": 1133215,
+    "content_hash": "d8faece250bcf72e91ac15a5fef198be173af18c9f48bae257e7ee937fbc6cdc",
+    "control": "d617480adeefc8b037db004f37a7d609ab85b89aa78f8dc49d9a0547e5c3f9c5",
+    "files": 103,
+    "notice_provider": "cpio",
+    "notice_sha256": "c6a43a1599ea98a98293f4aead057c5e37cabdb623c8c804902ac7d25e060297",
+    "path_mode_inventory": "4e66dad5007933450fb469f1616a3665f5b3de0622f0d75dad20f43a02bd3c93",
+    "scripts": {
+      "postinst": "01c8c1d3e914af07df5b98d15432edd3701e7ab828adf3ee5b091a895f7a1879",
+      "prerm": "fd8c97ecf8273bfe2af3f0cf63b6f9f6647a94fd3307b66243e74c7a979a3159"
+    },
+    "source": "cpio"
+  },
+  "cron": {
+    "bytes": 213177,
+    "content_hash": "32d7fc3e00dc504401c61682ac31c4a60068721b4e267e8439a04754af914c5b",
+    "control": "7ae1f091c79f5ca97ec5972af24b5b881dac61e49688a6404324c69011646e1a",
+    "files": 48,
+    "notice_provider": "cron",
+    "notice_sha256": "eab1569d5bc7a09cc48a650b1683dea1987de2f9ca0fee4c97ebaf92d6205085",
+    "path_mode_inventory": "154da8e1d5a537ddd1eff287a2731c050c22f05844532da304029c10840e0d36",
+    "scripts": {
+      "postinst": "053ad0af6ecf458b754db5bbc5e44fc6956edc7675e7c322e173d510a6ae922d",
+      "postrm": "8b7b67941f9e7b90f4becda4844380734ff690559210564f041a8ee232171e96",
+      "preinst": "33c339d5cb4e4c2a4163460de7970690eabef1cea208c764732bccd50e6b3199",
+      "prerm": "27d41215a20baeef0982111820e825978ecf6b853e028099d7854b456adef203"
+    },
+    "source": "cron"
+  },
+  "cron-daemon-common": {
+    "bytes": 19590,
+    "content_hash": "47f7f603a425ad97c1093ff9512328da0b8bfa1ab29c2cddc13f06eab45ed9a6",
+    "control": "c5e0382336265cf69928dcdb34c61f82cf4ae5804ae3306029297a7625d9ffe5",
+    "files": 34,
+    "notice_provider": "cron-daemon-common",
+    "notice_sha256": "eab1569d5bc7a09cc48a650b1683dea1987de2f9ca0fee4c97ebaf92d6205085",
+    "path_mode_inventory": "2fc7dbd96d6a6b0489b68bcccd359d8ecac50e904df304fea27587044c954c21",
+    "scripts": {
+      "postinst": "4c926d4f2b02abc3107252f8dd3705c20990e7b9d8829a79c028b683fb379076",
+      "postrm": "793de99870ee91a09340ac38591a6a26e73611e0242423f05a58ef7e97f44e9b"
+    },
+    "source": "cron"
+  },
+  "dash": {
+    "bytes": 170209,
+    "content_hash": "a8902cb6d8650134764a25fb80aec8589d858ef71ece1680a62e84816c37bb04",
+    "control": "bf298351c496c4025d00441582d87003989307ad9d0882402215a6f02578caf2",
+    "files": 25,
+    "notice_provider": "dash",
+    "notice_sha256": "d98c53f281321baad38164aa9ae6e368a9253be6ec51bd26a759b5e72b326f4a",
+    "path_mode_inventory": "cdd424bb9a69240b05459ee087081e61ae6ab7a084a289cd382243e560e58dd3",
+    "scripts": {
+      "postinst": "7f90d7fdae7590c8ccbe36e8cca03909441afcf95c3e966b67a8097981b23c52",
+      "postrm": "91099512fd520bb4f36f84074cbd6f7406b6cc85c8c2132396dd9b1d6dbf6310",
+      "preinst": "07dfa54d9a3f59a86e1e04705ceaa2596a05fc00a08bb964792dc8e8dc517108",
+      "prerm": "11de3854a4e92fc8033b6589d368392ae34c89c96f5b45d90af1a676fa737db2"
+    },
+    "source": "dash"
+  },
+  "debconf": {
+    "bytes": 245929,
+    "content_hash": "1ddc7e6c5925f748eefb7ca811d98e049f18c158bb21fbc7e122262ce6011e49",
+    "control": "d6d7f6c91e5e082c886a9aacc14cac01796f70cf1930bcecfb36329a47a0322c",
+    "files": 173,
+    "notice_provider": "debconf",
+    "notice_sha256": "57163c71bd8a5289660892827dd0dfaa7fef47f89deedc9dc6711ced7d0a28d7",
+    "path_mode_inventory": "c9b913b1bce0370f9a91f72aaae171a4a839fb52d9e36d55753aaeda125ad882",
+    "scripts": {
+      "config": "e91259e40c51b1dfb94d9a49eb58d6808096f291bc238c9da1e901f55639106d",
+      "postinst": "5a2e9dd3174db7116b8baca7479df372bc898a04cf9136ebefca3c98de959f3c"
+    },
+    "source": "debconf"
+  },
+  "debconf-i18n": {
+    "bytes": 674287,
+    "content_hash": "5318c589c3a4e8fc0c1b7829ae1f010946d7fc7f7892b20021ea8e5fbbbcf6fb",
+    "control": "a5db52c88dfed0b91d3220acac5dbb52344b2e8571c1cb22ddcc11d725db0f66",
+    "files": 236,
+    "notice_provider": "debconf",
+    "notice_sha256": "57163c71bd8a5289660892827dd0dfaa7fef47f89deedc9dc6711ced7d0a28d7",
+    "path_mode_inventory": "47ba0a07ff3ea4def858d08026be3ca88430bd5a23f70caf04d794e93aedcff8",
+    "scripts": {},
+    "source": "debconf"
+  },
+  "debian-archive-keyring": {
+    "bytes": 264704,
+    "content_hash": "9ea7778e443144ca490668737a8ab22dd3e748bb99e805e22ec055abeb3c7fac",
+    "control": "c6865de9e5c309ab9ee8b6c74a39ad631cd26b7d97f7ac1912c1284a86488e4b",
+    "files": 44,
+    "notice_provider": "debian-archive-keyring",
+    "notice_sha256": "8f918c0bebd1454a084698a95c09d9a03cec8453dad1fc6eab9e6427da9d33a9",
+    "path_mode_inventory": "fe47afe02fe7eb570190dc2a20dc5c0be55bebcad57f74e6cfc8fee48ae86009",
+    "scripts": {
+      "postinst": "cc68ada3c2373196f47756341237d59b7dc6929627adeaeaf4ac5ba39349cc37",
+      "postrm": "682563c2242106393a53264ec3182a85d9d04921803897e4f1649a49e744f9aa",
+      "preinst": "50a32cd821b7355a098bc93b7c336f1d6ecc58453e7c8a7b83a7fe0782c4f257",
+      "prerm": "50a32cd821b7355a098bc93b7c336f1d6ecc58453e7c8a7b83a7fe0782c4f257"
+    },
+    "source": "debian-archive-keyring"
+  },
+  "debianutils": {
+    "bytes": 153300,
+    "content_hash": "720e43fda316676076498b4224ad3318049deafe60cc7c601011048de03ee97d",
+    "control": "a92404c39da4789f433300d0485a2bdd4bbb49c6ccb8b176a16c34675bd22adb",
+    "files": 106,
+    "notice_provider": "debianutils",
+    "notice_sha256": "aeb68ea374f488431b8963df24f05482692edfa70d7556d7e528dd06d255461c",
+    "path_mode_inventory": "72e941cffe678e5a60ac1da6f762eb5da9b98c8a978575b89590fb303359e264",
+    "scripts": {
+      "postinst": "d15926d4a2130c02b368e2a609fbeb563455355e717007937e36893f88668eff",
+      "postrm": "a36e7b7df91bdd67023323d8a7194ed18765dc4ff86fead0702de9e75db0330f",
+      "prerm": "abe587408235bf70e018ab0002a822bb7d50bbbd365ac44cbf874bae8647e796",
+      "triggers": "3ce557d2c051964127472f4d1c6cdf13a789cd01f7e0454dec5225d7c9480255"
+    },
+    "source": "debianutils"
+  },
+  "dhcpcd-base": {
+    "bytes": 470944,
+    "content_hash": "7b2e713f56991f1ab09a2cae8ca3d4f2fd83a56c1ea8aad3441ec031e77369f4",
+    "control": "8d6e53a7b258532c931367b7d2e978548b31ccd26c7b154a48151572f0c7076c",
+    "files": 41,
+    "notice_provider": "dhcpcd-base",
+    "notice_sha256": "ded6bca167605fc401e8d5ce8d078ce31195d2d543421708ae51ce32e51da5f8",
+    "path_mode_inventory": "8dc8b77d6b7cbeceacf2be9dfbe8cf7415a5830e275713919e020f954cd0df34",
+    "scripts": {
+      "postinst": "c4b892b7e8dba840ef3b10c4c8362203bc2826da7e8a577dd9c6292753e5aa05",
+      "postrm": "f215872e5ba7aef383defeced0ec6376453590085b47f2e22b712bb381bc0a03"
+    },
+    "source": "dhcpcd"
+  },
+  "diffutils": {
+    "bytes": 1703175,
+    "content_hash": "d3412669f7ae53ba895c3a509620ea7494ec1a36faa204c5215442ced381a479",
+    "control": "8d5133faf2811f4ed9f7c9309b1afd0f3b79eaad578df9f4120bd0df7e03a509",
+    "files": 131,
+    "notice_provider": "diffutils",
+    "notice_sha256": "ac6fcf18142bab7569188ae75b204a9e1c73c050c0f9467adaf080759e516123",
+    "path_mode_inventory": "b190242fbc426053f2be87f1c869a04344da128a4c694d54c7161d073d8d8ba0",
+    "scripts": {},
+    "source": "diffutils"
+  },
+  "dmidecode": {
+    "bytes": 217511,
+    "content_hash": "6ad5a5483752ea05e425e77adc9ccf58ce9da22cca28d8932ea316d641f199d3",
+    "control": "ab5582077ca1b292aa91a20d8cad7506872603488531af40bced33c9b99d1ec0",
+    "files": 21,
+    "notice_provider": "dmidecode",
+    "notice_sha256": "8720578951a46d2addc2c86e6989d05f8c7681d27ffee3929dffc31ceeec5ceb",
+    "path_mode_inventory": "c4ad40bcd0b6910d53a349c3d7d5791f53481cd9e3494be10ae5d088067d3405",
+    "scripts": {},
+    "source": "dmidecode"
+  },
+  "dpkg": {
+    "bytes": 6499299,
+    "content_hash": "3e800c6d75e8e709007ed1c356e5fa8509a75c1694fb0a1183709abc9cfdc1f3",
+    "control": "8c4713982387e3c925b0f7370bc63d911e12e15b9132b2dd0730a83b245de87a",
+    "files": 300,
+    "notice_provider": "dpkg",
+    "notice_sha256": "3376ec6f7bebf6b1e55da9d5dc591c73e752b45dccb0488e8365d2cf216a1746",
+    "path_mode_inventory": "ebeba08f800ae0baa49c9b65dd0455744ae77efb2e89fe38ca1e5694a02b556d",
+    "scripts": {
+      "postinst": "46dccfe29646a5cd280aefcb889c78fe64246dd7a9cc8f0303d4c317a95c585b",
+      "postrm": "e243f1768626aff1c90bbe5f30fad907b737d7a02547175d2dc309e54c0658ae"
+    },
+    "source": "dpkg"
+  },
+  "e2fsprogs": {
+    "bytes": 1498858,
+    "content_hash": "e9e638eb3e22b5f14d01ce0b28aa512a5a22fcc0e70d1c733444579b67ea236b",
+    "control": "fd45cc70e086e527b8934636ad96528dfa199cf906e0c35f798383af16ed39b1",
+    "files": 94,
+    "notice_provider": "e2fsprogs",
+    "notice_sha256": "2041b5febdc110151ca3372d01b16b85dda1888e33f3f60fce0f59940eed7d19",
+    "path_mode_inventory": "8904a01337f7a725a4a4a3ec7ad7cf596f637ce9180fc656c9e02e0f203090d9",
+    "scripts": {
+      "postinst": "980c52ee018966b59059456ec76e83b7ff1a5a7f69af6c7b77a441884decee05",
+      "postrm": "91674644950c88b953aade83bc2b6fc6c5180cc451f3fd51018f00b72350866a",
+      "preinst": "0ac4873d936cbf6ea2c958b686aa5097f82306e1bd50fa6eff1b95337664dac1",
+      "prerm": "4f6851ebf80b9112c13b797b1152b337658feb5051cd07d2189daa8a33ca180b"
+    },
+    "source": "e2fsprogs (1.47.2-3)"
+  },
+  "fdisk": {
+    "bytes": 523858,
+    "content_hash": "7f37094ca3f63c3a07b4431532b0bcc4aa64291e75c48cabebf41bf42ad706b1",
+    "control": "635fd31cba3a435415a5c29320c24af534dccb09533394a239f413fa6bbe2750",
+    "files": 23,
+    "notice_provider": "fdisk",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "a25ce626ce6a6d54103724e394b5f999a4d503e3dde8e33bbbca59c2644e216e",
+    "scripts": {},
+    "source": "util-linux"
+  },
+  "findutils": {
+    "bytes": 2092022,
+    "content_hash": "3edf02b016456b6a98cefdbab99c5ce6f829b786f63affe970badea221aecfc7",
+    "control": "0f51a48a306db145636d2552a169c22ca4b07bdad19bc848b0e8dec381523691",
+    "files": 144,
+    "notice_provider": "findutils",
+    "notice_sha256": "f51541fbdfe15c01cd3fd3a06ad3b74478902d36a958d95b1756434979d97ed5",
+    "path_mode_inventory": "0b910032735bf98e607ed895ac7956892e0b71c84e57619b9497e27cc777e840",
+    "scripts": {},
+    "source": "findutils"
+  },
+  "gcc-14-base": {
+    "bytes": 105545,
+    "content_hash": "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6",
+    "control": "3ab3a11930c188172cc07ca122c7646b8d2c832e1403e37f993c53ceb838df28",
+    "files": 9,
+    "notice_provider": "gcc-14-base",
+    "notice_sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+    "path_mode_inventory": "72ebddd907a6a68da5ff6b9d06d6b2972ad5928f1190deed6bb287d5d4bdaff3",
+    "scripts": {},
+    "source": "gcc-14"
+  },
+  "grep": {
+    "bytes": 1157596,
+    "content_hash": "2d78ed07d86a530ebf538f05cb2415f37c8daf908596bc32fc2563cc7e88c55a",
+    "control": "4f3ca00e75f6d1fa66433f8eee8d6362c739842f903f5163c805e509e6ae13ad",
+    "files": 163,
+    "notice_provider": "grep",
+    "notice_sha256": "42d9b4d610396b1e8d1303dcb9487af3f5a2d2709623cf03a04cf76acdf6c5e3",
+    "path_mode_inventory": "f095f92e5dc6b03fab4781c2aacae69b82bf7fe8b94c92138c9ec55a76f292f9",
+    "scripts": {},
+    "source": "grep"
+  },
+  "gzip": {
+    "bytes": 227998,
+    "content_hash": "74cf12212beee4ab8d473bdc0107abf9e8cef737492198e2f4944a19f142b0ac",
+    "control": "740decc5c116fb9d3cdb4a5d0cfefe7ef7d02c34554346ea0639a20478613d32",
+    "files": 44,
+    "notice_provider": "gzip",
+    "notice_sha256": "02c197fa26ad056ed2382bb8c3e6323d47edfda4539f727b4ab3f4dbf64ac413",
+    "path_mode_inventory": "5c5041f321ced7098c1a93df76a9f93877c5469094b482c0becaad93f48d8359",
+    "scripts": {
+      "postinst": "cddcb049fa57988f1be16035569af310a7f9cb6bc401dd9c732ee01d956f97d8",
+      "preinst": "09dbf6d394e92c0c694fd8c17cfcbc198af5072f605dc006205a172293fa977d"
+    },
+    "source": "gzip"
+  },
+  "hostname": {
+    "bytes": 31683,
+    "content_hash": "9c2a27e5d4d87137211fe46631b05b2ee8892ec76aae926304e4485ba02e1015",
+    "control": "6f4cac512b8c9dfd4d885a6e6e2aae3ed8318e06e6715275a8ad44905222ebec",
+    "files": 20,
+    "notice_provider": "hostname",
+    "notice_sha256": "94189fc5a9a7b7224d96e1a0cfdfe9be0df2018b04bf21d591627ab96b30cad1",
+    "path_mode_inventory": "8f61bc5b265c33fa4f5b06398266e61d139d823b52b7f7b22c6e7cfeaf58b045",
+    "scripts": {},
+    "source": "hostname"
+  },
+  "ifupdown": {
+    "bytes": 146053,
+    "content_hash": "7941ce1e8b937a9a037fea992e963ae70bc9e07ee199762b4b581a4c35cb9dbe",
+    "control": "2bd11cdfd41172ec6bde3ae04df8830b18960652646d3f338622bc0c9741dd5e",
+    "files": 64,
+    "notice_provider": "ifupdown",
+    "notice_sha256": "b989cd994f5cacf0df9c85765ab6ba119072b8b028fc53ceee29eb2e9fdde8e1",
+    "path_mode_inventory": "cdfbb120c5d47b361b1af2b67c41de44dd6f03e047378bc8b6527c94cb81e16d",
+    "scripts": {
+      "postinst": "214568eff3e449a335071b80064b5338312890d92095b42158dbd51d60b62a87",
+      "postrm": "51f908a78c54d584bfec8dd06afafae6ae59257e404625bf9252e63f86fad977",
+      "preinst": "7e9fe74cfa8d26ac55d1b811d07a7bbf191e7c19b85c92ca02cdac11f2c08aa1"
+    },
+    "source": "ifupdown"
+  },
+  "init": {
+    "bytes": 6867,
+    "content_hash": "159ed19fb67055f2337c23cf92d6e29040dc969742e8b52fb5fd1b9033a6cce6",
+    "control": "bcbb8390e8dd2dd3c3c060754819a6b3705da09d40e1ff4be372c2d54d76a0ba",
+    "files": 10,
+    "notice_provider": "init",
+    "notice_sha256": "7534601cc4fa513804d16490359f5831e7b6a1212da3bbf948bebdd4c8799783",
+    "path_mode_inventory": "8f612709a8dfb07e6b74661574551723fbcfc32d92103473362c6868f61a77dd",
+    "scripts": {},
+    "source": "init-system-helpers"
+  },
+  "init-system-helpers": {
+    "bytes": 96084,
+    "content_hash": "addf78073e1cbc5a5508937e11d2571055e29835e00ee8fab52a66775649378f",
+    "control": "3cd8ac89a5e337e3c298561e4917bd855ba6ff04f91d3c7e25372e52f2103b97",
+    "files": 45,
+    "notice_provider": "init-system-helpers",
+    "notice_sha256": "7534601cc4fa513804d16490359f5831e7b6a1212da3bbf948bebdd4c8799783",
+    "path_mode_inventory": "0c4e4dae81e18dc375c0d51065d7f7d1274ffdc8bb8f0d3ebda0358d3ae3af42",
+    "scripts": {
+      "postinst": "22b1db010859db57c9bbc2ff275774375204043884a79f9b55368b21a7d46006"
+    },
+    "source": "init-system-helpers"
+  },
+  "iproute2": {
+    "bytes": 3721620,
+    "content_hash": "7b2dcade4a83ded723fcab21c5a53c47f29352c9c5e1661a089a1e481b3fb48a",
+    "control": "2a07ddaf14e7fbaaa93e282f2d37b9bd265fb9091b28abe1b3d504a023557388",
+    "files": 208,
+    "notice_provider": "iproute2",
+    "notice_sha256": "344ddcf4dfe65b86416e058309218b4ac1ee7bc1e624cc40ad87222cc979fdac",
+    "path_mode_inventory": "1fe8f81be0b08768e004b6cfc5fe96b8c9a3b7044cdc50b709c3151d8c22a2b4",
+    "scripts": {
+      "config": "869cc5faa0408240da4688cfd77548bd9039ea07ac0c94b4a89498694aa7be7f",
+      "postinst": "2f3e1f7e73979c974a2cdf373b8f2ae345d8f1fa8cfc5d4623ed71887d2c8f53",
+      "postrm": "f4e428ec6749ac071be0a80fcca1afa9ddc3f06c5305cd80072c42c9a457fa9d",
+      "preinst": "496abfa0a6027dc0e0cda3f4bf6d3d9e5cc5bc43aea3e717626b3c88c3c84610",
+      "prerm": "496abfa0a6027dc0e0cda3f4bf6d3d9e5cc5bc43aea3e717626b3c88c3c84610"
+    },
+    "source": "iproute2"
+  },
+  "iputils-ping": {
+    "bytes": 175783,
+    "content_hash": "a78f6118527796bde8c34d410dda1e5457f4e4e2de080a0b852cd59d7058ef6f",
+    "control": "36c0386bc05db73b3a997bbdd233fc695d2ff6da01340802a624e1350daea436",
+    "files": 18,
+    "notice_provider": "iputils-ping",
+    "notice_sha256": "7b81610874d5b35eead7bf8bd1267d2210ac1c6078ac78561309f8fe9f6d7050",
+    "path_mode_inventory": "a74fc730a784cddb0e41f88dea04c2534e3d95f4794448e511cfc7b46d69287c",
+    "scripts": {},
+    "source": "iputils"
+  },
+  "kmod": {
+    "bytes": 207467,
+    "content_hash": "d56f9311beb17cd15447d11d91fd4de94d23a47d4619e8806b1b807b40c72e53",
+    "control": "5bef894d89ca285f80a422249572d774774961e83b44e066e80bf90891f2fd6a",
+    "files": 58,
+    "notice_provider": "libkmod2",
+    "notice_sha256": "86ed604b818ec1e47ad0e364b6261b8a11e2544af6f833c625dcf2311c1c8f13",
+    "path_mode_inventory": "e82babf46d34419526bf0a9898a63d48e2eaa14a518fe0128e8db74d5ee8cc2c",
+    "scripts": {
+      "postinst": "3993124dce901f2dcae630075c9bfae5639e83e20f82b0cbe36eb4d5b4067c53",
+      "postrm": "65b577b193783403583f88763e421ab3f10652d78e8612e2e44cae9a6a0e3df0",
+      "preinst": "528320d2b6af85467c5fd72bd1cab8ea1154cab6ee7bba6575c459bd5126f927",
+      "prerm": "528320d2b6af85467c5fd72bd1cab8ea1154cab6ee7bba6575c459bd5126f927",
+      "triggers": "ea5f1ab298daecb0a3917a45779cc4959de956360a034a268b0f47300942fd1a"
+    },
+    "source": "kmod"
+  },
+  "less": {
+    "bytes": 360058,
+    "content_hash": "ba3c216e68298a2d375d4e386baa935e245f0f23ddb74502b12582f8de061d4f",
+    "control": "de215815ef334cd813368f22b8c46a5c883317030780f4713bf464cd6b8905c8",
+    "files": 27,
+    "notice_provider": "less",
+    "notice_sha256": "e6ff1fff1cfd66ccd4d9a4179f3f4d945fd5827ad8bb6425dd1a430f9ca308fc",
+    "path_mode_inventory": "29d4a1d52bb7761fa16b5391eee1e8570deb0e31fff24ba9121eee2351131067",
+    "scripts": {
+      "postinst": "a33a1e6ef5a22e63a66e42853fc0bcff3107b4653d7b5cea891354a5f28db6c4",
+      "preinst": "c72b2f152d56cae58b8f39efe22e6f0d85d676c4ac3060f40cfe0c463f1f8d94",
+      "prerm": "6b9337e54d3e3873ce868b4515bf047ad5445ba86eddab70e195a050feae15fe"
+    },
+    "source": "less"
+  },
+  "libacl1": {
+    "bytes": 57412,
+    "content_hash": "08074f01e384bc07c0c2d79a58cf4a6523f71cf75d1808101c79617656c9a39d",
+    "control": "af1bfae3e6a7c9edc5946c75b2d5a5987b3ab596da5a8034f66fbaef88f4bd0c",
+    "files": 16,
+    "notice_provider": "libacl1",
+    "notice_sha256": "9a2dfb4a5abc7e84be2cc41f1089be665519c9409549296f6c19de57ab1d37c2",
+    "path_mode_inventory": "8f07b25b518c482e4a443f55ab95729af231d858bc04498cded4046b6d312d0f",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "acl (2.3.2-2)"
+  },
+  "libapparmor1": {
+    "bytes": 101360,
+    "content_hash": "4158976c77038b93021967f425b4cc505df18c4f5e3f444732399e7ed4af4419",
+    "control": "42d4efc8ecd5969deba64e8b7f2a1615f8997c952113d9a412d79294ccc4838e",
+    "files": 11,
+    "notice_provider": "libapparmor1",
+    "notice_sha256": "52b7cf37d674ca47296cf6270a95ecda0ecbef976cc090d702acbd741e36b3b4",
+    "path_mode_inventory": "4801de4fe79011211601aa41568d785a2c584be1f5382ab7d8da6cf088e05bc3",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "apparmor"
+  },
+  "libapt-pkg7.0": {
+    "bytes": 3719869,
+    "content_hash": "577eb8f489de419290102364892dbd13ca256297b61f96d61b114fd4ac18be41",
+    "control": "cdcad22ddcf3918bc59693f1ef632ea4c12705990f5469e50f51be199189537f",
+    "files": 142,
+    "notice_provider": "libapt-pkg7.0",
+    "notice_sha256": "77ab918ade9bce20b07524572fc8eab3f8c0cab4d246f282043892aaa9538803",
+    "path_mode_inventory": "b42cb4bc3e14f8aa1e4a21ccdc1c3cae32ee6ee026d222ddd6b896395f0bddd0",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "apt"
+  },
+  "libattr1": {
+    "bytes": 42703,
+    "content_hash": "606b5ee12ea2786be607a17f40c1fb5e65c76ceaff66665bdf8f8c6c1b71d1fb",
+    "control": "a984a3c79d8ae0068ec0b38f6dae58d9ceb0859395498fa95259988afd2c3264",
+    "files": 17,
+    "notice_provider": "libattr1",
+    "notice_sha256": "0cbec745d85ea775450b2d54fac55277197f429e52d611f72852ed420450620e",
+    "path_mode_inventory": "b10c4b436a12cca05c0ed7ae88fc8fbd0074591be0ec65a232cbfcd8b5407884",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "attr"
+  },
+  "libaudit-common": {
+    "bytes": 12144,
+    "content_hash": "b9d32e5ff04fd747aacb7d6b3ebbbbf734ddefb2f1695f0b1b2a4b5e51b1052e",
+    "control": "03951d285690995d4f211e5677a0600506ad7f0c0e7f600f98b4c1923968562c",
+    "files": 13,
+    "notice_provider": "libaudit-common",
+    "notice_sha256": "6c7011e93f643b112c4cc3622131e28a30477afad6c4f5efe466b13aa7f603cc",
+    "path_mode_inventory": "0974c0eaf97e09616bff688c0f3e638b817f3e09ebc73492a073e834281d1293",
+    "scripts": {},
+    "source": "audit"
+  },
+  "libaudit1": {
+    "bytes": 185406,
+    "content_hash": "3d1dd3f031a56f01b747e2acc0e14575212580e6fa63d800c44cb0a31f1edfd7",
+    "control": "f29c6b226a4be77141e01cb33c524c2101432ad9026b8d0d4216da2967c0127c",
+    "files": 12,
+    "notice_provider": "libaudit1",
+    "notice_sha256": "6c7011e93f643b112c4cc3622131e28a30477afad6c4f5efe466b13aa7f603cc",
+    "path_mode_inventory": "3dea54e2b9ebba3f047467a759739b97ad9069648b762656fca4ea1d228dceab",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "audit"
+  },
+  "libblkid1": {
+    "bytes": 441041,
+    "content_hash": "81535f3c2c0efc732965907c8749103a0a26377c761622c9ce39b4c92dcde52f",
+    "control": "f7d1eafdabc68dfd7f441e6c8ade1d8ae540ea18a3faf8439e1f3a3ab5b7f28d",
+    "files": 16,
+    "notice_provider": "libblkid1",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "e4f50154d40663df23ae283b9549ca1c5503df735b9a6b98b36f4c5df67d4a3e",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "util-linux"
+  },
+  "libbpf1": {
+    "bytes": 433535,
+    "content_hash": "04c96ead3024888d80d08c8d08cc8cf4589f4614627acc69519f87ffb5adc1c2",
+    "control": "7faeeef04db2b8d3bcdca8e1ee6dcbd333f2408ac24f0f44769e5a8844ba819b",
+    "files": 11,
+    "notice_provider": "libbpf1",
+    "notice_sha256": "daf2a4ad10e276989eed460825c71f7d4d92158fe97f0d51f745b450ecc7ae5b",
+    "path_mode_inventory": "9c716911bb8e1a23c830ed65d1e2ae0b5c82708bae2370b9a339be8227e620b3",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "libbpf (1.5.0-3)"
+  },
+  "libbsd0": {
+    "bytes": 200593,
+    "content_hash": "e5a85986fa6bec3307ab1bc860736b478b331882bc45e17675a7bdf88eecb43a",
+    "control": "c3fd59ac9606c92a4db19f621e84b0f00120ce4f2ff6a3e721a3eda46c1f1d4d",
+    "files": 15,
+    "notice_provider": "libbsd0",
+    "notice_sha256": "47eaa031b1741a33a93e7cc8909bfe153acaec7ddff12e4dc7377d0e2ec10e91",
+    "path_mode_inventory": "8595a7fee2b64b86d06952648655787cf260cc2fdcdd00730179a0e117b9009b",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "libbsd"
+  },
+  "libbz2-1.0": {
+    "bytes": 84003,
+    "content_hash": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+    "control": "ae469b3c6ea9c19479023267531ca491b6c568c24c2c6be1ddb3f6030d55cb6d",
+    "files": 13,
+    "notice_provider": "libbz2-1.0",
+    "notice_sha256": "832ed535ff3c3d025a8d2348eb1b697b89addcf2eaadbc17650262040b9145e2",
+    "path_mode_inventory": "976f00297628ab30fb092b33b44c9d1e07fab324a6df2f0fa5dcd52bd42e717a",
+    "scripts": {
+      "triggers": "1be5d0e3b847209368621bd240f95e56f88da138fb927c572794551dac858133"
+    },
+    "source": "bzip2"
+  },
+  "libc-bin": {
+    "bytes": 2120392,
+    "content_hash": "dd40c7d860e114b554160c0c2834b91dd2d8f01d0ed20c7c429621aee15dd3b0",
+    "control": "25be2231e31929606f173f66a420e0add6182e67b9099bfb9fbcf5739d6a7304",
+    "files": 59,
+    "notice_provider": "libc-bin",
+    "notice_sha256": "f5788886720a2605a946e81d571e6c8162b09f58d2e2ceb8d36e5768fccd850d",
+    "path_mode_inventory": "1d9f755309cc53e73b101930237296d6738fcd124bef1044bd0ea81ec08844d6",
+    "scripts": {
+      "postinst": "3daa7e3ffd429c1d77287f0fc840a490a607697906d2303452f70578647ce0d4",
+      "triggers": "c3d6b5df131336e54c31dc5687929467de7abea5c5798e3d6a6b2a64ef971fd4"
+    },
+    "source": "glibc"
+  },
+  "libc6": {
+    "bytes": 13003262,
+    "content_hash": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+    "control": "12ad383e38f980d391f11cd37cb9842b193ec6e2629f6c3741b395e926f5d44f",
+    "files": 300,
+    "notice_provider": "libc6",
+    "notice_sha256": "f5788886720a2605a946e81d571e6c8162b09f58d2e2ceb8d36e5768fccd850d",
+    "path_mode_inventory": "b62e01ad3c5c7bc2430eabdfead8c034b1eb53af82105c6655b49103507c70f8",
+    "scripts": {
+      "postinst": "ff2a3a7a0e74ceac331ca5ad22e7ef57c974a7b891a9b1e7f3def4377ec6f1b5",
+      "postrm": "d911893b23b52a371e843a621a27d49060f0aefdc07c8cb43ef77563a84fbd5b",
+      "preinst": "964a417b9c330f80213fe8aebb1f44eaea307203962aecb0de493742583bb454",
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "glibc"
+  },
+  "libcap-ng0": {
+    "bytes": 51575,
+    "content_hash": "20a9e4b0619a3eb2566338223bed135dde5a601eaa2f8fdd5f20b94506addcac",
+    "control": "6b0aa912ff455d9f51674cdc600d4403c35fcb86d76b68e0ea67bbfe9eb3e271",
+    "files": 15,
+    "notice_provider": "libcap-ng0",
+    "notice_sha256": "567997de097e3738564c90e6fe13343b2daae21a7926d6fb161df41322c1840b",
+    "path_mode_inventory": "3a65f1c5a3d04c863620d8ef4b17315cffd83757282c47e49394bea38c62c4b9",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libcap-ng (0.8.5-4)"
+  },
+  "libcap2": {
+    "bytes": 74662,
+    "content_hash": "89fc4d34fc7a28ad6f0fcd0c561ab253b9dedf6f77f5a000b47c276c8295bf67",
+    "control": "25a228c81dfb98964b40945ce4c44df381b48cd6d505c5ba69866548141c5bd3",
+    "files": 15,
+    "notice_provider": "libcap2",
+    "notice_sha256": "04f9fb974e10f6ca0cd226811f72b3855f8383daad0e5de7adac8d5b0b7796c3",
+    "path_mode_inventory": "0ebe591cad5f3990cd66b87471303df6777e360754702af16005551b4bfdef60",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "libcap2 (1:2.75-10+deb13u1)"
+  },
+  "libcap2-bin": {
+    "bytes": 115137,
+    "content_hash": "6404b8ee315ce3eb8e273981650e419ff0e91aed5213d4975a6895f98944ea80",
+    "control": "e604e55f7fbe4eb5245e7b0b6dc53bd7ef6c7bf65a660583347b9949731bef52",
+    "files": 25,
+    "notice_provider": "libcap2-bin",
+    "notice_sha256": "04f9fb974e10f6ca0cd226811f72b3855f8383daad0e5de7adac8d5b0b7796c3",
+    "path_mode_inventory": "0d9463ddbb7264bbcf9a6f31c00b0d4d68b03050c7ca5571e3dfecdf56334403",
+    "scripts": {},
+    "source": "libcap2 (1:2.75-10+deb13u1)"
+  },
+  "libcom-err2": {
+    "bytes": 51766,
+    "content_hash": "bd43e020b8fed399db3eebf098111f10fba4c436fff99ccad72cc7e27c9764ec",
+    "control": "f9f0aecc65e4e0e928080f3965ce775d4de4b06d333de1a9423a594a617ca499",
+    "files": 12,
+    "notice_provider": "libcom-err2",
+    "notice_sha256": "2041b5febdc110151ca3372d01b16b85dda1888e33f3f60fce0f59940eed7d19",
+    "path_mode_inventory": "6b6f5beef90649246c8e847778aee90f562c2b936015c7d5319e46ba93565d86",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "e2fsprogs (1.47.2-3)"
+  },
+  "libcrypt1": {
+    "bytes": 225638,
+    "content_hash": "0ebc144d662e3197982d1bf3a7b8b35ca845e54c68811de0328b1f0d7c67585c",
+    "control": "32fae4f3ebcc3f352435d607489bfe74d0b00f699115ee254954d904234c35b8",
+    "files": 12,
+    "notice_provider": "libcrypt1",
+    "notice_sha256": "5a5e7ca0e9f3f9679977e3a3e9ede45ad92885a3297ea78e766979f9866c5a16",
+    "path_mode_inventory": "c77a7c41febb5bdafa5355e57573d9da02136c5e66cfcce7d1fe951980b75d9e",
+    "scripts": {
+      "triggers": "c0e5984317d90a62bd6cd8ae3085701c41be739887d9a341762669f9da1d5f57"
+    },
+    "source": "libxcrypt"
+  },
+  "libdb5.3t64": {
+    "bytes": 1883174,
+    "content_hash": "18d02510ee78b67e4504ba050176797a200ff24214a7cd318082ab60ad7bf3fc",
+    "control": "14ba61da1bf0c23382f3debca5cdd4968ed62b06ea0ff6033fe5bb149d66d783",
+    "files": 14,
+    "notice_provider": "libdb5.3t64",
+    "notice_sha256": "8b53da37d73289d9df7317b3a2dbe16491f1fa9fec8b77b86d69704b40ce2c26",
+    "path_mode_inventory": "b77917b38703b9d44778f0f05cb76bc3f0aaaff3aace4748936624e4dbb6d0bb",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "db5.3"
+  },
+  "libdebconfclient0": {
+    "bytes": 24814,
+    "content_hash": "25acadc8b394bc86d05df16e70975e523f8f839a7d8d6d5e22c1cafdcef741aa",
+    "control": "b12040354f8ad15980bf31702cdd56fa497ea42e97602fd23d1aa47731879505",
+    "files": 11,
+    "notice_provider": "libdebconfclient0",
+    "notice_sha256": "cf63099896d1c0f6529c41b8d95738e6fea342ffba609187d339c4f38ce36ecc",
+    "path_mode_inventory": "257f5903bcbf251b2125082d4a76078d9ce37c3e8de0277bdaf96a1d8a11e4ee",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "cdebconf"
+  },
+  "libedit2": {
+    "bytes": 238723,
+    "content_hash": "b002ea172b9c1e34a67bc497c523c67bb74c3f0a4e98113cb083990a1f1d3bfe",
+    "control": "d58619e20d12fa95e70632545dcfef09e62139fa7a77b6ec4a13da1823015c24",
+    "files": 21,
+    "notice_provider": "libedit2",
+    "notice_sha256": "2b53671050f6319be6fcdcafa434e8ccb8af629359b4afc83185867204f3927d",
+    "path_mode_inventory": "3cde09f501df3eb6c3f4c55b12074681107d99f574e3c96e8db0a83f339d79ad",
+    "scripts": {
+      "triggers": "c0e5984317d90a62bd6cd8ae3085701c41be739887d9a341762669f9da1d5f57"
+    },
+    "source": "libedit"
+  },
+  "libelf1t64": {
+    "bytes": 1221123,
+    "content_hash": "94497b7e17b6f574a0605b380d454e20d3f01a9c63b70c2a2263f679d30053e1",
+    "control": "71cbcf841330dea15cffaf15db53651d19a2b2df128a0f4ddf68f6eeff1cd9b9",
+    "files": 34,
+    "notice_provider": "libelf1t64",
+    "notice_sha256": "657e078ed1e718b57ca839cdc38bb93196a0009488bea43cd0f429e7531530fa",
+    "path_mode_inventory": "bda2eca999e35a77a0aca4b350e592c186d192fe5dcee09bfac2da9048f6fd40",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "elfutils"
+  },
+  "libext2fs2t64": {
+    "bytes": 525306,
+    "content_hash": "9f5783fa48239e42260d41846fbc6c8b19c233251063524456096195660eaa09",
+    "control": "513c764ecfadfaa6e87010d461e76003514d720054df05c7b599d1486ef3553e",
+    "files": 17,
+    "notice_provider": "libext2fs2t64",
+    "notice_sha256": "2041b5febdc110151ca3372d01b16b85dda1888e33f3f60fce0f59940eed7d19",
+    "path_mode_inventory": "7161bd851734ca70461c25180043910f3e2f973d0bdfa979e07b1bd3d44b251c",
+    "scripts": {
+      "postrm": "08b8474bea1df5e1799acd8293993d3d06678e56657824eba90a37a52d3e94f1",
+      "preinst": "d4f15fdebd561ca78379311cbb12a4fbffcda2286c7b6da3e96652d927619061",
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "e2fsprogs (1.47.2-3)"
+  },
+  "libfdisk1": {
+    "bytes": 571305,
+    "content_hash": "7f96d173cc01787201691f80ca9b335b8c7d6cdcc6fb81011302d4a005ff5089",
+    "control": "b023a31c7a1a8b15a6bbfaff33c678c40f8fd41911bca767903f96faf9c410b8",
+    "files": 16,
+    "notice_provider": "libfdisk1",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "bd64eac95803488579ad553cb41a914d7e4885d29f403356b38f89a1a9697fc2",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "util-linux"
+  },
+  "libgcc-s1": {
+    "bytes": 182901,
+    "content_hash": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+    "control": "4ba5fe45998229ab1aefccdec602b925977e53cc97bbb28fc12412ac165459fc",
+    "files": 11,
+    "notice_provider": "gcc-14-base",
+    "notice_sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+    "path_mode_inventory": "8f15b6b025e8cb12146b772e3f1cd73070dd474ec5c09b7c85e8642ce49819ca",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "gcc-14"
+  },
+  "libgmp10": {
+    "bytes": 889015,
+    "content_hash": "d0d0265eb01770f17afd0f7c8c0622f80479dcfbbe13653a0debeec61464e622",
+    "control": "cc2d2b29ab036c649b9b18225b44e6e7f0797d6920181ef187b9581b809d0704",
+    "files": 13,
+    "notice_provider": "libgmp10",
+    "notice_sha256": "7d366aef5ba325150246de1d7820c4c9926cd27ca61a69948492b26cd3b61601",
+    "path_mode_inventory": "e1467435fa6114f99362f6ebb2aa23d9572eb3e1558faaf9a354d7d9651acbd0",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "gmp"
+  },
+  "libgssapi-krb5-2": {
+    "bytes": 415093,
+    "content_hash": "92e4d11b61d702ae5bcb4293c9af69625ea1cd62aac0d87db9b0344217d749be",
+    "control": "3a5089a1f639c886d653e245c45c0c5fb8a9fdca9bb14fa094dd7c860b6b5ee3",
+    "files": 17,
+    "notice_provider": "libgssapi-krb5-2",
+    "notice_sha256": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816",
+    "path_mode_inventory": "a8f56b2b2215ed547c5af282c8bdc3566beee45e01d3a99d889017ddb0005c7c",
+    "scripts": {
+      "postinst": "e4281cab5316aa28177447f8c8c5ee6e17cfdcad3edca77c81fc77670fe0a5f4",
+      "postrm": "c0d36c8ab48f121e21895ce5b23d7bc2c2c77d10aa7f91d405a64b0306f0e035",
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "krb5"
+  },
+  "libhogweed6t64": {
+    "bytes": 465020,
+    "content_hash": "b059ed155115ac09da295322de48ee1ed58ef5fa45edcc9e12ff0e94636ef25f",
+    "control": "95bbead2ad9b1be4578147ae179b77262129454e94914906fee83700a57f3d0f",
+    "files": 15,
+    "notice_provider": "libhogweed6t64",
+    "notice_sha256": "344396197142cd506468b20029ea5722d507c980129bb3db4af02424ed6f39c6",
+    "path_mode_inventory": "35ad3a1de8efac2e70876e6067e217915b0068d1a34c552122d8266ae8fb5091",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "nettle"
+  },
+  "libidn2-0": {
+    "bytes": 370179,
+    "content_hash": "90b039bcdc4578f8e1c4935adf8dbb525e36a164deefdbbb8c45bac347d48278",
+    "control": "8fbb6e69959f427428217e1acf62c3c91b4582379a3ff5f870feebc8feb6215e",
+    "files": 96,
+    "notice_provider": "libidn2-0",
+    "notice_sha256": "32df8170a3c5e55c553f684576a2911e6a0611320ccd7fd65f7dceae26be61ee",
+    "path_mode_inventory": "bebee90edba32dd9b917db89d1e8ab12b747b0b62d5b57100ec1ce9987d02b94",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libidn2"
+  },
+  "libjansson4": {
+    "bytes": 82612,
+    "content_hash": "60707a62fe6c1228c3389b12a13ca4efd76defc5532473e547a29e99cf7d2a6e",
+    "control": "c5e294ac6f1a8d42598293422504bd5ab9ee59a87bd8c65b39a56ae592dc3eee",
+    "files": 16,
+    "notice_provider": "libjansson4",
+    "notice_sha256": "29347e2528ab31d20e8582b09aa89cd878d306c59a273541141c9aede1903cb8",
+    "path_mode_inventory": "68695dd4b14529e18526b74900f5e2d6c33ff98672bdcdf53ec4ac792189ce20",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "jansson (2.14-2)"
+  },
+  "libk5crypto3": {
+    "bytes": 255271,
+    "content_hash": "782e113c8186a413b422ff2bf989874f9a5496002fd6f0ca05bd136eaca4b8b3",
+    "control": "16efab4750dd410ebe32ee1b0f18541ba21b9ab082de0daf9ab708f0fdf1b7b9",
+    "files": 11,
+    "notice_provider": "libk5crypto3",
+    "notice_sha256": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816",
+    "path_mode_inventory": "89e0ccb841c5e600d44ffca9d39ef975f1100bdd0f227800a6104785727549c0",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "krb5"
+  },
+  "libkeyutils1": {
+    "bytes": 25890,
+    "content_hash": "0b11ad17be0300b63ad4eeb4c6450fed24d34b7b740f23e5363dcb29ee6d5eba",
+    "control": "e7c53cbb613bdc97505f5963dc9fc993d8d1c7ac62e6030962ad8670fb323b96",
+    "files": 11,
+    "notice_provider": "libkeyutils1",
+    "notice_sha256": "73f5682b0466f41cea2b9b7f1ff8a8052464f6c09fb29eeac4490512af09bd50",
+    "path_mode_inventory": "3a58f76528b4e8139ecec9c62b2910cca534aa4465337bf4264d46ab8e449fd2",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "keyutils"
+  },
+  "libkmod2": {
+    "bytes": 129526,
+    "content_hash": "ee6c50ebac79aa9795e8bf9aa01d94c99984d09d22598c66be0f8ba917b62179",
+    "control": "aebdbd33f5f4c0cb4f67faf9b9f4971701457f06a3fff2dccb6520f75b8a7cea",
+    "files": 12,
+    "notice_provider": "libkmod2",
+    "notice_sha256": "86ed604b818ec1e47ad0e364b6261b8a11e2544af6f833c625dcf2311c1c8f13",
+    "path_mode_inventory": "843aa41dbdc7fdc1183904fa00964229136fa1dd7bf3d8851181754c00bc008f",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "kmod"
+  },
+  "libkrb5-3": {
+    "bytes": 1047801,
+    "content_hash": "cf58784dc2160fbab7968edbfa8a789c7149b5c81ae2e8300286f98763c4d92d",
+    "control": "ae25cff8206134feedecc58258ad89cb93a47a348d0df2e8a7819597138968f5",
+    "files": 21,
+    "notice_provider": "libkrb5-3",
+    "notice_sha256": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816",
+    "path_mode_inventory": "7cc70fa8afcb126369982d0f20d5679728ee7da23ac143fe6267eb97758f49ff",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "krb5"
+  },
+  "libkrb5support0": {
+    "bytes": 120467,
+    "content_hash": "b4e2515f3d5ebda994498cee895d7ba3942ac9182570087acbd1638df2b8acf4",
+    "control": "2feda8143c395712fce1fa3e1660d1dd6919f24dd642b7ca5389d9491bd2b1d0",
+    "files": 14,
+    "notice_provider": "libkrb5support0",
+    "notice_sha256": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816",
+    "path_mode_inventory": "c6d7f4cdc69440a7ede2b0e9d8fbe6e7b9cd6407f542920597ccbd07e8ed4321",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "krb5"
+  },
+  "liblastlog2-2": {
+    "bytes": 63121,
+    "content_hash": "abb76aecbf51479e6e193873dfddaa1b88667dc0b1db82a11286a67550ba1557",
+    "control": "fb868b36eb5a1bfc91bf16750cbc3eb42955b5f8e156e50e13407bb87b363f14",
+    "files": 13,
+    "notice_provider": "liblastlog2-2",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "ee790721b99105f31fc349ba6e1ad0e43064fac423a97c94c33e94d86de42b66",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "util-linux"
+  },
+  "liblocale-gettext-perl": {
+    "bytes": 33403,
+    "content_hash": "764c10c723ccd6e45e5637c0be3c74f20997971da9aad77b8cca73c13494a493",
+    "control": "1195e81d195c3b9dddf74578de9c530611d1f62bc5901b0d3383a37fb989ff6d",
+    "files": 23,
+    "notice_provider": "liblocale-gettext-perl",
+    "notice_sha256": "50e5a70dc8c77272c16b26f5e3104bb0bfa0f98bd956913662ec5e31470d43c0",
+    "path_mode_inventory": "e9f94c8b0abb5b8a467668ee212664b287d9658fca3324bd3b0f2dd0531d7fe5",
+    "scripts": {},
+    "source": "liblocale-gettext-perl (1.07-7)"
+  },
+  "liblz4-1": {
+    "bytes": 159125,
+    "content_hash": "c31ec4c7c82755a38b2f3fe066fc0c5518cc91a601a268fbcd19bdacb1f22e1e",
+    "control": "4ef080205af19a2fe95bb51d975307dbebaca6d4b22e72ed76b2f0bf1f5491cc",
+    "files": 11,
+    "notice_provider": "liblz4-1",
+    "notice_sha256": "8dce0cb8c5a4486e4aac00466e4dd4b0b5b28d70efe3b3256ea4594099a8509c",
+    "path_mode_inventory": "f3a1570624693c63be202c937d26d02ab0b54f6b39e3fb8372942f3d0c90a6ea",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "lz4"
+  },
+  "liblzma5": {
+    "bytes": 423777,
+    "content_hash": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+    "control": "374306bf01054ffcd9a099b5ff5ae36b57fca8c61f50ea71ecfa81b26769cec4",
+    "files": 15,
+    "notice_provider": "liblzma5",
+    "notice_sha256": "d755588e2d89d7845d0d4e718ac45d49ae9fc53cec4540af105963c20598f9d7",
+    "path_mode_inventory": "2d1a0d221d0fb46dca15346cc24664dcab23d2090a5bb98cd7d435c6e39f9502",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "xz-utils"
+  },
+  "libmd0": {
+    "bytes": 78702,
+    "content_hash": "7244ec3839b61fac0c1884fe08aaa040f26e8f1f35f1f5d3482eacefd30d1b44",
+    "control": "d42fcd5cc67efb7be035404c8b59b7c558e5d02b85301c326817b919a8dfdc8d",
+    "files": 13,
+    "notice_provider": "libmd0",
+    "notice_sha256": "4365ef6255ad553fce69dd4bc0e093472c5d0e41b8ea493a545cc926ce171aa6",
+    "path_mode_inventory": "628d67cebcb16fb37d975ebeb1419078aa438ece4857bf92a9ae73c6796429aa",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "libmd (1.1.0-2)"
+  },
+  "libmnl0": {
+    "bytes": 30903,
+    "content_hash": "4ec9c1096e0b954e3bdb03a62314ee7f49999045d3d55be3e4ded520ffc9baf5",
+    "control": "c41f82240bc6443ef609e41e055b5ca23cd7fdcbdf188f3ed43d63836ab68f4c",
+    "files": 11,
+    "notice_provider": "libmnl0",
+    "notice_sha256": "9fff1fa73055f485adf40e4e9138f73a9b61bafed5d62e64284503dcaef280da",
+    "path_mode_inventory": "ae86efb5e1d32ebe5b61dd05d3888d1ac6d083159b0cbb0e78f8cc418028bdba",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "libmnl"
+  },
+  "libmount1": {
+    "bytes": 547297,
+    "content_hash": "6d00f45f2e80e078e906e3eedecd3ba6913e39fef49bff361ee583f17f00ec05",
+    "control": "179b114c689b3b9a61d109ba5403c8f401cc5b34ea04112f583dac76dbc5b8a8",
+    "files": 16,
+    "notice_provider": "libmount1",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "67524fc5654da4208de38bae103f46d89ea8f8d68e9b67bdc6ef5cbeced27447",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "util-linux"
+  },
+  "libncursesw6": {
+    "bytes": 382760,
+    "content_hash": "47baa2e11579583654583a066b69bd5a5d2f22423081f707ed6c0c3ba6d538b7",
+    "control": "57e4ea7f3ea9e5194a4f2cad6a69e452db3aaa3666b63cf09c40ecc5dd6362ab",
+    "files": 15,
+    "notice_provider": "libtinfo6",
+    "notice_sha256": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7",
+    "path_mode_inventory": "33c72aa1c57330ad2ea047828a455d8fa912032839d1d16e4dafe7c992c89bd9",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "ncurses"
+  },
+  "libnettle8t64": {
+    "bytes": 531390,
+    "content_hash": "1b03d4a9cd9c8143ba50fe6396f36937e901a317d492d179f4596862c1731cfe",
+    "control": "99c33bdcb0beec754bd68ce6e35008aca2710c044a9269c534de55366aa12054",
+    "files": 17,
+    "notice_provider": "libnettle8t64",
+    "notice_sha256": "344396197142cd506468b20029ea5722d507c980129bb3db4af02424ed6f39c6",
+    "path_mode_inventory": "c3da1b3217ec661a9d29c6c39172998a9663171231eb75913b8ea941575b9aab",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "nettle"
+  },
+  "libnewt0.52": {
+    "bytes": 160047,
+    "content_hash": "083faa786377345d00669886b50eb4b3767d572518a668e94cda1ae34d027d28",
+    "control": "97c763b8eb46893ed535b44a29b4bca833b2ab80205fd926e8274fab6707717b",
+    "files": 250,
+    "notice_provider": "libnewt0.52",
+    "notice_sha256": "ccb582abd7b511b64b011726587d0c934374c4e0cdb5d67b8809190434006305",
+    "path_mode_inventory": "3ad9b906a348f2d87ec3ed10505aef6c93d42ad37319be9fbacc296d7222917d",
+    "scripts": {
+      "preinst": "f82fd9acb2243234dcfa4ee7464fe438218c5772c9999113ffe32d66869002c5",
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "newt"
+  },
+  "libnftables1": {
+    "bytes": 1057251,
+    "content_hash": "c7cbee3dce8452ae5c3c4269f6f52e96b896d36a46ea3c490e0e11e8ff359896",
+    "control": "19c5051f001a2c5b7c3552c1ba5059a811f050a352c4bb52c42bc927de25ed0f",
+    "files": 19,
+    "notice_provider": "libnftables1",
+    "notice_sha256": "ede1a9831433483bf9ce57f46af958ff7591799aff8fdff1368a8a4cf2323996",
+    "path_mode_inventory": "f9154a98c95f1e797ff304e93a7fa2476b56b6cda501cafd8e48f6e7dda9d8de",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "nftables"
+  },
+  "libnftnl11": {
+    "bytes": 222822,
+    "content_hash": "1b3eae46bfb9c6ab44e404797fb45278045f926d73974a84097ad47a3e27d983",
+    "control": "21f7f2145af285bb326ae6ed22efbdb51e197b23c685fece24c2d7055eafaebb",
+    "files": 11,
+    "notice_provider": "libnftnl11",
+    "notice_sha256": "04504e56793a5499dbb92a072196d2c4f6cc70e8514747543df19774e46bcc6c",
+    "path_mode_inventory": "088f6c4986bd7e3020185447e5e9d24cc38018e551a3f5386754bcd592b10cea",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "libnftnl"
+  },
+  "libpam-modules": {
+    "bytes": 876854,
+    "content_hash": "9679ade117f8775ac0471f48a92652ab8e8dcda4e2ff06de75158cded9cfd83c",
+    "control": "190e0a6c971847f8b98bbc8d604f56fa166cd341286d541f04d8ebc536ec7c1e",
+    "files": 77,
+    "notice_provider": "libpam-modules",
+    "notice_sha256": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb",
+    "path_mode_inventory": "b8ed142bc3fbaebfa4e07fd2b2316d4b92fbc04fe8f4acdf73276170a85c5de1",
+    "scripts": {
+      "postinst": "ddf77f362eeeb9720f05fa59cc2583aeda90a25ec721dd6807e0eda568ce84d1",
+      "postrm": "c731f0c0da75870e0454a597124dede134fd4b1dde145586c62142205c819829",
+      "preinst": "87c5a9bcde481ad65bb699df2693b69756622e6d0a6592b2f2d5d881b97e0580"
+    },
+    "source": "pam"
+  },
+  "libpam-modules-bin": {
+    "bytes": 186730,
+    "content_hash": "cc72066d008444317738e8e931d6131b301466b4e2dd5ef5baa75fb1a45d61a7",
+    "control": "4ec2a780704a46463af092ed2b8ba5a988fc12cf7edc3f176f6a22dace11009f",
+    "files": 23,
+    "notice_provider": "libpam-modules-bin",
+    "notice_sha256": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb",
+    "path_mode_inventory": "3a854156488314eb3f36715c69fbedd4241740565d8fef44c3107fc5a8615b09",
+    "scripts": {
+      "postinst": "d772cad158818805843cc24d0c7d2753886f774efc9e52f57e603dfcdca2ff9b",
+      "postrm": "3754b8b62d3e2daeea56d39ec6abaeec00a4d5694ff3d0a4ab9fe50d70ec9b8c",
+      "prerm": "0c4fbc6be55724a419356a8fe592efd2fde03c7c3f0bbc0692119654ee58a015"
+    },
+    "source": "pam"
+  },
+  "libpam-runtime": {
+    "bytes": 738761,
+    "content_hash": "b02792c9ed6174db695a653b95ef3629fdac3a73ba1eff1754ab161b5711bfbf",
+    "control": "b8878a3e900b0b8a493fc79876c9d8d61e22a1d05887ca89e9e08f9d6c64779a",
+    "files": 352,
+    "notice_provider": "libpam-runtime",
+    "notice_sha256": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb",
+    "path_mode_inventory": "55617e22b0f3ed4f6b1d18d1a541db342b181b3f00686c14934ef4bfee04549a",
+    "scripts": {
+      "postinst": "df5d1ba9ea9787e230eee0a0a8feaee02265cc30485b6bd9f6828bbedb4eb401",
+      "postrm": "08ec7174480d09bfc2b6097db0ffba6cecdfebfb62ba1680c79a2113abf62821",
+      "prerm": "bc0642a144204182b6a437947679bdbe86c62febc44700aec5a27a4d43a49727"
+    },
+    "source": "pam"
+  },
+  "libpam0g": {
+    "bytes": 130338,
+    "content_hash": "4f5bde27d8df2de6ea8990319b42d9974f56a3ba9907ce7296fd0f8964fc9fb1",
+    "control": "4235b90dc64f107b2b9fed1143f72bc9c2fde667f75310c43e53e3eed9b16485",
+    "files": 23,
+    "notice_provider": "libpam0g",
+    "notice_sha256": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb",
+    "path_mode_inventory": "77f4d99c084f964564d2794ec9b458682a70d73503e316dbb0496696d4f01ab9",
+    "scripts": {
+      "postinst": "115eb8d446552fa63d3dff297ab1c69c065c44a50f7dd69c34284c8991b589c6",
+      "postrm": "c731f0c0da75870e0454a597124dede134fd4b1dde145586c62142205c819829",
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "pam"
+  },
+  "libpcre2-8-0": {
+    "bytes": 774938,
+    "content_hash": "e226f661d918f04daf38cdbc4806b7ed7d6ef95c7eb0ade692fc350e31970040",
+    "control": "602a9bcfc92e5ab4e52752d4e59465c4f41c3a9a8508b73df4ab0c5e5dfc8c9b",
+    "files": 13,
+    "notice_provider": "libpcre2-8-0",
+    "notice_sha256": "e915cde4251f96ec6af107ecd2e194440a4e69440893b0c982802f8a1e4ae40a",
+    "path_mode_inventory": "ff55180372f72a78bace5712af6ddb142542d0dd3402ec87be4de4ddea445df8",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "pcre2"
+  },
+  "libpopt0": {
+    "bytes": 137610,
+    "content_hash": "07f649b706852af937654295697dcfc7858f3295718ec18681dce1704663e4f2",
+    "control": "1eefdab507d716c75032b64cf8a29924c7d4e52d0cb069740aa166054b1c2a85",
+    "files": 121,
+    "notice_provider": "libpopt0",
+    "notice_sha256": "d4df144f2f9da9165a60e67c5f3f8cfcbacafdcfb96adcdee5d6717baa2d4a81",
+    "path_mode_inventory": "d9e781e51ccd9600ba8f210ed001c20e2a1878a0a6b4759cbc0292d227357fcb",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "popt"
+  },
+  "libproc2-0": {
+    "bytes": 229399,
+    "content_hash": "c9d61caab1b2ddfc3f17edb95be31b9809fcb2daf27d853dff615bc4ebd08b4b",
+    "control": "0ccedaabb30a012314d4457cb47543009eaf9ad3e6adba0d63e2cea67b965954",
+    "files": 13,
+    "notice_provider": "libproc2-0",
+    "notice_sha256": "90a66617c36d83068b52bbb77cbfef1234f526bfa287156d9d05f7df4d339539",
+    "path_mode_inventory": "902603c45e1f9a25ad5ef6d7ae5d2cbe678da10763dce180dce2ff3d86227989",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "procps"
+  },
+  "libreadline8t64": {
+    "bytes": 451775,
+    "content_hash": "eeadf2b5e755c9f183883feea2d9b5b28560284275d5f54d3e55d0923b1d0967",
+    "control": "ea264bc215f1fa6ccaa9b1550b09085d9886155f9f096779a42dc633cf1fd01d",
+    "files": 19,
+    "notice_provider": "libreadline8t64",
+    "notice_sha256": "854c6f5f249a109a913e1e58528445c4fec96f063ae8ba496bfb2b460bcc6866",
+    "path_mode_inventory": "24dea1e1d13c21fbdbeb365720e307f34e6c6d95bb11bd8aea6ae9fa7c682e26",
+    "scripts": {
+      "postrm": "c58d2634c82e1f30f8272346f22132c5ba72ce90e0fad9211688821e992a98e4",
+      "preinst": "3e80595cce09408210cd772572b7ebcfba3d04f21a882bd6863b9eac27eba75b",
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "readline"
+  },
+  "libseccomp2": {
+    "bytes": 190563,
+    "content_hash": "89d5138e05fb6a86b9afd8b54dc0fb4b14f4c27c05e6c5f767c2132bdf808531",
+    "control": "a834a316101a767754f5b1487f2b4da10ad880138b31a996d627b821844c4b64",
+    "files": 12,
+    "notice_provider": "libseccomp2",
+    "notice_sha256": "6da0653a365b80ab31478dbfe9e7c358e80d58b6d2b52b4e16b4dbb42d7d9f5c",
+    "path_mode_inventory": "ad7bf53701c7e38b9b2e6ddc517a8f9a11905a278648ec16e4349437b3fcc6ca",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libseccomp"
+  },
+  "libselinux1": {
+    "bytes": 208162,
+    "content_hash": "68bb8d32bd8d6d7d2f5952a169db03d1484b46ae1e52abccdec42a19dccea5d5",
+    "control": "336be5b324cd38383a3bb65ea93786e2175914ade9f0d3690fd421d92e8b2881",
+    "files": 12,
+    "notice_provider": "libselinux1",
+    "notice_sha256": "864f1bb189f609075d580b8c4aada16d85a44546884f1687989e1cacc8c56751",
+    "path_mode_inventory": "034491a702cb5e3bc24e76e8ba4ce46f203a9c8a16827ba7e90f973f0f675219",
+    "scripts": {
+      "postinst": "d12ce1c34fbc5460fd38659e871fb0018db5f6114d4a7ef4556b017c823c61b4",
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libselinux"
+  },
+  "libsemanage-common": {
+    "bytes": 8629,
+    "content_hash": "65375d886749c236bd1da4d9990b7c2469d2fe66019a28e5614f6814376d3dcb",
+    "control": "bb2d7271bfabafd697cd98fc66d1a4c07a065b59a266d818cdd2fab307c58b54",
+    "files": 13,
+    "notice_provider": "libsemanage-common",
+    "notice_sha256": "fe5876a94047cafbeb8b164fd98304912d94b6028e19415f08b7a8a2f90645fe",
+    "path_mode_inventory": "02ac9b5ec30d72fcfe480873af3904bb7b18036d4d00a1a896287c3f45267abc",
+    "scripts": {},
+    "source": "libsemanage"
+  },
+  "libsemanage2": {
+    "bytes": 292658,
+    "content_hash": "f97da7505d17ad3bdd8fc56302256df7e158e5e0d8b02cb766654199cbc406a9",
+    "control": "100cfd2c6c4876ef53c5b23de108720a793396b0b60997a5a7142b70ad036587",
+    "files": 10,
+    "notice_provider": "libsemanage2",
+    "notice_sha256": "fe5876a94047cafbeb8b164fd98304912d94b6028e19415f08b7a8a2f90645fe",
+    "path_mode_inventory": "b0d31262ac66fd695c149f6d1d0b5f82e999de8ef7cb96a8868a6f5f1e6123e6",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libsemanage"
+  },
+  "libsepol2": {
+    "bytes": 831040,
+    "content_hash": "3595d2d3a6d24695e7953f4f00cdfe6974c9242d9a8dfee8998e77fbf7b2ba09",
+    "control": "117acb0b5d17cb558c6e3c8de48ce9ba75d8805b17b688ec3b3181a32de73666",
+    "files": 10,
+    "notice_provider": "libsepol2",
+    "notice_sha256": "78d2a34606a0302057ec499a3b3c07bcbc43ca334064ce4c80891a0f69c8f6c6",
+    "path_mode_inventory": "7d67832bdfdf8eb16dcb9f4e1db3ab5f172da500f5b6a23b511aec635890e1d3",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libsepol"
+  },
+  "libslang2": {
+    "bytes": 2409916,
+    "content_hash": "49b52a2cbe0f2257f4f7c68a0eaecd90962edabf08097611548b3ea4bd73292e",
+    "control": "1e6dd80ace7eb79d202e1a6406f07a566c24351c15c67a04bcbe6c822a2504cc",
+    "files": 20,
+    "notice_provider": "libslang2",
+    "notice_sha256": "4dd1b22c5be50fb61c6722022392d6259fdcd3e0f9e5d2e16d8fa7cf4bdaf3e0",
+    "path_mode_inventory": "5bc45346f9b7cf1d0dc2360f1ce90a096724ab7195df158e74b90efc9cfd9110",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "slang2 (2.3.3-5)"
+  },
+  "libsmartcols1": {
+    "bytes": 358289,
+    "content_hash": "d96bac9c8805685f2734885098a214b82950da6ebb182c27a6b7a124a0323392",
+    "control": "280b1bb5b1af5a6f90de5b48cf38abc9671450e5c100ba59e2e3e35435fd9f70",
+    "files": 16,
+    "notice_provider": "libsmartcols1",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "3c0193d69df43bc034e4268c3b0fd8b2d78d06d7426cc03b79617ac9bff8d430",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "util-linux"
+  },
+  "libsqlite3-0": {
+    "bytes": 1813949,
+    "content_hash": "0a459adaffd901109f7811ab65f58e7a957b4907d05539cf3d1184efdcde0468",
+    "control": "7e14bf4f13c6d5c4e7726c8f3ee066f0cb330ea53e2164dc47c74265b5ac02bb",
+    "files": 14,
+    "notice_provider": "libsqlite3-0",
+    "notice_sha256": "7b1679aaa97e6e49ec12460eefa85a82b432053bc468dd89dbdb50f2326589f3",
+    "path_mode_inventory": "e7d6c5fa35087cde1fa49ac11313fd1bd49e3e2c82cc9a9cbeafe4f19b537b2c",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "sqlite3"
+  },
+  "libss2": {
+    "bytes": 68158,
+    "content_hash": "c5d38d71984c1bf774c1254238636e605fc4e0dc24d853f709921eb740327f4a",
+    "control": "1c3db485b104d52a420139203ce33040dadc241e7efa6c2043a5cc3312bf4305",
+    "files": 12,
+    "notice_provider": "libss2",
+    "notice_sha256": "2041b5febdc110151ca3372d01b16b85dda1888e33f3f60fce0f59940eed7d19",
+    "path_mode_inventory": "512a2d95a0f5ca4da71d4816485853718568633787675bf9e7f8642302d73e0e",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "e2fsprogs (1.47.2-3)"
+  },
+  "libssl3t64": {
+    "bytes": 8032593,
+    "content_hash": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+    "control": "e6ae0281641fda52fa2008c1241c1980b9edb90ca34be43d72971025845506ee",
+    "files": 20,
+    "notice_provider": "libssl3t64",
+    "notice_sha256": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+    "path_mode_inventory": "714f3df57ac331320123d67a471cc20864349b000fbf05421c254f7ec298dd41",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "openssl"
+  },
+  "libstdc++6": {
+    "bytes": 2642118,
+    "content_hash": "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0",
+    "control": "b11c92c5307bf79ac50b489ee7bff067417b6e8b33d6d0c99da897d37e004c19",
+    "files": 23,
+    "notice_provider": "gcc-14-base",
+    "notice_sha256": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79",
+    "path_mode_inventory": "3f0e25ac700c9a4be24467ea05a8d19762612015588d7cede2c401e9b0bb054c",
+    "scripts": {
+      "prerm": "be4d3d37ee6abd9f99c8eddd0c20e012aaffbdd984fbbc3ed6322adbd32a93f2",
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "gcc-14"
+  },
+  "libsystemd-shared": {
+    "bytes": 6972988,
+    "content_hash": "2d349824e57f88507e2a33360610d8afc143a4ad5e80ee4bf8f37b826d6f37f9",
+    "control": "717e2507cd4d9c71fb10ececaf2d7175f2c3e1403b68a51b2d36dd098b3cf349",
+    "files": 16,
+    "notice_provider": "libsystemd-shared",
+    "notice_sha256": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d",
+    "path_mode_inventory": "eb76581c7ca4c1070273ac8c88b56d35595f5f8f924072d12269f446385749e4",
+    "scripts": {},
+    "source": "systemd"
+  },
+  "libsystemd0": {
+    "bytes": 1196860,
+    "content_hash": "ab0d4127b5e46e6f8c015a1db15a62ba9ae274cdefa150083adf90ada0600ea1",
+    "control": "801f3e45ee84636fc7a3a4cacb87427740acc77e399ef9ebbbbce00f177ed8df",
+    "files": 12,
+    "notice_provider": "libsystemd0",
+    "notice_sha256": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d",
+    "path_mode_inventory": "eabe18df929a27ec94b8379b45c216800c983b14f60c12ffe98e8f6d61c7c287",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "systemd"
+  },
+  "libtext-charwidth-perl": {
+    "bytes": 22597,
+    "content_hash": "3a1d44df306e0252e8a16df07eba457bc9f2ef736ee890a1c35ffdfd548eafa0",
+    "control": "e541affacbaa847061ade143b40f47036d0a8b45ddbc0473b8f83ba3d3da80db",
+    "files": 23,
+    "notice_provider": "libtext-charwidth-perl",
+    "notice_sha256": "a8b977da6e759fe80e5669f3624394b989f5693976a44c71d661ff00de081885",
+    "path_mode_inventory": "ebd217de4aabea8115504c2696aa6e7faa4a9cdb0a85b71638a15200a4870b2a",
+    "scripts": {},
+    "source": "libtext-charwidth-perl (0.04-11)"
+  },
+  "libtext-iconv-perl": {
+    "bytes": 29707,
+    "content_hash": "542c8500e1742a120d7586eee3157b7240d47f2670ae73fc987ea404df53e875",
+    "control": "b5c81bce2c5e4147d53240f9599fd7789786a611b6ce0c29f9c2dc08ddb23cd2",
+    "files": 23,
+    "notice_provider": "libtext-iconv-perl",
+    "notice_sha256": "b905ff9bd77556cec248d936a8532bc2c8f245d538c75d4b410a94da6f87a31d",
+    "path_mode_inventory": "211927fb1578e68866ca9ba148a1ed87a1943c370927c85c5a81017facf7607f",
+    "scripts": {},
+    "source": "libtext-iconv-perl (1.7-8)"
+  },
+  "libtext-wrapi18n-perl": {
+    "bytes": 13141,
+    "content_hash": "17f98c7c09af8ac3bdbfd5a5dad32f3f51c71b02cdfc411366f49092a395de85",
+    "control": "bd0dea11b016b72dd1c7e568efca3b80968c5516c6c5ecc83828396775c7581f",
+    "files": 15,
+    "notice_provider": "libtext-wrapi18n-perl",
+    "notice_sha256": "04670c33e3250932ba698b12e609fe6a7c7eb847c2fa5d05baaf2782e5935375",
+    "path_mode_inventory": "3e308ae982486ba1c200812242c2bb757b1b01e2ea94d7e75d03f9822afb7032",
+    "scripts": {},
+    "source": "libtext-wrapi18n-perl"
+  },
+  "libtinfo6": {
+    "bytes": 551626,
+    "content_hash": "8b9f6a7983e9418564e48a627518de4c03917b56efe68d7f3e93bd8fffa1cc10",
+    "control": "2f5b6b3561687071e90144133df517f1d0b32be1a999b37e87f79096bcd72760",
+    "files": 14,
+    "notice_provider": "libtinfo6",
+    "notice_sha256": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7",
+    "path_mode_inventory": "286e5eb5e7f3eced42b66345ea60e5c1d2cd6c147d3acfdb642d0f23335d04dd",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "ncurses"
+  },
+  "libtirpc-common": {
+    "bytes": 19875,
+    "content_hash": "300f582e2c9151a8d329568c705cadc76252c417147312fe331c4560d2c7a6c3",
+    "control": "7189f06b4d2ba15830248843f0cfdc06189617bc201bb541fa783fd1151c91c6",
+    "files": 14,
+    "notice_provider": "libtirpc-common",
+    "notice_sha256": "62dace47736a4373ec5b19af67e82518ef43b243e9e87f753421213c5f1688df",
+    "path_mode_inventory": "28930d50d7dde424ebbc296240285ea9e9a789447c96c0d1657dbf7bc8b21b4d",
+    "scripts": {},
+    "source": "libtirpc"
+  },
+  "libtirpc3t64": {
+    "bytes": 212997,
+    "content_hash": "ef4536c09bf5063554310e22d586ae90990100ba66d2fe7c35660e9e658913b6",
+    "control": "aeb325bf20eff6efc053bd9d0167ae388054497d299554d0ad5649c0050d832f",
+    "files": 16,
+    "notice_provider": "libtirpc3t64",
+    "notice_sha256": "62dace47736a4373ec5b19af67e82518ef43b243e9e87f753421213c5f1688df",
+    "path_mode_inventory": "c8e17f1dd7c69b3fdb4da539e71a4882542bc2e0f0001c14d738b257458a0b7a",
+    "scripts": {
+      "postrm": "221ca29fb17c68e3f95522826194a30858eda4dd3f5497cd741641f60da7acc7",
+      "preinst": "0252da96594e343918cea054ce582e33a6db98c60ae15984ccfb25ec9d0c460f",
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libtirpc"
+  },
+  "libudev1": {
+    "bytes": 346015,
+    "content_hash": "5d41c284f5a93b05bc7d648b61a02dd2bb9ff05b2261ad1a8b7d96044a0cfa88",
+    "control": "2ae0bf73721d7f3f90d52cceb5237123eb31e3d36b4526ab3b5d754f79b3e1b8",
+    "files": 12,
+    "notice_provider": "libudev1",
+    "notice_sha256": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d",
+    "path_mode_inventory": "1c25e1d735e3224f27db76ba64ff8ca64e7b4ea631385093766e6f3e6e1742af",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "systemd"
+  },
+  "libunistring5": {
+    "bytes": 2105025,
+    "content_hash": "6dd3490bef06ea1096f32d10766b7e016cf579bfae8451d1b7df15ce05b8aa46",
+    "control": "4ea2bfb69e42852c6fe71ab457dd68df36de215d269edcdafcb8400a808da86b",
+    "files": 12,
+    "notice_provider": "libunistring5",
+    "notice_sha256": "a585cd2cc2a5fcb8e58f12c7a710a35e06e5b897c59cd5ae4a7d835f0b49eae3",
+    "path_mode_inventory": "cf1894ab0b5d387b7e0c5650fd08c2de6240c48ddf56048c4becd020b26b491d",
+    "scripts": {
+      "triggers": "d375177f2ddeec375a8af756e66177c556566ad114898ad292bfd205b4fcdd74"
+    },
+    "source": "libunistring"
+  },
+  "libuuid1": {
+    "bytes": 83743,
+    "content_hash": "c1bf4c4c3ff48c57fabf93307dfb56996b60cfa33927afc4158b5db36fb2721e",
+    "control": "b6aae31d6792cbc123b33cadc2c622c57324fc8cb6336385bae791089d459443",
+    "files": 13,
+    "notice_provider": "libuuid1",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "b505e50dc4d4620c108f96843599f732ae3928b94d893f0177bd78fbe2b64a74",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "util-linux"
+  },
+  "libxtables12": {
+    "bytes": 85195,
+    "content_hash": "4de5aa59faef5e98d6ba9f5f521a915be5641f224f597862f8d29e8319e8db16",
+    "control": "08da05a517880b98940f6189f0d84678315dc9f72ad022d330c82dd75b2bf3d3",
+    "files": 12,
+    "notice_provider": "libxtables12",
+    "notice_sha256": "1f222344466008db3d978986ddf49e088473c807073d5d36a0d0768c54effd95",
+    "path_mode_inventory": "197c273134ac5072d3ea5df405aabe0444381264980dc6e3edd8959c79e6434a",
+    "scripts": {
+      "triggers": "1dbe55839bbaebb58e032a4d423751e5a53fc12f159a1deda90daaec8b3dc500"
+    },
+    "source": "iptables"
+  },
+  "libxxhash0": {
+    "bytes": 79175,
+    "content_hash": "81da7064d56fc044f5db4bb3c1e80ff50a4986dcbbf80d958eeca565b44c157f",
+    "control": "5f5b213347bcd1bc1502192e95d492aaae2eefea1128c5f309a466e0886694cc",
+    "files": 12,
+    "notice_provider": "libxxhash0",
+    "notice_sha256": "81affefe3047c8a88a9e4c94c8c698f51a7e0787e75b58e901bf1f8fcd433f58",
+    "path_mode_inventory": "024d3ce6b3f4596b01468926932c9ad1dd02c64d9245ba318d98f6fd391381ea",
+    "scripts": {
+      "triggers": "c0e5984317d90a62bd6cd8ae3085701c41be739887d9a341762669f9da1d5f57"
+    },
+    "source": "xxhash"
+  },
+  "libzstd1": {
+    "bytes": 854461,
+    "content_hash": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+    "control": "61571207967d8445fefe27a73b63f08d3362ea07a55cdb993cebb3acc9ae3168",
+    "files": 12,
+    "notice_provider": "libzstd1",
+    "notice_sha256": "5cec9fef4d3fa7e0371fbef4ec3fc416e0105dc2a9922117f84e825cb11f50f8",
+    "path_mode_inventory": "93bcc3d4745d49eabe4813818d1c44d2b37aaf06e753f1b52450f6683213a88e",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "libzstd"
+  },
+  "linux-sysctl-defaults": {
+    "bytes": 8810,
+    "content_hash": "025ed30ad079eaad556483db388e6dfb37dfda80dbd251a8a69dadd415fcb27a",
+    "control": "d375a5038aa82221553797fa0e3fd046a788ccbec4f01ae3eda0b38fbe481e9a",
+    "files": 10,
+    "notice_provider": "linux-sysctl-defaults",
+    "notice_sha256": "1f2e4a8e9b20deda1a26a81b84421837b05d6fa056f6ee9017ab5e6bdadecf9b",
+    "path_mode_inventory": "175b4e5fa65fdef7aa581f523902a26d30fa6f43094b9cf4b4c95528e73ecb0e",
+    "scripts": {},
+    "source": "linux-base"
+  },
+  "login": {
+    "bytes": 235499,
+    "content_hash": "8fc5869532a73d577c4abb5ed917e048bbd72148702ea1dcadd3817064f3e887",
+    "control": "8d60985abb294e21ac05410ee33ea669d765572d11cb6d3e2e26621798b0a4d9",
+    "files": 64,
+    "notice_provider": "login",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "9364164d1f0ce437aa9e51def7d8979766841432c352aac651fb0d7190d87e55",
+    "scripts": {
+      "postinst": "d5ffa198cd5179281833da9ac72160c45c979644c111e90f9062ed7b4aa9fdd3",
+      "postrm": "d5ffa198cd5179281833da9ac72160c45c979644c111e90f9062ed7b4aa9fdd3",
+      "preinst": "d5ffa198cd5179281833da9ac72160c45c979644c111e90f9062ed7b4aa9fdd3",
+      "prerm": "d5ffa198cd5179281833da9ac72160c45c979644c111e90f9062ed7b4aa9fdd3"
+    },
+    "source": "util-linux (2.41.5-0+deb13u1)"
+  },
+  "login.defs": {
+    "bytes": 189775,
+    "content_hash": "5573474d7bdfab60b27abdb6cbd5c5d4bf898e86d17fd8956eed6a4ebf1a4246",
+    "control": "e70c6b619edec3ba708ca7a67559c87f8b0292c819715961642d57b55d3f1cf8",
+    "files": 35,
+    "notice_provider": "login.defs",
+    "notice_sha256": "305494b6f5f6bb65ead9160077d4fdf45ccdf06de7c958ff96f27a632b8729a3",
+    "path_mode_inventory": "04cbd4bd4bcf56e4bbe29f786c598ed488e839d9c82a84e0a93058524fedb2e8",
+    "scripts": {
+      "postinst": "b6a6ee46fff116770120ec86c39a1c2bdf3485699d4213c47596327d57a65d0a"
+    },
+    "source": "shadow"
+  },
+  "logrotate": {
+    "bytes": 120569,
+    "content_hash": "6acd9410fb2f2c9b439e7ee83c7095140e56e343ce7bc90d31fd95bf23f296b7",
+    "control": "a06234a772cf63767060ad9b999eece5b10399668e94c6aba4e8fcd06cb05fbb",
+    "files": 33,
+    "notice_provider": "logrotate",
+    "notice_sha256": "9e87da94e3c9dc7e6ee0808067bd5e75cb906efc31d3bd0d88891289527f0d5b",
+    "path_mode_inventory": "76341bc0e2809b253bf87b3f035bf9e6154fe599684fd6659606a9b132b57707",
+    "scripts": {
+      "postinst": "d62839bf85bbb0e22687cc68a024174117040e0c045d46246457c02dc1427488",
+      "postrm": "6656d3f92cef6c799aa977f87b69a14ae15da7dab7592cbbd3e077160bdfa918",
+      "prerm": "52ae597fe279c3d926fcd730252bc0212bab9cac4cfca439b7211a0e2492225f"
+    },
+    "source": "logrotate"
+  },
+  "logsave": {
+    "bytes": 48669,
+    "content_hash": "aa028720743b79bd054749af34c501c093f0ab5e044e4dc44273765be5e95de5",
+    "control": "959ede73cd9e63eecaae0fd0eed1e6c490ed673b07970690b8d97a162801a0e2",
+    "files": 13,
+    "notice_provider": "logsave",
+    "notice_sha256": "2041b5febdc110151ca3372d01b16b85dda1888e33f3f60fce0f59940eed7d19",
+    "path_mode_inventory": "f8de1d18f4200879385f342165f322aaee8864104cbd669bbefd622082b4a07f",
+    "scripts": {},
+    "source": "e2fsprogs (1.47.2-3)"
+  },
+  "mawk": {
+    "bytes": 275776,
+    "content_hash": "ade14470c4dff8921bca6ca8b1ea20eadc0f2178b48caff3c74534b17a633292",
+    "control": "afeb61bc7645eb542ec4746a1caa44d32baa4102a07073334e1064552e56aa8f",
+    "files": 29,
+    "notice_provider": "mawk",
+    "notice_sha256": "f6b94f461b09398ef192207356d89d7bf59833fe03082a14b910b3c740f2a318",
+    "path_mode_inventory": "d02e1d5389ef5655b5d485db0d37e1122834daa316826d66a819e9f9c1a1f095",
+    "scripts": {
+      "postinst": "216a91194494d22d4f72f5fd96e5b8c0649dee5c81dbaea342c7bb24f365a766",
+      "prerm": "9557a98b0d97868b22fc39bf86c91949b384fb74ad95443014d85b1c71ebac17"
+    },
+    "source": "mawk"
+  },
+  "mount": {
+    "bytes": 477996,
+    "content_hash": "eb70a615114ac40123768beb20e302554d5cb7edb33290be7e418ebe1075c878",
+    "control": "6a58c66a3480f3aa85ea50e19c8ca8595c7844ac47dae76e9b1b6df0e2da4092",
+    "files": 40,
+    "notice_provider": "mount",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "6c9668b9d69e3dd0cd72fa0bd32e9cb516b7fc8d0448c2f49b54c7a7b4541f40",
+    "scripts": {},
+    "source": "util-linux"
+  },
+  "nano": {
+    "bytes": 2748640,
+    "content_hash": "38d496c9e432ca38ef386f6d832f5c18d6a0a48c78d6711223ca1541f4306a04",
+    "control": "041f8b10b0bb016fed8b536f3b353fa4544883de1cda013d98b3bcfc0ba80741",
+    "files": 203,
+    "notice_provider": "nano",
+    "notice_sha256": "27d771fde4ce6783fac558a9d5c4cc5a601a0935f897c77526f59fe184c142b3",
+    "path_mode_inventory": "d22df30994b368f24a6ef6843e439730b8948ad02aeb6bc39834b933cded76ed",
+    "scripts": {
+      "postinst": "f8a526d749463f4b2ffcf9a30315288ea15d332cbbdb28aadf045c7ccac8fb08",
+      "prerm": "2b48ab0d84d3c2775eaca0e07d4dd0f75940c284b158178f24ffe7aea40adf7c"
+    },
+    "source": "nano"
+  },
+  "ncurses-base": {
+    "bytes": 336648,
+    "content_hash": "190e775260a38973c415a36ae99f33ad1b37ea6ca99929d7c5d53843fc23e914",
+    "control": "59e96fb05515a443ff64ac893f04574fa1d458f6d93301ea0738256e31ad982c",
+    "files": 80,
+    "notice_provider": "ncurses-base",
+    "notice_sha256": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7",
+    "path_mode_inventory": "77c0043482077700ff5fce27740e21e5b136f1e86503532a907f2695bc5428f4",
+    "scripts": {},
+    "source": "ncurses"
+  },
+  "ncurses-bin": {
+    "bytes": 650112,
+    "content_hash": "40a525f4761e9ed4b8adcd1783cb9a6467ff8008215ae99b3597825bdefc61e4",
+    "control": "ab401b1075440f05c270af8e8032045792632953ae137d3efd5adc23a32be8d1",
+    "files": 38,
+    "notice_provider": "ncurses-bin",
+    "notice_sha256": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7",
+    "path_mode_inventory": "67d77b369880c54563950a1734488c115e08a04496e6d0f0629850889c23ec02",
+    "scripts": {},
+    "source": "ncurses"
+  },
+  "netbase": {
+    "bytes": 22616,
+    "content_hash": "76bafa92947ebd37b0a6f9ec6570412041f56edebc1c66d323731216d318471e",
+    "control": "1b44f4feb536c195a150c6b83001dfa016cb40f35ed1a5972248eddd8677a254",
+    "files": 12,
+    "notice_provider": "netbase",
+    "notice_sha256": "795b66147ea5ad692991caa7008ece551fb0fa88b9c53656223bd1518dc58ab2",
+    "path_mode_inventory": "f8ba70e6650ff76f620ffe7b3e527c4791a351440ba7f971cb03e5901cd8fb94",
+    "scripts": {
+      "postinst": "f1f034ca93a9e934b934239acb18d12904d1a20c5b5dd74730af30dbd480585c",
+      "postrm": "4080f4b3f4245e8a1a490c8ea07d4cda9820fa76cc9380c023c5cdb305680cc9"
+    },
+    "source": "netbase"
+  },
+  "nftables": {
+    "bytes": 142514,
+    "content_hash": "2ddfa61baaf3a76e2c499db9e521ba6affb226f85af0b6fef739f346ac5f0c39",
+    "control": "1b0f2c17b7be871fbbc7c18ed7a61ea69fa054ca2af53f52dfc62e5040f5dfc3",
+    "files": 50,
+    "notice_provider": "nftables",
+    "notice_sha256": "ede1a9831433483bf9ce57f46af958ff7591799aff8fdff1368a8a4cf2323996",
+    "path_mode_inventory": "0014df560f40d809e048b490fb46692d8e99a00fca36d62032e47db19a63b212",
+    "scripts": {
+      "postinst": "8d154d28b266b68454a603cbf25d0c5231853005a102a2ab753888a12955bb6a",
+      "postrm": "f38029e379b861856f1de4e7ab6c1fbe2b8046b8d7854da5c9c96e831b835766"
+    },
+    "source": "nftables"
+  },
+  "openssl-provider-legacy": {
+    "bytes": 432456,
+    "content_hash": "15c713d20c7a6793d71cd1fc701410d4dd263ca4dd993361387dce1d48bb0bda",
+    "control": "69b7e8b2cfd6e01a012677c3de019483a518b913b0a130084468889a5c96c49d",
+    "files": 12,
+    "notice_provider": "openssl-provider-legacy",
+    "notice_sha256": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35",
+    "path_mode_inventory": "bc7f1bb53635efb0f650098830f0ddef4c114b97769b8c0f3e387640a7f23736",
+    "scripts": {},
+    "source": "openssl"
+  },
+  "passwd": {
+    "bytes": 4487407,
+    "content_hash": "e7f364ab275542ba9cfdf0c6bec9276fbac3ef6fe27d3a65674bd29ba3d32096",
+    "control": "9ccdb96af91fa63cc9f35e763f1fdf31f116840aee6741c0d1ac882140750bf5",
+    "files": 534,
+    "notice_provider": "passwd",
+    "notice_sha256": "305494b6f5f6bb65ead9160077d4fdf45ccdf06de7c958ff96f27a632b8729a3",
+    "path_mode_inventory": "83a2519dd0ba0107ca575d2b1f04162fb2299ce0522bf4150bc3a4431fb45ca5",
+    "scripts": {
+      "postinst": "01d0ce8ac3b7cd30e42d588bddf13c3cede1c6c696550295bc83922a32938630",
+      "postrm": "dbca5850b8a06014e88ecf7b5c6441c0065d5383350c92fcaf6bb6842dadffdb",
+      "preinst": "dbca5850b8a06014e88ecf7b5c6441c0065d5383350c92fcaf6bb6842dadffdb",
+      "prerm": "dbca5850b8a06014e88ecf7b5c6441c0065d5383350c92fcaf6bb6842dadffdb"
+    },
+    "source": "shadow"
+  },
+  "perl-base": {
+    "bytes": 7585198,
+    "content_hash": "b795464137a0f4d443fc9284f4b93e883fb83883cb533adf300ac660807a352a",
+    "control": "439906274df9aebc3640fe9bbb9664039329cc9946bfdc1bc9210d74c8bd7ce8",
+    "files": 744,
+    "notice_provider": "perl-base",
+    "notice_sha256": "8adf04cb72ca0719dee8fdb8d711768548d10373905eac21e8a640881c230257",
+    "path_mode_inventory": "db270c535de7db5c545656cebea71fa4ac25a9b2920c24c5b09b584492cd95ed",
+    "scripts": {},
+    "source": "perl"
+  },
+  "procps": {
+    "bytes": 2271690,
+    "content_hash": "4db90bb6776772fc52585d6b1fbfc52ec2a85480e1b4363b743fbb2ffa2a5375",
+    "control": "d8f122e747752920f7d8078ea3dcf600ee1fea61b4b6bc01b306b8c0cbd1c8a4",
+    "files": 249,
+    "notice_provider": "procps",
+    "notice_sha256": "90a66617c36d83068b52bbb77cbfef1234f526bfa287156d9d05f7df4d339539",
+    "path_mode_inventory": "0dd8de8bd8cdab7770e19ed3fa063541a8674671bba036c35f91d4529534f4e0",
+    "scripts": {
+      "postinst": "0f97b851e74c3ddff77d5f22698bafc46ba773ab38ee873b3c978b35a97b637a",
+      "postrm": "e680124703855fe46a60a2e48c0a130147380bd278d19c020429c293ffbcc467",
+      "preinst": "3d69d7fd74d7664abb374aafc016a06e433c1931e7b0813db95361c9926b954d",
+      "prerm": "25afee8d0e10e58d07b9df34fef2d61a20777f0711e29a1062dc6a3f3048e073",
+      "triggers": "f07479758daa6be9525681d6bd884cb935bbacc9b6b0e3669b33bb7e83b8ca79"
+    },
+    "source": "procps"
+  },
+  "readline-common": {
+    "bytes": 71034,
+    "content_hash": "f77e8aa0bf0de618f11cb0b21658a4ed60f177d63b3cf26d7fc3706b6d0eaaa9",
+    "control": "7f73b6625e6412c4951d37f2497e4ec25aa2d312de015e2db0d9dd2f1e1a8dbc",
+    "files": 21,
+    "notice_provider": "readline-common",
+    "notice_sha256": "854c6f5f249a109a913e1e58528445c4fec96f063ae8ba496bfb2b460bcc6866",
+    "path_mode_inventory": "8f707c209a41581ff946fd342f793835a07fda90a4890d31d51d15f38fd96e90",
+    "scripts": {
+      "postinst": "94506bc8b626670c34c3f328df3615033b8520e4b686e3a9e74814bf0219aee1",
+      "postrm": "3bcd47c5a1a275c6560f9ae897766697d3768699e874179533ae23276809f307"
+    },
+    "source": "readline"
+  },
+  "sed": {
+    "bytes": 891269,
+    "content_hash": "7071270ed4f6adda55bc4f926347fb847bacaffbdee3dff917bc6006ed7e3775",
+    "control": "a1a3807ce0b4d97d5f26520fc14d26cceb27f2ffa81b9a94178ada96d119e90f",
+    "files": 144,
+    "notice_provider": "sed",
+    "notice_sha256": "719320e425e8e6da53a55e0fcfa2f2ed9b1332cea16abd65321bd651b2a88568",
+    "path_mode_inventory": "e369b45ec008f5593beb30bc65a7ba83279484d6fa30b9a8fa0c3bcce0ba89a7",
+    "scripts": {},
+    "source": "sed"
+  },
+  "sensible-utils": {
+    "bytes": 31369,
+    "content_hash": "873a9b73c3478cc3148cdbf5cc2084949a0a8e4fa16131d1cbc895d2f1f3470e",
+    "control": "c85f07b8e03796fa5f5eeacd12df580632372270a68808c73f586993a8e89fb7",
+    "files": 46,
+    "notice_provider": "sensible-utils",
+    "notice_sha256": "cedd6fcbc166321e6792b0161dd387d9ad4de72aa1e8fd4ec6da9f252dba2543",
+    "path_mode_inventory": "857766be414eb0eaa8fbc02d1faaaf7da523626ef4db1c8b944083d127841474",
+    "scripts": {},
+    "source": "sensible-utils"
+  },
+  "sqv": {
+    "bytes": 1880715,
+    "content_hash": "97760aa17acceee0cace13d9edbed781d891b43e0dec0d6ddc4bd5e4c3ac65aa",
+    "control": "f38235579c02eeb02d7e2e42ce720148c167c6bb22603ad87a529cb8c6a13b71",
+    "files": 23,
+    "notice_provider": "sqv",
+    "notice_sha256": "b7ae2cde83ad585eae83cded853d125b034fcef480f6c4cee6d9ddd63327181a",
+    "path_mode_inventory": "c2481e861e0b5a362c94981d6c047cc7cd3999702342baa3537c2fedeb123bd2",
+    "scripts": {},
+    "source": "rust-sequoia-sqv (1.3.0-3)"
+  },
+  "systemd": {
+    "bytes": 9460015,
+    "content_hash": "ee81302a1d5b7434762b6e784a572854d4b6cf6235e33e2d104ad4e1cae71ab4",
+    "control": "dba7ff084f1ca966f62949ca02730c076d2b02294b33817d941d8fc1f559654f",
+    "files": 1051,
+    "notice_provider": "systemd",
+    "notice_sha256": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d",
+    "path_mode_inventory": "72729f0eb40e5ea21236cea1748214fd7ecc69b69724158b007a622ecfcdbe4b",
+    "scripts": {
+      "postinst": "7a95419baad7f5e6cfa7a422ae8965e67a5b25f9c74fa6cb6596090c1c236793",
+      "postrm": "781f34e5df4d482e4f1f7725c356a1560226fa812217e9f87bfe9c4e2d5d825e",
+      "preinst": "bcf12d1b4fa4b7a22e9ab7db0fd273839c35036576946158a996887da96b080e",
+      "prerm": "686758f30f18776b6f60f030b11f451639576a2c9f3262e5907a92b1c2f1b48a",
+      "triggers": "f437e8a59b6a78ef87c93d055c385f203ef4b58cee0d2bfc85adf0a80213e9f8"
+    },
+    "source": "systemd"
+  },
+  "systemd-sysv": {
+    "bytes": 70138,
+    "content_hash": "3bed48042b6e40f8a3c439e79b4a4ed6a12102eb3ab66123dc43aa18f0416729",
+    "control": "413d218db83a1a5b15651bf2c088fde08f74a3d4b7590349f7dbc955f55838c1",
+    "files": 29,
+    "notice_provider": "systemd-sysv",
+    "notice_sha256": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d",
+    "path_mode_inventory": "fd0ea84fc1d65e7d55a6417d9ba74bd336d4101da71abcd6105ff2ffde5616f6",
+    "scripts": {
+      "postinst": "062974408bce7a95f468fa523bcf7f3d6360fff31ed3b581125bdc4d0f648d4a"
+    },
+    "source": "systemd"
+  },
+  "sysvinit-utils": {
+    "bytes": 82486,
+    "content_hash": "c7e957360dff89675b491e501b00047cf750695178cabab167c92fc260d358ec",
+    "control": "fd69a3b9841bbdb91145105caf50b76af6fc2b520199630a0d0c3510b55ad8a7",
+    "files": 27,
+    "notice_provider": "sysvinit-utils",
+    "notice_sha256": "53c7ef3839f64b24cc25a0937d11ce228517a48be0cc794f0d67b7e209b2a9ba",
+    "path_mode_inventory": "dc2bc95a9ac35508f7aca5021135129776683b6c0c8391c06df57ad763332d86",
+    "scripts": {},
+    "source": "sysvinit"
+  },
+  "tar": {
+    "bytes": 3031327,
+    "content_hash": "214c02e1aa291076a3147b8a4c4cae02fadf4c67df629186e3e313726faef1de",
+    "control": "f0ba5327d962d41936752cf2ccd9aa8f67ae0c8f4bb5e7ae81b09c4972916b4e",
+    "files": 148,
+    "notice_provider": "tar",
+    "notice_sha256": "a0a44d41b2a045eb5946a8952487151cfa6ff0cd080bbf4b2eec220751d23024",
+    "path_mode_inventory": "2c39eaa1650b9e077543529780e19d4c237f17cf7ab22499945b3e80979591e6",
+    "scripts": {
+      "postinst": "4eed7466e8f44c6b480002d80becc0d998c462b759c0118e285170a93f4b3dca",
+      "prerm": "de3fa1115a52ea8e0017f65b767176146e35585e050581adcef95aab495d648c"
+    },
+    "source": "tar"
+  },
+  "tzdata": {
+    "bytes": 724645,
+    "content_hash": "2c1c561091402883430d0d47c57a3c0aa00b44afc8a6239265065a87211a5c11",
+    "control": "1d27b1d691bc7663341d7024bef3d2657592390d2869d86d1508a43c8bd4555d",
+    "files": 523,
+    "notice_provider": "tzdata",
+    "notice_sha256": "cb61132bc0fc7b26ef5a82ee18b2fb644a1362f4f286ed980ff22e408471f59a",
+    "path_mode_inventory": "3db9e7d413758c0c7baab8a3e32d970ca514cffa523797d77779490b79bee9b7",
+    "scripts": {
+      "config": "8eb3b42a48eeaf411b61c854cdba35dcfeefa9c990e41aa7b0520932cc819ab1",
+      "postinst": "555ed6cfc95b70d0e209ffcbfbcef31670cf50bea5e9ff686f6f9c456acb0f46",
+      "postrm": "8489ab1ec595bea8563532bc92c3950447a810d3e30f93163907321beb43d411"
+    },
+    "source": "tzdata"
+  },
+  "udev": {
+    "bytes": 10358619,
+    "content_hash": "a9d751b4d73a489120ef68a21caedf0b58fba80598fb22a17f85060f308bfe7e",
+    "control": "661ac5c0c050af4c37d70140fdb3fb668b3e3f4fef8c9789be71f02a04f16329",
+    "files": 164,
+    "notice_provider": "udev",
+    "notice_sha256": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d",
+    "path_mode_inventory": "38d9d7a29e8efa1d386996a63b1d52199f3aa6d67f569635cf157a84dc72e017",
+    "scripts": {
+      "postinst": "a5d6ce477b89eb9a79a3c1230b24bf6723c66a9820ec4b2d174a12660ee29efd",
+      "postrm": "9827e18406c6ea2163aa8228d07ae33917eb2551d0c57f3bcf4b45af76f1abb0",
+      "preinst": "33156ebba3feb7eb48501cf402a6a147ac1c988bf03de0bed80f0b1d13010309",
+      "prerm": "66ffbb753d50412674b4671116b9c91f4c0f4d6595524dfd45f37ef7f78914f6",
+      "triggers": "408338a9731ecb9e62b85471a6b3d8bb8e25e8600f8bae60f634febd2292b4e5"
+    },
+    "source": "systemd"
+  },
+  "util-linux": {
+    "bytes": 4918657,
+    "content_hash": "7d5b1176cc3d8cc6b290b3ec17af458f362d9200845f30da22057a8198744430",
+    "control": "1d00f6aafd83bbe948d441913704a42441f6bc91a3faf3f6a23e816c9988d93b",
+    "files": 295,
+    "notice_provider": "util-linux",
+    "notice_sha256": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6",
+    "path_mode_inventory": "e60419dc6dfd3cdbfa4cab068578e710d3b5a9eb1eacffc9a09c4f1ae70fa32d",
+    "scripts": {
+      "postinst": "d781477cac1b221378593aaacc180228b91cc8e17196a6f898e141b48dbd3109",
+      "postrm": "2efc44d2e18be2e3ec85e8e37d9be9e97c98ed77df801da6919ce2860bf68e1e",
+      "prerm": "f1a8b21d03cb61a1d02630d8337bfcc8c98c4115a714115188145510bfe2864a"
+    },
+    "source": "util-linux"
+  },
+  "vim-common": {
+    "bytes": 1820462,
+    "content_hash": "39b504410e89a36cdca9f0c6b351c43f3b36d04f4c91122c5b186b6b05b0ecff",
+    "control": "c0c4ffacf287307a936341964c388edfce39348823d4b7ad09fb6870b3ce7a7a",
+    "files": 101,
+    "notice_provider": "vim-common",
+    "notice_sha256": "bea5fda828b3754ee5e11ec4e30da9cb616f422a42ce797c7a8c87b5bf3eadf9",
+    "path_mode_inventory": "cfd655f3c2423925d0742467e6d016ddeeb597c958bcfb056b20d620d36dc88a",
+    "scripts": {
+      "postinst": "9566eb71d035bf77c7635a52bc9ecac961fcc155d6d5ea6146404f11eabc0f54",
+      "postrm": "90f27e17e38b7f06be27528353af46dd07992dd773eba388554beac114172087"
+    },
+    "source": "vim"
+  },
+  "vim-tiny": {
+    "bytes": 1844769,
+    "content_hash": "ddf2d4e1e4dbb915619b116930ed34fdc9e78650ab5c512a101f4106cdc25489",
+    "control": "e19a4903bc301409f0daf9dbe3d642a4b3927d5b939340247e40e39977bf6ebc",
+    "files": 26,
+    "notice_provider": "vim-tiny",
+    "notice_sha256": "bea5fda828b3754ee5e11ec4e30da9cb616f422a42ce797c7a8c87b5bf3eadf9",
+    "path_mode_inventory": "2c5585d25339e2368924ecc9e659f2078253915f2984c5ead3a627ade3a94798",
+    "scripts": {
+      "postinst": "cd7034f317632c9e41d8517ebf3f26c18caf4eb82924e0d593f449749dfa937e",
+      "prerm": "5283db7c9205467b420b09c2246665fac371f2d680275304a8b1b7300aeb6608"
+    },
+    "source": "vim"
+  },
+  "whiptail": {
+    "bytes": 45750,
+    "content_hash": "8a434b49f4e802958c0a39158e5cb08f769fd107e1fa970894d1f04f975f246f",
+    "control": "502aa03f41de5d46bca925320b4873ca4041a02b9e0fe80b2db4b3c00c05fe27",
+    "files": 18,
+    "notice_provider": "whiptail",
+    "notice_sha256": "ccb582abd7b511b64b011726587d0c934374c4e0cdb5d67b8809190434006305",
+    "path_mode_inventory": "e7fbb9e77320aabe72c270ff12188582f60c3ca50faa4258cfb705bac56c19b6",
+    "scripts": {
+      "preinst": "5358e8ed59f28046d490ea2bcd25d6e32a08a56932210acc7650c297fb501fb0"
+    },
+    "source": "newt"
+  },
+  "zlib1g": {
+    "bytes": 159484,
+    "content_hash": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+    "control": "e604c036c60223ccd46f34981d2e804fe653872dfaede6e40eabbeb673c3c5e5",
+    "files": 12,
+    "notice_provider": "zlib1g",
+    "notice_sha256": "9e5b96d63773a5d177ba264254390f792be07e41748ebd94730981c6cac31cc6",
+    "path_mode_inventory": "38cb3e4b1cbe77a5442d3dbab158aa8e66e419a436b6469ef17188218938a130",
+    "scripts": {
+      "triggers": "c67ab4558a59eb1e96d899a5bdbb153d6a2ab0e580f4acf5bfb1e4e6150ad2f4"
+    },
+    "source": "zlib"
+  }
+}

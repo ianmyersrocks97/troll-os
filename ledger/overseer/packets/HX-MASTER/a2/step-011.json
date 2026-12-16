@@ -1,0 +1,38 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 11,
+  "utc": "2026-12-16T07:10:53.712846+00:00",
+  "HEAD": "a5f4b6a887143d6cba131028459b23daee9269cf",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W23-REG",
+  "dependencies": [
+    "W23",
+    "W19-PAIR",
+    "W14-DEB"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "W14 bootstrap lock accepted independently. 146 captured, 136 initially passed. Ten failures retained. Corrected launcher and reserved exclusive run for lease check.",
+  "acceptance_check": "Replay exactly affected tests and independently audit command and interpreter coverage.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\milestone.jsonl": "0b106e0c9da8cd6942113a1036f8e8d6ba22c8d0813dbd589dc9f48b228a3cb6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\milestone-summary.json": "98a4c2cd9016ab11c46ab23efa2ad4949d7e0b5dc646d46fbbd670ce73144b64",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\milestone_retry.py": "6adaebb727198f08b35dcfaca38d63bc27add69791d6224a948f31c3109cfa66",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\debian-review.md": "084d9824f4dfca1da4f49a9a67e03f1d36b18cdee76b09628ce9651ff0986dae",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\notices\\scope.json": "a218f2b73ec02fc756a019f6b1118b5020b0b17fec588e5be3cbed46f24c4c88",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope.json": "15cb29165ce28f4a26b2f61ccebf15d075f1791043c8873b993fcb9e7a46029b",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software.csv": "42211baf8f248e9d0f3ae95a18f56ab6be049e43de52dbe52fda0f8141827ae1"
+  },
+  "failure_fingerprint": "a5f4b6a Windows isolated launcher lacked OS for W15, W18-LOCAL and W26-QUARANTINE. W19-PAIR lease refused at paired_trial.py 379 during concurrent runs.",
+  "retry_condition": "Add OS from parent and run pair exclusively.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/milestone_retry.py retry",
+  "expected": "Check no retry log or active process first. Expect 10 corrected results.",
+  "queue_sha256": "9a2d058d8dd8c6e7f072d9ec2e049c6ae0677293dfcc835b0d6e71adf2c56705",
+  "usage": null,
+  "previous_sha256": "e785086a091eac728c28d47cb21321a83072ef1b021b73afd804fa5bf4892180"
+}

@@ -1,0 +1,39 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 12,
+  "utc": "2026-12-16T07:14:55.204899+00:00",
+  "HEAD": "a5f4b6a887143d6cba131028459b23daee9269cf",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W14-DEB",
+  "dependencies": [
+    "W14",
+    "W34"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "All 146 regression commands, 159 references passed on a5f4b6a. Crosswalk verifies 80 interpreter exclusions unchanged. Debian notice targets present.",
+  "acceptance_check": "Rescan metadata projections with pinned offline tools. Keep all original observations and logs.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-milestone.json": "c5720f15f0625f95b053adf201ed419797ecd761ae8642c76e0506d54d93dac5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-milestone-interpreters.json": "610d4cf22f47308b2b12189e20b70a2da71389632a5535e3520a1e243db3f091",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\retry.jsonl": "608f51108fe2b3a9d1dd665d240aeab2f998ffe9fb4cdd0291a70a4114360b22",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\versions_check.py": "321dd3f94683ae81db6f63f8fa85abe3ff133043e551ec13f241c3d152e12d4e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\notices\\inventory.json": "712c9d5a1129cbec0ae121122e4d464794438d91c56900185ae3b94df4be9fb5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\rescan.py": "d01c1e67a8f1c12c05583502804b2b98ad8cb92a91f26635fb233a76bf248e0e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\fedora.py": "5ea6eca4d778d998afa409d1898c822bbe1381777137ded5e61f5f2df5a66e17"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/rescan.py scan-a",
+  "expected": "Check scan-a does not exist before running. Compare both plans to the historical findings. No installation.",
+  "queue_sha256": "9a2d058d8dd8c6e7f072d9ec2e049c6ae0677293dfcc835b0d6e71adf2c56705",
+  "usage": {
+    "regression_seconds_sum_measured": 2489.17
+  },
+  "previous_sha256": "3f278bfe752084a6da3dca6a010d78cbc85b475eee188fbc35b0af8ec882fcb7"
+}

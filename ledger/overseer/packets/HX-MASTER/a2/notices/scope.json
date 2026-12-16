@@ -1,0 +1,33 @@
+{
+  "files": {},
+  "plans": {
+    "minimal": {
+      "count": 78,
+      "links": {
+        "libgcc-s1": "gcc-14-base",
+        "libstdc++6": "gcc-14-base"
+      },
+      "missing": [],
+      "references": [
+        "base-files"
+      ],
+      "with_control_scripts": 61
+    },
+    "standard": {
+      "count": 144,
+      "links": {
+        "debconf-i18n": "debconf",
+        "kmod": "libkmod2",
+        "libgcc-s1": "gcc-14-base",
+        "libncursesw6": "libtinfo6",
+        "libstdc++6": "gcc-14-base"
+      },
+      "missing": [],
+      "references": [
+        "base-files"
+      ],
+      "with_control_scripts": 111
+    }
+  },
+  "scope": "Archive inspection only. Package-owned direct notices and same-plan documentation symlinks. No scripts executed or packages installed."
+}

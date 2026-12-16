@@ -1,0 +1,11 @@
+{
+  "package": "f5a0546098f38bad5843380521781fe7214e5a283d3bed63f79c505545f262af",
+  "notice": "c84c664bce3a83eaa327bb9e354c0df588bc535b5e95474aab7ca3cce74937cd",
+  "paths": {
+    "./usr/share/common-licenses/AGPL-3.0": {
+      "size": 34523,
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
+    }
+  },
+  "scope": "Archive path references only. Separate notice disposition required for distribution. No package execution."
+}

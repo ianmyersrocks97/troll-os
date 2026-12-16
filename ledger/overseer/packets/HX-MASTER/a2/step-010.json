@@ -1,0 +1,35 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 10,
+  "utc": "2026-12-16T06:57:35.478374+00:00",
+  "HEAD": "a5f4b6a887143d6cba131028459b23daee9269cf",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W14-DEB",
+  "dependencies": [
+    "W14",
+    "W34",
+    "G1"
+  ],
+  "status": "REVIEW",
+  "workflow_id": null,
+  "last_confirmed_effect": "All 11 known conflicts resolved in a separate 144 package candidate. Verified 95 source records, 31 supplemental archives, GPG and 10 APT simulations. Independent review requested. Full regression is running on the current HEAD.",
+  "acceptance_check": "Signed indexes and per-package SHA. No downgrades or regressions in the 144-package standard plan. Exclude physical install and release conclusions.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\bootstrap-security.json": "286576c7c595185f050cfb22f32743ce9d632189f671fefcf508cd7a252595ca",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\debsolve-a.log": "6d4c0743d43a361f865346f55f10d9e32a44197f8fb123294e9a6f51b4da5e16",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\debsolve2.py": "c422db3611b4adf68dbd7648e062484b9654c123fbce393bd2e3133c09600905",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\debsolve2-a.log": "4590b42e47190213f32ea24e412e48e5229581c9746b69ec0fc94edeeaaeb224",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\replay_groups.py": "f0018bb8309f13f379c1c4bf41fc0ee7e9276a677122a57661a3c1ac38ef6afc"
+  },
+  "failure_fingerprint": "W14-DEB first solve rejected identical apt source files from distinct suite directories. Bound the directory to the selected binary suite while checking all source hashes.",
+  "retry_condition": "Refresh validated suite locks before expiry. No installations.",
+  "allowed_paths": [
+    "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check foreground regression before starting further suites. Never rerun if live.",
+  "queue_sha256": "9a2d058d8dd8c6e7f072d9ec2e049c6ae0677293dfcc835b0d6e71adf2c56705",
+  "usage": null,
+  "previous_sha256": "b592621e626f164679debe7d80ac8ebce1c1d690dd1826a1bb5a96b91883c8a2"
+}

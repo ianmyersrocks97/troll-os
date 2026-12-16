@@ -1,0 +1,69 @@
+{
+  "summary": {
+    "scope": "Lock metadata projection only. No root filesystem or installation implied.",
+    "plans": {
+      "standard": {
+        "packages": 144,
+        "matches": 266,
+        "severities": {
+          "High": 70,
+          "Medium": 81,
+          "Negligible": 102,
+          "Low": 11,
+          "Unknown": 2
+        },
+        "fixable": 0
+      },
+      "minimal": {
+        "packages": 78,
+        "matches": 169,
+        "severities": {
+          "High": 57,
+          "Medium": 50,
+          "Negligible": 53,
+          "Low": 9
+        },
+        "fixable": 0
+      }
+    }
+  },
+  "lock": "286576c7c595185f050cfb22f32743ce9d632189f671fefcf508cd7a252595ca",
+  "tools": {
+    "syft": {
+      "version": "1.57.2",
+      "binary": "D:\\Plans\\hexGenieOS\\runtime\\tools\\syft\\1.57.2\\syft.exe",
+      "sha256": "5c9d2ba5affae29c3c5ba5796ad28fc72780189fafcb893544325902a298b17e",
+      "archive": "0a10e03ffd124c304fd7e7491262dba2e5f68eb12378b106d7525146675b2e3a",
+      "terms_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "license": "Apache-2.0",
+      "metadata_spdx": "NOASSERTION"
+    },
+    "grype": {
+      "version": "0.122.1",
+      "binary": "D:\\Plans\\hexGenieOS\\runtime\\tools\\grype\\0.122.1\\grype.exe",
+      "sha256": "663d5d39c88013ef043a159f7ccc3bf6a17a1bb1346edfc2272e2b7e241daf27",
+      "archive": "24e19d6378782d2da343b80c632e342bcdd3bd1bf44e415a0ff81cf85ce1043a",
+      "terms_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "license": "Apache-2.0",
+      "metadata_spdx": "NOASSERTION"
+    },
+    "database": {
+      "schemaVersion": "v6.1.10",
+      "from": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-12-12T00:24:11Z_1797056579.tar.zst?checksum=sha256%3A2d4bbda8d937495a62940a73ccc7a7f960424fa2067ca081289f533424c5fddf",
+      "built": "2026-12-12T06:22:59Z",
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\hx15-scan-a\\cache-fxg11fhk\\6\\vulnerability.db",
+      "valid": true
+    }
+  },
+  "files": {
+    "minimal.findings.json": "684703d9e26c3a3eb25989e5728a410f7d054f8608708116f0cb9ad52c272aba",
+    "minimal.grype.json": "81d979c2efc99e7d460392025721cf3bbe7429f1883b03f6e9634b93bfde5fbb",
+    "minimal.syft.json": "f1c56542c23525d9554988827cc5b8612dab449b1834b5ad1de75aab2b5327c3",
+    "standard.findings.json": "017151d78bfef6319262a1897a03b5205c16d62b08a8c8cf21dd181bc2fcc107",
+    "standard.grype.json": "2619a8c3a15a20b7e8472d9e5cec120f63363e5addd4d7d70d64fb299c8aa383",
+    "standard.syft.json": "88c10f1eb02cbb010e5699bb862b84e510dc398a1871499c5fb1678020a18abe",
+    "summary.json": "534622e9a107a8ade11b039c92fad26b016e7faf0a6ec24ef12bc4326ce22ed4",
+    "tools.json": "1a561825f1d8769baff167e3a9f2e3f638a9ae227dc703db6311f83976c99ac2"
+  },
+  "raw": "runtime/hx15-scan-a"
+}

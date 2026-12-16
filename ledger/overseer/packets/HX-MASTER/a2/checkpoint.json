@@ -1,28 +1,30 @@
 {
   "campaign": "HX-MASTER",
-  "sequence": 9,
-  "utc": "2026-12-16T06:55:50.482900+00:00",
-  "HEAD": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+  "sequence": 13,
+  "utc": "2026-12-16T07:17:23.768549+00:00",
+  "HEAD": "a5f4b6a887143d6cba131028459b23daee9269cf",
   "branch": "hx/next03-20261213",
   "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
-  "task": "W31-BOX",
+  "task": "W29-W30",
   "dependencies": [
-    "W07",
-    "G1"
+    "HI-00",
+    "W29",
+    "W30",
+    "W14-DEB"
   ],
-  "status": "DONE",
+  "status": "REVIEW",
   "workflow_id": null,
-  "last_confirmed_effect": "Exact pre/post runs passed. Independent ACCEPT and queue gate verified. HIVE inference remains blocked.",
-  "acceptance_check": [
-    "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.",
-    "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.",
-    "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change."
-  ],
+  "last_confirmed_effect": "Signed Debian candidate has 117 and 45 fewer matches. No fixable matches under cached database. Coverage inventory ready for independent review. W14 read-only disk check in progress.",
+  "acceptance_check": "Reconcile original TGT and appendices A and B with dispositions and all platform rows. Inspect exact scope classifications separately from proof of integration.",
   "tests_and_evidence": {
-    "ledger\\overseer\\packets\\W31-BOX\\a1\\integration.json": "89ecad5e5f1062afb801369fae0770ded39911a025c2d494805f1f7b2991fbe3",
-    "ledger\\overseer\\packets\\W31-BOX\\a1\\after-a.log": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7",
-    "ledger\\overseer\\packets\\W31-BOX\\a1\\protected.json": "c9b00ff26521694a01ddee36f1a6a3626620951f9c10303b2a048bc280da2b9f",
-    "ledger\\overseer\\packets\\W31-BOX\\a1\\review.md": "d39583ad4ee22faf6566901d9d7e7d56d4e1385381bad2107c2d20430846f364"
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\trace_scope.py": "5e686e7dfa2ea91343b9b9727430db5fba103175e06ad077ed5c3df8cedcff12",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software.csv": "42211baf8f248e9d0f3ae95a18f56ab6be049e43de52dbe52fda0f8141827ae1",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope.json": "15cb29165ce28f4a26b2f61ccebf15d075f1791043c8873b993fcb9e7a46029b",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scan-a.json": "136856d148e983c179b385c38f2f64d1030579b1e3462f3f630e81b354c58302",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scan-a.log": "336226517abebc8fde849c8cf7ca1ca17cff5b4d39b52dbfbaf86c9a90fb9134",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scan-compare.json": "98cc7bd69627dac9bbf5ff99fcb5b044d93593ec50ca40fdb33c690ece39f2d9",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\notices\\base-files.json": "8aa3848373e6cde909a8c18d21cb84d3ecaa3d94e228d6f5ef2ba20702306d65",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\fedora.py": "5ea6eca4d778d998afa409d1898c822bbe1381777137ded5e61f5f2df5a66e17"
   },
   "failure_fingerprint": null,
   "retry_condition": null,
@@ -30,9 +32,9 @@
     "ledger/overseer/packets/HX-MASTER/a2",
     "runtime/hx15-*"
   ],
-  "next_command": "python -IB tools/overseer/queue.py summary",
-  "expected": "114 done. Run milestone regressions, G1 controller faults and offline platform analysis.",
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Review only. Reconcile fedora-a.log before new probes.",
   "queue_sha256": "9a2d058d8dd8c6e7f072d9ec2e049c6ae0677293dfcc835b0d6e71adf2c56705",
   "usage": null,
-  "previous_sha256": "78133f922b69eef8a050a83f6c7e4d6774c9a725a0bb1392bd65f1d77da6099b"
+  "previous_sha256": "746f1050eea1ff4a3dff5da7a65a8c1a99d5cd1a7078cb8e837a99570e877c18"
 }
