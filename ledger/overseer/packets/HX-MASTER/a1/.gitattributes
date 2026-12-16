@@ -1,0 +1,4 @@
+* -text
+*.diff -diff
+fixtures/*.txt text eol=lf
+fixtures/manifest.json text eol=lf

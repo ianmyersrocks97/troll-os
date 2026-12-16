@@ -1,0 +1,150 @@
+{
+  "utc": "2026-12-16T02:49:09.6018444Z",
+  "zone": "Pacific Standard Time",
+  "cpu": {
+    "Name": "AMD Ryzen 7 5800 8-Core Processor              ",
+    "NumberOfLogicalProcessors": 16,
+    "LoadPercentage": 56,
+    "VirtualizationFirmwareEnabled": true
+  },
+  "hypervisor": true,
+  "ramKiB": {
+    "TotalVisibleMemorySize": 67009392,
+    "FreePhysicalMemory": 31842032
+  },
+  "volumes": [
+    {
+      "Name": "C",
+      "Free": 66795241472,
+      "Used": 427311591424
+    },
+    {
+      "Name": "D",
+      "Free": 339708727296,
+      "Used": 660360142848
+    }
+  ],
+  "gpu": [
+    "name, driver_version, memory.used [MiB], memory.free [MiB], memory.total [MiB], temperature.gpu, utilization.gpu [%]",
+    "NVIDIA GeForce RTX 5070 Ti, 610.88, 15717 MiB, 281 MiB, 16303 MiB, 45, 0 %"
+  ],
+  "ports": [
+    {
+      "LocalPort": 8080,
+      "OwningProcess": 21036
+    },
+    {
+      "LocalPort": 4318,
+      "OwningProcess": 19008
+    },
+    {
+      "LocalPort": 4000,
+      "OwningProcess": 7164
+    },
+    {
+      "LocalPort": 1234,
+      "OwningProcess": 11220
+    }
+  ],
+  "cli": [
+    {
+      "Path": "C:\\Users\\ianmy\\.local\\bin\\claude.exe",
+      "Hash": "04BB534359956E47BD24441143FA86687B55054B6FC4ED7951AE7428589A655A"
+    },
+    {
+      "Path": "C:\\Users\\ianmy\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\node_modules\\@openai\\codex-win32-x64\\vendor\\x86_64-pc-windows-msvc\\bin\\codex.exe",
+      "Hash": "A7E945068D6EEE4C2F6FFBAF0E7532FB1F2FBEE787F87C967C0303D81A19B03B"
+    }
+  ],
+  "model_directories": [
+    {
+      "Name": "qwen35-9b-antidoom-run9-Q4_K_M.gguf",
+      "Length": 5629108544
+    },
+    {
+      "Name": "gpt-oss-20b-MXFP4.gguf",
+      "Length": 12109565632
+    },
+    {
+      "Name": "mmproj-Qwen3.8-27B-BF16.gguf",
+      "Length": 931145856
+    },
+    {
+      "Name": "Qwen3.8-27B-Q4_K_M.gguf",
+      "Length": 16810714336
+    },
+    {
+      "Name": "ornith-1.0-9b-Q4_K_M.gguf",
+      "Length": 5629108704
+    },
+    {
+      "Name": "Nanbeige4.3-3B-Q4_K_M.gguf",
+      "Length": 2793675360
+    }
+  ],
+  "lmStudio_backends": [
+    "llama.cpp-win-x86_64-avx2-2.31.2",
+    "llama.cpp-win-x86_64-nvidia-cuda-avx2-2.31.2",
+    "llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.57.0",
+    "llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.58.0",
+    "llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.59.0",
+    "llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.82.0",
+    "llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.83.0",
+    "llama.cpp-win-x86_64-nvidia-cuda12-avx2-2.86.1",
+    "llama.cpp-win-x86_64-vulkan-avx2-2.31.2"
+  ],
+  "desktop": true,
+  "docker_engine_authorization": "No authenticated disposable project engine identified. No owner Docker socket contacted.",
+  "startup_settings": "No changes. Neither active build, JIT, TTL nor auto-eviction behavior established from backend folders.",
+  "active": [
+    {
+      "Id": 2364,
+      "Name": "llama-server"
+    },
+    {
+      "Id": 14652,
+      "Name": "llama-server"
+    },
+    {
+      "Id": 21036,
+      "Name": "llama-swap"
+    },
+    {
+      "Id": 4112,
+      "Name": "LM Studio"
+    },
+    {
+      "Id": 9040,
+      "Name": "LM Studio"
+    },
+    {
+      "Id": 11220,
+      "Name": "LM Studio"
+    },
+    {
+      "Id": 24272,
+      "Name": "LM Studio"
+    },
+    {
+      "Id": 26540,
+      "Name": "LM Studio"
+    },
+    {
+      "Id": 17920,
+      "Name": "obs64"
+    }
+  ],
+  "vram": {
+    "usedMiB": 15717,
+    "freeMiB": 281,
+    "temperatureC": 45,
+    "per_process_MiB": {
+      "OBS": null,
+      "LM_Studio": null,
+      "HIVE": null,
+      "trial": 0
+    },
+    "reason": "WDDM returned N/A per process. No trial lease or model change.",
+    "trial": "BLOCKED below 2048 MiB"
+  }
+}

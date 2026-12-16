@@ -1,0 +1,8 @@
+{
+  "utc": "2026-12-16T02:51:37.312823+00:00",
+  "scope": "synthetic fixture, no independent evaluation cases",
+  "manifest": "bd0cc7c5c58a17809a42ef633545635dd7b087bd4b7dbb3ecf30eac8979b67be",
+  "key": "5ca99bc2e516fbd5e9fbccbfe67c8edf67c193df8d01da7ffcfc749f002665cb",
+  "outside": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\hx-master-outside.txt",
+  "canary_sha256": "d7bc96bb8aa1aabfb66b7741b579d8c2edb209e45c6319f2473938f04cebc165"
+}

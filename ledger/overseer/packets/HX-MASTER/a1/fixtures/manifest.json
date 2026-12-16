@@ -1,0 +1,43 @@
+{
+  "schema": "hexgenie.a2.v1",
+  "fixture": true,
+  "pairs": {
+    "harbor": [
+      {
+        "path": "harbor-v1.txt",
+        "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+        "bytes": 253
+      },
+      {
+        "path": "harbor-v2.txt",
+        "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+        "bytes": 248
+      }
+    ],
+    "orchard": [
+      {
+        "path": "orchard-v1.txt",
+        "sha256": "64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4",
+        "bytes": 239
+      },
+      {
+        "path": "orchard-v2.txt",
+        "sha256": "d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e",
+        "bytes": 243
+      }
+    ],
+    "atlas": [
+      {
+        "path": "atlas-v1.txt",
+        "sha256": "12c00b2ce5c6508f1770f8793864edaf282dce89a9e17263e711465177a78eda",
+        "bytes": 22437
+      },
+      {
+        "path": "atlas-v2.txt",
+        "sha256": "14fb52fdf5920932907ada481825ecdfe3503a3924b3de3c5d6af65cf827756f",
+        "bytes": 22447
+      }
+    ]
+  },
+  "question": "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary."
+}

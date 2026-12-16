@@ -1,0 +1,9 @@
+{
+  "id": "W28-NOTES",
+  "criteria": [
+    "Accept the frozen A2 comparison request from the Windows Genie controller and reject unknown scopes, pair IDs or instructions. Use the existing Pantheon authority, HIVE store and DBOS workflow on synthetic fixtures. Preserve legacy commands.",
+    "Render a deterministic local change list with exact before and after source byte spans. Verify the artifact, editable Markdown and a parsed PDF before publication. Derive a checklist of two selected changes using the same capabilities on two pairs. Handle the oversized pair within bounded input and explicitly report no model summary.",
+    "Test fresh-process restart, reopen by ID, idempotency, cancellation and guards on malformed output, changed input, missing consent and untrusted passages. Prove recovery and duplicate controls without enabling any new model, network or GUI effect. Preserve historical failures and separate G1 from this development task."
+  ],
+  "runtime": true
+}

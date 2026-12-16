@@ -2,17 +2,18 @@
   "states": {
     "DONE": 112,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12
+    "BLOCKED_OWNER": 12,
+    "DISPATCHED": 1
   },
-  "total": 136,
+  "total": 137,
   "ready": 0,
   "done": 112,
   "waiting": 0,
-  "running": 0,
+  "running": 1,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "9303ce9246249f833a60328cf74aee27f73dab958e4e8d6a3ae8c7aeb6e2d3e5",
-  "mode": "BLOCKED",
-  "reason": "All 24 original gaps remain. W14-DUAL and W14-PROMPT are reviewed development work. Neither base has cleared inputs, guest trials or signed recovery."
+  "queue_sha256": "065152befa43597f4c4df188f603b6ba29fd72a606fb9ee56749ed7061f5d55e",
+  "mode": "ACTIVE",
+  "reason": "Master prompt local development. W28 typed route, P0 and independent prep evidence only."
 }

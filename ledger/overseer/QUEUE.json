@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-15T19:46:36+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-16T03:08:48+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -6988,9 +6988,64 @@
       "review.md_sha256": "e2532cf7cc82168f7d870f0313ac2029c4a18aaf6a2e2040e0c8be896e5a16d5",
       "integration.json_sha256": "209b50818d8dfaaecf955138fb5dae68a53c4da780db6f4b67438792c1fecd6e",
       "protected.json_sha256": "ec62fe35f439d4d410b72a6a798066b43328db8eb6e80a8d550ce3db7773053c"
+    },
+    {
+      "id": "W28-NOTES",
+      "title": "A2 typed Windows comparison and checklist via W28",
+      "touches": [
+        "scaffold/workspace/genie.py",
+        "scaffold/workspace/test_genie_notes.py",
+        "scaffold/runner/genie_notes.py",
+        "scaffold/durable/genie_notes.py",
+        "reports/W28_NOTES.md"
+      ],
+      "criteria": [
+        "Accept the frozen A2 comparison request from the Windows Genie controller and reject unknown scopes, pair IDs or instructions. Use the existing Pantheon authority, HIVE store and DBOS workflow on synthetic fixtures. Preserve legacy commands.",
+        "Render a deterministic local change list with exact before and after source byte spans. Verify the artifact, editable Markdown and a parsed PDF before publication. Derive a checklist of two selected changes using the same capabilities on two pairs. Handle the oversized pair within bounded input and explicitly report no model summary.",
+        "Test fresh-process restart, reopen by ID, idempotency, cancellation and guards on malformed output, changed input, missing consent and untrusted passages. Prove recovery and duplicate controls without enabling any new model, network or GUI effect. Preserve historical failures and separate G1 from this development task."
+      ],
+      "source": "W23",
+      "parent": "W23",
+      "state": "DISPATCHED",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "rank": 73,
+      "attempt": 1,
+      "updated": "2026-12-16T03:08:48+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W28-NOTES-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md",
+        "receipts/release-readiness-session13.json",
+        "ledger/overseer/packets/W28-NOTES/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Accept the frozen A2 comparison request from the Windows Genie controller and reject unknown scopes, pair IDs or instructions. Use the existing Pantheon authority, HIVE store and DBOS workflow on synthetic fixtures. Preserve legacy commands.",
+        "Render a deterministic local change list with exact before and after source byte spans. Verify the artifact, editable Markdown and a parsed PDF before publication. Derive a checklist of two selected changes using the same capabilities on two pairs. Handle the oversized pair within bounded input and explicitly report no model summary.",
+        "Test fresh-process restart, reopen by ID, idempotency, cancellation and guards on malformed output, changed input, missing consent and untrusted passages. Prove recovery and duplicate controls without enabling any new model, network or GUI effect. Preserve historical failures and separate G1 from this development task."
+      ],
+      "runtime": true
     }
   ],
-  "reason": "All 24 original gaps remain. W14-DUAL and W14-PROMPT are reviewed development work. Neither base has cleared inputs, guest trials or signed recovery.",
+  "reason": "Master prompt local development. W28 typed route, P0 and independent prep evidence only.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

@@ -1,0 +1,57 @@
+{
+  "utc": "2026-12-16T02:50:49.363093+00:00",
+  "interpreter": "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
+  "base": "5f7b89a612c9b8af1d6456cdfcd1dbe5ca630849e79aebced9bee9a6694952ec",
+  "lock": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+  "records": {
+    "pywin32-312.dist-info": {
+      "count": 614,
+      "record": "2fdf75e3fc15b350c2adeaed8ad46b90bb6f43224b9f326fc792cf86acb017fb",
+      "prior": 614
+    },
+    "litellm-1.113.3.dist-info": {
+      "count": 4668,
+      "record": "aa4891c33b3fb0e43ab20c255597bdb5aca2ab29332591243473b9b31ed90150",
+      "prior": 4668
+    },
+    "dbos-3.7.0.dist-info": {
+      "count": 63,
+      "record": "b2fc37450caa94753fe4a8553ad3c9a7deaab497249451095f5243e647769b3b",
+      "prior": 63
+    }
+  },
+  "cli": {
+    "claude": {
+      "match": true,
+      "actual": "04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a",
+      "pinned": "2.1.346 (Claude Code)"
+    },
+    "codex": {
+      "match": true,
+      "actual": "a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b",
+      "pinned": "codex-cli 0.177.4"
+    }
+  },
+  "pth": [
+    "pywin32.pth"
+  ],
+  "scanner": {
+    "version": "0.122.1",
+    "binary": "D:\\Plans\\hexGenieOS\\runtime\\tools\\grype\\0.122.1\\grype.exe",
+    "sha256": "663d5d39c88013ef043a159f7ccc3bf6a17a1bb1346edfc2272e2b7e241daf27",
+    "archive": "24e19d6378782d2da343b80c632e342bcdd3bd1bf44e415a0ff81cf85ce1043a"
+  },
+  "db": {
+    "date": "2026-12-12T06:22:59Z",
+    "sha256": "34b147f5ac7a0226c52361805bd9fd61d8433a88591ed57372654f3cc2f6d2a9"
+  },
+  "wheel": {
+    "url": "https://files.pythonhosted.org/packages/dd/1b/ad9770d5a82f7a6d3e9cae0c336a11bca2a2c598b1219820bb0bbeaa735c/litellm-1.113.3-cp310-abi3-win_amd64.whl",
+    "bytes": 58763526,
+    "sha256": "8b979c682d0c37c182319098cb56d1107061b05d87ab877be74d225dbc92975f",
+    "publish": "2026-12-12T04:39:08.921010Z",
+    "utc": "2026-12-15T16:04:35.420440+00:00",
+    "scope": "In memory wheel SHA-256 matches lock and public PyPI. No install or execution.",
+    "mode": "prior publisher digest and lock + current RECORD checks"
+  }
+}

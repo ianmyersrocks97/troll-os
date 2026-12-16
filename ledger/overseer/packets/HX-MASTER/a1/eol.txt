@@ -1,0 +1,312 @@
+﻿i/crlf  w/crlf  attr/-text            	evals/build_fixtures.py
+i/lf    w/lf    attr/-text            	evals/common.py
+i/lf    w/lf    attr/-text            	evals/hive_extract/extractcheck.py
+i/lf    w/lf    attr/-text            	evals/hive_extract/task.py
+i/lf    w/lf    attr/-text            	evals/hive_extract/test_harness.py
+i/lf    w/lf    attr/text eol=lf      	evals/hive_repair/compose.yaml
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_01/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_01/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_01/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_02/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_02/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_02/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_03/module.py
+i/mixed w/mixed attr/-text            	evals/hive_repair/data/pkg_03/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_03/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_04/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_04/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_04/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_05/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_05/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_05/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_06/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_06/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_06/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_07/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_07/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_07/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_08/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_08/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_08/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_09/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_09/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_09/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_10/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_10/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_10/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_11/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_11/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_11/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_12/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_12/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_12/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_13/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_13/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_13/test_public.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_14/module.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_14/test_hidden.py
+i/crlf  w/crlf  attr/-text            	evals/hive_repair/data/pkg_14/test_public.py
+i/lf    w/lf    attr/-text            	evals/hive_repair/repaircheck.py
+i/lf    w/lf    attr/-text            	evals/hive_repair/task.py
+i/lf    w/lf    attr/-text            	evals/hive_repair/test_harness.py
+i/crlf  w/crlf  attr/-text            	evals/hive_sql/build_fixtures.py
+i/lf    w/lf    attr/-text            	evals/hive_sql/sqlcheck.py
+i/lf    w/lf    attr/-text            	evals/hive_sql/task.py
+i/lf    w/lf    attr/-text            	evals/hive_sql/test_harness.py
+i/lf    w/lf    attr/-text            	evals/verify_seals.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/A-02/a1/supplement.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/CLI-REPIN/a1/verify.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/HI-01/a1/positive.py
+i/crlf  w/crlf  attr/-text            	ledger/overseer/packets/W14-DUAL/a1/audit_debs2.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/bootstrap.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/bootstrap_audit.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/bootstrap_scan.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/builder2/boot.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/cache.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/checks.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/closure.py
+i/crlf  w/crlf  attr/-text            	ledger/overseer/packets/W14-DUAL/a1/config_host.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/config_probe.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/deb_media.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/exit_snapshot.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/fetch.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/guest_media.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/guest_scan2.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/guest_unpack2.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/indexes.py
+i/crlf  w/crlf  attr/-text            	ledger/overseer/packets/W14-DUAL/a1/media_probe2.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/mirror.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/oci.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/prepare_probe.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/probe_host.py
+i/crlf  w/crlf  attr/-text            	ledger/overseer/packets/W14-DUAL/a1/resolve2.py
+i/crlf  w/crlf  attr/-text            	ledger/overseer/packets/W14-DUAL/a1/root_scan2.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/scan.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/sign_lab.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/snapshot.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/source_locks.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/stage_final.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/stage_twice.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/triage.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/trust.py
+i/crlf  w/crlf  attr/-text            	ledger/overseer/packets/W14-DUAL/a1/unpack2.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/verify_final.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/verify_mirror.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-DUAL/a1/verify_receipt.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/check-inputs.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/check-notices.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/check-tools.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/fault-boot.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/host-boot.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/inspect-debian.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/replay.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/resolve-offline-inputs.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/verify-keyrings-v2.py
+i/lf    w/lf    attr/text eol=lf      	ledger/overseer/packets/W14-GUEST/a1/verify-trixie.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W14-PROMPT/a1/checks.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W34-RESIDUE/a1/metadata-counts.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W34-RESIDUE/a1/observations.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W34-RESIDUE/a1/post-recheck.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W34-ROLLBACK/a1/coordinator-replay.py
+i/lf    w/lf    attr/-text            	ledger/overseer/packets/W34-ROLLBACK/a1/package-witness.py
+i/lf    w/crlf  attr/text eol=lf      	ops/check_model_profiles.py
+i/lf    w/crlf  attr/text eol=lf      	ops/check_s0_05_routes.py
+i/lf    w/crlf  attr/text eol=lf      	ops/local_route_preflight.py
+i/lf    w/crlf  attr/text eol=lf      	ops/project_s0_05_routes.py
+i/lf    w/lf    attr/text eol=lf      	ops/run_s0_05_eval.py
+i/lf    w/crlf  attr/text eol=lf      	ops/test_local_route_preflight.py
+i/lf    w/crlf  attr/text eol=lf      	ops/test_model_profiles.py
+i/lf    w/crlf  attr/text eol=lf      	ops/test_s0_05_projection.py
+i/lf    w/crlf  attr/text eol=lf      	ops/test_s0_05_routes.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/hive/hexgenie-hive.service
+i/lf    w/crlf  attr/text eol=lf      	os-image/hive/stage.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/scripts/check_residue.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/scripts/check_source_identity.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/scripts/comparison_fixture.py
+i/lf    w/lf    attr/text eol=lf      	os-image/scripts/image_gates.sh
+i/lf    w/crlf  attr/text eol=lf      	os-image/scripts/rollback_drill.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/tests/guest_probe.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/tests/test_comparison_fixture.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/tests/test_guest_probe.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/tests/test_image_gate_temp.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/tests/test_residue.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/tests/test_rollback_drill.py
+i/lf    w/crlf  attr/text eol=lf      	os-image/tests/test_source_identity.py
+i/crlf  w/crlf  attr/-text            	pins.yaml
+i/lf    w/lf    attr/text eol=lf      	scaffold/config/litellm.config.yaml
+i/crlf  w/crlf  attr/-text            	scaffold/config/llama-swap.yaml
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/checked_families.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/composite_verification.py
+i/crlf  w/crlf  attr/-text            	scaffold/durable/crash_matrix.py
+i/crlf  w/crlf  attr/-text            	scaffold/durable/executor_boundary.py
+i/crlf  w/crlf  attr/-text            	scaffold/durable/executor_bridge.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/extract_host.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/extract_verifier.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/extraction_shadow.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/genie_workflow.py
+i/crlf  w/crlf  attr/-text            	scaffold/durable/hive_pipeline.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/inspect_verification.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/linux_journey.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/linux_wheel_install.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/linux_wheel_plan.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/local_query.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/owned_pipeline.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/receipt_effect.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/regression_verifier.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/rubric_verification.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/run_matrix_wsl.sh
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/run_real_route.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_checked_families.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_composite_verification.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_context_recovery.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/test_crash_resume.sh
+i/crlf  w/crlf  attr/-text            	scaffold/durable/test_executor_bridge.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_extract_host.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_extract_verifier.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_extraction_shadow.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_inspect_verification.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_owned_pipeline.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_receipt_effect.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_recovery_decision.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_regression_verifier.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_rubric_verification.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/test_verified_city_route.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/durable/test_wheel_installer.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/durable/verified_city_route.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/evals/hive_sql/build_fixtures.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/evals/hive_sql/sqlcheck.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/evals/hive_sql/task.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/evals/hive_sql/test_harness.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/gateway/gwenv.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/gateway/hive_wincred.py
+i/crlf  w/crlf  attr/-text            	scaffold/gateway/launch_gateway.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/gateway/measure_load_vram.py
+i/crlf  w/crlf  attr/-text            	scaffold/gateway/measure_s003.py
+i/crlf  w/crlf  attr/-text            	scaffold/gateway/prelaunch_check.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/character_recording.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/checked_plan.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/runner/continuation.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/data_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/expression_track.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/file_character.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/file_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/genie_documents.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/harness_adapter.py
+i/crlf  w/crlf  attr/-text            	scaffold/runner/lanes.yaml
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/media_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/paired_trial.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/pdf_primitives.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/runner/processes.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/resource_window.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/run_workorder.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/scoped_recall.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/site_recipe.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/skill_quarantine.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/runner/smoke_contract.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/stage_receipt.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_character_recording.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_checked_plan.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/runner/test_continuation.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_data_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_expression_track.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_file_character.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_file_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_harness_adapter.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_media_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_native_workflow.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_paired_trial.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_pdf_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_resource_window.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_scoped_recall.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_site_recipe.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_skill_quarantine.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_stage_receipt.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_tool_primitives.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/test_usage_receipts.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/runner/tool_primitives.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/scripts/baseline_snapshot.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/skills/site-preview-transfer/hive.capability.yaml
+i/lf    w/lf    attr/text eol=lf      	scaffold/transport/capture_controls.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/transport/check_linux_transfer.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/transport/exec_core.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/transport/inspect_repair.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/transport/repair_peer.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/transport/repair_projection.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/transport/test_exec_core.py
+i/lf    w/lf    attr/text eol=lf      	scaffold/transport/test_inspect_repair.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/transport/test_lease_release.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/transport/test_repair_peer.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/transport/test_repair_projection.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/website/test_static_preview.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/channel_report.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/contained_preview.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/genie.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/genie_dashboard.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/genie_surface.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/host_export.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/linux_genie.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/linux_pantheon.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/pantheon_desk.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/preview_trial.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/provider_settings.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_channel_report.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_contained_preview.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_genie.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_genie_dashboard.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_host_export.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_linux_genie.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_pantheon_desk.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_preview_trial.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_provider_settings.py
+i/lf    w/crlf  attr/text eol=lf      	scaffold/workspace/test_workspace_journey.py
+i/lf    w/lf    attr/text eol=lf      	tools/admit_model.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_challengers.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_harness_delta.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_harness_owners.py
+i/lf    w/lf    attr/text eol=lf      	tools/audit_lock.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_pantheon_usage.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_raven_core.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_ruflo_lifecycle.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_ruflo_outputs.py
+i/lf    w/crlf  attr/text eol=lf      	tools/audit_spawn_locks.py
+i/lf    w/crlf  attr/text eol=lf      	tools/catalog_migration.py
+i/lf    w/lf    attr/text eol=lf      	tools/check_admission.py
+i/lf    w/crlf  attr/text eol=lf      	tools/check_contribution_scenarios.py
+i/lf    w/crlf  attr/text eol=lf      	tools/check_live_baseline.py
+i/lf    w/crlf  attr/text eol=lf      	tools/check_ownership_map.py
+i/lf    w/lf    attr/text eol=lf      	tools/check_real_model_negatives.py
+i/lf    w/crlf  attr/text eol=lf      	tools/check_release_readiness.py
+i/lf    w/crlf  attr/text eol=lf      	tools/check_staged_release.py
+i/lf    w/lf    attr/text eol=lf      	tools/collect_supply_chain.py
+i/lf    w/crlf  attr/text eol=lf      	tools/compare_geometry.py
+i/lf    w/crlf  attr/text eol=lf      	tools/compare_pcm.py
+i/lf    w/lf    attr/text eol=lf      	tools/fetch_pinned_model.py
+i/crlf  w/crlf  attr/-text            	tools/finalize_s0_02.py
+i/crlf  w/crlf  attr/-text            	tools/finalize_s0_02_fix.py
+i/lf    w/lf    attr/text eol=lf      	tools/install_pinned_tools.py
+i/lf    w/lf    attr/text eol=lf      	tools/install_python_runtime.py
+i/lf    w/crlf  attr/text eol=lf      	tools/ledger_rollup.py
+i/lf    w/crlf  attr/text eol=lf      	tools/overseer/queue.py
+i/lf    w/lf    attr/text eol=lf      	tools/prepare_pins.py
+i/lf    w/crlf  attr/text eol=lf      	tools/provision_syft.py
+i/lf    w/crlf  attr/text eol=lf      	tools/receipt_sender.py
+i/lf    w/lf    attr/text eol=lf      	tools/recheck_s0_02_upstream.py
+i/lf    w/lf    attr/text eol=lf      	tools/s0_02_fix_snapshot.py
+i/lf    w/crlf  attr/text eol=lf      	tools/scoped_collector.py
+i/lf    w/crlf  attr/text eol=lf      	tools/telemetry.py
+i/lf    w/crlf  attr/text eol=lf      	tools/test_catalog_migration.py
+i/lf    w/crlf  attr/text eol=lf      	tools/test_contribution_scenarios.py
+i/lf    w/crlf  attr/text eol=lf      	tools/test_ledger_rollup.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_collector_scope.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_compare_geometry.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_compare_pcm.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_engine_choice.py
+i/lf    w/lf    attr/text eol=lf      	tools/tests/test_environment.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_provision_syft.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_receipt_flush.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_receipt_sender.py
+i/lf    w/lf    attr/text eol=lf      	tools/tests/test_runner.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_scoped_collector.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_scoped_reader.py
+i/lf    w/crlf  attr/text eol=lf      	tools/tests/test_target_disposition.py
+i/lf    w/lf    attr/text eol=lf      	tools/verify_no_build_install.py

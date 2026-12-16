@@ -1,0 +1,801 @@
+{
+  "utc": "2026-12-16T02:57:09.313484+00:00",
+  "queue": "9303ce9246249f833a60328cf74aee27f73dab958e4e8d6a3ae8c7aeb6e2d3e5",
+  "original_rev": "9464adc",
+  "original": {
+    "DONE": 105,
+    "BLOCKED_HARD": 12,
+    "BLOCKED_OWNER": 12
+  },
+  "current_original": {
+    "DONE": 105,
+    "BLOCKED_HARD": 12,
+    "BLOCKED_OWNER": 12
+  },
+  "full": {
+    "DONE": 112,
+    "BLOCKED_HARD": 12,
+    "BLOCKED_OWNER": 12
+  },
+  "added": [
+    {
+      "id": "W28",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "state": "DONE",
+      "blocker": null,
+      "attempt": 1,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md",
+        "ledger/overseer/packets/W28/a1/integration.json"
+      ],
+      "built_commit": "0c2531f67402bccf37c6e3cc9c62c6d95b11ca29"
+    },
+    {
+      "id": "W32-UI",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "state": "DONE",
+      "blocker": null,
+      "attempt": 1,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md",
+        "ledger/overseer/packets/W32-UI/a1/integration.json"
+      ],
+      "built_commit": "eb8110db8c52ddb191fa6c65c9fc193592496089"
+    },
+    {
+      "id": "W34-ROLLBACK",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "state": "DONE",
+      "blocker": null,
+      "attempt": 1,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W20_SOURCE.md",
+        "decisions/OWNER_2026-12-12.md",
+        "ledger/overseer/packets/W34-ROLLBACK/a1/integration.json"
+      ],
+      "built_commit": "ce05b5a9e177d0301a88aed0c43caf1de286be75"
+    },
+    {
+      "id": "W34-RESIDUE",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "state": "DONE",
+      "blocker": null,
+      "attempt": 1,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W20_SOURCE.md",
+        "decisions/OWNER_2026-12-12.md",
+        "ledger/overseer/packets/W34-RESIDUE/a1/integration.json"
+      ],
+      "built_commit": "15c17d8b6d049b574d4e0d92da103632f810d111"
+    },
+    {
+      "id": "W14-GUEST",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "state": "DONE",
+      "blocker": null,
+      "attempt": 1,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/integration.json"
+      ],
+      "built_commit": "2682a66680958aa52f00132130521403c57d07d1"
+    },
+    {
+      "id": "W14-DUAL",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "state": "DONE",
+      "blocker": null,
+      "attempt": 1,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
+        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json",
+        "ledger\\overseer\\packets\\W14-DUAL\\a1\\before-checks.json",
+        "ledger\\overseer\\packets\\W14-DUAL\\a1\\review.md",
+        "ledger\\overseer\\packets\\W14-DUAL\\a1\\integration.json"
+      ],
+      "built_commit": "250d1c3f3adfa9367856ccfffdbd33e9b9faa0a1"
+    },
+    {
+      "id": "W14-PROMPT",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "state": "DONE",
+      "blocker": null,
+      "attempt": 1,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
+        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json",
+        "ledger\\overseer\\packets\\W14-PROMPT\\a1\\before-checks.json",
+        "ledger\\overseer\\packets\\W14-PROMPT\\a1\\review.md",
+        "ledger\\overseer\\packets\\W14-PROMPT\\a1\\integration.json"
+      ],
+      "built_commit": "5c497f17f0da652d78f8950163286bf3a7772ce4"
+    }
+  ],
+  "delta": "Seven reviewed development tasks added after the frozen 129. No original gap closed.",
+  "open": [
+    {
+      "id": "S0-04",
+      "deps": [
+        "S0-01"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "No authenticated disposable repair engine or separate VERIFY environment for sealed suites.",
+      "attempt": 0,
+      "evidence": [
+        "workorders/S0-04.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-04.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-04.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/isolation.json",
+        "ledger/overseer/packets/S0-04/a1/engine-gates.json",
+        "ledger/overseer/OVERSEER.md",
+        "ledger/overseer/packets/S0-04/a1/lease-audit.json",
+        "ledger/overseer/packets/S0-04/a1/s8-cleanup-preflight.json",
+        "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json",
+        "ledger/overseer/packets/REC-01-PEER/a1/integration.json",
+        "docs/REPAIR_PEER.md",
+        "docs/REPAIR_LEASE_RELEASE.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "S0-05",
+      "deps": [
+        "S0-03",
+        "S0-04"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "Requires separately resealed suites and a controlled failover and restore on two eligible live routes.",
+      "attempt": 0,
+      "evidence": [
+        "workorders/S0-05.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-05.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-05.continuation.json",
+        "BUILD_PLAN.md",
+        "reports/W07_PREFLIGHT.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "S0-07",
+      "deps": [
+        "S0-03"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.",
+      "attempt": 0,
+      "evidence": [
+        "workorders/S0-07.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-07.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-07.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/retention.json",
+        "ledger/overseer/packets/S0-07/local-collector-1797219098383061900/recomputed.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/after-collector-to-receipt.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-unbatched.json",
+        "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
+        "ledger/overseer/packets/S0-07/a1/s9-pinned-ack.json",
+        "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
+        "docs/SCOPED_RECEIPT_SENDER.md",
+        "docs/SCOPED_COLLECTOR.md",
+        "ledger/overseer/packets/S0-07/a1/s9-root-boundary.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "S0-08",
+      "deps": [
+        "S0-02"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.",
+      "attempt": 0,
+      "evidence": [
+        "workorders/S0-08.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-08.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-08.continuation.json",
+        "BUILD_PLAN.md",
+        "decisions/OWNER_2026-12-13_cli_repin.md",
+        "ledger/overseer/packets/S0-08/a1/collector-preflight.json",
+        "ledger/overseer/packets/S0-08/a1/current-help.json",
+        "ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json",
+        "ledger/overseer/packets/S0-07/a1/s8-ack-race.json",
+        "ledger/overseer/packets/S0-08/a1/s9-binary-and-listener.json",
+        "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
+        "docs/SCOPED_RECEIPT_SENDER.md",
+        "ledger/overseer/isolation.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "S0-09",
+      "deps": [
+        "S0-01"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Historical attempt ended before product boot. Local development trials authorized. A replacement artifact still needs provenance, terms, scan resolution, signature enforcement and verified VM rollback.",
+      "attempt": 0,
+      "evidence": [
+        "workorders/S0-09.md",
+        "../../../Plans/hexGenieOS/receipts/HX-S0-09.json",
+        "../../hexgenie-continuation-20261212/receipts/HX-S0-09.continuation.json",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/S0-09/a1/s9-gates.json",
+        "reports/W20_SOURCE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/approval.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W03",
+      "deps": [
+        "W01"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "No independent human references and held-out ratings for the anchored rubric.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W03_RUBRIC.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W07",
+      "deps": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "Live route identity, resource headroom and tested failover to a second model are unproven.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W07_PREFLIGHT.md",
+        "reports/W07_PROFILES.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W09",
+      "deps": [
+        "W07",
+        "W08"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W09_DEV.md",
+        "ledger/overseer/packets/S0-04/a1/s9-engine-inventory.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W14",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Fedora exceeds the reviewed allocation and lacks verified clean layers. Debian configuration passed, but native root, dynamic build inputs and findings remain open. Neither has a bootable image, admitted model or signed recovery.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "ledger/overseer/packets/W14/a1/s9-local-tools.json",
+        "reports/W14_FIXTURE.md",
+        "ledger/overseer/packets/W14-GUEST/a1/guest-pair.json",
+        "ledger/overseer/packets/W14-GUEST/a1/debian/package-inspection.json",
+        "receipts/W14-session13.json",
+        "receipts/W14-session13.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W18",
+      "deps": [
+        "W04",
+        "W06",
+        "W07",
+        "W15"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W18_LOCAL.md",
+        "decisions/OWNER_2026-12-12.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W19",
+      "deps": [
+        "W04",
+        "W05",
+        "W06",
+        "W08"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "No second authorized PC or relay for independent pairing, disconnect and power measurements.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W19_PAIR.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W20",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W20_SOURCE.md",
+        "decisions/OWNER_2026-12-12.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W21",
+      "deps": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W21_STAGE.md",
+        "ledger/overseer/packets/W21/a1/s9-static-routes.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W22",
+      "deps": [
+        "W09",
+        "W11",
+        "W15",
+        "W19"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W22_CHANNELS.md",
+        "ledger/overseer/packets/W22/a1/s9-channel-projection.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W23",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "No common release candidate. Ten blocked and ten unrun journeys after W14 Linux development checks.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md",
+        "receipts/release-readiness-session13.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W24",
+      "deps": [
+        "W23"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "No signed OS and packaged previews with the site, rollback proof and public launch approval.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/staged-release.json",
+        "reports/W24_STAGE.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W25",
+      "deps": [
+        "W03",
+        "W06",
+        "W09",
+        "W11"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "No independently sealed retention set for evaluating the development-only correction experiment.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W25_SHADOW.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W26",
+      "deps": [
+        "W23",
+        "W24"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W26_QUARANTINE.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "W27",
+      "deps": [
+        "W19",
+        "W26"
+      ],
+      "state": "BLOCKED_OWNER",
+      "blocker": "Cross-owner devices, public isolation and separate security and economic decisions are unavailable.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W27_SIM.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "HI-03",
+      "deps": [
+        "HI-00",
+        "S0-02"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "../../hexgenie-continuation-20261212/evidence/resume-2043/hi-03/receipt.json",
+        "ledger/overseer/resume-I-03.json",
+        "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json",
+        "ledger/overseer/packets/A-03/a1/integration.json",
+        "reports/RUFLO_OUTPUTS.md",
+        "reports/HI03_SCOPE.md"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "HI-04",
+      "deps": [
+        "S0-02",
+        "S0-04"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "receipts/targets/TGT-09.json",
+        "ledger/overseer/isolation.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "HI-05",
+      "deps": [
+        "S0-02",
+        "S0-04",
+        "S0-03"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "No admitted, isolated DeerFlow, Hermes or OpenHands build for a verified specialist trial.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "reports/HARNESS_ADMISSION.md",
+        "receipts/targets/TGT-07.json",
+        "receipts/targets/TGT-08.json",
+        "receipts/targets/TGT-17.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "HI-06",
+      "deps": [
+        "HI-02",
+        "S0-02"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "reports/HI06_DAG.md",
+        "receipts/targets/TGT-01.json",
+        "receipts/targets/TGT-03.json"
+      ],
+      "built_commit": null
+    },
+    {
+      "id": "HI-08",
+      "deps": [
+        "W11",
+        "W25",
+        "S0-02"
+      ],
+      "state": "BLOCKED_HARD",
+      "blocker": "No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness².",
+      "attempt": 0,
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\f1c845c0-2f46-4fa9-bc7e-1b148570cb53-eede21f3-13c7-4814-8c1e-dee609ffd930-md.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_INTEGRATION_RESULTS.md",
+        "../../hexgenie-continuation-20261212/reports/HARNESS_OWNERSHIP_MAP.md",
+        "reports/HARNESS_ADMISSION.md",
+        "reports/W25_SHADOW.md"
+      ],
+      "built_commit": null
+    }
+  ],
+  "targets": {
+    "TGT-01": {
+      "name": "Raven",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-01.json",
+      "sha256": "6b11452b4eee2aa9bf710f51ec0cbc3aadf3adb18e48635711d28b9eec7eb303"
+    },
+    "TGT-02": {
+      "name": "Ruflo",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-02.json",
+      "sha256": "19ded1600369c228c7ba5049df61f4f7ec9f43777060767689b81d07841d3dc2"
+    },
+    "TGT-03": {
+      "name": "Aden Hive",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-03.json",
+      "sha256": "09204fc09071507d0bc43ef55a93db6d5fc5c3da4db0bb44406d9e288db039d0"
+    },
+    "TGT-04": {
+      "name": "Omnigent",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-04.json",
+      "sha256": "e5e021ae5f984c117a87b8bce0c2ecd75f04f6cd0e036bc40bd513581db4e5dc"
+    },
+    "TGT-05": {
+      "name": "LongHorizon-Harness",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-05.json",
+      "sha256": "d2e5d8fffb29a753f5f7cb3d4136b7f21c1cf8b5da0be5779fff7c0541e2e5a3"
+    },
+    "TGT-06": {
+      "name": "Paperclip",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-06.json",
+      "sha256": "1374a732bf581e4ad9e3c82a3dccda1121081d33a374aa9578a692d7250f1a1a"
+    },
+    "TGT-07": {
+      "name": "DeerFlow",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-07.json",
+      "sha256": "76f194d2906de953c87558e105150654ef625424431f01fa52742e6c42b686eb"
+    },
+    "TGT-08": {
+      "name": "Hermes Agent",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-08.json",
+      "sha256": "0fe31ce8ebe507ac7539975db2952eb2fc16724e5f56c661e80dca1b815984c7"
+    },
+    "TGT-09": {
+      "name": "Gas City",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-09.json",
+      "sha256": "7aa2949d0e30f445a97310d91cb6504356b4fdb79118ec81db4799e9c1865ab0"
+    },
+    "TGT-10": {
+      "name": "OpenClaw",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-10.json",
+      "sha256": "7ada19883aaeccff2ffa8bfdc9b2b24c2396549bfa4f93422ad21db82d90bb95"
+    },
+    "TGT-11": {
+      "name": "Kiro Crew",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-11.json",
+      "sha256": "9f0ff3c611dcaa631e2cbb625f9e421a76308c9ae1bc4431ba6d1cd9e44f888f"
+    },
+    "TGT-12": {
+      "name": "Agent Zero",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-12.json",
+      "sha256": "78417ba5b9d940fe7a8c1e8cce104cbbb4fd9b02d12e3ba1a4d9a744122596b3"
+    },
+    "TGT-13": {
+      "name": "Microsoft Agent Framework",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-13.json",
+      "sha256": "34c0ee8481938baca96bc7e17357e2089ccb6d01ab9b187d4ff32e8654d5262a"
+    },
+    "TGT-14": {
+      "name": "LangGraph",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-14.json",
+      "sha256": "b90e056de1336da90ed750f722fd3cf1791bc4bf7f47c73c2055b625ee011f1c"
+    },
+    "TGT-15": {
+      "name": "Letta",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-15.json",
+      "sha256": "cdb14314cad37101d7592a7ca9141a8ad7b2e5d93ef7d5b5afa37c1129a95eb0"
+    },
+    "TGT-16": {
+      "name": "Letta Code",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-16.json",
+      "sha256": "ed882580aa2e24d1a8e581bd71160ce75bd336ff6f9a88ce2f0386de2588d2c7"
+    },
+    "TGT-17": {
+      "name": "OpenHands",
+      "disposition": "BLOCKED",
+      "receipt": "receipts\\targets\\TGT-17.json",
+      "sha256": "d67b02802a3f8b6e679b6c829b8c1542b4ef2568aa492683a8d624fb7f42d10e"
+    },
+    "TGT-18": {
+      "name": "Google ADK",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-18.json",
+      "sha256": "deccaff5d913e3875339570947ce66aa805d49a571d1e1cfd25eba07f65bd9ff"
+    },
+    "TGT-19": {
+      "name": "OpenAI Agents SDK",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-19.json",
+      "sha256": "5d299cdf3648a11a4d74b34bb78ef3552da9b1c8d2a44974085d4c31f65263c9"
+    },
+    "TGT-20": {
+      "name": "CrewAI",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-20.json",
+      "sha256": "0d1a8069f14141074b0603b29fe44c8e074f736b1a450486e0c4464ff8ac23bf"
+    },
+    "TGT-21": {
+      "name": "Google Harness²",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-21.json",
+      "sha256": "3c30e0ef0cb1d879c892bc375e1d2c517e92e126bcfc42e48c876b7328844a6c"
+    },
+    "TGT-22": {
+      "name": "MetaHarness",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-22.json",
+      "sha256": "02e41e306f81462f7e0d27ae590c0cb004061b08b3f150d6f4963bf45dc269e1"
+    },
+    "TGT-23": {
+      "name": "Temporal Agent Kit",
+      "disposition": "DEFERRED",
+      "receipt": "receipts\\targets\\TGT-23.json",
+      "sha256": "9e827100fc93c9efdcbb3cc46c456f024d5862e1b895b4504a77b5bd52c61498"
+    },
+    "TGT-24": {
+      "name": "Gas Town",
+      "disposition": "ARCHIVE",
+      "receipt": "receipts\\targets\\TGT-24.json",
+      "sha256": "888fabc33cceb927299ee39d518bc62ee49c67c0be1a39d163f5624f79a62818"
+    }
+  },
+  "release": {
+    "BLOCKED": 10,
+    "NOT_RUN": 10
+  },
+  "watch": "ledger/overseer/packets/W28/a1/intake.json",
+  "candidates": "Appendix B, 38 identities by 3 environments. No change to the original count."
+}
