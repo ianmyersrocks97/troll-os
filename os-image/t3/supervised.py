@@ -3,6 +3,8 @@ import http.client
 import json
 import os
 from pathlib import Path
+import select
+import signal
 import stat
 import subprocess
 import sys
@@ -135,6 +137,12 @@ def listener(pid=None):
     # The packaged runtime can be non-dumpable. Never request ptrace access or
     # depend on /proc/PID/fd. Check the manager-provided main PID and service
     # control group, then bind readiness to the unchanged loopback socket inode.
+    service_group(pid)
+    inode = int(matches[0][9])
+    return inode if inode > 0 else False
+
+
+def service_group(pid):
     main = Path("/proc", str(pid))
     require(main.stat().st_uid == os.getuid(), "main process owner changed")
     group = main.joinpath("cgroup").read_text().splitlines()
@@ -142,8 +150,59 @@ def listener(pid=None):
     require(len(group) == len(own) == 1 and group[0].startswith("0::/") and
             group[0].endswith("/hexgenie-t3.service") and
             own[0] in (group[0], group[0]+"/.control"), "unexpected service cgroup")
-    inode = int(matches[0][9])
-    return inode if inode > 0 else False
+    return group[0][3:]
+
+
+def check_peer(pid, mode):
+    require(pid > 1, "invalid service process")
+    group = service_group(pid if mode == "serve" else os.getpid())
+    peer = Path("/proc", str(pid))
+    require(peer.stat().st_uid == os.getuid() and
+            peer.joinpath("cgroup").read_text().strip() in ("0::"+group, "0::"+group+"/.control") and
+            peer.joinpath("cmdline").read_bytes().split(b"\0") ==
+            [b"/usr/bin/python3", b"-IB", b"/usr/lib/hexgenie-t3/supervised.py", mode.encode(), b""],
+            "unexpected stop peer")
+    return group
+
+
+def request_stop(pid):
+    # Hold the manager's main process by pidfd through shutdown. Returning early
+    # would cause systemd to send SIGTERM to the entire control group.
+    fd = os.pidfd_open(pid)
+    try:
+        check_peer(pid, "serve")
+        poller = select.poll()
+        poller.register(fd, select.POLLIN)
+        signal.pidfd_send_signal(fd, signal.SIGUSR1)
+        require(any(flags & select.POLLIN for _, flags in poller.poll(18000)), "stop timeout")
+    finally:
+        os.close(fd)
+
+
+def released(group, helper):
+    members = Path("/sys/fs/cgroup"+group, "cgroup.procs").read_text().split()
+    require(set(map(int, members)) <= {os.getpid(), helper}, "remaining service process")
+    for table in ("tcp", "tcp6"):
+        rows = Path("/proc/net", table).read_text().splitlines()[1:]
+        require(not any(row.split()[3] == "0A" and row.split()[1].endswith(f":{PORT:04X}")
+                        for row in rows), "remaining T3 listener")
+
+
+def supervise(child, receive):
+    while child.poll() is None:
+        request = receive()
+        if request is None:
+            continue
+        group = check_peer(request.si_pid, "stop")
+        require(child.poll() is None, "T3 exited before stop")
+        # Only this private child session is signalled. Never infer intentional
+        # shutdown from exit status alone, including a spontaneous clean exit.
+        os.killpg(child.pid, signal.SIGTERM)
+        status = child.wait(timeout=12)
+        require(status in (0, 130), "T3 shutdown failed")
+        released(group, request.si_pid)
+        return
+    raise ValueError("unexpected T3 exit")
 
 
 def ready(pid):
@@ -169,8 +228,11 @@ def main(mode):
     import pwd
     uid = os.getuid()
     require(uid == os.geteuid() and uid > 0, "ordinary user required")
-    require(mode in ("pre", "serve", "ready"), "unknown operation")
+    require(mode in ("pre", "serve", "ready", "stop"), "unknown operation")
     isolated()
+    if mode == "stop":
+        request_stop(int(os.environ["MAINPID"]))
+        return
     home = canonical(pwd.getpwuid(uid).pw_dir)
     os.umask(0o077)
     profile(home, uid, mode == "pre")
@@ -178,8 +240,12 @@ def main(mode):
         require(not listener(), "port already occupied")
         os.environ.update(HOME=str(home), DO_NOT_TRACK="1", T3CODE_TELEMETRY_ENABLED="false",
                           T3CODE_LAN="false")
-        os.execv(BINARY, [BINARY, "serve", "--host", "127.0.0.1", "--port", str(PORT),
-                          "--base-dir", str(home / ".t3")])
+        child = subprocess.Popen([BINARY, "serve", "--host", "127.0.0.1", "--port", str(PORT),
+                                  "--base-dir", str(home / ".t3")], start_new_session=True)
+        # Block only in the supervisor, after spawning, before readiness.
+        signals = {signal.SIGUSR1}
+        signal.pthread_sigmask(signal.SIG_BLOCK, signals)
+        supervise(child, lambda: signal.sigtimedwait(signals, 0.2))
     elif mode == "ready":
         pid = int(os.environ["MAINPID"])
         require(pid > 1, "invalid main process")
