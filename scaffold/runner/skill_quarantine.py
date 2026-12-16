@@ -127,11 +127,22 @@ class Anchor:
                 and type(self.expires_ns) is int and time.time_ns() < self.expires_ns < 2**63)
 
 
+@dataclass(frozen=True, slots=True)
+class Verdict:
+    """Trusted host observation for an exact immutable archive. Never deserialize from the archive."""
+    kind: str
+    archive: str
+    passed: bool
+
+
 class Trial:
     """Trusted single-use test host. Only an authenticated inventory digest can be retained."""
 
-    def __init__(self, host, anchor, observe, assess):
+    def __init__(self, host, anchor, observe, assess, *, injection=None, malware=None):
         self.host, self.anchor = host, anchor
+        self._busy = False
+        self._scanners = (injection, malware)
+        self._approval = self._receiving = None
         self.observe, self.assess = observe, assess
         self.deadline = time.monotonic() + WALL_S
         self.grant = self._issued = self.exported = self.quarantine = None
@@ -149,7 +160,37 @@ class Trial:
         self._check("consent")
         return self.grant
 
+    def approve_import(self, digest, opt_in):
+        """Separate host decision after export. The wire cannot supply a scanner or a grant."""
+        self._check("approve_import")
+        require(opt_in is True and type(digest) is str and digest == self.exported
+                and self._approval is None and not self.imports and not self._busy)
+        self._approval = stage.Grant(WORK, "quarantine", self.host._root / "preview",
+                                     digest, self.grant.expires_ns)
+        return self._approval
+
+    def _permission(self):
+        grant = self._approval
+        require(type(grant) is stage.Grant and grant is self._receiving and grant.active()
+                and grant.input_digest == self.exported and grant.operation == "quarantine"
+                and grant.work_id == WORK and grant.destination == self.host._root / "preview"
+                and grant.vault_ref is None and grant.expires_ns == self.grant.expires_ns)
+
+    def _scan(self, raw):
+        injection, malware = self._scanners
+        require(callable(injection) and callable(malware) and injection is not malware)
+        for kind, scanner in (("injection", injection), ("malware", malware)):
+            self._check(kind)
+            result = scanner(raw)
+            self._check(kind + "_complete")
+            require(type(result) is Verdict and type(result.kind) is str and result.kind == kind
+                    and type(result.archive) is str and result.archive == sha(raw)
+                    and result.passed is True)
+
     def _pause(self):
+        if self._approval is not None:
+            self._approval.revoke()
+            self._approval = None
         if self._issued:
             self._issued.revoke()
         self._issued = self.grant = self.quarantine = None
@@ -182,6 +223,9 @@ class Trial:
                     and self.assess(sample) is None and time.monotonic() < self.deadline)
             self.anchor.check()
             self.host._check(g)
+            require(not self.closed and g is self.grant is self._issued and g.active())
+            if self._receiving is not None:
+                self._permission()
             running()
         except Exception:
             self._pause()
@@ -237,8 +281,13 @@ class Trial:
 
     def receive(self, raw):
         """No extracted paths, caller keys or flexible JSON. Compare exact authenticated bytes."""
+        if self._busy:
+            return "denied"
+        self._busy = True
         try:
             self._begin("receive")
+            self._receiving = self._approval
+            self._permission()
             require(self.exported and type(raw) is bytes and 0 < len(raw) <= MAX_ZIP)
             require(self.input_bytes + len(raw) <= MAX_INPUT)
             self.input_bytes += len(raw)
@@ -255,6 +304,11 @@ class Trial:
             finally:
                 self.verify_ns += time.perf_counter_ns() - start
             self._check("authenticated")
+            try:
+                self._scan(raw)
+            except Exception:
+                self._receiving.revoke()
+                raise
             if self.quarantine is not None:
                 require(self.quarantine == sha(body))
                 return "unchanged"
@@ -264,4 +318,12 @@ class Trial:
             self.imports += 1
             return "quarantined"
         except Exception:
+            if self._receiving is not None and not self._receiving.active():
+                if self.imports:
+                    self.withdraw()
+                else:
+                    self._pause()
             return "denied"
+        finally:
+            self._receiving = None
+            self._busy = False

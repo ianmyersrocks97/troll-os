@@ -216,6 +216,74 @@ def refused(action):
     raise AssertionError("unexpected success")
 
 
+def scanners(q):
+    """Trusted-driver test doubles only. No malware or instruction detection claim."""
+    def injection(raw):
+        return q.Verdict("injection", sha(raw), True)
+
+    def malware(raw):
+        return q.Verdict("malware", sha(raw), True)
+
+    return injection, malware
+
+
+def import_controls(q, host, signer, gateway):
+    cases = ("no_consent", "wrong_digest", "no_injection", "no_malware", "same_check",
+             "bad_kind", "other_bytes", "bad_result", "injection_failed", "malware_failed",
+             "scanner_failed", "revoked_after_auth", "revoked_at_stage", "withdraw_before_write")
+    for case in cases:
+        check, scan = scanners(q)
+        exposure = Fixture()
+        approval = None
+
+        def observe(phase):
+            if approval is not None:
+                if (case, phase) in (("revoked_after_auth", "authenticated"), ("revoked_at_stage", "stage")):
+                    approval.revoke()
+                if (case, phase) == ("withdraw_before_write", "write"):
+                    sample.withdraw()
+            return exposure(phase)
+
+        def injection(raw):
+            if case == "injection_failed":
+                return replace(check(raw), passed=False)
+            if case == "scanner_failed":
+                raise ValueError("fixture")
+            if case == "bad_kind":
+                return scan(raw)
+            return check(raw)
+
+        def malware(raw):
+            if case == "malware_failed":
+                return replace(scan(raw), passed=False)
+            if case == "other_bytes":
+                return scan(raw + b".")
+            if case == "bad_result":
+                return dict(passed=True)
+            return scan(raw)
+
+        a = q.Anchor(signer.public_key(), time.time_ns() + q.WALL_S * 10**9)
+        sample = q.Trial(host, a, observe, assessor(),
+                         injection=None if case == "no_injection" else injection,
+                         malware=None if case == "no_malware" else injection if case == "same_check" else malware)
+        sample.authorize(True)
+        wire = sample.export(signer)
+        staged = sample.staged
+        calls = gateway.call_count
+        if case == "wrong_digest":
+            refused(lambda: sample.approve_import(sha(wire+b"."), True))
+        elif case == "no_consent":
+            refused(lambda: sample.approve_import(sha(wire), 1))
+        else:
+            approval = sample.approve_import(sha(wire), True)
+        assert sample.receive(wire) == "denied"
+        assert sample.verified == int(case not in ("no_consent", "wrong_digest"))
+        assert sample.staged == staged and sample.imports == 0
+        assert sample.quarantine is None and gateway.call_count == calls
+        sample.withdraw()
+    return list(cases)
+
+
 def workflow(q, trial, key, fixture):
     refused(lambda: trial.export(key))
     assert trial.transfers == 0 and trial.receive(b"") == "denied"
@@ -223,19 +291,24 @@ def workflow(q, trial, key, fixture):
     wire = trial.export(key)
     body = q.inventory()
     assert trial.transfers == 1 and trial.quarantine is None
+    consent = trial.approve_import(sha(wire), True)
     fixture.interrupt = "authenticated"
     assert trial.receive(wire) == "denied" and not original.active() and trial.verified == 1
     assert trial.quarantine is None and trial.transfers == 1
+    assert not consent.active()
     fixture.interrupt = None
     assert trial.receive(wire) == "denied" and trial.verified == 1
     renewed = trial.authorize(True)
+    permit = trial.approve_import(sha(wire), True)
+    refused(lambda: trial.approve_import(sha(wire), True))
+    assert permit is not consent and permit.active()
     assert renewed is not original and trial.receive(wire) == "quarantined"
     assert trial.quarantine == sha(body) and trial.imports == 1 and trial.transfers == 2
     before = trial.staged
     assert trial.receive(wire) == "unchanged" and trial.imports == 1 and trial.staged == before
     renewed.revoke()
     assert trial.receive(wire) == "denied" and trial.staged == before and trial.imports == 1
-    assert not renewed.active() and trial.quarantine is trial.exported is None and trial.closed
+    assert not permit.active() and not renewed.active() and trial.quarantine is trial.exported is None and trial.closed
     trial.withdraw()
     refused(lambda: trial.authorize(True))
     return dict(sightings=json.loads(body)["sightings"], inventory_bytes=len(body), archive_bytes=len(wire),
@@ -288,8 +361,10 @@ def contract(q, trial, key, fixture):
         assert trial.receive(wire) == "denied" and trial.grant is None
     assert trial.transfers == 1 and trial.verified == 0
     trial.authorize(True)
-    with patch.object(trial.host._gateway, "decide", return_value=None):
+    trial.approve_import(sha(wire), True)
+    with patch.object(trial.host._gateway, "decide", return_value=None) as deny:
         assert trial.receive(wire) == "denied"
+        assert deny.call_count == 1 and deny.call_args.args[0]["tool"] == "file_unpack"
     assert trial.imports == 0 and trial.quarantine is None
     trial.withdraw()
     return dict(nonconsent=4, context_denials=4, sensor_denials=9, stop_latched=True,
@@ -299,6 +374,7 @@ def contract(q, trial, key, fixture):
 def security(q, trial, key, fixture, other):
     trial.authorize(True)
     wire = trial.export(key)
+    trial.approve_import(sha(wire), True)
     body, signature = (m[1] for m in q.files._unpack(wire))
     info = json.loads(body)
     pack = q.files._pack
@@ -350,6 +426,7 @@ def security(q, trial, key, fixture, other):
         assert trial.grant is None
         trial.anchor = original
         trial.authorize(True)
+        trial.approve_import(sha(wire), True)
     assert trial.ops < q.MAX_OPS
     # Exhaust the same driver budget. A valid artifact can no longer enter.
     while trial.ops < q.MAX_OPS:
@@ -379,7 +456,8 @@ def child(group):
     fixture = Fixture()
     signer = Ed25519PrivateKey.generate()
     anchor = q.Anchor(signer.public_key(), time.time_ns() + q.WALL_S * 10**9)
-    trial = q.Trial(host, anchor, fixture, assessor())
+    injection, malware = scanners(q)
+    trial = q.Trial(host, anchor, fixture, assessor(), injection=injection, malware=malware)
     with patch.object(host._gateway, "decide", wraps=host._gateway.decide) as gateway:
         if group == "security":
             details = security(q, trial, signer, fixture, Ed25519PrivateKey.generate())
@@ -389,6 +467,11 @@ def child(group):
             details = workflow(q, trial, signer, fixture)
         assert [call.args[0]["tool"] for call in gateway.call_args_list] == (
             ["file_pack", "file_unpack"] if group == "test" else ["file_pack"])
+        if group == "security":
+            prior = gateway.call_count
+            checks = import_controls(q, host, signer, gateway)
+            assert [call.args[0]["tool"] for call in gateway.call_args_list[prior:]] == ["file_pack"] * len(checks)
+            details.update(import_denials=checks, scanner_evidence="simulated only")
     del signer
     assert trial.closed and not denied and trial.staged <= q.MAX_BODY + 64 + q.MAX_ZIP
     assert trial.input_bytes <= q.MAX_INPUT and time.monotonic() < trial.deadline
