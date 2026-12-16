@@ -1,0 +1,36 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 34,
+  "utc": "2026-12-16T08:02:29.529040+00:00",
+  "HEAD": "5dcffda92253a10d051086db7ae831f711ced224",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W33-IMPORT",
+  "dependencies": [
+    "W26"
+  ],
+  "status": "DONE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent review and post-merge checks passed. No release claim.",
+  "acceptance_check": [
+    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\integration.json": "7ad95c1d569f4c7fb774401736d113f06c41fef934bdcfe53a06359863f38f1e",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\protected.json": "f62caae2b3e99ad919c5635725a20e7fb0b15c272e9e918301ea9880067ff3e5",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\review.md": "7d4fed1c4b4fe2b032c4a35b7c9b65f38c7bd113f7f91d15aa7f72595ef6ce99"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check original blockers separately from child controls.",
+  "queue_sha256": "79c9e0754bf6190953b830823eecdeb23afae15a966bc129a6c9a5ecd466f204",
+  "usage": null,
+  "previous_sha256": "8667a35421bf89ca798261b98bed15737ec80027b22472e6348ad1473ab334b4"
+}

@@ -1,0 +1,37 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 33,
+  "utc": "2026-12-16T08:01:36.309144+00:00",
+  "HEAD": "2fb42dbb240c45353e55bcad513cd5e19b760e98",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W33-IMPORT",
+  "dependencies": [
+    "W26"
+  ],
+  "status": "REVIEWED",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent ACCEPT for fbc608fd5eba02e4da960906953f63e2ea9672c7",
+  "acceptance_check": [
+    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\review.md": "7d4fed1c4b4fe2b032c4a35b7c9b65f38c7bd113f7f91d15aa7f72595ef6ce99",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\change.diff": "82cf13d720f34330003230a24e4a230aaa808588822b729e874b294392fcf03e"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/runner/skill_quarantine.py",
+    "scaffold/runner/test_skill_quarantine.py",
+    "ledger/overseer/packets/W33-IMPORT/a1",
+    "ledger/overseer/packets/HX-MASTER/a2"
+  ],
+  "next_command": "git merge --no-ff --no-edit hive/W33-IMPORT-a1",
+  "expected": "Match both parents, then rerun all groups.",
+  "queue_sha256": "116e0082f8dcf62dbb06b2248a5a7dc83dedf617b643a1b4f8ddef81456673c7",
+  "usage": null,
+  "previous_sha256": "fae483ea91cc6a3971f3ccedf1d41b4d867769f685435fbf662dd5749f2f0b25"
+}

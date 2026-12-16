@@ -1,0 +1,92 @@
+{
+  "security": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/runner/test_skill_quarantine.py",
+      "security"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+    "exit": 0,
+    "log": "after-a-W26-QUARANTINE-security.log",
+    "sha256": "3764eaf54745026da1f238794b574806e15458af46d9ec794ebdacea34b9b3bb",
+    "seconds": 4.063000000023749,
+    "ram_free_before": 31998951424
+  },
+  "contract": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/runner/test_skill_quarantine.py",
+      "contract"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+    "exit": 0,
+    "log": "after-a-W26-QUARANTINE-contract.log",
+    "sha256": "359da56c5422eb1663697b533107736f624bcfc595887e87b4222f58e9904ccd",
+    "seconds": 2.5160000000032596,
+    "ram_free_before": 32023932928
+  },
+  "test": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/runner/test_skill_quarantine.py",
+      "test"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+    "exit": 0,
+    "log": "after-a-W26-QUARANTINE-test.log",
+    "sha256": "6e27f1c08106a2c9e187835eb0dd88cc2ce566817df87bdc0c6ddf4dcdaaf83f",
+    "seconds": 4.0939999999827705,
+    "ram_free_before": 32013430784
+  },
+  "fallback": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/runner/test_skill_quarantine.py",
+      "security"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+    "exit": 0,
+    "log": "after-a-W26-QUARANTINE-security.log",
+    "sha256": "3764eaf54745026da1f238794b574806e15458af46d9ec794ebdacea34b9b3bb",
+    "seconds": 4.063000000023749,
+    "ram_free_before": 31998951424
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/runner/test_skill_quarantine.py",
+      "test"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+    "exit": 0,
+    "log": "after-a-W26-QUARANTINE-test.log",
+    "sha256": "6e27f1c08106a2c9e187835eb0dd88cc2ce566817df87bdc0c6ddf4dcdaaf83f",
+    "seconds": 4.0939999999827705,
+    "ram_free_before": 32013430784
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/runner/test_skill_quarantine.py",
+      "contract"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+    "exit": 0,
+    "log": "after-a-W26-QUARANTINE-contract.log",
+    "sha256": "359da56c5422eb1663697b533107736f624bcfc595887e87b4222f58e9904ccd",
+    "seconds": 2.5160000000032596,
+    "ram_free_before": 32023932928
+  }
+}

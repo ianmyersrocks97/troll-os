@@ -1,0 +1,201 @@
+{
+  "id": "W33-IMPORT",
+  "utc": "2026-12-16T08:02:13.228216+00:00",
+  "commit": "5dcffda92253a10d051086db7ae831f711ced224",
+  "built_commit": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+  "before": {
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "security"
+      ],
+      "branch": "hive/W33-IMPORT-a1",
+      "revision": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "exit": 0,
+      "log": "before-a-W26-QUARANTINE-security.log",
+      "sha256": "288638bfa44ba9dbf759e7fbbbca9ae8b36a5b6c70ce5b066fc57baa04d9b302",
+      "seconds": 3.702999999979511,
+      "ram_free_before": 32522711040
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "contract"
+      ],
+      "branch": "hive/W33-IMPORT-a1",
+      "revision": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "exit": 0,
+      "log": "before-a-W26-QUARANTINE-contract.log",
+      "sha256": "e2fccb9dc4c1d6bafe6e65710f3ea6011e393e02072a47162d6e87656d366973",
+      "seconds": 2.437999999965541,
+      "ram_free_before": 32530464768
+    },
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "test"
+      ],
+      "branch": "hive/W33-IMPORT-a1",
+      "revision": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "exit": 0,
+      "log": "before-a-W26-QUARANTINE-test.log",
+      "sha256": "01e2e0a04ef1415bcc86c2a1ce015ed49d9714d6e3677ffc1c0c947495ca5b16",
+      "seconds": 2.577999999979511,
+      "ram_free_before": 32317931520
+    },
+    "fallback": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "security"
+      ],
+      "branch": "hive/W33-IMPORT-a1",
+      "revision": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "exit": 0,
+      "log": "before-a-W26-QUARANTINE-security.log",
+      "sha256": "288638bfa44ba9dbf759e7fbbbca9ae8b36a5b6c70ce5b066fc57baa04d9b302",
+      "seconds": 3.702999999979511,
+      "ram_free_before": 32522711040
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "test"
+      ],
+      "branch": "hive/W33-IMPORT-a1",
+      "revision": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "exit": 0,
+      "log": "before-a-W26-QUARANTINE-test.log",
+      "sha256": "01e2e0a04ef1415bcc86c2a1ce015ed49d9714d6e3677ffc1c0c947495ca5b16",
+      "seconds": 2.577999999979511,
+      "ram_free_before": 32317931520
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "contract"
+      ],
+      "branch": "hive/W33-IMPORT-a1",
+      "revision": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "exit": 0,
+      "log": "before-a-W26-QUARANTINE-contract.log",
+      "sha256": "e2fccb9dc4c1d6bafe6e65710f3ea6011e393e02072a47162d6e87656d366973",
+      "seconds": 2.437999999965541,
+      "ram_free_before": 32530464768
+    }
+  },
+  "after": {
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+      "exit": 0,
+      "log": "after-a-W26-QUARANTINE-security.log",
+      "sha256": "3764eaf54745026da1f238794b574806e15458af46d9ec794ebdacea34b9b3bb",
+      "seconds": 4.063000000023749,
+      "ram_free_before": 31998951424
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+      "exit": 0,
+      "log": "after-a-W26-QUARANTINE-contract.log",
+      "sha256": "359da56c5422eb1663697b533107736f624bcfc595887e87b4222f58e9904ccd",
+      "seconds": 2.5160000000032596,
+      "ram_free_before": 32023932928
+    },
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+      "exit": 0,
+      "log": "after-a-W26-QUARANTINE-test.log",
+      "sha256": "6e27f1c08106a2c9e187835eb0dd88cc2ce566817df87bdc0c6ddf4dcdaaf83f",
+      "seconds": 4.0939999999827705,
+      "ram_free_before": 32013430784
+    },
+    "fallback": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+      "exit": 0,
+      "log": "after-a-W26-QUARANTINE-security.log",
+      "sha256": "3764eaf54745026da1f238794b574806e15458af46d9ec794ebdacea34b9b3bb",
+      "seconds": 4.063000000023749,
+      "ram_free_before": 31998951424
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+      "exit": 0,
+      "log": "after-a-W26-QUARANTINE-test.log",
+      "sha256": "6e27f1c08106a2c9e187835eb0dd88cc2ce566817df87bdc0c6ddf4dcdaaf83f",
+      "seconds": 4.0939999999827705,
+      "ram_free_before": 32013430784
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/runner/test_skill_quarantine.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+      "exit": 0,
+      "log": "after-a-W26-QUARANTINE-contract.log",
+      "sha256": "359da56c5422eb1663697b533107736f624bcfc595887e87b4222f58e9904ccd",
+      "seconds": 2.5160000000032596,
+      "ram_free_before": 32023932928
+    }
+  },
+  "evidence": {
+    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.": "after-a-W26-QUARANTINE-security.log",
+    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.": "after-a-W26-QUARANTINE-test.log",
+    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases.": "after-a-W26-QUARANTINE-contract.log"
+  },
+  "hashes": {
+    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.": "3764eaf54745026da1f238794b574806e15458af46d9ec794ebdacea34b9b3bb",
+    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.": "6e27f1c08106a2c9e187835eb0dd88cc2ce566817df87bdc0c6ddf4dcdaaf83f",
+    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases.": "359da56c5422eb1663697b533107736f624bcfc595887e87b4222f58e9904ccd"
+  },
+  "scope": "Local synthetic controls only. Six queue check labels may point at different assertions within one of three test groups. No admission or activation."
+}

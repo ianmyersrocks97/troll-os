@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/runner/test_skill_quarantine.py",
+    "test"
+  ],
+  "branch": "hive/W33-IMPORT-a1",
+  "revision": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+  "exit": 0,
+  "log": "before-a-W26-QUARANTINE-test.log",
+  "sha256": "01e2e0a04ef1415bcc86c2a1ce015ed49d9714d6e3677ffc1c0c947495ca5b16",
+  "seconds": 2.577999999979511,
+  "ram_free_before": 32317931520
+}

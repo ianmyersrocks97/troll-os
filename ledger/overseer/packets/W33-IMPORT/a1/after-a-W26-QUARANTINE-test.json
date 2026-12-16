@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/runner/test_skill_quarantine.py",
+    "test"
+  ],
+  "branch": "hx/next03-20261213",
+  "revision": "5dcffda92253a10d051086db7ae831f711ced224",
+  "exit": 0,
+  "log": "after-a-W26-QUARANTINE-test.log",
+  "sha256": "6e27f1c08106a2c9e187835eb0dd88cc2ce566817df87bdc0c6ddf4dcdaaf83f",
+  "seconds": 4.0939999999827705,
+  "ram_free_before": 32013430784
+}

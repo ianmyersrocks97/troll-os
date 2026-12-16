@@ -1,0 +1,42 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 32,
+  "utc": "2026-12-16T07:58:37.598145+00:00",
+  "HEAD": "2fb42dbb240c45353e55bcad513cd5e19b760e98",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W33-IMPORT",
+  "dependencies": [
+    "W26",
+    "G1"
+  ],
+  "status": "REVIEW",
+  "workflow_id": null,
+  "last_confirmed_effect": "Premerge groups passed on fbc608fd5eba02e4da960906953f63e2ea9672c7. Independent review pending.",
+  "acceptance_check": [
+    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\criteria.json": "c4ee8a6842d58e2dff1f334b1e19f76062239c8a4e7ac7a2edd3ac79370aaa4c",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\change.diff": "82cf13d720f34330003230a24e4a230aaa808588822b729e874b294392fcf03e",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\before-a.json": "44f056046f5c5dcdb67a3255116ce9cb270b699071f0be7fd69cd13bc8864fcc",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\before-a-W26-QUARANTINE-security.log": "288638bfa44ba9dbf759e7fbbbca9ae8b36a5b6c70ce5b066fc57baa04d9b302",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\before-a-W26-QUARANTINE-contract.log": "e2fccb9dc4c1d6bafe6e65710f3ea6011e393e02072a47162d6e87656d366973",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\before-a-W26-QUARANTINE-test.log": "01e2e0a04ef1415bcc86c2a1ce015ed49d9714d6e3677ffc1c0c947495ca5b16"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/runner/skill_quarantine.py",
+    "scaffold/runner/test_skill_quarantine.py",
+    "ledger/overseer/packets/W33-IMPORT/a1",
+    "ledger/overseer/packets/HX-MASTER/a2"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Confirm exact SHA and independent acceptance before merge.",
+  "queue_sha256": "a1afb84018eacb32ece756838778cbf7f78a85ff6e6c891d6fe83ad6b09925ce",
+  "usage": null,
+  "previous_sha256": "5080d59f258dc67984f186e55f26266ba169360fb3374c40f570ed2709be039b"
+}
