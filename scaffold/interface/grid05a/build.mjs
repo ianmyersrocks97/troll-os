@@ -1,3 +1,4 @@
+import {session15} from '../session15.mts'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -50,7 +51,15 @@ function extend(path,source) {
 export async function buildCard() {
   for(const path of Object.keys(hashes)) pinned(path)
   const {build} = await import(pathToFileURL(cityRequire.resolve('vite')))
+  // Only reviewed captions cross the build boundary. Omit routes, IDs and raw events.
+  const recording=session15()
+  const captions=recording.frames.map(frame=>{
+    const {task,blocker,artifact,truth}=frame.tasks.at(-1)
+    if(truth!=='verified'||frame.tasks[0].state!=='blocked')throw Error('Unverified Session 15 frame')
+    return {task,blocker,artifact,stamp:new Date(frame.ts).toISOString()}
+  })
   const result = await build({
+    define:{__CAPTIONS__:JSON.stringify(captions),__REPLAY_LABEL__:JSON.stringify(recording.caption)},
     configFile:false,envFile:false,root:here,publicDir:false,logLevel:'error',
     resolve:{alias:{city:root+'/src','grid-layer':here+'/layer.js','grid-adapter':here+'/../widgets.mts',three:root+'/node_modules/three/build/three.module.js'}},
     plugins:[{name:'pinned-city-source',enforce:'pre',load(id) {
@@ -63,6 +72,6 @@ export async function buildCard() {
     build:{write:false,minify:false,lib:{entry:here+'/card.js',formats:['iife'],name:'GridCard'}}
   })
   const code=[result].flat()[0].output.find(item=>item.type==='chunk').code
-  return '<!doctype html><meta charset=utf-8><title>HexGenie | City grid</title><style>body{margin:0;background:#090711;color:#ded6c8;font:16px monospace;text-align:center}canvas{display:block;width:min(100%,1100px);margin:auto}button{font:inherit;padding:.6em;margin:1em}</style><canvas aria-label="Offline ASCII city with a test card"></canvas><button>Toggle card</button><output>Loading local atlas</output><script>'+code.replaceAll('</script','<\\/script')+'</script>'
+  return readFileSync(join(here,'shell.html'),'utf8').replace('/*ENTRY*/',()=>code.replaceAll('</script','<\\/script'))
 }
 if(process.argv[1]===import.meta.filename) writeFileSync(resolve(process.argv[2]||'CityGrid.html'),await buildCard(),{flag:'wx'})

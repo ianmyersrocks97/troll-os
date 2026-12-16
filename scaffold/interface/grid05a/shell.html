@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HexGenie | City replay</title>
+<style>
+:root{color-scheme:dark;background:#090711;color:#ded6c8;font:15px/1.5 Consolas,monospace}
+body{margin:0 auto;max-width:960px}
+header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 16px}
+header{justify-content:space-between;border-bottom:1px solid #573477}
+header strong{color:#70c9ce;letter-spacing:.15em}
+canvas{display:block;width:100%;height:auto}
+button{font:inherit;cursor:pointer;border:1px solid #765494;border-radius:4px;background:#21142f;color:inherit;padding:6px 12px}
+button[aria-pressed=true],button:hover:enabled{color:#090711;background:#70c9ce;border-color:#70c9ce}
+button:focus-visible{outline:3px solid #d4ad70;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+nav{border-top:1px solid #573477}
+output{color:#d4ad70}
+#caption{display:block;border-left:3px solid #70c9ce;background:#181123;padding:14px 18px;margin:0 16px 16px;white-space:pre-line;overflow-wrap:anywhere;font-size:17px}
+#caption:empty{display:none}
+</style>
+<header><strong>HEXGENIE OS</strong><output>Loading local atlas</output></header>
+<canvas aria-label="Offline ASCII city with a test card" aria-describedby="caption"></canvas>
+<nav aria-label="City replay controls">
+<button id="toggle">Toggle card</button>
+<button id="recording" aria-pressed="false">Session 15</button>
+<button id="back" disabled>Back</button>
+<button id="next" disabled>Next</button>
+<button id="step">Advance scene</button>
+</nav>
+<div id="caption" role="status" aria-live="polite" aria-atomic="true"></div>
+<script>/*ENTRY*/</script>
+</html>

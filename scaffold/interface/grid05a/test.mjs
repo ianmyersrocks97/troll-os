@@ -99,6 +99,43 @@ try {
     })
     writeFileSync(new URL('./CityGrid.png',import.meta.url),Buffer.from(png,'base64'),{flag:'wx'})
   }
+  const toggle=page.locator('#recording'), back=page.locator('#back'), next=page.locator('#next')
+  const caption=page.locator('#caption')
+  const expected=['Controller refused inference. No job created.','Insufficient memory headroom','Injected disk full','Active HTML rejected','S05 unavailable']
+  const checkFrame=async i=>{
+    const text=await caption.innerText()
+    assert.ok(text.includes(expected[i]),text)
+    assert.match(text,/Session 15 .*verified receipts .*redacted .*effects off/)
+    assert.doesNotMatch(text,/trial-|wo-|AMBER|ValueError|workflow|[A-Za-z]:\\|@/)
+    assert.equal(await back.isDisabled(),i===0)
+    assert.equal(await next.isDisabled(),i===4)
+    const row=await page.evaluate(async()=>{
+      const {renderer,grid}=await window.cardReady
+      const ids=renderer.readGlyphIds()
+      return Array.from(ids.slice((grid.rows-8)*grid.cols,(grid.rows-7)*grid.cols),id=>String.fromCharCode(id+17)).join('')
+    })
+    assert.ok(row.includes(expected[i]),row)
+  }
+  await toggle.click()
+  await checkFrame(0)
+  if(process.argv.includes('--replay-capture')){
+    await page.setViewportSize({width:960,height:840})
+    const screenshot=await page.screenshot({fullPage:true})
+    writeFileSync(new URL('./Session15.png',import.meta.url),screenshot,{flag:'wx'})
+  }
+  for(let i=1;i<5;i++){await next.click();await checkFrame(i)}
+  await page.locator('#step').click()
+  await checkFrame(4)
+  for(let i=3;i>=0;i--){await back.click();await checkFrame(i)}
+  await toggle.click()
+  assert.equal(await caption.innerText(),'')
+  assert.match(await page.locator('output').innerText(),/card visible/)
+  assert.equal(await page.evaluate(async()=>{
+    const {renderer,grid}=await window.cardReady
+    const ids=renderer.readGlyphIds()
+    return grid.occupied.reduce((sum,x)=>sum+x,0)===259 && ids[(grid.rows-5)*grid.cols+5]===55
+  }),true)
+  console.log('PASS redacted Session 15 captions + glyph readback | forward, back, scene step, restore')
   assert.deepEqual(errors,[])
   console.log('PASS WO-05a software WebGL2',JSON.stringify(results))
   if(process.argv.includes('--demo')) await page.waitForEvent('close',{timeout:0})

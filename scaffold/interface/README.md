@@ -48,3 +48,9 @@ Recorded result on 16 December 2026
 The harness compares two runs and an earlier virtual time. It drops an event, checks one resync request, rejects stale snapshots and restores from a covering snapshot. It checks separate attempts and rejects malformed queue states. Claude Sonnet reviewed the projection and passed it with two minor findings. Regression checks now cover repeated identities at new sequence numbers and reversed time. Review token usage unknown.
 
 This is a trusted synthetic input contract. No real history was replayed. Before admitting recorded input, redact fields, confirm the session mapping and validate the stream at the boundary. Keep recorded history and rendered acceptance open. WO-06 followed in the subsequent worktree.
+
+## City software demo
+
+From this directory run `node grid05a/test.mjs --demo` to open the offline Chromium demo with SwiftShader. Select **Session 15** to switch from the synthetic card to five verified, redacted observations. Move with **Back** and **Next**. **Advance scene** changes the synthetic city behind the recording. Toggle **Session 15** again to restore the test card. Closing the window ends the demo.
+
+Run `node grid05a/test.mjs` for headless verification. It requires the pinned City source and its installed dependencies at C:/Repos/hexgenie-city, or set CITY_ROOT to an identical checkout. No web server, model or live controller is involved. The [captured frame](grid05a/Session15.png) shows the first checkpoint. The canvas is a demonstration separate from the offline desk.
