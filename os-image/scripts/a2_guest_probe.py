@@ -101,13 +101,36 @@ def run_payload():
         (directory/"private-canary").chmod(0o400)
     if sandbox:
         assert (directory/"probe.py").is_file()
-        args = ["/usr/bin/systemd-run", "--wait", "--pipe", "--unit=hx-freefall",
-                "--uid=fedora", "--gid=fedora", "--working-directory=/run/hx",
-                "-p", "PrivateNetwork=yes", "-p", "PrivateDevices=yes",
-                "-p", "NoNewPrivileges=yes", "-p", "RestrictAddressFamilies=AF_UNIX",
-                "-p", "ProtectSystem=strict", "-p", "TemporaryFileSystem=/tmp:mode=1777",
-                "-p", "MemoryMax=1G", "-p", "RuntimeMaxSec=110",
-                "/usr/bin/python3", "-IB", "/run/hx/probe.py"]
+        # Guest-local service. No transient unit D-Bus properties or inherited
+        # file descriptors. Read only the flushed, bounded synthetic result.
+        unit = Path("/run/systemd/system/hx-freefall.service")
+        result = Path("/run/hx-freefall-report")
+        assert not result.exists()
+        with unit.open("x") as stream:
+            stream.write("""[Unit]
+Description=Disposable offline Freefall development proof
+After=basic.target
+[Service]
+Type=oneshot
+User=fedora
+Group=fedora
+WorkingDirectory=/run/hx
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+TemporaryFileSystem=/tmp:mode=1777
+MemoryMax=1G
+TimeoutStartSec=95s
+TimeoutStopSec=8s
+StandardInput=null
+StandardOutput=truncate:/run/hx-freefall-report
+StandardError=journal
+ExecStart=/usr/bin/python3 -IB /run/hx/probe.py
+""")
+        subprocess.run(["/usr/bin/systemctl","daemon-reload"], check=True, timeout=15)
+        args = ["/usr/bin/systemctl","start","hx-freefall.service"]
         options = {}
     else:
         assert (directory/"run.sh").is_file()
@@ -139,6 +162,9 @@ def run_payload():
             rb'File "(?:/run/hx/probe.py|/opt/hx/probe.py|<stdin>)", line ([0-9]{1,5})',
             diagnostic)[:6]]
         data["stderr_bytes"] = len(proc.stderr)
+    if sandbox and result.is_file():
+        assert result.stat().st_size <= 4096 and result.resolve() == result
+        proc.stdout = result.read_bytes()
     if proc.stdout.strip():
         values = json.loads(proc.stdout.strip().splitlines()[-1])
         assert type(values) is dict and len(values) < 65
