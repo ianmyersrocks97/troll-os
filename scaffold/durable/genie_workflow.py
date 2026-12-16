@@ -510,7 +510,10 @@ def check_recovery(database, ticket):
     if not database.stat().st_size:
         require(not ticket.get("proposal"), "missing DBOS recovery state")
         return
-    with closing(sqlite3.connect(database.as_uri()+"?mode=ro", uri=True, timeout=1)) as db:
+    # The controller permits plain profile paths. URI connections are reserved for HIVE snapshots.
+    with closing(sqlite3.connect(database, timeout=1)) as db:
+        db.execute("PRAGMA query_only=ON")
+        require(db.execute("PRAGMA query_only").fetchone() == (1,), "DBOS inspection must be query-only")
         rows = db.execute("SELECT workflow_uuid, name, application_version, application_name, serialization, status "
                           "FROM workflow_status LIMIT 2").fetchall()
     if not rows:
@@ -546,6 +549,7 @@ def execute(journey, ticket, fault):
         sys.addaudithook(deny)
 
     check_recovery(folder / "dbos.sqlite", ticket)
+    journey.healthy(ticket)
     journey.permit(ticket, "workflow", folder)
     DBOS(config=dict(name="genie-w28", application_version=ticket["spec"]["application"],
                      serializer=DBOSPortableJSON, enable_otlp=False, max_executor_threads=4,
