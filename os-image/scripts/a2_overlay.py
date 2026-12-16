@@ -15,7 +15,7 @@ USER = Path("usr/lib/systemd/user")
 
 # Reviewed integration inputs (normalized LF). A change here requires a fresh review.
 # hive 2d26554d359effd1266e3e0c51129e7d626404fe
-# t3   dab4e35df33cd6d5ba5c29a34914352479eb08e9
+# t3   d59b31e30e32bcdee889b855b81122b439908854
 PINS = {
     "hive/stage.py": "cebb91d59004dd96b0a4899e1d3b52c5fcc6fc5cebb2fbac300e46c7084759da",
     "hive/payload.json": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
@@ -23,8 +23,8 @@ PINS = {
     "hive/hexgenie-selftest.service": "933ae19c3880d9a845cfb971f6d062fb64012afd52a4bf192d7fb3155ec872f7",
     "t3/stage.py": "b13ddb65e1484ab24153fae8a4fbf25adb32675f42f3c16b534ac28e438c10bc",
     "t3/lock.json": "26a40c54faf80a035dec70e3ea744fcd426968c5849edd07ab535e43e8871016",
-    "t3/hexgenie-t3.service": "58c9426f70211becc59dacd3a727fe156c53f7df504269ab6aa7f521562ebcc8",
-    "t3/supervised.py": "35dab6406762b9419d13ffd413b810ab400344bdb3b0c11843fac9a65f52bdda",
+    "t3/hexgenie-t3.service": "2d3f98fcb99a455b31351fe4420d133780a0419da0d507d2d3f6e40c0e4c125e",
+    "t3/supervised.py": "519aeabb71cb83e4c5f64e61cf71da94d6d9092d1442db77bb111d7f79b7256c",
     "t3/LICENSE.t3": "935d8f2af0c703f9c39517ee57cc4930b19d02d533be930b63f0e82f93614b43",
 }
 
