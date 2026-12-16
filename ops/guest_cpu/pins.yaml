@@ -1,0 +1,14 @@
+{
+  "scope": "guest-only Linux x86_64 offline CPU diagnostic",
+  "model_sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+  "media_sha256": "14b98ff23dbc977cfb06a845235c267a9212ac48ad681b1de831c90a671c749b",
+  "probes_sha256": "4ce710b4694fbefbad478ecc8c307d42fb044e672b644eee0eb48b12fdc7de30",
+  "llama.cpp": {
+    "version": "b12977",
+    "revision": "1579b02545274244eb159d204218d8dfab37baf0",
+    "license": "MIT",
+    "sha256": "59087e9af2e630a53bc41949c297b69a34d8c2b5aa6b60e1aa1fe11804d0a76b",
+    "manifest_sha256": "1b44809970575e032eefceb7039dd4df5c7bdbebf134c398fc60dc05b26ed759",
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-ubuntu-x64.tar.gz"
+  }
+}
