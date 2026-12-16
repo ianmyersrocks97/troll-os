@@ -14,7 +14,7 @@ PIN = "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe"
 def run():
     rows = []
     for path in (
-        "ops/guest_cpu/test_trials.py", "ops/pantheon_index/test_compare.py",
+        "ops/guest_cpu/test_trials.py", "ops/pantheon_gateway/test_stage.py", "ops/pantheon_index/test_compare.py",
         "ops/pantheon_intake/test_static_review.py", "os-image/tests/test_pantheon_stage.py",
         "scaffold/runner/test_pantheon_learning.py", "scaffold/runner/test_idle_replay.py",
         "scaffold/runner/test_pantheon_memory.py", "scaffold/runner/test_foundry_replay.py",

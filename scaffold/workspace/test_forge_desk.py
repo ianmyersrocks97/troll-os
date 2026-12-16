@@ -2,6 +2,7 @@
 import sys
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import time
 from pathlib import Path
 
@@ -21,11 +22,37 @@ def verify():
         desk = Desk(root, home / "store")
         root.update_idletasks()
         ready = time.perf_counter()
+        desk.request.set("Fit JPEG inside 640 x 480")
+        desk.apply.invoke()
+        assert [v.get() for v in desk.fields] == ["640","480","JPEG"]
+        desk.request.set("Fit PNG inside 800 x 800 and publish")
+        desk.apply.invoke()
+        assert "Try Fit" in desk.status.cget("text")
+        desk.request.set("Make a resize-and-export tool")
+        desk.apply.invoke()
+        assert [v.get() for v in desk.fields] == ["800","800","PNG"]
+        assert desk.name.cget("text") == "Poseidon"
+        event = SimpleNamespace(x_root=400, y_root=400)
+        desk.begin_hold(event)
+        root.update()
+        assert desk.menu is None
+        root.after(1020, root.quit)
+        root.mainloop()
+        assert desk.menu is not None
+        desk.release(event)
+        assert desk.menu is None and desk.job is None
+        desk.open_menu(False)
+        desk.escape()
+        assert desk.menu is None
         desk.paths = files
         desk.go.invoke()
+        desk.halt.invoke()
+        assert not desk.running and not desk.app.store.get("poseidon/latest")
+        desk.go.invoke()
         assert desk.running, desk.status.cget("text")
-        while not desk.results.size():
+        while desk.running and not desk.results.size() and time.perf_counter()-start < 20:
             root.update()
+        assert desk.results.size(), desk.status.cget("text")
         desk.halt.invoke()
         assert desk.app.replay(desk.job)["state"] == "HELD"
         desk.close()

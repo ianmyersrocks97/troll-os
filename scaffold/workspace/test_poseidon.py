@@ -167,6 +167,18 @@ class TestForge(unittest.TestCase):
         self.assertFalse(list(app.home.glob("*.png")))
         self.assertFalse(list(app.home.glob("*.partial")))
 
+    def test_late_render_cannot_commit_after_revocation(self):
+        app = self.open()
+        job = app.start([self.src], recipe())
+        app.claim(job)
+        callback = app.prepare_step(job)
+        app.stop(job, revoke=True)
+        with self.assertRaisesRegex(ValueError, "Lease lost"):
+            app.finish_step(*callback())
+        self.assertEqual(app.replay(job)["results"], [])
+        with self.assertRaisesRegex(ValueError, "revoked"):
+            app.reuse(job, recipe())
+
     def test_no_overwrite(self):
         app = self.open()
         job = app.start([self.src], recipe())

@@ -180,9 +180,14 @@ class Forge:
                     "Resume or revoke the previous batch")
         require(available() and spec["provider"] == PROVIDER and spec["scope"] == SCOPE, "Provider or scope unavailable")
         recipe(spec["width"], spec["height"], spec["format"])
+        return self.queue_inputs(self.read_inputs(paths), spec, previous)
+
+    def read_inputs(self, paths, cancelled=lambda: False):
         require(0 < len(paths) <= 128 and len(set(paths)) == len(paths), "Choose 1–128 distinct images")
         items, total, validated = [], 0, []
         for path in paths:
+            require(not cancelled(), "Import cancelled")
+            self.check_stop()
             data = snapshot(path)
             total += len(data)
             require(total <= 128 * 1024 * 1024, "Batch exceeds 128 MiB")
@@ -195,6 +200,17 @@ class Forge:
             except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
                 validated.append(None)
             items.append(dict(name=path.name, sha256=sha(data), ref=None))
+        return items, validated
+
+    def queue_inputs(self, batch, spec, previous):
+        require(available() and spec["provider"] == PROVIDER and spec["scope"] == SCOPE,
+                "Provider or scope unavailable")
+        recipe(spec["width"], spec["height"], spec["format"])
+        require(self.store.get("poseidon/latest") == previous, "The active job changed")
+        if previous:
+            require(self.replay(previous)["state"] in ("ACCEPTED", "FAILED", "WITHDRAWN"),
+                    "Resume or revoke the previous batch")
+        items, validated = batch
         for item, data in zip(items, validated):
             if data is not None:
                 item["ref"] = self.store.put_artifact(base64.b64encode(data).decode())
@@ -250,6 +266,10 @@ class Forge:
                            generation=rec["generation"] + 1)
 
     def step(self, job):
+        return self.finish_step(*self.prepare_step(job)())
+
+    def prepare_step(self, job):
+        """Return a render callback without a Store handle or write operations."""
         self.check_stop()
         rec = self.replay(job)
         require(rec["state"] == "RUNNING" and rec["owner"] == self.owner, "Lease lost")
@@ -259,17 +279,28 @@ class Forge:
         if item["ref"]:
             data = base64.b64decode(self.store.read_artifact(item["ref"]), validate=True)
             require(sha(data) == item["sha256"], "Input integrity failure")
-        start = time.perf_counter()
-        result = dict(effect=effect, name=item["name"], origin="OBS", check="reopen.v1", attempt=rec["generation"])
-        try:
-            require(item["ref"], "Invalid input")
-            original, output = render(data, spec)
-            result.update(check(output, original, spec), original=list(original))
-        except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
-            result.update(ok=False, error="Decode or fit failed / " + type(exc).__name__)
-        else:
-            result.update(ok=True, ref=self.store.put_artifact(base64.b64encode(output).decode()))
-        result["ms"] = round((time.perf_counter() - start) * 1000, 2)
+        def compute():
+            output = None
+            start = time.perf_counter()
+            result = dict(effect=effect, name=item["name"], origin="OBS", check="reopen.v1", attempt=rec["generation"])
+            try:
+                require(item["ref"], "Invalid input")
+                original, output = render(data, spec)
+                result.update(check(output, original, spec), original=list(original))
+            except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
+                result.update(ok=False, error="Decode or fit failed / " + type(exc).__name__)
+            else:
+                result.update(ok=True)
+            result["ms"] = round((time.perf_counter() - start) * 1000, 2)
+            return rec, result, output
+        return compute
+
+    def finish_step(self, rec, result, output):
+        self.check_stop()
+        require(self.replay(rec["job"]) == rec and rec["owner"] == self.owner, "Lease lost")
+        i, effect = rec["cursor"], result["effect"]
+        if result["ok"]:
+            result["ref"] = self.store.put_artifact(base64.b64encode(output).decode())
         results = rec["results"] + [result]
         state = "RUNNING" if i + 1 < len(rec["inputs"]) else (
             "ACCEPTED" if all(r["ok"] for r in results) else "FAILED")

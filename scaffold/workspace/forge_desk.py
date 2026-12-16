@@ -1,7 +1,11 @@
 """Local Hephaestus workbench. No server, network, model or desktop automation."""
 import base64
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 import io
 import json
+import math
+import re
 import os
 from pathlib import Path
 import sys
@@ -19,6 +23,20 @@ TEXT = "#e2eafa"
 PANEL = "#1e2c40"
 
 
+def request_tile(text):
+    """Closed local grammar. Only dimensions and a format reach the draft."""
+    clean = " ".join(text.lower().split()).rstrip(".")
+    if clean in ("make a resize-and-export tool", "make a resize and export tool"):
+        return 800, 800, "PNG"
+    match = re.fullmatch(
+        r"(?:fit|resize)(?: a proportional)? (png|jpeg|jpg)(?: inside| to)? "
+        r"([0-9]{1,4}) *(?:x|\u00d7) *([0-9]{1,4})(?: without upscaling)?", clean)
+    require(match, "Try Fit PNG inside 800 x 800 or Resize JPEG to 640 x 480")
+    fmt, w, h = match.groups()
+    recipe(int(w), int(h), fmt.upper().replace("JPG", "JPEG"))
+    return int(w), int(h), fmt.upper().replace("JPG", "JPEG")
+
+
 class Desk:
     def __init__(self, root, home=HOME):
         self.root = root
@@ -26,7 +44,11 @@ class Desk:
         self.notes = None
         self.job = self.app.store.get("poseidon/latest")
         self.running = False
+        self.pool = ThreadPoolExecutor(max_workers=1)
+        self.cancel_read = None
+        self.pending = None
         self.timer = None
+        self.delay = self.menu = None
         self.paths = []
         self.selecting = False
         self.portraits = json.JSONDecoder().raw_decode(
@@ -35,7 +57,8 @@ class Desk:
         root.configure(bg=INK)
         root.minsize(760, 540)
         root.protocol("WM_DELETE_WINDOW", self.close)
-        root.bind("<Escape>", lambda _: self.guard(self.stop))
+        root.bind("<Escape>", lambda _: self.guard(self.escape))
+        root.bind("<F2>", lambda _: self.open_menu(False))
         root.bind("<Control-s>", lambda _: self.guard(self.save))
         root.bind("<Control-Return>", lambda _: self.guard(self.run))
         root.columnconfigure(1, weight=1)
@@ -59,6 +82,11 @@ class Desk:
         self.face = label(left, "", 10, SEA)
         self.face.configure(font=("Consolas", 10), justify="left", height=6)
         self.face.pack(anchor="w")
+        self.face.configure(cursor="hand2", takefocus=True, highlightcolor=SEA, highlightthickness=1,
+                            highlightbackground=INK)
+        self.face.bind("<ButtonPress-1>", self.begin_hold)
+        self.face.bind("<ButtonRelease-1>", self.release)
+        self.face.bind("<Return>", lambda _: self.open_menu(False))
         self.name = label(left, "", 18)
         self.name.pack(anchor="w")
         self.orb("craft")
@@ -94,6 +122,13 @@ class Desk:
         button(bar, "W28 Notes", self.open_notes)
         label(left, PROVIDER if available() else "Pillow pin unavailable", 9).pack(anchor="w")
         label(left, "Decode → fit → encode → reopen", 10).pack(anchor="w")
+        label(right, "Ask Hephaestus   /   edit the draft", 11, SEA).pack(anchor="w", pady=(8, 0))
+        bar = line(right)
+        self.request = tk.StringVar(root, value="Make a resize-and-export tool")
+        entry = ttk.Entry(bar, textvariable=self.request)
+        entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
+        entry.bind("<Return>", lambda _: self.guard(self.compose))
+        self.apply = button(bar, "Apply", self.compose)
         self.heading = label(right, "Review", 16)
         self.heading.pack(anchor="w", pady=10)
         self.preview = tk.Label(right, bg=PANEL, fg=SEA, text="Select a still or folder", font=("Segoe UI", 13))
@@ -105,10 +140,75 @@ class Desk:
         bar = line(right)
         button(bar, "Export checked files", self.export)
         button(bar, "Open review folder", lambda: os.startfile(self.app.home))
-        self.status = label(root, "Ready   /   Ctrl+Enter runs the tile   ·   Esc stops after the current image", 10, SEA)
+        self.status = label(root, "Ready   /   F2 or hold the portrait for controls   ·   Esc stops after the current image", 10, SEA)
         self.status.grid(row=2, columnspan=2, sticky="ew", padx=22, pady=14)
         if self.job:
             self.show(self.app.replay(self.job))
+
+    def compose(self):
+        self.idle()
+        for var, value in zip(self.fields, request_tile(self.request.get())):
+            var.set(value)
+        self.orb("image")
+        self.status.configure(text="Draft ready   /   Choose inputs, then Run to save and check the result")
+
+    def escape(self):
+        if self.menu or self.delay:
+            self.dismiss()
+        else:
+            self.stop()
+
+    def begin_hold(self, event):
+        self.dismiss()
+        self.anchor = event.x_root, event.y_root
+        self.delay = self.root.after(1000, lambda: self.open_menu(True))
+
+    def dismiss(self):
+        if self.delay:
+            self.root.after_cancel(self.delay)
+            self.delay = None
+        if self.menu:
+            self.menu.destroy()
+            self.menu = None
+            self.face.focus_set()
+
+    def open_menu(self, held):
+        if self.menu:
+            return
+        self.delay = None
+        self.shortcuts = [("Choose",lambda:self.choose(False)),("Save",self.save),("History",self.history),
+                          ("Back",self.back),("Stop",self.stop),("Notes",self.open_notes)]
+        if not held:
+            self.anchor = (self.root.winfo_rootx()+self.root.winfo_width()//2,
+                           self.root.winfo_rooty()+self.root.winfo_height()//2)
+        x, y = self.anchor
+        menu = self.menu = tk.Toplevel(self.root)
+        menu.overrideredirect(True)
+        menu.transient(self.root)
+        menu.geometry(f"310x254+{x-155}+{y-127}")
+        menu.configure(bg=PANEL)
+        menu.bind("<Escape>", lambda _: self.dismiss())
+        for i,(title,fn) in enumerate(self.shortcuts):
+            angle = math.tau*i/len(self.shortcuts)
+            b = ttk.Button(menu, text=title, width=9, command=lambda f=fn:self.pick(f))
+            b.place(x=155+round(105*math.sin(angle)), y=127-round(96*math.cos(angle)), anchor="center")
+            b.bind("<Return>",lambda _,f=fn:self.pick(f))
+            if i==0 and not held:
+                menu.after_idle(b.focus_set)
+        ttk.Button(menu,text="Cancel",command=self.dismiss).place(relx=.5,rely=.5,anchor="center")
+
+    def pick(self, callback):
+        self.dismiss()
+        self.guard(callback)
+
+    def release(self, event):
+        if self.menu:
+            x, y = event.x_root-self.anchor[0], event.y_root-self.anchor[1]
+            if 32 <= math.hypot(x,y) <= 155:
+                index = round(math.atan2(x,-y)*len(self.shortcuts)/math.tau)%len(self.shortcuts)
+                self.pick(self.shortcuts[index][1])
+                return
+        self.dismiss()
 
     def guard(self, fn):
         try:
@@ -168,8 +268,28 @@ class Desk:
             require(self.app.replay(self.job)["state"] not in ("RUNNING", "QUEUED", "HELD"),
                     "Resume or revoke the unfinished job first")
         self.save()
-        self.job = self.app.start(self.paths, self.spec)
-        self.continue_job()
+        require(available(), "Image provider unavailable")
+        self.running = True
+        self.orb("image")
+        self.heading.configure(text="Checking local inputs")
+        self.status.configure(text="Checking file sizes and decoding stills. Esc cancels import.")
+        self.cancel_read = Event()
+        self.pending = self.pool.submit(self.app.read_inputs, tuple(self.paths), self.cancel_read.is_set)
+        self.timer = self.root.after(10, self.imported, self.spec, self.job)
+
+    def imported(self, spec, parent):
+        if not self.pending.done():
+            self.timer = self.root.after(10, self.imported, spec, parent)
+            return
+        self.timer = self.cancel_read = None
+        self.running = False
+        future, self.pending = self.pending, None
+        try:
+            self.job = self.app.queue_inputs(future.result(), spec, parent)
+            self.continue_job()
+        except Exception as exc:
+            self.heading.configure(text="Import stopped")
+            self.status.configure(text=str(exc)[:105])
 
     def reuse(self):
         self.idle()
@@ -190,7 +310,13 @@ class Desk:
     def tick(self):
         self.timer = None
         try:
-            row = self.app.step(self.job)
+            if self.pending is None:
+                self.pending = self.pool.submit(self.app.prepare_step(self.job))
+            if not self.pending.done():
+                self.timer = self.root.after(10, self.tick)
+                return
+            future, self.pending = self.pending, None
+            row = self.app.finish_step(*future.result())
             self.running = row["state"] == "RUNNING"
             self.show(row)
             if self.running:
@@ -200,6 +326,14 @@ class Desk:
             self.status.configure(text=str(exc)[:100])
 
     def stop(self, revoke=False):
+        if self.cancel_read:
+            self.cancel_read.set()
+            self.cancel_read = None
+            self.heading.configure(text="Import cancelled")
+            self.status.configure(text="No new batch saved")
+        if self.pending:
+            self.pending.cancel()
+            self.pending = None
         if self.timer:
             self.root.after_cancel(self.timer)
             self.timer = None
@@ -285,7 +419,9 @@ class Desk:
             self.notes.close()
             if self.notes.pending:
                 return
+        self.dismiss()
         self.stop()
+        self.pool.shutdown(wait=False, cancel_futures=True)
         self.app.close()
         self.root.destroy()
 
