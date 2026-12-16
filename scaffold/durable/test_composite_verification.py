@@ -49,10 +49,22 @@ def run(job=JOB, facts=FACTS, **kwargs):
 
 
 def observed(job=JOB, facts=FACTS, **kwargs):
-    # Keep the public entry point and real evaluator. Capture one private stage per call.
+    # Keep the public entry point and real evaluator. Never retain source IDs or producer errors.
     failure = []
-    with patch.object(v, "_evaluate", partial(v._evaluate, _failure=failure)):
-        return run(job, facts, **kwargs), failure
+    ordinal = 0
+    produce = host.run
+
+    def counted(*args, **params):
+        nonlocal ordinal
+        ordinal += 1
+        return produce(*args, **params)
+
+    with (patch.object(v, "_evaluate", partial(v._evaluate, _failure=failure)),
+          patch.object(host, "run", counted)):
+        result = run(job, facts, **kwargs)
+    if failure and failure[0] in ("host", "host timeout", "host cancellation"):
+        failure[0] += f" (source {ordinal})"
+    return result, failure
 
 
 def replay(result, job=JOB, facts=FACTS, key=KEY):
@@ -298,11 +310,11 @@ class Security(Tracked):
             return data
 
         with patch.object(os, "read", receive):
-            self.unavailable("host cancellation", cancel=cancel)
+            self.unavailable("host cancellation (source 2)", cancel=cancel)
         self.assertTrue(cancel.is_set())
         self.assertEqual([c.returncode for c in self.children], [0, -signal.SIGKILL])
 
-    def test_second_producer_timeout_and_independent_work(self):
+    def check_producer_loss(self, ordinal):
         self.assertEqual(host._TIMEOUT, 4.0)
         read, produce = os.read, host._produce
         attempts = []
@@ -315,8 +327,8 @@ class Security(Tracked):
         def receive(fd, count):
             nonlocal stopped
             data = read(fd, count)
-            if data == host._READY and len(self.children) == 2:
-                child = self.children[1]
+            if data == host._READY and len(self.children) == ordinal:
+                child = self.children[ordinal-1]
                 if fd == child.stdout.fileno() and not stopped:
                     child.send_signal(signal.SIGSTOP)
                     stopped = True
@@ -325,17 +337,23 @@ class Security(Tracked):
         with (patch.object(os, "read", receive),
               patch.object(host, "_produce", track),
               patch.object(v, "_project", wraps=v._project) as project):
-            self.unavailable("host timeout")
+            self.unavailable(f"host timeout (source {ordinal})")
         self.assertTrue(stopped)
-        self.assertTrue([doc for doc, _ in attempts] == [A.document, B.document])
-        self.assertGreaterEqual(time.monotonic() - attempts[1][1], 4.0)
-        self.assertTrue([c.returncode for c in self.children] == [0, -signal.SIGKILL])
+        self.assertTrue([doc for doc, _ in attempts] == [s.document for s in JOB.sources[:ordinal]])
+        self.assertGreaterEqual(time.monotonic() - attempts[-1][1], 4.0)
+        self.assertTrue([c.returncode for c in self.children] == [0]*(ordinal-1) + [-signal.SIGKILL])
         self.assertFalse(project.called)
         self.check_cleanup()
 
         fresh = self.decision(OTHER, CHANGED, batch="independent")
         self.assertTrue(fresh.passed is True and fresh.index == SECOND)
-        self.assertEqual(len(self.children), 5)
+        self.assertEqual(len(self.children), ordinal + len(OTHER.sources))
+
+    def test_first_producer_timeout_and_independent_work(self):
+        self.check_producer_loss(1)
+
+    def test_second_producer_timeout_and_independent_work(self):
+        self.check_producer_loss(2)
 
     def test_stop_before_launch_and_after_last_projection(self):
         exists = Path.exists
@@ -368,16 +386,16 @@ class Security(Tracked):
             with patch.object(host._verifier, "_load", side_effect=OSError("sensitive")):
                 self.unavailable("plan")
             with patch.object(host, "run", side_effect=host.BoundaryError("sensitive")):
-                self.unavailable("host")
+                self.unavailable("host (source 1)")
             with patch.object(host, "run", side_effect=OSError("timeout")):
                 with self.assertRaises(self.failureException) as caught:
                     self.decision(batch="first")
-                self.assertTrue(str(caught.exception) == "first unavailable at host")
+                self.assertTrue(str(caught.exception) == "first unavailable at host (source 1)")
             self.assertFalse(self.children)
             with patch.object(host, "replay", return_value=False):
                 self.unavailable("child evidence")
             with patch.object(host, "_exchange", side_effect=OSError("sensitive")):
-                self.unavailable("host")
+                self.unavailable("host (source 1)")
         self.assertFalse(output.getvalue())
         self.assertEqual(len(self.children), 2)
 
