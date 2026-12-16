@@ -119,7 +119,7 @@ def checkout():
     for path in [*reversed(ROOT.parents), ROOT]:
         examine(path, True)
     for parent in ('', 'ledger', 'ledger/overseer', PACKETS.rstrip('/'),
-                   PACKETS + 'W23-EVIDENCE', PACKETS + 'W23-EVIDENCE/a1'):
+                   PACKETS + 'W23-EVIDENCE', PACKETS + 'W23-EVIDENCE/a1', W31.rstrip('/')):
         examine(ROOT / parent, True)
         require(not os.path.lexists(ROOT / parent / 'STOP'), 'STOP')
 
@@ -181,6 +181,83 @@ def packet(name, spec, receipt, review, protected):
                 criteria=criteria)
 
 
+# W23 describes a fixed historical roster. Only the two exact reviewed replacements
+# below differ. Check the live files AND recover the captured bytes, with no Git,
+# patch process, side effects, or paths derived from a submitted matrix.
+W31 = PACKETS + 'W31-FAULTS/a1/'
+W31_BUILD = 'ee56f949ad346576a09f2c9526e364dd1a5329bf'
+W31_MERGE = '1137ff2109cb36f4bf8d5f11535c1693fed7eecb'
+SUCCESSORS = {
+    'scaffold/durable/test_composite_verification.py':
+        (19345, '648a47743175fc791198acbaf752176b062f8bd2e76c88ec8852bf9b2b136f2e'),
+    'scaffold/workspace/test_provider_settings.py':
+        (20801, '861d2d7f6c1541b08ef197e5c2f1cf8295b17cf33dca999671405e79091823a5'),
+}
+W31_RECORDS = {
+    'integration.json': 'c5f1aee54ceef253823aebfd45fc786ad15786d9c7b36124084bc9dabab9cd14',
+    'review.md': '39612f9f36cd6d7c1f2e4a110418fead5186d89f72fb9b53ab5a884301fc2063',
+    'protected.json': '92cc98208782b221e9e7e20eafbac2919ce241864ea8fadef8ea9ea521f84e9f',
+    'change.diff': 'aa4634f48ee95c345e17cc41edd8ff4478b881a26d3ead24caee59a8b7897a5c',
+}
+
+
+def w31_check(records):
+    for name, pin in W31_RECORDS.items():
+        require(sha(records[name]) == pin, 'W31 evidence')
+    record = parse(records['integration.json'])
+    review = records['review.md'].decode().splitlines()
+    protection = parse(records['protected.json'])
+    require(record['id'] == 'W31-FAULTS' and record['commit'] == W31_MERGE
+            and record['built_commit'] == W31_BUILD and review[0] == 'ACCEPT'
+            and review[1] == 'family=claude model=claude-sonnet-5-5 reviewed_sha=' + W31_BUILD
+            and protection['matched'] is True and protection['continuation_head'] == W31_MERGE,
+            'W31 review and merge')
+    for phase, rev in (('before', W31_BUILD), ('after', W31_MERGE)):
+        by_log = {r['log']: r for r in record[phase].values()}
+        require(len(by_log) == 6, 'W31 log set')
+        for task in ('W18-LOCAL', 'W03-COMPOSITE'):
+            for group in ('test', 'contract', 'security'):
+                log = f'{phase}-a-{task}-{group}.log'
+                row = by_log[log]
+                require(row['revision'] == rev and zero(row['exit']), 'W31 check')
+                load(W31 + log, row['sha256'])
+
+
+def captured(path, current, section, meta):
+    # Only the seven context hunks of the fixed W31 patch. Both sides are pinned.
+    size, pin = SUCCESSORS[path]
+    lines = verified(current, size, pin).splitlines(keepends=True)
+    header = ('a/' + path + ' b/' + path + '\n').encode()
+    require(section.startswith(header), 'W31 source')
+    hunks = re.split(rb'(?m)^@@ -(\d+),(\d+) \+(\d+),(\d+) @@[^\n]*\n', section)[1:]
+    require(len(hunks) == (25 if path.startswith('scaffold/durable/') else 10), 'W31 hunk count')
+    old, cursor = [], 0
+    for index in range(0, len(hunks), 5):
+        a, n, b, m = map(int, hunks[index:index+4])
+        block = hunks[index+4].splitlines(keepends=True)
+        require(all(line[:1] in (b' ', b'-', b'+') for line in block), 'W31 hunk marker')
+        before = [line[1:] for line in block if line[:1] != b'+']
+        after = [line[1:] for line in block if line[:1] != b'-']
+        require(cursor <= b-1 and len(before) == n and len(after) == m
+                and lines[b-1:b-1+m] == after, 'W31 successor context')
+        old.extend(lines[cursor:b-1])
+        require(len(old) == a-1, 'W31 original position')
+        old.extend(before)
+        cursor = b-1+m
+    # The original capture hashed Windows CRLF checkout bytes, then checked its LF Git blob.
+    original = b''.join(old + lines[cursor:]).replace(b'\n', b'\r\n')
+    return verified(original, meta['bytes'], meta['sha256'])
+
+
+def w31_originals(paths):
+    records = {k: load(W31 + k) for k in W31_RECORDS}
+    w31_check(records)
+    parts = records['change.diff'].split(b'diff --git ')
+    require(len(parts) == 3 and not parts[0], 'W31 diff set')
+    return {path: captured(path, load(path), section, paths[path])
+            for path, section in zip(SUCCESSORS, parts[1:], strict=True)}
+
+
 def artifacts(dev):
     paths = dev['paths']
     covered = set()
@@ -192,8 +269,9 @@ def artifacts(dev):
                     'artifact binding')
     require(covered == paths.keys() and len(paths) == 103, 'artifact roster')
     files = {}
+    historical = w31_originals(paths)
     for path, meta in paths.items():
-        raw = load(path, meta['sha256'], meta['bytes'])
+        raw = historical[path] if path in historical else load(path, meta['sha256'], meta['bytes'])
         lf = raw.replace(b'\r\n', b'\n')
         require(any(hashlib.sha1(b'blob %d\0' % len(b) + b).hexdigest() == meta['current_blob']
                     for b in (raw, lf)), 'Git blob')
@@ -382,6 +460,21 @@ def contract(matrix, required, evidence, originals):
 
 
 def security():
+    records = {k: load(W31 + k) for k in W31_RECORDS}
+    for name, raw in records.items():
+        changed = raw.replace(W31_BUILD.encode(), b'0'*40) if W31_BUILD.encode() in raw else raw[:-1]+b'x'
+        require(changed != raw, 'mutation')
+        refused(w31_check, {**records, name: changed})
+    paths = parse(load(ROSTER, CAPTURES[ROSTER]))['paths']
+    sections = records['change.diff'].split(b'diff --git ')[1:]
+    for path, section in zip(SUCCESSORS, sections, strict=True):
+        current, meta = load(path), paths[path]
+        original = captured(path, current, section, meta)
+        refused(captured, path, original, section, meta)
+        refused(captured, path, current[:-1]+b'x', section, meta)
+        refused(captured, path, current, section, dict(meta, sha256='0'*64))
+        refused(captured, path, current, section, dict(meta, bytes=meta['bytes']-1))
+        refused(captured, path, current, section.replace(b'\n+ ', b'\n- ', 1), meta)
     for text in (b'{"x":1,"x":2}', b'{"x":{"a":0,"a":1}}', b'NaN', b'Infinity', b'-Infinity',
                  b'1e400', b'{"x":1', b'{}\x00', b'\xff'):
         refused(parse, text)
@@ -414,7 +507,7 @@ def main():
     packets = evidence['integrations']
     count = sum(len(p[s]['commands']) for p in packets.values() for s in ('before', 'after'))
     print(f'{sys.argv[1]} PASS (local record only) | {len(gates)} gates | {len(packets)} packets | '
-          f'{count} command records | {len(evidence["artifacts"])} files | release BLOCKED | launch WITHHELD')
+          f'{count} command records | {len(evidence["artifacts"])} historical files | 2 reviewed W31 successors | release BLOCKED | launch WITHHELD')
 
 
 if __name__ == '__main__':
