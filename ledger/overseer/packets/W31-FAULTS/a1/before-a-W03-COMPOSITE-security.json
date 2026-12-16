@@ -1,0 +1,23 @@
+{
+  "command": [
+    "wsl.exe",
+    "--distribution",
+    "hexgenie",
+    "--user",
+    "hexgenie",
+    "--cd",
+    "/mnt/d/hive-work/hx-resume-20261213/integration",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "scaffold/durable/test_composite_verification.py",
+    "security"
+  ],
+  "branch": "hive/W31-FAULTS-a1",
+  "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+  "exit": 0,
+  "log": "before-a-W03-COMPOSITE-security.log",
+  "sha256": "ec8e80790e6a41a609540b27b5f0c2339d1b4b40a1dafb93094e4073667adb43",
+  "seconds": 10.03100000001723,
+  "ram_free_before": 31880081408
+}

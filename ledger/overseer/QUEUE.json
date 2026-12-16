@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T07:47:06+00:00",
+  "updated": "2026-12-16T07:56:41+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7181,7 +7181,7 @@
       ],
       "source": "W23",
       "parent": "W23",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W16",
         "W17",
@@ -7197,10 +7197,10 @@
       ],
       "rank": 73,
       "attempt": 1,
-      "updated": "2026-12-16T07:47:06+00:00",
+      "updated": "2026-12-16T07:56:41+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W31-FAULTS-a1",
       "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
       "evidence": [
@@ -7209,7 +7209,11 @@
         "receipts/release-readiness.json",
         "reports/W23_EVIDENCE.md",
         "receipts/release-readiness-session13.json",
-        "ledger/overseer/packets/W31-FAULTS/a1/brief.md"
+        "ledger/overseer/packets/W31-FAULTS/a1/brief.md",
+        "ledger/overseer/packets/W31-FAULTS/a1/change.diff",
+        "ledger/overseer/packets/W31-FAULTS/a1/before-a.json",
+        "ledger/overseer/packets/W31-FAULTS/a1/review.md",
+        "ledger/overseer/packets/W31-FAULTS/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -7217,7 +7221,11 @@
         "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.",
         "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "review.md_sha256": "39612f9f36cd6d7c1f2e4a110418fead5186d89f72fb9b53ab5a884301fc2063",
+      "integration.json_sha256": "c5f1aee54ceef253823aebfd45fc786ad15786d9c7b36124084bc9dabab9cd14",
+      "protected.json_sha256": "92cc98208782b221e9e7e20eafbac2919ce241864ea8fadef8ea9ea521f84e9f"
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",

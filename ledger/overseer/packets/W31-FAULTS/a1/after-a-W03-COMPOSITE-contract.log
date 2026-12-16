@@ -1,0 +1,10 @@
+test_changed_task_order_document_target_or_proof (__main__.Contract.test_changed_task_order_document_target_or_proof) ... ok
+test_eight_records_at_aggregate_limit (__main__.Contract.test_eight_records_at_aggregate_limit) ... ok
+test_exact_answer_without_bound_children_is_invalid (__main__.Contract.test_exact_answer_without_bound_children_is_invalid) ... ok
+test_reject_before_launch (__main__.Contract.test_reject_before_launch) ... ok
+test_strict_output_types_and_bounds (__main__.Contract.test_strict_output_types_and_bounds) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.564s
+
+OK

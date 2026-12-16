@@ -1,0 +1,152 @@
+diff --git a/scaffold/durable/test_composite_verification.py b/scaffold/durable/test_composite_verification.py
+index 315c707..a5e91c7 100644
+--- a/scaffold/durable/test_composite_verification.py
++++ b/scaffold/durable/test_composite_verification.py
+@@ -49,10 +49,22 @@ def run(job=JOB, facts=FACTS, **kwargs):
+ 
+ 
+ def observed(job=JOB, facts=FACTS, **kwargs):
+-    # Keep the public entry point and real evaluator. Capture one private stage per call.
++    # Keep the public entry point and real evaluator. Never retain source IDs or producer errors.
+     failure = []
+-    with patch.object(v, "_evaluate", partial(v._evaluate, _failure=failure)):
+-        return run(job, facts, **kwargs), failure
++    ordinal = 0
++    produce = host.run
++
++    def counted(*args, **params):
++        nonlocal ordinal
++        ordinal += 1
++        return produce(*args, **params)
++
++    with (patch.object(v, "_evaluate", partial(v._evaluate, _failure=failure)),
++          patch.object(host, "run", counted)):
++        result = run(job, facts, **kwargs)
++    if failure and failure[0] in ("host", "host timeout", "host cancellation"):
++        failure[0] += f" (source {ordinal})"
++    return result, failure
+ 
+ 
+ def replay(result, job=JOB, facts=FACTS, key=KEY):
+@@ -298,11 +310,11 @@ class Security(Tracked):
+             return data
+ 
+         with patch.object(os, "read", receive):
+-            self.unavailable("host cancellation", cancel=cancel)
++            self.unavailable("host cancellation (source 2)", cancel=cancel)
+         self.assertTrue(cancel.is_set())
+         self.assertEqual([c.returncode for c in self.children], [0, -signal.SIGKILL])
+ 
+-    def test_second_producer_timeout_and_independent_work(self):
++    def check_producer_loss(self, ordinal):
+         self.assertEqual(host._TIMEOUT, 4.0)
+         read, produce = os.read, host._produce
+         attempts = []
+@@ -315,8 +327,8 @@ class Security(Tracked):
+         def receive(fd, count):
+             nonlocal stopped
+             data = read(fd, count)
+-            if data == host._READY and len(self.children) == 2:
+-                child = self.children[1]
++            if data == host._READY and len(self.children) == ordinal:
++                child = self.children[ordinal-1]
+                 if fd == child.stdout.fileno() and not stopped:
+                     child.send_signal(signal.SIGSTOP)
+                     stopped = True
+@@ -325,17 +337,23 @@ class Security(Tracked):
+         with (patch.object(os, "read", receive),
+               patch.object(host, "_produce", track),
+               patch.object(v, "_project", wraps=v._project) as project):
+-            self.unavailable("host timeout")
++            self.unavailable(f"host timeout (source {ordinal})")
+         self.assertTrue(stopped)
+-        self.assertTrue([doc for doc, _ in attempts] == [A.document, B.document])
+-        self.assertGreaterEqual(time.monotonic() - attempts[1][1], 4.0)
+-        self.assertTrue([c.returncode for c in self.children] == [0, -signal.SIGKILL])
++        self.assertTrue([doc for doc, _ in attempts] == [s.document for s in JOB.sources[:ordinal]])
++        self.assertGreaterEqual(time.monotonic() - attempts[-1][1], 4.0)
++        self.assertTrue([c.returncode for c in self.children] == [0]*(ordinal-1) + [-signal.SIGKILL])
+         self.assertFalse(project.called)
+         self.check_cleanup()
+ 
+         fresh = self.decision(OTHER, CHANGED, batch="independent")
+         self.assertTrue(fresh.passed is True and fresh.index == SECOND)
+-        self.assertEqual(len(self.children), 5)
++        self.assertEqual(len(self.children), ordinal + len(OTHER.sources))
++
++    def test_first_producer_timeout_and_independent_work(self):
++        self.check_producer_loss(1)
++
++    def test_second_producer_timeout_and_independent_work(self):
++        self.check_producer_loss(2)
+ 
+     def test_stop_before_launch_and_after_last_projection(self):
+         exists = Path.exists
+@@ -368,16 +386,16 @@ class Security(Tracked):
+             with patch.object(host._verifier, "_load", side_effect=OSError("sensitive")):
+                 self.unavailable("plan")
+             with patch.object(host, "run", side_effect=host.BoundaryError("sensitive")):
+-                self.unavailable("host")
++                self.unavailable("host (source 1)")
+             with patch.object(host, "run", side_effect=OSError("timeout")):
+                 with self.assertRaises(self.failureException) as caught:
+                     self.decision(batch="first")
+-                self.assertTrue(str(caught.exception) == "first unavailable at host")
++                self.assertTrue(str(caught.exception) == "first unavailable at host (source 1)")
+             self.assertFalse(self.children)
+             with patch.object(host, "replay", return_value=False):
+                 self.unavailable("child evidence")
+             with patch.object(host, "_exchange", side_effect=OSError("sensitive")):
+-                self.unavailable("host")
++                self.unavailable("host (source 1)")
+         self.assertFalse(output.getvalue())
+         self.assertEqual(len(self.children), 2)
+ 
+diff --git a/scaffold/workspace/test_provider_settings.py b/scaffold/workspace/test_provider_settings.py
+index ecb7d90..182a421 100644
+--- a/scaffold/workspace/test_provider_settings.py
++++ b/scaffold/workspace/test_provider_settings.py
+@@ -337,6 +337,32 @@ def security(w, s, host, denied, transport):
+     assert query.payload == dict(task_id="w18-local-review", candidates=[s.ROUTE], requested_tokens=0)
+     real = s._decide(host, query)
+     assert real.outcome == "BLOCKED" and real.inputs_sha256 == query.sha256()
++    # The disposable policy describes a fictitious candidate with no provider or endpoint.
++    # The at-cap decision is a policy control only. Never dispatch or touch the W15 policy.
++    from types import SimpleNamespace
++    with tempfile.TemporaryDirectory(dir=host.root, prefix="policy-") as raw:
++        folder = Path(raw)
++        candidate = "fixture-token-limit"
++        (folder / "policy.yaml").write_text(json.dumps({
++            "policy_version": 1,
++            "context": {"hard_dispatch_ratio": 0.8},
++            "models": {candidate: {"context_window_tokens": 100, "default_available": True}}
++        }), encoding="utf8")
++        trial = SimpleNamespace(root=folder, state=folder / "state")
++        before_trial = w.tree(folder)
++        for tokens in (80, 81):
++            request = s.gateway.DecisionRequest(s.gateway.DecisionKind.MODEL_ROUTE, dict(
++                task_id="w18-limit-probe", candidates=[candidate], requested_tokens=tokens))
++            decision = s._decide(trial, request)
++            assert decision.inputs_sha256 == request.sha256() and decision.kind is request.kind
++            if tokens == 80:
++                assert decision.outcome == candidate and decision.evidence == (candidate,)
++            else:
++                assert decision.outcome == "BLOCKED" and decision.evidence == ()
++                assert decision.reasons == (candidate + ": context utilization 81.00% exceeds hard dispatch ratio 80%",)
++            assert w.tree(folder) == before_trial and not trial.state.exists() and not denied
++            transport.assert_not_called()
++    assert not folder.exists()
+     corrupt = [replace(real, **change) for change in (
+         dict(outcome="ALLOW"), dict(kind=s.gateway.DecisionKind.PERMISSION_CHECK), dict(inputs_sha256="0" * 64),
+         dict(policy_version=True), dict(policy_version=2), dict(reasons=(CANARY,)), dict(evidence=(CANARY,)))]
+@@ -355,7 +381,9 @@ def security(w, s, host, denied, transport):
+     transport.reset_mock()
+     return dict(invalid_reviews=len(bad), invalid_decisions=len(corrupt) + 2, changed_gates=len(s.RECORDS),
+                 dwell_expired=True, replay="refused", model_route=real.outcome, decision_sha=real.sha256(),
+-                input_sha=query.sha256(), synthetic_audit_denials=2)
++                input_sha=query.sha256(), synthetic_audit_denials=2,
++                at_limit_tokens=80, over_limit_tokens=81, over_limit=decision.outcome,
++                over_limit_reasons=decision.reasons)
+ 
+ 
+ if __name__ == "__main__":

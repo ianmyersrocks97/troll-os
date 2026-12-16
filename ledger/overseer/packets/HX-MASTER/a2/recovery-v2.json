@@ -1,0 +1,174 @@
+{
+  "schema": "hx-w33-recovery-v2",
+  "source_sha256": "69f334b4ebc207b00f4552ccd4ac628c8d0af207c8ceec000ebe08f167e406ad",
+  "connections": [
+    {
+      "attempt": 1,
+      "connection": 1,
+      "copied": 0,
+      "forward": false,
+      "frames": [
+        [
+          "rx",
+          91,
+          0
+        ],
+        [
+          "tx",
+          331,
+          0
+        ],
+        [
+          "tx",
+          396,
+          0
+        ],
+        [
+          "tx",
+          32,
+          0
+        ],
+        [
+          "tx",
+          257,
+          0
+        ],
+        [
+          "rx",
+          1169,
+          0
+        ],
+        [
+          "tx",
+          929,
+          0
+        ],
+        [
+          "rx",
+          84,
+          0
+        ],
+        [
+          "tx",
+          481,
+          0
+        ],
+        [
+          "rx",
+          61,
+          0
+        ],
+        [
+          "tx",
+          28,
+          0
+        ],
+        [
+          "rx",
+          86,
+          0
+        ]
+      ],
+      "generation": 1,
+      "input_bytes": 128,
+      "input_sha256": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+      "job_hash": "84e424fe04d2680b44cd820199508dfeb43e32c585ab2ec60281db30614028db",
+      "operation": "file_checksum",
+      "owner_hash": "11c67119ba86309f9f8e4d5a4042a46972a2ebeca7348dcaa51c964a3c610f27",
+      "reason": "disconnect",
+      "receipt": null,
+      "rx": 1501,
+      "tx": 2468,
+      "work_bytes": 664
+    },
+    {
+      "attempt": 2,
+      "connection": 2,
+      "copied": 0,
+      "forward": false,
+      "frames": [
+        [
+          "rx",
+          91,
+          0
+        ],
+        [
+          "tx",
+          330,
+          0
+        ],
+        [
+          "tx",
+          395,
+          0
+        ],
+        [
+          "tx",
+          32,
+          0
+        ],
+        [
+          "tx",
+          257,
+          0
+        ],
+        [
+          "rx",
+          1168,
+          0
+        ],
+        [
+          "tx",
+          928,
+          0
+        ],
+        [
+          "rx",
+          84,
+          0
+        ],
+        [
+          "tx",
+          481,
+          0
+        ],
+        [
+          "rx",
+          61,
+          0
+        ],
+        [
+          "tx",
+          28,
+          0
+        ],
+        [
+          "rx",
+          86,
+          0
+        ],
+        [
+          "tx",
+          25,
+          0
+        ],
+        [
+          "rx",
+          25,
+          0
+        ]
+      ],
+      "generation": 2,
+      "input_bytes": 128,
+      "input_sha256": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+      "job_hash": "84e424fe04d2680b44cd820199508dfeb43e32c585ab2ec60281db30614028db",
+      "operation": "file_checksum",
+      "owner_hash": "046c9725bdb01f000604ebee9b2b4ff6e3d7ef283ddca52c98a202a31f52e751",
+      "reason": null,
+      "receipt": "927f98bd2fffdb0445dad9b1daf6957bc6c0bc9ef688ddc90b4cc96075339c64",
+      "rx": 1527,
+      "tx": 2492,
+      "work_bytes": 664
+    }
+  ]
+}

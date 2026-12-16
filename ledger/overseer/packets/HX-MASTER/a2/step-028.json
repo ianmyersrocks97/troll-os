@@ -1,0 +1,35 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 28,
+  "utc": "2026-12-16T07:50:41.238454+00:00",
+  "HEAD": "42f25259aaa41b652e9d5b3fcc6b96e4b3599a4a",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W33-METER",
+  "dependencies": [
+    "W19-PAIR",
+    "W27-SIM"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "W31 independent review requested. Original W19 launcher remains pinned. Observer adds generation, digest of job and owner, terminal state and receipt digest to the historical measurement method.",
+  "acceptance_check": "Fresh same-host recovery, two connections and unique receipt. Retain zero versus unknown copies. No new authority, user input, physical peer or credit.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\measure_v2.py": "9aa395cd769ddc3658a8eddde28d5170fedfa37efdb5e07c9ed35a88eee936e4",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\recovery\\measure.py": "22f3362438a1293c2d5a0bbf3edefffe9d0db1258dc19a9daea719ce011b4b96",
+    "scaffold\\runner\\test_paired_trial.py": "66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6",
+    "ledger\\overseer\\packets\\W31-FAULTS\\a1\\before-a.json": "b8c2f046999fb9e5aa2831d44fb8e6d7b0ae388e3cebc4e5f1113a8f28c100e6"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "ledger/overseer/packets/W19-PAIR/a1/profile-*",
+    "runtime/hx15-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/measure_v2.py run-01.json",
+  "expected": "Check input pins and fresh target. No repeating an existing job.",
+  "queue_sha256": "e161baca0065b50a5c95b8de5b66e024a284bd1a2296e3d54a6b8cff3599c6a1",
+  "usage": null,
+  "previous_sha256": "ac1fb3a9cdfad8a9ab8d73131d17bbf38b30649c765074633ef2aab5900ef8d7"
+}

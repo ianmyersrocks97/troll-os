@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_provider_settings.py",
+    "contract"
+  ],
+  "branch": "hive/W31-FAULTS-a1",
+  "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+  "exit": 0,
+  "log": "before-a-W18-LOCAL-contract.log",
+  "sha256": "27fcaa8949a506fa8fec33edbf2a7aeb848956ce219f9c8febb7f8929bc7a1ab",
+  "seconds": 19.34299999999348,
+  "ram_free_before": 31862448128
+}

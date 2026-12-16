@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_provider_settings.py",
+    "contract"
+  ],
+  "branch": "hx/next03-20261213",
+  "revision": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+  "exit": 0,
+  "log": "after-a-W18-LOCAL-contract.log",
+  "sha256": "02729b95e7f205fc1406e8b1b7b84e7a17123801a3a1c690170ac8f642df3c1b",
+  "seconds": 20.094000000040978,
+  "ram_free_before": 31872614400
+}

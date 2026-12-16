@@ -1,0 +1,249 @@
+{
+  "id": "W31-FAULTS",
+  "utc": "2026-12-16T07:56:24.606339+00:00",
+  "commit": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+  "built_commit": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+  "before": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "security"
+      ],
+      "branch": "hive/W31-FAULTS-a1",
+      "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "exit": 0,
+      "log": "before-a-W18-LOCAL-security.log",
+      "sha256": "38d32c9617ea0cdb1641c72512d912b3deacd322ef91ff97dd0c61968843f4ee",
+      "seconds": 10.46899999998277,
+      "ram_free_before": 31851601920
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "contract"
+      ],
+      "branch": "hive/W31-FAULTS-a1",
+      "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "exit": 0,
+      "log": "before-a-W18-LOCAL-contract.log",
+      "sha256": "27fcaa8949a506fa8fec33edbf2a7aeb848956ce219f9c8febb7f8929bc7a1ab",
+      "seconds": 19.34299999999348,
+      "ram_free_before": 31862448128
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "test"
+      ],
+      "branch": "hive/W31-FAULTS-a1",
+      "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "exit": 0,
+      "log": "before-a-W18-LOCAL-test.log",
+      "sha256": "7a4fe817184730fd59acb6811dbf613f183c69ba1ed7b3415724e13ac59fbe63",
+      "seconds": 66.65600000001723,
+      "ram_free_before": 31846301696
+    },
+    "fallback": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "security"
+      ],
+      "branch": "hive/W31-FAULTS-a1",
+      "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "exit": 0,
+      "log": "before-a-W03-COMPOSITE-security.log",
+      "sha256": "ec8e80790e6a41a609540b27b5f0c2339d1b4b40a1dafb93094e4073667adb43",
+      "seconds": 10.03100000001723,
+      "ram_free_before": 31880081408
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "test"
+      ],
+      "branch": "hive/W31-FAULTS-a1",
+      "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "exit": 0,
+      "log": "before-a-W03-COMPOSITE-test.log",
+      "sha256": "20b230a98c081c939d1bc65d18603d90d6a9155902d1888a7939a652ed869aa9",
+      "seconds": 2.0929999999934807,
+      "ram_free_before": 31877013504
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "contract"
+      ],
+      "branch": "hive/W31-FAULTS-a1",
+      "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "exit": 0,
+      "log": "before-a-W03-COMPOSITE-contract.log",
+      "sha256": "0e107b096f2ecfad29339a569890759f29cb80c9080ebfbe320908d00be42e5c",
+      "seconds": 3.2189999999827705,
+      "ram_free_before": 31876812800
+    }
+  },
+  "after": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+      "exit": 0,
+      "log": "after-a-W18-LOCAL-security.log",
+      "sha256": "de7edf05d91b292452e492739a18a99184f2eab1e7ff96da5fdc1d6193f8e034",
+      "seconds": 10.094000000040978,
+      "ram_free_before": 31628341248
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+      "exit": 0,
+      "log": "after-a-W18-LOCAL-contract.log",
+      "sha256": "02729b95e7f205fc1406e8b1b7b84e7a17123801a3a1c690170ac8f642df3c1b",
+      "seconds": 20.094000000040978,
+      "ram_free_before": 31872614400
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+      "exit": 0,
+      "log": "after-a-W18-LOCAL-test.log",
+      "sha256": "1b7b958b9f9fb80bb9263f7856768d29bd018e3a4787c8c76b6a26babbb0a564",
+      "seconds": 66.375,
+      "ram_free_before": 31869255680
+    },
+    "fallback": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+      "exit": 0,
+      "log": "after-a-W03-COMPOSITE-security.log",
+      "sha256": "117a2054c4e366d89fb58512975f68a10501828e5df34ca30c3528ac926a049f",
+      "seconds": 11.202999999979511,
+      "ram_free_before": 31310970880
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+      "exit": 0,
+      "log": "after-a-W03-COMPOSITE-test.log",
+      "sha256": "90385f1d12bd4d1ab0e21733426dd925b0313cd75aa1a393b26b9e943a4992e9",
+      "seconds": 2.0619999999762513,
+      "ram_free_before": 31439966208
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+      "exit": 0,
+      "log": "after-a-W03-COMPOSITE-contract.log",
+      "sha256": "1037115170b7e53da72adb212c080a3de17b4335d3f74e17ee591d887960293d",
+      "seconds": 3.7660000000032596,
+      "ram_free_before": 31555346432
+    }
+  },
+  "evidence": {
+    "Capture only a one-based source ordinal alongside the private failure stage. Lose source one and two separately in the real composite test. Keep the four-second bound, refuse projection and retry, verify cleanup and independent subsequent work. Do not attribute the historical W03 failure.": "after-a-W03-COMPOSITE-security.log",
+    "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.": "after-a-W18-LOCAL-security.log",
+    "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input.": "after-a-W18-LOCAL-test.log"
+  },
+  "hashes": {
+    "Capture only a one-based source ordinal alongside the private failure stage. Lose source one and two separately in the real composite test. Keep the four-second bound, refuse projection and retry, verify cleanup and independent subsequent work. Do not attribute the historical W03 failure.": "117a2054c4e366d89fb58512975f68a10501828e5df34ca30c3528ac926a049f",
+    "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.": "de7edf05d91b292452e492739a18a99184f2eab1e7ff96da5fdc1d6193f8e034",
+    "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input.": "1b7b958b9f9fb80bb9263f7856768d29bd018e3a4787c8c76b6a26babbb0a564"
+  },
+  "scope": "Local synthetic controls only. Six queue check labels may point at different assertions within one of three test groups. No admission or activation."
+}

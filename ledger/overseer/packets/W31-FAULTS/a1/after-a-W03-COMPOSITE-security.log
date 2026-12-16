@@ -1,0 +1,11 @@
+test_cancel_during_second_handshake (__main__.Security.test_cancel_during_second_handshake) ... ok
+test_first_producer_timeout_and_independent_work (__main__.Security.test_first_producer_timeout_and_independent_work) ... ok
+test_only_documents_sent_after_readiness (__main__.Security.test_only_documents_sent_after_readiness) ... ok
+test_pins_unavailable_and_redaction (__main__.Security.test_pins_unavailable_and_redaction) ... ok
+test_second_producer_timeout_and_independent_work (__main__.Security.test_second_producer_timeout_and_independent_work) ... ok
+test_stop_before_launch_and_after_last_projection (__main__.Security.test_stop_before_launch_and_after_last_projection) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 11.014s
+
+OK

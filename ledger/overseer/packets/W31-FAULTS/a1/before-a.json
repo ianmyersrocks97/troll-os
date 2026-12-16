@@ -1,0 +1,116 @@
+{
+  "security": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_provider_settings.py",
+      "security"
+    ],
+    "branch": "hive/W31-FAULTS-a1",
+    "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+    "exit": 0,
+    "log": "before-a-W18-LOCAL-security.log",
+    "sha256": "38d32c9617ea0cdb1641c72512d912b3deacd322ef91ff97dd0c61968843f4ee",
+    "seconds": 10.46899999998277,
+    "ram_free_before": 31851601920
+  },
+  "contract": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_provider_settings.py",
+      "contract"
+    ],
+    "branch": "hive/W31-FAULTS-a1",
+    "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+    "exit": 0,
+    "log": "before-a-W18-LOCAL-contract.log",
+    "sha256": "27fcaa8949a506fa8fec33edbf2a7aeb848956ce219f9c8febb7f8929bc7a1ab",
+    "seconds": 19.34299999999348,
+    "ram_free_before": 31862448128
+  },
+  "test": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_provider_settings.py",
+      "test"
+    ],
+    "branch": "hive/W31-FAULTS-a1",
+    "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+    "exit": 0,
+    "log": "before-a-W18-LOCAL-test.log",
+    "sha256": "7a4fe817184730fd59acb6811dbf613f183c69ba1ed7b3415724e13ac59fbe63",
+    "seconds": 66.65600000001723,
+    "ram_free_before": 31846301696
+  },
+  "fallback": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_composite_verification.py",
+      "security"
+    ],
+    "branch": "hive/W31-FAULTS-a1",
+    "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+    "exit": 0,
+    "log": "before-a-W03-COMPOSITE-security.log",
+    "sha256": "ec8e80790e6a41a609540b27b5f0c2339d1b4b40a1dafb93094e4073667adb43",
+    "seconds": 10.03100000001723,
+    "ram_free_before": 31880081408
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_composite_verification.py",
+      "test"
+    ],
+    "branch": "hive/W31-FAULTS-a1",
+    "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+    "exit": 0,
+    "log": "before-a-W03-COMPOSITE-test.log",
+    "sha256": "20b230a98c081c939d1bc65d18603d90d6a9155902d1888a7939a652ed869aa9",
+    "seconds": 2.0929999999934807,
+    "ram_free_before": 31877013504
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "wsl.exe",
+      "--distribution",
+      "hexgenie",
+      "--user",
+      "hexgenie",
+      "--cd",
+      "/mnt/d/hive-work/hx-resume-20261213/integration",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "scaffold/durable/test_composite_verification.py",
+      "contract"
+    ],
+    "branch": "hive/W31-FAULTS-a1",
+    "revision": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+    "exit": 0,
+    "log": "before-a-W03-COMPOSITE-contract.log",
+    "sha256": "0e107b096f2ecfad29339a569890759f29cb80c9080ebfbe320908d00be42e5c",
+    "seconds": 3.2189999999827705,
+    "ram_free_before": 31876812800
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "coverage": "Prior second timeout only, private stage without ordinal. W18 decision for unregistered route at zero tokens only. Need separate synthetic limit control.",
+  "raw": [
+    {
+      "utc": "2026-12-16T06:56:37.378522+00:00",
+      "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+      "refs": [
+        [
+          "W03-COMPOSITE",
+          "security"
+        ]
+      ],
+      "command": [
+        "wsl.exe",
+        "--distribution",
+        "hexgenie",
+        "--user",
+        "hexgenie",
+        "--cd",
+        "/mnt/d/hive-work/hx-resume-20261213/integration",
+        "--exec",
+        "/usr/bin/python3",
+        "-IB",
+        "scaffold/durable/test_composite_verification.py",
+        "security"
+      ],
+      "exit": 0,
+      "seconds": 5.797,
+      "sha256": "6f2cb1267f3bd0c4bf292611911a9835035ce34df594c09c8d7921c0c955345c",
+      "pointer": "milestone.jsonl#L18"
+    },
+    {
+      "utc": "2026-12-16T07:12:31.501410+00:00",
+      "revision": "a5f4b6a887143d6cba131028459b23daee9269cf",
+      "refs": [
+        [
+          "W18-LOCAL",
+          "security"
+        ]
+      ],
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_provider_settings.py",
+        "security"
+      ],
+      "exit": 0,
+      "seconds": 11.078,
+      "sha256": "49fd54e3c717db6845a4cf34e0d1ffdbac33ee0d103256f962f762cf6ccb2b78",
+      "pointer": "retry.jsonl#L5"
+    }
+  ],
+  "source": {
+    "scaffold/durable/test_composite_verification.py": "2e8c2cb3154d9f5544d773d8b1591a432454709bc290874180386660ec861f71",
+    "scaffold/workspace/test_provider_settings.py": "df42aaf922f033c3048676b36ee825487d52a1f8658f56f5c396629c93c2fc4d"
+  }
+}

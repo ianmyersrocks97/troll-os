@@ -1,0 +1,9 @@
+test_direct_host_fallback (__main__.Scoring.test_direct_host_fallback) ... ok
+test_fault_in_projection_and_genuine_children (__main__.Scoring.test_fault_in_projection_and_genuine_children) ... ok
+test_real_earlier_quote_loses_to_later_correction (__main__.Scoring.test_real_earlier_quote_loses_to_later_correction) ... ok
+test_two_real_batches_and_effect_free_replay (__main__.Scoring.test_two_real_batches_and_effect_free_replay) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.920s
+
+OK
