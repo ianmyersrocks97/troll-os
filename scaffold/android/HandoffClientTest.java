@@ -7,13 +7,14 @@ public final class HandoffClientTest {
     static final String HASH = String.format("%064x", 42);
     static final class Memory implements HandoffClient.Journal {
         String entry;
-        boolean fail;
+        boolean fail, lostAck;
         int writes;
         public String read() { return entry; }
         public void commit(String value) {
             if (fail) throw new IllegalStateException("injected");
             entry = value;
             writes++;
+            if (lostAck) throw new IllegalStateException("simulated lost acknowledgement");
         }
     }
 
@@ -42,11 +43,29 @@ public final class HandoffClientTest {
         refused(() -> next.observe(fresh, JOB, EFFECT, 7, "bad"));
         db.fail = true;
         refused(() -> next.observe(fresh, JOB, EFFECT, 7, HASH));
-        check(next.resultDigest() == null);
         db.fail = false;
-        check(next.observe(fresh, JOB, EFFECT, 7, HASH));
-        check(!next.observe(fresh, JOB, EFFECT, 7, HASH));
-        refused(() -> next.observe(fresh, JOB, EFFECT, 7, String.format("%064x", 9)));
+        refused(next::resultDigest);
+        refused(next::reconnect);
+        refused(() -> next.observe(fresh, JOB, EFFECT, 7, HASH));
+        HandoffClient resumed = new HandoffClient(db, JOB, EFFECT, 7);
+        UUID current = resumed.reconnect();
+        check(resumed.observe(current, JOB, EFFECT, 7, HASH));
+        check(!resumed.observe(current, JOB, EFFECT, 7, HASH));
+        refused(() -> resumed.observe(current, JOB, EFFECT, 7, String.format("%064x", 9)));
+
+        Memory lost = new Memory();
+        HandoffClient ambiguous = new HandoffClient(lost, JOB, EFFECT, 7);
+        UUID correlation = ambiguous.reconnect();
+        lost.lostAck = true;
+        refused(() -> ambiguous.observe(correlation, JOB, EFFECT, 7, HASH));
+        lost.lostAck = false;
+        refused(ambiguous::resultDigest);
+        refused(ambiguous::reconnect);
+        refused(ambiguous::revoke);
+        refused(() -> ambiguous.observe(correlation, JOB, EFFECT, 7, String.format("%064x", 9)));
+        HandoffClient reconciled = new HandoffClient(lost, JOB, EFFECT, 7);
+        check(HASH.equals(reconciled.resultDigest()) && lost.writes == 2);
+        refused(reconciled::reconnect);
         HandoffClient restored = new HandoffClient(db, JOB, EFFECT, 7);
         check(HASH.equals(restored.resultDigest()) && db.writes == 2);
         refused(restored::reconnect);
@@ -55,6 +74,6 @@ public final class HandoffClientTest {
         HandoffClient revoked = new HandoffClient(db, JOB, EFFECT, 7);
         check(revoked.resultDigest() == null);
         refused(revoked::reconnect);
-        System.out.println("PASS JVM synthetic handoff: interrupt, restart, reconnect, stale session, target, revision, storage failure, one result, conflict, revoke");
+        System.out.println("PASS JVM synthetic handoff: interrupt, restart, reconnect, stale session, target, revision, storage failure, lost acknowledgement, reopen, one result, conflict, revoke");
     }
 }
