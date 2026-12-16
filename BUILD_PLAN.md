@@ -1,4 +1,6 @@
-# hexGenieOS / HIVE: refined build plan (v2)
+# hexGenieOS / HIVE build plan
+
+Use the [reconciled master plan](MASTER_BUILD_PLAN.md) for P0–P8 and the [interface sequence](MASTER_BUILD_PLAN.md#interface-track) for WO-01–36. The December 12 v2 plan below retains the original work breakdown. Its phase numbers are historical.
 
 ## Effective owner decisions (2026-12-12)
 
