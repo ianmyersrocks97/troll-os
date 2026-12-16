@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "tools/check_staged_release.py",
+    "test"
+  ],
+  "branch": "hive/W24-REPLAY-a1",
+  "revision": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+  "exit": 0,
+  "log": "before-a-W24-STAGE-test.log",
+  "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+  "seconds": 0.1720000000204891,
+  "ram_free_before": 31861784576
+}

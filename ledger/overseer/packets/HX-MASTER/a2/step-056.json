@@ -1,0 +1,41 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 56,
+  "utc": "2026-12-16T08:45:31.323397+00:00",
+  "HEAD": "d80d8f3b905982a8035decac7045885f27fce840",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W24-REPLAY",
+  "dependencies": [
+    "W24",
+    "G1"
+  ],
+  "status": "REVIEW",
+  "workflow_id": null,
+  "last_confirmed_effect": "Premerge groups passed on 0fc571f86ef38e20524d3c83f723f77fa8589a65. Independent review pending.",
+  "acceptance_check": [
+    "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.",
+    "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.",
+    "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\criteria.json": "32d4e036531a56ef5b37a3b3b20534b82d5ee357ffe753d2534f9ff60c348b62",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\change.diff": "b12e726f84e706efbb4fcba970ff791dfabdcc23a6810b3b91ec3bfef261b32d",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\before-a.json": "7d71a2e20368f9df3a2f5b386c5ec5d28ebe772173fd256d06c509f4aa72e7c8",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\before-a-W24-STAGE-security.log": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\before-a-W24-STAGE-contract.log": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\before-a-W24-STAGE-test.log": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "tools/check_staged_release.py",
+    "ledger/overseer/packets/W24-REPLAY/a1",
+    "ledger/overseer/packets/HX-MASTER/a2"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Confirm exact SHA and independent acceptance before merge.",
+  "queue_sha256": "4431384b421337dafb3a4300e88eca91a819fb8b921e982f0661823ada6da8c7",
+  "usage": null,
+  "previous_sha256": "8a8b117c841a4dc2310cd0bb96ef50701ae2e563341fd4afb631cab4b29fdea5"
+}

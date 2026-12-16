@@ -1,42 +1,36 @@
 {
   "campaign": "HX-MASTER",
-  "sequence": 55,
-  "utc": "2026-12-16T08:44:45.781918+00:00",
-  "HEAD": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "sequence": 58,
+  "utc": "2026-12-16T08:48:51.368225+00:00",
+  "HEAD": "4b36ad057ee118b284c4fa899f90d0d97109c061",
   "branch": "hx/next03-20261213",
   "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
   "task": "W24-REPLAY",
   "dependencies": [
-    "W28-NOTES",
-    "W07",
-    "W31",
-    "G1"
+    "W24"
   ],
-  "status": "DISPATCHED",
+  "status": "DONE",
   "workflow_id": null,
-  "last_confirmed_effect": "Serial lease from W24. Exact build and reviewer required.",
+  "last_confirmed_effect": "Independent review and post-merge checks passed. No release claim.",
   "acceptance_check": [
     "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.",
     "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.",
     "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged."
   ],
   "tests_and_evidence": {
-    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\brief.md": "b5b48605af2eaacfafb0e589f7a35fc3ec67d8a21b84653f761f465c62f6ed49",
-    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\criteria.json": "32d4e036531a56ef5b37a3b3b20534b82d5ee357ffe753d2534f9ff60c348b62",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-c.json": "c5ab000112c5ae34f4add20d32105daea5a79e7ac02287158a25d0f12e902de6",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\integration.json": "4334d6a3540236fdfbf06d3ed8090becc4a9648ea9d68310b3478dd3b3f9cadb",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\protected.json": "f24b6393fece9c7b00ffdaf52fa7ed8b24ea0dd4b3e268c13c0a0886523f9fbb",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\review.md": "0ea582610c2e46f3263b450ca7d6a5f69c3e3a853b4060d7eca5c073e17afaaf"
   },
   "failure_fingerprint": null,
   "retry_condition": null,
   "allowed_paths": [
-    "tools/check_staged_release.py",
-    "ledger/overseer/packets/W24-REPLAY/a1",
     "ledger/overseer/packets/HX-MASTER/a2",
     "runtime/hx15-*"
   ],
-  "next_command": "git switch -c hive/W24-REPLAY-a1",
-  "expected": "Serial build after the local ledger commit",
-  "queue_sha256": "778133a10b78ee1a8d1f2b6d1d9b0a285aa74b51512abff4ffde0aebd9045055",
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check original blockers separately from child controls.",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
   "usage": null,
-  "previous_sha256": "2a70b22321be706268b3f979ea411083a6572a4dc0fa16ae9853368078fd2ec0"
+  "previous_sha256": "67d66426debbf56167c8bc639cce8b9903a865d0243292e0fd324faac66c25c6"
 }

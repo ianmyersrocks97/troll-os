@@ -1,0 +1,31 @@
+Refused reorder
+Refused missing
+Refused extra
+Refused rename
+Refused workflow ZIP
+Refused partial
+Refused fake URL
+Refused approval
+Refused status
+Refused publised
+Refused published
+Refused all_four_required
+Refused mixed revisions
+Refused promoted gate
+Refused hidden failure
+Refused journey
+Refused approved
+Refused wrong version
+Refused lost game
+Refused download
+Refused evidence
+Refused identity
+W23 checked against capture and reviewed successor
+PASS offline rehearsal only | W24 WITHHELD | publication disabled
+bootable OS L01 BLOCKED | evidence W23-EVIDENCE 9232a2670119796c19e4980e40577cd5d0a014e6 | distribution absent
+contained preview L02 NOT_RUN | evidence W16 22e6f296e8388e4dbae93d4fa970d78f8df2b68d | distribution absent
+host-integrated preview L03 NOT_RUN | evidence W17 77a106737fa7d71033119682460510c786b08e41 | distribution absent
+MOM site L18 BLOCKED | evidence W21-STAGE 0bd98d284b89260ef43c9eca2772b33e7820183b | distribution absent
+10 BLOCKED, 10 NOT_RUN, 9 historical FAIL observations. Cross-journey BLOCKED.
+Historical paths 55 + 5 - 4 = 56 (27 hashed, 29 size only). Live NOT_RUN.
+No common version, verified image, packaged previews, approved site, support, signatures, recovery trial or public approval. See reports/W24_STAGE.md.

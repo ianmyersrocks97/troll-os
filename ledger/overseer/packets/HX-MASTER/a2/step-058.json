@@ -1,0 +1,36 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 58,
+  "utc": "2026-12-16T08:48:51.368225+00:00",
+  "HEAD": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W24-REPLAY",
+  "dependencies": [
+    "W24"
+  ],
+  "status": "DONE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent review and post-merge checks passed. No release claim.",
+  "acceptance_check": [
+    "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.",
+    "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.",
+    "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\integration.json": "4334d6a3540236fdfbf06d3ed8090becc4a9648ea9d68310b3478dd3b3f9cadb",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\protected.json": "f24b6393fece9c7b00ffdaf52fa7ed8b24ea0dd4b3e268c13c0a0886523f9fbb",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\review.md": "0ea582610c2e46f3263b450ca7d6a5f69c3e3a853b4060d7eca5c073e17afaaf"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check original blockers separately from child controls.",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
+  "usage": null,
+  "previous_sha256": "67d66426debbf56167c8bc639cce8b9903a865d0243292e0fd324faac66c25c6"
+}

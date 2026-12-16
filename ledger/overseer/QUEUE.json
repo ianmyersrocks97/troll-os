@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T08:44:45+00:00",
+  "updated": "2026-12-16T08:48:51+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7397,16 +7397,16 @@
       ],
       "source": "W24",
       "parent": "W24",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W23"
       ],
       "rank": 74,
       "attempt": 1,
-      "updated": "2026-12-16T08:44:45+00:00",
+      "updated": "2026-12-16T08:48:51+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W24-REPLAY-a1",
       "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
       "evidence": [
@@ -7414,7 +7414,11 @@
         "BUILD_PLAN.md",
         "receipts/staged-release.json",
         "reports/W24_STAGE.md",
-        "ledger/overseer/packets/W24-REPLAY/a1/brief.md"
+        "ledger/overseer/packets/W24-REPLAY/a1/brief.md",
+        "ledger/overseer/packets/W24-REPLAY/a1/change.diff",
+        "ledger/overseer/packets/W24-REPLAY/a1/before-a.json",
+        "ledger/overseer/packets/W24-REPLAY/a1/review.md",
+        "ledger/overseer/packets/W24-REPLAY/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -7422,7 +7426,11 @@
         "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.",
         "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "review.md_sha256": "0ea582610c2e46f3263b450ca7d6a5f69c3e3a853b4060d7eca5c073e17afaaf",
+      "integration.json_sha256": "4334d6a3540236fdfbf06d3ed8090becc4a9648ea9d68310b3478dd3b3f9cadb",
+      "protected.json_sha256": "f24b6393fece9c7b00ffdaf52fa7ed8b24ea0dd4b3e268c13c0a0886523f9fbb"
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",

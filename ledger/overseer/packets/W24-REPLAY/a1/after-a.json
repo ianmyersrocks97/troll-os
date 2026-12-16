@@ -1,0 +1,92 @@
+{
+  "security": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_staged_release.py",
+      "security"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+    "exit": 0,
+    "log": "after-a-W24-STAGE-security.log",
+    "sha256": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+    "seconds": 0.25,
+    "ram_free_before": 31183577088
+  },
+  "contract": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_staged_release.py",
+      "contract"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+    "exit": 0,
+    "log": "after-a-W24-STAGE-contract.log",
+    "sha256": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a",
+    "seconds": 0.2029999999795109,
+    "ram_free_before": 31178129408
+  },
+  "test": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_staged_release.py",
+      "test"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+    "exit": 0,
+    "log": "after-a-W24-STAGE-test.log",
+    "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+    "seconds": 0.1720000000204891,
+    "ram_free_before": 31192322048
+  },
+  "fallback": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_staged_release.py",
+      "security"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+    "exit": 0,
+    "log": "after-a-W24-STAGE-security.log",
+    "sha256": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+    "seconds": 0.25,
+    "ram_free_before": 31183577088
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_staged_release.py",
+      "test"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+    "exit": 0,
+    "log": "after-a-W24-STAGE-test.log",
+    "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+    "seconds": 0.1720000000204891,
+    "ram_free_before": 31192322048
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_staged_release.py",
+      "contract"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+    "exit": 0,
+    "log": "after-a-W24-STAGE-contract.log",
+    "sha256": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a",
+    "seconds": 0.2029999999795109,
+    "ram_free_before": 31178129408
+  }
+}

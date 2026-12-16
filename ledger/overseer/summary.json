@@ -1,19 +1,18 @@
 {
   "states": {
-    "DONE": 119,
+    "DONE": 120,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12,
-    "DISPATCHED": 1
+    "BLOCKED_OWNER": 12
   },
   "total": 144,
   "ready": 0,
-  "done": 119,
+  "done": 120,
   "waiting": 0,
-  "running": 1,
+  "running": 0,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "778133a10b78ee1a8d1f2b6d1d9b0a285aa74b51512abff4ffde0aebd9045055",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
   "mode": "ACTIVE",
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first."
 }

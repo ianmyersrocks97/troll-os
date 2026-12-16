@@ -1,0 +1,201 @@
+{
+  "id": "W24-REPLAY",
+  "utc": "2026-12-16T08:48:31.107322+00:00",
+  "commit": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+  "built_commit": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+  "before": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "security"
+      ],
+      "branch": "hive/W24-REPLAY-a1",
+      "revision": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "exit": 0,
+      "log": "before-a-W24-STAGE-security.log",
+      "sha256": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+      "seconds": 0.21899999998277053,
+      "ram_free_before": 31848488960
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "contract"
+      ],
+      "branch": "hive/W24-REPLAY-a1",
+      "revision": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "exit": 0,
+      "log": "before-a-W24-STAGE-contract.log",
+      "sha256": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a",
+      "seconds": 0.21799999999348074,
+      "ram_free_before": 31857348608
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "test"
+      ],
+      "branch": "hive/W24-REPLAY-a1",
+      "revision": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "exit": 0,
+      "log": "before-a-W24-STAGE-test.log",
+      "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+      "seconds": 0.1720000000204891,
+      "ram_free_before": 31861784576
+    },
+    "fallback": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "security"
+      ],
+      "branch": "hive/W24-REPLAY-a1",
+      "revision": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "exit": 0,
+      "log": "before-a-W24-STAGE-security.log",
+      "sha256": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+      "seconds": 0.21899999998277053,
+      "ram_free_before": 31848488960
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "test"
+      ],
+      "branch": "hive/W24-REPLAY-a1",
+      "revision": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "exit": 0,
+      "log": "before-a-W24-STAGE-test.log",
+      "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+      "seconds": 0.1720000000204891,
+      "ram_free_before": 31861784576
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "contract"
+      ],
+      "branch": "hive/W24-REPLAY-a1",
+      "revision": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "exit": 0,
+      "log": "before-a-W24-STAGE-contract.log",
+      "sha256": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a",
+      "seconds": 0.21799999999348074,
+      "ram_free_before": 31857348608
+    }
+  },
+  "after": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+      "exit": 0,
+      "log": "after-a-W24-STAGE-security.log",
+      "sha256": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+      "seconds": 0.25,
+      "ram_free_before": 31183577088
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+      "exit": 0,
+      "log": "after-a-W24-STAGE-contract.log",
+      "sha256": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a",
+      "seconds": 0.2029999999795109,
+      "ram_free_before": 31178129408
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+      "exit": 0,
+      "log": "after-a-W24-STAGE-test.log",
+      "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+      "seconds": 0.1720000000204891,
+      "ram_free_before": 31192322048
+    },
+    "fallback": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+      "exit": 0,
+      "log": "after-a-W24-STAGE-security.log",
+      "sha256": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+      "seconds": 0.25,
+      "ram_free_before": 31183577088
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+      "exit": 0,
+      "log": "after-a-W24-STAGE-test.log",
+      "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+      "seconds": 0.1720000000204891,
+      "ram_free_before": 31192322048
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+      "exit": 0,
+      "log": "after-a-W24-STAGE-contract.log",
+      "sha256": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a",
+      "seconds": 0.2029999999795109,
+      "ram_free_before": 31178129408
+    }
+  },
+  "evidence": {
+    "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.": "after-a-W24-STAGE-test.log",
+    "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.": "after-a-W24-STAGE-security.log",
+    "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged.": "after-a-W24-STAGE-contract.log"
+  },
+  "hashes": {
+    "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+    "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.": "39913b2eefe9eb4b413d104a8a4baa9fa28af53959df17df8ba8e9fea481f77e",
+    "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged.": "80f1e0d7797c6c836afd99d6e25b78422be0df68524f48d452f779c5e3ed296a"
+  },
+  "scope": "Historical reconciliation and local controls only. Six queue check labels may point at different assertions within one of three test groups. No admission or activation."
+}

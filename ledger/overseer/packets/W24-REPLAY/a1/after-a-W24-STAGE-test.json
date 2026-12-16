@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "tools/check_staged_release.py",
+    "test"
+  ],
+  "branch": "hx/next03-20261213",
+  "revision": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+  "exit": 0,
+  "log": "after-a-W24-STAGE-test.log",
+  "sha256": "35c7dbe13601e35794d034df860eccef68c3bac37ff4dd1dfde5b77aeddcc3a2",
+  "seconds": 0.1720000000204891,
+  "ram_free_before": 31192322048
+}

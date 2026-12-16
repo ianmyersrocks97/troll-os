@@ -1,0 +1,99 @@
+diff --git a/tools/check_staged_release.py b/tools/check_staged_release.py
+index c8866e5..b439249 100644
+--- a/tools/check_staged_release.py
++++ b/tools/check_staged_release.py
+@@ -115,13 +115,65 @@ def load(name, pin, size=None):
+     return pinned(data, pin, length)
+ 
+ 
++# A capture is immutable. Its single changed source also needs an exact live binding.
++VALIDATOR = 'tools/check_release_readiness.py'
++HISTORICAL = PACKETS + 'W24-REPLAY/a1/w23-original.txt'
++SUCCESSOR = '060708457c83762dd7d2d40821e0071305fad61cd02284a9a82e0d0bc6ba6c35'
++W23 = PACKETS + 'W23-REPLAY/a1/'
++BUILD = '44adf7d9ebe7fd549f1c1f532e693aadd7831e4b'
++MERGE = 'b2e5155aeded136625dcd384fa417fbfc6a5f9b2'
++PINS = {
++    'integration.json': '2b9739373890c6bfa778350900013ae05d91edf940e9442b3bce04538e8abb28',
++    'review.md': '59a7cd09b9f4aa776a164745edf586941b73d420627c45f041b05af0b4f67318',
++    'protected.json': '16695072458aaba11c41fbee6f20ab1062ab7f47f5b952e29cf2ebd9024a36d1',
++    'change.diff': '0b9bb77a58be0bef6873a7a55a38d8c16bb6c02653ac25a68e125c6856c1e708',
++}
++
++
++def replay_records():
++    # Fixed names only. No command, diff or text in the evidence is executable.
++    return {name: load(W23 + name, pin) for name, pin in PINS.items()}
++
++
++def validate_replay(records):
++    need(records.keys() == PINS.keys(), 'W23 records')
++    for name, pin in PINS.items():
++        pinned(records[name], pin)
++    receipt = parse(records['integration.json'])
++    protection = parse(records['protected.json'])
++    need(receipt['id'] == 'W23-REPLAY' and receipt['built_commit'] == BUILD
++         and receipt['commit'] == MERGE and protection['continuation_head'] == MERGE
++         and protection['matched'] is True and encode(protection['validator_exit']) == b'0'
++         and records['review.md'].decode().splitlines()[:2] == [
++             'ACCEPT', f'family=claude model=claude-sonnet-5-5 reviewed_sha={BUILD}'], 'W23 review')
++    for phase, revision in [('before', BUILD), ('after', MERGE)]:
++        for group in ('test', 'contract', 'security'):
++            row = receipt[phase][group]
++            name = f'{phase}-a-W23-EVIDENCE-{group}.log'
++            need(row['revision'] == revision and row['log'] == name and encode(row['exit']) == b'0'
++                 and row['command'][1:] == ['-IB', VALIDATOR, group], 'W23 command binding')
++            load(W23 + name, row['sha256'])
++
++
++def validator_pair(meta, current, original):
++    pinned(current, SUCCESSOR, 25312)
++    return pinned(original, meta['sha256'], meta['bytes'])
++
++
++def captured_validator(meta):
++    validate_replay(replay_records())
++    return validator_pair(meta, load(VALIDATOR, SUCCESSOR, 25312),
++                          load(HISTORICAL, meta['sha256'], meta['bytes']))
++
++
+ def inputs():
+-    # Only the byte-pinned coordinator capsule selects source paths. No other
+-    # record, including our projection, is allowed to supply a read target.
++    # Only the pinned capsule and the literal validator bindings select read targets.
+     cap = parse(load(CAPSULE, CAP_SHA))
+     need(tuple(cap['integrations']) == NAMES and list(cap['prior']) == PRIOR and
+          len(cap['paths']) == 14, 'capsule roster')
+-    raw = {p: load(p, m['sha256'], m['bytes']) for p, m in cap['paths'].items()}
++    need(VALIDATOR in cap['paths'], 'W23 source')
++    raw = {p: captured_validator(m) if p == VALIDATOR else load(p, m['sha256'], m['bytes'])
++           for p, m in cap['paths'].items()}
+     prior = [parse(load(p, cap['prior'][p])) for p in PRIOR]
+     packets = {}
+     for key in NAMES:
+@@ -375,6 +427,7 @@ def inspect(group):
+     reconcile(saved, current)
+     if group != 'test':
+         controls(group, data, current)
++    print('W23 checked against capture and reviewed successor')
+     print('PASS offline rehearsal only | W24 WITHHELD | publication disabled')
+     for piece in current['surfaces']:
+         evidence = piece['development_evidence']
+@@ -445,6 +498,17 @@ def controls(group, data, current):
+         refuse(label, site, files | {WEB + 'capabilities.json': changed}, pins)
+     if group != 'security':
+         return
++    original = raw[VALIDATOR]
++    current_bytes = load(VALIDATOR, SUCCESSOR, 25312)
++    meta = cap['paths'][VALIDATOR]
++    refuse('changed successor', validator_pair, meta, current_bytes[:-1] + b'x', original)
++    refuse('predecessor in place of successor', validator_pair, meta, original, original)
++    refuse('changed capture', validator_pair, meta, current_bytes, original[:-1] + b'x')
++    refuse('successor as capture', validator_pair, meta, current_bytes, current_bytes)
++    records = replay_records()
++    for name, data in records.items():
++        refuse('altered W23 ' + name, validate_replay, records | {name: data + b'x'})
++        refuse('absent W23 ' + name, validate_replay, {k: v for k, v in records.items() if k != name})
+     for path in ('../receipt', 'a/./b', 'c:/e', 'a\\b', 'name:stream', 'nul.txt', '//share/x',
+                  'file.', 'https:/test', 'foo%2Fbar'):
+         refuse('path', parts, path)

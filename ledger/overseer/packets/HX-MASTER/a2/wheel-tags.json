@@ -1,0 +1,66 @@
+{
+  "utc": "2026-12-16T08:47:07.825684+00:00",
+  "head": "d80d8f3b905982a8035decac7045885f27fce840",
+  "scope": "Only the eleven distributions previously verified in the approved WSL cache. Hash and tag evidence. No marker resolution or candidate admission.",
+  "sources": {
+    "ledger/overseer/packets/HX-MASTER/a1/images/wheel-check.json": "4b9e22d9d4fc01757fa6c67c37c274b1d9463562e195a84c6e6472100ee31d99",
+    "requirements.lock": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+    "ledger/overseer/packets/W14-DUAL/a1/meta1/locks2.json": "08c0b66afaa539e0fc72cc9717a13117f700707eaee371b70b1c6538d72e7c59"
+  },
+  "target": "Debian amd64 Python 3.13.5-1",
+  "files": {
+    "sqlalchemy-2.0.59-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "sha256": "9d1fc8f3293d286b0b37a1f454e4829b7a94df1a6084d959f17d216fbef93258",
+      "target": "incompatible cp312"
+    },
+    "croniter-7.0.0-py3-none-any.whl": {
+      "sha256": "92090bce3cef195a037a46b78430c4cdd6250e90671d9d7dcd9e486147daaca4",
+      "target": "universal tag only"
+    },
+    "sqlalchemy-2.0.59-py3-none-any.whl": {
+      "sha256": "134fce1b81b3ab31bd9f29006ab864a761dfdd172fadfc6bface07a1a9f98f7e",
+      "target": "universal tag only"
+    },
+    "psycopg-3.3.10-py3-none-any.whl": {
+      "sha256": "a0c6910e905c0bf28ece8a5c6374ecacdb21c32938dc376090add4b59b433440",
+      "target": "universal tag only"
+    },
+    "greenlet-3.5.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl": {
+      "sha256": "975736b002ed080d124cf81a79cb7e05cb26d6b3f5c7a7b651c0fcce70353aa1",
+      "target": "incompatible cp312"
+    },
+    "typing_extensions-4.16.0-py3-none-any.whl": {
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "target": "universal tag only"
+    },
+    "dbos-3.7.0-py3-none-any.whl": {
+      "sha256": "8b49380a5f281176338ca249732e09e0373d60ec064db3a9113d161fe798d341",
+      "target": "universal tag only"
+    },
+    "psycopg_binary-3.3.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": {
+      "sha256": "65e34b4ed6435022128c8a070ef8ae3476590ba7be4b6a4c418189791a90a8f8",
+      "target": "incompatible cp312"
+    },
+    "pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "sha256": "93bfb2459195406a518e2f487a9bbf01df240175f31e06f5a252ac6734c7bbf0",
+      "target": "incompatible cp312"
+    },
+    "six-1.17.0-py2.py3-none-any.whl": {
+      "sha256": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274",
+      "target": "universal tag only"
+    },
+    "click-8.5.1-py3-none-any.whl": {
+      "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+      "target": "universal tag only"
+    },
+    "python_dateutil-2.9.0.post0-py2.py3-none-any.whl": {
+      "sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+      "target": "universal tag only"
+    }
+  },
+  "unresolved": [
+    "greenlet-3.5.6.dist-info",
+    "psycopg_binary-3.3.10.dist-info",
+    "pyyaml-6.0.4.dist-info"
+  ]
+}
