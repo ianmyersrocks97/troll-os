@@ -1,4 +1,4 @@
-﻿"""Check the local continuation without executing artifacts, opening the Store or launching a model."""
+Ã¯Â»Â¿"""Check the local continuation without executing artifacts, opening the Store or launching a model."""
 import hashlib
 import json
 from pathlib import Path
@@ -58,6 +58,24 @@ def verify():
             if key not in seen:
                 require(digest(path) == expected, "evidence changed "+pointer)
                 seen.add(key)
+    proxy = json.loads((ART / "pantheon-gateway/gw4.json").read_bytes())
+    require(proxy == receipt["guest_proxy"] and proxy["result"] == "GUEST_PROXY_DIAGNOSTIC" and
+            proxy["observation"]["observation_sha256"] == digest(ROOT.parent / "14/guests/gw4/host-observed.json")
+            and proxy["hive_permission"] is False and proxy["alternate_model"] is False, "guest scope")
+    threshold = ROOT / "ledger/overseer/packets/HX-MASTER/a1/thresholds.json"
+    require(digest(threshold) == receipt["thresholds"]["source_sha256"], "threshold revision")
+    runs = [json.loads((ART / file).read_bytes()) for file in (
+        "pantheon-resources.json", "pantheon-repeat2.json", "pantheon-repeat3.json")]
+    require(len({run["forge"]["details"]["job"] for run in runs}) == 3, "duplicate run")
+    for run in runs:
+        require(run["forge"]["details"]["commit_count"] == 3 and
+                run["notes"]["details"]["log"][-1].startswith("PASS W28 controls"), "partial run")
+    for key in ("forge", "notes"):
+        data = receipt[key]["process_samples"]
+        times = [round(run[key]["elapsed_seconds"], 3) for run in runs]
+        require(data["seconds"] == times and data["p50_seconds"] == sorted(times)[1] and
+                data["peak_sampled_rss_bytes"] == max(run[key]["process_tree_rss_peak_bytes"] for run in runs),
+                "measurement drift")
     batch = receipt["forge"]["batch"]
     results = batch["results"]
     require(batch["state"] == "FAILED" and len(results) == batch["cursor"] == 4 and

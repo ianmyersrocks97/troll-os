@@ -1,5 +1,7 @@
 # HexGenieOS + HIVE | Session 15 | 16 December 2026 UTC
 
+> For the current a2 build, use the [Pantheon continuation](#pantheon-private-continuation--16-december-2026) and [latest measurements](../../artifacts/HANDOFF-resume.md). The Session 15 instructions below describe the earlier checkout.
+
 **BLOCKED at G1.** The original queue is still 105/129. Session 14 was 113/137. Seven reviewed changes bring the continuation to 120/144. Twelve technical and twelve resource or decision blockers remain. No active, waiting, parked or ready work. Release is withheld, with no production base or URL.
 
 Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-20261213`. The reviewed product and test revision is `a0bb06177bf69a29cb679113a8893e3d94af04f0`. Its successor records evidence only. Check the [rolling checkpoint](packets/HX-MASTER/a2/checkpoint.json), [summary](summary.json), [chain](packets/HX-MASTER/a2/receipt-chain.json), [Session 14 handoff](HANDOFF.md.session14) and [Session 15 report](../../receipts/MASTER-session15.md). Source lineage runs through 36eb1d9, 843be9c and the seven [accepted changes](packets/HX-MASTER/a2/dependencies-final.json). Keep the owner checkout, branch tips, previous receipts, sealed data, W34 failure and guest disks unchanged.
