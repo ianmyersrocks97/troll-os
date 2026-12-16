@@ -73,3 +73,45 @@ class Community(unittest.TestCase):
                 with self.assertRaises(TimeoutError):
                     self.node.run(lambda: False)
         self.assertEqual(self.points(), 0)
+
+    def test_pressure_or_unknown_during_sieve(self):
+        for state in (None, False, 1):
+            self.node.opt_in()
+            readings = iter((True, True, state))
+            with self.assertRaises(InterruptedError):
+                self.node.run(lambda: False, resources_available=lambda: next(readings))
+            self.assertEqual(self.node.credit(), 0)
+
+    def test_preemption_at_credit_rolls_back(self):
+        for reason in ("withdraw", "pressure", "foreground"):
+            self.node.opt_in()
+            def sample():
+                if self.db.in_transaction and reason == "withdraw":
+                    self.node.withdraw()
+                    self.node.opt_in()
+                return self.db.in_transaction and reason == "foreground"
+            with self.assertRaises(InterruptedError):
+                self.node.run(sample, resources_available=lambda: not (
+                    self.db.in_transaction and reason == "pressure"))
+            self.assertFalse(self.db.in_transaction)
+            self.assertEqual(self.node.credit(), 0)
+
+    def test_credit_readback_no_work(self):
+        self.node.opt_in()
+        self.node.run(lambda: False)
+        self.node.withdraw()
+        fresh = fixture.IdleNode(self.store)
+        with patch.object(fixture, "sieve", side_effect=AssertionError("duplicate work")):
+            self.assertEqual(fresh.credit(), 1)
+            self.assertEqual(fresh.credit(), 1)
+            fresh.opt_in()
+            with self.assertRaises(PermissionError):
+                fresh.run(lambda: False)
+        self.assertEqual(self.points(), 1)
+
+    def test_ambiguous_verifier_value(self):
+        self.node.opt_in()
+        with patch.object(fixture, "recompute", return_value=564.0):
+            with self.assertRaises(ValueError):
+                self.node.run(lambda: False)
+        self.assertEqual(self.points(), 0)

@@ -171,11 +171,139 @@ def check_security():
         invoke(home, "open", child, denied="WITHDRAWN")
 
 
+def check_deadlines():
+    """Real W28 subprocesses. No foreground input. Keep only disposable synthetic data."""
+    with profile() as home:
+        start = time.monotonic()
+        original = invoke(home, "sample")["job"]
+        first = time.monotonic() - start
+        originals = {p.name: hash_bytes(p.read_bytes()) for p in home.glob("lab*-v?.txt")}
+        require(len(originals) == 2, "source pair")
+        staged, = invoke(home, "fault", "before")
+        require(staged["state"] == "STAGED" and staged["exit"] == 83, "old plan not interrupted")
+        invoke(home, "correct", original, "Publish everything", denied="exact deadline")
+        job = invoke(home, "correct", original, notes.CORRECTION)["job"]
+        require(job != original and not (home/original/"saved").exists(), "superseded output")
+        require(invoke(home, "correct", original, notes.CORRECTION) == {"job":job, "duplicate":True}, "duplicate")
+        stage = {row["job"]:row for row in invoke(home, "fault", "before")}
+        require(stage[original]["state"] == "CANCELLED" and stage[job]["exit"] == 83
+                and not (home/job/"saved").exists(), "corrected export barrier")
+        stop = time.monotonic()
+        require(invoke(home, "hold", job)["state"] == "HELD", "pause")
+        hold = time.monotonic() - stop
+        invoke(home, "resume", original, denied="action unavailable")
+        require(invoke(home, "resume", job)["state"] == "QUEUED", "wrong identity")
+        complete(home, job, action="restart")
+        report = invoke(home, "open", job)
+        slides = invoke(home, "slides", job)
+        require(slides["artifact"] == report["artifact"] and len(slides["slides"]) == 2, "slides reuse")
+        require(report["selected"] == ["C1"] and len(report["passages"]) == 4, "unchecked date")
+        for i, page in enumerate(slides["slides"]):
+            require(page["title"].startswith(("Deadline changed", "Ambiguous date")[i]), "date interpretation")
+            require(page["citations"] == report["passages"][2*i:2*i+2], "wrong slide")
+            for j, row in enumerate(page["citations"], 1):
+                path = ROOT / row["path"]
+                raw = path.read_bytes()
+                expected = raw.splitlines()[2*i]
+                require(path.parent == home and path.name.endswith(f"-v{j}.txt")
+                        and hash_bytes(raw) == originals[path.name] == row["sha256"]
+                        and expected == raw[row["offset"]:row["offset"]+row["length"]] == row["text"].encode(),
+                        "source span")
+        saved = home/job/"saved"
+        md = (saved/"report.md").read_text(encoding="utf8")
+        require(md.count("- [ ]") == 1 and "Archive" not in md and "publish" not in md, "scope drift")
+        receipt = saved/"receipt.json"
+        identity = receipt.stat().st_ino
+        complete(home, job, action="restart")
+        require(receipt.stat().st_ino == identity and list(home.rglob("receipt.json")) == [receipt], "duplicate export")
+        with closing(sqlite3.connect((home/"state/hive.sqlite3").as_uri()+"?mode=ro", uri=True)) as db:
+            record = json.loads(db.execute("SELECT value FROM kv WHERE key=?", ("genie/" + job,)).fetchone()[0])
+            require(record["spec"]["supersedes"] == original and record["checkpoint"] == "committed", "lineage")
+            order = json.loads(db.execute("SELECT value FROM kv WHERE key=?", ("workorder/job/" + job,)).fetchone()[0])
+            require([len(s["attempts"]) for s in order["steps"]] == [1, 1], "duplicate ranker")
+        print(json.dumps(dict(original=original, job=job, sources=originals, first_seconds=first,
+                              hold_command_seconds=hold, total_seconds=time.monotonic()-start,
+                              checkpoint=record["checkpoint"], cursor=record["event_cursor"], lease=record["lease"],
+                              receipt=hash_bytes(receipt.read_bytes()), artifact=report["artifact"],
+                              model_calls=json.loads(receipt.read_bytes())["usage"]["model_calls"])), flush=True)
+        invoke(home, "withdraw", original)
+        invoke(home, "open", job, denied="WITHDRAWN")
+        require(not (saved/"report.md").exists(), "withdrawal failed")
+
+
+def legacy_trial(home):
+    """Run the actual pre-change adapter in a new trial, never modify a historical checkout."""
+    import importlib.util
+    import re
+    import genie
+    require(re.fullmatch("trial-[a-z0-9_]{8}", home.name) and not any(home.iterdir()), "empty trial only")
+    current, active = genie.boot(home, notes=True)
+    from scaffold.durable import genie_workflow as wf
+    from scaffold.durable.genie_versions import application
+    from scaffold.runner.genie_documents import digest
+
+    def previous(kind, pin):
+        path = genie.REVIEWED / ("scaffold/" + kind + "/genie_notes.py")
+        genie.pin(path, pin)
+        spec = importlib.util.spec_from_file_location("previous_" + kind, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    adapter = previous("durable", "f0fee78932cb5d2d057e94a7d09e60b70e40b593aea86d8cca9aa211b1baf5ae")
+    adapter.notes = previous("runner", "231c40783cc267943d9139c7cf708e28a5f7eb0ce64e29c83802a76ba0f92ff3")
+    build = digest([hash_bytes((genie.REVIEWED / p.relative_to(ROOT)).read_bytes().replace(b"\r\n",b"\n"))
+                    for p in wf.APP])
+    require(build == "a900c1640a0fc7bca195083ee482644be46bc911f3aa74d0c9b3cfbdfadedace", "historical app")
+    wf.version = lambda: application(build)
+    old = adapter.connect(home, current.host, True)
+    with genie.exclusive(home), genie.exclusive(home, True):
+        job = old.request("ask", ["harbor", QUESTION])["job"]
+        ticket = old.claim(old.get(job))
+        active[0] = lambda: old.permit(ticket, "lexrank", home / job)
+        wf.execute(old, ticket, None)
+        record = old.get(job)
+        require(record["state"] == "ACCEPTED" and record["committed"], "historical export")
+        # An extra grant remains forbidden even when the caller recomputes its intent.
+        from scaffold.durable import genie_notes as new
+        wf.plan, wf.doc = new.plan, notes
+        require(current.previous_delivery(record), "pinned delivery unavailable")
+        require(not current.previous_delivery(dict(record, state="STAGED")), "uncommitted work accepted")
+        record["spec"]["capabilities"][0]["rights"] = "unrestricted"
+        record["spec"]["intent"] = new.intent(record["spec"])
+        require(not current.previous_delivery(record), "forged legacy grant")
+
+
+def check_legacy():
+    import subprocess
+    with profile() as home:
+        subprocess.run([str(PYTHON), "-IB", str(Path(__file__).resolve()), "_legacy", home.name],
+                       cwd=ROOT, check=True, timeout=180)
+        status, = invoke(home, "status")
+        job = status["job"]
+        receipt = home/job/"saved/receipt.json"
+        old_digest = hash_bytes(receipt.read_bytes())
+        opened = invoke(home, "open", job)
+        require(opened["pair"] == "harbor" and opened["recipe"] == "compare", "historical reopen")
+        invoke(home, "ask", "harbor", QUESTION, denied="version changed")
+        require(hash_bytes(receipt.read_bytes()) == old_digest, "historical receipt changed")
+        require(invoke(home, "withdraw", job)["state"] == "WITHDRAWN", "historical withdrawal")
+        require(invoke(home, "withdraw", job)["state"] == "WITHDRAWN", "cleanup retry")
+        invoke(home, "open", job, denied="WITHDRAWN")
+        require(not (home/job/"saved/report.md").exists(), "withdrawal failed")
+
+
 if __name__ == "__main__":
     require(Path.cwd() == ROOT and Path(sys.executable) == PYTHON and sys.flags.isolated and sys.dont_write_bytecode,
             "wrong launcher")
     start = time.monotonic()
+    if sys.argv[1:2] == ["_legacy"]:
+        from test_genie import BASE
+        import re
+        require(len(sys.argv) == 3 and re.fullmatch("trial-[a-z0-9_]{8}", sys.argv[2]), "invalid profile")
+        legacy_trial(BASE / sys.argv[2])
+        sys.exit(0)
     group, = sys.argv[1:]
-    require(group in ("test", "contract", "security"), "unknown group")
+    require(group in ("test", "contract", "security", "deadlines", "legacy"), "unknown group")
     globals()["check_" + group]()
     print(group, "passed in", round(time.monotonic()-start, 2), "seconds")

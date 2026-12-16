@@ -142,6 +142,21 @@ async function start() {
     event.preventDefault()
     cancel.click()
   })
-  return {driver,renderer,grid,layout,gl,box,show,draw,attachGuide}
+  let lastForge=0
+  function forgeSnapshot(event){
+    if(active || cursor>=0 || event.source!=='forge' || event.truth!=='live' || event.seq<=lastForge)return false
+    // Every poll carries the whole checked snapshot, including after a gap or lease change.
+    const lines=guideStream()(event)
+    if(!lines)return false
+    lastForge=event.seq
+    const heading='POSEIDON / LIVE / CPU'
+    guideCard(grid,box,[heading,...lines.slice(1)])
+    caption.textContent=[heading,...lines.slice(1),'Event '+lastForge+' / models off'].join('\n')
+    status.value='Local Store / event '+lastForge
+    canvas.setAttribute('aria-label','Live Forge checkpoint over a synthetic city')
+    draw()
+    return true
+  }
+  return {driver,renderer,grid,layout,gl,box,show,draw,attachGuide,forgeSnapshot}
 }
 window.cardReady=start().catch(e=>{document.querySelector('output').value=e.message; throw e})

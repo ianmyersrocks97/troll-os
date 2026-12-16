@@ -96,5 +96,6 @@ public final class HandoffClient {
         return true;
     }
 
+    public boolean isRevoked() { requireKnown(); return revoked; }
     public String resultDigest() { requireKnown(); return result; }
 }

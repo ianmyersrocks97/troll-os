@@ -93,6 +93,9 @@ class Client:
         aad = Envelope(*args, b"").header()
         return Envelope(*args, channel.send.encrypt(nonce, encode(vars(checkpoint)), aad))
 
+    def commit_checkpoint(self, checkpoint):
+        """Optional durable receiver hook, after authentication and before acknowledgement."""
+
     def resume(self, packet):
         channel = self._channel(packet.source)
         if packet.destination != self.name or packet.session != channel.session:
@@ -105,6 +108,7 @@ class Client:
         if (checkpoint.effect_id in self.accepted
                 or prior and checkpoint.revision <= prior.revision):
             raise PermissionError("duplicate or obsolete checkpoint")
+        self.commit_checkpoint(checkpoint)
         self.accepted.add(checkpoint.effect_id)
         self.checkpoints[checkpoint.job] = checkpoint
         channel.received = packet.sequence

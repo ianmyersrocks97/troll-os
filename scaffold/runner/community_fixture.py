@@ -6,9 +6,11 @@ not VM isolation. There is no interface for submitting code, data or private job
 from math import isqrt
 import sqlite3
 from time import monotonic, process_time
+from threading import RLock
 
 JOB = "public-prime-count-4096-v1"
 N = 4096
+CREDIT = 'a2/community/rehearsal/' + JOB
 
 
 def sieve(check):
@@ -35,44 +37,66 @@ def recompute(check):
 class IdleNode:
     def __init__(self, store):
         self.db = store.db
+        self._guard = RLock()
         self._generation = 0
         self._consent = False
 
     def opt_in(self):
-        self._generation += 1
-        self._consent = True
+        with self._guard:
+            self._generation += 1
+            self._consent = True
 
     def withdraw(self):
-        self._consent = False
-        self._generation += 1
+        with self._guard:
+            self._consent = False
+            self._generation += 1
 
-    def run(self, foreground, job=JOB):
-        if not self._consent or job != JOB:
-            raise PermissionError("no consent or unsupported job")
+    def credit(self):
+        # Reopen a lost acknowledgement without recomputing or issuing a second point.
+        row = self.db.execute("SELECT value FROM kv WHERE key=?", (CREDIT,)).fetchone()
+        if row is None:
+            return 0
+        if row[0] != "1":
+            raise ValueError("invalid fixture credit")
+        return 1
+
+    def run(self, foreground, job=JOB, *, resources_available=lambda: True):
+        with self._guard:
+            if not self._consent or job != JOB:
+                raise PermissionError("no consent or unsupported job")
+            generation = self._generation
         if self.db.isolation_level is not None or self.db.in_transaction:
             raise RuntimeError("autocommit fixture store required")
-        generation = self._generation
         wall_end, cpu_end = monotonic() + 2, process_time() + 1
 
         def check():
-            if (foreground() is not False or not self._consent
+            if (foreground() is not False or resources_available() is not True
+                    or not self._consent
                     or generation != self._generation):
-                raise InterruptedError("foreground or consent changed")
+                raise InterruptedError("foreground, resources or consent changed")
             if monotonic() >= wall_end or process_time() >= cpu_end:
                 raise TimeoutError("fixture budget")
 
         check()
-        key = "a2/community/rehearsal/" + JOB
-        if self.db.execute("SELECT 1 FROM kv WHERE key=?", (key,)).fetchone():
+        if self.credit():
             raise PermissionError("already credited")
         result = sieve(check)
         check()
         independent = recompute(check)
-        if type(result) is not int or result != independent:
+        if type(result) is not int or type(independent) is not int or result != independent:
             raise ValueError("independent verifier mismatch")
         check()
+        # Reserve the unique key, then sample once more before committing.
+        # Withdrawing while the database is busy still invalidates this run.
         try:
-            self.db.execute("INSERT INTO kv(key,value) VALUES (?,?)", (key, "1"))
+            with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                self.db.execute("INSERT INTO kv(key,value) VALUES (?,?)", (CREDIT, "1"))
+                check()
+                with self._guard:
+                    if not self._consent or generation != self._generation:
+                        raise InterruptedError("withdrawn before credit")
+                    self.db.commit()
         except sqlite3.IntegrityError:
             raise PermissionError("already credited") from None
         return dict(job=JOB, answer=result, verified=independent, fixture_points=1,

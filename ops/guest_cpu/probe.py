@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import json
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -66,17 +67,23 @@ def guard():
     state.update(hashes=True, stage=3)
 
 
-def query(route, data=None, timeout=5):
+def query(route, data=None, timeout=5, *, key, denied=False):
     conn = http.client.HTTPConnection('127.0.0.1', PORT, timeout=timeout)
     try:
+        headers = {'Content-Type': 'application/json'}
+        if key:
+            headers['Authorization'] = 'Bearer ' + key
         if data is None:
-            conn.request('GET', route)
+            conn.request('GET', route, headers=headers)
         else:
-            conn.request('POST', route, json.dumps(data), {'Content-Type': 'application/json'})
+            conn.request('POST', route, json.dumps(data), headers)
         response = conn.getresponse()
         raw = response.read(262145)
         need(len(raw) <= 262144)
         state['http'] = response.status
+        if denied:
+            need(response.status in (401, 403))
+            return None
         if response.status == 503 and route == '/health':
             return {}
         need(response.status == 200)
@@ -113,29 +120,38 @@ def probe():
     guard()
     need(any(m.split()[1:3] == ['/opt/hx', 'tmpfs'] for m in Path('/proc/mounts').read_text().splitlines()))
     with tempfile.TemporaryDirectory(dir=GUEST) as folder:
-        run_worker(Path(folder))
+        import functools
+        key = secrets.token_hex(32)
+        auth = Path(folder) / 'auth'
+        with auth.open('x') as file:
+            auth.chmod(0o600)
+            file.write(key + '\n')
+        slots = Path(folder) / 'slots'
+        slots.mkdir(mode=0o700)
+        with tempfile.TemporaryFile(dir=folder) as log:
+            run_worker(slots, auth, key, functools.partial(query, key=key), log)
     need(not Path(folder).exists())
     state['slot_erased'] = True
 
 
-def run_worker(slots):
+def run_worker(slots, auth, key, call, log):
     env = dict(HOME='/opt/hx', PATH='/usr/bin:/bin', LANG='C.UTF-8', LD_LIBRARY_PATH='/opt/hx',
                OMP_NUM_THREADS='2', GGML_CUDA_VISIBLE_DEVICES='', HF_HUB_OFFLINE='1')
     args = ['./llama-server', '-m', 'model.gguf', '--alias', 'a2-nanbeige', '--offline',
-            '--host', '127.0.0.1', '--port', str(PORT), '--no-webui', '--no-warmup',
+            '--api-key-file', str(auth), '--host', '127.0.0.1', '--port', str(PORT), '--no-webui', '--no-warmup',
             '--device', 'none', '--n-gpu-layers', '0', '--no-kv-offload', '--no-op-offload',
             '--override-kv', 'tokenizer.ggml.add_bos_token=bool:false',
             '--slots', '--slot-save-path', str(slots) + '/', '--fit', 'off', '-c', '4096', '-np', '1', '-t', '2', '-n', '128', '--jinja',
             '--chat-template-file', 'template.jinja', '--chat-template-kwargs', '{"enable_thinking":false}']
     with socket.socket() as s:
         s.bind(('127.0.0.1', PORT))
-    pid = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    pid = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=log)
     try:
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             need(pid.poll() is None)
             try:
-                if query('/health').get('status') == 'ok':
+                if call('/health').get('status') == 'ok':
                     break
             except (ConnectionRefusedError, ConnectionResetError):
                 pass
@@ -148,7 +164,10 @@ def run_worker(slots):
         inherited = (proc / 'environ').read_bytes().strip(b'\0').split(b'\0')
         need(set(inherited) == {f'{k}={v}'.encode() for k,v in env.items()})
         state['clean_env'] = True
-        props = query('/props')
+        for token in ('', 'invalid'):
+            query('/v1/chat/completions', dict(model='a2-nanbeige', messages=[]), key=token, denied=True)
+        state['auth_denied'] = True
+        props = call('/props')
         state['parallel'] = props.get('total_slots', -1)
         state['ctx'] = props['default_generation_settings']['n_ctx']
         need(state['parallel'] == 1 and state['ctx'] == 4096)
@@ -156,7 +175,7 @@ def run_worker(slots):
         vectors = json.loads(Path('vectors.json').read_bytes())
         state['tokenizer_matches'] = 0
         for prompt, expected in vectors.items():
-            tokens = query('/tokenize', dict(content=prompt, add_special=False, parse_special=False))['tokens']
+            tokens = call('/tokenize', dict(content=prompt, add_special=False, parse_special=False))['tokens']
             state['tokenizer_matches'] += int(tokens == expected)
         need(state['tokenizer_matches'] == 8)
         state['stage'] = 6
@@ -164,7 +183,7 @@ def run_worker(slots):
         expected, exact = official_fixture(Path('official.json').read_bytes())
         request = dict(messages=messages, add_generation_prompt=True,
                        chat_template_kwargs=dict(enable_thinking=False))
-        prompt = query('/apply-template', request)['prompt']
+        prompt = call('/apply-template', request)['prompt']
         need(type(prompt) is str and 0 < len(prompt) < 1024)
         state['render_len'] = len(prompt)
         state['render_exact'] = prompt == expected
@@ -174,7 +193,7 @@ def run_worker(slots):
         state['runtime_bos_override'] = True
         state['template_match'] = False
         def tokenize(text, special):
-            return query('/tokenize', dict(content=text, add_special=special, parse_special=True))['tokens']
+            return call('/tokenize', dict(content=text, add_special=special, parse_special=True))['tokens']
         official = tokenize(expected, False)
         auto = tokenize(prompt, True)
         state['official_tokens_equal'] = official == exact
@@ -187,14 +206,14 @@ def run_worker(slots):
         state['stage'] = 7
         start = time.monotonic()
         # The model receives messages, never a prefilled array of token IDs.
-        response = query('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16,
+        response = call('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16,
                          temperature=0, stream=False, seed=1, cache_prompt=True, id_slot=0), timeout=30)
         state['elapsed_ms'] = int((time.monotonic() - start) * 1000)
         state['output'] = response['usage']['completion_tokens']
         state['prompt_count'] = response['usage']['prompt_tokens']
         need(0 < state['output'] <= 16 and state['prompt_count'] == len(exact))
         state['stage'] = 8
-        query('/slots/0?action=save', dict(filename='receipt.bin'))
+        call('/slots/0?action=save', dict(filename='receipt.bin'))
         with (slots / 'receipt.bin').open('rb') as stream:
             actual = read_slot(stream)
         state['slot_size'] = len(actual)
@@ -204,19 +223,31 @@ def run_worker(slots):
         state['stage'] = 9
         need(response['choices'][0]['message']['content'].strip() == '4')
         state.update(answer_equal=True, stage=10)
+        # Load only the immutable, hash-bound module supplied on the guest medium.
+        sys.path.insert(0, str(GUEST))
+        import trials
+        trials.run(PORT, key, state)
+        status = (proc / 'status').read_text().splitlines()
+        state['peak_rss_kib'] = int(next(v for v in status if v.startswith('VmHWM:')).split()[1])
+        state['stage'] = 11
     finally:
         if pid.poll() is None:
             pid.terminate()
         try:
-            _, logs = pid.communicate(timeout=3)
+            pid.communicate(timeout=3)
         except subprocess.TimeoutExpired:
             pid.kill()
-            _, logs = pid.communicate()
+            pid.communicate()
+        log.seek(0)
+        logs = log.read(1048577)
+        need(len(logs) <= 1048576)
+        state['cpu_buffer_log'] = b'CPU' in logs and b'buffer size' in logs
+        state['zero_offload_log'] = b'offloaded 0/' in logs
         state.update(worker_exit=pid.returncode, missing_lib=b'cannot open shared object' in logs,
                      unsupported=b'unknown model architecture' in logs, bad_arg=b'invalid argument' in logs,
                      libgomp=b'libgomp.so.1' in logs, model_error=b'failed to load model' in logs)
     try:
-        query('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16))
+        call('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16))
     except ConnectionRefusedError:
         state['disabled_refused'] = True
     else:

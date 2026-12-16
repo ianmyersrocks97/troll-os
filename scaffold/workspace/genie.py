@@ -10,7 +10,9 @@ import secrets
 import stat
 import sys
 
-ROOT = Path("D:/hive-work/hx-resume-20261213/integration")
+REVIEWED = Path("D:/hive-work/hx-resume-20261213/integration")
+A2 = Path("D:/hive-work/hexgenie-tasks/a2/integration")
+ROOT = A2 if Path(__file__).resolve().parents[2] == A2 else REVIEWED
 BASE = ROOT / "runtime/w28-genie"
 PACKETS = ROOT / "ledger/overseer/packets"
 PYTHON = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
@@ -52,16 +54,31 @@ def boot(home, *, viewer=False, notes=False):
          and Path(sys.executable) == PYTHON and sys.dont_write_bytecode and home.parent == BASE
          and re.fullmatch(PROFILES, home.name), "run pinned Python -IB from integration")
     need(not stopped(home), "STOP")
-    pin(RUNNER / "test_paired_trial.py", "66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6")
-    sys.path[:0] = [str(ROOT), str(RUNNER)]
-    from scaffold.runner import test_paired_trial as trusted
+    # Keep the original preflight and all its pinned dependencies at their reviewed location.
+    from importlib.util import module_from_spec, spec_from_file_location
+    script = REVIEWED / "scaffold/runner/test_paired_trial.py"
+    pin(script, "66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6")
+    spec = spec_from_file_location("trusted_trial", script)
+    trusted = module_from_spec(spec)
+    spec.loader.exec_module(trusted)
     trusted.preflight()
+    if ROOT == A2:
+        for name, expected in trusted.PINS.items():
+            original = trusted.checked(REVIEWED / "scaffold" / name, expected)
+            candidate = ROOT / "scaffold" / name
+            trusted.plain(candidate)
+            need(candidate.read_bytes().replace(b"\r\n", b"\n") == original.replace(b"\r\n", b"\n"),
+                 "changed dependency " + name)
+    sys.path[:0] = [str(ROOT), str(RUNNER)]
     pins = PACKETS / "W15/a1/s9-pantheon.json"
     pin(pins, "b69231ce7a4957f9825e1a6bcbfcc6b117346c4c02cb92750dc6e641183bed99")
     sources = json.loads((ROOT / "scaffold/durable/executor_dependencies.json").read_bytes())["files"]
     sources.update(json.loads(pins.read_bytes())["source_pins"])
     for rel, want in sources.items():
         pin(OWNER / rel, want)
+    if ROOT == A2 and not BASE.parent.exists() and not viewer:
+        trusted.plain(ROOT)
+        trusted.create_home(BASE.parent)
     trusted.plain(BASE.parent)
     for path in (BASE, home):
         if not path.exists():
@@ -198,8 +215,13 @@ def command(journey, args):
     from scaffold.durable.genie_notes import Notes
     action, *rest = args
     if isinstance(journey, Notes):
-        if action in ("ask", "checklist"):
+        if action == "slides" and len(rest) == 1:
+            return journey.slides(rest[0])
+        if action in ("ask", "checklist", "sample", "correct"):
             with exclusive(journey.home):
+                if action == "correct":
+                    with exclusive(journey.home, True):
+                        return journey.request(action, rest)
                 return journey.request(action, rest)
         need((action in ("drain", "restart", "status") and not rest)
              or (action in ("open", "cancel", "withdraw", "hold", "resume") and len(rest) == 1),
@@ -332,13 +354,16 @@ def main():
             print('Synthetic fixtures only. No model summary. Use genie.py notes before each command.\n'
                   'ask harbor "Using only these local notes, what changed between the two versions? '
                   'Cite each change and save an editable summary."\n'
+                  'sample to start a fresh comparison, then before export run\n'
+                  'correct <job> "Only include changed deadlines and cite both documents."\n'
+                  'Use the replacement job for hold, resume and slides <job>.\n'
                   'Pairs include harbor, orchard and atlas. Run drain, status, then open <job>.\n'
                   'checklist <job> C1 C3 "Make those my checklist."\n'
                   'Use drain or restart, then open the checklist job. Other commands include '
                   'hold, resume, cancel and withdraw followed by the job ID.')
             return
         need(not args[0].startswith("_"), "invalid notes command")
-    requested = args[0] == "_trial" and args[2:3] in (["ask"], ["checklist"])
+    requested = args[0] == "_trial" and args[2:3] in (["ask"], ["checklist"], ["sample"], ["correct"])
     journey, active = boot(home, notes=requested)
     if args[0] == "_worker":
         worker(journey, active)

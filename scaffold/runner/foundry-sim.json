@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "origin": "SIM",
+  "scope": "Synthetic telemetry only. No physical sensor recording.",
+  "period_ms": 100,
+  "columns": ["sequence", "time_ms", "camera_mean_luma_u8", "springwing_tilt_mdeg"],
+  "samples": [
+    [1, 0, 20, 0],
+    [2, 100, 34, 1200],
+    [3, 200, 86, 2400],
+    [4, 300, 144, 1800],
+    [5, 400, 133, 400],
+    [6, 500, 102, -600],
+    [7, 600, 68, -400],
+    [8, 700, 25, 0]
+  ]
+}
