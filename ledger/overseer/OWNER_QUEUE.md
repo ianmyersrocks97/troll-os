@@ -195,3 +195,5 @@ The historical VANTA location is still unknown. The protection check covers only
 SHA-256 051283e12dafd1a2a656dcb5d299d8d10d15c78676531e2abfb02a32063ac44e - expires 2026-12-30 23:59 America/Los_Angeles. Lift sequencing, fixture-only, stage approval, campaign time, iteration count and zero-dollar rules for a2 only. Ian removes spending and model limits including the model-token ceiling. No paid subscriptions or purchases. Provider opt-in, privacy, safety, isolation, resources, confirmation and gate order remain. Private local only.
 
 Preflight discrepancy: seven shared checkouts differ from Session 15 solely by the 31 prior hx development refs recorded in branches-before.txt beyond hx/next*. All seven comparisons reproduce when filtered to historical refs. Original baseline unchanged. Guide only. No desktop or GPU lease.
+
+2026-12-16T12:23:02.1145964-08:00 a2 heartbeat. 8c3538d integrated 13 development tracks. 78 chained runs. Offline Fedora KVM discovered, synthetic recovery, CPU diagnostic, MCP discovery and encrypted transfer exercised. Guest lease 14 only. Guide, G1 held, no release.
