@@ -38,7 +38,9 @@ LEGAL = {
 
 
 def version():
-    return digest([sha(read(p).replace(b"\r\n", b"\n")) for p in APP])
+    from scaffold.durable.genie_versions import application
+    build = digest([sha(read(p).replace(b"\r\n", b"\n")) for p in APP])
+    return application(build)
 
 
 def plan(name, scope=CONSENT):
@@ -296,6 +298,25 @@ class Journey:
             require(sha(read(path)) == pin, "modified during withdrawal")
             path.unlink()
             removed.append(path.name)
+        # A failed publish can leave a sealed, never-accepted proposal in staging.
+        # Keep its audit bytes, but retire the live receipt name. Never move a saved receipt.
+        proposal = rec.get("proposal")
+        folder = "files-" + jid.removeprefix("wo-")
+        if proposal and proposal["folder"] == folder and folder in rec.get("stages", {}):
+            receipt = self.home / folder / "source" / "receipt.json"
+            if os.path.lexists(receipt):
+                seal = sha(read(receipt))
+                if seal != proposal["digest"]:
+                    preserved.append(receipt.name)
+                else:
+                    retired = receipt.with_name("unpublished-" + seal + ".json")
+
+                    def check():
+                        self.allow("withdraw", receipt, rec["spec"]["intent"])
+                        self.allow("withdraw", retired, rec["spec"]["intent"])
+                        require(sha(read(receipt)) == proposal["digest"], "proposal changed during withdrawal")
+
+                    publish(receipt, retired, check)
         return dict(job=jid, state=rec["state"], removed=removed, preserved=preserved)
 
     def healthy(self, rec, *, reopening=False):
@@ -501,6 +522,28 @@ class Journey:
         return dict(job=jid, artifact=rec["artifact"], path=str(target), passages=rows, verdict=receipt["verdict"])
 
 
+def check_recovery(database, ticket):
+    """DBOS can schedule recovery during launch. Inspect its durable identity before that point."""
+    import sqlite3
+
+    if not database.stat().st_size:
+        require(not ticket.get("proposal"), "missing DBOS recovery state")
+        return
+    # The controller permits plain profile paths. URI connections are reserved for HIVE snapshots.
+    with closing(sqlite3.connect(database, timeout=1)) as db:
+        db.execute("PRAGMA query_only=ON")
+        require(db.execute("PRAGMA query_only").fetchone() == (1,), "DBOS inspection must be query-only")
+        rows = db.execute("SELECT workflow_uuid, name, application_version, application_name, serialization, status "
+                          "FROM workflow_status LIMIT 2").fetchall()
+    if not rows:
+        require(not ticket.get("proposal"), "missing DBOS recovery workflow")
+        return
+    expected = (ticket["job"], "execute.<locals>.research", ticket["spec"]["application"],
+                "genie-w28", "portable_json")
+    require(len(rows) == 1 and rows[0][:-1] == expected, "DBOS recovery identity mismatch")
+    require(rows[0][-1] in ("PENDING", "SUCCESS"), "DBOS dead letter or unsupported state, review dependency")
+
+
 def execute(journey, ticket, fault):
     """One isolated DBOS owner per job. Tokens and current generation are never replayed as workflow inputs."""
     require(fault is None or journey.home.name.startswith("trial-"), "fault denied")
@@ -524,6 +567,9 @@ def execute(journey, ticket, fault):
                 raise PermissionError("S05 verifier unavailable")
         sys.addaudithook(deny)
 
+    check_recovery(folder / "dbos.sqlite", ticket)
+    journey.healthy(ticket)
+    journey.permit(ticket, "workflow", folder)
     DBOS(config=dict(name="genie-w28", application_version=ticket["spec"]["application"],
                      serializer=DBOSPortableJSON, enable_otlp=False, max_executor_threads=4,
                      system_database_url="sqlite:///" + (folder / "dbos.sqlite").as_posix()))
@@ -545,7 +591,8 @@ def execute(journey, ticket, fault):
 
     @DBOS.workflow(max_recovery_attempts=2)
     def research(job_id, intent):
-        require(job_id == jid and intent == ticket["spec"]["intent"], "wrong DBOS submission")
+        require(job_id == jid and intent == ticket["spec"]["intent"]
+                and ticket["spec"]["scope"] == journey.scope, "wrong DBOS submission")
         rank(1)
         rank(2)
         return deliver(seal())
