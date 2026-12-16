@@ -1,0 +1,36 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 7,
+  "utc": "2026-12-16T06:51:09.751176+00:00",
+  "HEAD": "0df1b9e4197d75448793b8d235e92338a5808bc4",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W31-BOX",
+  "dependencies": [
+    "W07",
+    "G1"
+  ],
+  "status": "VERIFIED",
+  "workflow_id": null,
+  "last_confirmed_effect": "Two fresh launches, denial tests and cancellation passed on f09552889e02dde12f68255eb1a7f26491010fba. Claude subscription Sonnet read-only review requested.",
+  "acceptance_check": "Assess 3 criteria for synthetic scope only.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W31-BOX\\a1\\change.diff": "dac5e27c86f82002f5a44c05ea532f0ab685525c9b6af105f980bfe6aaa23f5c",
+    "ledger\\overseer\\packets\\W31-BOX\\a1\\before-a.json": "97cc88618ec43bf7b82b9b5b0405125d0795aeb9597da2c89b13c91fe481e42b",
+    "ledger\\overseer\\packets\\W31-BOX\\a1\\before-a.log": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\appcontainer-a.json": "7b25fcce14757865fbbc623ac75857b26390c5b2768dac8a7cbb51778b6bfe12",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\appcontainer-b.json": "93a1ae4d96bd472e163bdb47683ebb01f89c5ef590c108d01dae5c96c6bc1b65",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\appcontainer-c.json": "58377ed6555224e2895b59900285bbc4eac30a4359b749d878431702fd31ef47"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\W31-BOX\\a1",
+    "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2"
+  ],
+  "next_command": "git --no-optional-locks rev-parse hive/W31-BOX-a1",
+  "expected": "f09552889e02dde12f68255eb1a7f26491010fba",
+  "queue_sha256": "10e603a530286562a2ab59be9ff827ed2ac1b004a2d55aac1b1cc192dea53525",
+  "usage": null,
+  "previous_sha256": "b6d4b591cdfd3d7ed4d8b95b30a949d7d6ca6016491ab8d9567a79ceef485216"
+}

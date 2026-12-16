@@ -1,0 +1,38 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 9,
+  "utc": "2026-12-16T06:55:50.482900+00:00",
+  "HEAD": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W31-BOX",
+  "dependencies": [
+    "W07",
+    "G1"
+  ],
+  "status": "DONE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Exact pre/post runs passed. Independent ACCEPT and queue gate verified. HIVE inference remains blocked.",
+  "acceptance_check": [
+    "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.",
+    "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.",
+    "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W31-BOX\\a1\\integration.json": "89ecad5e5f1062afb801369fae0770ded39911a025c2d494805f1f7b2991fbe3",
+    "ledger\\overseer\\packets\\W31-BOX\\a1\\after-a.log": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7",
+    "ledger\\overseer\\packets\\W31-BOX\\a1\\protected.json": "c9b00ff26521694a01ddee36f1a6a3626620951f9c10303b2a048bc280da2b9f",
+    "ledger\\overseer\\packets\\W31-BOX\\a1\\review.md": "d39583ad4ee22faf6566901d9d7e7d56d4e1385381bad2107c2d20430846f364"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB tools/overseer/queue.py summary",
+  "expected": "114 done. Run milestone regressions, G1 controller faults and offline platform analysis.",
+  "queue_sha256": "9a2d058d8dd8c6e7f072d9ec2e049c6ae0677293dfcc835b0d6e71adf2c56705",
+  "usage": null,
+  "previous_sha256": "78133f922b69eef8a050a83f6c7e4d6774c9a725a0bb1392bd65f1d77da6099b"
+}

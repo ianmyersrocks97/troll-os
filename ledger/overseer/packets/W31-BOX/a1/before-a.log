@@ -1,0 +1,9 @@
+test_disposable_restarts (__main__.IsolationTests.test_disposable_restarts) ... {"attempt": 1, "result": {"binary": "2a9900b6dafcfb340fe960cf6f11aabdb4b67d19d4defbd9076667d3f68d4be7", "cancel": {"appcontainer": true, "cancel_ms": 2.26, "capabilities": 0, "exit": 0, "handles_inherited": false, "observed_reads": 12014, "pid": 9152, "ready_ms": 63.156}, "disposable_removed": true, "input": "read", "memory_limit": 268435456, "outside_read": "denied", "outside_write": "denied", "parent_connections": 2, "probe": {"appcontainer": true, "capabilities": 0, "exit": 39, "handles_inherited": false, "peak_bytes": 18612224, "pid": 27852}, "process_limit": 1, "profile_delete_hresult": 0, "received_probe_connections": 0, "scope": "Synthetic loopback TCP and fixture files only. Other destinations untested.", "tcp_loopback": "WSAETIMEDOUT"}}
+{"attempt": 2, "result": {"binary": "652408d9eb1dd1141346d353eaf53e731af6d8facca8cad19468537179cef2a5", "cancel": {"appcontainer": true, "cancel_ms": 2.122, "capabilities": 0, "exit": 0, "handles_inherited": false, "observed_reads": 12014, "pid": 28264, "ready_ms": 65.085}, "disposable_removed": true, "input": "read", "memory_limit": 268435456, "outside_read": "denied", "outside_write": "denied", "parent_connections": 2, "probe": {"appcontainer": true, "capabilities": 0, "exit": 39, "handles_inherited": false, "peak_bytes": 18612224, "pid": 20168}, "process_limit": 1, "profile_delete_hresult": 0, "received_probe_connections": 0, "scope": "Synthetic loopback TCP and fixture files only. Other destinations untested.", "tcp_loopback": "WSAETIMEDOUT"}}
+ok
+test_scope_and_fallback (__main__.IsolationTests.test_scope_and_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 43.188s
+
+OK

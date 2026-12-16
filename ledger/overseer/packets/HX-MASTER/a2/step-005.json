@@ -1,0 +1,34 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 5,
+  "utc": "2026-12-16T06:43:18.448021+00:00",
+  "HEAD": "0df1b9e4197d75448793b8d235e92338a5808bc4",
+  "branch": "hive/W31-BOX-a1",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W31-BOX",
+  "dependencies": [
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Profile creation and teardown succeeded. Missing environment option at CreateProcessW.",
+  "acceptance_check": "Retest with explicit disposable AppData and LocalAppData, system drive and sorted Unicode environment.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\appcontainer-b.json": "93a1ae4d96bd472e163bdb47683ebb01f89c5ef590c108d01dae5c96c6bc1b65",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\env_box.py": "c8265be2410bb5fdb64c5fd714fa2c278d96bad45249f50e2fe6ba403dbd17ea"
+  },
+  "failure_fingerprint": "W31-BOX 0df1b9e Windows disposable profile CreateProcessW WinError 203",
+  "retry_condition": "Complete minimal explicit Windows environment only.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/env_box.py c",
+  "expected": "Check exit bits and cleanup",
+  "queue_sha256": "e46b8446c28e1d071b518cb6391943b3854fb135d26d6293f8704e13f18b1ebd",
+  "usage": null,
+  "previous_sha256": "ecc794f28b8dffe4baf1efd366706935448e91d33cf2481558f7ab50da927441"
+}

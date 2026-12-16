@@ -1,0 +1,182 @@
+{
+  "id": "W31-BOX",
+  "utc": "2026-12-16T06:55:34.054839+00:00",
+  "commit": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+  "built_commit": "f09552889e02dde12f68255eb1a7f26491010fba",
+  "before": {
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "branch": "hive/W31-BOX-a1",
+      "log": "before-a.log",
+      "exit": 0,
+      "seconds": 43.36842489999253,
+      "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "branch": "hive/W31-BOX-a1",
+      "log": "before-a.log",
+      "exit": 0,
+      "seconds": 43.36842489999253,
+      "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+    },
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "branch": "hive/W31-BOX-a1",
+      "log": "before-a.log",
+      "exit": 0,
+      "seconds": 43.36842489999253,
+      "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+    },
+    "fallback": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "branch": "hive/W31-BOX-a1",
+      "log": "before-a.log",
+      "exit": 0,
+      "seconds": 43.36842489999253,
+      "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "branch": "hive/W31-BOX-a1",
+      "log": "before-a.log",
+      "exit": 0,
+      "seconds": 43.36842489999253,
+      "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "branch": "hive/W31-BOX-a1",
+      "log": "before-a.log",
+      "exit": 0,
+      "seconds": 43.36842489999253,
+      "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+      "branch": "hx/next03-20261213",
+      "log": "after-a.log",
+      "exit": 0,
+      "seconds": 43.75585970003158,
+      "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+      "branch": "hx/next03-20261213",
+      "log": "after-a.log",
+      "exit": 0,
+      "seconds": 43.75585970003158,
+      "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+    },
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+      "branch": "hx/next03-20261213",
+      "log": "after-a.log",
+      "exit": 0,
+      "seconds": 43.75585970003158,
+      "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+    },
+    "fallback": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+      "branch": "hx/next03-20261213",
+      "log": "after-a.log",
+      "exit": 0,
+      "seconds": 43.75585970003158,
+      "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+      "branch": "hx/next03-20261213",
+      "log": "after-a.log",
+      "exit": 0,
+      "seconds": 43.75585970003158,
+      "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "tools/test_windows_isolation.py"
+      ],
+      "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+      "branch": "hx/next03-20261213",
+      "log": "after-a.log",
+      "exit": 0,
+      "seconds": 43.75585970003158,
+      "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+    }
+  },
+  "evidence": {
+    "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.": "after-a.log",
+    "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.": "after-a.log",
+    "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change.": "after-a.log"
+  },
+  "hashes": {
+    "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7",
+    "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7",
+    "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change.": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+  },
+  "diagnosis": {
+    "appcontainer-a.json": "7b25fcce14757865fbbc623ac75857b26390c5b2768dac8a7cbb51778b6bfe12",
+    "appcontainer-b.json": "93a1ae4d96bd472e163bdb47683ebb01f89c5ef590c108d01dae5c96c6bc1b65",
+    "appcontainer-c.json": "58377ed6555224e2895b59900285bbc4eac30a4359b749d878431702fd31ef47"
+  },
+  "scope": "One test command per revision. Six check labels cover distinct assertions in the same command. No model, egress, host policy, general provider readiness, or HIVE receipt claim. WinError 2 at CreateProcessW with matching executable. Recovered with temporary AppContainer profile and disposable AppData environment."
+}

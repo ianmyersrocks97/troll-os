@@ -1,0 +1,80 @@
+{
+  "test": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+    "branch": "hive/W31-BOX-a1",
+    "log": "before-a.log",
+    "exit": 0,
+    "seconds": 43.36842489999253,
+    "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+  },
+  "contract": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+    "branch": "hive/W31-BOX-a1",
+    "log": "before-a.log",
+    "exit": 0,
+    "seconds": 43.36842489999253,
+    "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+  },
+  "security": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+    "branch": "hive/W31-BOX-a1",
+    "log": "before-a.log",
+    "exit": 0,
+    "seconds": 43.36842489999253,
+    "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+  },
+  "fallback": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+    "branch": "hive/W31-BOX-a1",
+    "log": "before-a.log",
+    "exit": 0,
+    "seconds": 43.36842489999253,
+    "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+    "branch": "hive/W31-BOX-a1",
+    "log": "before-a.log",
+    "exit": 0,
+    "seconds": 43.36842489999253,
+    "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "f09552889e02dde12f68255eb1a7f26491010fba",
+    "branch": "hive/W31-BOX-a1",
+    "log": "before-a.log",
+    "exit": 0,
+    "seconds": 43.36842489999253,
+    "sha256": "924f4787fccef1ea9cd1c8a9247e5d384867d789a6a9d846c1539ba060262d73"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "utc": "2026-12-16T06:42:42.102357+00:00",
+  "host": "0a68b278f00e772fa73d73f58c0eec621418f80279e9b00e1e2e3ea600962e49",
+  "src": "ea464ca15849bc8ff0741cdd74dcec504792fe7433fcd52b7114046a1a08a136",
+  "compiler": "eca02e6b15cde93009a59a3d129d5a77fb5008f2e1cf62cf573b6737c747ecc3",
+  "acl": "cb9e55d4c02f4e55100724d2da9a1267f49e196bd39fcdf36cec6ea6314fad2a",
+  "scope": "Fixture only. No installed worker approval, credential store, DNS, UDP, Internet or unrelated profile tested.",
+  "network": "UNRUN",
+  "filesystem": "UNRUN",
+  "binary": "95ad5b82df636aa31e88fb35a9a1c8f90083c07c1a381f6afa8d036b35e8b57f",
+  "stage": "CreateProcessW",
+  "exists": true,
+  "access": true,
+  "identity": true,
+  "trace": "Traceback (most recent call last):\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\trace_box.py\", line 125, in <module>\n    boxed(exe,[allowed,outside,attempted],env,work,row)\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\trace_box.py\", line 76, in boxed\n    row.update(stage='CreateProcessW',exists=exe.is_file(),access=os.access(exe,os.X_OK),identity=sha(exe)==row['binary']);ok(create(str(exe),cmd,None,None,False,0x08000000|0x80000|0x400|4,environ,str(src),by(si),by(proc)))\n                                                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\trace_box.py\", line 34, in ok\n    if not v:raise c.WinError(c.get_last_error())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [WinError 2] The system cannot find the file specified.\n",
+  "failure": "[WinError 2] The system cannot find the file specified.",
+  "removed": true
+}

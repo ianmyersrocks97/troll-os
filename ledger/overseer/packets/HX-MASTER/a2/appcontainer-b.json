@@ -1,0 +1,20 @@
+{
+  "utc": "2026-12-16T06:42:58.725694+00:00",
+  "host": "6a8549b39d5be3fef8e222b366bfd0635fa7342011201d797aec3658f3f0c354",
+  "src": "ea464ca15849bc8ff0741cdd74dcec504792fe7433fcd52b7114046a1a08a136",
+  "compiler": "eca02e6b15cde93009a59a3d129d5a77fb5008f2e1cf62cf573b6737c747ecc3",
+  "acl": "cb9e55d4c02f4e55100724d2da9a1267f49e196bd39fcdf36cec6ea6314fad2a",
+  "scope": "Fixture only. No installed worker approval, credential store, DNS, UDP, Internet or unrelated profile tested.",
+  "network": "UNRUN",
+  "filesystem": "UNRUN",
+  "binary": "abc654e4c20d764f2bd6219f7d4082870c7c1fbfe492037456ad65e556bf1adb",
+  "profile_result": 0,
+  "stage": "CreateProcessW",
+  "exists": true,
+  "access": true,
+  "identity": true,
+  "delete_profile": 0,
+  "trace": "Traceback (most recent call last):\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\profile_box.py\", line 137, in <module>\n    boxed(exe,[allowed,outside,attempted],env,work,row)\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\profile_box.py\", line 49, in boxed\n    execute(sid,exe,inputs,env,work,row)\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\profile_box.py\", line 88, in execute\n    row.update(stage='CreateProcessW',exists=exe.is_file(),access=os.access(exe,os.X_OK),identity=sha(exe)==row['binary']);ok(create(str(exe),cmd,None,None,False,0x08000000|0x80000|0x400|4,environ,str(src),by(si),by(proc)))\n                                                                                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\profile_box.py\", line 34, in ok\n    if not v:raise c.WinError(c.get_last_error())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nOSError: [WinError 203] The system could not find the environment option that was entered.\n",
+  "failure": "[WinError 203] The system could not find the environment option that was entered.",
+  "removed": true
+}

@@ -1,0 +1,35 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 4,
+  "utc": "2026-12-16T06:42:57.811489+00:00",
+  "HEAD": "0df1b9e4197d75448793b8d235e92338a5808bc4",
+  "branch": "hive/W31-BOX-a1",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W31-BOX",
+  "dependencies": [
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "WinError 2 isolated to CreateProcessW while EXE present with matching digest. The SID was derived without a profile.",
+  "acceptance_check": "Create and remove one disposable zero-capability Windows test profile. Compare same synthetic probe.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\appcontainer-a.json": "7b25fcce14757865fbbc623ac75857b26390c5b2768dac8a7cbb51778b6bfe12",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\profile_box.py": "6a8549b39d5be3fef8e222b366bfd0635fa7342011201d797aec3658f3f0c354"
+  },
+  "failure_fingerprint": "W31-BOX 0df1b9e Windows no-profile CreateProcessW WinError 2",
+  "retry_condition": "Only with fresh disposable profile",
+  "allowed_paths": [
+    "runtime/hx-app-*",
+    "ephemeral HexGenie.Fixture.<random> profile",
+    "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/profile_box.py b",
+  "expected": "CreateProcess succeeds, Win32 isolation tested separately. DeleteAppContainerProfile returns zero.",
+  "queue_sha256": "e46b8446c28e1d071b518cb6391943b3854fb135d26d6293f8704e13f18b1ebd",
+  "usage": null,
+  "previous_sha256": "c03188081d0c42339d30db85200b7c8b915688a9ab9483c10992515d18f6d437"
+}

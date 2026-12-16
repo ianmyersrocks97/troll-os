@@ -1,0 +1,80 @@
+{
+  "test": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+    "branch": "hx/next03-20261213",
+    "log": "after-a.log",
+    "exit": 0,
+    "seconds": 43.75585970003158,
+    "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+  },
+  "contract": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+    "branch": "hx/next03-20261213",
+    "log": "after-a.log",
+    "exit": 0,
+    "seconds": 43.75585970003158,
+    "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+  },
+  "security": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+    "branch": "hx/next03-20261213",
+    "log": "after-a.log",
+    "exit": 0,
+    "seconds": 43.75585970003158,
+    "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+  },
+  "fallback": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+    "branch": "hx/next03-20261213",
+    "log": "after-a.log",
+    "exit": 0,
+    "seconds": 43.75585970003158,
+    "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+    "branch": "hx/next03-20261213",
+    "log": "after-a.log",
+    "exit": 0,
+    "seconds": 43.75585970003158,
+    "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "tools/test_windows_isolation.py"
+    ],
+    "revision": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+    "branch": "hx/next03-20261213",
+    "log": "after-a.log",
+    "exit": 0,
+    "seconds": 43.75585970003158,
+    "sha256": "7468412f0b06c6407be1759dc161d11b97aa6428c80edff0cfb57e5a2ea1bdc7"
+  }
+}

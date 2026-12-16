@@ -1,0 +1,12 @@
+﻿wsl.exe : Traceback (most recent call last):
+At line:2 char:1258
++ ... ; $messages=& wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/env -i  ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "/mnt/d/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/HX-MASTER/a2/debsolve.py", line 127, 
+in <module>
+    assert rec and fields['files'] and all(rec[k]==v for k,v in fields.items()),source
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: apt=3.0.4
