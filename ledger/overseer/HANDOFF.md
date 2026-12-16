@@ -19,3 +19,7 @@ This read-only check verifies the earlier 313 entries, current receipt chain, sa
 5. Recheck W14 inputs against the [builder contract](packets/HX-MASTER/a1/builder-contract.md), [Fedora deficit](packets/HX-MASTER/a2/fedora.json), [Debian security lock](packets/HX-MASTER/a2/bootstrap-security.json) and [ABI gaps](packets/HX-MASTER/a2/abi-projection.json). Earliest recorded index expiry is 2026-12-22 14:12:13 UTC. Refuse expired inputs. No remote refresh under the current campaign.
 
 [Release and Appendix C](../../receipts/release-readiness-session15.json) · [All software obligations](packets/HX-MASTER/a2/software-v2.csv) · [Phase and alias mapping](packets/HX-MASTER/a2/scope-v3.json) · [Final verifications](packets/HX-MASTER/a2/final-checks.json) · [Machine receipt](../../receipts/MASTER-session15.json)
+
+## Interface continuation, 16 December 2026
+
+[Current development approval and scope](../../receipts/DEVELOPMENT-20261216.md) supersede the historical restrictions above only where explicitly granted. Continue the scoped exception recorded in decisions/OWNER_2026-12-13_full_access.md per the new approval. Method 1 uses separate task worktrees under D:/hive-work. The coordinating branch is hx/approved-20261216, based on bacf857. Session 15 remains an immutable input.

@@ -3,7 +3,8 @@ import {layout} from './layout.mts'
 export type Cursor = {source:string;run:string;task:string;attempt:number}
 export function direct(snapshot:Snapshot & {ageMs:number|null},cursor:Cursor,depth:0|3,
   device:{cols:number;rows:number;plain:boolean;kind:string;showsPrivate:boolean}) {
-  if(snapshot.tasks.some(t=>t.truth!=="simulated")) throw Error("Synthetic projection only")
+  const recorded=snapshot.tasks.every(t=>t.source==='HX-MASTER/a2'&&t.run==='Session 15'&&t.truth==='verified')
+  if(!recorded&&snapshot.tasks.some(t=>t.truth!=='simulated'))throw Error('Unsupported replay provenance')
   const task=snapshot.tasks.find(t=>t.source===cursor.source && t.run===cursor.run &&
     t.task===cursor.task && t.attempt===cursor.attempt)
   if(!task) throw Error('Unknown cursor')

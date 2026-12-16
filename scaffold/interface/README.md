@@ -2,6 +2,12 @@
 
 Open [HexGenie.html](HexGenie.html) directly. The page is self-contained and does not require a server or model. Choose **Start guided tour**, then **Try Alpha export** and **Jump to encounter**. Inspect the failed RGB export, continue to the second attempt, and use [ and ] to compare attempts. In **Forge ? Workbench**, trace Alpha and try the RGBA writer in a copy. This changes the displayed graph only.
 
+### Session 15 replay
+
+Choose **Session 15 / redacted** under Recording. The first frame shows the G1 refusal at the timestamp of the first checkpoint that sealed it. Scrub through four recorded fault tests. Switch between Map and Work orders to follow the same attempt. The desk uses a virtual replay clock and local display order. The tests deliberately triggered errors. Their failed attempts do not imply job loss or a failed control.
+
+The adapter validates exact SHA-256 pins for step-003.json, controller-c.json and faults-after.jsonl under ledger/overseer/packets/HX-MASTER/a2. It projects reviewed captions and timestamps only. These receipts establish observations, not a complete native event log. No live commands are available.
+
 ### What the page shows
 
 - G1 admission, Alpha export and the guided tour are synthetic recordings. Replay age uses the fixture clock. They contain no Session 15 event history. Inventory and the six role previews cannot activate tools.
@@ -19,7 +25,8 @@ node verify-all.mts --headless-only
 $env:NODE_PATH="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules"
 node verify-all.mts
 # Regenerate only after intentional source changes.
-node --permission --allow-fs-read=. --allow-fs-read=../skills/site-preview-transfer/hive.capability.yaml --allow-fs-write=HexGenie.html build.mts
+$evidence = 'step-003.json','controller-c.json','faults-after.jsonl' | ForEach-Object { "--allow-fs-read=../../ledger/overseer/packets/HX-MASTER/a2/$_" }
+node --permission --allow-fs-read=. --allow-fs-read=../skills/site-preview-transfer/hive.capability.yaml @evidence --allow-fs-write=HexGenie.html build.mts
 ~~~
 
 The build refuses a changed W11 digest. Verification compares the committed HTML to a fresh in-memory build, checks text captures, and runs the project tests with filesystem writes and child processes denied. Browser tests run separately in a disposable offline profile with GPU acceleration disabled. The harness checks 100 simulated hold cancellations and a timed pointer hold, then tests the drag guard. No full GPU budget measurement is implied.

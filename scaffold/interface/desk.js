@@ -76,13 +76,15 @@ function draw(){
     {cols,rows:24,plain:$('plain').checked,kind:'desktop',showsPrivate:true})
   update(active,$('plain').checked)
   $('title').textContent=active
-  $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),'replay age '+(frame.ageMs===null?'unknown':frame.ageMs+' ms'),'effects off'].join(' / ')
+  const recorded=run===recordings[3]
+  $('tag').textContent=recorded?'REDACTED REPLAY / OFFLINE':'SIMULATED \u00b7 OFFLINE'
+  $('source').textContent=['REPLAY',cursor.run,recorded?'verified receipts / '+(+timeline.value===0?'checkpoint time':'fault test time'):'simulated',new Date(frame.ts).toISOString(),'replay age '+(frame.ageMs===null?'unknown':frame.ageMs+' ms'),'effects off'].join(' / ')
   const views={
     'Map':depth===1?campaign(frame):depth===2?inspect(selected,$('template').checked):widget(view,cols)+'\n\n'+routes(frame),
     'Work orders':widget(view,cols)+'\n'+stationView({...frame,tasks:[selected]}),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':commands.join(' / ')+'\nF2 or hold the orb for 1 s. Release at center to cancel.\nArrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
-    'Forge':tab==='Workbench'?workbench($('target').value,$('collapse').checked,$('replace').checked):tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView({...frame,tasks:[selected]})+'\nFixture only / execution unavailable',
+    'Forge':tab==='Workbench'?workbench($('target').value,$('collapse').checked,$('replace').checked):tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView({...frame,tasks:[selected]})+'\nOffline / execution unavailable',
     'Skills':['Role preview / provider offline','',...Object.entries(roles).map(([id,[name,skill,pose]])=>
       (id===role?'> ':'  ')+pose+' '+name+' / '+skill),'','Installed unknown / Loaded unknown','Permitted no / Routable no / Verified unknown'].join('\n')
   }
@@ -120,7 +122,7 @@ $('recording').onchange=()=>{
   timeline.max=Math.max(0,run.frames.length-1)
   $('depth').selectedIndex=0
   active=run===recordings[1]?'Work orders':'Map'
-  seek(run===recordings[0]?+timeline.max:run===recordings[2]?0:1)
+  seek(run===recordings[0]?+timeline.max:run===recordings[1]?1:0)
 }
 function recording(i){$('recording').selectedIndex=i;$('recording').onchange()}
 $('start').onclick=()=>{recording(2);$('next').focus()}

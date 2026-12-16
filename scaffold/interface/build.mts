@@ -1,9 +1,10 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {stripTypeScriptTypes} from 'node:module'
+import {session15} from './session15.mts'
 import {replay} from './replay.mts'
 const read=(name:string)=>readFileSync(new URL(name,import.meta.url),'utf8').replaceAll('\r','')
 const gate=replay(new URL('fixture.json',import.meta.url),1797411605000)
-const run=[gate,replay(new URL('forge.json',import.meta.url),1797411607000),replay(new URL('tour.json',import.meta.url),1797411607000)]
+const run=[gate,replay(new URL('forge.json',import.meta.url),1797411607000),replay(new URL('tour.json',import.meta.url),1797411607000),session15()]
 import {createHash} from 'node:crypto'
 const manifest=readFileSync(new URL('../skills/site-preview-transfer/hive.capability.yaml',import.meta.url))
 if(createHash('sha256').update(manifest).digest('hex')!=='14a778044473eae3aa5e5627898ae02bfcb2f8e3f93994b9112b6d86fc8cfa7f')

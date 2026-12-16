@@ -28,6 +28,9 @@ export function projectMap(graph:Region[],snap:Snapshot){
  })
 }
 export function routes(snap:Snapshot){
+ if(snap.tasks[0]?.truth==='verified')return ['SESSION 15 / observed attempts',
+   ...snap.tasks.map(t=>t.task+' / '+t.state+' / '+t.blocker),
+   'Fault controls show expected failures. No live jobs.'].join('\n')
  return ['REGIONS / simulated dependencies',...projectMap(regions,snap).map(r=>{
   const path=(r.needs.join(' + ')||'Start')+' -> '+r.id
   return '['+r.slot+'] '+path+'  '+(r.attempts.map(a=>

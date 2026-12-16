@@ -9,8 +9,9 @@ function check(args:string[]){
  if(result.status!==0)throw Error('Failed '+args.join(' '))
 }
 const read=['--permission','--allow-fs-read=.']
-check([...read,'--allow-fs-read=../skills/site-preview-transfer/hive.capability.yaml','build.mts','--check'])
+const evidence=['step-003.json','controller-c.json','faults-after.jsonl'].map(name=>'--allow-fs-read=../../ledger/overseer/packets/HX-MASTER/a2/'+name)
+check([...read,...evidence,'--allow-fs-read=../skills/site-preview-transfer/hive.capability.yaml','build.mts','--check'])
 const tests=['check.mts',...readdirSync(cwd).filter(f=>/^test-.*\.mts$/.test(f)).sort()]
-for(const file of tests)check([...read,file])
+for(const file of tests)check([...read,...(file==='test-session15.mts'?evidence:[]),file])
 if(!process.argv.includes('--headless-only'))check(['browser.cjs'])
-console.log(tests.length+' fixture checks passed. Browser '+(process.argv.includes('--headless-only')?'skipped':'passed')+'.')
+console.log(tests.length+' offline checks passed. Browser '+(process.argv.includes('--headless-only')?'skipped':'passed')+'.')
