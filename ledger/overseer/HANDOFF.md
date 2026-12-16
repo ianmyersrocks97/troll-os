@@ -29,3 +29,7 @@ This read-only check verifies the earlier 313 entries, current receipt chain, sa
 The clean checkout at D:/hive-work/approved-verify-20261216 passed strict TypeScript, 24 offline checks, Chrome at 390 and 1200 pixels with zero remote requests, separate SwiftShader City tests, nine metadata tests and four CPU preflight tests. The preflight returned the expected blocked exit 2. The checkout stayed clean. The [desk](../../scaffold/interface/HexGenie.html) and [City demo instructions](../../scaffold/interface/README.md#city-software-demo) are separate paths. See [owner inputs](OWNER_QUEUE.md), [renderer review](../../receipts/WO05a-software.md), [replay](../../receipts/CITY-replay.md) and [CPU review](../../receipts/G1-CPU-review.md).
 
 No Session 15 parent gate changed. Continue with isolated worker proof, tokenizer behavior, alternate template reconciliation and GPU measurements on a disposable idle system. The hardware reserve was unavailable. No production changes.
+
+## Freefall a2 local staging, 16 December 2026
+
+[17-track handoff](../../artifacts/HANDOFF.md) and [verified command chain](../../artifacts/a2.json) are local to hive/a2-integration. The new branches are separate development checkpoints. No merge, host input or release. The historical queue remains unchanged. Independent review requires a permitted private route. Preserve Guide and keep external calls disabled.

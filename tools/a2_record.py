@@ -13,7 +13,7 @@ def run(track,*args,sub=''):
  diff=sp.check_output(['git','status','--porcelain','-uall'],cwd=d)
  start=time.monotonic()
  try:
-  p=sp.run(args,cwd=d,env=env,stdout=sp.PIPE,stderr=sp.STDOUT,timeout=150)
+  p=sp.run(args,cwd=d,env=env,stdout=sp.PIPE,stderr=sp.STDOUT,timeout=480)
   rc,out=p.returncode,p.stdout
  except sp.TimeoutExpired as e:rc,out=124,e.stdout or b''
  chain=art/'chain.jsonl'
@@ -24,4 +24,3 @@ def run(track,*args,sub=''):
  with chain.open('ab') as f:f.write(json.dumps(row,sort_keys=True).encode()+b'\n')
  print(name,rc,out[-180:].decode(errors='replace').encode('ascii','replace').decode(),flush=True)
 if __name__=='__main__':run(sys.argv[1],*sys.argv[2:])
-

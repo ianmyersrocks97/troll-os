@@ -190,8 +190,8 @@ This is the consolidated list for the [24 open orders](packets/HX-MASTER/a2/depe
 
 The historical VANTA location is still unknown. The protection check covers only its enumerated inputs. W03's historical failure is unresolved. No change to the prior authority decisions.
 
-## Freefall build a2 ? 2026-12-16T11:38:55.402504-08:00
+## Freefall build a2 - 2026-12-16T11:38:55.402504-08:00
 
-SHA-256 051283e12dafd1a2a656dcb5d299d8d10d15c78676531e2abfb02a32063ac44e ? expires 2026-12-30 23:59 America/Los_Angeles. Lift sequencing, fixture-only, stage approval, campaign time, iteration count and zero-dollar rules for a2 only. Ian removes spending and model limits including the model-token ceiling. No paid subscriptions or purchases. Provider opt-in, privacy, safety, isolation, resources, confirmation and gate order remain. Private local only.
+SHA-256 051283e12dafd1a2a656dcb5d299d8d10d15c78676531e2abfb02a32063ac44e - expires 2026-12-30 23:59 America/Los_Angeles. Lift sequencing, fixture-only, stage approval, campaign time, iteration count and zero-dollar rules for a2 only. Ian removes spending and model limits including the model-token ceiling. No paid subscriptions or purchases. Provider opt-in, privacy, safety, isolation, resources, confirmation and gate order remain. Private local only.
 
 Preflight discrepancy: seven shared checkouts differ from Session 15 solely by the 31 prior hx development refs recorded in branches-before.txt beyond hx/next*. All seven comparisons reproduce when filtered to historical refs. Original baseline unchanged. Guide only. No desktop or GPU lease.
