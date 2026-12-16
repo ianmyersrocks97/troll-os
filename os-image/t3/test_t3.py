@@ -1,3 +1,4 @@
+import os,sys
 import json
 from pathlib import Path
 import runpy
@@ -6,7 +7,8 @@ import unittest
 from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
-seed = runpy.run_path(str(HERE / 'supervised.py'))['seed']
+policy = runpy.run_path(str(HERE / 'supervised.py'))
+publish, check_file = policy['publish'], policy['check_file']
 stage = runpy.run_path(str(HERE / 'stage.py'))['stage']
 
 
@@ -14,14 +16,100 @@ class Packaging(unittest.TestCase):
     def test_settings(self):
         with tempfile.TemporaryDirectory(dir=HERE) as tmp:
             base = Path(tmp)
-            seed(base)
-            seed(base)
-            config = base / 'userdata/settings.json'
-            self.assertEqual(json.loads(config.read_bytes())['defaultRuntimeMode'], 'approval-required')
+            publish(base)
+            publish(base)
+            config = base / "settings.json"
+            check_file(config, None)
             config.write_text('{"defaultRuntimeMode":"full-access"}')
+            publish(base)
             with self.assertRaises(ValueError):
-                seed(base)
-            self.assertIn('full-access', config.read_text())
+                check_file(config, None)
+            self.assertIn("full-access", config.read_text())
+            config.write_text('{"defaultRuntimeMode":"full-access","defaultRuntimeMode":"approval-required"}')
+            with self.assertRaises(ValueError):
+                check_file(config, None)
+
+    def test_competing_publication(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+            base = Path(tmp)
+            target = base / "settings.json"
+            def collide(src, dst):
+                self.assertEqual(json.loads(Path(src).read_bytes()), {"defaultRuntimeMode":"approval-required"})
+                target.write_bytes(b"existing")
+                raise FileExistsError()
+            with patch("os.link", side_effect=collide):
+                publish(base)
+            self.assertEqual(list(base.iterdir()), [target])
+            self.assertEqual(target.read_bytes(), b"existing")
+
+    def test_hardlink(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+            base = Path(tmp)
+            publish(base)
+            target = base / "settings.json"
+            os.link(target, base / "duplicate")
+            with self.assertRaises(ValueError):
+                check_file(target, None)
+
+    @unittest.skipUnless(sys.platform == "linux", "POSIX account aliases and nofollow")
+    def test_atomic_home_and_redirects(self):
+        with tempfile.TemporaryDirectory(dir=HERE) as tmp:
+            root = Path(tmp)
+            ordinary, atomic = root / "home", root / "var/home"
+            home = atomic / "tester"
+            home.mkdir(parents=True)
+            ordinary.symlink_to(atomic)
+            self.assertEqual(policy["canonical"](ordinary / "tester", ordinary, atomic), home)
+            # WSL DrvFS does not expose Linux mode bits. Exercise ownership separately.
+            profile = policy["profile"]
+            with patch.dict(profile.__globals__, owned=lambda *_: None):
+                profile(home, os.getuid(), True)
+                profile(home, os.getuid(), False)
+                target = home / ".t3/userdata/settings.json"
+                target.rename(root / "protected")
+                target.symlink_to(root / "protected")
+                with self.assertRaises(ValueError):
+                    profile(home, os.getuid(), True)
+                target.unlink()
+                target.parent.rmdir()
+                target.parent.symlink_to(root)
+                with self.assertRaises(OSError):
+                    profile(home, os.getuid(), True)
+            (atomic / "alias").symlink_to(home)
+            with self.assertRaises(ValueError):
+                policy["canonical"](ordinary / "alias", ordinary, atomic)
+
+    def test_unsafe_owner(self):
+        from types import SimpleNamespace
+        for uid,mode in [(0,0o700),(1000,0o777)]:
+            with self.assertRaises(ValueError):
+                policy["owned"](SimpleNamespace(st_uid=uid,st_mode=mode),1000)
+
+    def test_offline_only(self):
+        check = policy["network"]
+        reject = "0"*32 + " 00 " + "0 "*6 + "00200200 lo"
+        check("kvm", ["lo"], ["Iface Destination"], [reject])
+        for guest,devices,routes,ipv6 in [
+            ("wsl",["lo"],["Iface"],[]), ("kvm",["lo","eth0"],["Iface"],[]),
+            ("kvm",["lo"],["Iface","eth0"],[]), ("qemu",["lo"],["Iface"],["bad"]),
+            ("kvm",["lo"],["Iface"],[reject.replace("lo","eth0")])]:
+            with self.assertRaises(ValueError):
+                check(guest,devices,routes,ipv6)
+
+    def test_http_ready(self):
+        ready = policy["ready"]
+        with patch("http.client.HTTPConnection") as http, patch.dict(ready.__globals__, listener=lambda p: p==321):
+            response = http.return_value.getresponse.return_value
+            response.status = 200
+            response.read.return_value = b"<!doctype html><html>"
+            ready(321)
+            http.assert_called_once_with("127.0.0.1", 3773, timeout=2)
+            for code,body in [(500,b"<html>"),(200,b"not HTML")]:
+                response.status = code
+                response.read.return_value = body
+                with patch("time.monotonic", side_effect=[1,2,40]), patch("time.sleep"):
+                    with self.assertRaises(ValueError):
+                        ready(321)
 
     def test_corrupt(self):
         with tempfile.TemporaryDirectory(dir=HERE) as tmp:
@@ -39,10 +127,11 @@ class Packaging(unittest.TestCase):
     def test_service(self):
         service = (HERE / 'hexgenie-t3.service').read_text()
         self.assertNotIn('/usr/lib/hexgenie/', service)
-        for target in ('node/bin', 'supervised.py', 't3/t3'):
+        for target in ('node/bin', 'supervised.py'):
             self.assertIn('/usr/lib/hexgenie-t3/' + target, service)
-        for item in ('--host 127.0.0.1', 'DO_NOT_TRACK=1', 'T3CODE_TELEMETRY_ENABLED=false',
-                     'IPAddressDeny=any', 'ExecStartPre=', 'T3CODE_LAN=false'):
+        self.assertIn('/usr/lib/hexgenie-t3/t3/t3',policy['BINARY'])
+        for item in ('supervised.py serve', 'DO_NOT_TRACK=1', 'T3CODE_TELEMETRY_ENABLED=false',
+                     'ExecStartPost=', 'supervised.py ready', 'ExecStartPre=', 'T3CODE_LAN=false'):
             self.assertIn(item, service)
 
 
