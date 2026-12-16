@@ -1,0 +1,17 @@
+[Unit]
+Description=HexGenieOS offline first-boot checks
+After=graphical-session.target
+ConditionPathExists=!/var/lib/hexgenie/firstboot/selftest.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -IB /usr/bin/hive selftest --state /var/lib/hexgenie/firstboot
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX
+StandardOutput=journal+console
+TimeoutStartSec=20min
+
+[Install]
+WantedBy=default.target
