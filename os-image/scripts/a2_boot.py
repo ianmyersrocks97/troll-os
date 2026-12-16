@@ -133,9 +133,11 @@ if len(sys.argv)>2:
  assert ('probe.py' if sandbox else 'run.sh') in names
 # Only the reviewed gateway archive on a clean model run needs more time for
 # rootless OCI import. All media hashes and input ceilings are checked above.
-gateway=(bool(model) and not dirty
-         and payload==p.parent/'integration/artifacts/pantheon-gateway/gw3.tar'
-         and payload_hash=='c2ed68818e33243a8f0967f19fe125ad24dcd9b8260d25eff76460f56477e0fa')
+gateway=(bool(model) and not dirty and (payload,payload_hash) in (
+         (p.parent/'integration/artifacts/pantheon-gateway/gw3.tar',
+          'c2ed68818e33243a8f0967f19fe125ad24dcd9b8260d25eff76460f56477e0fa'),
+         (p.parent/'integration/artifacts/pantheon-gateway/gw4.tar',
+          'd6ab64fe7f8da2d2095393548ba4c98985d257bc4494887548cb864efc381070')))
 probe=p/'os-image/scripts/a2_guest_probe.py'
 assert probe.is_file() and probe.resolve()==probe
 challenge=secrets.token_hex(16)
