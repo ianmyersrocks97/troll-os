@@ -18,7 +18,15 @@ CACHE = {
 CPU = "046b334bd55bf04587c38542217cbf8fb73932f23ce10335a7057e1fc266c2ef"
 
 
-def build(tag):
+def build(tag, *, job=False):
+    if job:
+        from g1_policy import authorize
+        import json
+        decision = authorize()
+        stage.ROOT = Path("D:/hive-work/hexgenie-tasks/a2/integration")
+        stage.OUT = stage.ROOT / "artifacts/pantheon-gateway"
+        stage.LAYOUT = stage.OUT / "oci"
+        stage.BLOBS = stage.LAYOUT / "blobs/sha256"
     stage.require(re.fullmatch("gw[0-9]{1,2}", tag), "bad tag")
     stage.verify()
     dst = stage.OUT / (tag+".tar")
@@ -41,9 +49,12 @@ def build(tag):
                     tar.addfile(entry, f)
             total += (entry.size + 4095) // 4096 * 4096
         add("run.sh", b"exec /usr/bin/python3 -IB /opt/hx/guest_route.py\n")
-        route = (HERE / "guest_route.py").read_bytes().replace(b"\r\n", b"\n")
+        route = (HERE / ("guest_job_route.py" if job else "guest_route.py")).read_bytes().replace(b"\r\n", b"\n")
         compile(route, "guest_route.py", "exec")
         add("guest_route.py", route)
+        if job:
+            add("decision.json", json.dumps(decision, sort_keys=True).encode())
+            add("g1_job.py", (HERE / "g1_job.py").read_text().encode())
         with tarfile.open(source) as cpu:
             for member in cpu:
                 if member.name in ("run.sh", "trials.py"):
@@ -66,4 +77,4 @@ def build(tag):
 
 
 if __name__ == "__main__":
-    build(sys.argv[1])
+    build(sys.argv[1], job="--job" in sys.argv)

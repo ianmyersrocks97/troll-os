@@ -15,7 +15,7 @@ assert not lease.is_symlink()
 lock=lease.open('a')
 fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
 def guard():
- assert all(not os.path.lexists(f) for f in [p/'STOP',p/'ledger/overseer/STOP',work/'STOP',out/'STOP',p.parent/'integration/STOP',p.parent/'integration/ledger/overseer/STOP']) and work.resolve()==work
+ assert all(not os.path.lexists(f) for f in [Path(__file__).resolve().parents[2]/'STOP',Path(__file__).resolve().parents[2]/'ledger/overseer/STOP',p/'STOP',p/'ledger/overseer/STOP',work/'STOP',out/'STOP',p.parent/'integration/STOP',p.parent/'integration/ledger/overseer/STOP']) and work.resolve()==work
 guard()
 def sha(f):
  with f.open('rb') as a:return hashlib.file_digest(a,'sha256').hexdigest()
@@ -136,6 +136,8 @@ if len(sys.argv)>2:
 gateway=(bool(model) and not dirty and (payload,payload_hash) in (
          (p.parent/'integration/artifacts/pantheon-gateway/gw3.tar',
           'c2ed68818e33243a8f0967f19fe125ad24dcd9b8260d25eff76460f56477e0fa'),
+         (p.parent/'integration/artifacts/pantheon-gateway/gw5.tar',
+          'ba1320f531848d43e43cbd01ce6679f09b14d0cea8da115bcac9d6d3aef2ac3d'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw4.tar',
           'd6ab64fe7f8da2d2095393548ba4c98985d257bc4494887548cb864efc381070')))
 probe=p/'os-image/scripts/a2_guest_probe.py'
