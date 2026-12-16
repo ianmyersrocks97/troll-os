@@ -501,6 +501,25 @@ class Journey:
         return dict(job=jid, artifact=rec["artifact"], path=str(target), passages=rows, verdict=receipt["verdict"])
 
 
+def check_recovery(database, ticket):
+    """DBOS can schedule recovery during launch. Inspect its durable identity before that point."""
+    import sqlite3
+
+    if not database.stat().st_size:
+        require(not ticket.get("proposal"), "missing DBOS recovery state")
+        return
+    with closing(sqlite3.connect(database.as_uri()+"?mode=ro", uri=True, timeout=1)) as db:
+        rows = db.execute("SELECT workflow_uuid, name, application_version, application_name, serialization, status "
+                          "FROM workflow_status LIMIT 2").fetchall()
+    if not rows:
+        require(not ticket.get("proposal"), "missing DBOS recovery workflow")
+        return
+    expected = (ticket["job"], "execute.<locals>.research", ticket["spec"]["application"],
+                "genie-w28", "portable_json")
+    require(len(rows) == 1 and rows[0][:-1] == expected, "DBOS recovery identity mismatch")
+    require(rows[0][-1] in ("PENDING", "SUCCESS"), "DBOS dead letter or unsupported state, review dependency")
+
+
 def execute(journey, ticket, fault):
     """One isolated DBOS owner per job. Tokens and current generation are never replayed as workflow inputs."""
     require(fault is None or journey.home.name.startswith("trial-"), "fault denied")
@@ -524,6 +543,8 @@ def execute(journey, ticket, fault):
                 raise PermissionError("S05 verifier unavailable")
         sys.addaudithook(deny)
 
+    check_recovery(folder / "dbos.sqlite", ticket)
+    journey.permit(ticket, "workflow", folder)
     DBOS(config=dict(name="genie-w28", application_version=ticket["spec"]["application"],
                      serializer=DBOSPortableJSON, enable_otlp=False, max_executor_threads=4,
                      system_database_url="sqlite:///" + (folder / "dbos.sqlite").as_posix()))
@@ -545,7 +566,8 @@ def execute(journey, ticket, fault):
 
     @DBOS.workflow(max_recovery_attempts=2)
     def research(job_id, intent):
-        require(job_id == jid and intent == ticket["spec"]["intent"], "wrong DBOS submission")
+        require(job_id == jid and intent == ticket["spec"]["intent"]
+                and ticket["spec"]["scope"] == journey.scope, "wrong DBOS submission")
         rank(1)
         rank(2)
         return deliver(seal())

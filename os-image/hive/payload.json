@@ -81,7 +81,7 @@
     "os-image/hive/notes/v1.md": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
     "os-image/hive/notes/v2.md": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
     "scaffold/durable/executor_bridge.py": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa",
-    "scaffold/durable/genie_workflow.py": "59097993616aa77c00c8cdab7170b68976700e78ca66da853a7a351d2e047a46",
+    "scaffold/durable/genie_workflow.py": "c067de1ef9538d1fd0fea3140f182f5c55f18535dd6bafc03137e32bf0c4f307",
     "scaffold/durable/linux_journey.py": "937566edc589f52cc8cbb898f9c01a67178aed925a6690ca73f03418d84fae2f",
     "scaffold/durable/receipt_effect.py": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
     "scaffold/runner/file_primitives.py": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
