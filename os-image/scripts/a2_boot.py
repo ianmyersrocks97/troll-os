@@ -113,8 +113,8 @@ if len(sys.argv)>2:
   assert payload==p/'artifacts/check_bootc_medium.tar'
   assert payload_hash=='26f1b7eabde1c029a7249dcc3eade03b1a554afe04f45ddce81b390dc0a57d59'
  if service:
-  assert payload.parent==p.parent/'17/artifacts'
-  assert payload_hash=='57947a796ac0c6325ad5734d14be802d2ca3e771ce57763ccf0736a275217ff5'
+  assert payload==p.parent/'17/artifacts/t3stop2.tar' and not dirty
+  assert payload_hash=='953b19502ed76518db6cf544e981f0c16d68d0e8de9742423f551f791a1bf907'
  if builder:
   assert payload==p.parent/'integration/artifacts/overlay1.tar'
   assert payload_hash=='f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd'

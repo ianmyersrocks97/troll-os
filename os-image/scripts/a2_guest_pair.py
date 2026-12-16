@@ -26,7 +26,10 @@ MEDIA = "/mnt/d/hive-work/hexgenie-tasks/a2/"
 RAW = ",format=raw,if=virtio,readonly=on"
 CARRIER = "19325ebe4179d3d487dc373b4c83c2e4c6539e13469a3d715c44b6426b99138a"
 AUDIT = "26f1b7eabde1c029a7249dcc3eade03b1a554afe04f45ddce81b390dc0a57d59"
+# stop2 binds the same harness to the new supervisor and unit from 17 d59b31e3.
 SERVICES = {
+    "stop2": ("953b19502ed76518db6cf544e981f0c16d68d0e8de9742423f551f791a1bf907",
+              "a99e0392e5297682ffd539a3197422e0764c8f2fd0f8778aaa9609ec35c6c5c0"),
     "user2": ("a043a20494a138daa76310d4df240574a46d5e7f2132c6e5dd47fe3cc888e899",
               "ef4c938996266610a1d18ad34bb1dbe288099a0e3e0908ad859744aaf6806b64"),
     "user3": ("7f3838ca357e2c8a14d4cf4f01f947ac12e3412d1fbaba6f4f280aacfad530af",
@@ -51,7 +54,9 @@ def service_receipt(tag):
     products = {k: v for k, v in entries.items() if k.startswith("usr/")}
     require(len(entries) == 4423 and len(products) == 4418)
     digest = hashlib.sha256(json.dumps(products, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    require(digest == "206fa295e85229de435e92b1480c02b01bc781cb6ab97d12c7afbf69f78d2e08")
+    expected = ("c2232a63ab39e68ce4c91725d89538bc13511be2a74a1d190d2b4655403f87d4" if tag == "stop2" else
+                "206fa295e85229de435e92b1480c02b01bc781cb6ab97d12c7afbf69f78d2e08")
+    require(digest == expected)
     require(entries["user.py"][1] == SERVICES[tag][1])
     return dict(payload_sha256=payload, product_count=len(products), products_sha256=digest,
                 unit_sha256=products["usr/lib/systemd/user/hexgenie-t3.service"][1],

@@ -45,6 +45,16 @@ class Media(unittest.TestCase):
         with self.assertRaises(ValueError):
             profile(self.report, "oci1", self.drives[:3])
 
+    def test_distinct_stop_payloads(self):
+        tag = "stop2"
+        payload = module["SERVICES"][tag][0]
+        report = dict(self.report, service=True, carrier=None, payload=payload)
+        drives = ["scratch", drive("14/guests/stop2/tmp/cidata.raw"), drive("17/artifacts/t3stop2.tar")]
+        with patch.dict(profile.__globals__, service_receipt=lambda trial: {"verified": trial}):
+            self.assertEqual(profile(report, tag, drives)["verified_service"]["verified"], tag)
+            with self.assertRaises(ValueError):
+                profile(dict(report, payload=module["SERVICES"]["stop1"][0]), tag, drives)
+
     def test_diagnostic_service(self):
         tag = "stop1"
         payload = module["SERVICES"][tag][0]
