@@ -1,0 +1,43 @@
+trial-tvdwqjsc ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-tvdwqjsc fault stale exit 0
+trial-tvdwqjsc cancel wo-04532ee46cacf274 exit 1
+Traceback (most recent call last):
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 116, in <module>
+    run(case,d)
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 51, in run
+    d['refused']=clean(home,jid)
+                 ^^^^^^^^^^^^^^^
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 27, in clean
+    assert not events.get('genie.accepted') and not events.get('pantheon.result_recorded')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+collision False
+trial-99wm3r3l ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-99wm3r3l fault before exit 0
+trial-99wm3r3l restart exit 0
+Traceback (most recent call last):
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 116, in <module>
+    run(case,d)
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 89, in run
+    d['refused']=clean(home,jid)
+                 ^^^^^^^^^^^^^^^
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 27, in clean
+    assert not events.get('genie.accepted') and not events.get('pantheon.result_recorded')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+empty False
+trial-829q8uli ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-829q8uli fault before exit 0
+trial-829q8uli restart exit 0
+Traceback (most recent call last):
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 116, in <module>
+    run(case,d)
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 89, in run
+    d['refused']=clean(home,jid)
+                 ^^^^^^^^^^^^^^^
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks.py", line 27, in clean
+    assert not events.get('genie.accepted') and not events.get('pantheon.result_recorded')
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+missing False
+failed ['collision', 'empty', 'missing']

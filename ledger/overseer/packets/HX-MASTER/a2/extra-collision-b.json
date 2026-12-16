@@ -1,0 +1,20 @@
+{
+  "case": "collision",
+  "head": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "utc": "2026-12-16T08:06:28.617172+00:00",
+  "pass_check": false,
+  "ram": 31920107520,
+  "profile": "trial-z0rox7fp",
+  "job": "wo-84ed313bd8fbe147",
+  "crash": {
+    "job": "wo-84ed313bd8fbe147",
+    "state": "CLAIMED",
+    "attempts": 1,
+    "exit": 1,
+    "seconds": 5.156,
+    "action": "restart",
+    "problem": "ValueError insufficient CPU, RAM or disk headroom"
+  },
+  "error": "not enough values to unpack (expected 1, got 0)",
+  "seconds": 12.953
+}

@@ -1,0 +1,44 @@
+{
+  "case": "empty",
+  "head": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "utc": "2026-12-16T08:05:10.513623+00:00",
+  "pass_check": false,
+  "ram": 31808450560,
+  "profile": "trial-99wm3r3l",
+  "job": "wo-7fd0fff5c95be020",
+  "crash": {
+    "job": "wo-7fd0fff5c95be020",
+    "state": "STAGED",
+    "attempts": 1,
+    "exit": 83,
+    "seconds": 12.735,
+    "action": "restart",
+    "problem": "interrupted (83)"
+  },
+  "seal": [
+    2251799814805969,
+    1510,
+    "07a44bbe4bedc8865bb4425303efb34cc8e59e66e0e3e7e4e312873dbbcb1b68"
+  ],
+  "dbos": [
+    3096224744937790,
+    241664,
+    "41e3a45b20e4e56089e4f141704d706ec71708cbdfad0c07bfe76f89586cf378"
+  ],
+  "injected": [
+    3096224744937790,
+    0,
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  ],
+  "restart": {
+    "job": "wo-7fd0fff5c95be020",
+    "state": "CLAIMED",
+    "attempts": 2,
+    "exit": 1,
+    "seconds": 4.25,
+    "action": "restart",
+    "problem": "ValueError missing DBOS recovery state"
+  },
+  "error": "",
+  "seconds": 28.141
+}

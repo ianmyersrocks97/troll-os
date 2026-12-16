@@ -1,0 +1,44 @@
+{
+  "case": "missing",
+  "head": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "utc": "2026-12-16T08:05:38.821135+00:00",
+  "pass_check": false,
+  "ram": 31845732352,
+  "profile": "trial-829q8uli",
+  "job": "wo-3b069262d1437ecb",
+  "crash": {
+    "job": "wo-3b069262d1437ecb",
+    "state": "STAGED",
+    "attempts": 1,
+    "exit": 83,
+    "seconds": 14.344,
+    "action": "restart",
+    "problem": "interrupted (83)"
+  },
+  "seal": [
+    2533274791516626,
+    1510,
+    "8651ec8b07e9776097aa0aaad1ea16632b6cb3b2beba5e74b896c98d0e4eda42"
+  ],
+  "dbos": [
+    3940649675069759,
+    241664,
+    "68163f6be667ead867586cdb210839a6ba0436f9a51c42b78cf47edbb6dfe11c"
+  ],
+  "injected": [
+    3940649675069759,
+    245760,
+    "d9247560a5281d8e5394b82e0c3a1450a7533a6c52a4f0a084d757e89713c042"
+  ],
+  "restart": {
+    "job": "wo-3b069262d1437ecb",
+    "state": "CLAIMED",
+    "attempts": 2,
+    "exit": 1,
+    "seconds": 4.062,
+    "action": "restart",
+    "problem": "ValueError missing DBOS recovery workflow"
+  },
+  "error": "",
+  "seconds": 29.187
+}

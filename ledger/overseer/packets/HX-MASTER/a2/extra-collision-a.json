@@ -1,0 +1,30 @@
+{
+  "case": "collision",
+  "head": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "utc": "2026-12-16T08:04:41.602037+00:00",
+  "pass_check": false,
+  "ram": 31796592640,
+  "profile": "trial-tvdwqjsc",
+  "job": "wo-04532ee46cacf274",
+  "crash": {
+    "job": "wo-04532ee46cacf274",
+    "state": "HELD",
+    "attempts": 1,
+    "exit": 1,
+    "seconds": 18.954,
+    "action": "resume",
+    "problem": null
+  },
+  "seal": [
+    2251799814805965,
+    1510,
+    "e36cc2399f173068ac0ba0a0071e4ffe914df80075543da83376e7730c1025ee"
+  ],
+  "sentinel": [
+    1970324838095315,
+    37,
+    "9cec4a70095f080a94bc05025e2dc90f73c7ebfeea8b13f2ed4de16c81434c35"
+  ],
+  "error": "",
+  "seconds": 28.703
+}

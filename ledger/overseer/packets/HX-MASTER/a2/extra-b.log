@@ -1,0 +1,29 @@
+trial-z0rox7fp ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-z0rox7fp fault stale exit 0
+Traceback (most recent call last):
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks_b.py", line 118, in <module>
+    run(case,d)
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\extra_checks_b.py", line 41, in run
+    seal,=home.glob('files-*/source/receipt.json')
+    ^^^^^
+ValueError: not enough values to unpack (expected 1, got 0)
+collision False
+trial-azdq3jll ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-azdq3jll fault before exit 0
+trial-azdq3jll restart exit 0
+trial-azdq3jll restart exit 0
+[{'job': 'wo-17f1ec2f0e4e44b6', 'state': 'ACCEPTED', 'attempts': 3, 'exit': 0, 'seconds': 10.907, 'action': 'open', 'problem': None}]
+DBOS ('wo-17f1ec2f0e4e44b6', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]
+trial-azdq3jll open wo-17f1ec2f0e4e44b6 exit 0
+wo-17f1ec2f0e4e44b6 harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+empty True
+trial-wy2dnfth ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-wy2dnfth fault before exit 0
+trial-wy2dnfth restart exit 0
+trial-wy2dnfth restart exit 0
+[{'job': 'wo-b143c10259993239', 'state': 'ACCEPTED', 'attempts': 3, 'exit': 0, 'seconds': 10.703, 'action': 'open', 'problem': None}]
+DBOS ('wo-b143c10259993239', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]
+trial-wy2dnfth open wo-b143c10259993239 exit 0
+wo-b143c10259993239 harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+missing True
+failed ['collision']

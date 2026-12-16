@@ -1,0 +1,68 @@
+{
+  "case": "empty",
+  "head": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "utc": "2026-12-16T08:06:41.954385+00:00",
+  "pass_check": true,
+  "ram": 31500943360,
+  "profile": "trial-azdq3jll",
+  "job": "wo-17f1ec2f0e4e44b6",
+  "crash": {
+    "job": "wo-17f1ec2f0e4e44b6",
+    "state": "STAGED",
+    "attempts": 1,
+    "exit": 83,
+    "seconds": 21.656,
+    "action": "restart",
+    "problem": "interrupted (83)"
+  },
+  "seal": [
+    3659174698359192,
+    1510,
+    "f9a12600d63cd89f8f62f22714671fea34f191a7f88648450af658d272dc6e37"
+  ],
+  "before": {
+    "staged_pantheon_records": 1,
+    "accepted": 0
+  },
+  "dbos": [
+    1970324838095757,
+    241664,
+    "e1d073c7624a6f14bc4b5aa53fb47b57aa035cb4660ce109a7ad434fe7c295a1"
+  ],
+  "injected": [
+    1970324838095757,
+    0,
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  ],
+  "restart": {
+    "job": "wo-17f1ec2f0e4e44b6",
+    "state": "CLAIMED",
+    "attempts": 2,
+    "exit": 1,
+    "seconds": 4.266,
+    "action": "restart",
+    "problem": "ValueError missing DBOS recovery state"
+  },
+  "refused": {
+    "state": "CLAIMED",
+    "generation": 2,
+    "committed": false,
+    "held": false,
+    "accepted": 0,
+    "preexisting_pantheon_records": 1
+  },
+  "after": {
+    "state": "ACCEPTED",
+    "accepted": 1,
+    "results": 1,
+    "receipt": [
+      3659174698359192,
+      1510,
+      "f9a12600d63cd89f8f62f22714671fea34f191a7f88648450af658d272dc6e37"
+    ],
+    "dbos": "SUCCESS",
+    "steps": 4
+  },
+  "cleaned": true,
+  "seconds": 74.25
+}

@@ -1,0 +1,68 @@
+{
+  "case": "missing",
+  "head": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "utc": "2026-12-16T08:07:56.390593+00:00",
+  "pass_check": true,
+  "ram": 32346484736,
+  "profile": "trial-wy2dnfth",
+  "job": "wo-b143c10259993239",
+  "crash": {
+    "job": "wo-b143c10259993239",
+    "state": "STAGED",
+    "attempts": 1,
+    "exit": 83,
+    "seconds": 13.531,
+    "action": "restart",
+    "problem": "interrupted (83)"
+  },
+  "seal": [
+    3659174698359244,
+    1510,
+    "e29d08c0aaea2cc075498e4aaffa503128a7cd79d72bbac837a7e140e8095444"
+  ],
+  "before": {
+    "staged_pantheon_records": 1,
+    "accepted": 0
+  },
+  "dbos": [
+    4503599628477136,
+    241664,
+    "5bcbc62e8e82ac76cc3d1b5436ee4fb2e3363536878dae50af05563be615eadc"
+  ],
+  "injected": [
+    4503599628477136,
+    245760,
+    "f58220d3b8cd4ed432b3ac8dd91c57ec361de33810d8ebb6eb218e7a18438380"
+  ],
+  "restart": {
+    "job": "wo-b143c10259993239",
+    "state": "CLAIMED",
+    "attempts": 2,
+    "exit": 1,
+    "seconds": 4.047,
+    "action": "restart",
+    "problem": "ValueError missing DBOS recovery workflow"
+  },
+  "refused": {
+    "state": "CLAIMED",
+    "generation": 2,
+    "committed": false,
+    "held": false,
+    "accepted": 0,
+    "preexisting_pantheon_records": 1
+  },
+  "after": {
+    "state": "ACCEPTED",
+    "accepted": 1,
+    "results": 1,
+    "receipt": [
+      3659174698359244,
+      1510,
+      "e29d08c0aaea2cc075498e4aaffa503128a7cd79d72bbac837a7e140e8095444"
+    ],
+    "dbos": "SUCCESS",
+    "steps": 4
+  },
+  "cleaned": true,
+  "seconds": 46.063
+}

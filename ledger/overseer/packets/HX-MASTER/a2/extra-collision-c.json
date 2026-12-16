@@ -1,0 +1,50 @@
+{
+  "case": "collision",
+  "head": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "utc": "2026-12-16T08:09:04.984729+00:00",
+  "pass_check": true,
+  "ram": 32555233280,
+  "profile": "trial-_wsqojmk",
+  "job": "wo-16986c2891358f70",
+  "crash": {
+    "job": "wo-16986c2891358f70",
+    "state": "HELD",
+    "attempts": 1,
+    "exit": 1,
+    "seconds": 19.281,
+    "action": "resume",
+    "problem": null
+  },
+  "seal": [
+    12103423999678931,
+    1510,
+    "0b16f37507957372232d7c8b1d5446668ab1eb49391980552d8b8c6957d03e32"
+  ],
+  "before": {
+    "staged_pantheon_records": 1,
+    "accepted": 0
+  },
+  "sentinel": [
+    5629499535333846,
+    37,
+    "9cec4a70095f080a94bc05025e2dc90f73c7ebfeea8b13f2ed4de16c81434c35"
+  ],
+  "refused": {
+    "state": "CANCELLED",
+    "generation": 1,
+    "committed": false,
+    "held": false,
+    "accepted": 0,
+    "preexisting_pantheon_records": 1
+  },
+  "after": {
+    "state": "WITHDRAWN",
+    "generation": 1,
+    "committed": false,
+    "held": false,
+    "accepted": 0,
+    "preexisting_pantheon_records": 1
+  },
+  "cleaned": true,
+  "seconds": 33.422
+}
