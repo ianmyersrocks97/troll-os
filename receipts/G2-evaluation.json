@@ -1,0 +1,27 @@
+{
+  "scope": "a2-07 Pantheon independent evaluation",
+  "base": "9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4",
+  "disposition": "EXTEND",
+  "status": "BLOCKED",
+  "blocker": "OD13 independent custodian, sealed unseen evaluation and retained human ratings outstanding",
+  "admission": false,
+  "independent_score": null,
+  "holdout_access": false,
+  "public": {
+    "dataset": "inspect_ai/theory_of_mind",
+    "version": "0.3.297",
+    "source_sha256": "d67dcc9d8f95a9e22453016f28fb99fba8cf17b1d32f6f4dee739c5b6e7fd61c",
+    "count": 100,
+    "exact": 47,
+    "distinct_inputs": 100,
+    "baseline": "first explicit object location",
+    "model_calls": 0
+  },
+  "rehearsal": {
+    "kit_sha256": "cbd5e67a7b354c2d5bdc89915f0c8f787e08545a3cf264e0d0b3df579865a75d",
+    "files": 23,
+    "result_sha256": "dace8cb3502579c1e18218b1815f63394d2cd7a641e6453398ae902858209751",
+    "matching_result": "ledger/overseer/packets/HX-MASTER/a1/custodian-test.json#/0/out"
+  },
+  "tests_passed": {"aggregate": 5, "custodian_policy": 4, "pantheon_learning": 7}
+}
