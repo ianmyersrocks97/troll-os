@@ -17,7 +17,7 @@ PIN = "197352e19344ee1dff932919f33352903cf3a1ad5abe3503b1dc2cfb5a0de452"
 MANIFEST = "3b45fb072077f639d8b642bae00bbd4d8f2f5d7e9826bf63b785b4489b7ee55e"
 TARGETS = ("fedora-bootc", "debian-live-build")
 PREFIX = "usr/share/hexgenie/pantheon-review/"
-SOURCES = (
+PREVIOUS_SOURCES = (
     "scaffold/workspace/seat_sheet.py", "scaffold/workspace/poseidon.py", "scaffold/workspace/notes_panel.py", "scaffold/workspace/forge_desk.py",
     "scaffold/workspace/test_poseidon.py", "scaffold/workspace/genie.py",
     "scaffold/workspace/test_genie.py", "scaffold/workspace/test_genie_notes.py",
@@ -27,14 +27,6 @@ SOURCES = (
     "scaffold/interface/session15.mts", "os-image/t3/job_review.py",
     "os-image/t3/lock.json", "os-image/t3/LICENSE.t3", "os-image/hive/payload.json",
     "os-image/scripts/rollback_drill.py", "os-image/scripts/update_rehearsal.py",
-) + (
-    "scaffold/runner/genie_documents.py", "scaffold/workspace/meeting_prep.py",
-    "scaffold/workspace/meeting_sources.py", "scaffold/workspace/meeting_panel.py",
-    "scaffold/creative/adapters.py", "scaffold/creative/build.py",
-    "scaffold/creative/calendar_scene.py", "scaffold/creative/inspect_scene.py",
-    "scaffold/creative/voice.py", "scaffold/creative/w28-event.json",
-    "scaffold/durable/freefall.py", "scaffold/durable/pantheon_guide.py",
-    "scaffold/runner/resource_window.py", "scaffold/durable/receipt_effect.py",
 ) + tuple("scaffold/interface/grid05a/" + name for name in (
     "build.mjs", "card.js", "forge.mjs", "forge-city.mjs", "city-sha256.json", "guide.mjs", "layer.js", "shell.html"
 )) + tuple("ledger/overseer/packets/HX-MASTER/a1/fixtures/" + name for name in (
@@ -42,6 +34,16 @@ SOURCES = (
     "orchard-v1.txt", "orchard-v2.txt"
 ))
 
+SOURCES = PREVIOUS_SOURCES + (
+    "scaffold/runner/genie_documents.py", "scaffold/workspace/meeting_prep.py",
+    "scaffold/workspace/meeting_sources.py", "scaffold/workspace/meeting_panel.py",
+    "scaffold/creative/adapters.py", "scaffold/creative/build.py",
+    "scaffold/creative/calendar_scene.py", "scaffold/creative/inspect_scene.py",
+    "scaffold/creative/voice.py", "scaffold/creative/w28-event.json",
+    "scaffold/durable/freefall.py", "scaffold/durable/pantheon_guide.py",
+    "scaffold/runner/resource_window.py", "scaffold/durable/receipt_effect.py",
+)
+PREVIOUS_PIN = "009d3d0d02d967e38c4bce4bb34048173baf27cb0eb0dc866d5b2a613022064e"
 
 def require(ok, message):
     if not ok:
@@ -97,7 +99,9 @@ def bundle():
 def stage(raw, expected, target, dest):
     require(target in TARGETS and not dest.exists() and not dest.is_symlink()
             and dest.parent.resolve(strict=True) == dest.parent, "new private destination required")
-    require(set(expected) == set(SOURCES) and len(raw) <= 8 << 20, "bad source set")
+    require(len(raw) <= 8 << 20, "oversized package")
+    sources = PREVIOUS_SOURCES if sha(raw) == PREVIOUS_PIN else SOURCES
+    require(set(expected) == set(sources), "bad source set")
     payload = {}
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as tar:
         for entry in tar:

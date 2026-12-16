@@ -35,6 +35,12 @@ def inspect(folder, hashes):
 
 def lifecycle(root, raw, hashes):
     # The update fixture's domain is bootc only. Neither slot is a bootable image.
+    previous = ORIGINAL / ("pantheon-source-" + stage.PREVIOUS_PIN)
+    old = stage.read(previous.with_suffix(".tar"))
+    manifest = stage.read(previous.with_suffix(".json"))
+    stage.require(stage.sha(old) == stage.PREVIOUS_PIN and stage.sha(manifest) ==
+                  "f255d024eb0a5b477d6cbb704f07d024323a450284ef1fa92039acfb679318dc", "old source drift")
+    prior = json.loads(manifest)["hashes"]
     private = Ed25519PrivateKey.generate()
     public = private.public_key()
     ledger = root / "trusted.sqlite"
@@ -42,23 +48,23 @@ def lifecycle(root, raw, hashes):
         update.provision(db)
     def admit(seq, data, *, sign=None):
         guard()
-        msg = update.manifest(seq, raw)
+        msg = update.manifest(seq, old if seq == 1 else raw)
         signature = (sign or private).sign(update.DOMAIN + msg)
         with closing(sqlite3.connect(ledger.as_uri() + "?mode=rw", uri=True)) as db:
             return update.admit(db, public, msg, signature, data)
     good, candidate = root / "stable", root / "candidate"
-    stage.require(admit(1, raw) == 1, "first install")
-    stage.stage(raw, hashes, "fedora-bootc", good)
-    stage.require(inspect(good, hashes), "first inventory")
+    stage.require(admit(1, old) == 1, "first install")
+    stage.stage(old, prior, "fedora-bootc", good)
+    stage.require(inspect(good, prior), "first inventory")
     stage.require(admit(2, raw) == 2, "candidate update")
     stage.stage(raw, hashes, "fedora-bootc", candidate)
     stage.require(inspect(candidate, hashes), "candidate inventory")
     # Remove only a file created in the candidate's disposable test tree.
     (candidate / stage.PREFIX / "scaffold/workspace/meeting_panel.py").unlink()
     active = candidate if inspect(candidate, hashes) else good
-    stage.require(active == good and inspect(good, hashes), "failed health rollback")
+    stage.require(active == good and inspect(good, prior), "failed health rollback")
     denied = []
-    for label, seq, data, signer in (("replay",2,raw,None), ("downgrade",1,raw,None),
+    for label, seq, data, signer in (("replay",2,raw,None), ("downgrade",1,old,None),
                                     ("tampered",3,raw+b"x",None), ("wrong_key",3,raw,Ed25519PrivateKey.generate())):
         try:
             admit(seq, data, sign=signer)
@@ -71,7 +77,7 @@ def lifecycle(root, raw, hashes):
     for folder in (candidate, good):
         shutil.rmtree(folder)
     stage.require(set(root.iterdir()) == {ledger}, "unexpected residue")
-    return dict(scope="bootc source slots only, identical content at sequences 1 and 2",
+    return dict(scope="bootc source slots only", previous=stage.sha(old), updated=stage.sha(raw),
                 refused=denied, recovery="missing module reverted to intact source slot",
                 highest=2, source_slots_removed=True, key_retained=False)
 
