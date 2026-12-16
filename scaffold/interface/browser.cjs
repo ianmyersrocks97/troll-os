@@ -79,6 +79,13 @@ const assert=require('node:assert/strict')
  await page.selectOption('#depth',{index:3})
  assert.match(await page.innerText('#detail'),/Expected RGBA/)
  await page.selectOption('#recording',{index:0})
+ await buttons.nth(1).click()
+ const initial=await rects()
+ for(let i=1;i<=6;i++){
+   await page.selectOption('#filter',{index:i})
+   assert.match(await page.innerText('#detail'),/Fixture/)
+   assert.deepEqual(await rects(),initial)
+ }
  // MORE
  assert.deepEqual(errors,[])
  console.log('PASS offline Chrome | 390 + 1200 | keyboard | plain | replay | zero remote requests')
