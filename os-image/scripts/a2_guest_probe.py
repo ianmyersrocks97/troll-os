@@ -101,14 +101,30 @@ def run_payload():
             remaining -= len(block)
             digest.update(block)
         assert digest.hexdigest() == payload_hash
-    if not service:
+    if not service and not builder:
         os.chown(directory, identity.pw_uid, identity.pw_gid)
     with disk.open("rb") as stream:
         with tarfile.open(fileobj=stream, mode="r|", bufsize=1048576) as archive:
             for entry in archive:
                 assert entry.isfile() or entry.isdir()
                 archive.extract(entry, directory, filter="data")
-    if service:
+    if builder:
+        assert not audit and not sandbox and not model_mode and not service
+        assert directory == Path("/opt/hx") and directory.stat().st_uid == 0
+        assert os.listdir("/sys/class/net") == ["lo"]
+        # The only user-writable subtree within the staging tree is new scratch.
+        for path in directory.rglob("*"):
+            assert path.stat().st_uid == 0 and (path.is_file() or path.is_dir())
+            path.chmod(0o555 if path.is_dir() else 0o444)
+        scratch = directory / "work"
+        scratch.mkdir(mode=0o700)
+        os.chown(scratch, identity.pw_uid, identity.pw_gid)
+        directory.chmod(0o555)
+        marker = Path("/run/hexgenie-offline-builder")
+        with marker.open("xb") as stream:
+            stream.write(b"disposable offline staging only\n")
+        marker.chmod(0o444)
+    elif service:
         # During setup UID 1000 owns only the scratch directory and its signed
         # RPM output. System files are kept in the root-owned usr/ subtree.
         os.chown(directory, identity.pw_uid, identity.pw_gid)
@@ -188,8 +204,9 @@ ExecStart=/usr/bin/python3 -IB /run/hx/probe.py
     proc = subprocess.run(args, cwd=directory, **options, stdin=subprocess.DEVNULL, capture_output=True,
                           env={"HOME":identity.pw_dir,"USER":"fedora","PATH":"/usr/bin:/bin",
                                "LANG":"C.UTF-8","NO_PROXY":"*","DO_NOT_TRACK":"1",
+                               **({"TMPDIR":"/opt/hx/work"} if builder else {}),
                                **({"XDG_RUNTIME_DIR":"/run/user/1000"} if service else {})},
-                          timeout=250 if audit else 120)
+                          timeout=250 if audit else 230 if builder else 120)
     data = dict(exit=proc.returncode, stderr_sha256=hashlib.sha256(proc.stderr).hexdigest())
     if proc.returncode:
         # Only fixed diagnostics may leave the guest, never raw stdout or stderr.

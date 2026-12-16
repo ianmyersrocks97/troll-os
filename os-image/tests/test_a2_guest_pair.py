@@ -26,6 +26,15 @@ class Media(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 profile({**self.report, field: value}, "oci1", self.drives)
 
+    def test_builder(self):
+        report = dict(self.report, builder=True, carrier=None,
+                      payload="f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd")
+        drives = ["scratch", drive("14/guests/overlay1/tmp/cidata.raw"), drive("integration/artifacts/overlay1.tar")]
+        self.assertEqual(profile(report, "overlay1", drives)["mode"], "stage-overlay")
+        for field, value in (("builder", False), ("payload", "0" * 64), ("carrier", "f" * 64)):
+            with self.assertRaises(ValueError):
+                profile({**report, field: value}, "overlay1", drives)
+
     def test_wrong_drive(self):
         for i in (1, 2, 3):
             for changed in [self.drives[i].replace("14/", "15/"), self.drives[i].replace("readonly=on", "readonly=off")]:

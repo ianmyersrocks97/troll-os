@@ -63,6 +63,12 @@ def profile(report, tag, drives):
     def drive(name):
         return "file=" + MEDIA + name + RAW
     require(drives[1] == drive("14/guests/" + tag + "/tmp/cidata.raw"))
+    if tag.startswith("overlay") or any("integration/artifacts/overlay1.tar" in d for d in drives) or report.get("builder") or report["payload"] == "f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd":
+        require(report.get("builder") is True and report["payload"] == "f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd")
+        require(report["service"] is False and report["sandbox"] is False)
+        require(report["carrier"] is None and report["model"] is None)
+        require(drives[2:] == [drive("integration/artifacts/overlay1.tar")])
+        return dict(mode="stage-overlay")
     if report.get("carrier") is not None or tag.startswith("oci") or report["payload"] == AUDIT:
         require(report.get("carrier") == CARRIER and report["payload"] == AUDIT)
         require(report["service"] is False and report["sandbox"] is False and report["model"] is None)

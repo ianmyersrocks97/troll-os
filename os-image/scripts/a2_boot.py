@@ -65,7 +65,7 @@ assert re.fullmatch('[0-9a-f]{40}',rev) and clean in ('clean','dirty')
 dirty=clean=='dirty'
 del sys.argv[1:3]
 assert len(sys.argv) in (2,4,5,7) and re.fullmatch('[a-z]+[0-9]{1,2}',sys.argv[1])
-if (len(sys.argv)==5 and sys.argv[4] not in ('--sandbox','--t3-user','--audit-carrier')) or (len(sys.argv)==7 and sys.argv[4]!='--nanbeige'):
+if (len(sys.argv)==5 and sys.argv[4] not in ('--sandbox','--t3-user','--audit-carrier','--stage-overlay')) or (len(sys.argv)==7 and sys.argv[4]!='--nanbeige'):
  raise ValueError('unknown guest profile')
 tag=sys.argv[1]
 trial=out/tag
@@ -78,6 +78,7 @@ payload_size=0
 service=len(sys.argv)==5 and sys.argv[4]=='--t3-user'
 audit=len(sys.argv)==5 and sys.argv[4]=='--audit-carrier'
 sandbox=len(sys.argv)==5 and sys.argv[4]=='--sandbox'
+builder=len(sys.argv)==5 and sys.argv[4]=='--stage-overlay'
 carrier=None
 carrier_hash=None
 if audit:
@@ -114,6 +115,10 @@ if len(sys.argv)>2:
  if service:
   assert payload.parent==p.parent/'17/artifacts'
   assert payload_hash=='57947a796ac0c6325ad5734d14be802d2ca3e771ce57763ccf0736a275217ff5'
+ if builder:
+  assert payload==p.parent/'integration/artifacts/overlay1.tar'
+  assert payload_hash=='f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd'
+  assert not dirty
  pin(payload,payload_hash)
  names=set()
  total=0
@@ -129,7 +134,7 @@ if len(sys.argv)>2:
 probe=p/'os-image/scripts/a2_guest_probe.py'
 assert probe.is_file() and probe.resolve()==probe
 challenge=secrets.token_hex(16)
-code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\naudit={audit}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\n" + probe.read_text())
+code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nbuilder={builder}\naudit={audit}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\n" + probe.read_text())
 config="""#cloud-config
 users:
   - name: fedora
@@ -192,7 +197,7 @@ def restrict():
  os.nice(8)
 guard()
 start=time.monotonic()
-witness=dict(begin=now(),revision=rev,dirty=dirty,libbpf=dict(version=ver,sha256=lib_sha),payload=payload_hash,service=service,carrier=carrier_hash,model=model_hash,sandbox=sandbox,challenge=expected['challenge'],source_sha256=expected['fixture'],runner_sha256=sha(Path(__file__)),backing=basepin,capacity=info['virtual-size'],seed_medium_sha256=sha(cd),argv=args)
+witness=dict(begin=now(),revision=rev,dirty=dirty,libbpf=dict(version=ver,sha256=lib_sha),payload=payload_hash,service=service,builder=builder,carrier=carrier_hash,model=model_hash,sandbox=sandbox,challenge=expected['challenge'],source_sha256=expected['fixture'],runner_sha256=sha(Path(__file__)),backing=basepin,capacity=info['virtual-size'],seed_medium_sha256=sha(cd),argv=args)
 output=b'';err=b'';status='normal'
 with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=sdk,preexec_fn=restrict) as vm:
  try:
@@ -201,7 +206,7 @@ with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
   while vm.poll() is None:
    guard()
    elapsed=time.monotonic()-start
-   if elapsed>(550 if model or audit else 300) or overlay.stat().st_size>6000000000 or (console.exists() and console.stat().st_size>4194304):
+   if elapsed>(550 if model or audit or builder else 300) or overlay.stat().st_size>6000000000 or (console.exists() and console.stat().st_size>4194304):
     status='limit';break
    time.sleep(0.4)
  finally:
