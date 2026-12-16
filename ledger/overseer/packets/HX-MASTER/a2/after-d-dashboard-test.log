@@ -1,0 +1,8 @@
+create brief exit 0
+drain exit 0
+desk 80 24 exit 0
+Verified 80 24 keyboard pages
+desk 62 20 exit 0
+Verified 62 20 keyboard pages
+withdraw wo-9c13024ba077929d exit 0
+PASS test 70.91 seconds

@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-16T09:18:15.6112036Z",
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "free_ram_bytes": 32382758912,
+  "free_C": 65006071808,
+  "free_D": 339621347328,
+  "logical_processors": 16,
+  "cpu_percent": 9,
+  "gpus": [
+    {
+      "free_mib": 285,
+      "used_mib": 15713,
+      "temperature_C": 39
+    }
+  ],
+  "matching_listener_samples": [
+    {
+      "port": 8080,
+      "loopback": true
+    },
+    {
+      "port": 4000,
+      "loopback": true
+    },
+    {
+      "port": 1234,
+      "loopback": true
+    }
+  ],
+  "controller_or_test_processes": 0,
+  "wsl2_running": true,
+  "scope": "Point sample only. No server, GPU or model call. No per-process VRAM or peak claim."
+}

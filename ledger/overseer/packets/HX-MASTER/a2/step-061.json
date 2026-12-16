@@ -1,0 +1,48 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 61,
+  "utc": "2026-12-16T09:02:31.767168+00:00",
+  "HEAD": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "HX-MASTER",
+  "dependencies": [
+    "W14-GUEST",
+    "W28",
+    "W28-NOTES",
+    "W28-REC",
+    "W31-BOX",
+    "W32-UI"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "146 distinct commands passed on a0bb06177bf69a29cb679113a8893e3d94af04f0. 165 references. 80 launcher exclusions mapped. W23 and W24 pass. Linux staging checked 89 files with cleanup.",
+  "acceptance_check": "Recheck the two zero-capability Windows child probes, saved boot replay, five accepted synthetic Notes jobs, nine Notes, desk and recovery commands, and six dashboard groups. Serialize all on this revision.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\verified.jsonl": "f9e4fd58def8d1df0005b0f1cb8aea8564e5bf8447cc200ff325588ecc08debe",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\verified-audit.json": "a15f1863e275f8124e58c21a521ff005ab62a3fcda01653224667223ff53f3f0",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\verified-audit-interpreters.json": "134befe16e29bda64542e83cfc559c898318342696902ccd56e50123e0315b1e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-060.json": "143326c133af63a9864c8a2878d0dea4bafd980fbd24a51cae4c137ec8f46ebb",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\audit_final15.py": "0fec61788b0a1a8570890a3bd6b1c313ea8ba1459d7c3ed02eade140c12949e4",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\owner-inputs.md": "6bc82c4d805e13e4b8fb5cc67351bf813d2fc5a40dc8efae7c159c5a9063248b",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\additional15.py": "a14b29e1a3cf1af5fbef47dadca502560f6b0cf95343d3bb588defbe3581f1b6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\saved_final.py": "2225f82ee7ed264e2fbfdc5cd21abb8e6f67a3ad15fe5fb58e27ffae9b4a9c3e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\host-matrix.json": "bbb9120b23c9382f29ed8db23fb072d1b8142bc098bcad6470315df63799cafd",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dashboard_replay.py": "229a0f6e3bf64db653c0078a85c64418f9c7fb200cf431fd91566974d8331c7f",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\compat_final.py": "79ed1f2fbd90274ae4254f9bd05f80ea30246149f7ad57937c6c4cad9785aff5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\box_final.py": "b201c0d3813a5d4c4cda8509c575451d5458dc118641b91e018b8206b842b663"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "disposable synthetic trials only",
+    "five pre-existing Notes jobs for status, restart and reopen"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Reconcile box-after-d, after-d-*.json and delivery-after-d.json against processes. No duplicate launches.",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
+  "usage": null,
+  "previous_sha256": "143326c133af63a9864c8a2878d0dea4bafd980fbd24a51cae4c137ec8f46ebb"
+}

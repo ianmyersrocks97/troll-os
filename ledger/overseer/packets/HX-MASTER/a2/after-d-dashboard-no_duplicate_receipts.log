@@ -1,0 +1,9 @@
+create compare exit 0
+drain exit 0
+wo-036ab3277192475b compare d056afaa6b8655eb072ce97eb5953b53b5e833b8ba24e01f858a165432c2035c 2 rankings / 1 result / 1 acceptance
+view compare compare exit 0
+view compare compare exit 0
+submit compare exit 0
+restart exit 0
+wo-036ab3277192475b compare d056afaa6b8655eb072ce97eb5953b53b5e833b8ba24e01f858a165432c2035c 2 rankings / 1 result / 1 acceptance
+PASS no_duplicate_receipts 40.0 seconds

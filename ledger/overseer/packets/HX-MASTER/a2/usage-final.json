@@ -1,0 +1,107 @@
+{
+  "utc": "2026-12-16T09:23:40.115283+00:00",
+  "measured_host_goal_sample": {
+    "tokens": 1129932,
+    "elapsed_seconds": 10343,
+    "source": "Foreground host counter before final seal. Includes host context costs. Not an inference token count or billing statement."
+  },
+  "measured_resources": {
+    "first": {
+      "available_kib": 32166976,
+      "c_free": 66161811456,
+      "d_free": 339642613760,
+      "gpu_free_mib": 286,
+      "gpu_C": 43,
+      "logical_processors": 16,
+      "gpu_lease": false,
+      "vm": "hexgenie WSL2 running"
+    },
+    "during": {
+      "utc": "2026-12-16T08:55:02.3251134Z",
+      "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+      "free_ram_bytes": 31182475264,
+      "free_C": 64974094336,
+      "free_D": 339621187584,
+      "logical_processors": 16,
+      "cpu_percent": 49,
+      "gpus": [
+        {
+          "free_mib": 285,
+          "used_mib": 15713,
+          "temperature_C": 40
+        }
+      ],
+      "matching_listener_samples": [
+        {
+          "port": 8080,
+          "loopback": true
+        },
+        {
+          "port": 4000,
+          "loopback": true
+        },
+        {
+          "port": 1234,
+          "loopback": true
+        }
+      ],
+      "controller_or_test_processes": 2,
+      "wsl2_running": true,
+      "scope": "Point sample only. No server, GPU or model call. No per-process VRAM or peak claim."
+    },
+    "after_supplemental": {
+      "utc": "2026-12-16T09:18:15.6112036Z",
+      "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+      "free_ram_bytes": 32382758912,
+      "free_C": 65006071808,
+      "free_D": 339621347328,
+      "logical_processors": 16,
+      "cpu_percent": 9,
+      "gpus": [
+        {
+          "free_mib": 285,
+          "used_mib": 15713,
+          "temperature_C": 39
+        }
+      ],
+      "matching_listener_samples": [
+        {
+          "port": 8080,
+          "loopback": true
+        },
+        {
+          "port": 4000,
+          "loopback": true
+        },
+        {
+          "port": 1234,
+          "loopback": true
+        }
+      ],
+      "controller_or_test_processes": 0,
+      "wsl2_running": true,
+      "scope": "Point sample only. No server, GPU or model call. No per-process VRAM or peak claim."
+    }
+  },
+  "measured_seconds": {
+    "baseline_commands_sum": 2323.97,
+    "supplemental_commands_sum": 922.056,
+    "scope": "Command durations, overlapping independent light groups. Not elapsed wall time."
+  },
+  "workers": "Configured subscription Codex head and Claude Sonnet 5.5 read-only reviewer. Local inference held. No new remote service or paid provider activated. Ruflo suggested security review and Sonnet for W24, Opus for broad audit. Used the established Sonnet reviewer for bounded evidence verification. Laya unavailable.",
+  "hive": {
+    "model_calls": 0,
+    "inference_latency": null,
+    "inference_tokens": null,
+    "model_peak_ram": null,
+    "model_peak_vram": null,
+    "paid_provider_requests": 0
+  },
+  "unknown": [
+    "per-provider bill",
+    "input and cached token split",
+    "per-process GPU peaks",
+    "physical power",
+    "real-world savings"
+  ]
+}

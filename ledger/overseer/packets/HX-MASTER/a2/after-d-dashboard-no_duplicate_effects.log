@@ -1,0 +1,9 @@
+create brief compare exit 0
+hold wo-3379614426d66052 exit 0
+status exit 0
+view brief compare brief exit 0
+desk 62 20 exit 0
+view brief compare brief exit 0
+desk 80 24 exit 0
+status exit 0
+PASS no_duplicate_effects 25.41 seconds

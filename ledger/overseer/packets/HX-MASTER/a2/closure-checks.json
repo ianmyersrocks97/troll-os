@@ -1,0 +1,17 @@
+{
+  "scope_rows": 255,
+  "platforms": [
+    "Debian live-build",
+    "Fedora bootc",
+    "Windows host"
+  ],
+  "abi_needs": {
+    "greenlet": "3.5.6",
+    "psycopg-binary": "3.3.10",
+    "pyyaml": "6.0.4"
+  },
+  "python_candidates": 8,
+  "projection_edges": 13,
+  "reviewed_tasks": 7,
+  "staging_projection": "unchanged"
+}

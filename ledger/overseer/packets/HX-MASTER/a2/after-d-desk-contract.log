@@ -1,0 +1,17 @@
+trial-xzdwc4j_ submit brief exit 0
+trial-xzdwc4j_ fault before exit 0
+{'job': 'wo-200776bd3414a7e9', 'state': 'STAGED', 'attempts': 1, 'exit': 83, 'seconds': 14.156, 'action': 'restart', 'problem': 'interrupted (83)'}
+trial-xzdwc4j_ restart exit 0
+{'job': 'wo-200776bd3414a7e9', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 9.907, 'action': 'open', 'problem': None}
+wo-200776bd3414a7e9 brief 7f81a50ad15eacafe8990f1875f44f74ad59a8b969b9a48bdb725a73b32a4443 2 rankings / 1 result / 1 acceptance
+trial-xzdwc4j_ open wo-200776bd3414a7e9 exit 0
+trial-xzdwc4j_ submit brief exit 0
+trial-1c_x_hja submit compare exit 0
+trial-1c_x_hja fault after exit 0
+{'job': 'wo-cd1bb4f2656f1dbf', 'state': 'STAGED', 'attempts': 1, 'exit': 84, 'seconds': 13.328, 'action': 'restart', 'problem': 'interrupted (84)'}
+trial-1c_x_hja restart exit 0
+{'job': 'wo-cd1bb4f2656f1dbf', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 8.688, 'action': 'open', 'problem': None}
+wo-cd1bb4f2656f1dbf compare c1bc6a8a368baf98402680218c8ad82f3376b41fa85176a30a730e609b07f6a0 2 rankings / 1 result / 1 acceptance
+trial-1c_x_hja open wo-cd1bb4f2656f1dbf exit 0
+trial-1c_x_hja submit compare exit 0
+contract passed in 75.73 seconds

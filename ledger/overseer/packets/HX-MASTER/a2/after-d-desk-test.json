@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie.py",
+    "test"
+  ],
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "seconds": 77.95299999997951,
+  "exit": 0,
+  "available_ram_before": 32408539136,
+  "log": "after-d-desk-test.log",
+  "sha256": "bdd03d30aa8b8374e77d28e6e368d7088720fdd2e0d4526e4427a7f37c5a4c33"
+}

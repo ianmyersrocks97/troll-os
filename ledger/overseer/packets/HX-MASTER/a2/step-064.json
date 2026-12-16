@@ -1,0 +1,173 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 64,
+  "utc": "2026-12-16T09:23:42.046114+00:00",
+  "HEAD": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "HX-MASTER",
+  "dependencies": [
+    "S0-04",
+    "S0-05",
+    "S0-07",
+    "S0-08",
+    "S0-09",
+    "W03",
+    "W07",
+    "W09",
+    "W14",
+    "W18",
+    "W19",
+    "W20",
+    "W21",
+    "W22",
+    "W23",
+    "W24",
+    "W25",
+    "W26",
+    "W27",
+    "HI-03",
+    "HI-04",
+    "HI-05",
+    "HI-06",
+    "HI-08"
+  ],
+  "status": "REVIEWED",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent review recorded at a0bb06177bf69a29cb679113a8893e3d94af04f0. Seven new orders and W28-NOTES passed gatecheck. Both approved model weights unchanged. No eligible failover route. No live jobs. All 24 parent dependencies need new inputs.",
+  "acceptance_check": "Verify protected state, close queue BLOCKED, freeze hash chain and verify from the evidence-only successor. Preserve earlier decisions and the entire failed regression history.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-063.json": "c52c93ce5da6697094cb614b1c997dd6693b4fca21133d91fe524bafbb9389b0",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\metrics15.py": "c59269cd985a050662d356ac80dfd67b5fecdac0176463c4839e6f4b68d4ac00",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\metrics15.json": "15a406580e803d4241e81fe5a7fc73dc5c541ae371b6361534cef43e879a7682",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\gatechecks-final.json": "55a376bca5a7a1c8ccb7214ca2e0f8bb24159c1c5d80f69eb91fcf9be28e3640",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\protection-preclose.json": "87719e0e163d498e5368d464c86b6f6d8c540c3ba37bd8fb34730181278c86b4",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\weights-exit.json": "392aecefed66683d4d8ce52b6548f16029c4cf117b21e8137dcf039291ee38ba",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-review.md": "542022b46b7d627b23d716a7ca05220c4678923e9d0d80199928411e8de4aaef",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\owner-inputs.md": "6bc82c4d805e13e4b8fb5cc67351bf813d2fc5a40dc8efae7c159c5a9063248b",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\close_verified15.py": "ec901bc7735ca0915661727b5b19c65f0cde319ebe64fcf47259d2ab2ae1c16f",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\seal15.py": "425fb226c0d825e5e1dfe3f8c34b7106d6312eb8448eaa268f97c1bdc1499415",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\verify15.py": "3a4e7723e11644258f908effa364009ec1bed47773ada390a91938bc0e72234e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\usage-final.json": "7e61522b5b0d2ea8fa2a6e8d76ffe88d67b3db09b8bb1a402cab50b7d1a5c2ad"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "ledger/overseer/HANDOFF.md",
+    "ledger/overseer/OWNER_QUEUE.md",
+    "queue.py protected mode only",
+    "receipts/MASTER-session15.*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Confirm approved control records. Use the queue close procedure only if there are no outstanding jobs and the expected review evidence is unchanged.",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
+  "usage": {
+    "utc": "2026-12-16T09:23:40.115283+00:00",
+    "measured_host_goal_sample": {
+      "tokens": 1129932,
+      "elapsed_seconds": 10343,
+      "source": "Foreground host counter before final seal. Includes host context costs. Not an inference token count or billing statement."
+    },
+    "measured_resources": {
+      "first": {
+        "available_kib": 32166976,
+        "c_free": 66161811456,
+        "d_free": 339642613760,
+        "gpu_free_mib": 286,
+        "gpu_C": 43,
+        "logical_processors": 16,
+        "gpu_lease": false,
+        "vm": "hexgenie WSL2 running"
+      },
+      "during": {
+        "utc": "2026-12-16T08:55:02.3251134Z",
+        "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+        "free_ram_bytes": 31182475264,
+        "free_C": 64974094336,
+        "free_D": 339621187584,
+        "logical_processors": 16,
+        "cpu_percent": 49,
+        "gpus": [
+          {
+            "free_mib": 285,
+            "used_mib": 15713,
+            "temperature_C": 40
+          }
+        ],
+        "matching_listener_samples": [
+          {
+            "port": 8080,
+            "loopback": true
+          },
+          {
+            "port": 4000,
+            "loopback": true
+          },
+          {
+            "port": 1234,
+            "loopback": true
+          }
+        ],
+        "controller_or_test_processes": 2,
+        "wsl2_running": true,
+        "scope": "Point sample only. No server, GPU or model call. No per-process VRAM or peak claim."
+      },
+      "after_supplemental": {
+        "utc": "2026-12-16T09:18:15.6112036Z",
+        "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+        "free_ram_bytes": 32382758912,
+        "free_C": 65006071808,
+        "free_D": 339621347328,
+        "logical_processors": 16,
+        "cpu_percent": 9,
+        "gpus": [
+          {
+            "free_mib": 285,
+            "used_mib": 15713,
+            "temperature_C": 39
+          }
+        ],
+        "matching_listener_samples": [
+          {
+            "port": 8080,
+            "loopback": true
+          },
+          {
+            "port": 4000,
+            "loopback": true
+          },
+          {
+            "port": 1234,
+            "loopback": true
+          }
+        ],
+        "controller_or_test_processes": 0,
+        "wsl2_running": true,
+        "scope": "Point sample only. No server, GPU or model call. No per-process VRAM or peak claim."
+      }
+    },
+    "measured_seconds": {
+      "baseline_commands_sum": 2323.97,
+      "supplemental_commands_sum": 922.056,
+      "scope": "Command durations, overlapping independent light groups. Not elapsed wall time."
+    },
+    "workers": "Configured subscription Codex head and Claude Sonnet 5.5 read-only reviewer. Local inference held. No new remote service or paid provider activated. Ruflo suggested security review and Sonnet for W24, Opus for broad audit. Used the established Sonnet reviewer for bounded evidence verification. Laya unavailable.",
+    "hive": {
+      "model_calls": 0,
+      "inference_latency": null,
+      "inference_tokens": null,
+      "model_peak_ram": null,
+      "model_peak_vram": null,
+      "paid_provider_requests": 0
+    },
+    "unknown": [
+      "per-provider bill",
+      "input and cached token split",
+      "per-process GPU peaks",
+      "physical power",
+      "real-world savings"
+    ]
+  },
+  "previous_sha256": "c52c93ce5da6697094cb614b1c997dd6693b4fca21133d91fe524bafbb9389b0"
+}

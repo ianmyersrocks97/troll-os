@@ -1,0 +1,10 @@
+trial-ol686uj4 submit compare exit 0
+trial-ol686uj4 status exit 0
+view compare exit 0
+view compare exit 1
+trial-ol686uj4 status exit 0
+trial-ol686uj4 desk exit 0
+trial-ol686uj4 desk exit 0
+trial-ol686uj4 hold wo-b893d220d6111264 exit 0
+trial-ol686uj4 status exit 0
+PASS fallback 22.12 seconds

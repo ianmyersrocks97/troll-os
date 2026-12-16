@@ -1,0 +1,41 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 65,
+  "utc": "2026-12-16T09:24:52.131916+00:00",
+  "HEAD": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "HX-MASTER",
+  "dependencies": [
+    "W23-REPLAY",
+    "W24-REPLAY",
+    "G1"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "Queue BLOCKED, eight gatechecks and final protection passed. Prior handoff archived byte for byte. Closing writer stopped before publishing receipt or appending events. All prospective inputs now pass.",
+  "acceptance_check": "Check the exact former handoff name AND SHA against its snapshot, no new general suffix. Preserve all partial outputs unchanged.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\HANDOFF.md": "1a661bedef97d9e5d5282f6237a368aa480b67a1afafb7108d33e01b0d6bb501",
+    "ledger\\overseer\\OWNER_QUEUE.md": "78cd3c6f45e7cbda8c59820427cbc67ff2e0462bd598d429947415bbe3ee4de1",
+    "ledger\\overseer\\HANDOFF.md.session14": "b0cbef102e818e0becc4455328fc2bf6e6a6b19f13f6add3fa5e05d9793f444e",
+    "receipts\\MASTER-session15.md": "83397ba979720d5d1045bb8bef8cd497c0677d76de5a03d1494f58f45e4ad24a",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-064.json": "18128b72b6a6ac297823dfea5abf106032c47e7806ae898032de7dbf09f6f957",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\seal15.py": "425fb226c0d825e5e1dfe3f8c34b7106d6312eb8448eaa268f97c1bdc1499415",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\seal_checked15.py": "2458f1553f813ad4df0ebf3c045a9f6e88f8fce2a4a42a913bde830f69cf0294",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\protection-final.json": "fe0ad065bd433b3459f4b7e78840bfc091ddf8beb2d90306c5427fbf6faa8984",
+    "ledger\\overseer\\summary.json": "1c6f3d9d23e915764806e792fd7b41936e8fc4060bc9cac0ff1442340feda00e",
+    "ledger\\overseer\\blocked-chains.json": "96908b9655da59106f9b9959ebdc642365f20499f88c487e202aa9227eb0ed5b"
+  },
+  "failure_fingerprint": "Windows a0bb06177bf69a29cb679113a8893e3d94af04f0 seal15.py:43 assertion. Only previous handoff suffix .session14 missing from the closure roster. No changes to reviewed product, test records or master templates.",
+  "retry_condition": "Only after exact original byte match, successful link tests and all input checks.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "& 'D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe' -IB ledger/overseer/packets/HX-MASTER/a2/seal_checked15.py close",
+  "expected": "Create only if no receipt, chain or close event. Verify entire chain.",
+  "queue_sha256": "37163e495db173fe91d52af1a515b3891df4fe9cadbc1ed0f5c82c22875b7216",
+  "usage": null,
+  "previous_sha256": "18128b72b6a6ac297823dfea5abf106032c47e7806ae898032de7dbf09f6f957"
+}

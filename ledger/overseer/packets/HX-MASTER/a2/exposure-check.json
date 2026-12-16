@@ -1,0 +1,8 @@
+{
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "files": 109,
+  "decoded_command_logs": 594,
+  "saved_files": 25,
+  "canary_matches": 0,
+  "limits": "Exact lowercase hex canary in captured logs and saved bytes. Known credential patterns only. No claim for arbitrary encodings, uncaptured streams, or system-wide writes."
+}

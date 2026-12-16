@@ -1,0 +1,361 @@
+{
+  "tested": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "base": {
+    "history": {
+      "snapshot": "843be9c186acb09d43c0beb5d378432f68ecde80",
+      "entries": 313,
+      "terminal": "9f5356d78b1b1981d287653385208a13dcf92d951841c68ca8258d7e2408f244",
+      "record": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/receipt-chain.json",
+        "bytes": 88518,
+        "sha256": "5eee9a397b8a6e634c6e523b4a50fd5d8922ba72e6f958d603e87e95669a7ee4"
+      },
+      "runlog_end": 803509,
+      "runlog_sha256": "6bcdcc9576034708fc152f8e5a9f249ff3cbabdec65edb7f84cb81faa886fe93",
+      "rolling_paths_at_snapshot": [
+        "ledger/overseer/HANDOFF.md",
+        "ledger/overseer/OWNER_QUEUE.md",
+        "ledger/overseer/QUEUE.json",
+        "ledger/overseer/blocked-chains.json",
+        "ledger/overseer/summary.json"
+      ]
+    },
+    "checks": {
+      "W23-REPLAY": 6,
+      "W24-REPLAY": 6,
+      "W28-REC": 6,
+      "W31-BOX": 2,
+      "W31-FAULTS": 12,
+      "W33-IMPORT": 6,
+      "W33-METER": 6
+    },
+    "recovered": "wo-ce29ec82ea6dd0f2",
+    "interrupted": "wo-6bcd3519baf3adc8",
+    "release": {
+      "BLOCKED": 10,
+      "UNRUN": 10
+    },
+    "cells": {
+      "BLOCKED": 12,
+      "UNRUN": 32
+    }
+  },
+  "baseline": {
+    "raw": {
+      "path": "ledger/overseer/packets/HX-MASTER/a2/verified.jsonl",
+      "bytes": 323690,
+      "sha256": "f9e4fd58def8d1df0005b0f1cb8aea8564e5bf8447cc200ff325588ecc08debe"
+    },
+    "original_references": 159,
+    "counts": {
+      "expected": 146,
+      "references": 165,
+      "captured": 146,
+      "pass_count": 146,
+      "failed": 0,
+      "unrun": 0,
+      "excluded_interpreter_attempts": 0
+    },
+    "corrected_interpreters": 80,
+    "historical_w23_failures": 3,
+    "historical_w24_failures": 3,
+    "additional_references": [
+      [
+        "W23-REPLAY",
+        "test"
+      ],
+      [
+        "W23-REPLAY",
+        "contract"
+      ],
+      [
+        "W23-REPLAY",
+        "security"
+      ],
+      [
+        "W24-REPLAY",
+        "test"
+      ],
+      [
+        "W24-REPLAY",
+        "contract"
+      ],
+      [
+        "W24-REPLAY",
+        "security"
+      ]
+    ],
+    "stage": {
+      "test": "source_stage",
+      "files": 89,
+      "manifest_sha256": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
+      "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20"
+    },
+    "linux_checks": [
+      [
+        "cancel",
+        "checklist",
+        "checkpoint_restart",
+        "corrupt_edit_refused",
+        "edited_reopen",
+        "failed_initialization",
+        "finished",
+        "refusals",
+        "resume_and_replay",
+        "source_stage",
+        "tampered_operator_refused"
+      ],
+      [
+        "failed_initialization",
+        "finished",
+        "refusals",
+        "source_stage"
+      ]
+    ],
+    "sum_command_seconds": 2323.97
+  },
+  "supplemental": {
+    "calls": 7,
+    "unchanged_saved_jobs": 5,
+    "unchanged_saved_files": 25,
+    "citations": 18,
+    "disposable_box_trials": 2,
+    "evidence": {
+      "box": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/box-after-d.log",
+          "bytes": 1784,
+          "sha256": "737702b757b7499fd90b47398a29ff2a688a5685f2ca86b8e06b48a07383a983"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/box-after-d.json",
+          "bytes": 2676,
+          "sha256": "9f1bc2d07bf29d1c197b4eeae431e355b2972d49b20c8a2dadb04b23f0ff76e1"
+        },
+        "seconds": 43.33710439997958
+      },
+      "guest": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-guest.log",
+          "bytes": 114,
+          "sha256": "0db7c380df3664b0ec26eec7e7aca86f181eb7146a2e864818f7e23523775829"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-guest.json",
+          "bytes": 447,
+          "sha256": "754cbb18ab28f964aa6e75cb68b99d15ebae74a2e8567ab892395d4268f56853"
+        },
+        "seconds": 1.875
+      },
+      "saved": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-saved.log",
+          "bytes": 92,
+          "sha256": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-saved.json",
+          "bytes": 477,
+          "sha256": "7314458295c4b0f632354ee4c2fe30faf0e02164909602046c8dec443a13e01a"
+        },
+        "seconds": 24.780999999959022
+      },
+      "desk-test": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-test.log",
+          "bytes": 2018,
+          "sha256": "bdd03d30aa8b8374e77d28e6e368d7088720fdd2e0d4526e4427a7f37c5a4c33"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-test.json",
+          "bytes": 461,
+          "sha256": "f9ec295812766fec509422d5ebd7bb7a009ba366f2bd89a3a518bfc78d4abfa8"
+        },
+        "seconds": 77.95299999997951
+      },
+      "desk-security": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-security.log",
+          "bytes": 1742,
+          "sha256": "926f91c54bcf99090d3b222eac1a537e7af79b3ea269728295c21f5e73b61269"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-security.json",
+          "bytes": 458,
+          "sha256": "7992a7b2163001561151fa7dc6fa458ba1b782fb7df5679272440ca1b42881ff"
+        },
+        "seconds": 103.25
+      },
+      "desk-contract": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-contract.log",
+          "bytes": 1233,
+          "sha256": "b559828e4774ecccad5bb4e47ad3fb7ee10fee60922da74868bdf481612ea307"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-contract.json",
+          "bytes": 469,
+          "sha256": "7581bc2d50b3b33c1ad44a9826cdb0c03ccb5bc21433f3640c85ed0aafd7e5ca"
+        },
+        "seconds": 75.81299999996554
+      },
+      "notes-test": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-test.log",
+          "bytes": 2981,
+          "sha256": "5f9fb0f720c05df691b0bf8125eec475aab102ae9b2c17904fa0c26c931cb49d"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-test.json",
+          "bytes": 458,
+          "sha256": "2e86684ba9c7c93ed8c196cec02a064545f6dc7160e269a074ee01a9762d32c0"
+        },
+        "seconds": 132.625
+      },
+      "notes-security": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-security.log",
+          "bytes": 1505,
+          "sha256": "a6dfc4f27adf25d57a6ddc24b3e7c692eb5082df4669beb5ca769ea0c5b3583c"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-security.json",
+          "bytes": 465,
+          "sha256": "d48557ad15d6a77a0a06a946e43924a5502a0c56ec873c933abfef0d621b22b9"
+        },
+        "seconds": 61.375
+      },
+      "notes-contract": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-contract.log",
+          "bytes": 2356,
+          "sha256": "2582268a2ca4707c6066ce9290249fb4b2993bf9ae812e5c865cc26ad7917a7f"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-contract.json",
+          "bytes": 476,
+          "sha256": "e90cb923b1fb40a37237d2cc5a4bdefb1898588225f4879cf13d28a3d31e78c7"
+        },
+        "seconds": 89.29699999996228
+      },
+      "recovery-test": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-test.log",
+          "bytes": 1574,
+          "sha256": "d141ede791659a6c783616a8e2e3e6fc37276d6ef2f5d7b32b1d838ed8c8f4e6"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-test.json",
+          "bytes": 474,
+          "sha256": "dd0a3b7027edcad44396564e116e0ce6731567aad9ec5b0d2ce320850906a437"
+        },
+        "seconds": 48.84400000004098
+      },
+      "recovery-security": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-security.log",
+          "bytes": 905,
+          "sha256": "be2172ba8e609cb56c1df943d55c000eba6f150e4d8b02cc4f7ad04faecdc95f"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-security.json",
+          "bytes": 482,
+          "sha256": "3be9f2c28e8f6d9b10fb15d754a76867c2437939181299cd5dac42494b85bf6e"
+        },
+        "seconds": 46.18800000002375
+      },
+      "recovery-contract": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-contract.log",
+          "bytes": 879,
+          "sha256": "e82e1f83191851f58e5e90720703d2c2d2af5c280ed7142ddd608850f974b031"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-contract.json",
+          "bytes": 482,
+          "sha256": "8a9f10d69146939facdaf88e39701d95857768aea3ea2e0f91c9b20bf6d8d422"
+        },
+        "seconds": 38.84400000004098
+      },
+      "dashboard-test": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-test.log",
+          "bytes": 197,
+          "sha256": "291d4e4c2a032a0e6fd7f9ca131bdcd73f79b01ef52e31178e768bf68163540f"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-test.json",
+          "bytes": 476,
+          "sha256": "42f24d8bf1b5bd9c7b5c648dfe33f8f1c2500d796d19b082c73b40fc7a9a109a"
+        },
+        "seconds": 71.06299999996554
+      },
+      "dashboard-contract": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-contract.log",
+          "bytes": 104,
+          "sha256": "d67554be17d93d7015985d31d61c0a1662ee0348872020c9af954c54dd47054e"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-contract.json",
+          "bytes": 486,
+          "sha256": "684ab22c57de530b9de86cf3bc24df0011614e156751f7dbaad9f8aed7381161"
+        },
+        "seconds": 0.14000000001396984
+      },
+      "dashboard-security": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-security.log",
+          "bytes": 100,
+          "sha256": "460811c79c168760a4b82ff636c0a323aeefa30bcc45ac727fd673aa1d3a3dbb"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-security.json",
+          "bytes": 484,
+          "sha256": "c457717525929d77d5c3ab737195e00b99ffc26a80d5bd4d25dda7b9db3bed64"
+        },
+        "seconds": 18.73399999999674
+      },
+      "dashboard-fallback": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-fallback.log",
+          "bytes": 303,
+          "sha256": "49f04bdaabe1f40d6541926368966485f2dd92aa6a4b1ef6c430549f429fe7f6"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-fallback.json",
+          "bytes": 472,
+          "sha256": "c46ce3651bd183186afaa37d8fc9a1daf0b0c6d79fec09b74190279fd4b999da"
+        },
+        "seconds": 22.25
+      },
+      "dashboard-no_duplicate_effects": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_effects.log",
+          "bytes": 237,
+          "sha256": "dcf502386d6740016f588b296f39668247039ca40357f68189c4d977bf23710c"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_effects.json",
+          "bytes": 508,
+          "sha256": "7ee09693d8f688ae16256e42dd62c061376f7635c28bafb2e56920946c9a41a0"
+        },
+        "seconds": 25.54700000002049
+      },
+      "dashboard-no_duplicate_receipts": {
+        "log": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_receipts.log",
+          "bytes": 437,
+          "sha256": "9e7095493ed06bd7f36e0b215d2957fba44516faf5b1c5b9da6b30ca58be5697"
+        },
+        "record": {
+          "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_receipts.json",
+          "bytes": 510,
+          "sha256": "daa2d78fd4a7ae0ca423beb62b176e095dea0ac62fd44c207abd1f7f778f0c19"
+        },
+        "seconds": 40.14000000001397
+      }
+    },
+    "sum_command_seconds": 922.056
+  }
+}

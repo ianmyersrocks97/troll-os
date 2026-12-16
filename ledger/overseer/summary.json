@@ -12,7 +12,7 @@
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
-  "mode": "ACTIVE",
-  "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first."
+  "queue_sha256": "37163e495db173fe91d52af1a515b3891df4fe9cadbc1ed0f5c82c22875b7216",
+  "mode": "BLOCKED",
+  "reason": "G1 awaits approved local base tokenizer and template evidence, isolation and a second eligible route. See HX-MASTER/a2/owner-inputs.md for all 24 first causes. No live work, no release."
 }

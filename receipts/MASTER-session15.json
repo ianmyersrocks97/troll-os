@@ -1,0 +1,844 @@
+{
+  "schema": "hexgenie.master.session15.v1",
+  "utc": "2026-12-16T09:25:01.461221+00:00",
+  "campaign": "HX-MASTER",
+  "status": "BLOCKED",
+  "tested_head": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "base": "843be9c186acb09d43c0beb5d378432f68ecde80",
+  "worktree": "D:/hive-work/hx-resume-20261213/integration",
+  "branch": "hx/next03-20261213",
+  "production_base": null,
+  "release_url": null,
+  "prior": {
+    "path": "receipts/MASTER-session14.json",
+    "bytes": 42032,
+    "sha256": "5350c4cc7ad17c3320386f9d4193f066240a173e92fb5854d601e5583c310ba3"
+  },
+  "chain14": {
+    "snapshot": "843be9c186acb09d43c0beb5d378432f68ecde80",
+    "entries": 313,
+    "terminal": "9f5356d78b1b1981d287653385208a13dcf92d951841c68ca8258d7e2408f244",
+    "record": {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/receipt-chain.json",
+      "bytes": 88518,
+      "sha256": "5eee9a397b8a6e634c6e523b4a50fd5d8922ba72e6f958d603e87e95669a7ee4"
+    },
+    "runlog_end": 803509,
+    "runlog_sha256": "6bcdcc9576034708fc152f8e5a9f249ff3cbabdec65edb7f84cb81faa886fe93",
+    "rolling_paths_at_snapshot": [
+      "ledger/overseer/HANDOFF.md",
+      "ledger/overseer/OWNER_QUEUE.md",
+      "ledger/overseer/QUEUE.json",
+      "ledger/overseer/blocked-chains.json",
+      "ledger/overseer/summary.json"
+    ]
+  },
+  "runlog_prefix_sha256": "89878d70231b673589f855df46d792db9374e648ae9fdb0e7f3082bf6aaf7174",
+  "handoff": {
+    "path": "ledger/overseer/HANDOFF.md",
+    "bytes": 3885,
+    "sha256": "1a661bedef97d9e5d5282f6237a368aa480b67a1afafb7108d33e01b0d6bb501"
+  },
+  "next_command": "& 'D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe' -IB ledger/overseer/packets/HX-MASTER/a2/verify15.py",
+  "summary": {
+    "path": "receipts/MASTER-session15.md",
+    "bytes": 12598,
+    "sha256": "83397ba979720d5d1045bb8bef8cd497c0677d76de5a03d1494f58f45e4ad24a"
+  },
+  "scope": {
+    "path": "ledger/overseer/packets/HX-MASTER/a2/scope-v3.json",
+    "bytes": 323576,
+    "sha256": "e0fd501e9ccb927f7fe24c951999bad8535c4101d25d466b36040cb07563aa2c"
+  },
+  "approved": {
+    "path": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+    "bytes": 4104,
+    "sha256": "ea05c06ecf92d2e85e4e5bc851328b6c449f77d432d709565e30fce58b9c958c"
+  },
+  "thresholds": {
+    "path": "ledger/overseer/packets/HX-MASTER/a1/thresholds.json",
+    "bytes": 1207,
+    "sha256": "2f9427d3e80a92513e6cc6c12f866b595a6b091af6a46886da1266be6c02525e"
+  },
+  "request_digests": {
+    "master": "aacd66159a3afebe44a4f9cee8f80e71a9021e3b9782c98eccc586706bd1884b",
+    "v2": "22bf91a452da0cd3cf8e64beea8d15f91930e93d00b1c6b08b029db368145910"
+  },
+  "gates": {
+    "G1": {
+      "status": "BLOCKED",
+      "reason": "Missing independently pinned base metadata, isolated model route, real completion and disabled control, concurrency and sleep.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a2/admission-a.json"
+    },
+    "G2": {
+      "status": "BLOCKED",
+      "reason": "G1 and OD1. Composition, durable correction, deck, saved app and application rollback unverified.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a2/scope-v3.json"
+    },
+    "G3": {
+      "status": "BLOCKED",
+      "reason": "G1 and compatible offline images with installed payload, first boot, persistence, restart and recovery.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a2/owner-inputs.md"
+    },
+    "G4": {
+      "status": "BLOCKED",
+      "reason": "G3 then installed recovery and rollback on both candidates.",
+      "evidence": "receipts/release-readiness-session15.json"
+    },
+    "G5": {
+      "status": "BLOCKED",
+      "reason": "G2, isolation and OD2, OD18. No live authorized interaction.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a2/owner-inputs.md"
+    },
+    "P6 trials": {
+      "status": "BLOCKED",
+      "reason": "G1 and per-component admission and platform review.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a2/software-v2.csv"
+    },
+    "independent evaluation": {
+      "status": "BLOCKED",
+      "reason": "OD13 independent custodian and at least 20 private cases.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/custodian.md"
+    }
+  },
+  "integrations": [
+    {
+      "id": "W23-REPLAY",
+      "parent": "W23",
+      "depends_on": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W23-REPLAY/a1/integration.json",
+      "sha256": "2b9739373890c6bfa778350900013ae05d91edf940e9442b3bce04538e8abb28",
+      "acceptance": [
+        "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.",
+        "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.",
+        "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts."
+      ],
+      "reviewed": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "integration": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2"
+    },
+    {
+      "id": "W24-REPLAY",
+      "parent": "W24",
+      "depends_on": [
+        "W23"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W24-REPLAY/a1/integration.json",
+      "sha256": "4334d6a3540236fdfbf06d3ed8090becc4a9648ea9d68310b3478dd3b3f9cadb",
+      "acceptance": [
+        "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.",
+        "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.",
+        "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged."
+      ],
+      "reviewed": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "integration": "4b36ad057ee118b284c4fa899f90d0d97109c061"
+    },
+    {
+      "id": "W28-REC",
+      "parent": "W23",
+      "depends_on": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W28-REC/a1/integration.json",
+      "sha256": "7a05b57d32875fa4f9c46f03c2a298c536b26abcd4e4c0aa1ba0c98ea6092c65",
+      "acceptance": [
+        "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.",
+        "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
+        "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
+      ],
+      "reviewed": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "integration": "490b89aa11e1f79e472078e7d0b72140a48cf4cd"
+    },
+    {
+      "id": "W31-BOX",
+      "parent": "W07",
+      "depends_on": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W31-BOX/a1/integration.json",
+      "sha256": "89ecad5e5f1062afb801369fae0770ded39911a025c2d494805f1f7b2991fbe3",
+      "acceptance": [
+        "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.",
+        "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.",
+        "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change."
+      ],
+      "reviewed": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "integration": "b04f322a42fd6dc2db5756a98e07268b43a283b0"
+    },
+    {
+      "id": "W31-FAULTS",
+      "parent": "W23",
+      "depends_on": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W31-FAULTS/a1/integration.json",
+      "sha256": "c5f1aee54ceef253823aebfd45fc786ad15786d9c7b36124084bc9dabab9cd14",
+      "acceptance": [
+        "Capture only a one-based source ordinal alongside the private failure stage. Lose source one and two separately in the real composite test. Keep the four-second bound, refuse projection and retry, verify cleanup and independent subsequent work. Do not attribute the historical W03 failure.",
+        "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.",
+        "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input."
+      ],
+      "reviewed": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "integration": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb"
+    },
+    {
+      "id": "W33-IMPORT",
+      "parent": "W26",
+      "depends_on": [
+        "W23",
+        "W24"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W33-IMPORT/a1/integration.json",
+      "sha256": "7ad95c1d569f4c7fb774401736d113f06c41fef934bdcfe53a06359863f38f1e",
+      "acceptance": [
+        "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+        "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+        "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+      ],
+      "reviewed": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "integration": "5dcffda92253a10d051086db7ae831f711ced224"
+    },
+    {
+      "id": "W33-METER",
+      "parent": "W27",
+      "depends_on": [
+        "W19",
+        "W26"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W33-METER/a1/integration.json",
+      "sha256": "e0636b409137abace5359dfd957bb6c0077db737b46865c5b3a5ede241842764",
+      "acceptance": [
+        "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.",
+        "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
+        "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
+      ],
+      "reviewed": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "integration": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd"
+    }
+  ],
+  "queue": {
+    "original": {
+      "total": 129,
+      "states": {
+        "DONE": 105,
+        "BLOCKED_HARD": 12,
+        "BLOCKED_OWNER": 12
+      }
+    },
+    "session14": {
+      "total": 137,
+      "states": {
+        "DONE": 113,
+        "BLOCKED_HARD": 12,
+        "BLOCKED_OWNER": 12
+      }
+    },
+    "after": {
+      "states": {
+        "DONE": 120,
+        "BLOCKED_HARD": 12,
+        "BLOCKED_OWNER": 12
+      },
+      "total": 144,
+      "ready": 0,
+      "done": 120,
+      "waiting": 0,
+      "running": 0,
+      "parked": 0,
+      "blocked": 24,
+      "next_ready": [],
+      "queue_sha256": "37163e495db173fe91d52af1a515b3891df4fe9cadbc1ed0f5c82c22875b7216",
+      "mode": "BLOCKED",
+      "reason": "G1 awaits approved local base tokenizer and template evidence, isolation and a second eligible route. See HX-MASTER/a2/owner-inputs.md for all 24 first causes. No live work, no release."
+    },
+    "dependencies": {
+      "path": "ledger/overseer/packets/HX-MASTER/a2/dependencies-final.json",
+      "bytes": 23287,
+      "sha256": "63747c8ea03b582b12e66fb6a2d9467bcb3d942bb73bcb0fa25a497b8dec44c6"
+    },
+    "inputs": {
+      "path": "ledger/overseer/packets/HX-MASTER/a2/owner-inputs.md",
+      "bytes": 4051,
+      "sha256": "6bc82c4d805e13e4b8fb5cc67351bf813d2fc5a40dc8efae7c159c5a9063248b"
+    }
+  },
+  "regression": {
+    "first": {
+      "expected": 146,
+      "references": 159,
+      "captured": 146,
+      "pass_count": 146,
+      "failed": 0,
+      "unrun": 0,
+      "excluded_interpreter_attempts": 0
+    },
+    "prior_failure": {
+      "expected": 146,
+      "references": 159,
+      "captured": 146,
+      "pass_count": 143,
+      "failed": 3,
+      "unrun": 0,
+      "excluded_interpreter_attempts": 0
+    },
+    "successor_failure": {
+      "expected": 146,
+      "references": 162,
+      "captured": 146,
+      "pass_count": 143,
+      "failed": 3,
+      "unrun": 0,
+      "excluded_interpreter_attempts": 0
+    },
+    "final": {
+      "raw": {
+        "path": "ledger/overseer/packets/HX-MASTER/a2/verified.jsonl",
+        "bytes": 323690,
+        "sha256": "f9e4fd58def8d1df0005b0f1cb8aea8564e5bf8447cc200ff325588ecc08debe"
+      },
+      "original_references": 159,
+      "counts": {
+        "expected": 146,
+        "references": 165,
+        "captured": 146,
+        "pass_count": 146,
+        "failed": 0,
+        "unrun": 0,
+        "excluded_interpreter_attempts": 0
+      },
+      "corrected_interpreters": 80,
+      "historical_w23_failures": 3,
+      "historical_w24_failures": 3,
+      "additional_references": [
+        [
+          "W23-REPLAY",
+          "test"
+        ],
+        [
+          "W23-REPLAY",
+          "contract"
+        ],
+        [
+          "W23-REPLAY",
+          "security"
+        ],
+        [
+          "W24-REPLAY",
+          "test"
+        ],
+        [
+          "W24-REPLAY",
+          "contract"
+        ],
+        [
+          "W24-REPLAY",
+          "security"
+        ]
+      ],
+      "stage": {
+        "test": "source_stage",
+        "files": 89,
+        "manifest_sha256": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
+        "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20"
+      },
+      "linux_checks": [
+        [
+          "cancel",
+          "checklist",
+          "checkpoint_restart",
+          "corrupt_edit_refused",
+          "edited_reopen",
+          "failed_initialization",
+          "finished",
+          "refusals",
+          "resume_and_replay",
+          "source_stage",
+          "tampered_operator_refused"
+        ],
+        [
+          "failed_initialization",
+          "finished",
+          "refusals",
+          "source_stage"
+        ]
+      ],
+      "sum_command_seconds": 2323.97
+    },
+    "extra": {
+      "calls": 7,
+      "unchanged_saved_jobs": 5,
+      "unchanged_saved_files": 25,
+      "citations": 18,
+      "disposable_box_trials": 2,
+      "evidence": {
+        "box": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/box-after-d.log",
+            "bytes": 1784,
+            "sha256": "737702b757b7499fd90b47398a29ff2a688a5685f2ca86b8e06b48a07383a983"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/box-after-d.json",
+            "bytes": 2676,
+            "sha256": "9f1bc2d07bf29d1c197b4eeae431e355b2972d49b20c8a2dadb04b23f0ff76e1"
+          },
+          "seconds": 43.33710439997958
+        },
+        "guest": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-guest.log",
+            "bytes": 114,
+            "sha256": "0db7c380df3664b0ec26eec7e7aca86f181eb7146a2e864818f7e23523775829"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-guest.json",
+            "bytes": 447,
+            "sha256": "754cbb18ab28f964aa6e75cb68b99d15ebae74a2e8567ab892395d4268f56853"
+          },
+          "seconds": 1.875
+        },
+        "saved": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-saved.log",
+            "bytes": 92,
+            "sha256": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-saved.json",
+            "bytes": 477,
+            "sha256": "7314458295c4b0f632354ee4c2fe30faf0e02164909602046c8dec443a13e01a"
+          },
+          "seconds": 24.780999999959022
+        },
+        "desk-test": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-test.log",
+            "bytes": 2018,
+            "sha256": "bdd03d30aa8b8374e77d28e6e368d7088720fdd2e0d4526e4427a7f37c5a4c33"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-test.json",
+            "bytes": 461,
+            "sha256": "f9ec295812766fec509422d5ebd7bb7a009ba366f2bd89a3a518bfc78d4abfa8"
+          },
+          "seconds": 77.95299999997951
+        },
+        "desk-security": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-security.log",
+            "bytes": 1742,
+            "sha256": "926f91c54bcf99090d3b222eac1a537e7af79b3ea269728295c21f5e73b61269"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-security.json",
+            "bytes": 458,
+            "sha256": "7992a7b2163001561151fa7dc6fa458ba1b782fb7df5679272440ca1b42881ff"
+          },
+          "seconds": 103.25
+        },
+        "desk-contract": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-contract.log",
+            "bytes": 1233,
+            "sha256": "b559828e4774ecccad5bb4e47ad3fb7ee10fee60922da74868bdf481612ea307"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-desk-contract.json",
+            "bytes": 469,
+            "sha256": "7581bc2d50b3b33c1ad44a9826cdb0c03ccb5bc21433f3640c85ed0aafd7e5ca"
+          },
+          "seconds": 75.81299999996554
+        },
+        "notes-test": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-test.log",
+            "bytes": 2981,
+            "sha256": "5f9fb0f720c05df691b0bf8125eec475aab102ae9b2c17904fa0c26c931cb49d"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-test.json",
+            "bytes": 458,
+            "sha256": "2e86684ba9c7c93ed8c196cec02a064545f6dc7160e269a074ee01a9762d32c0"
+          },
+          "seconds": 132.625
+        },
+        "notes-security": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-security.log",
+            "bytes": 1505,
+            "sha256": "a6dfc4f27adf25d57a6ddc24b3e7c692eb5082df4669beb5ca769ea0c5b3583c"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-security.json",
+            "bytes": 465,
+            "sha256": "d48557ad15d6a77a0a06a946e43924a5502a0c56ec873c933abfef0d621b22b9"
+          },
+          "seconds": 61.375
+        },
+        "notes-contract": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-contract.log",
+            "bytes": 2356,
+            "sha256": "2582268a2ca4707c6066ce9290249fb4b2993bf9ae812e5c865cc26ad7917a7f"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-notes-contract.json",
+            "bytes": 476,
+            "sha256": "e90cb923b1fb40a37237d2cc5a4bdefb1898588225f4879cf13d28a3d31e78c7"
+          },
+          "seconds": 89.29699999996228
+        },
+        "recovery-test": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-test.log",
+            "bytes": 1574,
+            "sha256": "d141ede791659a6c783616a8e2e3e6fc37276d6ef2f5d7b32b1d838ed8c8f4e6"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-test.json",
+            "bytes": 474,
+            "sha256": "dd0a3b7027edcad44396564e116e0ce6731567aad9ec5b0d2ce320850906a437"
+          },
+          "seconds": 48.84400000004098
+        },
+        "recovery-security": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-security.log",
+            "bytes": 905,
+            "sha256": "be2172ba8e609cb56c1df943d55c000eba6f150e4d8b02cc4f7ad04faecdc95f"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-security.json",
+            "bytes": 482,
+            "sha256": "3be9f2c28e8f6d9b10fb15d754a76867c2437939181299cd5dac42494b85bf6e"
+          },
+          "seconds": 46.18800000002375
+        },
+        "recovery-contract": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-contract.log",
+            "bytes": 879,
+            "sha256": "e82e1f83191851f58e5e90720703d2c2d2af5c280ed7142ddd608850f974b031"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-recovery-contract.json",
+            "bytes": 482,
+            "sha256": "8a9f10d69146939facdaf88e39701d95857768aea3ea2e0f91c9b20bf6d8d422"
+          },
+          "seconds": 38.84400000004098
+        },
+        "dashboard-test": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-test.log",
+            "bytes": 197,
+            "sha256": "291d4e4c2a032a0e6fd7f9ca131bdcd73f79b01ef52e31178e768bf68163540f"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-test.json",
+            "bytes": 476,
+            "sha256": "42f24d8bf1b5bd9c7b5c648dfe33f8f1c2500d796d19b082c73b40fc7a9a109a"
+          },
+          "seconds": 71.06299999996554
+        },
+        "dashboard-contract": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-contract.log",
+            "bytes": 104,
+            "sha256": "d67554be17d93d7015985d31d61c0a1662ee0348872020c9af954c54dd47054e"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-contract.json",
+            "bytes": 486,
+            "sha256": "684ab22c57de530b9de86cf3bc24df0011614e156751f7dbaad9f8aed7381161"
+          },
+          "seconds": 0.14000000001396984
+        },
+        "dashboard-security": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-security.log",
+            "bytes": 100,
+            "sha256": "460811c79c168760a4b82ff636c0a323aeefa30bcc45ac727fd673aa1d3a3dbb"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-security.json",
+            "bytes": 484,
+            "sha256": "c457717525929d77d5c3ab737195e00b99ffc26a80d5bd4d25dda7b9db3bed64"
+          },
+          "seconds": 18.73399999999674
+        },
+        "dashboard-fallback": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-fallback.log",
+            "bytes": 303,
+            "sha256": "49f04bdaabe1f40d6541926368966485f2dd92aa6a4b1ef6c430549f429fe7f6"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-fallback.json",
+            "bytes": 472,
+            "sha256": "c46ce3651bd183186afaa37d8fc9a1daf0b0c6d79fec09b74190279fd4b999da"
+          },
+          "seconds": 22.25
+        },
+        "dashboard-no_duplicate_effects": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_effects.log",
+            "bytes": 237,
+            "sha256": "dcf502386d6740016f588b296f39668247039ca40357f68189c4d977bf23710c"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_effects.json",
+            "bytes": 508,
+            "sha256": "7ee09693d8f688ae16256e42dd62c061376f7635c28bafb2e56920946c9a41a0"
+          },
+          "seconds": 25.54700000002049
+        },
+        "dashboard-no_duplicate_receipts": {
+          "log": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_receipts.log",
+            "bytes": 437,
+            "sha256": "9e7095493ed06bd7f36e0b215d2957fba44516faf5b1c5b9da6b30ca58be5697"
+          },
+          "record": {
+            "path": "ledger/overseer/packets/HX-MASTER/a2/after-d-dashboard-no_duplicate_receipts.json",
+            "bytes": 510,
+            "sha256": "daa2d78fd4a7ae0ca423beb62b176e095dea0ac62fd44c207abd1f7f778f0c19"
+          },
+          "seconds": 40.14000000001397
+        }
+      },
+      "sum_command_seconds": 922.056
+    },
+    "proof": {
+      "path": "ledger/overseer/packets/HX-MASTER/a2/final-checks.json",
+      "bytes": 12525,
+      "sha256": "5de7ba6c378f1cdccf12f9345ab905c30e7730ab35ec80c90c53eb2a4f18d224"
+    },
+    "crosswalk": {
+      "path": "ledger/overseer/packets/HX-MASTER/a2/verified-audit-interpreters.json",
+      "bytes": 48113,
+      "sha256": "134befe16e29bda64542e83cfc559c898318342696902ccd56e50123e0315b1e"
+    }
+  },
+  "controls": {
+    "path": "ledger/overseer/packets/HX-MASTER/a2/exposure-check.json",
+    "bytes": 337,
+    "sha256": "4dd3a3c6e68c1182311c1c8d02e3ff6e2c49667649550848adcd87f8bb217f97"
+  },
+  "owner": {
+    "path": "ledger/overseer/OWNER_QUEUE.md",
+    "bytes": 29890,
+    "sha256": "78cd3c6f45e7cbda8c59820427cbc67ff2e0462bd598d429947415bbe3ee4de1"
+  },
+  "review": {
+    "path": "ledger/overseer/packets/HX-MASTER/a2/final-review.md",
+    "bytes": 2715,
+    "sha256": "542022b46b7d627b23d716a7ca05220c4678923e9d0d80199928411e8de4aaef"
+  },
+  "before_protection": {
+    "path": "ledger/overseer/packets/HX-MASTER/a2/protection-in.json",
+    "bytes": 659,
+    "sha256": "d74d42a57bcfc3bbe87509301612fd1ecbf3ddedd146c5cc553ab48647e8274d"
+  },
+  "protection": {
+    "path": "ledger/overseer/packets/HX-MASTER/a2/protection-final.json",
+    "bytes": 659,
+    "sha256": "fe0ad065bd433b3459f4b7e78840bfc091ddf8beb2d90306c5427fbf6faa8984"
+  },
+  "reinstatement": "Keep previous reviewed artifacts and deliveries immutable. Reconcile in a separate disposable copy for rollback, never reset the integration branch.",
+  "release": {
+    "status": "BLOCKED",
+    "matrix": {
+      "path": "receipts/release-readiness-session15.json",
+      "bytes": 31904,
+      "sha256": "3ef8485a88e96e95c245d2a6f3b5e4f16fa22fd455a3da08998c0ae173ded433"
+    },
+    "counts": {
+      "BLOCKED": 10,
+      "UNRUN": 10
+    },
+    "applicable": {
+      "BLOCKED": 12,
+      "UNRUN": 32
+    },
+    "candidate": null,
+    "publication": "WITHHELD",
+    "historical_attempt": {
+      "path": "receipts/W34-session11.md",
+      "bytes": 3966,
+      "sha256": "bc1a39ac5455bf3a9244a24f883523246cbfe5b85961fd0a7643af2fc309b4bc"
+    }
+  },
+  "resources": {
+    "utc": "2026-12-16T09:23:40.115283+00:00",
+    "measured_host_goal_sample": {
+      "tokens": 1129932,
+      "elapsed_seconds": 10343,
+      "source": "Foreground host counter before final seal. Includes host context costs. Not an inference token count or billing statement."
+    },
+    "measured_resources": {
+      "first": {
+        "available_kib": 32166976,
+        "c_free": 66161811456,
+        "d_free": 339642613760,
+        "gpu_free_mib": 286,
+        "gpu_C": 43,
+        "logical_processors": 16,
+        "gpu_lease": false,
+        "vm": "hexgenie WSL2 running"
+      },
+      "during": {
+        "utc": "2026-12-16T08:55:02.3251134Z",
+        "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+        "free_ram_bytes": 31182475264,
+        "free_C": 64974094336,
+        "free_D": 339621187584,
+        "logical_processors": 16,
+        "cpu_percent": 49,
+        "gpus": [
+          {
+            "free_mib": 285,
+            "used_mib": 15713,
+            "temperature_C": 40
+          }
+        ],
+        "matching_listener_samples": [
+          {
+            "port": 8080,
+            "loopback": true
+          },
+          {
+            "port": 4000,
+            "loopback": true
+          },
+          {
+            "port": 1234,
+            "loopback": true
+          }
+        ],
+        "controller_or_test_processes": 2,
+        "wsl2_running": true,
+        "scope": "Point sample only. No server, GPU or model call. No per-process VRAM or peak claim."
+      },
+      "after_supplemental": {
+        "utc": "2026-12-16T09:18:15.6112036Z",
+        "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+        "free_ram_bytes": 32382758912,
+        "free_C": 65006071808,
+        "free_D": 339621347328,
+        "logical_processors": 16,
+        "cpu_percent": 9,
+        "gpus": [
+          {
+            "free_mib": 285,
+            "used_mib": 15713,
+            "temperature_C": 39
+          }
+        ],
+        "matching_listener_samples": [
+          {
+            "port": 8080,
+            "loopback": true
+          },
+          {
+            "port": 4000,
+            "loopback": true
+          },
+          {
+            "port": 1234,
+            "loopback": true
+          }
+        ],
+        "controller_or_test_processes": 0,
+        "wsl2_running": true,
+        "scope": "Point sample only. No server, GPU or model call. No per-process VRAM or peak claim."
+      }
+    },
+    "measured_seconds": {
+      "baseline_commands_sum": 2323.97,
+      "supplemental_commands_sum": 922.056,
+      "scope": "Command durations, overlapping independent light groups. Not elapsed wall time."
+    },
+    "workers": "Configured subscription Codex head and Claude Sonnet 5.5 read-only reviewer. Local inference held. No new remote service or paid provider activated. Ruflo suggested security review and Sonnet for W24, Opus for broad audit. Used the established Sonnet reviewer for bounded evidence verification. Laya unavailable.",
+    "hive": {
+      "model_calls": 0,
+      "inference_latency": null,
+      "inference_tokens": null,
+      "model_peak_ram": null,
+      "model_peak_vram": null,
+      "paid_provider_requests": 0
+    },
+    "unknown": [
+      "per-provider bill",
+      "input and cached token split",
+      "per-process GPU peaks",
+      "physical power",
+      "real-world savings"
+    ]
+  },
+  "manual_start_only": true,
+  "software": {
+    "path": "ledger/overseer/packets/HX-MASTER/a2/software-v2.csv",
+    "bytes": 165801,
+    "sha256": "809e21009a346b800b7d12abd03b3543ae5192f3d0c3674489b36de226ddce33"
+  },
+  "cpu": {
+    "status": "BLOCKED",
+    "inventory": {
+      "path": "ledger/overseer/packets/HX-MASTER/a2/admission-a.json",
+      "bytes": 8975,
+      "sha256": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
+    },
+    "failover": "NO_ALTERNATIVE",
+    "hardware": {
+      "path": "ledger/overseer/packets/HX-MASTER/a2/host-exit.json",
+      "bytes": 701,
+      "sha256": "7f9a2d857813bac5a09ffc09523ef7c90c9e2df60bcc41a1375f2cb8a8f7ac60"
+    },
+    "model_calls": 0
+  },
+  "independent_evaluation": "BLOCKED OD13",
+  "exceptions": [
+    "One early reviewer reported a dep.py in its separate session scratchpad. Head did not read or modify that scratch location.",
+    "VANTA historical location unresolved."
+  ]
+}

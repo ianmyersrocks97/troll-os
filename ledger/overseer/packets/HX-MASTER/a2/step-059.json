@@ -1,0 +1,50 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 59,
+  "utc": "2026-12-16T08:49:12.040164+00:00",
+  "HEAD": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "HX-MASTER",
+  "dependencies": [
+    "W24-REPLAY",
+    "W23-REPLAY",
+    "W31-BOX",
+    "W28-REC",
+    "W32-UI",
+    "W14-GUEST"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "W24-REPLAY reviewed and merged. Pre and post checks passed. Seven additional development orders complete. All remaining 24 held. Offline wheel inspection found 3 CPython 3.12 only dependencies among 11 prior distributions.",
+  "acceptance_check": "146 unique historical commands, 159 original references plus six reviewed aliases. Check all 80 exclusions. In sequence verify Windows containment, guest replay, five saved jobs, Notes, desk, DBOS and dashboard.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dependencies-final.json": "63747c8ea03b582b12e66fb6a2d9467bcb3d942bb73bcb0fa25a497b8dec44c6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-058.json": "da6b8f3a20d77e42df1a523d3b09baf468576a164f689da53ccf6d0976e1b51f",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\replay_verified.py": "66e3b2d03d71ae3712370cc237989e1b882402945351e7f26477515c712abc77",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\versions_verified.py": "6845c2f5dfa1ea7c5ab6f602293e3ad8889ae8a94d4867338976b8218ce49935",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\audit_groups.py": "64b404f4b5290e1aeac6e531419be97452250c9ca2dd3f8a9010a7cccd93c72d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\foundation_final.py": "eb201363acb3fc6c44faa2888a86ead8267b66c946f4fb814ae4ea3144effb37",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\audit_final15.py": "0fec61788b0a1a8570890a3bd6b1c313ea8ba1459d7c3ed02eade140c12949e4",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\saved_final.py": "2225f82ee7ed264e2fbfdc5cd21abb8e6f67a3ad15fe5fb58e27ffae9b4a9c3e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\wheel_tags.py": "c46e30613b272143d0133121decde714bbd82406ec74249df2d6bfedfb766a1a",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\wheel-tags.json": "46de08611d933fd09e26f28fd3988cea7dcfba37da747ab3cc27b5869a21eb76",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\box_final.py": "b201c0d3813a5d4c4cda8509c575451d5458dc118641b91e018b8206b842b663",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\compat_final.py": "79ed1f2fbd90274ae4254f9bd05f80ea30246149f7ad57937c6c4cad9785aff5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dashboard_replay.py": "229a0f6e3bf64db653c0078a85c64418f9c7fb200cf431fd91566974d8331c7f",
+    "ledger\\overseer\\packets\\W24-REPLAY\\a1\\integration.json": "4334d6a3540236fdfbf06d3ed8090becc4a9648ea9d68310b3478dd3b3f9cadb"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "synthetic disposable test homes only",
+    "five existing synthetic Notes status, restart and open only"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check processes and verified.jsonl before continuing. Expect verified-audit and after-d groups on this exact revision. Never retry live work.",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
+  "usage": null,
+  "previous_sha256": "da6b8f3a20d77e42df1a523d3b09baf468576a164f689da53ccf6d0976e1b51f"
+}

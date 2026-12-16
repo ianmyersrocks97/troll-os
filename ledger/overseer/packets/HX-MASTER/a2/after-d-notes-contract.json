@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie_notes.py",
+    "contract"
+  ],
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "seconds": 89.29699999996228,
+  "exit": 0,
+  "available_ram_before": 31871614976,
+  "log": "after-d-notes-contract.log",
+  "sha256": "2582268a2ca4707c6066ce9290249fb4b2993bf9ae812e5c865cc26ad7917a7f"
+}

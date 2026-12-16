@@ -1,0 +1,31 @@
+{
+  "verified_head": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "development_done": 120,
+  "blocked": 24,
+  "original_done": 105,
+  "reviewed_additions": 7,
+  "focused_logs": 44,
+  "historical_log_paths": 1012,
+  "historical_check_references": 1074,
+  "intake": {
+    "BLOCKED": 9,
+    "DEFERRED": 14,
+    "ARCHIVE": 1
+  },
+  "baseline": {
+    "expected": 146,
+    "references": 165,
+    "captured": 146,
+    "pass_count": 146,
+    "failed": 0,
+    "unrun": 0,
+    "excluded_interpreter_attempts": 0
+  },
+  "interpreter_reconciliations": 80,
+  "extra_runs": 18,
+  "reopened": 5,
+  "citations": 18,
+  "cpu_status": "BLOCKED",
+  "release": "WITHHELD",
+  "active_jobs": 0
+}

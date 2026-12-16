@@ -1,0 +1,43 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 62,
+  "utc": "2026-12-16T09:04:57.812894+00:00",
+  "HEAD": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "HX-MASTER",
+  "dependencies": [
+    "W28-REC",
+    "W28-NOTES",
+    "W32-UI",
+    "W31-BOX",
+    "W14-GUEST"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "Historical audit covered 120 DONE packets and 1,012 distinct log files representing 1,074 check references. Verified accepted builds and review ancestry. Windows box ran twice with denial and cleanup. Guest replay and saved restart passed. Serial Notes group in progress.",
+  "acceptance_check": "Confirm all 18 supplemental exit codes, exact revisions, log hashes, denied mutations and prior deliveries. Separate held intake from product coverage.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\ledger-verified.json": "8cec7e4c9239f667910d31b2cde3d7ccf1b37c1af3f1218529ca017d1d1bbe16",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\ledger_records15.py": "4ab384cb36c4256f3ed2e7f393a4c4a9ae47a9cbf065442803ad7c10b75c9ace",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\after-d-saved.log": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\after-d-saved.json": "7314458295c4b0f632354ee4c2fe30faf0e02164909602046c8dec443a13e01a",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\after-d-guest.log": "0db7c380df3664b0ec26eec7e7aca86f181eb7146a2e864818f7e23523775829",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\after-d-guest.json": "754cbb18ab28f964aa6e75cb68b99d15ebae74a2e8567ab892395d4268f56853",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\delivery-after-d.json": "a04543c2e01bcb2b0ae9c0976c544ed555a507ff534a1823d09ea356b9fbabcc",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\box-after-d.log": "737702b757b7499fd90b47398a29ff2a688a5685f2ca86b8e06b48a07383a983",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\box-after-d.json": "9f1bc2d07bf29d1c197b4eeae431e355b2972d49b20c8a2dadb04b23f0ff76e1",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-061.json": "f4e76457e9ace3b6dabc974d6d07e2e719e39bb44ef90645bf165664bf3f75a0"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Only observe the existing after-d runs while live. Check all nine Windows Notes, desk, DBOS and six keyboard dashboard groups, then audit on the same revision.",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
+  "usage": null,
+  "previous_sha256": "f4e76457e9ace3b6dabc974d6d07e2e719e39bb44ef90645bf165664bf3f75a0"
+}

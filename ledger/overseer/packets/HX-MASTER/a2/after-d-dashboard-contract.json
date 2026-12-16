@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie_dashboard.py",
+    "contract"
+  ],
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "seconds": 0.14000000001396984,
+  "exit": 0,
+  "available_ram_before": 32352718848,
+  "log": "after-d-dashboard-contract.log",
+  "sha256": "d67554be17d93d7015985d31d61c0a1662ee0348872020c9af954c54dd47054e"
+}

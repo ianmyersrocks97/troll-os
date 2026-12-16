@@ -1,42 +1,21 @@
-# HexGenieOS handoff | Session 14 | 15 December 2026 Pacific
+# HexGenieOS + HIVE | Session 15 | 16 December 2026 UTC
 
-**BLOCKED** with 113/137 development tasks done. The original 105/129 is unchanged. W28-NOTES is the eighth later addition. No ready, waiting, parked or running tasks. [Receipt](../../receipts/MASTER-session14.md) · [JSON](../../receipts/MASTER-session14.json) · [Release gates](../../receipts/release-readiness-session14.json) · [Prerequisites](packets/HX-MASTER/a1/unblocks.json)
+**BLOCKED at G1.** The original queue is still 105/129. Session 14 was 113/137. Seven reviewed changes bring the continuation to 120/144. Twelve technical and twelve resource or decision blockers remain. No active, waiting, parked or ready work. Release is withheld, with no production base or URL.
 
-Work only at D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Follow the reviewed continuation from 98a2d30 through df7fde7 and 36eb1d9. Find the evidence commit with git log -1 --format=%H -- ledger/overseer/HANDOFF.md. No production base or deployment URL. Check the [owner exception](../../decisions/OWNER_2026-12-13_full_access.md), [I-01 and I-02](OWNER_QUEUE.md), D16, [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md) and [serial checkout](isolation.json). Verify root, branch and STOP before writes. No drive-root Git. Protect the dirty owner checkout and existing disks.
+Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-20261213`. The reviewed product and test revision is `a0bb06177bf69a29cb679113a8893e3d94af04f0`. Its successor records evidence only. Check the [rolling checkpoint](packets/HX-MASTER/a2/checkpoint.json), [summary](summary.json), [chain](packets/HX-MASTER/a2/receipt-chain.json), [Session 14 handoff](HANDOFF.md.session14) and [Session 15 report](../../receipts/MASTER-session15.md). Source lineage runs through 36eb1d9, 843be9c and the seven [accepted changes](packets/HX-MASTER/a2/dependencies-final.json). Keep the owner checkout, branch tips, previous receipts, sealed data, W34 failure and guest disks unchanged.
 
-## Resume
+## Resume from this directory
 
-1. Use D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe with -IB from this worktree. Run tools/overseer/queue.py summary, protect and gatecheck W28-NOTES separately. Read the [scope](packets/HX-MASTER/a1/scope.md) and [thresholds](packets/HX-MASTER/a1/thresholds.json). No background runner. VANTA location is unresolved.
-2. [Windows notes](../../reports/W28_NOTES.md) start manually. Run scaffold/workspace/genie.py notes restart then scaffold/workspace/genie.py notes open wo-80b057d07c78e7f3. All five persisted jobs reopened byte-identically. [Integration](packets/W28-NOTES/a1/integration.json) passed review and all 146 regression commands. Serialize resource-sensitive groups. Preserve the rejection logs.
-3. G1 needs credential and network isolation, an approved CPU server with reviewed template, tokenizer, lifetime and real completion. GPU remained below 2 GiB free. No model or OBS changes. Finish full controller fault and recovery trials before composition. [Fault probes](packets/HX-MASTER/a1/faults/result.json) are limited in scope.
-4. [W14 authority](packets/W14-GUEST/a1/approval.md) still covers planned disposable guest tests. Use the [builder contract](packets/HX-MASTER/a1/builder-contract.md). Resolve allocation, security version conflicts, licences, findings and ABI before payload. Preserve [the failed product attempt](../../receipts/W34-session11.md). No product VM, signing, rollback or release.
-5. [Intake](packets/HX-MASTER/a1/intake/index.json) is metadata only. Keep real trials behind G1. [W25 custodian](packets/HX-MASTER/a1/custodian.md) retains all unseen content off-workspace. No billing, credentials or live desktop approval.
+```powershell
+& 'D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe' -IB ledger/overseer/packets/HX-MASTER/a2/verify15.py
+```
 
-## All remaining work
+This read-only check verifies the earlier 313 entries, current receipt chain, saved fixture evidence, final tests and ledger. Expect BLOCKED with 120/144 and no task launch. If the checkpoint or source differs, reconcile the last valid chain with HEAD, actual jobs, locks, DBOS workflow IDs, STOP files and protected state before doing anything else. Never run a command solely because a receipt contains it.
 
-- **S0-04** (BLOCKED_HARD) No authenticated disposable repair engine or separate VERIFY environment for sealed suites.
-- **S0-05** (BLOCKED_OWNER) Requires separately resealed suites and a controlled failover and restore on two eligible live routes.
-- **S0-07** (BLOCKED_HARD) Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.
-- **S0-08** (BLOCKED_HARD) Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.
-- **S0-09** (BLOCKED_HARD) Historical attempt ended before product boot. Local development trials authorized. A replacement artifact still needs provenance, terms, scan resolution, signature enforcement and verified VM rollback.
-- **W03** (BLOCKED_OWNER) No independent human references and held-out ratings for the anchored rubric.
-- **W07** (BLOCKED_OWNER) Live route identity, resource headroom and tested failover to a second model are unproven.
-- **W09** (BLOCKED_HARD) Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.
-- **W14** (BLOCKED_HARD) Fedora exceeds the reviewed allocation and lacks verified clean layers. Debian configuration passed, but native root, dynamic build inputs and findings remain open. Neither has a bootable image, admitted model or signed recovery.
-- **W18** (BLOCKED_OWNER) D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.
-- **W19** (BLOCKED_OWNER) No second authorized PC or relay for independent pairing, disconnect and power measurements.
-- **W20** (BLOCKED_OWNER) Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.
-- **W21** (BLOCKED_OWNER) 56 current hashes match session 10. Need the 29 missing original hashes, APKs and isolated rendering.
-- **W22** (BLOCKED_OWNER) No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.
-- **W23** (BLOCKED_HARD) No common release candidate. Ten blocked and ten unrun despite Windows and Linux development checks.
-- **W24** (BLOCKED_OWNER) No signed OS and packaged previews with the site, rollback proof and public launch approval.
-- **W25** (BLOCKED_OWNER) No independently sealed retention set for evaluating the development-only correction experiment.
-- **W26** (BLOCKED_OWNER) No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.
-- **W27** (BLOCKED_OWNER) Cross-owner devices, public isolation and separate security and economic decisions are unavailable.
-- **HI-03** (BLOCKED_HARD) Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.
-- **HI-04** (BLOCKED_HARD) Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.
-- **HI-05** (BLOCKED_HARD) No admitted, isolated DeerFlow, Hermes or OpenHands build for a verified specialist trial.
-- **HI-06** (BLOCKED_HARD) Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.
-- **HI-08** (BLOCKED_HARD) No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness².
+1. Read [owner decisions](OWNER_QUEUE.md), [scope](packets/HX-MASTER/a1/scope.md), [floors](packets/HX-MASTER/a1/thresholds.json), [the 24 first causes](packets/HX-MASTER/a2/owner-inputs.md) and [I-02](isolation.json). Use the existing serial queue and separate review. No persistent service. The historical VANTA location is unresolved.
+2. Recheck W07 and W28 first. The [two GGUF files](packets/HX-MASTER/a2/admission-a.json) lack independent base-template and tokenizer comparisons. Check for approved local revisions of Nanbeige/Nanbeige4.3-3B first and openai/gpt-oss-20b separately. Do not load either without admission. No alternative route qualifies. Preserve occupied servers and OBS.
+3. When admitted, prove local-only connectivity and file isolation for a single CPU worker, explicit reviewed template, context 4096, input at most 2048, output at most 128, one slot, zero offloaded layers and flat GPU use. Then trace a new controller request through HIVE, validate the answer, restart, reopen and fail with the backend disabled. The [rejected action](packets/HX-MASTER/a2/controller-c.json) never made a job. No direct model diagnostic can substitute.
+4. Retest outstanding G1 faults on the admitted path, including actual sleep and GPU contention in an authorized disposable environment. G2, G3 and real software trials wait for G1. OD1 permits fixtures only. OD2 and OD18 exclude live desktop effects. OD13 reserves unseen cases to an independent custodian. D16 keeps provider activation disabled.
+5. Recheck W14 inputs against the [builder contract](packets/HX-MASTER/a1/builder-contract.md), [Fedora deficit](packets/HX-MASTER/a2/fedora.json), [Debian security lock](packets/HX-MASTER/a2/bootstrap-security.json) and [ABI gaps](packets/HX-MASTER/a2/abi-projection.json). Earliest recorded index expiry is 2026-12-22 14:12:13 UTC. Refuse expired inputs. No remote refresh under the current campaign.
 
-[Dependency chains](blocked-chains.json) · [Prior session](../../receipts/W14-session13.md)
+[Release and Appendix C](../../receipts/release-readiness-session15.json) · [All software obligations](packets/HX-MASTER/a2/software-v2.csv) · [Phase and alias mapping](packets/HX-MASTER/a2/scope-v3.json) · [Final verifications](packets/HX-MASTER/a2/final-checks.json) · [Machine receipt](../../receipts/MASTER-session15.json)

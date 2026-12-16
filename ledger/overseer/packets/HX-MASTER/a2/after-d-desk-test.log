@@ -1,0 +1,41 @@
+trial-xql6usx_ desk exit 0
+
+PANTHEON   /   Ask Genie
+Project fixtures only. Offline CPU. No model or network.
+For synthetic note comparisons and checklists run genie.py notes help.
+1  Research recovery and cancellation     2  Compare CSV and PDF contracts
+R Sources   P Plan   M Make request   D Do queued work   O Open   T Status
+H Hold   U Resume   C Cancel   W Withdraw   Q Close and keep work
+Use a key followed by Enter. Start with 1 or 2.
+
+> brief / choose R for sources
+Recovery and cancellation
+
+> brief / choose R for sources d8671b
+Verified report.md and report.html in D:\hive-work\hx-
+resume-20261213\integration\runtime\w28-genie\trial-
+xql6usx_\wo-5ed88991b1cc0cec\saved
+Edit a copy to preserve the verified original.
+
+> brief / ACCEPTED
+wo-5ed88991b1cc0cec  brief  ACCEPTED  2/2   attempt 1  open
+wo-a49aea1dfc8d2b6f  compare  ACCEPTED  2/2   attempt 1  open
+
+> brief / ACCEPTED
+
+trial-xql6usx_ status exit 0
+wo-5ed88991b1cc0cec brief 70764aed647c2d8f5794e6e38b9639d4c4cb982bc1e4eb74e4835e3ac1276193 2 rankings / 1 result / 1 acceptance
+wo-a49aea1dfc8d2b6f compare 2f39727014c91f61e41d2d320788650e74064425f394fe50829b413b9326f7a7 2 rankings / 1 result / 1 acceptance
+trial-xql6usx_ restart exit 0
+trial-xql6usx_ open wo-5ed88991b1cc0cec exit 0
+wo-5ed88991b1cc0cec brief 70764aed647c2d8f5794e6e38b9639d4c4cb982bc1e4eb74e4835e3ac1276193 2 rankings / 1 result / 1 acceptance
+trial-xql6usx_ open wo-a49aea1dfc8d2b6f exit 0
+wo-a49aea1dfc8d2b6f compare 2f39727014c91f61e41d2d320788650e74064425f394fe50829b413b9326f7a7 2 rankings / 1 result / 1 acceptance
+trial-xql6usx_ open wo-a49aea1dfc8d2b6f exit 1
+trial-xql6usx_ withdraw wo-5ed88991b1cc0cec exit 0
+trial-xql6usx_ open wo-5ed88991b1cc0cec exit 1
+trial-xql6usx_ withdraw wo-a49aea1dfc8d2b6f exit 0
+trial-xql6usx_ open wo-a49aea1dfc8d2b6f exit 1
+trial-xql6usx_ submit brief exit 1
+withdrawn exports: zero original plaintext file hashes, edited Markdown preserved
+test passed in 77.88 seconds

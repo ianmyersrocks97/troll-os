@@ -1,0 +1,14 @@
+trial-lr0q_qy3 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-lr0q_qy3 fault after exit 0
+trial-lr0q_qy3 restart exit 0
+mismatched application {'job': 'wo-a227e9caa2b3931b', 'state': 'CLAIMED', 'attempts': 2, 'exit': 1, 'seconds': 4.063, 'action': 'restart', 'problem': 'ValueError DBOS recovery identity mismatch'}
+trial-lr0q_qy3 restart exit 0
+[{'job': 'wo-a227e9caa2b3931b', 'state': 'ACCEPTED', 'attempts': 3, 'exit': 0, 'seconds': 10.985, 'action': 'open', 'problem': None}]
+DBOS ('wo-a227e9caa2b3931b', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]
+trial-lr0q_qy3 open wo-a227e9caa2b3931b exit 0
+wo-a227e9caa2b3931b harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-lr0q_qy3 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-lr0q_qy3 restart exit 0
+[{'job': 'wo-a227e9caa2b3931b', 'state': 'ACCEPTED', 'attempts': 3, 'action': 'open'}]
+DBOS ('wo-a227e9caa2b3931b', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]
+PASS test

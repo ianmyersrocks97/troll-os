@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-16T09:22:20.077988+00:00",
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "pins": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+  "data": {
+    "nanbeige": {
+      "bytes": 2793675360,
+      "mtime_ns": 1797120620268231800,
+      "sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+      "matching_metadata_filenames_in_weight_directory": 0
+    },
+    "incumbent": {
+      "bytes": 12109565632,
+      "mtime_ns": 1788250459076241400,
+      "sha256": "65d06d31a3977d553cb3af137b5c26b5f1e9297a6aaa29ae7caa98788cde53ab",
+      "matching_metadata_filenames_in_weight_directory": 0
+    }
+  },
+  "scope": "Approved pins and two model directories only. No model or tokenizer execution, no remote acquisition.",
+  "status": "BLOCKED",
+  "fallback": "NO_ALTERNATIVE"
+}

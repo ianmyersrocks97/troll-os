@@ -1,0 +1,125 @@
+{
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "source": {
+    "path": "ledger/overseer/packets/HX-MASTER/a2/wheel-markers.json",
+    "bytes": 8975,
+    "sha256": "3013e9158a8ecc054b0886a9d6c0b389f55dcbf4dbcb323010b5b9ff169c2b5b"
+  },
+  "platform": "Linux x86_64 CPython 3.13.5",
+  "root": "dbos==3.7.0",
+  "projects": 11,
+  "extras": {
+    "dbos": [],
+    "pyyaml": [],
+    "python-dateutil": [],
+    "croniter": [],
+    "psycopg": [
+      "binary"
+    ],
+    "click": [],
+    "sqlalchemy": [
+      "asyncio"
+    ],
+    "typing-extensions": [],
+    "six": [],
+    "psycopg-binary": [],
+    "greenlet": []
+  },
+  "edges": [
+    {
+      "parent": "dbos",
+      "child": "pyyaml",
+      "requires": "pyyaml>=6.0.2",
+      "found": "6.0.4"
+    },
+    {
+      "parent": "dbos",
+      "child": "python-dateutil",
+      "requires": "python-dateutil>=2.9.0.post0",
+      "found": "2.9.0.post0"
+    },
+    {
+      "parent": "dbos",
+      "child": "croniter",
+      "requires": "croniter>=6.2.4",
+      "found": "7.0.0"
+    },
+    {
+      "parent": "dbos",
+      "child": "psycopg",
+      "requires": "psycopg[binary]>=3.1",
+      "found": "3.3.10"
+    },
+    {
+      "parent": "dbos",
+      "child": "click",
+      "requires": "click>=8.1",
+      "found": "8.5.1"
+    },
+    {
+      "parent": "dbos",
+      "child": "sqlalchemy",
+      "requires": "sqlalchemy[asyncio]>=2.0.43",
+      "found": "2.0.59"
+    },
+    {
+      "parent": "dbos",
+      "child": "typing-extensions",
+      "requires": "typing-extensions>=4.6",
+      "found": "4.16.0"
+    },
+    {
+      "parent": "python-dateutil",
+      "child": "six",
+      "requires": "six >=1.5",
+      "found": "1.17.0"
+    },
+    {
+      "parent": "croniter",
+      "child": "python-dateutil",
+      "requires": "python-dateutil",
+      "found": "2.9.0.post0"
+    },
+    {
+      "parent": "psycopg",
+      "child": "psycopg-binary",
+      "requires": "psycopg-binary==3.3.10; implementation_name != \"pypy\" and extra == \"binary\"",
+      "found": "3.3.10"
+    },
+    {
+      "parent": "sqlalchemy",
+      "child": "greenlet",
+      "requires": "greenlet>=1; platform_machine == \"aarch64\" or (platform_machine == \"ppc64le\" or (platform_machine == \"x86_64\" or (platform_machine == \"amd64\" or (platform_machine == \"AMD64\" or (platform_machine == \"win32\" or platform_machine == \"WIN32\")))))",
+      "found": "3.5.6"
+    },
+    {
+      "parent": "sqlalchemy",
+      "child": "typing-extensions",
+      "requires": "typing-extensions>=4.6.0",
+      "found": "4.16.0"
+    },
+    {
+      "parent": "sqlalchemy",
+      "child": "greenlet",
+      "requires": "greenlet>=1; extra == \"asyncio\"",
+      "found": "3.5.6"
+    }
+  ],
+  "universal_candidates": [
+    "click-8.5.1-py3-none-any.whl",
+    "croniter-7.0.0-py3-none-any.whl",
+    "dbos-3.7.0-py3-none-any.whl",
+    "psycopg-3.3.10-py3-none-any.whl",
+    "python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+    "six-1.17.0-py2.py3-none-any.whl",
+    "sqlalchemy-2.0.59-py3-none-any.whl",
+    "typing_extensions-4.16.0-py3-none-any.whl"
+  ],
+  "need_compatible_artifacts": {
+    "greenlet": "3.5.6",
+    "psycopg-binary": "3.3.10",
+    "pyyaml": "6.0.4"
+  },
+  "status": "BLOCKED",
+  "limits": "Static projection from eleven cached distributions. Recheck actual candidate wheel metadata, environment markers, license, hashes, ABI and imports in the offline guest. No new package or build admitted."
+}

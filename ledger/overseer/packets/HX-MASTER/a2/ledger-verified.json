@@ -1,0 +1,1573 @@
+{
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "entries": {
+    "A-01": {
+      "merge": "a714ca88e882721d8518fb3ddbdaa0bf10e42fdf",
+      "build": "1055de947e7f4337138b80bbbe91bf8a50802e0b",
+      "receipt": {
+        "path": "ledger/overseer/packets/A-01/a1/integration.json",
+        "bytes": 3617,
+        "sha256": "b8585a16a339950d2941b1c47810e4cb9f3521bad25e18db5ad5787337a3a158"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "A-02": {
+      "merge": "49ef201b4cee54c2e3bd213fdbde8e8830ae3c45",
+      "build": "194469b6f9dc8e85621ccee9317e9f72a63d459f",
+      "receipt": {
+        "path": "ledger/overseer/packets/A-02/a1/integration.json",
+        "bytes": 3607,
+        "sha256": "66b9be597f89b6b7a1f202917bd66c4c683b0083971edf0dbca3f4e369c9db99"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "HX-NEXT-06": {
+      "merge": "4c7872e4273765fab03c50cc53494698549a54f9",
+      "build": "4124fe913f37e72e948029ddae45ac4f6e940fde",
+      "receipt": {
+        "path": "ledger/overseer/packets/HX-NEXT-06/a1/integration.json",
+        "bytes": 15940,
+        "sha256": "c4ad8ab9d83d5cbd6b30464551beb4642aef7017c532b040b9ac56a81cc82f3d"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W00": {
+      "merge": "7408967e2271059e3ccb0e9259c6b992397e5174",
+      "build": "46068e7db0d9d35b48b915c73bd88c84b2f1b7ba",
+      "receipt": {
+        "path": "ledger/overseer/packets/W00/a2/integration.json",
+        "bytes": 3633,
+        "sha256": "8f54bb832064f5cfacc9e22d6b47acf1676e3b045a21d89af38a352759ab22f4"
+      },
+      "reviewer": "codex",
+      "attempt": 2,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W01": {
+      "merge": "35201aac0078093d5bd82d05b1c457ae87c3ed79",
+      "build": "fc03e01f26974231f555479075f2cb61f3acb354",
+      "receipt": {
+        "path": "ledger/overseer/packets/W01/a1/integration.json",
+        "bytes": 3969,
+        "sha256": "82d66ced70541d88ade3660f26ecd728f2e6e3d9264f91451ac8cdbbb009e4bb"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W02": {
+      "merge": "a65b964b4789368f2578dc26bcab4d087a546ed1",
+      "build": "fe590ebf60fcde8b4940f2762a1085f56237b6c7",
+      "receipt": {
+        "path": "ledger/overseer/packets/W02/a1/integration.json",
+        "bytes": 6381,
+        "sha256": "00b1ee854349106bb399a2e8fc3e84f91e04597799489c31624edf2dd267a637"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W04": {
+      "merge": "29c6289b7cbed6a0970e18237fa92b2a5843795f",
+      "build": "ac59e93a6a5f014f48abd9b61daf2d3ace0c13b2",
+      "receipt": {
+        "path": "ledger/overseer/packets/W04/a1/integration.json",
+        "bytes": 27320,
+        "sha256": "e2923010503e3d959d6201b5366569dc5499c4c4bd71549fbf10e49d4bc56b57"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W05": {
+      "merge": "023d7b6e2f50871967f681d0d3e94c1632fc6341",
+      "build": "c42268a8a762950ede6e6e8eac7ad3b5ca7cbacd",
+      "receipt": {
+        "path": "ledger/overseer/packets/W05/a1/integration.json",
+        "bytes": 35798,
+        "sha256": "5e1d5b442bc09cc28aea2cb02aaaa0cc52962b4cfb3056090665ac541a7a9012"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W06": {
+      "merge": "016669318c7e1aec26e73cd0a1d0d80d25c108bb",
+      "build": "8a97ee15eb8f426a8527be6700692beccffca194",
+      "receipt": {
+        "path": "ledger/overseer/packets/W06/a1/integration.json",
+        "bytes": 31919,
+        "sha256": "f0f3a60a49ddf7c44b1f03ffad820c384b85eb3edd5e15e1dd8d95e201888fe5"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W08": {
+      "merge": "a383c943cc261d7e8977eef67413ce7fc14d3704",
+      "build": "34f43878b9330a5dc16f58bcc7eb551152c96d52",
+      "receipt": {
+        "path": "ledger/overseer/packets/W08/a1/integration.json",
+        "bytes": 32053,
+        "sha256": "d906d90359a19364d4367913e75be54286654f385677b1d0cb083a981ec81c6c"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W10": {
+      "merge": "2444b068f79efe82edd605e556be0abc8ae4f467",
+      "build": "bd4c9395149c324b9e9c5f1f14c5f129762eda28",
+      "receipt": {
+        "path": "ledger/overseer/packets/W10/a1/integration.json",
+        "bytes": 27089,
+        "sha256": "cd43b3f806ba5473bb95c3483cb271b072d010d8069501c7f02313960732109f"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W11": {
+      "merge": "1af7dbadcd30d9528fdc3f9e0a6921b4aaa477c9",
+      "build": "3ed11e975f65b2584912324dacaf6419dedae3bc",
+      "receipt": {
+        "path": "ledger/overseer/packets/W11/a1/integration.json",
+        "bytes": 49550,
+        "sha256": "fbcddcf80d8228d02bc757ac9bf53d7fef1b81f8c514aae33d71e501c29ae2e5"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W12": {
+      "merge": "4793f385d3f93172ef88f97fb8b762ed3ba96cf4",
+      "build": "82285f7a72f9e5fd4b62f8c29d1918e5984776fc",
+      "receipt": {
+        "path": "ledger/overseer/packets/W12/a1/integration.json",
+        "bytes": 16986,
+        "sha256": "9fd4cfcf363064da0e335a74c9b111b99eef0d49a2b962f21df8b5a6a4dcf25f"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W13": {
+      "merge": "19de72afbd73da2d1a2ceca45757cebef65c16f0",
+      "build": "90a1a8ec8af8c4747bd192d8ab5fbb1514252a71",
+      "receipt": {
+        "path": "ledger/overseer/packets/W13/a1/integration.json",
+        "bytes": 15276,
+        "sha256": "93f3d091250c95d6b47e48cd8d1692acb280430cf8366d9ab018b0dc920cbb7e"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W15": {
+      "merge": "60a502a3f2b947ca295a87be9f2498294b6337f3",
+      "build": "36cebf5258a8b4d25a45f6903dd3375e4c8904db",
+      "receipt": {
+        "path": "ledger/overseer/packets/W15/a2/integration.json",
+        "bytes": 15524,
+        "sha256": "166fd929508021497447305d18b42e9e80a28c7f16000dedfbc83c7578247980"
+      },
+      "reviewer": "claude",
+      "attempt": 2,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W16": {
+      "merge": "3bbe2016b6e4e45636b5b0c352c24ead124ca628",
+      "build": "22e6f296e8388e4dbae93d4fa970d78f8df2b68d",
+      "receipt": {
+        "path": "ledger/overseer/packets/W16/a1/integration.json",
+        "bytes": 8952,
+        "sha256": "a9ff06d6329514a6abc566110672d3cf50767df807e211eea57ec7ddb3640a3b"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W17": {
+      "merge": "bab5ae4c884848f8030140a895fe6a89c162b6a7",
+      "build": "77a106737fa7d71033119682460510c786b08e41",
+      "receipt": {
+        "path": "ledger/overseer/packets/W17/a1/integration.json",
+        "bytes": 25500,
+        "sha256": "e6b592b7555e626367b52fa19e8a8eeaf04f4fb10a3a93bd468fae99a85ab5d4"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "HI-00": {
+      "merge": "df9afe47ba575876a749a02039b2a1b8dac1aad6",
+      "build": "017f2f1b9e4a44d6ca01d916a04d8abe18193a1e",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-00/a1/integration.json",
+        "bytes": 3645,
+        "sha256": "f9934abf1ca582705112bb919b53a8587090e06502923f61efe4e3600e9dc20a"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "HI-01": {
+      "merge": "76ebed965a45feacc934ffc25c0175b4266db773",
+      "build": "ba8d6b7e7f916c301e4aea85c58014efa8d7cd83",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-01/a1/integration.json",
+        "bytes": 6553,
+        "sha256": "c480ce2dbe9948a34b05b3b14d83c078d64e6b182f5596991e714f1391e1faaf"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "HI-02": {
+      "merge": "7a834e1e3363bd7942b4618e0f1782bffdae339f",
+      "build": "a354b3e94247672dd4367d9102519fa3fe7a1c0e",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-02/a1/integration.json",
+        "bytes": 21925,
+        "sha256": "5f24c3703f1006942b0c36323ed24e868d246c0846de1935703dd19504ca698a"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "HI-07": {
+      "merge": "c0abfc077ca55b1f34d40f53b36f6807aa1a072b",
+      "build": "3b15d95a9a4f908c4781e86448a798015703d56a",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-07/a1/integration.json",
+        "bytes": 3611,
+        "sha256": "a4a0a6fbd46d3d7b697f98b35d9f53f6d6cac4119c39e9e3ce4baa9e527b8926"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "HI-09": {
+      "merge": "243bdd218ca4e75183b5178f1af45df1ccf9b9cc",
+      "build": "5ff1de9fe1a991858e7a5567cb10b3213112131d",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-09/a1/integration.json",
+        "bytes": 3539,
+        "sha256": "76545bf5730eceb7039c7dee7091317e6d52221ec5342ad2487f229eaab84414"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "HI-10": {
+      "merge": "720b7ca8538006f8efa75999934329e118123c8b",
+      "build": "67fb2a0d3532cd3e7323f0f5ad6991a1583b5113",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-10/a1/integration.json",
+        "bytes": 3921,
+        "sha256": "8d40514fcfd65cc644e0d0b223c0942088c7085f9d15bd8742067110e3699728"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-01": {
+      "merge": "3a892799ee1fd36e725756d53863aab350a62c06",
+      "build": "1fa451052513c52e7b6820b7fe5ca1945d0a1795",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-01/a1/integration.json",
+        "bytes": 12089,
+        "sha256": "6f35feaf975cdc3ac065ff4e416214d3f0489b75c048509beb0a08275cb81d84"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-02": {
+      "merge": "39a94c8280a7386e7a7fb7327500d01177fd8cc8",
+      "build": "dd26ef1d4e02a9cd4a0d186e7e3d5052b73cf0b0",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-02/a1/integration.json",
+        "bytes": 20887,
+        "sha256": "5e61f1f8026492811b32c09e526322f7cdd19d5937858931c2ba480d62bf6d6c"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-03": {
+      "merge": "b0b968400a82994a4b94ef4819179c296f867207",
+      "build": "107bfcd70372a9f9f591a18853b0bca23de640dd",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-03/a1/integration.json",
+        "bytes": 18035,
+        "sha256": "bb47fc180dfe83beba34eec66887fdf4232187ea9a3e10e60711d97248be5a0f"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-04": {
+      "merge": "ca76a04cfc0955beb6e2d33f4fe684ffb78ffb83",
+      "build": "d7fad645f78d444f86507036b36f40a9fe9a87a0",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-04/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "bccd7e847c5dd27be4607fab7e43abdb8355f94b33fb5692a63f9cfabca83a12"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-05": {
+      "merge": "8ae76d4d464d273259ac0e2e71d8f9c17eec0a11",
+      "build": "3446d497da1dc3cbca27dd72134bad72dca66221",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-05/a1/integration.json",
+        "bytes": 9644,
+        "sha256": "6a3bda40d50f8edaf9ac8f24a69aa1daa28384446c2d14ec3626016afa7ea37b"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-06": {
+      "merge": "17040fd2b3026ad9c70a0a90cecc025451829940",
+      "build": "00dddf1d92097dbdcc994552a412953d104f5fd6",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-06/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "28a498d686ae0889cabb40473d42624be1ec55cbef7438b797ac80226fda19ad"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-07": {
+      "merge": "51314de9430d0029f925ea164dff6d9b6cb1ad5d",
+      "build": "55eac450d0af6863ee6c80ad4895aef5be3c20c7",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-07/a1/integration.json",
+        "bytes": 14377,
+        "sha256": "3ba6b01b4bc5f53e001e4ac0a230f8f99e42a4f76fee1fb980f4e25e51777b0d"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-08": {
+      "merge": "6855fe9ec68d12b8eae4084dae0205891393a27d",
+      "build": "b1f3c06446b2e271d83fdb3f508f9320ac930567",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-08/a1/integration.json",
+        "bytes": 13558,
+        "sha256": "16d08473c85ef7b3cce1730ee53dc1577a801b0f0e22c11b5fbf0c3ac38c38c9"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-09": {
+      "merge": "31125ac6aefcaf90ab61918101580f95e31de5d6",
+      "build": "7746eae4d03aaa0541500b8760c36e120c494105",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-09/a1/integration.json",
+        "bytes": 14380,
+        "sha256": "c6eb1436f597c1f08c547d0d8df87614a0427a98ce9a137458b314cbd0c6b7d0"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-10": {
+      "merge": "a50b50e1f534cc123299519407eb4261f61b198c",
+      "build": "ef465c84bdfe95df312144cac769172e1d328103",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-10/a2/integration.json",
+        "bytes": 4175,
+        "sha256": "53b44a59519c38c3ab3249d0fe17026ec84901d031d48f03a285b56f7cd29d76"
+      },
+      "reviewer": "claude",
+      "attempt": 2,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-11": {
+      "merge": "bcbb398811078c40f9bf77a864da195c43edc4f1",
+      "build": "36ef5d921f27d2a442251af1ef80349fe179dfc4",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-11/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "77857fdc8a4eaa54dc6098d8ab6f03725605e23182b9609a34be1af44ec98019"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-12": {
+      "merge": "e125ca47621c59dc4e200792225942cfd53dca17",
+      "build": "d81cb40a2f83f1f8342ef7c32c8436840af18937",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-12/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "16ca288f57ac38dd5a54bf28f6c71cfa035b2170156857062873756cac944f65"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-13": {
+      "merge": "a0e374b828e0b01d400ef981955aa730e77999a9",
+      "build": "79ffedb4a1f645fb5a63f63f92c29d312d194ea4",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-13/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "a8106f4bf6cf4fab4d228fcbadd6294069fb8141fd2ff3a84b1dbf42a2284c2b"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-14": {
+      "merge": "db5589a49d3fde4f1ae7c058e3cdba87e284388b",
+      "build": "0302069874b1bc65e2a9f2281c9cb02572971386",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-14/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "e22ba31ad769ab046b0220127c12734534143b217b000c571e327ccb653e40e8"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-15": {
+      "merge": "25ea6acd82195d3d0846d36c934b1b084a24d5de",
+      "build": "036c0f52b62050f0d5309908429505bbca02ab76",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-15/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "96712dd83d90e0ab4277576dc51586e81fbbf84bf13c83bd6d5aa70e77dc0c26"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-16": {
+      "merge": "1bcb70cd2ff6cda78d5a2c007e481b93c7529868",
+      "build": "7550da1adf0da6f4717e0ed4d20a7e9de416adda",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-16/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "8c1c8d5df48c07b0390882fe59acb31e23796a2d0dddf1ceee000b244e1f9d90"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-17": {
+      "merge": "2f8652d3c29a392371ea7ed45c5c0b55a9645959",
+      "build": "8042c21dee3da1585880011c56230d0b153b7643",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-17/a1/integration.json",
+        "bytes": 14375,
+        "sha256": "cfc0c7e9a0e190d0285b78d37e2578239c8cc976bdaf15f6ff0d4909f00add7b"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-18": {
+      "merge": "9c8e13bd82c021c7e43c247778f83f806feb65d1",
+      "build": "5854396470b11883c53c8833db5b409bb759d3f9",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-18/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "76c680286253084acf7e5d7bdfad271d781543c9c6051645385b9fafb538e7c5"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-19": {
+      "merge": "1ee2b26a12a3269adcc55d6113158fac03eea1a6",
+      "build": "5eaf6254a8627586d68742895405091305ec84a3",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-19/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "cc3e32c5e41ef842edc272285f9ba84af430f403892cec4c5ab6ac44fbbd083d"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-20": {
+      "merge": "864b3742aa1c635bbc9990caff38249762e432e3",
+      "build": "8172439c4af6929b58a1148bebf05393158c2278",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-20/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "2d3f4c686c76d9bef25659454177919d5ba571f2c804f7605c5e2c4dde69e8e7"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-21": {
+      "merge": "4823032a78b5b13db0b171e269e970c09b9691f5",
+      "build": "3fb869164690cec7ad3d4216f873defa3fd36e09",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-21/a1/integration.json",
+        "bytes": 13557,
+        "sha256": "783f812dfab49f5f9d83b02a046f9220dcd98c524655db30e99af1d0edfbdd51"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-22": {
+      "merge": "4bb87ec3e2971fb8857744d84003e9daf2250b7e",
+      "build": "cbb3f0f92bad5d56f6a79f72b1dec7b30cb42906",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-22/a1/integration.json",
+        "bytes": 13558,
+        "sha256": "3ef0601e565fb212810013bdbed5dba2abd3909f4584b455d94b81c37f828992"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-23": {
+      "merge": "f3b5566538046212b320bf498c971c70e53e78ce",
+      "build": "3cb1b93d185421d2eba6278ecdc825ca16227e2c",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-23/a1/integration.json",
+        "bytes": 4175,
+        "sha256": "31b334646e26082c6d8e62915ee7241413a5ffc0d4ad19d4e862cbf291617afd"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "TGT-24": {
+      "merge": "6df8d22b62f94faf818c3c1c7d49dd39f2ada93e",
+      "build": "9e971507eebdaa5f083ccf8893d88a84a575c8b9",
+      "receipt": {
+        "path": "ledger/overseer/packets/TGT-24/a1/integration.json",
+        "bytes": 4174,
+        "sha256": "f7bcfaa2b34576a5867e6202190deb26dcbc5444a7faab1cc158f23982cfe31a"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "CLI-REPIN": {
+      "merge": "91d3f2ed22098a21c1372b3606f22612d676b867",
+      "build": "8ea3693f50b46dc09de463c026451815303c66d1",
+      "receipt": {
+        "path": "ledger/overseer/packets/CLI-REPIN/a1/integration.json",
+        "bytes": 3749,
+        "sha256": "797e5f5a3495ec87ac7f733a684d7b1817731804573ae4f7ab226ff25a5d1c62"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-05-ROLLUP": {
+      "merge": "5837eb0486b2577b1a69b48e6b0ed3b46ca6bf33",
+      "build": "311fe8ee7081888419eeab37831567a21d3d42b3",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-05-ROLLUP/a1/integration.json",
+        "bytes": 4508,
+        "sha256": "7e5e8a157e4441d11e4b4d1c19898754fb3f166a1fabb19985cbca0da8b293e8"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-05-RECEIPT": {
+      "merge": "5d125f1c6bb51c291afb2e8c22e9f4021a3b083e",
+      "build": "a826ff89e0472eeb70e97a37ad7343914a2a7898",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-05-RECEIPT/a1/integration.json",
+        "bytes": 9210,
+        "sha256": "8c9f0811764109bb15eb7b493e42def4f66bcf341e6b85d0ebf784dec1efbe5c"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-05-SCOPE": {
+      "merge": "be421228fada6de2265d3bed13a406521e47ab0e",
+      "build": "7eaf219a1c9e029b020c47510f8505ce0bfd0a8b",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-05-SCOPE/a1/integration.json",
+        "bytes": 24383,
+        "sha256": "aa63a9ee0b8f646ed2611e3843212141300483a2536b79b09752ad751a8e5b29"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-06-TEMP": {
+      "merge": "14aaa2372c57a37c4bfbd9d92094598cf3062bd2",
+      "build": "a1e0e182284da2b6ddfa1f462245af51df24ede9",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-06-TEMP/a3/integration.json",
+        "bytes": 16735,
+        "sha256": "c9a246ef30ee2d4be976e8139ff168ffc752a5e3d92016e2aee5152f92339028"
+      },
+      "reviewer": "claude",
+      "attempt": 3,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W03-EXTRACT": {
+      "merge": "c402333f58c4a1e19c3e52ad9aaa685c29d8aaf3",
+      "build": "6d8ac0e9bd1589ed701aa80a19339b4e75d00136",
+      "receipt": {
+        "path": "ledger/overseer/packets/W03-EXTRACT/a1/integration.json",
+        "bytes": 9624,
+        "sha256": "db311158ac095dcd53d85132d90129396564f0b8d902ae6c13eb16708a8a3e3d"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-01-RELEASE": {
+      "merge": "13fe4b06f6b9ab05e771a62b42d396b66aa79f98",
+      "build": "aa4d611319c78bb86d1d86c70b270c06de6b2271",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-01-RELEASE/a1/integration.json",
+        "bytes": 30229,
+        "sha256": "1c559a659bf546770d9750aa1af7acbafd9369999489a7c4f2df5e932dee5864"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-05-FLUSH": {
+      "merge": "dbe2356968dcabf768d26edd99350dfbecc2abed",
+      "build": "2808c4d1d552e57c292b63da5df130ab20837a4d",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-05-FLUSH/a1/integration.json",
+        "bytes": 50975,
+        "sha256": "27c93f46647ac70020d61cdf192d5411994ee4015ee26ca57c478a52de084e9f"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W01-FLUSH": {
+      "merge": "09b84c7c1383c0c232a75177be13228416ec772f",
+      "build": "a632536c06349a5bc483ec9f81d89dba22a53755",
+      "receipt": {
+        "path": "ledger/overseer/packets/W01-FLUSH/a1/integration.json",
+        "bytes": 9878,
+        "sha256": "c0d215b8bcfe83b0690c4434c78101cbd1ff1219211d067bca0c3e4164c22d01"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "A-03": {
+      "merge": "7059cf00c3fa3875b609c3167bc01cb972101c73",
+      "build": "c18bcb4bbfe410a1b01895f3672bc106076f5f3d",
+      "receipt": {
+        "path": "ledger/overseer/packets/A-03/a1/integration.json",
+        "bytes": 10812,
+        "sha256": "c576941952bfe2668a27727af100fd39c01742c06ec83fb325d3e41f65dad7eb"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-01-PEER": {
+      "merge": "fb8b3844fc5c73bd112d2e17b9216d7358eb3856",
+      "build": "af36913b304368f7f7c6b8639c11956e5fe82172",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-01-PEER/a1/integration.json",
+        "bytes": 41056,
+        "sha256": "9646193dd849b1546fa13abc82ad33bd78fa184a5dd878da79faae8946f0b2e4"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-05-SENDER": {
+      "merge": "54c7c647737d5c04214ddd61df728afd9d33c7f0",
+      "build": "4b15871812b0500ed17a22674e31e3d880d90009",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-05-SENDER/a1/integration.json",
+        "bytes": 42532,
+        "sha256": "904212de2e072758b48c3f50fef7da4dc584e244e5399d5d677bfe02b6bd908a"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W05-RECEIPT": {
+      "merge": "3b7f94fac0e037a74a08b2287929e246251d2780",
+      "build": "10a35cc9de818b2418f08fb056730406d6f3d993",
+      "receipt": {
+        "path": "ledger/overseer/packets/W05-RECEIPT/a1/integration.json",
+        "bytes": 39716,
+        "sha256": "ece7998358c3482b7c7e627b5b82c60af5e55c694369fe90380f54caeb750a95"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "A-04": {
+      "merge": "dd1f1eed4b0798766c36e7173de4edca2e731be1",
+      "build": "14098f2393775bdc034d421db88d3bd62cd02d24",
+      "receipt": {
+        "path": "ledger/overseer/packets/A-04/a1/integration.json",
+        "bytes": 12634,
+        "sha256": "7e78d58fe18e847c425c65458f9e6087752a7cb2f28f0c1abf96847a98116a61"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-05-LAUNCH": {
+      "merge": "10ee46ee5ec3dd123fa76f7d051a42841dc11fe5",
+      "build": "7243634192faf238ef0a59740c44b2e0f0a3f6ba",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-05-LAUNCH/a1/integration.json",
+        "bytes": 52125,
+        "sha256": "6834cb78c1df8264aa5d0c25d8d8de314c0ba01c85ee6bc200ea8f75c696ae81"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "HI-02-BASE": {
+      "merge": "1bd7216dc927c68c0993b8af17ed18c1bf079004",
+      "build": "aa7ff189f70ca5b9996f0f482ed1dbae35fccdfd",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-02-BASE/a1/integration.json",
+        "bytes": 22489,
+        "sha256": "c6463481e22bc2447751e7db728e1bf9e267b00ee9b2b33f9de0df04b36392c6"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W03-HOST": {
+      "merge": "3aa71d2b9c98b600f4badfc757a44ae51533600a",
+      "build": "ed904aa8847343afa566aaeaff27e37cbb95a2c7",
+      "receipt": {
+        "path": "ledger/overseer/packets/W03-HOST/a1/integration.json",
+        "bytes": 17613,
+        "sha256": "aa44385dbeead0510b027b38ca72ab794f019c22c2978e7a5ff818d8d8794992"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "A-05": {
+      "merge": "23bf39d7f62d8a527b291f789fc7abbc117ea393",
+      "build": "fd0a8082676225888b41345d5dfbdab96f44e6b3",
+      "receipt": {
+        "path": "ledger/overseer/packets/A-05/a1/integration.json",
+        "bytes": 18731,
+        "sha256": "0212753897d440329463d05c3cb9d48a2ee2317372ff285638baddbcbfbbdbe4"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "A-06": {
+      "merge": "19c0c5062b29b682e708bed87de12cfacc0ac41a",
+      "build": "b01f97e152c2cdf39dba8454e10dd4824c7a3e0e",
+      "receipt": {
+        "path": "ledger/overseer/packets/A-06/a1/integration.json",
+        "bytes": 11530,
+        "sha256": "1c861e14979d10745c4b6b851ec767275044394ef51a6332b942bdbb4f2f211b"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-05-ROOT": {
+      "merge": "f9d051c1bf8d2cc9d72c893f5454fcc7c0fd5e1c",
+      "build": "97b4d67be5db232c813dade2dd067a74b334cecb",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-05-ROOT/a3/integration.json",
+        "bytes": 37819,
+        "sha256": "2e318f6c80c0c3e84ffd089604607643c3c0363f291b808a0922532c17fac03f"
+      },
+      "reviewer": "codex",
+      "attempt": 3,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W01-ROOT": {
+      "merge": "12869b0b211ef1adf4ae2117fcd728923e167a76",
+      "build": "ae2a8de681cc5ef0dbd23d01bfaa1971e0123e15",
+      "receipt": {
+        "path": "ledger/overseer/packets/W01-ROOT/a1/integration.json",
+        "bytes": 9000,
+        "sha256": "cd7209fed18077139d0f7d1bf3693e4bf560b5fd9f1d3c865a95ac413b371a26"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "S0-05-ROUTES": {
+      "merge": "b3560b8e3117b8c9c9410e096213585fe81ad603",
+      "build": "0b049f5bea63a3441276140d2f9a148098641d21",
+      "receipt": {
+        "path": "ledger/overseer/packets/S0-05-ROUTES/a1/integration.json",
+        "bytes": 18560,
+        "sha256": "b61106e727b8b611738c2b8b30b5b96840e0f091889db2c361060937ecb5e118"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "REC-01-PRIVATE": {
+      "merge": "dd6c6e650a91122a52b8313a400d936ded84013e",
+      "build": "027f1c1e37fb37dab9ed7e163aea896b152c80c0",
+      "receipt": {
+        "path": "ledger/overseer/packets/REC-01-PRIVATE/a1/integration.json",
+        "bytes": 45071,
+        "sha256": "5199a3b64ade99b95acdf0cacf937dd497f241e5810017a97dc8234232ba2cdc"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "S0-05-PROJECT": {
+      "merge": "b38f5f3f0b3fc0ab2f101cd674201d109dbd292c",
+      "build": "ce9fa904663fb5c41da55bbd191d83eac2b11693",
+      "receipt": {
+        "path": "ledger/overseer/packets/S0-05-PROJECT/a1/integration.json",
+        "bytes": 33556,
+        "sha256": "fcd265936a0118c4178d2b1227d8123943f7f48cf882005105e2a5e00067984f"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W03-INSPECT": {
+      "merge": "1f6699955b1daf6ec39d26d659381c037c0dfe61",
+      "build": "9c4b86c82ef13fc11e12a294341e628e90d0152b",
+      "receipt": {
+        "path": "ledger/overseer/packets/W03-INSPECT/a1/integration.json",
+        "bytes": 22825,
+        "sha256": "99ecddd14805bdb3cdeedf1ed39f781907441aab46946c6105442557149b9384"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W03-TEST": {
+      "merge": "08aa3c7f50a29f49abed54894f046c3f660bb3ee",
+      "build": "f5ff07365b12bcb94a02a030fc9f73400612aa68",
+      "receipt": {
+        "path": "ledger/overseer/packets/W03-TEST/a1/integration.json",
+        "bytes": 16908,
+        "sha256": "72613cf4c09aa8a09fad988e1d76c68997f386f440060c29371e9df29cf13bc9"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W03-RUBRIC": {
+      "merge": "0493d2936fb9707b91a0b6d3e3ca59a583df490f",
+      "build": "8eff896a65d70c72df945409de3d6dacd703c11d",
+      "receipt": {
+        "path": "ledger/overseer/packets/W03-RUBRIC/a1/integration.json",
+        "bytes": 19059,
+        "sha256": "52e0689c2d57f8dc691da90bc9392630f48e57223933c9d59b311ac7c9335ca9"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W03-COMPOSITE": {
+      "merge": "c2797c43c4fd3dcaecbc4c187e3efe18d54ebffd",
+      "build": "6f393d8cb485f29e26fc007ac3ab7e955ffec064",
+      "receipt": {
+        "path": "ledger/overseer/packets/W03-COMPOSITE/a2/integration.json",
+        "bytes": 33008,
+        "sha256": "eb7a50d1b8a2c9d928edb3beb8d1702f088145d326f999bc8bee1001bd56f1e8"
+      },
+      "reviewer": "claude",
+      "attempt": 2,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W08-FILES": {
+      "merge": "a6d24a95fa99c8278e1496f84f82bbc31bb5822e",
+      "build": "29987667c0f9a76d65d62d0f7b3d6bbd600f7532",
+      "receipt": {
+        "path": "ledger/overseer/packets/W08-FILES/a1/integration.json",
+        "bytes": 25191,
+        "sha256": "61bef4700af0e999eccb66a9c0d0722ff24bf0829c9b8ea1ef8ed1e0738f4643"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W08-DATA": {
+      "merge": "da7761c254b886742651c929264aaded5577faaf",
+      "build": "833fc7e28d4d65351c041d247e763a313dfb2bf9",
+      "receipt": {
+        "path": "ledger/overseer/packets/W08-DATA/a1/integration.json",
+        "bytes": 34178,
+        "sha256": "06749a03b5a07123fb22e4a8c3c172a1e656fe420bc595af5e0b18dba1e8070a"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W08-MEDIA": {
+      "merge": "8a560e32c40312137108babed05b2a441a24102e",
+      "build": "87dea067ec63a215ddf7adf68ea923806f019feb",
+      "receipt": {
+        "path": "ledger/overseer/packets/W08-MEDIA/a1/integration.json",
+        "bytes": 31324,
+        "sha256": "443e0f6b434a2d5c9dc74549ad7daa37ad19a8800a9f815d6622a5a44d772b68"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W08-PDF": {
+      "merge": "1e7beb442295b75617fe0b326ded53c1b22971db",
+      "build": "e3a818e74ce2f29d9f7779d21c0b15a1e8ef921c",
+      "receipt": {
+        "path": "ledger/overseer/packets/W08-PDF/a1/integration.json",
+        "bytes": 38704,
+        "sha256": "dea314346a8779c780f0e47edb6cd9c80cb0d41ed74ead7277b012a874aa1c6d"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W08-TOOLS": {
+      "merge": "99d2fa9ee8a56f68543bc8ffaa72fc9c53fc9640",
+      "build": "8ffd1dae6c14ff3e53b40243f9b933c23d99f3e6",
+      "receipt": {
+        "path": "ledger/overseer/packets/W08-TOOLS/a1/integration.json",
+        "bytes": 39321,
+        "sha256": "366221520cf88d600df44e727cf5c7b91e46bd86b669f1528a032ea63df292fc"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W09-DEV": {
+      "merge": "def6a616d5d813fd4f223bdebf9fd320041651e5",
+      "build": "f96ffaa62d10b42b947148f2edf5fdf7403b1229",
+      "receipt": {
+        "path": "ledger/overseer/packets/W09-DEV/a1/integration.json",
+        "bytes": 34596,
+        "sha256": "6f6bee2785d9b3e940ec7ea39b711210da03c61d5476afc6f7eee1d9e60f3cd8"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W12-PCM": {
+      "merge": "161163e8a7439ab828ba0ef2b86695e78146fa44",
+      "build": "5eb70f608d59f928092277974e8cf2b057fe669d",
+      "receipt": {
+        "path": "ledger/overseer/packets/W12-PCM/a1/integration.json",
+        "bytes": 19327,
+        "sha256": "d792b1014917e4d158434006db2fde9805a45de9096c3eb13cfe248cbaa471b8"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W12-GEO": {
+      "merge": "6a793626c540af106ee30305abfe9e34e02ad114",
+      "build": "60f89a2d2dc12acdc781fe0e2a8e95bc14e2a687",
+      "receipt": {
+        "path": "ledger/overseer/packets/W12-GEO/a1/integration.json",
+        "bytes": 33886,
+        "sha256": "79ba97df12a68e146c393ef6be1a1080532e27429889505983eb9281408cec20"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W13-FILE": {
+      "merge": "63e1cea1bc6c5dc283a73a4e14ef92f740c2fecc",
+      "build": "b84be37b2e26a135e1139d1f9b7e1a70cb4133cd",
+      "receipt": {
+        "path": "ledger/overseer/packets/W13-FILE/a1/integration.json",
+        "bytes": 18754,
+        "sha256": "9903e87da7cc48ba68da73714fd97cd6bfcab838bf65e478007dc459754385f7"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W07-PROFILE": {
+      "merge": "9fbe75ba2ff6f50ff23433efbbfe3d0a7e018f0d",
+      "build": "4251b8fc79834cbdecc6352ce4ef52375e6a1dc7",
+      "receipt": {
+        "path": "ledger/overseer/packets/W07-PROFILE/a1/integration.json",
+        "bytes": 21329,
+        "sha256": "17e3ed1bfe4bdd2b72cf375bee9582fc7d8182402e2152db69470cbb25447c87"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W14-FIXTURE": {
+      "merge": "33c586f7526d9060190fbd9989c6a55e06d9b5dc",
+      "build": "9e1e9e1e5e5f0cc385c656fcb28ced20c82e3369",
+      "receipt": {
+        "path": "ledger/overseer/packets/W14-FIXTURE/a1/integration.json",
+        "bytes": 19783,
+        "sha256": "28c18fabea42640d5b9c672f6968da2a9cb876202db8060b2cc136a5e7a36621"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W15-WORKSPACE": {
+      "merge": "3185b9c74d933b576e5d5ff9516c8348b746f99c",
+      "build": "9fd0bc4a406c5519a241d15e35c67c050ff2df79",
+      "receipt": {
+        "path": "ledger/overseer/packets/W15-WORKSPACE/a1/integration.json",
+        "bytes": 54110,
+        "sha256": "0d8a1e2c79455a67222d2bd2c5ae3f25d345b647cab6ddc710c23f878c2335ca"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W16-CONTAINED": {
+      "merge": "3da56c6b9da43065aefc8086420fc9724f53fc84",
+      "build": "b504fc21da521715763f4bc782c60a4a1eda95f1",
+      "receipt": {
+        "path": "ledger/overseer/packets/W16-CONTAINED/a1/integration.json",
+        "bytes": 24486,
+        "sha256": "de5bf77f07e7864d9d2c50a7f86814a7b122d008f9c732997989b55a48dcd30f"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "HI-03-SCOPE": {
+      "merge": "27921aa0a400e13735afc6942f55dde94a2ff81a",
+      "build": "a84bdfefac963c4f89beee76a9cc757b4b029249",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-03-SCOPE/a1/integration.json",
+        "bytes": 22740,
+        "sha256": "a54600d6cca022b1863face220ae36efe0788c7f5bb6a7e84589c276c9b88de8"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W15-FOCUS": {
+      "merge": "838aa91ecd8e59661d1f8ffce1784787d272f533",
+      "build": "e51a707c0ac31a46fbc93e7d07fa2c9463ce7e26",
+      "receipt": {
+        "path": "ledger/overseer/packets/W15-FOCUS/a1/integration.json",
+        "bytes": 15222,
+        "sha256": "85bfb2c45e7ed51efc8fa7d8e5d7fad74b608927da6f9e564fd95ece92cb64ae"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "S0-05-IDENTITY": {
+      "merge": "0f30156983e665b24eb94348d06b25dba0130c8a",
+      "build": "ce3ea0a06a7b461a47200c986569254f0500ac96",
+      "receipt": {
+        "path": "ledger/overseer/packets/S0-05-IDENTITY/a1/integration.json",
+        "bytes": 15954,
+        "sha256": "6cdccffbc31a414842b6198dafab60c55192b147d96ce4d8cb04520041ec34c0"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "HI-06-DAG": {
+      "merge": "145913d2a5a589c378ee0dfd3aff0ff81eeebf3c",
+      "build": "43cf568dba7410ee86a4c035d43765ceb8367023",
+      "receipt": {
+        "path": "ledger/overseer/packets/HI-06-DAG/a1/integration.json",
+        "bytes": 31380,
+        "sha256": "d6e605656d30031c973dedc1d51105497464edafd0caf53013862694a335ae43"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W13-TRACK": {
+      "merge": "95110a638747b6906acab9f40b96513bb8b5f634",
+      "build": "01fd9e827e0746d5c6ea69eb6bf9efa488c71e2f",
+      "receipt": {
+        "path": "ledger/overseer/packets/W13-TRACK/a1/integration.json",
+        "bytes": 14121,
+        "sha256": "b1838eddc1a162797afa1441e44f632ba88bb5bb356800e62cfa9fc2e9f666b5"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W03-ROUTE": {
+      "merge": "c865e0a4ed1dbb77b57926dfba106270dd2acef4",
+      "build": "22f0fd86a2b149676c122652b796ae474b5da0c8",
+      "receipt": {
+        "path": "ledger/overseer/packets/W03-ROUTE/a2/integration.json",
+        "bytes": 16216,
+        "sha256": "e14521b21ffbc3d66250c7f1cee97ff5ccf5395ce58ee3a35d1110fb96cfa2bb"
+      },
+      "reviewer": "claude",
+      "attempt": 2,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W18-LOCAL": {
+      "merge": "37d757ff1f6c48cf948d30fa39254c57b57a430a",
+      "build": "7af501c35233b84bf700834dc9c4e4af7b73140a",
+      "receipt": {
+        "path": "ledger/overseer/packets/W18-LOCAL/a1/integration.json",
+        "bytes": 15225,
+        "sha256": "3c5b8b1d7159dadd352e6a9ce0eae3a93bdf74c2cf30a48d257c9e85ccbb307d"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W19-PAIR": {
+      "merge": "9bff54a44209007080f6ece62bce3e3042949b78",
+      "build": "720153d0f62b61dfe2731af9d84653423fba64cd",
+      "receipt": {
+        "path": "ledger/overseer/packets/W19-PAIR/a1/integration.json",
+        "bytes": 17637,
+        "sha256": "8c68ce91d8ee30984189431319d21e9d969d3f0390e712be38990eb85c8b1119"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W20-SOURCE": {
+      "merge": "91124a8d5ba790a9714f75315bb080724832e784",
+      "build": "03835d590337ea3b47bb6772a8fb2784e0ceb5d4",
+      "receipt": {
+        "path": "ledger/overseer/packets/W20-SOURCE/a3/integration.json",
+        "bytes": 26183,
+        "sha256": "36957fb475827c40e18121bbcca05517f28f84236c1495f478379550e25bf1c1"
+      },
+      "reviewer": "codex",
+      "attempt": 3,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W21-STAGE": {
+      "merge": "9f3979706d83013fceb392b1351c8549317b9a09",
+      "build": "0bd98d284b89260ef43c9eca2772b33e7820183b",
+      "receipt": {
+        "path": "ledger/overseer/packets/W21-STAGE/a1/integration.json",
+        "bytes": 16596,
+        "sha256": "3e6762c212f47acf07b60344e1c2dad8df40995c4905727097cecea5e424d6a2"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W07-PREFLIGHT": {
+      "merge": "cf38ba11353d713b2fb49b1aebcb5a5e182d3c5f",
+      "build": "61a9884219fcf6bb3589ed9e192c3de5710acad8",
+      "receipt": {
+        "path": "ledger/overseer/packets/W07-PREFLIGHT/a1/integration.json",
+        "bytes": 24371,
+        "sha256": "51547a3f0c0b0b9faeba70ef74aa658d9c23482978d5a910f46b9d0ac2071ee5"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W22-CHANNELS": {
+      "merge": "775e5daf4c6d7ebff5a8ea955bf28d2c0ba5b8f7",
+      "build": "6ebe93f745cc86c02045106ba84ed4398b2da13d",
+      "receipt": {
+        "path": "ledger/overseer/packets/W22-CHANNELS/a1/integration.json",
+        "bytes": 25870,
+        "sha256": "4ed59460ea3d27536be139007636aad09ce4d8149703fd69f78704068f7e9142"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W23-EVIDENCE": {
+      "merge": "94bd3d703a696ef6e3c30ba059c761c0ab068b48",
+      "build": "9232a2670119796c19e4980e40577cd5d0a014e6",
+      "receipt": {
+        "path": "ledger/overseer/packets/W23-EVIDENCE/a1/integration.json",
+        "bytes": 22579,
+        "sha256": "3b516f648fe012da99aef4bc079d6a5b39bde2900017dc176dbe2c7cd9b272b7"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W24-STAGE": {
+      "merge": "99ea69ab7c8a9bb505d9a840192b240594e5f5e0",
+      "build": "ac983523312d36e9475fb9e15acee37aa983c369",
+      "receipt": {
+        "path": "ledger/overseer/packets/W24-STAGE/a1/integration.json",
+        "bytes": 20665,
+        "sha256": "101e18a1e1dab93a288de878861b2a8bd10fcbca26be96d41e00658ffcb2c723"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W25-SHADOW": {
+      "merge": "448988851424c153a1cfbc79ee1a89c4058be4cf",
+      "build": "0d165893099d3abb43da0fd913d4fb0e37e48076",
+      "receipt": {
+        "path": "ledger/overseer/packets/W25-SHADOW/a1/integration.json",
+        "bytes": 26113,
+        "sha256": "ea2ba3a91c6873fff2742438d0aeb9cbba89a7dcd2cd16ca476fd25c9549c895"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W26-QUARANTINE": {
+      "merge": "efe0c94d607dbbf61fe9407f5140e5fcf6eeb2be",
+      "build": "de0e2f17182261598f023140968d8113f2f57735",
+      "receipt": {
+        "path": "ledger/overseer/packets/W26-QUARANTINE/a1/integration.json",
+        "bytes": 16746,
+        "sha256": "75c8369fee1a5b513de96786ec2a5dbca864b853930252488fb51bc069352f55"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W27-SIM": {
+      "merge": "c5d749c7482386aa77490a012a96552065fad2d5",
+      "build": "87abca0b34bcb275af4d2929472cf3d07759c883",
+      "receipt": {
+        "path": "ledger/overseer/packets/W27-SIM/a1/integration.json",
+        "bytes": 22209,
+        "sha256": "10b2c39e2bc19a927a598697e935566c75c79774fbc7f5661a06d6f35d82cb16"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W28": {
+      "merge": "19db9df59bcb6f14b7bef5d7e27198a73c96c547",
+      "build": "0c2531f67402bccf37c6e3cc9c62c6d95b11ca29",
+      "receipt": {
+        "path": "ledger/overseer/packets/W28/a1/integration.json",
+        "bytes": 8931,
+        "sha256": "421ad6ca0afd319a561d5b967a3012a334b8d052ffdd07ca3d6b604906d5cb0b"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W32-UI": {
+      "merge": "045c1d4cbe6bcd6c8cf143c1a4ed212ca736f173",
+      "build": "eb8110db8c52ddb191fa6c65c9fc193592496089",
+      "receipt": {
+        "path": "ledger/overseer/packets/W32-UI/a1/integration.json",
+        "bytes": 9723,
+        "sha256": "b04dc902e789c1868f2e624a7b55d12452aa391d18806082a7945f02f410c08a"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W34-ROLLBACK": {
+      "merge": "e5e53d8c0a8790bd1d3e28f9c898e755ae7ffc5d",
+      "build": "ce05b5a9e177d0301a88aed0c43caf1de286be75",
+      "receipt": {
+        "path": "ledger/overseer/packets/W34-ROLLBACK/a1/integration.json",
+        "bytes": 6025,
+        "sha256": "556f63a603180b27f91a519bde3641443c9fc968dfaeef69800441eca3bbf206"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W34-RESIDUE": {
+      "merge": "8dc9df79a830be9c0d39bd9e5fc3e5b549a31fbf",
+      "build": "15c17d8b6d049b574d4e0d92da103632f810d111",
+      "receipt": {
+        "path": "ledger/overseer/packets/W34-RESIDUE/a1/integration.json",
+        "bytes": 6061,
+        "sha256": "2d7612d392a39ebd5501ddebd96b278ace01ad2ba0bb6699f70b8dab95c0ba66"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W14-GUEST": {
+      "merge": "192755d8543d3786121f84be2496674ab510a43d",
+      "build": "2682a66680958aa52f00132130521403c57d07d1",
+      "receipt": {
+        "path": "ledger/overseer/packets/W14-GUEST/a1/integration.json",
+        "bytes": 5694,
+        "sha256": "5433a7750d66f6b39a81a3f235a973fb31be8e36420017f3fef5f67b3b3908bd"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 3,
+      "distinct_logs": 6
+    },
+    "W14-DUAL": {
+      "merge": "84911573706ac88ccec784b6f1156e922237d132",
+      "build": "250d1c3f3adfa9367856ccfffdbd33e9b9faa0a1",
+      "receipt": {
+        "path": "ledger/overseer/packets/W14-DUAL/a1/integration.json",
+        "bytes": 8369,
+        "sha256": "8ddc6895714e413b3a7e02db3b0ff12375bbf25bdf6ebf0ffcde6d20b51a6123"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 4
+    },
+    "W14-PROMPT": {
+      "merge": "3c742ae14eaa35d5e16d75c3fd1a19da5d83c4cb",
+      "build": "5c497f17f0da652d78f8950163286bf3a7772ce4",
+      "receipt": {
+        "path": "ledger/overseer/packets/W14-PROMPT/a1/integration.json",
+        "bytes": 7720,
+        "sha256": "209b50818d8dfaaecf955138fb5dae68a53c4da780db6f4b67438792c1fecd6e"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 4
+    },
+    "W28-NOTES": {
+      "merge": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+      "build": "3caa9091ed207cf71159592379d4ba93cc625a4c",
+      "receipt": {
+        "path": "ledger/overseer/packets/W28-NOTES/a1/integration.json",
+        "bytes": 12509,
+        "sha256": "5f6cdefd1a534e06cd2f1a3bcd8e8325097558da5e0e8033393ef2865ee72e41"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 6
+    },
+    "W31-BOX": {
+      "merge": "b04f322a42fd6dc2db5756a98e07268b43a283b0",
+      "build": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "receipt": {
+        "path": "ledger/overseer/packets/W31-BOX/a1/integration.json",
+        "bytes": 8075,
+        "sha256": "89ecad5e5f1062afb801369fae0770ded39911a025c2d494805f1f7b2991fbe3"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 2
+    },
+    "W28-REC": {
+      "merge": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+      "build": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "receipt": {
+        "path": "ledger/overseer/packets/W28-REC/a1/integration.json",
+        "bytes": 9006,
+        "sha256": "7a05b57d32875fa4f9c46f03c2a298c536b26abcd4e4c0aa1ba0c98ea6092c65"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 6
+    },
+    "W31-FAULTS": {
+      "merge": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+      "build": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "receipt": {
+        "path": "ledger/overseer/packets/W31-FAULTS/a1/integration.json",
+        "bytes": 9852,
+        "sha256": "c5f1aee54ceef253823aebfd45fc786ad15786d9c7b36124084bc9dabab9cd14"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 12
+    },
+    "W33-IMPORT": {
+      "merge": "5dcffda92253a10d051086db7ae831f711ced224",
+      "build": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "receipt": {
+        "path": "ledger/overseer/packets/W33-IMPORT/a1/integration.json",
+        "bytes": 8857,
+        "sha256": "7ad95c1d569f4c7fb774401736d113f06c41fef934bdcfe53a06359863f38f1e"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 6
+    },
+    "W33-METER": {
+      "merge": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+      "build": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "receipt": {
+        "path": "ledger/overseer/packets/W33-METER/a1/integration.json",
+        "bytes": 8481,
+        "sha256": "e0636b409137abace5359dfd957bb6c0077db737b46865c5b3a5ede241842764"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 6
+    },
+    "W23-REPLAY": {
+      "merge": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+      "build": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "receipt": {
+        "path": "ledger/overseer/packets/W23-REPLAY/a1/integration.json",
+        "bytes": 8845,
+        "sha256": "2b9739373890c6bfa778350900013ae05d91edf940e9442b3bce04538e8abb28"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 6
+    },
+    "W24-REPLAY": {
+      "merge": "4b36ad057ee118b284c4fa899f90d0d97109c061",
+      "build": "0fc571f86ef38e20524d3c83f723f77fa8589a65",
+      "receipt": {
+        "path": "ledger/overseer/packets/W24-REPLAY/a1/integration.json",
+        "bytes": 8678,
+        "sha256": "4334d6a3540236fdfbf06d3ed8090becc4a9648ea9d68310b3478dd3b3f9cadb"
+      },
+      "reviewer": "claude",
+      "attempt": 1,
+      "checks_each_side": 6,
+      "distinct_logs": 6
+    }
+  },
+  "unique_log_paths": 1012,
+  "historical_check_references": 1074,
+  "intake": {
+    "BLOCKED": 9,
+    "DEFERRED": 14,
+    "ARCHIVE": 1
+  },
+  "limits": "Recorded gate evidence and ancestry only. Runtime and final product integration are separate."
+}

@@ -1,0 +1,23 @@
+trial-72gdd_qz ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-72gdd_qz ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-72gdd_qz fault before exit 0
+{'job': 'wo-ac63eaa2f2cb9ade', 'state': 'STAGED', 'attempts': 1, 'exit': 83, 'seconds': 13.531, 'action': 'restart', 'problem': 'interrupted (83)'}
+trial-72gdd_qz restart exit 0
+[{'job': 'wo-ac63eaa2f2cb9ade', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 10.906, 'action': 'open', 'problem': None}]
+trial-72gdd_qz ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-72gdd_qz restart exit 0
+[{'job': 'wo-ac63eaa2f2cb9ade', 'state': 'ACCEPTED', 'attempts': 2, 'action': 'open'}]
+trial-72gdd_qz open wo-ac63eaa2f2cb9ade exit 0
+wo-ac63eaa2f2cb9ade harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-538n76o7 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-538n76o7 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-538n76o7 fault after exit 0
+{'job': 'wo-897d8e665074650d', 'state': 'STAGED', 'attempts': 1, 'exit': 84, 'seconds': 13.75, 'action': 'restart', 'problem': 'interrupted (84)'}
+trial-538n76o7 restart exit 0
+[{'job': 'wo-897d8e665074650d', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 9.75, 'action': 'open', 'problem': None}]
+trial-538n76o7 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-538n76o7 restart exit 0
+[{'job': 'wo-897d8e665074650d', 'state': 'ACCEPTED', 'attempts': 2, 'action': 'open'}]
+trial-538n76o7 open wo-897d8e665074650d exit 0
+wo-897d8e665074650d harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+contract passed in 89.19 seconds

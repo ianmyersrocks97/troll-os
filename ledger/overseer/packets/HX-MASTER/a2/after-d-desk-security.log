@@ -1,0 +1,35 @@
+trial-ohli4tpn probe exit 0
+refused unapproved corpus
+refused injected passage
+refused unapproved operation
+refused outside write
+refused cancel precedence
+refused cancel duplicate
+refused illegal state
+refused stale result
+refused stale writer
+refused expired monotonic lease
+refused changed workflow version
+refused locked database
+refused torn checkpoint
+refused STOP
+control checks passed
+
+trial-30sqm1z0 submit brief exit 0
+trial-30sqm1z0 fault pressure exit 0
+pressure {'job': 'wo-6ebbdc95fae00974', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 3.25, 'action': 'restart', 'problem': 'ValueError insufficient headroom'}
+trial-30sqm1z0 fault pressure exit 0
+trial-30sqm1z0 restart exit 0
+trial-_c10f1ty submit brief exit 0
+trial-_c10f1ty fault disk exit 0
+disk {'job': 'wo-85774fd76e23669e', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 12.125, 'action': 'restart', 'problem': 'OSError [Errno 28] injected disk full'}
+trial-jhhrz1hj submit brief exit 0
+trial-jhhrz1hj fault invalid exit 0
+invalid {'job': 'wo-797dc20e4fd29fe9', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 12.14, 'action': 'restart', 'problem': 'ParseError junk after document element: line 1, column 1303'}
+trial-gpzlx4p9 submit brief exit 0
+trial-gpzlx4p9 fault verifier exit 0
+verifier {'job': 'wo-99b2a5dd171daa48', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 8.109, 'action': 'restart', 'problem': 'ValueError S05 unavailable'}
+trial-1zmn7pnb submit brief exit 0
+trial-1zmn7pnb fault stale exit 0
+stale {'job': 'wo-c73012dd832d07a7', 'state': 'HELD', 'attempts': 1, 'exit': 1, 'seconds': 13.937, 'action': 'resume', 'problem': None}
+security passed in 103.16 seconds

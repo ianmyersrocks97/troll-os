@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-16T08:48:51+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-16T09:23:58+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -7433,7 +7433,7 @@
       "protected.json_sha256": "f24b6393fece9c7b00ffdaf52fa7ed8b24ea0dd4b3e268c13c0a0886523f9fbb"
     }
   ],
-  "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",
+  "reason": "G1 awaits approved local base tokenizer and template evidence, isolation and a second eligible route. See HX-MASTER/a2/owner-inputs.md for all 24 first causes. No live work, no release.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

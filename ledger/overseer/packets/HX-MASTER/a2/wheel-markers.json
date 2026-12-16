@@ -1,0 +1,186 @@
+{
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "sources": "46de08611d933fd09e26f28fd3988cea7dcfba37da747ab3cc27b5869a21eb76",
+  "files": {
+    "sqlalchemy-2.0.59-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "python": ">=3.7",
+      "requirements": [
+        "importlib-metadata; python_version < \"3.8\"",
+        "greenlet>=1; platform_machine == \"aarch64\" or (platform_machine == \"ppc64le\" or (platform_machine == \"x86_64\" or (platform_machine == \"amd64\" or (platform_machine == \"AMD64\" or (platform_machine == \"win32\" or platform_machine == \"WIN32\")))))",
+        "typing-extensions>=4.6.0",
+        "greenlet>=1; extra == \"asyncio\"",
+        "mypy>=0.910; extra == \"mypy\"",
+        "pyodbc; extra == \"mssql\"",
+        "pymssql; extra == \"mssql-pymssql\"",
+        "pyodbc; extra == \"mssql-pyodbc\"",
+        "mysqlclient>=1.4.0; extra == \"mysql\"",
+        "mysql-connector-python; extra == \"mysql-connector\"",
+        "mariadb!=1.1.10,!=1.1.2,!=1.1.5,>=1.0.1; extra == \"mariadb-connector\"",
+        "cx_oracle>=8; extra == \"oracle\"",
+        "oracledb>=1.0.1; extra == \"oracle-oracledb\"",
+        "psycopg2>=2.7; extra == \"postgresql\"",
+        "pg8000>=1.29.1; extra == \"postgresql-pg8000\"",
+        "greenlet>=1; extra == \"postgresql-asyncpg\"",
+        "asyncpg; extra == \"postgresql-asyncpg\"",
+        "psycopg2-binary; extra == \"postgresql-psycopg2binary\"",
+        "psycopg2cffi; extra == \"postgresql-psycopg2cffi\"",
+        "psycopg>=3.0.7; extra == \"postgresql-psycopg\"",
+        "psycopg[binary]>=3.0.7; extra == \"postgresql-psycopgbinary\"",
+        "pymysql; extra == \"pymysql\"",
+        "greenlet>=1; extra == \"aiomysql\"",
+        "aiomysql>=0.2.0; extra == \"aiomysql\"",
+        "greenlet>=1; extra == \"aioodbc\"",
+        "aioodbc; extra == \"aioodbc\"",
+        "greenlet>=1; extra == \"asyncmy\"",
+        "asyncmy>=0.2.12; extra == \"asyncmy\"",
+        "greenlet>=1; extra == \"aiosqlite\"",
+        "aiosqlite; extra == \"aiosqlite\"",
+        "typing_extensions!=3.10.0.1; extra == \"aiosqlite\"",
+        "sqlcipher3_binary; extra == \"sqlcipher\""
+      ],
+      "metadata_sha256": "45963ba625afa5db82d1558b41477fdb6875daeca7d775aa2d825abd1f0e88fc"
+    },
+    "croniter-7.0.0-py3-none-any.whl": {
+      "python": ">=3.9",
+      "requirements": [
+        "python-dateutil"
+      ],
+      "metadata_sha256": "438e41beb7a077267bde2fc6a5596f8ed373f49a1e73d21d1298a24c18d2ed1c"
+    },
+    "sqlalchemy-2.0.59-py3-none-any.whl": {
+      "python": ">=3.7",
+      "requirements": [
+        "importlib-metadata; python_version < \"3.8\"",
+        "greenlet>=1; platform_machine == \"aarch64\" or (platform_machine == \"ppc64le\" or (platform_machine == \"x86_64\" or (platform_machine == \"amd64\" or (platform_machine == \"AMD64\" or (platform_machine == \"win32\" or platform_machine == \"WIN32\")))))",
+        "typing-extensions>=4.6.0",
+        "greenlet>=1; extra == \"asyncio\"",
+        "mypy>=0.910; extra == \"mypy\"",
+        "pyodbc; extra == \"mssql\"",
+        "pymssql; extra == \"mssql-pymssql\"",
+        "pyodbc; extra == \"mssql-pyodbc\"",
+        "mysqlclient>=1.4.0; extra == \"mysql\"",
+        "mysql-connector-python; extra == \"mysql-connector\"",
+        "mariadb!=1.1.10,!=1.1.2,!=1.1.5,>=1.0.1; extra == \"mariadb-connector\"",
+        "cx_oracle>=8; extra == \"oracle\"",
+        "oracledb>=1.0.1; extra == \"oracle-oracledb\"",
+        "psycopg2>=2.7; extra == \"postgresql\"",
+        "pg8000>=1.29.1; extra == \"postgresql-pg8000\"",
+        "greenlet>=1; extra == \"postgresql-asyncpg\"",
+        "asyncpg; extra == \"postgresql-asyncpg\"",
+        "psycopg2-binary; extra == \"postgresql-psycopg2binary\"",
+        "psycopg2cffi; extra == \"postgresql-psycopg2cffi\"",
+        "psycopg>=3.0.7; extra == \"postgresql-psycopg\"",
+        "psycopg[binary]>=3.0.7; extra == \"postgresql-psycopgbinary\"",
+        "pymysql; extra == \"pymysql\"",
+        "greenlet>=1; extra == \"aiomysql\"",
+        "aiomysql>=0.2.0; extra == \"aiomysql\"",
+        "greenlet>=1; extra == \"aioodbc\"",
+        "aioodbc; extra == \"aioodbc\"",
+        "greenlet>=1; extra == \"asyncmy\"",
+        "asyncmy>=0.2.12; extra == \"asyncmy\"",
+        "greenlet>=1; extra == \"aiosqlite\"",
+        "aiosqlite; extra == \"aiosqlite\"",
+        "typing_extensions!=3.10.0.1; extra == \"aiosqlite\"",
+        "sqlcipher3_binary; extra == \"sqlcipher\""
+      ],
+      "metadata_sha256": "45963ba625afa5db82d1558b41477fdb6875daeca7d775aa2d825abd1f0e88fc"
+    },
+    "psycopg-3.3.10-py3-none-any.whl": {
+      "python": ">=3.10",
+      "requirements": [
+        "typing-extensions>=4.6; python_version < \"3.13\"",
+        "tzdata; sys_platform == \"win32\"",
+        "psycopg-c==3.3.10; implementation_name != \"pypy\" and extra == \"c\"",
+        "psycopg-binary==3.3.10; implementation_name != \"pypy\" and extra == \"binary\"",
+        "psycopg-pool; extra == \"pool\"",
+        "anyio>=4.0; extra == \"test\"",
+        "mypy>=2.1.0; implementation_name != \"pypy\" and extra == \"test\"",
+        "pproxy>=2.7; extra == \"test\"",
+        "pytest>=6.2.5; extra == \"test\"",
+        "pytest-cov>=3.0; extra == \"test\"",
+        "pytest-randomly>=3.5; extra == \"test\"",
+        "ast-comments>=1.1.2; extra == \"dev\"",
+        "black>=26.1.0; extra == \"dev\"",
+        "codespell>=2.2; extra == \"dev\"",
+        "cython-lint>=0.21; extra == \"dev\"",
+        "dnspython>=2.1; extra == \"dev\"",
+        "flake8>=4.0; extra == \"dev\"",
+        "isort[colors]>=6.0; extra == \"dev\"",
+        "isort-psycopg>=0.0.3; extra == \"dev\"",
+        "mypy>=2.1.0; extra == \"dev\"",
+        "pre-commit>=4.0.1; extra == \"dev\"",
+        "types-setuptools>=57.4; extra == \"dev\"",
+        "types-shapely>=2.0; extra == \"dev\"",
+        "wheel>=0.37; extra == \"dev\"",
+        "Sphinx>=9.1; extra == \"docs\"",
+        "furo==2025.12.19; extra == \"docs\"",
+        "sphinx-autobuild>=2025.8.25; extra == \"docs\""
+      ],
+      "metadata_sha256": "01996ab9dbf3e5daedb411eaac167de3337ae4b503322205d81821a683b12596"
+    },
+    "greenlet-3.5.6-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl": {
+      "python": ">=3.10",
+      "requirements": [
+        "Sphinx; extra == \"docs\"",
+        "furo; extra == \"docs\"",
+        "objgraph; extra == \"test\"",
+        "psutil; extra == \"test\"",
+        "setuptools; extra == \"test\""
+      ],
+      "metadata_sha256": "b9b4cbbc1f3165e50fbc4696c433fe82b8a151fde65eede28fb6ec5efb3e1fab"
+    },
+    "typing_extensions-4.16.0-py3-none-any.whl": {
+      "python": ">=3.9",
+      "requirements": [],
+      "metadata_sha256": "b05084ca1d50879865178d9fff9fabeab61bdfb1f361bfbde95421ffc8f9be46"
+    },
+    "dbos-3.7.0-py3-none-any.whl": {
+      "python": ">=3.10",
+      "requirements": [
+        "pyyaml>=6.0.2",
+        "python-dateutil>=2.9.0.post0",
+        "croniter>=6.2.4",
+        "psycopg[binary]>=3.1",
+        "click>=8.1",
+        "sqlalchemy[asyncio]>=2.0.43",
+        "typing-extensions>=4.6",
+        "opentelemetry-api>=1.42.0; extra == \"otel\"",
+        "opentelemetry-sdk>=1.42.0; extra == \"otel\"",
+        "opentelemetry-exporter-otlp-proto-http>=1.42.0; extra == \"otel\"",
+        "opentelemetry-instrumentation-logging>=0.63b0; extra == \"otel\"",
+        "pydantic>=2.0; extra == \"validation\"",
+        "aiosqlite>=0.20.0; extra == \"aiosqlite\"",
+        "dbos-enterprise==3.7.0; extra == \"enterprise\""
+      ],
+      "metadata_sha256": "688ffdb8702bd312d79a64acfd78de3e30dce3a980667b196f57a891e7dc72f3"
+    },
+    "psycopg_binary-3.3.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": {
+      "python": ">=3.10",
+      "requirements": [],
+      "metadata_sha256": "b1283b3fa049c5e737e77d62dc4e0db59f8d41d74d6433ddb1b6a423e3be50d0"
+    },
+    "pyyaml-6.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": {
+      "python": ">=3.10",
+      "requirements": [],
+      "metadata_sha256": "ad52ca347a4edcd0d4e10b51cd2e6e7107842313fa10c9206a70ce44ed65a760"
+    },
+    "six-1.17.0-py2.py3-none-any.whl": {
+      "python": ">=2.7, !=3.0.*, !=3.1.*, !=3.2.*",
+      "requirements": [],
+      "metadata_sha256": "562042078c2752549f6d8a7c86dbc5dd708088a7be6d80672ec7b07100b72468"
+    },
+    "click-8.5.1-py3-none-any.whl": {
+      "python": ">=3.10",
+      "requirements": [],
+      "metadata_sha256": "63d23e734a4c63191d956c85a399291729141377c9af847dcd2b4b450e0b81cc"
+    },
+    "python_dateutil-2.9.0.post0-py2.py3-none-any.whl": {
+      "python": "!=3.0.*,!=3.1.*,!=3.2.*,>=2.7",
+      "requirements": [
+        "six >=1.5"
+      ],
+      "metadata_sha256": "a9d436da322be808332f98d88325998e87cb693a678a9969feb4cfad729a6e93"
+    }
+  },
+  "limits": "Existing cache metadata only. No assumption that dependencies declared by different ABI wheels will be identical. No resolver, imports from wheels or installation."
+}

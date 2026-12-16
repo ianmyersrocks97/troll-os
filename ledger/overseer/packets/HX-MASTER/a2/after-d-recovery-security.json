@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie_recovery.py",
+    "security"
+  ],
+  "revision": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "seconds": 46.18800000002375,
+  "exit": 0,
+  "available_ram_before": 32401793024,
+  "log": "after-d-recovery-security.log",
+  "sha256": "be2172ba8e609cb56c1df943d55c000eba6f150e4d8b02cc4f7ad04faecdc95f"
+}

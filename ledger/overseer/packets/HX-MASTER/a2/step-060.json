@@ -1,0 +1,45 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 60,
+  "utc": "2026-12-16T08:53:22.968239+00:00",
+  "HEAD": "a0bb06177bf69a29cb679113a8893e3d94af04f0",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W14 / W32 / W23",
+  "dependencies": [
+    "W14",
+    "W14-DUAL",
+    "G1",
+    "W23-REPLAY",
+    "W24-REPLAY"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "Checked CPython 3.13 markers on 12 hash-matched cache files from 11 distributions. Eight universal tag candidates. Three cp312-only dependencies. Reconciled all 255 inventory rows, original 129 and 15 additions, 14 W24 inputs and 51 candidate cells. Full regression in progress.",
+  "acceptance_check": "Keep capture and successor checks distinct, no ABI admission. Verify all logs and final revision before exit.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\wheel-markers.json": "3013e9158a8ecc054b0886a9d6c0b389f55dcbf4dbcb323010b5b9ff169c2b5b",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\wheel-markers.log": "726778addd6e1df5828b0c2c1c312d3465a26d3bbee2f4a223851020e42e78ad",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\wheel_markers.py": "83bb2a9a492e6436550394e9867af67bf088e3a77fed6fa462a26880b3f495d7",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\wheel_projection.py": "51b2190328f1bab43241777d660ccab476cc6f4cad8db2d6ca50ac1900f46d1c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\wheel-projection.log": "48f795870947925d7800aaa16a6054d9821bd686e1fc304781b89450b1e7d3fd",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\abi-projection.json": "967fdac2658aae92823eeab21444e2f5b6688d8ccf46fd145b2ea5b040792f71",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\additional15.py": "a14b29e1a3cf1af5fbef47dadca502560f6b0cf95343d3bb588defbe3581f1b6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dependencies-final.json": "63747c8ea03b582b12e66fb6a2d9467bcb3d942bb73bcb0fa25a497b8dec44c6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-v3.json": "e0fd501e9ccb927f7fe24c951999bad8535c4101d25d466b36040cb07563aa2c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software-v2.csv": "809e21009a346b800b7d12abd03b3543ae5192f3d0c3674489b36de226ddce33",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-059.json": "9104d65b31e0ba11a597aa6db87d1dc5ff82ff21a15f7af05816edb633ea608d",
+    "receipts\\release-readiness-session15.json": "3ef8485a88e96e95c245d2a6f3b5e4f16fa22fd455a3da08998c0ae173ded433"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": "W14 offline cp313 candidates with publisher hashes and matching requirements.lock, then fresh marker and guest checks. No remote acquisition.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Reconcile active verified.jsonl suite and repeat milestone checks as specified in step 59.",
+  "queue_sha256": "a0dc1da4b38b69257a7ab4e2066f955762660254a0caf1a0b292761bd39fa145",
+  "usage": null,
+  "previous_sha256": "9104d65b31e0ba11a597aa6db87d1dc5ff82ff21a15f7af05816edb633ea608d"
+}

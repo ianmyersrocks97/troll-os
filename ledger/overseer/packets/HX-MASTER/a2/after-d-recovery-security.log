@@ -1,0 +1,24 @@
+trial-3pgij9kx ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-3pgij9kx fault stale exit 0
+trial-3pgij9kx cancel wo-cc662dd77c11ce1e exit 0
+trial-3pgij9kx restart exit 0
+trial-3pgij9kx ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 1
+trial-3pgij9kx open wo-cc662dd77c11ce1e exit 1
+trial-m13uwufv probe exit 0
+refused unapproved corpus
+refused injected passage
+refused unapproved operation
+refused outside write
+refused cancel precedence
+refused cancel duplicate
+refused illegal state
+refused stale result
+refused stale writer
+refused expired monotonic lease
+refused changed workflow version
+refused locked database
+refused torn checkpoint
+refused STOP
+control checks passed
+
+PASS security
