@@ -298,6 +298,25 @@ class Journey:
             require(sha(read(path)) == pin, "modified during withdrawal")
             path.unlink()
             removed.append(path.name)
+        # A failed publish can leave a sealed, never-accepted proposal in staging.
+        # Keep its audit bytes, but retire the live receipt name. Never move a saved receipt.
+        proposal = rec.get("proposal")
+        folder = "files-" + jid.removeprefix("wo-")
+        if proposal and proposal["folder"] == folder and folder in rec.get("stages", {}):
+            receipt = self.home / folder / "source" / "receipt.json"
+            if os.path.lexists(receipt):
+                seal = sha(read(receipt))
+                if seal != proposal["digest"]:
+                    preserved.append(receipt.name)
+                else:
+                    retired = receipt.with_name("unpublished-" + seal + ".json")
+
+                    def check():
+                        self.allow("withdraw", receipt, rec["spec"]["intent"])
+                        self.allow("withdraw", retired, rec["spec"]["intent"])
+                        require(sha(read(receipt)) == proposal["digest"], "proposal changed during withdrawal")
+
+                    publish(receipt, retired, check)
         return dict(job=jid, state=rec["state"], removed=removed, preserved=preserved)
 
     def healthy(self, rec, *, reopening=False):

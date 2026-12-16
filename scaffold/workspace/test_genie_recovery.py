@@ -112,13 +112,21 @@ def check_security():
         require(row["state"] == "HELD" and row["exit"] == 1, "stale worker continued")
         require(not (home / jid / "saved").exists() and not status(home, jid)[1].get("genie.accepted"),
                 "stale result accepted")
+        staged = next(home.rglob("receipt.json"))
+        seal = cli.hash_bytes(staged.read_bytes())
+        original = staged.stat().st_ino
         require(cli.invoke(home, "cancel", jid)["state"] == "CANCELLED", "cancel")
         replay, = cli.invoke(home, "restart")
         require(replay["state"] == "CANCELLED" and replay["attempts"] == 1, "cancelled job resumed")
         cli.invoke(home, "ask", "harbor", notes.QUESTION, denied="withdrawn")
+        cli.invoke(home, "open", jid, denied="CANCELLED")
+        retired, = home.rglob("unpublished-*.json")
+        require(retired.name == "unpublished-"+seal+".json" and retired.stat().st_ino == original
+                and cli.hash_bytes(retired.read_bytes()) == seal, "unpublished audit seal lost or copied")
         record, counts = status(home, jid)
         require(record["tombstone"] and not record["lease"] and not counts.get("genie.accepted")
-                and not list(home.rglob("receipt.json")) and not list(home.rglob("report.*")),
+                and not list(home.rglob("receipt.json")) and not list(home.rglob("report.*"))
+                and not list(home.rglob("evidence.json")) and not list(home.rglob("*.input.json")),
                 "stage retained after cancellation")
     with cli.profile() as home:
         print(cli.invoke(home, "probe", probe=True), flush=True)
