@@ -1,36 +1,43 @@
 {
   "campaign": "HX-MASTER",
-  "sequence": 34,
-  "utc": "2026-12-16T08:02:29.529040+00:00",
-  "HEAD": "5dcffda92253a10d051086db7ae831f711ced224",
+  "sequence": 35,
+  "utc": "2026-12-16T08:02:41.467928+00:00",
+  "HEAD": "91e89def10255962fbdded7e88c7a2d4422894bd",
   "branch": "hx/next03-20261213",
   "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
-  "task": "W33-IMPORT",
+  "task": "W33-METER",
   "dependencies": [
-    "W26"
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
   ],
-  "status": "DONE",
+  "status": "DISPATCHED",
   "workflow_id": null,
-  "last_confirmed_effect": "Independent review and post-merge checks passed. No release claim.",
+  "last_confirmed_effect": "Serial lease from W27. Exact build and reviewer required.",
   "acceptance_check": [
-    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
-    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
-    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+    "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.",
+    "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
+    "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
   ],
   "tests_and_evidence": {
-    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\integration.json": "7ad95c1d569f4c7fb774401736d113f06c41fef934bdcfe53a06359863f38f1e",
-    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\protected.json": "f62caae2b3e99ad919c5635725a20e7fb0b15c272e9e918301ea9880067ff3e5",
-    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\review.md": "7d4fed1c4b4fe2b032c4a35b7c9b65f38c7bd113f7f91d15aa7f72595ef6ce99"
+    "ledger\\overseer\\packets\\W33-METER\\a1\\brief.md": "6bcf696e97efe4fece720be76cf60694cbd46ff89097e29c3bb4f76fe18f45d8",
+    "ledger\\overseer\\packets\\W33-METER\\a1\\criteria.json": "bf274cd40dd8f1f919977f785008ccc1adfe806e646f86aeb58f153094a73641",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-c.json": "c5ab000112c5ae34f4add20d32105daea5a79e7ac02287158a25d0f12e902de6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
   },
   "failure_fingerprint": null,
   "retry_condition": null,
   "allowed_paths": [
+    "tools/check_contribution_scenarios.py",
+    "tools/test_contribution_scenarios.py",
+    "ledger/overseer/packets/W33-METER/a1",
     "ledger/overseer/packets/HX-MASTER/a2",
     "runtime/hx15-*"
   ],
-  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
-  "expected": "Check original blockers separately from child controls.",
-  "queue_sha256": "79c9e0754bf6190953b830823eecdeb23afae15a966bc129a6c9a5ecd466f204",
+  "next_command": "git switch -c hive/W33-METER-a1",
+  "expected": "Serial build after the local ledger commit",
+  "queue_sha256": "5deb01ca7722442bcc4d990339d5aae3414b18122f027b04008090d24491d4e8",
   "usage": null,
-  "previous_sha256": "8667a35421bf89ca798261b98bed15737ec80027b22472e6348ad1473ab334b4"
+  "previous_sha256": "3ccfa0638f6724e0edc45ee588e886a407e7b0545ecd7272ff7a0172af04182d"
 }

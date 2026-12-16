@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T08:02:29+00:00",
+  "updated": "2026-12-16T08:02:41+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7275,6 +7275,47 @@
       "review.md_sha256": "7d4fed1c4b4fe2b032c4a35b7c9b65f38c7bd113f7f91d15aa7f72595ef6ce99",
       "integration.json_sha256": "7ad95c1d569f4c7fb774401736d113f06c41fef934bdcfe53a06359863f38f1e",
       "protected.json_sha256": "f62caae2b3e99ad919c5635725a20e7fb0b15c272e9e918301ea9880067ff3e5"
+    },
+    {
+      "id": "W33-METER",
+      "title": "Validate retry copy accounting without assigning historical credit",
+      "touches": [
+        "tools/check_contribution_scenarios.py",
+        "tools/test_contribution_scenarios.py"
+      ],
+      "criteria": [
+        "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.",
+        "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
+        "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
+      ],
+      "source": "W27",
+      "parent": "W27",
+      "state": "DISPATCHED",
+      "deps": [
+        "W19",
+        "W26"
+      ],
+      "rank": 77,
+      "attempt": 1,
+      "updated": "2026-12-16T08:02:41+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W33-METER-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W27_SIM.md",
+        "ledger/overseer/packets/W33-METER/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.",
+        "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
+        "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",
