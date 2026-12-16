@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>HexGenieOS / Offline desk</title>
+<style>
+*{box-sizing:border-box}body{background:#0a1213;color:#d5e9e3;font:15px/1.5 Consolas,monospace;margin:0}
+main{margin:4vh auto;width:min(1060px,94%)}header,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font-size:20px;letter-spacing:1px}small,label{color:#a5beba}
+button,select{color:inherit;background:#142526;border:1px solid #35504e;padding:10px 12px;border-radius:4px;font:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#b8f8ce;color:#091b14}
+:focus-visible{outline:3px solid #ffcb74;outline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:18px 0}
+nav.plain{grid-template-columns:1fr}nav.plain button{text-align:left}
+article{border:1px solid #385452;border-radius:8px;padding:clamp(12px,3vw,32px);background:#0e1c1d}
+pre{font:inherit;overflow:auto;line-height:1.45;color:#c0f4da;margin:16px 0;min-height:13em}
+#tag{color:#ffcb74}h2{margin:0;font-size:18px}footer{margin-top:14px}
+input{accent-color:#acffce;max-width:100%}
+@media(max-width:820px){nav{grid-template-columns:repeat(3,1fr)}body{font-size:14px}}
+@media(max-width:520px){nav{grid-template-columns:repeat(2,1fr)}pre{font-size:12px}main{margin:8px auto}}
+</style>
+<main>
+<header><h1>HexGenieOS <small>/ offline desk</small></h1><strong id="tag">SIMULATED &middot; OFFLINE</strong></header>
+<div class="row" id="tools"><label><input type="checkbox" id="plain"> Plain list</label></div>
+<nav aria-label="Commands"></nav>
+<article><header><h2 id="title"></h2><span id="pose">(&bull;) Butler</span></header>
+<pre id="detail" tabindex="0" aria-live="polite"></pre>
+<div id="actions" class="row"></div></article>
+<footer><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
+</main><script>const run={"caption":"REPLAY | synthetic-15 | simulated | 2026-12-16T09:00:03.000Z | 2000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":0,"eventId":"[\"G1\",0]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":1,"eventId":"check","ts":1797411601000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":2,"eventId":"wait","ts":1797411602000,"role":"plan","kind":"wait","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":2000,"pendingSnapshot":false}};
+const commands = ['Map','Forge','Skills','Resources','Work orders','Controls']
+
+
+function layout(cols       ,rows       ,plain=false,kind='desktop') {
+  if (![cols,rows].every(Number.isSafeInteger) || cols<24 || rows<14) throw Error('Minimum grid 24 x 14')
+  const across = plain || kind==='phone' || cols<40 ? 1 : cols<84 ? 3 : 6
+  const height = 6/across
+  const panels = commands.map((label,i)=>{
+    const x = Math.floor(i%across*cols/across)
+    return {label,id:label.toLowerCase().replace(' ','-'),focusable:true,
+      rect:{x,y:rows-height+Math.floor(i/across),w:Math.floor((i%across+1)*cols/across)-x,h:1}}
+  })
+  return {panels,body:{x:0,y:0,w:cols,h:rows-height}}
+}
+function move(index       ,key       ,count=commands.length          ) {
+  if (key==='Home') return 0
+  if (key==='End') return count-1
+  const step = ['ArrowUp','ArrowLeft'].includes(key)?-1:['ArrowDown','ArrowRight'].includes(key)?1:0
+  return (index+step+count)%count
+}
+function mirror(nav            ,select                    ) {
+  const controls = commands.map((cmd,i)=>{
+    const button = nav.ownerDocument.createElement('button')
+    button.type='button'
+    button.textContent=cmd
+    button.value=cmd
+    button.setAttribute('aria-pressed','false')
+    button.onclick=()=>select(cmd)
+    button.onkeydown=e=>{
+      const next=move(i,e.key)
+      if (next!==i) {e.preventDefault();controls[next].focus()}
+    }
+    return button
+  })
+  nav.replaceChildren(...controls)
+  return (active        ,plain        )=>{
+    nav.classList.toggle('plain',plain)
+    controls.forEach(b=>b.setAttribute('aria-pressed',String(b.value===active)))
+  }
+}
+
+
+
+
+function direct(snapshot                               ,cursor       ,depth    ,
+  device                                                                         ) {
+  if(snapshot.tasks.some(t=>t.truth!=="simulated")) throw Error("Synthetic projection only")
+  const task=snapshot.tasks.find(t=>t.source===cursor.source && t.run===cursor.run &&
+    t.task===cursor.task && t.attempt===cursor.attempt)
+  if(!task) throw Error('Unknown cursor')
+  const grid=layout(device.cols,device.rows,device.plain,device.kind)
+  const {truth}=task
+  const rows=(depth===0?snapshot.tasks:[task]).map(t=>({
+    cursor:cursorOf(t),selected:t===task,id:t.task,worker:t.role,location:t.kind,state:t.state,urgency:t.urgency??0,truth:t.truth,
+    checks:t.checks && {passed:t.checks.passed,total:t.checks.total},
+    reason:device.showsPrivate ? t.blocker || t.checks?.failed :
+      t.blocker || t.checks?.failed ? 'Restricted detail' : undefined,
+    artifact:depth===3 && device.showsPrivate ? t.artifact:undefined
+  }))
+  return {depth,cursor:{...cursor},truth,ageMs:snapshot.ageMs,level:snapshot.level.shown,
+    bodies:[{id:'self',form:'idle',anchor:grid.body,truth,params:{}}],
+    panels:[{id:'detail',widget:depth===0?'minimap':'thread',label:depth===0?'Map':'Work orders',
+      rect:grid.body,truth,focusable:true,data:rows},
+      ...grid.panels.map(p=>({...p,truth,widget:'command',data:p.label}))],rows}
+}
+
+function cursorOf({source,run,task,attempt}       ){return {source,run,task,attempt}}
+function stepCursor(snapshot         ,current       ,step       ){
+  const index=snapshot.tasks.findIndex(t=>JSON.stringify(cursorOf(t))===JSON.stringify(cursorOf(current)))
+  if(index<0 || ![1,-1].includes(step))throw Error('Invalid cursor step')
+  return cursorOf(snapshot.tasks[(index+step+snapshot.tasks.length)%snapshot.tasks.length])
+}
+
+
+
+
+const ascii=(s       )=>s.replace(/[^ -~]/g,'?')
+class Grid {
+  cols       ; rows       ; cells       ; changed=new Set        ()
+  constructor(cols       ,rows       ){
+    this.cols=cols; this.rows=rows
+    this.cells=Array.from({length:cols*rows},()=>({id:15,fg:7,bg:0,weight:0,flags:0}))
+  }
+  put(x       ,y       ,c     ){
+    if(x<0||x>=this.cols||y<0||y>=this.rows||!Number.isInteger(x)||!Number.isInteger(y))return
+    this.cells[y*this.cols+x]={...c};this.changed.add(y)
+  }
+  text(x       ,y       ,s       ,style              ={}){
+    const line=ascii(s).slice(0,Math.max(0,this.cols-x))
+    for(let i=0;i<line.length;i++)this.put(x+i,y,{fg:7,bg:0,weight:0,flags:0,...style,id:line.charCodeAt(i)-17})
+    return line.length
+  }
+  clear(r     ){for(let y=r.y;y<r.y+r.h;y++)this.text(r.x,y,' '.repeat(r.w))}
+  dirty(){const result=[...this.changed].map(y=>({x:0,y,w:this.cols,h:1}));this.changed.clear();return result}
+  lines(){return Array.from({length:this.rows},(_,y)=>this.cells.slice(y*this.cols,(y+1)*this.cols)
+    .map(c=>String.fromCharCode(c.id+17)).join('').trimEnd())}
+}
+function ring(done        ,total        ){
+  return Number.isFinite(done)&&Number.isFinite(total)&&total >0&&done >=0&&done <=total
+    ? '('+Math.floor(100*done /total )+'%)':'[>   ] unknown'
+}
+function bar(a       ,b       ,c       ){
+  if(![a,b,c].every(n=>Number.isInteger(n)&&n>=0) || a+b+c>80)throw Error('Bad segments')
+  return '['+'#'.repeat(a)+'+'.repeat(b)+'.'.repeat(c)+']'
+}
+function widget(scene                          ,width       ) {
+  const lines=[scene.panels[0].label+' / '+scene.truth,'Age '+(scene.ageMs===null?'unknown':scene.ageMs+' ms')]
+  for(const r of scene.rows){
+    lines.push('['+r.id+'] '+r.state+' !'+r.urgency,r.worker+' / '+r.location+' / '+r.truth)
+    if(r.checks)lines.push('Gate '+r.checks.passed+'/'+r.checks.total+' '+ring(r.checks.passed,r.checks.total))
+    if(r.reason)lines.push(r.reason)
+    if(r.artifact)lines.push(r.artifact)
+  }
+  const wrapped=lines.flatMap(s=>ascii(s).match(new RegExp('.{1,'+(width-4)+'}','g'))??[])
+  const grid=new Grid(width,wrapped.length+2)
+  const edge='+'+'-'.repeat(width-2)+'+'
+  grid.text(0,0,edge)
+  wrapped.forEach((s,i)=>grid.text(0,i+1,'| '+s.padEnd(width-4)+' |'))
+  grid.text(0,wrapped.length+1,edge)
+  return grid.lines().join('\n')
+}
+
+
+
+const resources         =[
+ {name:'VRAM',total:16303,used:null,free:211,unit:'MiB',history:[null,211]},
+ ...['RAM','CPU','Storage'].map(name=>({name,total:null,used:null,free:null,unit:name==='CPU'?'%':'MiB',history:[null]}))
+]
+function resource(s       ) {
+  const {total,used,free}=s
+  if([used,free,total,...s.history].some(v=>v!==null&&(!Number.isFinite(v)||v<0)) ||
+    (total!==null&&((used??0)+(free??0)>total||total===0))) throw Error('Invalid resource reading')
+  const width=24
+  const a=total?Math.floor(width*(used??0)/total):0
+  const b=total?Math.floor(width*(free??0)/total):0
+  const remainder=total!==null&&used!==null&&free!==null&&used+free===total?'#':'?'
+  const timeline=s.history.map(n=>n===null||!total?'?':'._-+=#'[Math.min(5,Math.floor(n*6/total))]).join('')
+  return [s.name+' ['+'#'.repeat(a)+remainder.repeat(width-a-b)+'.'.repeat(b)+'] '+timeline,
+    'Used '+(used??'unknown')+' / Free '+(free??'unknown')+' / Total '+(total??'unknown')+' '+s.unit,
+    'Owner '+(s.owner??'unknown')+' / Cost '+(s.cost??'unknown')+' / Options '+(s.options?.join(', ')||'none recorded')].join('\n')
+}
+const resourceCaption='REPLAY / 2026-12-16 02:20:41 local / historical sample / age unknown'
+
+const $=id=>document.getElementById(id)
+const timeline=$('time')
+timeline.max=run.frames.length-1
+timeline.value=timeline.max
+let active='Map',cursor=cursorOf(run.final.tasks[0])
+const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
+function draw(){
+  const frame=run.frames[Number(timeline.value)]
+  const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
+  const view=direct(frame,cursor,active==='Work orders'?3:0,
+    {cols,rows:24,plain:$('plain').checked,kind:'desktop',showsPrivate:true})
+  update(active,$('plain').checked)
+  $('title').textContent=active
+  $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),frame.ageMs+' ms old','effects off'].join(' / ')
+  const views={
+    'Map':widget(view,cols),
+    'Work orders':widget(view,cols),
+    'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
+    'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
+    'Forge':'Fixture only / execution unavailable',
+    'Skills':'Butler / provider offline'
+  }
+  $('detail').textContent=views[active]
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='['||e.key===']'){
+    cursor=stepCursor(run.frames[+timeline.value],cursor,e.key==='['?-1:1)
+    draw()
+  }
+})
+timeline.oninput=draw
+$('plain').onchange=draw
+window.addEventListener('resize',draw)
+draw()
+</script></html>
