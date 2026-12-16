@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "ledger/overseer/packets/HX-MASTER/a2/delivery.py",
+    "after-c"
+  ],
+  "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "branch": "hx/next03-20261213",
+  "seconds": 25.375,
+  "exit": 0,
+  "available_ram_before": 32449290240,
+  "log": "after-c-saved.log",
+  "sha256": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0"
+}

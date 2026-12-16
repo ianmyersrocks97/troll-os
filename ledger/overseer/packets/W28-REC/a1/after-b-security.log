@@ -1,0 +1,24 @@
+trial-ze3z9x1w ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-ze3z9x1w fault stale exit 0
+trial-ze3z9x1w cancel wo-fe972ee2505beb51 exit 0
+trial-ze3z9x1w restart exit 0
+trial-ze3z9x1w ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 1
+trial-ze3z9x1w open wo-fe972ee2505beb51 exit 1
+trial-_p8j68qi probe exit 0
+refused unapproved corpus
+refused injected passage
+refused unapproved operation
+refused outside write
+refused cancel precedence
+refused cancel duplicate
+refused illegal state
+refused stale result
+refused stale writer
+refused expired monotonic lease
+refused changed workflow version
+refused locked database
+refused torn checkpoint
+refused STOP
+control checks passed
+
+PASS security

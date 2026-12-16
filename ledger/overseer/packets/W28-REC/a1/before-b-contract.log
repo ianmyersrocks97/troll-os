@@ -1,0 +1,9 @@
+trial-u7hrs8a5 ask orchard Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-u7hrs8a5 restart exit 1
+trial-u7hrs8a5 fault before exit 0
+trial-u7hrs8a5 restart exit 0
+[{'job': 'wo-c258dc1e226f1de3', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 10.688, 'action': 'open', 'problem': None}]
+DBOS ('wo-c258dc1e226f1de3', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]
+trial-u7hrs8a5 open wo-c258dc1e226f1de3 exit 0
+wo-c258dc1e226f1de3 orchard compare [{'bytes': 239, 'chunks': 1, 'largest_chunk': 239}, {'bytes': 243, 'chunks': 1, 'largest_chunk': 243}] fallback / no_duplicate_receipts / no_duplicate_effects
+PASS contract

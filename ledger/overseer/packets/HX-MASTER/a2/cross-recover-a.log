@@ -1,0 +1,13 @@
+﻿trial-hli0zuev restart exit 0
+python.exe : Traceback (most recent call last):
+At line:2 char:1509
++ ...  {throw 'exists'}; & $py -IB $s/cross_build.py recover a 2>&1 | Out-F ...
++                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\cross_build.py", line 72, in 
+<module>
+    assert row['state']=='ACCEPTED' and row['attempts']==2
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

@@ -1,0 +1,174 @@
+{
+  "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "workflow_source": "4ffdfe18a12e16c34bc60e73d6085fa64c980ab7368a50147184eb44f58156e8",
+  "mode": "verify",
+  "trial": "trial-hli0zuev",
+  "job": "wo-ce29ec82ea6dd0f2",
+  "before": {
+    "wf": [
+      "wo-ce29ec82ea6dd0f2",
+      "execute.<locals>.research",
+      "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+      "SUCCESS",
+      2
+    ],
+    "db": "390d90ef8753436ffc4349ec044b560a55f552bde8f86fddadc586e8fd9e630d",
+    "operations": [
+      [
+        1,
+        "execute.<locals>.rank"
+      ],
+      [
+        2,
+        "execute.<locals>.rank"
+      ],
+      [
+        3,
+        "execute.<locals>.seal"
+      ],
+      [
+        4,
+        "execute.<locals>.deliver"
+      ]
+    ],
+    "events": {
+      "genie.accepted": 1,
+      "genie.claimed": 7,
+      "genie.staged": 3,
+      "genie.submitted": 1,
+      "pantheon.bound": 1,
+      "pantheon.result_recorded": 1,
+      "workorder.attempt_observed": 2,
+      "workorder.claimed": 2,
+      "workorder.disk_admitted": 2,
+      "workorder.dispatch_prepared": 2,
+      "workorder.parked.paused": 1,
+      "workorder.parked.verified": 1,
+      "workorder.step_opened": 2,
+      "workorder.submitted": 1
+    },
+    "attempt": 3,
+    "state": "ACCEPTED",
+    "proposal": {
+      "artifact": "ee50a5eb7e0c5f70236ee5ff47b94fffa68cd1a287788e301fa3e21bad2f9f94",
+      "digest": "2f85ad091ac0ec26233a5ee0834a5855f8af56d94f06844886f88cd02d5f335c",
+      "folder": "files-ce29ec82ea6dd0f2"
+    },
+    "generation": 3,
+    "committed": true,
+    "saved": {
+      "evidence.json": [
+        "9890db7a738359eb6dd07f47985fa4267a04fe03c3a7f03a6d6a833215e4afdd",
+        1970324838093979,
+        1797405714879911000
+      ],
+      "receipt.json": [
+        "2f85ad091ac0ec26233a5ee0834a5855f8af56d94f06844886f88cd02d5f335c",
+        2533274791515298,
+        1797405715277997600
+      ],
+      "report.html": [
+        "e875d60090b9ddafd83d02f530a79c3dbc790663a016e8da58aac0355e02e292",
+        1688849861383325,
+        1797405715038625400
+      ],
+      "report.md": [
+        "79e379a21b3e14294acce7d64d8770725e4125d875f39742f70c98d335c2412e",
+        1688849861383324,
+        1797405714934163100
+      ],
+      "report.pdf": [
+        "d087b514e57998b611ea7fb57423f16d52b5e976386160bb8ca6a9a9181b043e",
+        1688849861383329,
+        1797405715097693900
+      ]
+    }
+  },
+  "result": {
+    "job": "wo-ce29ec82ea6dd0f2",
+    "state": "ACCEPTED",
+    "attempts": 3,
+    "action": "open"
+  },
+  "snapshot": {
+    "wf": [
+      "wo-ce29ec82ea6dd0f2",
+      "execute.<locals>.research",
+      "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+      "SUCCESS",
+      2
+    ],
+    "db": "390d90ef8753436ffc4349ec044b560a55f552bde8f86fddadc586e8fd9e630d",
+    "operations": [
+      [
+        1,
+        "execute.<locals>.rank"
+      ],
+      [
+        2,
+        "execute.<locals>.rank"
+      ],
+      [
+        3,
+        "execute.<locals>.seal"
+      ],
+      [
+        4,
+        "execute.<locals>.deliver"
+      ]
+    ],
+    "events": {
+      "genie.accepted": 1,
+      "genie.claimed": 7,
+      "genie.staged": 3,
+      "genie.submitted": 1,
+      "pantheon.bound": 1,
+      "pantheon.result_recorded": 1,
+      "workorder.attempt_observed": 2,
+      "workorder.claimed": 2,
+      "workorder.disk_admitted": 2,
+      "workorder.dispatch_prepared": 2,
+      "workorder.parked.paused": 1,
+      "workorder.parked.verified": 1,
+      "workorder.step_opened": 2,
+      "workorder.submitted": 1
+    },
+    "attempt": 3,
+    "state": "ACCEPTED",
+    "proposal": {
+      "artifact": "ee50a5eb7e0c5f70236ee5ff47b94fffa68cd1a287788e301fa3e21bad2f9f94",
+      "digest": "2f85ad091ac0ec26233a5ee0834a5855f8af56d94f06844886f88cd02d5f335c",
+      "folder": "files-ce29ec82ea6dd0f2"
+    },
+    "generation": 3,
+    "committed": true,
+    "saved": {
+      "evidence.json": [
+        "9890db7a738359eb6dd07f47985fa4267a04fe03c3a7f03a6d6a833215e4afdd",
+        1970324838093979,
+        1797405714879911000
+      ],
+      "receipt.json": [
+        "2f85ad091ac0ec26233a5ee0834a5855f8af56d94f06844886f88cd02d5f335c",
+        2533274791515298,
+        1797405715277997600
+      ],
+      "report.html": [
+        "e875d60090b9ddafd83d02f530a79c3dbc790663a016e8da58aac0355e02e292",
+        1688849861383325,
+        1797405715038625400
+      ],
+      "report.md": [
+        "79e379a21b3e14294acce7d64d8770725e4125d875f39742f70c98d335c2412e",
+        1688849861383324,
+        1797405714934163100
+      ],
+      "report.pdf": [
+        "d087b514e57998b611ea7fb57423f16d52b5e976386160bb8ca6a9a9181b043e",
+        1688849861383329,
+        1797405715097693900
+      ]
+    }
+  },
+  "passed": true
+}

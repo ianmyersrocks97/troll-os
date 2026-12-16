@@ -1,0 +1,8 @@
+ACCEPT
+family=claude model=claude-sonnet-5-5 reviewed_sha=85a47e8c09aeca6e230de4884bff5dacd8877660
+
+The head records the independent review of the four-file diff from ab1b6fc. The reviewer independently computed both normalized application digests and both changed payload pins. No changes to authority, delivery recipe, prior application bindings or job identity. The prelaunch gate reads the per-job system database and checks identity and state, then checks lease and authority again. Only one specific new code digest preserves the old application. The mapping module is separately pinned in the manifest.
+
+Read-only review covered the raw test logs and hashes, the PENDING three-step workflow through the code refusal and the retained failed attempt, then one successful delivery at the reviewed revision. The job has three controller attempts, two DBOS attempts, four unique step results and one receipt. The staged cancellation test confirms the original audit bytes and inode under an unpublished name. All five previously accepted jobs remained readable and matched all 30 hashes. Linux staging now includes one extra file. The reviewer ran no builds or stored commands.
+
+Limits include SQLite query-only allowing journal metadata effects, a window between inspection and launch, and the existing two-attempt DBOS limit. Missing-state, wrong-scope and retirement-conflict controls merit separate tests. The five-job compatibility check used the existing approved synthetic Notes profile through the ordinary controller with no new work and unchanged deliverables. Recheck after merge. No model, clean guest or release acceptance.

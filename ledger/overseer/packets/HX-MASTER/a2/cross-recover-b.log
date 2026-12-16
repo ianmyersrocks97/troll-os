@@ -1,0 +1,5 @@
+﻿trial-hli0zuev restart exit 0
+trial-hli0zuev ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-hli0zuev open wo-ce29ec82ea6dd0f2 exit 0
+wo-ce29ec82ea6dd0f2 harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+recover wo-ce29ec82ea6dd0f2 85a47e8c09aeca6e230de4884bff5dacd8877660 PASS

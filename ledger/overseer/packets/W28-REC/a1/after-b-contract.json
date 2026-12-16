@@ -1,0 +1,14 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie_recovery.py",
+    "contract"
+  ],
+  "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "branch": "hx/next03-20261213",
+  "log": "after-b-contract.log",
+  "exit": 0,
+  "seconds": 40.02577300003031,
+  "sha256": "14397c8e7a63a25e9f424fbd10649bb58c3d5279068cdbea862b97c72d86bfdf"
+}

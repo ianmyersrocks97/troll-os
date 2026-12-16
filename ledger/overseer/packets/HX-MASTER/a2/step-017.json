@@ -1,0 +1,42 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 17,
+  "utc": "2026-12-16T07:23:03.851869+00:00",
+  "HEAD": "fbb4b311152a8c17b16b2628984da87d866a1e8f",
+  "branch": "hive/W28-REC-a1",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "BUILT",
+  "workflow_id": "wo-ce29ec82ea6dd0f2",
+  "last_confirmed_effect": "Unmapped workflow change refused restart, same pending database and events on 9d7efee. Exact build pin added. No change to existing saved deliveries.",
+  "acceptance_check": "Recover the original pending workflow once. Verify new host processes, application, receipts, and HIVE events.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-refuse-a.json": "3340e098f9de4e5042c9cbe89b85b4a42d966a9258774c60bd60d748b606fba3",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-refuse-a.log": "b076d2d64de6f74ee4df7c15ca835533d5bcc627610995d10fecba24ed285eb7",
+    "scaffold\\durable\\genie_versions.py": "586c45da07f177ad4cc7fdee1e777264a2f19ce8f942cfde324a29d5bdec9908",
+    "scaffold\\durable\\genie_workflow.py": "e36d72f8ddc77d5fdf2074a6a785ddaa5195f561546f1d006863c61d820a24a3",
+    "scaffold\\workspace\\test_genie_recovery.py": "2fc4ae6c14b533d515e468ddee94a1e4cf0b93f36282245e4b194f427ff41488",
+    "os-image\\hive\\payload.json": "0d5927abe0111e553cffbdbd5ccc6f0577c3943b37f120c8306a7d8760b72e6e"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/w28-genie/trial-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/cross_build.py recover a",
+  "expected": "Same ID and single publication. Reconcile before any retry if interrupted.",
+  "queue_sha256": "6d1508267876e4b4c91f04647bf565db799bf5ba65a663a7f8feef3292e0a2a6",
+  "usage": null,
+  "previous_sha256": "b9ba3ba3e01ff8b582599f5e69855fe40f8f8a6855309a88ed43738f228bb4c3"
+}

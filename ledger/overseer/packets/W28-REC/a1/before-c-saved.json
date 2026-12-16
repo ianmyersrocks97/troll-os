@@ -1,0 +1,15 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "ledger/overseer/packets/HX-MASTER/a2/delivery.py",
+    "before-c"
+  ],
+  "revision": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+  "branch": "hive/W28-REC-a1",
+  "seconds": 24.98499999998603,
+  "exit": 0,
+  "available_ram_before": 32643596288,
+  "log": "before-c-saved.log",
+  "sha256": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0"
+}

@@ -1,0 +1,45 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 25,
+  "utc": "2026-12-16T07:46:32.361129+00:00",
+  "HEAD": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W31-SUPERVISOR",
+  "dependencies": [
+    "G1",
+    "W28-REC",
+    "W31"
+  ],
+  "status": "REVIEW",
+  "workflow_id": "wo-6bcd3519baf3adc8",
+  "last_confirmed_effect": "Owned process tree stopped after a persisted DBOS step. Both locks released. Same workflow recovered and reopened. All five fault controls passed before and after the merge.",
+  "acceptance_check": "Review deterministic evidence only. No G1, sleep, boot or inference claim.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.json": "6def9bb1c0c29bdaa96b4929dc93241522db22fd4475347bcb09dc0c5272022e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.log": "e40a4837e93a1b18be0549d2adf6190433bf3cc03b3f2700e71f1a3d5b20b378",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor.py": "91c6a3b423ae62a381ab3307e9459c9d4e0b1bd5211b6e8a7a3b1af1844f7e9c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\faults-after.jsonl": "6eace2fd074a6d0c2c912545c6683306a9675e388e018e63c0cac2ba030a5077",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\faults-before.jsonl": "c57d22ac668c1cf375a868804685c576b82191cab63c66b34ba8e706813a04bb",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-v2.json": "a7b23f071cf3f8ed344997be9e9d7b33d7075f1ec3729ab18644280c25282d72",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software-v2.csv": "809e21009a346b800b7d12abd03b3543ae5192f3d0c3674489b36de226ddce33",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\amend_scope2.py": "142a1e6cfc79a09ac20d9bd77c665dcee15bba3ae57607cc73403215a1847801",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\tasks15.py": "1eebdea0b8992bb494be90cb0d3a4b31c7a6bdf8a766b1affa8881ce56504401",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\gate_groups.py": "1f8609faf5d886890a6cadb70c41d7397be5815a2358cd3c3ffa1b437c440c03"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check review and queue before the next serial split. No worker to recover.",
+  "queue_sha256": "ab24163608ae2b9f60dca1a1aa5e71afd92a20d2ab4eb4d30f703f650ebf9099",
+  "usage": {
+    "tree_seconds_measured": 9.265
+  },
+  "previous_sha256": "b60ab4012053d876c729aeabaa1db8e8db2e4c31a5deef76091a807a267e1a85"
+}

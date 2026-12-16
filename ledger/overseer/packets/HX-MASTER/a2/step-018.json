@@ -1,0 +1,39 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 18,
+  "utc": "2026-12-16T07:24:12.274249+00:00",
+  "HEAD": "fbb4b311152a8c17b16b2628984da87d866a1e8f",
+  "branch": "hive/W28-REC-a1",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": "wo-ce29ec82ea6dd0f2",
+  "last_confirmed_effect": "Reconciled after audit refusal. PENDING 1 with three recorded operations, no lease or saved output. Controller attempt 2, DBOS attempt 1. No accepted result.",
+  "acceptance_check": "Inspect the exact per-job DB through existing profile confinement in SQLite query_only mode. Check identity again before launch.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-recover-a.json": "78d96abb2f23808496a62f1e3e0cd6024d1eda98efe7c8f4cb88fdf5e7433508",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-recover-a.log": "45ffbcad28cef3c0544c8d3765246772e714b1f83c9244610e3ac7a778128627",
+    "runtime\\w28-genie\\trial-hli0zuev\\wo-ce29ec82ea6dd0f2\\run-ef9734ec616b522c.err": "cbab54272a78ab92d278bdfcb098c7cedc7176e955058f4cbdcc06578cf36bbe"
+  },
+  "failure_fingerprint": "W28-REC fbb4b31 Windows invalid snapshot, genie.py 113 rejected per-job file URI from check_recovery line 513.",
+  "retry_condition": "Only with confined path and exact DBOS pending row.",
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/w28-genie/trial-*"
+  ],
+  "next_command": "git diff -- scaffold/durable/genie_workflow.py",
+  "expected": "Review confinement. Verify pending ID and DB checksum before only remaining controller attempt.",
+  "queue_sha256": "6d1508267876e4b4c91f04647bf565db799bf5ba65a663a7f8feef3292e0a2a6",
+  "usage": null,
+  "previous_sha256": "5ac4d0126368beec551f6ac99e0b2a2348e0b05a83c07babb535572458f4dd89"
+}

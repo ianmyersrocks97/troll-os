@@ -1,0 +1,62 @@
+{
+  "revision": "9d7efee9e8aea8d9ff862c4e611e0373f665edf2",
+  "workflow_source": "c067de1ef9538d1fd0fea3140f182f5c55f18535dd6bafc03137e32bf0c4f307",
+  "mode": "refuse",
+  "trial": "trial-hli0zuev",
+  "job": "wo-ce29ec82ea6dd0f2",
+  "before": {
+    "wf": [
+      "wo-ce29ec82ea6dd0f2",
+      "execute.<locals>.research",
+      "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+      "PENDING",
+      1
+    ],
+    "db": "1a139ed29a4859a901a0071c0d7de54a4559fac58eb177ef625be82dc7894f7c",
+    "operations": [
+      [
+        1,
+        "execute.<locals>.rank"
+      ],
+      [
+        2,
+        "execute.<locals>.rank"
+      ],
+      [
+        3,
+        "execute.<locals>.seal"
+      ]
+    ],
+    "events": {
+      "genie.claimed": 4,
+      "genie.staged": 2,
+      "genie.submitted": 1,
+      "pantheon.bound": 1,
+      "pantheon.result_recorded": 1,
+      "workorder.attempt_observed": 2,
+      "workorder.claimed": 2,
+      "workorder.disk_admitted": 2,
+      "workorder.dispatch_prepared": 2,
+      "workorder.parked.paused": 1,
+      "workorder.parked.verified": 1,
+      "workorder.step_opened": 2,
+      "workorder.submitted": 1
+    },
+    "attempt": 1,
+    "state": "STAGED",
+    "proposal": {
+      "artifact": "ee50a5eb7e0c5f70236ee5ff47b94fffa68cd1a287788e301fa3e21bad2f9f94",
+      "digest": "2f85ad091ac0ec26233a5ee0834a5855f8af56d94f06844886f88cd02d5f335c",
+      "folder": "files-ce29ec82ea6dd0f2"
+    },
+    "generation": 1,
+    "committed": false,
+    "saved": {}
+  },
+  "result": {
+    "job": "wo-ce29ec82ea6dd0f2",
+    "state": "unavailable",
+    "problem": "workflow or capability version changed"
+  },
+  "passed": true
+}

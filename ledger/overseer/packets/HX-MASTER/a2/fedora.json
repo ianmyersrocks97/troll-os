@@ -1,0 +1,105 @@
+{
+  "start": "2026-12-16T07:16:18Z",
+  "uid": 1000,
+  "disposition": "EXTEND W14-GUEST/check-tools.py and W14-DUAL/snapshot.py without launch or old writes",
+  "sha256": "5ea6eca4d778d998afa409d1898c822bbe1381777137ded5e61f5f2df5a66e17",
+  "commands": [],
+  "disks": {
+    "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2": {
+      "inode": 49313,
+      "mtime_ns": 1797123639045168019,
+      "size": 583729152,
+      "allocated": 583733248,
+      "sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f",
+      "capacity": 5368709120,
+      "backing": null,
+      "matched_W14_DUAL_after": true
+    },
+    "/home/hexgenie/hx-vm/build/build.qcow2": {
+      "inode": 50060,
+      "mtime_ns": 1797186703732524532,
+      "size": 20297809920,
+      "allocated": 20298113024,
+      "sha256": "325d9485adfa20275bff22e99378f3ae1ccbef83d82179f6883aed7ef499c5f0",
+      "capacity": 36000000000,
+      "backing": "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2",
+      "matched_W14_DUAL_after": true
+    }
+  },
+  "images": {
+    "base": {
+      "manifest": "cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "layers": 259,
+      "compressed": 3053921960,
+      "index": "cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "config": "5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad"
+    },
+    "akmods": {
+      "manifest": "31eb5840ecb04dfaeaed37f110da68191bb751fbeae58061a9a7eb8e2fc10290",
+      "layers": 1,
+      "compressed": 813606070,
+      "index": "ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35",
+      "config": "17442508a55d11039beb9432c1b4e006228c9e9b6685ab3befd8138daf8b8ca2"
+    },
+    "bib": {
+      "manifest": "f37d62fbfa007ef8f072610f9c7ddf6a06fa4d7a2991187cd943743b7e3e832e",
+      "layers": 2,
+      "compressed": 208913927,
+      "index": "b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+      "config": "1f84c829cb260c5032bb72d67ac04c21a41dc28ca354a7073dc448030dd11290"
+    }
+  },
+  "end": "2026-12-16T07:21:26Z",
+  "kvm": true,
+  "host_free": 339635781632,
+  "wsl_free": 1002801557504,
+  "probe_allocated": 466432000,
+  "vm_allocated": 20882026496,
+  "plan": {
+    "test_state_uuid": "1f10e3b3-d9f1-582d-aebd-4857b0262343",
+    "inputs": [
+      {
+        "path": "fedora-inputs-a.tar",
+        "size": 1843200,
+        "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+      },
+      {
+        "path": "fedora-inputs-b.tar",
+        "size": 1843200,
+        "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+      }
+    ],
+    "application_files": 88,
+    "status": "BLOCKED",
+    "purpose": "Repeatable staging only. Not bootable. No state volume formatted or attached.",
+    "base": "ghcr.io/ublue-os/base-main@sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+    "builder": "quay.io/centos-bootc/bootc-image-builder@sha256:b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5",
+    "stored": 43002783744,
+    "active_overlay": 5368709120,
+    "minimum_target": 12884901888,
+    "minimum_total": 61256394752,
+    "cap": 60000000000,
+    "container_config": "5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad",
+    "blockers": [
+      "Current recipe allocation before image layers and staging exceeds the approved envelope.",
+      "Builder has Podman, but no admitted signed all-layer replacement for prior license and scanner failures. No SSH or deployment key injected."
+    ]
+  },
+  "original_reserved": 43002783744,
+  "prestage": 61256394752,
+  "prestage_excess": 1256394752,
+  "rpm_bytes": 14334027,
+  "rpm_count": 19,
+  "unique_descriptors_and_rpms": 289,
+  "compressed_stage_projection_with_one_context": 4092720192,
+  "cap_deficit_with_staging": 5349114944,
+  "diagnostic_only": {
+    "backing_logical": 583729152,
+    "backing_virtual": 5368709120,
+    "backing_allocated": 583733248,
+    "count_once_before_staging": 55303956480,
+    "margin_after_compressed_staging": 603323328,
+    "authorized": false
+  },
+  "decision": "BLOCKED. Keep original capacity rule. Even zero packages cannot close the pre-stage excess. No old image, tool, layer or recovery input removed. Size projections omit uncompressed layers, temporary files, model and gateway. No launch or product claim."
+}

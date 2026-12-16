@@ -1,0 +1,20 @@
+{
+  "command": [
+    "wsl.exe",
+    "-d",
+    "hexgenie",
+    "-u",
+    "hexgenie",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "scaffold/workspace/test_linux_genie.py"
+  ],
+  "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "branch": "hx/next03-20261213",
+  "seconds": 91.98499999998603,
+  "exit": 0,
+  "available_ram_before": 32556273664,
+  "log": "after-c-linux.log",
+  "sha256": "9f86f9ba7858f1fac9a64d58bfa93853d2fa150ea72f468ad2a05f30c1a3a9c4"
+}

@@ -1,0 +1,40 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 16,
+  "utc": "2026-12-16T07:22:13.293764+00:00",
+  "HEAD": "ab1b6fc9fbcb362229cb83757deb971fbe075994",
+  "branch": "hive/W28-REC-a1",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": "wo-ce29ec82ea6dd0f2",
+  "last_confirmed_effect": "Original worker exit 83. DBOS PENDING and rank, rank, seal persisted. No published directory. Fedora old disks hashed and unchanged.",
+  "acceptance_check": "Refuse the same job on a workflow change without any version exception.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-stage-a.json": "5ab27ac49b6b71e669ab36a870a509d5f890df5cc88d411e3b44baef1ed58ddd",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-stage-a.log": "a094aa5aec0adf034ae8d44a470f35902cd1975bee3c26db5597c61b8ea49783",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\fedora.json": "6bfd72e9e3f36097bd21975cab0717104646ad3cfdd4547a5536ce706b3cda7c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\fedora-a.log": "8f3e532cd840d956eb88cbf3d6f95290893b63a489882e98fb2f1ff0d973275a"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/w28-genie/trial-*"
+  ],
+  "next_command": "git diff -- scaffold/durable/genie_workflow.py os-image/hive/payload.json",
+  "expected": "Verify candidate source, then run cross_build.py refuse a on exact changed revision.",
+  "queue_sha256": "6d1508267876e4b4c91f04647bf565db799bf5ba65a663a7f8feef3292e0a2a6",
+  "usage": null,
+  "previous_sha256": "ace1aa48dc00c349dd95312cacc4aa95f43a178b8ed3c19a791bbc11a540b3e7"
+}

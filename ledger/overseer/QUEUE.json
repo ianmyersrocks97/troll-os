@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T07:18:22+00:00",
+  "updated": "2026-12-16T07:43:26+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7121,7 +7121,7 @@
       ],
       "source": "W23",
       "parent": "W23",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W16",
         "W17",
@@ -7137,10 +7137,10 @@
       ],
       "rank": 73,
       "attempt": 1,
-      "updated": "2026-12-16T07:18:22+00:00",
+      "updated": "2026-12-16T07:43:25+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W28-REC-a1",
       "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
       "evidence": [
@@ -7149,7 +7149,11 @@
         "receipts/release-readiness.json",
         "reports/W23_EVIDENCE.md",
         "receipts/release-readiness-session13.json",
-        "ledger/overseer/packets/W28-REC/a1/brief.md"
+        "ledger/overseer/packets/W28-REC/a1/brief.md",
+        "ledger/overseer/packets/W28-REC/a1/change.diff",
+        "ledger/overseer/packets/W28-REC/a1/before-b.json",
+        "ledger/overseer/packets/W28-REC/a1/review.md",
+        "ledger/overseer/packets/W28-REC/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -7157,7 +7161,11 @@
         "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
         "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "review.md_sha256": "f961bfed7ea495f9d3ec85f810fd051a97e62a2f75bea7a4bceeeaf359fbbcbe",
+      "integration.json_sha256": "7a05b57d32875fa4f9c46f03c2a298c536b26abcd4e4c0aa1ba0c98ea6092c65",
+      "protected.json_sha256": "fc222394315ccc8efa9216fc95c0bcb216f070871a545b29e8f3ee7be2aac736"
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",

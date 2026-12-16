@@ -1,0 +1,55 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 20,
+  "utc": "2026-12-16T07:33:59.135365+00:00",
+  "HEAD": "ab1b6fc9fbcb362229cb83757deb971fbe075994",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "REVIEW",
+  "workflow_id": "wo-ce29ec82ea6dd0f2",
+  "last_confirmed_effect": "All three focused groups passed. Exact interrupted job recovered on 85a47e8 after mismatched workflow was rejected. Previous 5 Notes jobs and Linux staging checked independently.",
+  "acceptance_check": "Review 85a47e8c09aeca6e230de4884bff5dacd8877660 from ab1b6fc. Only exact digest may keep the old application. Preserve old payloads and all authorization checks.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W28-REC\\a1\\criteria.json": "9cd2e2adc8902cde99c5f2fdd4df4228be766a266df0b301651e6e6796ab6699",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\change.diff": "e6d74158146402a05cfc9c9ca797601e744158cae195180fd352d8fb3a64dc8d",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-b.json": "27b4863a7f49190bcb1d71351a38e22ab07b411de5f006663bce6ab7b520ab6f",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-c-linux.json": "18117debcd07f9b6327b7fc2328a89e3f72c1f4a2fd6b09c4ee903b3b26c62d9",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-c-saved.json": "2adf9d34be92dffdbcbc977b46bc50ded52acc606db7804df74cbc8d3e2a421d",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-b-contract.log": "618f64adc420f3b9bb4a4a7ed82309fb6888a16d37a84d69c31b0e39b1e1a780",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-c-linux.log": "3b6efe634610dc51474a93d5357f6d7e06a27e270153cda7cb917cc032769db1",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-c-saved.log": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-b-security.log": "9b1234f6eea920c03c340dfd784c540e5f4538d32e6b5a7f2e31ce62c441a0e6",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-b-test.log": "3a8be578000fdff8eab99cd5af292a3fae71bda869dcece2a249bd16a0753416",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-stage-a.json": "5ab27ac49b6b71e669ab36a870a509d5f890df5cc88d411e3b44baef1ed58ddd",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-refuse-a.json": "3340e098f9de4e5042c9cbe89b85b4a42d966a9258774c60bd60d748b606fba3",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-recover-a.json": "78d96abb2f23808496a62f1e3e0cd6024d1eda98efe7c8f4cb88fdf5e7433508",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-recover-b.json": "faaa31a20f0e1d7051c03a1a3279bf640f49f59f648389d9f7fcc1ecdc22ff00",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\delivery-before-c.json": "3f061aee43635404aa40832b645e987517d613dca1981987d7ec04abfc384a9a",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\recovery_checks.py": "535c570de089a40ee882b5fe421e84fb479d8b5f9d3ab24120d27e74f70c4884",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\compat.py": "95cfc3222016765ac048a5fff568f452d35c2c67efb277afc3a5fa17c91e276b"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/w28-genie/trial-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Do not merge until different family acceptance of the exact build. Reconcile queue and branch.",
+  "queue_sha256": "75f01e775fa868f5b3e66829366f9a0f39dad90f361a3fddb2721441cc2f899f",
+  "usage": {
+    "elapsed_focused_seconds_measured": 129.16
+  },
+  "previous_sha256": "ad075103d5e5c3250f8a3f1aa22e5e95b9a0ae5e45923f6bb5aeff907f70a726"
+}

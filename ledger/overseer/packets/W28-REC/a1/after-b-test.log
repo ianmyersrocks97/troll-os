@@ -1,0 +1,14 @@
+trial-fbdwi47m ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-fbdwi47m fault after exit 0
+trial-fbdwi47m restart exit 0
+mismatched application {'job': 'wo-c05ed095bfc61d0e', 'state': 'CLAIMED', 'attempts': 2, 'exit': 1, 'seconds': 4.062, 'action': 'restart', 'problem': 'ValueError DBOS recovery identity mismatch'}
+trial-fbdwi47m restart exit 0
+[{'job': 'wo-c05ed095bfc61d0e', 'state': 'ACCEPTED', 'attempts': 3, 'exit': 0, 'seconds': 9.922, 'action': 'open', 'problem': None}]
+DBOS ('wo-c05ed095bfc61d0e', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]
+trial-fbdwi47m open wo-c05ed095bfc61d0e exit 0
+wo-c05ed095bfc61d0e harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-fbdwi47m ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-fbdwi47m restart exit 0
+[{'job': 'wo-c05ed095bfc61d0e', 'state': 'ACCEPTED', 'attempts': 3, 'action': 'open'}]
+DBOS ('wo-c05ed095bfc61d0e', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]
+PASS test

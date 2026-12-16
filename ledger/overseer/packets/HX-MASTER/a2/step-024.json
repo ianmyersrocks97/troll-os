@@ -1,0 +1,40 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 24,
+  "utc": "2026-12-16T07:44:51.326891+00:00",
+  "HEAD": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W31-SUPERVISOR",
+  "dependencies": [
+    "G1",
+    "W28-REC",
+    "W31"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Post-merge recovery gate passed. Repeated disk, invalid output, verifier and pressure checks passed. Locked-store control still running. No runnable queue worker.",
+  "acceptance_check": "End only an owned disposable controller and descendants after at least one DBOS operation. Confirm locks release, stale lease fenced, same job ID, one receipt after restart. Prove no reboot or sleep.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor.py": "91c6a3b423ae62a381ab3307e9459c9d4e0b1bd5211b6e8a7a3b1af1844f7e9c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-verify-b.json": "0097c84264221a971b9ef57d0d78f7552b42557ee3ec1f99264a2a9a4cf3fdad",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\integration.json": "7a05b57d32875fa4f9c46f03c2a298c536b26abcd4e4c0aa1ba0c98ea6092c65",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\faults-before.jsonl": "c57d22ac668c1cf375a868804685c576b82191cab63c66b34ba8e706813a04bb",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-v2.json": "a7b23f071cf3f8ed344997be9e9d7b33d7075f1ec3729ab18644280c25282d72",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software-v2.csv": "809e21009a346b800b7d12abd03b3543ae5192f3d0c3674489b36de226ddce33",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-review.md": "8b5c96df7cf811c7c98d6c876f3c0a958d9ea84d09d2caf86dd9f92c6735012a",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\amend_scope2.py": "142a1e6cfc79a09ac20d9bd77c665dcee15bba3ae57607cc73403215a1847801",
+    "ledger\\overseer\\OWNER_QUEUE.md": "877d2ec8080f32c330cf37f5ac7840c173235ab0234ce89c952e054d39c1be4f"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/w28-genie/trial-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/supervisor.py a",
+  "expected": "After all five faults finish and only if no supervisor-a files exist. Preserve the trial profile on failure.",
+  "queue_sha256": "ab24163608ae2b9f60dca1a1aa5e71afd92a20d2ab4eb4d30f703f650ebf9099",
+  "usage": null,
+  "previous_sha256": "9e141478f6c3065e03a0d4d7012befd36b5413c2f3673ff5a88dc419c8cfb808"
+}

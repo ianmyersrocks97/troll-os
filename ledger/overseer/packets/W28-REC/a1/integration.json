@@ -1,0 +1,203 @@
+{
+  "id": "W28-REC",
+  "utc": "2026-12-16T07:43:09.470831+00:00",
+  "commit": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "built_commit": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+  "before": {
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "test"
+      ],
+      "revision": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "branch": "hive/W28-REC-a1",
+      "log": "before-b-test.log",
+      "exit": 0,
+      "seconds": 48.698483299987856,
+      "sha256": "3a8be578000fdff8eab99cd5af292a3fae71bda869dcece2a249bd16a0753416"
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "contract"
+      ],
+      "revision": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "branch": "hive/W28-REC-a1",
+      "log": "before-b-contract.log",
+      "exit": 0,
+      "seconds": 40.0831892999704,
+      "sha256": "618f64adc420f3b9bb4a4a7ed82309fb6888a16d37a84d69c31b0e39b1e1a780"
+    },
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "security"
+      ],
+      "revision": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "branch": "hive/W28-REC-a1",
+      "log": "before-b-security.log",
+      "exit": 0,
+      "seconds": 40.3817424000008,
+      "sha256": "9b1234f6eea920c03c340dfd784c540e5f4538d32e6b5a7f2e31ce62c441a0e6"
+    },
+    "fallback": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "contract"
+      ],
+      "revision": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "branch": "hive/W28-REC-a1",
+      "log": "before-b-contract.log",
+      "exit": 0,
+      "seconds": 40.0831892999704,
+      "sha256": "618f64adc420f3b9bb4a4a7ed82309fb6888a16d37a84d69c31b0e39b1e1a780"
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "test"
+      ],
+      "revision": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "branch": "hive/W28-REC-a1",
+      "log": "before-b-test.log",
+      "exit": 0,
+      "seconds": 48.698483299987856,
+      "sha256": "3a8be578000fdff8eab99cd5af292a3fae71bda869dcece2a249bd16a0753416"
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "test"
+      ],
+      "revision": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "branch": "hive/W28-REC-a1",
+      "log": "before-b-test.log",
+      "exit": 0,
+      "seconds": 48.698483299987856,
+      "sha256": "3a8be578000fdff8eab99cd5af292a3fae71bda869dcece2a249bd16a0753416"
+    }
+  },
+  "after": {
+    "test": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "test"
+      ],
+      "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+      "branch": "hx/next03-20261213",
+      "log": "after-b-test.log",
+      "exit": 0,
+      "seconds": 49.173104499990586,
+      "sha256": "2caa4a6994ed34f333da537ef30a16828b35f4f4a12b74aa05fa4fc24434e17f"
+    },
+    "contract": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "contract"
+      ],
+      "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+      "branch": "hx/next03-20261213",
+      "log": "after-b-contract.log",
+      "exit": 0,
+      "seconds": 40.02577300003031,
+      "sha256": "14397c8e7a63a25e9f424fbd10649bb58c3d5279068cdbea862b97c72d86bfdf"
+    },
+    "security": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "security"
+      ],
+      "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+      "branch": "hx/next03-20261213",
+      "log": "after-b-security.log",
+      "exit": 0,
+      "seconds": 39.71312270005001,
+      "sha256": "abc998a272260e092670730387a286617992de95e11862df4cf91ffcc7bc5cbf"
+    },
+    "fallback": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "contract"
+      ],
+      "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+      "branch": "hx/next03-20261213",
+      "log": "after-b-contract.log",
+      "exit": 0,
+      "seconds": 40.02577300003031,
+      "sha256": "14397c8e7a63a25e9f424fbd10649bb58c3d5279068cdbea862b97c72d86bfdf"
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "test"
+      ],
+      "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+      "branch": "hx/next03-20261213",
+      "log": "after-b-test.log",
+      "exit": 0,
+      "seconds": 49.173104499990586,
+      "sha256": "2caa4a6994ed34f333da537ef30a16828b35f4f4a12b74aa05fa4fc24434e17f"
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_genie_recovery.py",
+        "test"
+      ],
+      "revision": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+      "branch": "hx/next03-20261213",
+      "log": "after-b-test.log",
+      "exit": 0,
+      "seconds": 49.173104499990586,
+      "sha256": "2caa4a6994ed34f333da537ef30a16828b35f4f4a12b74aa05fa4fc24434e17f"
+    }
+  },
+  "evidence": {
+    "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.": "cross-build.log",
+    "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.": "after-b-security.log",
+    "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion.": "after-c-linux.log"
+  },
+  "hashes": {
+    "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.": "8e0a672ff0d8a928d33bbaba94bd5d2a51785e43bcced6590d4ae5cf34fdb2ea",
+    "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.": "abc998a272260e092670730387a286617992de95e11862df4cf91ffcc7bc5cbf",
+    "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion.": "9f86f9ba7858f1fac9a64d58bfa93853d2fa150ea72f468ad2a05f30c1a3a9c4"
+  },
+  "extra": {
+    "after-c-linux.log": "9f86f9ba7858f1fac9a64d58bfa93853d2fa150ea72f468ad2a05f30c1a3a9c4",
+    "after-c-saved.log": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0",
+    "before-c-linux.log": "3b6efe634610dc51474a93d5357f6d7e06a27e270153cda7cb917cc032769db1",
+    "before-c-saved.log": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0"
+  },
+  "application": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+  "workflow": "wo-ce29ec82ea6dd0f2",
+  "stage": {
+    "test": "source_stage",
+    "files": 89,
+    "manifest_sha256": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
+    "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20"
+  },
+  "scope": "Synthetic Windows interruption with prelaunch rejection and later recovery. Three controller attempts, two DBOS attempts, one acceptance. WSL source staging only. No inference, installed OS, sleep, GPU concurrency or physical device conclusion."
+}

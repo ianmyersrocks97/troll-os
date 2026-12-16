@@ -1,0 +1,44 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 21,
+  "utc": "2026-12-16T07:37:44.065346+00:00",
+  "HEAD": "ab1b6fc9fbcb362229cb83757deb971fbe075994",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "REVIEWED",
+  "workflow_id": "wo-ce29ec82ea6dd0f2",
+  "last_confirmed_effect": "Sonnet independently accepted 85a47e8. Unchanged prior deliveries and Linux source stage. All five pre-merge controller fault controls passed.",
+  "acceptance_check": "Merge exact reviewed branch locally. Rerun focused groups and old-job checks. No further dispatch on the completed cross-version workflow.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W28-REC\\a1\\review.md": "f961bfed7ea495f9d3ec85f810fd051a97e62a2f75bea7a4bceeeaf359fbbcbe",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\change.diff": "e6d74158146402a05cfc9c9ca797601e744158cae195180fd352d8fb3a64dc8d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-recover-b.json": "faaa31a20f0e1d7051c03a1a3279bf640f49f59f648389d9f7fcc1ecdc22ff00",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\faults-before.jsonl": "c57d22ac668c1cf375a868804685c576b82191cab63c66b34ba8e706813a04bb",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\faults-before.log": "203acd7b414ab29c04ca2f34a1c236cba235ef9d1d8eea41e70b01d78817d542",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\notes_faults.py": "c743fd082c1c347922f825ed4f4c47d259d9f30f1d3eb054dd6beec0222eebbb",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\close_rec.py": "a2384ae7fd5e8a2cf27f1ec82c8699546ded6da5ac5ec2b3e98e0bb0236b10a8"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/w28-genie/trial-*",
+    "runtime/w28-genie/notes (existing diagnostic reads only)"
+  ],
+  "next_command": "git merge --no-ff --no-edit hive/W28-REC-a1",
+  "expected": "Two parents ab1b6fc and 85a47e8. Verify the merge before running tests.",
+  "queue_sha256": "b37d6e2c18dc83741d0bea7d2e3c63767373eaa392703b105e805778404419ac",
+  "usage": null,
+  "previous_sha256": "995edcad1aec6588b95b998b69c2997f02bbb9167c274dbd97107a704b6c03cf"
+}

@@ -1,0 +1,40 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 15,
+  "utc": "2026-12-16T07:21:25.350002+00:00",
+  "HEAD": "ab1b6fc9fbcb362229cb83757deb971fbe075994",
+  "branch": "hive/W28-REC-a1",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "W28-NOTES",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Dispatched queue branch at ab1b6fc. Synthetic trial only. Pending review of scope at dad8f09.",
+  "acceptance_check": "Identify exactly one PENDING DBOS workflow and its three saved step results after exit 83 before any source edit.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross_build.py": "5613592e51330696002e36f50bc7212197a0514bbfc2fd907a738451672dfe6e",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\criteria.json": "9cd2e2adc8902cde99c5f2fdd4df4228be766a266df0b301651e6e6796ab6699",
+    "scaffold\\durable\\genie_workflow.py": "395dd2354a4c1c76d98ee159ce0ce1a32d6aaf3c0542d99c03051c5b41fb7eb9"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/w28-genie/trial-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/cross_build.py stage a",
+  "expected": "Verify free RAM and prior worker exit first. Retain trial ID. Never restage if live.",
+  "queue_sha256": "6d1508267876e4b4c91f04647bf565db799bf5ba65a663a7f8feef3292e0a2a6",
+  "usage": null,
+  "previous_sha256": "6adb479a1203d3128fe0fc3e5a75ffbf7ab6f487f55e61b254bff157d77d206a"
+}

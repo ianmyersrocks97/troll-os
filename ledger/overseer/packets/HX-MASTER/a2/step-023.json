@@ -1,0 +1,40 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 23,
+  "utc": "2026-12-16T07:43:26.169706+00:00",
+  "HEAD": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "DONE",
+  "workflow_id": "wo-ce29ec82ea6dd0f2",
+  "last_confirmed_effect": "Independent review and pre/post tests passed. Same DB, same outputs, unchanged prior deliveries and Linux staging. No release. ",
+  "acceptance_check": [
+    "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.",
+    "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
+    "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W28-REC\\a1\\integration.json": "7a05b57d32875fa4f9c46f03c2a298c536b26abcd4e4c0aa1ba0c98ea6092c65",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\cross-build.log": "8e0a672ff0d8a928d33bbaba94bd5d2a51785e43bcced6590d4ae5cf34fdb2ea",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\after-c-linux.log": "9f86f9ba7858f1fac9a64d58bfa93853d2fa150ea72f468ad2a05f30c1a3a9c4",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\after-c-saved.log": "5c1f3badab9ca22ef2b72110c7f213cc83a22bcaebf962234bbd218c113c91b0",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\protected.json": "fc222394315ccc8efa9216fc95c0bcb216f070871a545b29e8f3ee7be2aac736",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\review.md": "f961bfed7ea495f9d3ec85f810fd051a97e62a2f75bea7a4bceeeaf359fbbcbe"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Verify chain and outstanding G1 controls.",
+  "queue_sha256": "ab24163608ae2b9f60dca1a1aa5e71afd92a20d2ab4eb4d30f703f650ebf9099",
+  "usage": null,
+  "previous_sha256": "1822699d59b2726394aa0225ca877977f119f4c3438f97d809a155e35617dd62"
+}

@@ -1,45 +1,45 @@
 {
   "campaign": "HX-MASTER",
-  "sequence": 14,
-  "utc": "2026-12-16T07:18:22.599895+00:00",
-  "HEAD": "dad8f0990d695de4fb323599bf9c3a67ef778505",
+  "sequence": 25,
+  "utc": "2026-12-16T07:46:32.361129+00:00",
+  "HEAD": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
   "branch": "hx/next03-20261213",
   "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
-  "task": "W28-REC",
+  "task": "W31-SUPERVISOR",
   "dependencies": [
-    "W28-NOTES",
-    "W07",
-    "W31",
-    "G1"
+    "G1",
+    "W28-REC",
+    "W31"
   ],
-  "status": "DISPATCHED",
-  "workflow_id": null,
-  "last_confirmed_effect": "Serial lease from W23. Exact build and reviewer required.",
-  "acceptance_check": [
-    "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.",
-    "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
-    "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
-  ],
+  "status": "REVIEW",
+  "workflow_id": "wo-6bcd3519baf3adc8",
+  "last_confirmed_effect": "Owned process tree stopped after a persisted DBOS step. Both locks released. Same workflow recovered and reopened. All five fault controls passed before and after the merge.",
+  "acceptance_check": "Review deterministic evidence only. No G1, sleep, boot or inference claim.",
   "tests_and_evidence": {
-    "ledger\\overseer\\packets\\W28-REC\\a1\\brief.md": "181bff4302cb02aae317c83c1e9b00b19e24d56d305afd6656948de35837ece1",
-    "ledger\\overseer\\packets\\W28-REC\\a1\\criteria.json": "9cd2e2adc8902cde99c5f2fdd4df4228be766a266df0b301651e6e6796ab6699",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-c.json": "c5ab000112c5ae34f4add20d32105daea5a79e7ac02287158a25d0f12e902de6",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.json": "6def9bb1c0c29bdaa96b4929dc93241522db22fd4475347bcb09dc0c5272022e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.log": "e40a4837e93a1b18be0549d2adf6190433bf3cc03b3f2700e71f1a3d5b20b378",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor.py": "91c6a3b423ae62a381ab3307e9459c9d4e0b1bd5211b6e8a7a3b1af1844f7e9c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\faults-after.jsonl": "6eace2fd074a6d0c2c912545c6683306a9675e388e018e63c0cac2ba030a5077",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\faults-before.jsonl": "c57d22ac668c1cf375a868804685c576b82191cab63c66b34ba8e706813a04bb",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-v2.json": "a7b23f071cf3f8ed344997be9e9d7b33d7075f1ec3729ab18644280c25282d72",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software-v2.csv": "809e21009a346b800b7d12abd03b3543ae5192f3d0c3674489b36de226ddce33",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\amend_scope2.py": "142a1e6cfc79a09ac20d9bd77c665dcee15bba3ae57607cc73403215a1847801",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\tasks15.py": "1eebdea0b8992bb494be90cb0d3a4b31c7a6bdf8a766b1affa8881ce56504401",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\gate_groups.py": "1f8609faf5d886890a6cadb70c41d7397be5815a2358cd3c3ffa1b437c440c03"
   },
   "failure_fingerprint": null,
   "retry_condition": null,
   "allowed_paths": [
-    "scaffold/durable/genie_workflow.py",
-    "scaffold/durable/genie_versions.py",
-    "scaffold/workspace/test_genie_recovery.py",
-    "os-image/hive/payload.json",
-    "ledger/overseer/packets/W28-REC/a1",
     "ledger/overseer/packets/HX-MASTER/a2",
     "runtime/hx15-*"
   ],
-  "next_command": "git switch -c hive/W28-REC-a1",
-  "expected": "Serial build after the local ledger commit",
-  "queue_sha256": "6d1508267876e4b4c91f04647bf565db799bf5ba65a663a7f8feef3292e0a2a6",
-  "usage": null,
-  "previous_sha256": "b2bbac626ab519f5ada47394c9941262dfba4046a79a6028759e16738ff2ab74"
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check review and queue before the next serial split. No worker to recover.",
+  "queue_sha256": "ab24163608ae2b9f60dca1a1aa5e71afd92a20d2ab4eb4d30f703f650ebf9099",
+  "usage": {
+    "tree_seconds_measured": 9.265
+  },
+  "previous_sha256": "b60ab4012053d876c729aeabaa1db8e8db2e4c31a5deef76091a807a267e1a85"
 }

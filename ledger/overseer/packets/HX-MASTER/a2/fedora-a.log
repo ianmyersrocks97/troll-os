@@ -1,0 +1,3 @@
+﻿Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2 5368709120 None
+build.qcow2 36000000000 /home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2
+61256394752 4092720192 5349114944 {'backing_logical': 583729152, 'backing_virtual': 5368709120, 'backing_allocated': 583733248, 'count_once_before_staging': 55303956480, 'margin_after_compressed_staging': 603323328, 'authorized': False} True

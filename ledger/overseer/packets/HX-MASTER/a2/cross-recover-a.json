@@ -1,0 +1,65 @@
+{
+  "revision": "fbb4b311152a8c17b16b2628984da87d866a1e8f",
+  "workflow_source": "e36d72f8ddc77d5fdf2074a6a785ddaa5195f561546f1d006863c61d820a24a3",
+  "mode": "recover",
+  "trial": "trial-hli0zuev",
+  "job": "wo-ce29ec82ea6dd0f2",
+  "before": {
+    "wf": [
+      "wo-ce29ec82ea6dd0f2",
+      "execute.<locals>.research",
+      "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+      "PENDING",
+      1
+    ],
+    "db": "1a139ed29a4859a901a0071c0d7de54a4559fac58eb177ef625be82dc7894f7c",
+    "operations": [
+      [
+        1,
+        "execute.<locals>.rank"
+      ],
+      [
+        2,
+        "execute.<locals>.rank"
+      ],
+      [
+        3,
+        "execute.<locals>.seal"
+      ]
+    ],
+    "events": {
+      "genie.claimed": 4,
+      "genie.staged": 2,
+      "genie.submitted": 1,
+      "pantheon.bound": 1,
+      "pantheon.result_recorded": 1,
+      "workorder.attempt_observed": 2,
+      "workorder.claimed": 2,
+      "workorder.disk_admitted": 2,
+      "workorder.dispatch_prepared": 2,
+      "workorder.parked.paused": 1,
+      "workorder.parked.verified": 1,
+      "workorder.step_opened": 2,
+      "workorder.submitted": 1
+    },
+    "attempt": 1,
+    "state": "STAGED",
+    "proposal": {
+      "artifact": "ee50a5eb7e0c5f70236ee5ff47b94fffa68cd1a287788e301fa3e21bad2f9f94",
+      "digest": "2f85ad091ac0ec26233a5ee0834a5855f8af56d94f06844886f88cd02d5f335c",
+      "folder": "files-ce29ec82ea6dd0f2"
+    },
+    "generation": 1,
+    "committed": false,
+    "saved": {}
+  },
+  "result": {
+    "job": "wo-ce29ec82ea6dd0f2",
+    "state": "CLAIMED",
+    "attempts": 2,
+    "exit": 1,
+    "seconds": 4.672,
+    "action": "restart",
+    "problem": "ValueError invalid snapshot"
+  }
+}

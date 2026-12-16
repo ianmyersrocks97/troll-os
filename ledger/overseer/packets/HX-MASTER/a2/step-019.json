@@ -1,0 +1,46 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 19,
+  "utc": "2026-12-16T07:28:59.731564+00:00",
+  "HEAD": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+  "branch": "hive/W28-REC-a1",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": "wo-ce29ec82ea6dd0f2",
+  "last_confirmed_effect": "Fresh before and after recovery and DBOS mismatch checks passed on 292cd8d. Stale worker left a provisional receipt despite tombstone. New build retires it with bytes intact. Pending job has no publication, unchanged DBOS hash, one PENDING workflow and three operations.",
+  "acceptance_check": "Reconcile exact staged job after prelaunch audit failure, then run three fresh groups on 85a47e8.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross_resume.py": "67a4c56b463d297d8cb24fd7f3288e96f3f9c6cd36a65742b6acad913f86f14e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\recovery_checks.py": "535c570de089a40ee882b5fe421e84fb479d8b5f9d3ab24120d27e74f70c4884",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cancel-diagnostic-a.log": "46ee23b4ea4e8b2e39b183220ce567d7e8bad46c68653537a8fdce5102e5398b",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-a-security.log": "63835515e1293dc4f5c527f948775acb476535a48c2cd2d2b3cc2221c4c94baa",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-a-contract.log": "076c79e4bf1c4649dd4e9fe62573dae290df81a7a89dfbf1cd0d52418db9048d",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\before-a-test.log": "a43d53f3a4c23ebfb212ad7ac55568a40803e7f1d5dba8d6d5ab7d487a4c3750",
+    "scaffold\\durable\\genie_workflow.py": "4ffdfe18a12e16c34bc60e73d6085fa64c980ab7368a50147184eb44f58156e8",
+    "scaffold\\durable\\genie_versions.py": "f69b02565c957a4ea23212bb42cbb3cff3f13d909540e2150d52178737ba16fd",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-v2.json": "a7b23f071cf3f8ed344997be9e9d7b33d7075f1ec3729ab18644280c25282d72",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software-v2.csv": "809e21009a346b800b7d12abd03b3543ae5192f3d0c3674489b36de226ddce33"
+  },
+  "failure_fingerprint": "292cd8d security failed on stale cancellation with unpublished receipt.json left in stage. No accepted result or user plaintext remained.",
+  "retry_condition": "Only if all prior identity and barrier assertions match.",
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/w28-genie/trial-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/cross_resume.py recover b",
+  "expected": "Only one remaining controller attempt. Reconcile current snapshot before any retry.",
+  "queue_sha256": "6d1508267876e4b4c91f04647bf565db799bf5ba65a663a7f8feef3292e0a2a6",
+  "usage": null,
+  "previous_sha256": "0bd39efaaadc41a048bbeb92b39b84b5a33a9e17282e384013ed84a18eb204d3"
+}

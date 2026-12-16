@@ -1,0 +1,13 @@
+trial-obwdyuff ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-obwdyuff fault stale exit 0
+trial-obwdyuff cancel wo-605f8ab7cb7d2fad exit 0
+trial-obwdyuff restart exit 0
+trial-obwdyuff ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 1
+Traceback (most recent call last):
+  File "D:\hive-work\hx-resume-20261213\integration\scaffold\workspace\test_genie_recovery.py", line 132, in <module>
+    {"test": check_test, "contract": check_contract, "security": check_security}[group]()
+  File "D:\hive-work\hx-resume-20261213\integration\scaffold\workspace\test_genie_recovery.py", line 120, in check_security
+    require(record["tombstone"] and not record["lease"] and not counts.get("genie.accepted")
+  File "D:\hive-work\hx-resume-20261213\integration\scaffold\workspace\test_genie.py", line 17, in require
+    raise AssertionError(reason)
+AssertionError: stage retained after cancellation

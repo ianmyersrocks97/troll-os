@@ -1,0 +1,29 @@
+﻿trial-kzs22jwr ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-kzs22jwr fault pressure exit 0
+pressure {'job': 'wo-350b275696d99f8c', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 4.078, 'action': 'restart', 'problem': 'ValueError insufficient headroom'}
+trial-kzs22jwr restart exit 0
+[{'job': 'wo-350b275696d99f8c', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 17.609, 'action': 'open', 'problem': None}]
+trial-kzs22jwr open wo-350b275696d99f8c exit 0
+wo-350b275696d99f8c harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-gm1oe_x2 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-gm1oe_x2 fault disk exit 0
+disk {'job': 'wo-6ab6b7a89d41a6c5', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 12.14, 'action': 'restart', 'problem': 'OSError [Errno 28] injected disk full'}
+trial-gm1oe_x2 cancel wo-6ab6b7a89d41a6c5 exit 0
+trial-gm1oe_x2 restart exit 0
+trial-pgxvg4s1 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-pgxvg4s1 fault invalid exit 0
+invalid {'job': 'wo-0d356b8692a6d5fc', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 11.11, 'action': 'restart', 'problem': 'ValueError active HTML'}
+trial-pgxvg4s1 cancel wo-0d356b8692a6d5fc exit 0
+trial-pgxvg4s1 restart exit 0
+trial-s17mqmqo ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-s17mqmqo fault verifier exit 0
+verifier {'job': 'wo-0260d6aa87874e38', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 6.906, 'action': 'restart', 'problem': 'ValueError S05 unavailable'}
+trial-s17mqmqo cancel wo-0260d6aa87874e38 exit 0
+trial-s17mqmqo restart exit 0
+trial-tqwwme09 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-tqwwme09 restart exit 1
+trial-tqwwme09 restart exit 0
+[{'job': 'wo-5279abde65e5a29b', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 16.969, 'action': 'open', 'problem': None}]
+trial-tqwwme09 open wo-5279abde65e5a29b exit 0
+wo-5279abde65e5a29b harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+failed []

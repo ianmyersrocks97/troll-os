@@ -1,0 +1,11 @@
+{"test": "source_stage", "files": 89, "manifest_sha256": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10", "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20"}
+{"test": "failed_initialization", "restart_required": true, "state_untouched": true}
+{"test": "refusals", "duplicate_worker": true, "absent_state": true, "malformed": 5, "paths": true, "scope": true, "stop": true, "no_work_admitted": true}
+{"test": "checkpoint_restart", "before": 116817, "after": 116826, "job": "wo-56baacfe5506477a", "question": "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary.", "proof": {"result": "8b2c854d90df876a5255314a23ab12c66258d7aaab56c13ada8b7bfef39dba34", "permissions": ["hive:policy:c764d381f77737f32db96b3706bae825b57fd13c6900e8425d5a4e00453b9685", "hive:policy:cf0d4a72624e5e6760d071ab62dd0eddab8f1707b42f49ecca86130480c9683c"], "verdicts": ["hive:verdict:63cbf88d9c921e3bc5628b706d59dedf5d484de5177c9a87a9f0690c5d01798e", "hive:verdict:542c63faf675981fbe578fb8ed7303a9852f702c2b9cb66f8e98612b26cf0db2"]}, "passages": [{"text": "Booking closes on Friday at 17:00 for the following week.", "offset": 54, "length": 57, "line": 3, "path": "os-image/hive/notes/v1.md", "sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798", "section": "April \u00b7 before"}, {"text": "Booking closes on Thursday at 12:00 for the following week.", "offset": 52, "length": 59, "line": 3, "path": "os-image/hive/notes/v2.md", "sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0", "section": "May \u00b7 after"}]}
+{"test": "resume_and_replay", "attempts": 2, "digest": "fcbcdcfb1a329924863accf19d6badb8a0ffae86f4e87fca6c2b7ff0d16b3578", "job": "wo-56baacfe5506477a", "no_duplicate_effects": true, "no_duplicate_receipts": true, "fallback": "source_backed_recipe"}
+{"test": "edited_reopen", "revision": 1, "sha256": "81a1262239515ff2dc7519d63c2b42b7d6dc3dbe0ee130f68cfe5ee5ebe5be6b"}
+{"test": "checklist", "job": "wo-e0a534c773f2a268", "digest": "7947eaaeec9355d67f0bb372d0913bd9b83e06c9e0b84c3b8a0569ca3832c2d5"}
+{"test": "corrupt_edit_refused"}
+{"test": "cancel", "job": "wo-56baacfe5506477a", "after_restart": true}
+{"test": "tampered_operator_refused"}
+{"test": "finished", "private_lab_removed": true}

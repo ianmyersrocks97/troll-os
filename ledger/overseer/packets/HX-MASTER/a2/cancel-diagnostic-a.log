@@ -1,0 +1,9 @@
+﻿trial-w905jomp ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-w905jomp fault stale exit 0
+trial-w905jomp cancel wo-9046e443ec12e38e exit 0
+trial-w905jomp restart exit 0
+trial-w905jomp ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 1
+Remaining files ['files-9046e443ec12e38e/source/receipt.json']
+Tombstone True live lease False acceptances 0
+Metadata ['application', 'artifact', 'input_digest', 'members', 'routes_used', 'scope', 'status', 'usage', 'verdict', 'work_id'] True
+PASS security

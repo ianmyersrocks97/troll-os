@@ -1,0 +1,163 @@
+{
+  "head": "490b89aa11e1f79e472078e7d0b72140a48cf4cd",
+  "controller": "53f050925559bb43c57ec3f45e12c14b6b673e5caf1c7a10adf5cf501964acb2",
+  "runner": "af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c",
+  "utc": "2026-12-16T07:45:34.124572+00:00",
+  "available_ram_before": 32694697984,
+  "trial": "trial-hdhb_jt3",
+  "workflow_id": "wo-6bcd3519baf3adc8",
+  "barrier": {
+    "workflows": [
+      [
+        "wo-6bcd3519baf3adc8",
+        "PENDING",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+        1
+      ]
+    ],
+    "operations": [
+      [
+        1,
+        "execute.<locals>.rank"
+      ]
+    ]
+  },
+  "run": {
+    "exit_code": 0,
+    "stop_reason": "POWER_LOSS_SIMULATION",
+    "elapsed_seconds": 9.265,
+    "stdout": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.out",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a2\\supervisor-a.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tree_control": "Windows kill-on-close Job assigned before child resumes"
+  },
+  "both_locks_released": true,
+  "after_death": {
+    "workflows": [
+      [
+        "wo-6bcd3519baf3adc8",
+        "PENDING",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+        1
+      ]
+    ],
+    "operations": [
+      [
+        1,
+        "execute.<locals>.rank"
+      ]
+    ]
+  },
+  "delivery_before": {
+    "state": "CLAIMED",
+    "generation": 1,
+    "lease_present": true,
+    "committed": false,
+    "events": {
+      "genie.claimed": 2,
+      "genie.submitted": 1,
+      "pantheon.bound": 1,
+      "workorder.attempt_observed": 1,
+      "workorder.claimed": 1,
+      "workorder.disk_admitted": 1,
+      "workorder.dispatch_prepared": 1,
+      "workorder.parked.paused": 1,
+      "workorder.step_opened": 1,
+      "workorder.submitted": 1
+    }
+  },
+  "resumed": {
+    "job": "wo-6bcd3519baf3adc8",
+    "state": "ACCEPTED",
+    "attempts": 2,
+    "exit": 0,
+    "seconds": 15.359,
+    "action": "open",
+    "problem": null
+  },
+  "after_restart": {
+    "workflows": [
+      [
+        "wo-6bcd3519baf3adc8",
+        "SUCCESS",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+        2
+      ]
+    ],
+    "operations": [
+      [
+        1,
+        "execute.<locals>.rank"
+      ],
+      [
+        2,
+        "execute.<locals>.rank"
+      ],
+      [
+        3,
+        "execute.<locals>.seal"
+      ],
+      [
+        4,
+        "execute.<locals>.deliver"
+      ]
+    ]
+  },
+  "delivery_after": {
+    "state": "ACCEPTED",
+    "generation": 2,
+    "lease_present": false,
+    "committed": true,
+    "events": {
+      "genie.accepted": 1,
+      "genie.claimed": 5,
+      "genie.staged": 1,
+      "genie.submitted": 1,
+      "pantheon.bound": 1,
+      "pantheon.result_recorded": 1,
+      "workorder.attempt_observed": 2,
+      "workorder.claimed": 2,
+      "workorder.disk_admitted": 2,
+      "workorder.dispatch_prepared": 2,
+      "workorder.parked.paused": 1,
+      "workorder.parked.verified": 1,
+      "workorder.step_opened": 2,
+      "workorder.submitted": 1
+    }
+  },
+  "saved": {
+    "evidence.json": [
+      "ca3a12f0908c304df5149c1bf768da49a6ad10e3edae63a67c513450950962e9",
+      2814749768226283,
+      1797407160059051400
+    ],
+    "receipt.json": [
+      "9010ac620eb5dc6892cfc24ac4a61553f1660e247a08dd77419a7950677813be",
+      2533274791515631,
+      1797407160265556100
+    ],
+    "report.html": [
+      "ec4fd31bb19a6c12d3c547de24ef61ce0c1649123e32c44fb04e150cfd63ec81",
+      2533274791515629,
+      1797407160144363200
+    ],
+    "report.md": [
+      "10b044e229a36ba0b183d676981081139e0b20335539e7b3225254034b6188f7",
+      2533274791515628,
+      1797407160096149100
+    ],
+    "report.pdf": [
+      "9b03386f990a2d6a58034e0223cdf98af67aa748d2251bf7fe14d39e32693b02",
+      2533274791515630,
+      1797407160190607400
+    ]
+  },
+  "pass_check": true
+}

@@ -1,0 +1,14 @@
+{
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "scaffold/workspace/test_genie_recovery.py",
+    "test"
+  ],
+  "revision": "292cd8d1a4b5e3ab7972a5d72288d61b6951b2f9",
+  "branch": "hive/W28-REC-a1",
+  "log": "before-a-test.log",
+  "exit": 0,
+  "seconds": 48.3603473000112,
+  "sha256": "a43d53f3a4c23ebfb212ad7ac55568a40803e7f1d5dba8d6d5ab7d487a4c3750"
+}
