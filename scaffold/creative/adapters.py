@@ -125,10 +125,29 @@ def withdraw(store, job, seat, lease):
     if row["state"] == "revoked" and row.get("withdrawn_lease") == lease:
         return row
     require(row["state"] == "running" and row["lease"] == lease, "stale lease")
-    result = store.commit_record(key, job_id=job, event_id=job+".revoked",
-        event_type="creative.revoked", fence_of=lambda r:r,
-        fence=dict(state="running",lease=lease,event_cursor=row["event_cursor"]),
-        mutate=lambda r:r.update(state="revoked", lease=None, withdrawn_lease=lease, utc=time.time()))
+    # Hold the same writer lock as acceptance. Signal before writing the
+    # full HIVE event, whose durable flush can exceed a short media operation.
+    store.db.execute("BEGIN IMMEDIATE")
+    try:
+        latest = store.get(key)
+        if latest["state"] == "revoked" and latest.get("withdrawn_lease") == lease:
+            store.db.execute("ROLLBACK")
+            return latest
+        require(latest == row, "stale lease")
+        marker = store.root / job / ("withdraw-" + lease)
+        if not os.path.lexists(marker):
+            with marker.open("xb") as flag:
+                flag.write(b"revoked")
+                flag.flush()
+                os.fsync(flag.fileno())
+        result = store.commit_in_txn(key, job_id=job, event_id=job+".revoked",
+            event_type="creative.revoked", fence_of=lambda r:r,
+            fence=dict(state="running",lease=lease,event_cursor=row["event_cursor"]),
+            mutate=lambda r:r.update(state="revoked", lease=None, withdrawn_lease=lease, utc=time.time()))
+        store.db.execute("COMMIT")
+    except BaseException:
+        store.db.execute("ROLLBACK")
+        raise
     return result["record"]
 
 
@@ -156,8 +175,9 @@ class Trial:
         db.execute("BEGIN IMMEDIATE")
         try:
             old = self.store.get("media/"+job)
-            if expected is not None and old != expected:
-                raise Withdrawn("stale media lease")
+            if expected is not None:
+                if old != expected or os.path.lexists(self.home/job/("withdraw-"+expected["lease"])):
+                    raise Withdrawn("stale media lease")
             require((old is None and state == "queued") or
                     (old and old["state"] == "queued" and state in ("running","revoked","cancelled")) or
                     (old and old["state"] == "running" and state == "checked" and expected is not None),
@@ -209,7 +229,9 @@ class Trial:
             # Only the coordinator can discard its generated private staging file.
             # A terminal withdrawal remains authoritative even after a worker crash.
             staged = folder / op.output
-            if self.store.get("media/"+job)["state"] == "revoked" and staged.is_file():
+            latest = self.store.get("media/"+job)
+            signalled = latest["lease"] and os.path.lexists(folder/("withdraw-"+latest["lease"]))
+            if (latest["state"] == "revoked" or signalled) and staged.is_file():
                 require(staged.resolve() == staged and staged.stat().st_nlink == 1, "indirect staging")
                 staged.unlink()
             raise
@@ -219,6 +241,7 @@ class Trial:
 
         def guard():
             if (not approved() or os.path.lexists(self.home/"STOP")
+                    or os.path.lexists(folder/("withdraw-"+active["lease"]))
                     or self.store.get("media/"+job) != active):
                 raise Withdrawn("media lease no longer active")
 

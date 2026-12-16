@@ -91,7 +91,34 @@ def run_case(capability, phase):
                     unrelated_unchanged=True, review_present=False)
 
 
+def interrupted_control():
+    """Crash the revoker after its marker but before the final event is written."""
+    token = uuid.uuid4().hex
+    home = private_home(token, create=True)
+    op = OPS["poster"]
+    with closing(Trial(home)) as task:
+        job = task.submit("poster", op.seat, "recover")
+        (home/job).mkdir()
+        lease = uuid.uuid4().hex
+        active = task.change(job, "running", lease=lease, dispatches=1)
+        with closing(pinned_store()(home)) as store:
+            with patch.object(store, "commit_in_txn", side_effect=InterruptedError):
+                try:
+                    withdraw(store, job, op.seat, lease)
+                except InterruptedError:
+                    pass
+                else:
+                    raise AssertionError("expected interrupted control")
+            require(store.get("media/"+job) == active, "event incorrectly committed")
+    with closing(Trial(private_home(token))) as restarted:
+        refused(lambda: restarted.change(job, "checked", expected=active, artifact="late"))
+        with closing(pinned_store()(home)) as store:
+            withdraw(store, job, op.seat, lease)
+        require(restarted.get(job)["state"] == "revoked", "control did not recover")
+
+
 if __name__ == "__main__":
+    interrupted_control()
     results = [run_case(cap, phase) for cap, phase in
                (("poster","extract"), ("calendar","save"), ("calendar","reopen"))]
     print(json.dumps(results, indent=2))
