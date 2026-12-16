@@ -1,0 +1,53 @@
+REPLAY | synthetic-15 | simulated | 2026-12-16T09:00:03.000Z | 2000 ms old | effects off
+[##+++....]
+[>   ] unknown
++------------------------------+
+| Map / simulated              |
+| Age 2000 ms                  |
+| [G1] blocked !2              |
+| plan / verify / simulated    |
+| Gate 1/2 (50%)               |
+| CPU admission evidence missi |
+| ng                           |
++------------------------------+
++------------------------------+
+| Work orders / simulated      |
+| Age 2000 ms                  |
+| [G1] blocked !2              |
+| plan / verify / simulated    |
+| Gate 1/2 (50%)               |
+| CPU admission evidence missi |
+| ng                           |
++------------------------------+
++------------------------------------------------------------+
+| Map / simulated                                            |
+| Age 2000 ms                                                |
+| [G1] blocked !2                                            |
+| plan / verify / simulated                                  |
+| Gate 1/2 (50%)                                             |
+| CPU admission evidence missing                             |
++------------------------------------------------------------+
++------------------------------------------------------------+
+| Work orders / simulated                                    |
+| Age 2000 ms                                                |
+| [G1] blocked !2                                            |
+| plan / verify / simulated                                  |
+| Gate 1/2 (50%)                                             |
+| CPU admission evidence missing                             |
++------------------------------------------------------------+
++------------------------------------------------------------------------------+
+| Map / simulated                                                              |
+| Age 2000 ms                                                                  |
+| [G1] blocked !2                                                              |
+| plan / verify / simulated                                                    |
+| Gate 1/2 (50%)                                                               |
+| CPU admission evidence missing                                               |
++------------------------------------------------------------------------------+
++------------------------------------------------------------------------------+
+| Work orders / simulated                                                      |
+| Age 2000 ms                                                                  |
+| [G1] blocked !2                                                              |
+| plan / verify / simulated                                                    |
+| Gate 1/2 (50%)                                                               |
+| CPU admission evidence missing                                               |
++------------------------------------------------------------------------------+
