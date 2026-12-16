@@ -73,7 +73,8 @@ assert trial.resolve()==trial
 payload=None
 payload_hash=None
 payload_size=0
-sandbox=len(sys.argv)==5
+service=len(sys.argv)==5 and sys.argv[4]=='--t3-user'
+sandbox=len(sys.argv)==5 and not service
 model=None
 model_hash=None
 if len(sys.argv)==7:
@@ -97,6 +98,9 @@ if len(sys.argv)>2:
  payload_hash=sys.argv[3]
  payload_size=payload.stat().st_size
  assert payload_size%512==0 and 0<payload_size<=1073741824
+ if service:
+  assert payload.parent==p.parent/'17/artifacts'
+  assert payload_hash=='b003cab3bbb8c6cf6f37a866f3aee201e33f0bd32c81171b6a7da5d1586c03c6'
  pin(payload,payload_hash)
  names=set()
  total=0
@@ -112,7 +116,7 @@ if len(sys.argv)>2:
 probe=p/'os-image/scripts/a2_guest_probe.py'
 assert probe.is_file() and probe.resolve()==probe
 challenge=secrets.token_hex(16)
-code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nsandbox={sandbox}\nmodel_mode={bool(model)}\n" + probe.read_text())
+code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\n" + probe.read_text())
 config="""#cloud-config
 users:
   - name: fedora
@@ -174,7 +178,7 @@ def restrict():
  os.nice(8)
 guard()
 start=time.monotonic()
-witness=dict(begin=now(),revision=rev,dirty=dirty,libbpf=dict(version=ver,sha256=lib_sha),payload=payload_hash,model=model_hash,sandbox=sandbox,challenge=expected['challenge'],source_sha256=expected['fixture'],runner_sha256=sha(Path(__file__)),backing=basepin,capacity=info['virtual-size'],seed_medium_sha256=sha(cd),argv=args)
+witness=dict(begin=now(),revision=rev,dirty=dirty,libbpf=dict(version=ver,sha256=lib_sha),payload=payload_hash,service=service,model=model_hash,sandbox=sandbox,challenge=expected['challenge'],source_sha256=expected['fixture'],runner_sha256=sha(Path(__file__)),backing=basepin,capacity=info['virtual-size'],seed_medium_sha256=sha(cd),argv=args)
 output=b'';err=b'';status='normal'
 with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=sdk,preexec_fn=restrict) as vm:
  try:

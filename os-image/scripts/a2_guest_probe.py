@@ -52,6 +52,35 @@ for raw in sys.stdin:
     return hashlib.sha256(b"retained\n" + result.stdout).hexdigest()
 
 
+def user_service(directory, identity):
+    """Install only the pinned proof in this disposable, offline Fedora guest."""
+    assert not sandbox and not model_mode and directory == Path("/opt/hx")
+    tree = directory / "usr/lib/hexgenie-t3"
+    app = Path("/usr/lib/hexgenie-t3")
+    app.mkdir()
+    # Keep the full 640 MiB archive in guest RAM. Only trusted files are mounted.
+    subprocess.run(["/usr/bin/mount","--bind",tree,app],check=True)
+    subprocess.run(["/usr/bin/mount","-o","remount,bind,ro,nodev,nosuid",app],check=True)
+    unit = Path("/usr/lib/systemd/user/hexgenie-t3.service")
+    with unit.open("xb") as f:
+        f.write((directory / unit.relative_to("/")).read_bytes())
+    unit.chmod(0o644)
+    # Never run the RPM extraction or Git binary as root.
+    subprocess.run(["/usr/bin/python3","-IB","git.py"],cwd=directory,user=identity.pw_uid,
+                   group=identity.pw_gid,extra_groups=[],env={"HOME":identity.pw_dir,"PATH":"/usr/bin:/bin"},
+                   capture_output=True,timeout=30,check=True)
+    source=directory/"git"
+    assert source.resolve()==source and source.is_file() and source.stat().st_nlink==1
+    target=Path("/usr/local/bin/git")
+    with target.open("xb") as f:
+        f.write(source.read_bytes())
+    target.chmod(0o755)
+    if Path("/usr/sbin/restorecon").is_file():
+        subprocess.run(["/usr/sbin/restorecon", unit, target],check=True,timeout=10)
+    subprocess.run(["/usr/bin/systemctl","start","user@1000.service"],check=True,timeout=30)
+    assert Path("/run/user/1000/systemd/private").is_socket()
+
+
 def run_payload():
     identity = pwd.getpwnam("fedora")
     assert identity.pw_uid > 0
@@ -72,14 +101,21 @@ def run_payload():
             remaining -= len(block)
             digest.update(block)
         assert digest.hexdigest() == payload_hash
-    os.chown(directory, identity.pw_uid, identity.pw_gid)
+    if not service:
+        os.chown(directory, identity.pw_uid, identity.pw_gid)
     with disk.open("rb") as stream:
         with tarfile.open(fileobj=stream, mode="r|", bufsize=1048576) as archive:
             for entry in archive:
                 assert entry.isfile() or entry.isdir()
                 archive.extract(entry, directory, filter="data")
-    for path in directory.rglob("*"):
-        os.chown(path, identity.pw_uid, identity.pw_gid)
+    if service:
+        # During setup UID 1000 owns only the scratch directory and its signed
+        # RPM output. System files are kept in the root-owned usr/ subtree.
+        os.chown(directory, identity.pw_uid, identity.pw_gid)
+        user_service(directory, identity)
+    else:
+        for path in directory.rglob("*"):
+            os.chown(path, identity.pw_uid, identity.pw_gid)
     if model_mode:
         assert not sandbox
         assert Path("/sys/block/vdd/ro").read_text().strip()=="1"
@@ -139,7 +175,8 @@ ExecStart=/usr/bin/python3 -IB /run/hx/probe.py
     assert identity.pw_uid == identity.pw_gid == 1000
     proc = subprocess.run(args, cwd=directory, **options, stdin=subprocess.DEVNULL, capture_output=True,
                           env={"HOME":identity.pw_dir,"USER":"fedora","PATH":"/usr/bin:/bin",
-                               "LANG":"C.UTF-8","NO_PROXY":"*","DO_NOT_TRACK":"1"},
+                               "LANG":"C.UTF-8","NO_PROXY":"*","DO_NOT_TRACK":"1",
+                               **({"XDG_RUNTIME_DIR":"/run/user/1000"} if service else {})},
                           timeout=120)
     data = dict(exit=proc.returncode, stderr_sha256=hashlib.sha256(proc.stderr).hexdigest())
     if proc.returncode:
@@ -150,6 +187,15 @@ ExecStart=/usr/bin/python3 -IB /run/hx/probe.py
                 "-u", "hx-freefall.service", "-n", "20", "-o", "cat"],
                 capture_output=True, timeout=8)
             diagnostic += journal.stdout[:16384]
+        if service:
+            journal=subprocess.run(["/usr/bin/journalctl","-b","-q","--no-pager",
+                                    "_SYSTEMD_USER_UNIT=hexgenie-t3.service","-n","40","-o","cat"],
+                                    capture_output=True,timeout=8)
+            diagnostic+=journal.stdout[:16384]
+            allowed=("isolated development VM required","non-loopback interface","IPv4 route","IPv6 route",
+                     "unsafe owner or permissions","indirect profile","profile replaced","supervised mode required",
+                     "unexpected listener","listener is not the service","T3 readiness timeout","invalid main process")
+            data["guard_errors"]=[msg for msg in allowed if msg.encode() in diagnostic]
         lower = diagnostic.lower()
         tags = ("permission denied", "not permitted", "access denied", "selinux", "failed at step",
                 "exec", "user", "group", "uid", "gid", "pipe", "tty", "mount", "namespace",
@@ -159,7 +205,7 @@ ExecStart=/usr/bin/python3 -IB /run/hx/probe.py
                 "valueerror", "runtimeerror", "attributeerror", "traceback", "syntaxerror", "chdir")
         data["tags"] = [tag for tag in tags if tag.encode() in lower]
         data["error_lines"] = [int(n) for n in re.findall(
-            rb'File "(?:/run/hx/probe.py|/opt/hx/probe.py|<stdin>)", line ([0-9]{1,5})',
+            rb'File "(?:/run/hx/probe.py|/opt/hx/probe.py|/usr/lib/hexgenie-t3/supervised.py|<stdin>)", line ([0-9]{1,5})',
             diagnostic)[:6]]
         data["stderr_bytes"] = len(proc.stderr)
     if sandbox and result.is_file():
@@ -184,6 +230,8 @@ def verify():
     assert 'VERSION_ID=44' in Path('/etc/os-release').read_text()
     return dict(challenge=challenge, boot_id=Path("/proc/sys/kernel/random/boot_id").read_text().strip().replace("-",""),
                 offline=True, seed_read_only=True, host_mounts=0, release=44,
+                squashfs=("squashfs" in Path("/proc/filesystems").read_text() or
+                          any(Path("/usr/lib/modules",os.uname().release,"kernel/fs/squashfs").glob("squashfs.ko*"))),
                 libraries={k:(Path("/usr/lib64")/k).is_file() for k in ("libgomp.so.1","libssl.so.3","libcrypto.so.3","libstdc++.so.6")},
                 tools={k:bool(shutil.which(k)) for k in ("git","bootc","podman","node","python3","bash")},
                 python_modules={k:bool(__import__("importlib.util", fromlist=["util"]).find_spec(k))
