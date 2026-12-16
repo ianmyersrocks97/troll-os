@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T07:43:26+00:00",
+  "updated": "2026-12-16T07:47:06+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7166,6 +7166,58 @@
       "review.md_sha256": "f961bfed7ea495f9d3ec85f810fd051a97e62a2f75bea7a4bceeeaf359fbbcbe",
       "integration.json_sha256": "7a05b57d32875fa4f9c46f03c2a298c536b26abcd4e4c0aa1ba0c98ea6092c65",
       "protected.json_sha256": "fc222394315ccc8efa9216fc95c0bcb216f070871a545b29e8f3ee7be2aac736"
+    },
+    {
+      "id": "W31-FAULTS",
+      "title": "Source loss and inactive provider boundary checks",
+      "touches": [
+        "scaffold/durable/test_composite_verification.py",
+        "scaffold/workspace/test_provider_settings.py"
+      ],
+      "criteria": [
+        "Capture only a one-based source ordinal alongside the private failure stage. Lose source one and two separately in the real composite test. Keep the four-second bound, refuse projection and retry, verify cleanup and independent subsequent work. Do not attribute the historical W03 failure.",
+        "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.",
+        "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input."
+      ],
+      "source": "W23",
+      "parent": "W23",
+      "state": "DISPATCHED",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "rank": 73,
+      "attempt": 1,
+      "updated": "2026-12-16T07:47:06+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W31-FAULTS-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md",
+        "receipts/release-readiness-session13.json",
+        "ledger/overseer/packets/W31-FAULTS/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Capture only a one-based source ordinal alongside the private failure stage. Lose source one and two separately in the real composite test. Keep the four-second bound, refuse projection and retry, verify cleanup and independent subsequent work. Do not attribute the historical W03 failure.",
+        "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.",
+        "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",
