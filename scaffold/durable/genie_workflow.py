@@ -38,7 +38,9 @@ LEGAL = {
 
 
 def version():
-    return digest([sha(read(p).replace(b"\r\n", b"\n")) for p in APP])
+    from scaffold.durable.genie_versions import application
+    build = digest([sha(read(p).replace(b"\r\n", b"\n")) for p in APP])
+    return application(build)
 
 
 def plan(name, scope=CONSENT):
