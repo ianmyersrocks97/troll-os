@@ -20,7 +20,7 @@ function draw(){
   const tab=$('tab').value
   $('graph').hidden=active!=='Forge'||tab!=='Workbench'
   $('filters').hidden=tab!=='Inventory'
-  const frame=run.frames[Number(timeline.value)]
+  const frame=+timeline.value===run.frames.length-1?run.final:run.frames[Number(timeline.value)]
   if(!frame?.tasks.length){
     update(active,$('plain').checked)
     $('detail').textContent='No replay events / provider offline'
@@ -39,7 +39,9 @@ function draw(){
   const revision=lifecycle.select([active,level,role,timeline.value,JSON.stringify(cursor)].join('/'))
   lifecycle.report(revision,'data','ready')
   const stage=selected.kind
-  if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
+  if(selected.state==='blocked'||selected.state==='failed'){
+    lifecycle.caption=selected.state+' / '+(selected.blocker||'reason unknown')
+  } else if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
   else lifecycle.caption=selected.blocker||stage+' / '+selected.state
   $('stage').textContent=lifecycle.caption+' / '+(lifecycle.can('provider')?'Provider ready':'Provider offline')
   const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
@@ -69,7 +71,7 @@ wheel($('wheel'),$('pose'),$('menu'),commands,name=>{active=name;draw()})
 for(const name of ['order',...stations])$('station').add(new Option(name))
 function seek(index){
   timeline.value=index
-  cursor=cursorOf(run.frames[index].tasks.at(-1))
+  cursor=cursorOf(latestTask(run.frames[index]))
   draw()
 }
 $('recording').onchange=()=>{

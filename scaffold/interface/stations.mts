@@ -1,7 +1,9 @@
 import type {Snapshot} from './replay.mts'
 export const stations=['survey','assemble','trial','encounter','repair','unlock']
+export const latestTask=(s:Snapshot)=>s.tasks.reduce<Snapshot['tasks'][number]|undefined>(
+ (a,b)=>!a||b.seq>a.seq||(b.seq===a.seq&&b.ts>a.ts)?b:a,undefined)
 export function stationView(s:Snapshot){
- const current=s.tasks.at(-1)
+ const current=latestTask(s)
  if(!current||!stations.includes(current.kind))return 'No station recorded'
  const index=stations.indexOf(current.kind)
  const stop=current.kind==='encounter'||current.state==='failed'
@@ -11,7 +13,7 @@ export function stationView(s:Snapshot){
 }
 export function nextStation(frames:Snapshot[],from:number){
  for(let i=from+1;i<frames.length;i++){
-   const task=frames[i].tasks.at(-1)
+   const task=latestTask(frames[i])
    if(task?.kind==='encounter'||task?.state==='failed')return i
  }
  return frames.length-1

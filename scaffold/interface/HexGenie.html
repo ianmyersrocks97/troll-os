@@ -58,6 +58,7 @@ function trace(graph       ,target       ){
  return walk(target)
 }
 function workbench(target       ,collapsed        ,repair        ){
+ if(target!=='All'&&!links.some(l=>l.to===target))throw Error('Unknown output')
  const graph=links.map(l=>repair&&l.from==='Writer'?{...l,out:'RGBA'}:l)
  const path=target==='All'?graph:trace(graph,target)
  const result=path.map(l=>'['+l.from+':'+(l.out||'?')+'] '+socket(l)+' -> ['+l.to+':'+l.input+']')
@@ -70,7 +71,7 @@ function workbench(target       ,collapsed        ,repair        ){
 function rank(items         ){
  const price=(n            )=>n!==null&&Number.isFinite(n)&&n>=0?n:Infinity
  return [...items].sort((a,b)=>b.fit-a.fit||Number(b.compatible)-Number(a.compatible)||
- Number(b.local)-Number(a.local)||price(a.cost)-price(b.cost)||a.name.localeCompare(b.name,'en'))
+ Number(b.local)-Number(a.local)||(price(a.cost)===price(b.cost)?0:price(a.cost)-price(b.cost))||a.name.localeCompare(b.name,'en'))
 }
 const book         =[
  {name:'Replace exporter',fit:2,compatible:true,local:true,cost:null},
@@ -78,10 +79,11 @@ const book         =[
  {name:'Convert frames',fit:2,compatible:false,local:false,cost:null}]
 function recipeBook(){
  return ['RECIPE BOOK / simulated alpha export','Ranked by fit, compatibility, local readiness, cost','',
- ...rank(book).flatMap((r,i)=>[(i+1)+'. '+r.name,'   Fit '+r.fit+' / compatible '+(r.compatible?'yes':'unknown')+
+ ...rank(book).flatMap((r,i)=>[(i+1)+'. '+r.name,'   Fit '+r.fit+' / compatible '+(r.compatible?'yes':'no')+
    ' / local '+(r.local?'yes':'no')+' / cost '+(r.cost===null?'unknown':r.cost+' ms')])].join('\n')
 }
 function card(meta                                                                      ){
+ if(!Number.isFinite(meta.seconds)||meta.seconds<=0)throw Error('Invalid wall limit')
  return ['INSPECTOR / pinned manifest / execution off',meta.id+' v'+meta.version+' / '+meta.scope,
   'Provider / isolated W11 site-preview-transfer','Input / edition (prints or glass)','Output / local preview ZIP',
   ...meta.steps.map((step,i)=>(i+1)+'. '+step),'Effects / audit files and package preview',
@@ -107,19 +109,21 @@ function inventory(filter       ){
 function campaign(s         ){
  const milestones=s.tasks.filter(t=>t.state==='done'&&t.checks&&t.checks.passed===t.checks.total)
  const failed=s.tasks.filter(t=>t.state==='failed')
- return [routes(s),'','Milestones / '+(milestones.map(t=>t.task+' #'+t.attempt).join(', ')||'none verified'),
+ return [routes(s),'','Simulated milestones / '+(milestones.map(t=>t.task+' #'+t.attempt).join(', ')||'none recorded'),
    'Failed attempts / '+failed.length,'Learning cycles / unknown'].join('\n')
 }
 function inspect(t                          ,illustrated        ){
- if(illustrated)return ['ILLUSTRATIVE / template','   +----+','  /    /|',' +----+ |',' |    | +',' +----+/',t.task].join('\n')
+ if(illustrated)return ['ILLUSTRATIVE / template / '+t.truth,t.artifact??'No recorded artifact',t.blocker??t.state,'   +----+','  /    /|',' +----+ |',' |    | +',' +----+/',t.task].join('\n')
  return [t.truth.toUpperCase()+' / object record',t.artifact??'No recorded artifact',
   'Preview unavailable / no object bytes',t.blocker??t.state].join('\n')
 }
 
 
 const stations=['survey','assemble','trial','encounter','repair','unlock']
+const latestTask=(s         )=>s.tasks.reduce                                     (
+ (a,b)=>!a||b.seq>a.seq||(b.seq===a.seq&&b.ts>a.ts)?b:a,undefined)
 function stationView(s         ){
- const current=s.tasks.at(-1)
+ const current=latestTask(s)
  if(!current||!stations.includes(current.kind))return 'No station recorded'
  const index=stations.indexOf(current.kind)
  const stop=current.kind==='encounter'||current.state==='failed'
@@ -129,7 +133,7 @@ function stationView(s         ){
 }
 function nextStation(frames           ,from       ){
  for(let i=from+1;i<frames.length;i++){
-   const task=frames[i].tasks.at(-1)
+   const task=latestTask(frames[i])
    if(task?.kind==='encounter'||task?.state==='failed')return i
  }
  return frames.length-1
@@ -140,13 +144,27 @@ function nextStation(frames           ,from       ){
 const regions         =[
  {id:'G1',slot:0,needs:[]},{id:'Forge',slot:1,needs:['G1']},
  {id:'Still',slot:2,needs:['Forge']},{id:'Alpha',slot:3,needs:['Forge']}]
+for(const region of regions){Object.freeze(region.needs);Object.freeze(region)}
+Object.freeze(regions)
 function projectMap(graph         ,snap         ){
  const ids=new Set(graph.map(r=>r.id))
  if(ids.size!==graph.length||new Set(graph.map(r=>r.slot)).size!==graph.length||
  graph.some(r=>!Number.isSafeInteger(r.slot)||r.slot<0||r.needs.some(dep=>!ids.has(dep))))throw Error('Invalid tile')
+ if(new Set(snap.tasks.map(t=>JSON.stringify([t.source,t.run]))).size>1)throw Error('Mixed streams')
+ const done=new Set        (),stack=new Set        ()
+ function visit(id       ){
+   if(stack.has(id))throw Error('Dependency cycle')
+   if(done.has(id))return
+   const deps=graph.find(r=>r.id===id) .needs
+   if(new Set(deps).size!==deps.length)throw Error('Duplicate dependency')
+   stack.add(id)
+   deps.forEach(visit)
+   stack.delete(id);done.add(id)
+ }
+ ids.forEach(visit)
  return [...graph].sort((a,b)=>a.slot-b.slot).map(r=>{
-   const attempts=snap.tasks.filter(t=>t.task===r.id)
-   return {id:r.id,slot:r.slot,needs:r.needs,attempts:attempts.map(t=>({
+   const attempts=snap.tasks.filter(t=>t.task===r.id).sort((a,b)=>a.attempt-b.attempt)
+   return {id:r.id,slot:r.slot,needs:[...r.needs],attempts:attempts.map(t=>({
      attempt:t.attempt,state:t.state,checks:t.checks,reason:t.blocker||t.checks?.failed}))}
  })
 }
@@ -464,7 +482,7 @@ function draw(){
   const tab=$('tab').value
   $('graph').hidden=active!=='Forge'||tab!=='Workbench'
   $('filters').hidden=tab!=='Inventory'
-  const frame=run.frames[Number(timeline.value)]
+  const frame=+timeline.value===run.frames.length-1?run.final:run.frames[Number(timeline.value)]
   if(!frame?.tasks.length){
     update(active,$('plain').checked)
     $('detail').textContent='No replay events / provider offline'
@@ -483,7 +501,9 @@ function draw(){
   const revision=lifecycle.select([active,level,role,timeline.value,JSON.stringify(cursor)].join('/'))
   lifecycle.report(revision,'data','ready')
   const stage=selected.kind
-  if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
+  if(selected.state==='blocked'||selected.state==='failed'){
+    lifecycle.caption=selected.state+' / '+(selected.blocker||'reason unknown')
+  } else if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
   else lifecycle.caption=selected.blocker||stage+' / '+selected.state
   $('stage').textContent=lifecycle.caption+' / '+(lifecycle.can('provider')?'Provider ready':'Provider offline')
   const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
@@ -513,7 +533,7 @@ wheel($('wheel'),$('pose'),$('menu'),commands,name=>{active=name;draw()})
 for(const name of ['order',...stations])$('station').add(new Option(name))
 function seek(index){
   timeline.value=index
-  cursor=cursorOf(run.frames[index].tasks.at(-1))
+  cursor=cursorOf(latestTask(run.frames[index]))
   draw()
 }
 $('recording').onchange=()=>{

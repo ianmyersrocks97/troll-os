@@ -23,6 +23,7 @@ export function trace(graph:Link[],target:string){
  return walk(target)
 }
 export function workbench(target:string,collapsed:boolean,repair:boolean){
+ if(target!=='All'&&!links.some(l=>l.to===target))throw Error('Unknown output')
  const graph=links.map(l=>repair&&l.from==='Writer'?{...l,out:'RGBA'}:l)
  const path=target==='All'?graph:trace(graph,target)
  const result=path.map(l=>'['+l.from+':'+(l.out||'?')+'] '+socket(l)+' -> ['+l.to+':'+l.input+']')
