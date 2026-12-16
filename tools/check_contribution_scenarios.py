@@ -359,3 +359,85 @@ def project(samples, probes, budget):
     return Scenario(floor, floor if complete else None, max(0, budget - floor) if complete else None,
                     max(0, floor - budget) if complete else None, len(observed), len(set(observed)),
                     len(probes) - len(selected))
+
+
+# These two immutable inputs are a separate, same-host observation. Never backfill the W27 totals.
+RECOVERY_RAW = PACKETS + "HX-MASTER/a2/run-01.json"
+RECOVERY_VIEW = PACKETS + "HX-MASTER/a2/recovery-v2.json"
+RECOVERY_SHA = "69f334b4ebc207b00f4552ccd4ac628c8d0af207c8ceec000ebe08f167e406ad"
+VIEW_SHA = "cefa7f216a2b7d5beb015371c96002529974b63813d65945d347a51fcc3b321f"
+FILES.update({RECOVERY_RAW, RECOVERY_VIEW})
+
+
+def recent_recovery():
+    """Use only an exact host observation and its separately sealed projection."""
+    raw = pinned(read_fixed(RECOVERY_RAW, 125000), RECOVERY_SHA)
+    projection = document(pinned(read_fixed(RECOVERY_VIEW, 12000), VIEW_SHA))
+    original = json.loads(raw)
+    require(original["status"] == "PASS" and original["cleaned"] is True and original["credits_issued"] == 0)
+    require(canonical_connections(original["trial"]["connections"]) == canonical_connections(projection["connections"]))
+    require(projection["source_sha256"] == digest(raw) and projection["schema"] == original["schema"])
+    require(original["historical_recovery_copy_bytes"] == {"before": None, "after": None})
+    same(original["exit_code"], 0)
+    return projection
+
+
+def canonical_connections(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def recovery_samples(batches):
+    """Check synthetic scenarios. Only recent_recovery() authenticates measured evidence."""
+    require(type(batches) is tuple and 1 <= len(batches) <= 12)
+    jobs, receipts, inputs_seen, result = set(), set(), set(), []
+    for data in batches:
+        require(type(data) is dict and set(data) == {"schema", "source_sha256", "connections"})
+        require(data["schema"] == "hx-w33-recovery-v2")
+        rows = data["connections"]
+        require(type(rows) is list and len(rows) == 2)
+        copies = []
+        for number, row in enumerate(rows, 1):
+            require(type(row) is dict and set(row) == {
+                "attempt", "connection", "operation", "job_hash", "generation", "owner_hash", "frames", "tx",
+                "rx", "work_bytes", "input_sha256", "input_bytes", "forward", "copied", "reason", "receipt"})
+            for field in ("attempt", "connection"):
+                same(row[field], number)
+            for token in (data["source_sha256"], row["job_hash"], row["owner_hash"], row["input_sha256"]):
+                require(type(token) is str and re.fullmatch(r"[0-9a-f]{64}", token))
+            bounded(row["generation"], 2**63-1)
+            require(row["generation"] and row["operation"] == "file_checksum" and row["input_sha256"] in CONTENT)
+            same(row["input_bytes"], len(A) if row["input_sha256"] == CONTENT[0] else len(B))
+            require(type(row["forward"]) is bool and type(row["frames"]) is list and 0 < len(row["frames"]) <= 256)
+            totals = {"tx": 0, "rx": 0}
+            count = 0
+            for frame in row["frames"]:
+                require(type(frame) is list and len(frame) == 3)
+                direction, size, delta = frame
+                require(direction in totals)
+                bounded(size, 8192)
+                bounded(delta, size)
+                require(size and (delta == 0 or (row["forward"] and delta == size)))
+                totals[direction] += size + 2
+                count += delta
+            for direction, size in totals.items():
+                same(row[direction], size)
+                require(size > 0)
+            bounded(row["work_bytes"], sum(totals.values())-1)
+            require(row["work_bytes"] >= row["input_bytes"] and sum(totals.values()) < 131072)
+            if row["copied"] is not None:
+                same(row["copied"], count)
+            copies.append(row["copied"])
+        lost, won = rows
+        require(lost["reason"] == "disconnect" and lost["receipt"] is None and won["reason"] is None)
+        require(type(won["receipt"]) is str and re.fullmatch(r"[0-9a-f]{64}", won["receipt"]))
+        require(lost["owner_hash"] != won["owner_hash"] and lost["generation"] < won["generation"])
+        require(lost["job_hash"] == won["job_hash"] and lost["input_sha256"] == won["input_sha256"])
+        require(won["receipt"] not in receipts and won["job_hash"] not in jobs and won["input_sha256"] not in inputs_seen)
+        receipts.add(won["receipt"])
+        jobs.add(won["job_hash"])
+        inputs_seen.add(won["input_sha256"])
+        sample = Sample(2, sum(r["input_bytes"] for r in rows), None if None in copies else sum(copies),
+                        (won["input_sha256"],))
+        meter(sample)
+        result.append(sample)
+    return tuple(result)
