@@ -16,6 +16,8 @@ Apply **Make a resize-and-export tool**, **Fit PNG inside 800 x 800** or **Resiz
 
 [City](../Pantheon-City.cmd) opens a separate read-only software-rendered view. The host checks the local Store event chain and snapshot digest. Only status, progress and opaque identity reach the page. The backdrop is synthetic. City requires the pinned local renderer and its installed Chromium. The [offline tour](../scaffold/interface/HexGenie.html) remains a replay.
 
+**Skills** shows checked capability IDs once per tree, separate from provider, availability, permissions and preferences. Open a Notes result first for its evidence to appear. Remember saved settings, recall them into the draft or reset the preference without changing the saved recipe or its history.
+
 ## Compare deadlines
 
 Open **W28 Notes**. Select **New comparison**, then **Changed deadlines + citations**. The app generates a disposable synthetic pair. Hold the replacement and reopen the panel. Select its ID, resume and choose **Run all pending Notes**. The Hold button targets the selected ID while the queue drains. Choose **Checklist** and **Slides** to inspect the same verified result. Ambiguous dates need review. **Withdraw** removes access to the selected result. [W28 commands and safety checks](../reports/W28_NOTES.md) cover the terminal route.

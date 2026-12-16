@@ -69,6 +69,9 @@ def exercise(home):
     panel.jobs.set(original)
     report = wait("open")
     assert report["job"] == job and len(report["passages"]) == 4 and report["selected"] == ["C1"]
+    import seat_sheet
+    sheet = seat_sheet.project(notes_reports=[report])["notes"]
+    assert sheet["checked_ids"] and sheet["recipes"][0]["evidence"] == report["artifact"]
     assert click("slides")["artifact"] == report["artifact"]
     if decoy:
         assert marker.get() == "Untouched / " + original

@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -147,6 +148,9 @@ class Forge:
         plain(home)
         for p in home.iterdir():
             plain(p)
+        self.review = home / "review"
+        self.review.mkdir(exist_ok=True)
+        plain(self.review)
         self.store = Store(home)
         self.owner = uuid.uuid4().hex
 
@@ -178,8 +182,6 @@ class Forge:
         if previous:
             require(self.replay(previous)["state"] in ("ACCEPTED", "FAILED", "WITHDRAWN"),
                     "Resume or revoke the previous batch")
-        require(available() and spec["provider"] == PROVIDER and spec["scope"] == SCOPE, "Provider or scope unavailable")
-        recipe(spec["width"], spec["height"], spec["format"])
         return self.queue_inputs(self.read_inputs(paths), spec, previous)
 
     def read_inputs(self, paths, cancelled=lambda: False):
@@ -210,8 +212,11 @@ class Forge:
         if previous:
             require(self.replay(previous)["state"] in ("ACCEPTED", "FAILED", "WITHDRAWN"),
                     "Resume or revoke the previous batch")
+        self.check_stop()
         items, validated = batch
+        require(0 < len(items) == len(validated) <= 128, "Invalid batch")
         for item, data in zip(items, validated):
+            self.check_stop()
             if data is not None:
                 item["ref"] = self.store.put_artifact(base64.b64encode(data).decode())
         return self._queue(items, spec, previous)
@@ -317,7 +322,10 @@ class Forge:
         require(sha(data) == row["sha256"], "Output changed")
         expected = digest([job, rec["requirement_revision"], index, rec["inputs"][index]["sha256"]])
         require(row["effect"] == expected, "Invalid export identity")
-        path = self.home / (expected + (".png" if rec["spec"]["format"] == "PNG" else ".jpg"))
+        plain(self.review)
+        label = re.sub(r"[^A-Za-z0-9_-]+", "-", Path(row["name"]).stem)[:36].strip("-") or "image"
+        suffix = ".png" if rec["spec"]["format"] == "PNG" else ".jpg"
+        path = self.review / f"{index+1:03}-{label}-{expected[:24]}{suffix}"
         db = self.store.db
         db.execute("BEGIN IMMEDIATE")
         try:

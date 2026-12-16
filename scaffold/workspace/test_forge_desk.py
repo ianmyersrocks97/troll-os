@@ -64,12 +64,26 @@ def verify():
             root.update()
         assert desk.app.replay(desk.job)["state"] == "FAILED"
         desk.export()
-        assert len(list(desk.app.home.glob("*.png"))) == 1
+        assert len(list(desk.app.review.glob("*.png"))) == 1
         desk.fields[0].set(640)
         desk.save()
         desk.restore()
         assert desk.spec["width"] == 800
+        assert len(list(desk.records())) == 1
         desk.history()
+        replay = next(w for w in root.winfo_children() if isinstance(w,tk.Toplevel))
+        assert replay.winfo_children()[0].get("1.0","end").count("Inspect job records") == 1
+        sheet = desk.sheet()
+        root.update_idletasks()
+        controls = sheet.winfo_children()[1].winfo_children()
+        controls[0].invoke()
+        desk.fields[0].set(55)
+        controls[1].invoke()
+        assert desk.fields[0].get() == "800"
+        controls[2].invoke()
+        assert desk.app.store.get("poseidon/preferences") == {}
+        assert desk.app.tile()["width"] == 800
+        sheet.destroy()
         root.update_idletasks()
         print("PASS Tk run, stop, reopen, resume, failure, checked export, edit, restore and history",
               round(1000*(ready-start), 2), "ms to controls")

@@ -71,7 +71,7 @@ class TestForge(unittest.TestCase):
         self.assertEqual(row["state"], "FAILED")
         self.assertEqual([r.get("size") for r in row["results"]], [[800,450],[450,800],[81,60],None])
         self.assertIn("Decode", row["results"][-1]["error"])
-        self.assertEqual(len(list(app.home.glob("*.png"))), 3)
+        self.assertEqual(len(list(app.review.glob("*.png"))), 3)
         # A different decoder must see identical RGBA pixels, including alpha.
         binary = shutil.which("ffmpeg")
         with open(binary, "rb") as handle:
@@ -164,7 +164,7 @@ class TestForge(unittest.TestCase):
         app.check_stop = stop_at_link
         with self.assertRaisesRegex(ValueError, "STOP"):
             app.export(job, 0)
-        self.assertFalse(list(app.home.glob("*.png")))
+        self.assertFalse(list(app.review.glob("*.png")))
         self.assertFalse(list(app.home.glob("*.partial")))
 
     def test_late_render_cannot_commit_after_revocation(self):

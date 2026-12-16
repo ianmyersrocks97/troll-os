@@ -18,7 +18,7 @@ MANIFEST = "3b45fb072077f639d8b642bae00bbd4d8f2f5d7e9826bf63b785b4489b7ee55e"
 TARGETS = ("fedora-bootc", "debian-live-build")
 PREFIX = "usr/share/hexgenie/pantheon-review/"
 SOURCES = (
-    "scaffold/workspace/poseidon.py", "scaffold/workspace/notes_panel.py", "scaffold/workspace/forge_desk.py",
+    "scaffold/workspace/seat_sheet.py", "scaffold/workspace/poseidon.py", "scaffold/workspace/notes_panel.py", "scaffold/workspace/forge_desk.py",
     "scaffold/workspace/test_poseidon.py", "scaffold/workspace/genie.py",
     "scaffold/workspace/test_genie.py", "scaffold/workspace/test_genie_notes.py",
     "scaffold/durable/genie_notes.py", "scaffold/durable/executor_dependencies.json",

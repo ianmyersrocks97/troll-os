@@ -15,7 +15,8 @@ from tkinter import filedialog, ttk
 from PIL import Image, ImageTk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from poseidon import Forge, HOME, ROOT, PROVIDER, available, digest, recipe, require
+import seat_sheet
+from poseidon import Forge, HOME, ROOT, PROVIDER, available, digest, plain, recipe, require
 
 INK = "#101926"
 SEA = "#93eee0"
@@ -90,6 +91,8 @@ class Desk:
         self.name = label(left, "", 18)
         self.name.pack(anchor="w")
         self.orb("craft")
+        self.name.configure(cursor="hand2")
+        self.name.bind("<Button-1>", lambda _:self.guard(self.sheet))
         label(left, "Resize & export", 14, SEA).pack(anchor="w", pady=(12, 0))
         label(left, "Fit inside  ·  never enlarge", 10).pack(anchor="w")
         params = line(left)
@@ -120,6 +123,7 @@ class Desk:
         bar = line(left)
         button(bar, "Reuse inputs", self.reuse)
         button(bar, "W28 Notes", self.open_notes)
+        button(bar, "Skills", self.sheet)
         label(left, PROVIDER if available() else "Pillow pin unavailable", 9).pack(anchor="w")
         label(left, "Decode → fit → encode → reopen", 10).pack(anchor="w")
         label(right, "Ask Hephaestus   /   edit the draft", 11, SEA).pack(anchor="w", pady=(8, 0))
@@ -139,7 +143,7 @@ class Desk:
         self.results.bind("<<ListboxSelect>>", lambda _: self.guard(self.inspect))
         bar = line(right)
         button(bar, "Export checked files", self.export)
-        button(bar, "Open review folder", lambda: os.startfile(self.app.home))
+        button(bar, "Open review folder", self.open_review)
         self.status = label(root, "Ready   /   F2 or hold the portrait for controls   ·   Esc stops after the current image", 10, SEA)
         self.status.grid(row=2, columnspan=2, sticky="ew", padx=22, pady=14)
         if self.job:
@@ -229,8 +233,9 @@ class Desk:
     def save(self):
         w, h, fmt = [v.get() for v in self.fields]
         if (int(w), int(h), fmt) != (self.spec["width"], self.spec["height"], self.spec["format"]):
+            updated = seat_sheet.edit(self.spec, width=int(w), height=int(h), format=fmt)
             self.app.save(self.spec)
-            self.load(recipe(int(w), int(h), fmt, self.spec))
+            self.load(updated)
         self.app.save(self.spec)
         self.status.configure(text="Saved locally   /   Existing jobs keep their original version")
 
@@ -384,20 +389,95 @@ class Desk:
             self.photo = ImageTk.PhotoImage(image)
         self.preview.configure(image=self.photo, text="")
 
-    def history(self):
-        require(self.job, "No history yet")
-        window = tk.Toplevel(self.root)
-        window.title("Replay   /   read only")
-        view = tk.Text(window, width=86, height=28, bg=INK, fg=TEXT, wrap="word")
-        view.pack(fill="both", expand=True)
+    def records(self):
         job = self.job
         visited = set()
         while job:
             require(job not in visited, "History cycle")
             visited.add(job)
             row = self.app.replay(job)
-            view.insert("end", json.dumps(row, indent=2, ensure_ascii=False) + "\n")
+            yield row
             job = row["parent"]
+
+    def sheet(self):
+        window = tk.Toplevel(self.root)
+        window.title("Pantheon   /   Skills")
+        window.configure(bg=INK)
+        view = tk.Text(window, width=72, height=22, bg=INK, fg=TEXT, relief="flat", wrap="word",
+                       font=("Segoe UI", 11), padx=18, pady=14)
+        view.pack(fill="both",expand=True)
+        view.tag_configure("title", foreground=SEA, font=("Segoe UI", 15, "bold"))
+        bar = tk.Frame(window, bg=INK)
+        bar.pack(fill="x",padx=12,pady=10)
+        key = "poseidon/preferences"
+
+        def refresh():
+            records = list(self.records())
+            report = self.notes.last if self.notes and self.notes.window.winfo_exists() else None
+            reports = [report] if isinstance(report, dict) and "passages" in report else []
+            state = seat_sheet.project(forge_rows=records, notes_reports=reports, draft=self.spec,
+                                      affinity=self.app.store.get(key, {}), ready=available(),
+                                      revoked=bool(records and records[0]["state"] == "WITHDRAWN"))
+            view.configure(state="normal")
+            view.delete("1.0", "end")
+            for name, title in (("forge","Poseidon   /   Images"), ("notes","W28   /   Notes")):
+                row = state[name]
+                view.insert("end", title+"\n", "title")
+                ids = row["checked_ids"]
+                view.insert("end", f"{len(ids)} of {row['total']} checked   /   Tree v{row['tree_version']}\n")
+                view.insert("end", ", ".join(ids) if ids else "No checked skills in this view")
+                for field in ("provider", "scope", "hardware_ceiling", "ready", "revoked",
+                              "affinity", "learning_history"):
+                    value = row[field]
+                    if value is None:
+                        value = "Unknown"
+                    view.insert("end", "\n"+field.replace("_"," ").capitalize()+"    "+str(value))
+                view.insert("end","\n\n")
+            view.configure(state="disabled")
+
+        def preference(action):
+            self.app.check_stop()
+            if action == "apply":
+                prefs = self.app.store.get(key,{})
+                require(prefs, "No saved preference")
+                for field, name in zip(self.fields, ("width","height","format")):
+                    field.set(prefs[name])
+            else:
+                prefs = seat_sheet.reset_affinity() if action == "reset" else {
+                    name:self.spec[name] for name in ("width","height","format")}
+                self.app.store.set(key, prefs)
+            refresh()
+
+        for title, action in [("Remember saved settings","save"), ("Use preference","apply"), ("Reset preference","reset")]:
+            ttk.Button(bar, text=title, command=lambda a=action:self.guard(lambda: preference(a))).pack(
+                side="left", padx=4)
+        refresh()
+        return window
+
+    def history(self):
+        require(self.job, "No history yet")
+        window = tk.Toplevel(self.root)
+        window.title("Replay   /   read only")
+        view = tk.Text(window, width=86, height=28, bg=INK, fg=TEXT, wrap="word")
+        view.pack(fill="both", expand=True)
+        view.tag_configure("title", foreground=SEA, font=("Segoe UI", 13, "bold"))
+        view.tag_configure("failure", foreground="#ffc494")
+        records = list(self.records())
+        for row in records:
+            job = row["job"]
+            spec = row["spec"]
+            view.insert("end", f"  v{spec['version']}   {spec['width']} x {spec['height']}   "
+                        f"{spec['format']}    /    {row['state']}\n", "title")
+            view.insert("end", f"  {job}    event {row['event_cursor']}    attempt {row['generation']}\n")
+            view.insert("end", "  " + spec["provider"] + "\n")
+            for r in row["results"]:
+                if r["ok"]:
+                    view.insert("end", f"  {r['name']}   {r['original']} to {r['size']}   {r['ms']} ms\n")
+                else:
+                    view.insert("end", f"  {r['name']}   {r['error']}\n", "failure")
+            view.insert("end", "\n")
+        view.insert("end", "  Inspect job records and hashes\n", "title")
+        view.insert("end", json.dumps(records, indent=2, ensure_ascii=False))
         view.configure(state="disabled")
 
     def export(self):
@@ -406,6 +486,10 @@ class Desk:
         row = self.app.replay(self.job)
         paths = [self.app.export(self.job, i) for i, r in enumerate(row["results"]) if r["ok"]]
         self.status.configure(text=f"{len(paths)} checked files in review folder   /   {row['state']}")
+
+    def open_review(self):
+        plain(self.app.review)
+        os.startfile(self.app.review)
 
     def open_notes(self):
         from notes_panel import NotesPanel
