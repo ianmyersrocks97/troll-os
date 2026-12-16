@@ -1,0 +1,38 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 38,
+  "utc": "2026-12-16T08:06:19.920460+00:00",
+  "HEAD": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W28-REC",
+    "W33-METER"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "All three denial barriers fired. The common test oracle wrongly expected zero Pantheon results after the seal. The stage-a control already has one. Old profiles cleaned.",
+  "acceptance_check": "Keep the verified Pantheon count fixed at one throughout. Demand zero Genie acceptances on refusal and exactly one acceptance after repair, or zero on withdrawal.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-collision-a.json": "9f7ce046c8d9f48bb3406624ed1a27a7dd86b2bf4a6a67abbee2e942735c3e44",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-empty-a.json": "25eb446a430899178612f68b816b13e855cc1bceb1f59071167b633eda359108",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-missing-a.json": "24bcf5da295428000c58523d96d0cbf7d60c02a7e5778231e68d105f0df7beef",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-a.log": "f82978454b50ab9cde6b09fc080591833fc6abd9b8b5a9b7ddff355704973063",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra_checks.py": "03966a8eb79c9e7aae3e8fee7cd9871c9d45fc36be02941f865dd1ef38c80fe3",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra_checks_b.py": "24396701271464d6b323f151895682018402c60132453c1328c0d74bc8a9bbd8",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\cross-stage-a.json": "5ab27ac49b6b71e669ab36a870a509d5f890df5cc88d411e3b44baef1ed58ddd"
+  },
+  "failure_fingerprint": "W28-REC 196e608 Windows pinned Python 3.11 extra_checks.py:27 AssertionError on preexisting pantheon.result_recorded",
+  "retry_condition": "Corrected distinct pre-stage and publication counts. New disposable profiles only.",
+  "allowed_paths": [
+    "ledger\\overseer\\packets\\HX-MASTER\\a2",
+    "runtime/w28-genie/trial-* created by extra_checks_b only",
+    "runtime/hx15-launch-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Inspect extra-b.log and per-case reports before merge.",
+  "queue_sha256": "b0c097ae45e4c10b3bf5a1a9fbf4b6e88a29344301e56ff4c8fa956f3c3156c4",
+  "usage": null,
+  "previous_sha256": "954b9f55737cc6898a0cc8436d9bc614ea7eb25b5fdb3e373bc5c0c4535f49fd"
+}

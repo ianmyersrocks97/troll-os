@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T08:02:41+00:00",
+  "updated": "2026-12-16T08:10:15+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7290,24 +7290,28 @@
       ],
       "source": "W27",
       "parent": "W27",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W19",
         "W26"
       ],
       "rank": 77,
       "attempt": 1,
-      "updated": "2026-12-16T08:02:41+00:00",
+      "updated": "2026-12-16T08:10:15+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W33-METER-a1",
       "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
       "evidence": [
         "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
         "BUILD_PLAN.md",
         "reports/W27_SIM.md",
-        "ledger/overseer/packets/W33-METER/a1/brief.md"
+        "ledger/overseer/packets/W33-METER/a1/brief.md",
+        "ledger/overseer/packets/W33-METER/a1/change.diff",
+        "ledger/overseer/packets/W33-METER/a1/before-a.json",
+        "ledger/overseer/packets/W33-METER/a1/review.md",
+        "ledger/overseer/packets/W33-METER/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -7315,7 +7319,11 @@
         "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
         "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "review.md_sha256": "2897d5261d1b0a1a6f40307defe2da40e348714526618f01d8bd2864f0226250",
+      "integration.json_sha256": "e0636b409137abace5359dfd957bb6c0077db737b46865c5b3a5ede241842764",
+      "protected.json_sha256": "981a3c011951340e7e473f55533f49e27e5054e0db34ba7a752b215c2ada180f"
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",

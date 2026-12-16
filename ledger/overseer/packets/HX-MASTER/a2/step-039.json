@@ -1,0 +1,37 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 39,
+  "utc": "2026-12-16T08:08:59.586926+00:00",
+  "HEAD": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W28-REC",
+    "W33-METER"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "Missing workflow and zero database refused then each restored and accepted exactly once. Collision case held before staging by resource gate. Independent ACCEPT for W33-METER pending reconciliation after stable controller checks.",
+  "acceptance_check": "One private collision trial only. Compare the competing sentinel and proposal bytes, then withdraw after moving only the sentinel.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-collision-b.json": "16c756b7073d768fbccc8db6ce0e49e2932ce9e94f079ad8279490aed142a9e2",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-empty-b.json": "bd1570f28c6b59d74a12a2e318f9b14fb761df1e049977d85cdc608f78e01c27",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-missing-b.json": "a607c10fe813ff5a18f05d72b9bba6b9cc05207e0c3030da3128d37c10d6ceed",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-b.log": "ddd97a3d11a0d56a744ca1be14dfb84be9c39528f6009218defc67e8a9ac9fdd",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra_checks_b.py": "24396701271464d6b323f151895682018402c60132453c1328c0d74bc8a9bbd8",
+    "ledger\\overseer\\packets\\W33-METER\\a1\\review.md": "2897d5261d1b0a1a6f40307defe2da40e348714526618f01d8bd2864f0226250"
+  },
+  "failure_fingerprint": "W28-REC 196e608 Windows 3.11 collision b resource admission refusal before seal. Cause not isolated. Subsequent CPU sample 5 percent, RAM and disks sufficient.",
+  "retry_condition": "Once on recovered resource sample. No bypass or threshold change.",
+  "allowed_paths": [
+    "ledger\\overseer\\packets\\HX-MASTER\\a2",
+    "runtime/w28-genie/trial-* created by extra_checks_b only",
+    "runtime/hx15-launch-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Inspect extra-collision-c.json before changing HEAD.",
+  "queue_sha256": "b0c097ae45e4c10b3bf5a1a9fbf4b6e88a29344301e56ff4c8fa956f3c3156c4",
+  "usage": null,
+  "previous_sha256": "798a527757469efe4bff76e52abb82a202aacb7da47418c49e45baa8c531d409"
+}

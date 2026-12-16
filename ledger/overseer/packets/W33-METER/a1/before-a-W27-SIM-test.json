@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "tools/test_contribution_scenarios.py",
+    "test"
+  ],
+  "branch": "hive/W33-METER-a1",
+  "revision": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+  "exit": 0,
+  "log": "before-a-W27-SIM-test.log",
+  "sha256": "bb927a95412b6f00ff8add65ea418163863fa243b830e5d11e17884079bd019a",
+  "seconds": 0.10899999999674037,
+  "ram_free_before": 32625602560
+}

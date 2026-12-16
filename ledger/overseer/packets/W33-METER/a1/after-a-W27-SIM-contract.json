@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "tools/test_contribution_scenarios.py",
+    "contract"
+  ],
+  "branch": "hx/next03-20261213",
+  "revision": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+  "exit": 0,
+  "log": "after-a-W27-SIM-contract.log",
+  "sha256": "c0ad15badd405110725bf291267a260543307757214c02a0249c1137681460b5",
+  "seconds": 0.09299999999348074,
+  "ram_free_before": 32499871744
+}

@@ -1,0 +1,36 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 41,
+  "utc": "2026-12-16T08:10:15.516763+00:00",
+  "HEAD": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W33-METER",
+  "dependencies": [
+    "W27"
+  ],
+  "status": "DONE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent review and post-merge checks passed. No release claim.",
+  "acceptance_check": [
+    "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.",
+    "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
+    "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W33-METER\\a1\\integration.json": "e0636b409137abace5359dfd957bb6c0077db737b46865c5b3a5ede241842764",
+    "ledger\\overseer\\packets\\W33-METER\\a1\\protected.json": "981a3c011951340e7e473f55533f49e27e5054e0db34ba7a752b215c2ada180f",
+    "ledger\\overseer\\packets\\W33-METER\\a1\\review.md": "2897d5261d1b0a1a6f40307defe2da40e348714526618f01d8bd2864f0226250"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check original blockers separately from child controls.",
+  "queue_sha256": "0004bb11a9b69f034cc1dfcab306b152a147f708c977ec3a29a2c774de3fcbf0",
+  "usage": null,
+  "previous_sha256": "f3b2098b90578755ff864934a77bcb0c9e0101c2b67b1bd6c2f22ecd1c476ba2"
+}

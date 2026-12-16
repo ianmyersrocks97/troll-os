@@ -1,0 +1,34 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 37,
+  "utc": "2026-12-16T08:04:36.488969+00:00",
+  "HEAD": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W28-REC",
+    "W33-METER"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "W33-METER in independent review. Three negative controller paths prepared for new private trial homes. No active Notes workers.",
+  "acceptance_check": "Refuse missing DBOS state and retire collision, preserve competing files, restore only the new temporary fixture and confirm one correct recovery or terminal withdrawal.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra_checks.py": "03966a8eb79c9e7aae3e8fee7cd9871c9d45fc36be02941f865dd1ef38c80fe3",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-036.json": "aeda2f9938eb7239d9a8df814f881b766c740d158255395112d340c2912521a7",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\review.md": "f961bfed7ea495f9d3ec85f810fd051a97e62a2f75bea7a4bceeeaf359fbbcbe"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger\\overseer\\packets\\HX-MASTER\\a2",
+    "runtime/w28-genie/trial-* created by extra_checks only",
+    "runtime/hx15-launch-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Reconcile extra-*-a.json and extra-a.log against this step before any retry. Keep revision fixed until foreground tests finish.",
+  "queue_sha256": "b0c097ae45e4c10b3bf5a1a9fbf4b6e88a29344301e56ff4c8fa956f3c3156c4",
+  "usage": null,
+  "previous_sha256": "aeda2f9938eb7239d9a8df814f881b766c740d158255395112d340c2912521a7"
+}

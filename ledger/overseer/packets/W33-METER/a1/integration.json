@@ -1,0 +1,201 @@
+{
+  "id": "W33-METER",
+  "utc": "2026-12-16T08:09:59.146731+00:00",
+  "commit": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+  "built_commit": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+  "before": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "security"
+      ],
+      "branch": "hive/W33-METER-a1",
+      "revision": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "exit": 0,
+      "log": "before-a-W27-SIM-security.log",
+      "sha256": "5ad5b45429d93b15dba4e5f5890359e78cf7a0639c5309379782884578571e21",
+      "seconds": 0.125,
+      "ram_free_before": 32627834880
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "contract"
+      ],
+      "branch": "hive/W33-METER-a1",
+      "revision": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "exit": 0,
+      "log": "before-a-W27-SIM-contract.log",
+      "sha256": "c0ad15badd405110725bf291267a260543307757214c02a0249c1137681460b5",
+      "seconds": 0.0940000000409782,
+      "ram_free_before": 32624001024
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "test"
+      ],
+      "branch": "hive/W33-METER-a1",
+      "revision": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "exit": 0,
+      "log": "before-a-W27-SIM-test.log",
+      "sha256": "bb927a95412b6f00ff8add65ea418163863fa243b830e5d11e17884079bd019a",
+      "seconds": 0.10899999999674037,
+      "ram_free_before": 32625602560
+    },
+    "fallback": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "security"
+      ],
+      "branch": "hive/W33-METER-a1",
+      "revision": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "exit": 0,
+      "log": "before-a-W27-SIM-security.log",
+      "sha256": "5ad5b45429d93b15dba4e5f5890359e78cf7a0639c5309379782884578571e21",
+      "seconds": 0.125,
+      "ram_free_before": 32627834880
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "test"
+      ],
+      "branch": "hive/W33-METER-a1",
+      "revision": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "exit": 0,
+      "log": "before-a-W27-SIM-test.log",
+      "sha256": "bb927a95412b6f00ff8add65ea418163863fa243b830e5d11e17884079bd019a",
+      "seconds": 0.10899999999674037,
+      "ram_free_before": 32625602560
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "contract"
+      ],
+      "branch": "hive/W33-METER-a1",
+      "revision": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "exit": 0,
+      "log": "before-a-W27-SIM-contract.log",
+      "sha256": "c0ad15badd405110725bf291267a260543307757214c02a0249c1137681460b5",
+      "seconds": 0.0940000000409782,
+      "ram_free_before": 32624001024
+    }
+  },
+  "after": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+      "exit": 0,
+      "log": "after-a-W27-SIM-security.log",
+      "sha256": "5ad5b45429d93b15dba4e5f5890359e78cf7a0639c5309379782884578571e21",
+      "seconds": 0.14100000000325963,
+      "ram_free_before": 32494268416
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+      "exit": 0,
+      "log": "after-a-W27-SIM-contract.log",
+      "sha256": "c0ad15badd405110725bf291267a260543307757214c02a0249c1137681460b5",
+      "seconds": 0.09299999999348074,
+      "ram_free_before": 32499871744
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+      "exit": 0,
+      "log": "after-a-W27-SIM-test.log",
+      "sha256": "bb927a95412b6f00ff8add65ea418163863fa243b830e5d11e17884079bd019a",
+      "seconds": 0.09399999998277053,
+      "ram_free_before": 32491610112
+    },
+    "fallback": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+      "exit": 0,
+      "log": "after-a-W27-SIM-security.log",
+      "sha256": "5ad5b45429d93b15dba4e5f5890359e78cf7a0639c5309379782884578571e21",
+      "seconds": 0.14100000000325963,
+      "ram_free_before": 32494268416
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+      "exit": 0,
+      "log": "after-a-W27-SIM-test.log",
+      "sha256": "bb927a95412b6f00ff8add65ea418163863fa243b830e5d11e17884079bd019a",
+      "seconds": 0.09399999998277053,
+      "ram_free_before": 32491610112
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_contribution_scenarios.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd",
+      "exit": 0,
+      "log": "after-a-W27-SIM-contract.log",
+      "sha256": "c0ad15badd405110725bf291267a260543307757214c02a0249c1137681460b5",
+      "seconds": 0.09299999999348074,
+      "ram_free_before": 32499871744
+    }
+  },
+  "evidence": {
+    "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.": "after-a-W27-SIM-test.log",
+    "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.": "after-a-W27-SIM-contract.log",
+    "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently.": "after-a-W27-SIM-security.log"
+  },
+  "hashes": {
+    "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.": "bb927a95412b6f00ff8add65ea418163863fa243b830e5d11e17884079bd019a",
+    "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.": "c0ad15badd405110725bf291267a260543307757214c02a0249c1137681460b5",
+    "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently.": "5ad5b45429d93b15dba4e5f5890359e78cf7a0639c5309379782884578571e21"
+  },
+  "scope": "Local synthetic controls only. Six queue check labels may point at different assertions within one of three test groups. No admission or activation."
+}

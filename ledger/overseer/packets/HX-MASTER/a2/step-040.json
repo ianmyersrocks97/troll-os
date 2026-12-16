@@ -1,0 +1,37 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 40,
+  "utc": "2026-12-16T08:09:45.885571+00:00",
+  "HEAD": "196e6087d4ec68a11240c28740100e4acb50ea46",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W33-METER",
+  "dependencies": [
+    "W27"
+  ],
+  "status": "REVIEWED",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent ACCEPT for 0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+  "acceptance_check": [
+    "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.",
+    "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
+    "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W33-METER\\a1\\review.md": "2897d5261d1b0a1a6f40307defe2da40e348714526618f01d8bd2864f0226250",
+    "ledger\\overseer\\packets\\W33-METER\\a1\\change.diff": "1fce531c3affeb8d39a47ed89ed8e24a67e2f375e3041274174a2662b152df29"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "tools/check_contribution_scenarios.py",
+    "tools/test_contribution_scenarios.py",
+    "ledger/overseer/packets/W33-METER/a1",
+    "ledger/overseer/packets/HX-MASTER/a2"
+  ],
+  "next_command": "git merge --no-ff --no-edit hive/W33-METER-a1",
+  "expected": "Match both parents, then rerun all groups.",
+  "queue_sha256": "51b4e16f9744d777eaa6323f2b1687d8fc0af835a4fdf9ac9f78f1983daeed64",
+  "usage": null,
+  "previous_sha256": "b4f8836ffbb6e443315a44cc4abbc1bb4d6025375be3fc151920518e9280e6a3"
+}

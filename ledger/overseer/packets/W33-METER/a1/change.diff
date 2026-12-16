@@ -1,0 +1,173 @@
+diff --git a/tools/check_contribution_scenarios.py b/tools/check_contribution_scenarios.py
+index 7b28980..90db5de 100644
+--- a/tools/check_contribution_scenarios.py
++++ b/tools/check_contribution_scenarios.py
+@@ -359,3 +359,85 @@ def project(samples, probes, budget):
+     return Scenario(floor, floor if complete else None, max(0, budget - floor) if complete else None,
+                     max(0, floor - budget) if complete else None, len(observed), len(set(observed)),
+                     len(probes) - len(selected))
++
++
++# These two immutable inputs are a separate, same-host observation. Never backfill the W27 totals.
++RECOVERY_RAW = PACKETS + "HX-MASTER/a2/run-01.json"
++RECOVERY_VIEW = PACKETS + "HX-MASTER/a2/recovery-v2.json"
++RECOVERY_SHA = "69f334b4ebc207b00f4552ccd4ac628c8d0af207c8ceec000ebe08f167e406ad"
++VIEW_SHA = "cefa7f216a2b7d5beb015371c96002529974b63813d65945d347a51fcc3b321f"
++FILES.update({RECOVERY_RAW, RECOVERY_VIEW})
++
++
++def recent_recovery():
++    """Use only an exact host observation and its separately sealed projection."""
++    raw = pinned(read_fixed(RECOVERY_RAW, 125000), RECOVERY_SHA)
++    projection = document(pinned(read_fixed(RECOVERY_VIEW, 12000), VIEW_SHA))
++    original = json.loads(raw)
++    require(original["status"] == "PASS" and original["cleaned"] is True and original["credits_issued"] == 0)
++    require(canonical_connections(original["trial"]["connections"]) == canonical_connections(projection["connections"]))
++    require(projection["source_sha256"] == digest(raw) and projection["schema"] == original["schema"])
++    require(original["historical_recovery_copy_bytes"] == {"before": None, "after": None})
++    same(original["exit_code"], 0)
++    return projection
++
++
++def canonical_connections(value):
++    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
++
++
++def recovery_samples(batches):
++    """Check synthetic scenarios. Only recent_recovery() authenticates measured evidence."""
++    require(type(batches) is tuple and 1 <= len(batches) <= 12)
++    jobs, receipts, inputs_seen, result = set(), set(), set(), []
++    for data in batches:
++        require(type(data) is dict and set(data) == {"schema", "source_sha256", "connections"})
++        require(data["schema"] == "hx-w33-recovery-v2")
++        rows = data["connections"]
++        require(type(rows) is list and len(rows) == 2)
++        copies = []
++        for number, row in enumerate(rows, 1):
++            require(type(row) is dict and set(row) == {
++                "attempt", "connection", "operation", "job_hash", "generation", "owner_hash", "frames", "tx",
++                "rx", "work_bytes", "input_sha256", "input_bytes", "forward", "copied", "reason", "receipt"})
++            for field in ("attempt", "connection"):
++                same(row[field], number)
++            for token in (data["source_sha256"], row["job_hash"], row["owner_hash"], row["input_sha256"]):
++                require(type(token) is str and re.fullmatch(r"[0-9a-f]{64}", token))
++            bounded(row["generation"], 2**63-1)
++            require(row["generation"] and row["operation"] == "file_checksum" and row["input_sha256"] in CONTENT)
++            same(row["input_bytes"], len(A) if row["input_sha256"] == CONTENT[0] else len(B))
++            require(type(row["forward"]) is bool and type(row["frames"]) is list and 0 < len(row["frames"]) <= 256)
++            totals = {"tx": 0, "rx": 0}
++            count = 0
++            for frame in row["frames"]:
++                require(type(frame) is list and len(frame) == 3)
++                direction, size, delta = frame
++                require(direction in totals)
++                bounded(size, 8192)
++                bounded(delta, size)
++                require(size and (delta == 0 or (row["forward"] and delta == size)))
++                totals[direction] += size + 2
++                count += delta
++            for direction, size in totals.items():
++                same(row[direction], size)
++                require(size > 0)
++            bounded(row["work_bytes"], sum(totals.values())-1)
++            require(row["work_bytes"] >= row["input_bytes"] and sum(totals.values()) < 131072)
++            if row["copied"] is not None:
++                same(row["copied"], count)
++            copies.append(row["copied"])
++        lost, won = rows
++        require(lost["reason"] == "disconnect" and lost["receipt"] is None and won["reason"] is None)
++        require(type(won["receipt"]) is str and re.fullmatch(r"[0-9a-f]{64}", won["receipt"]))
++        require(lost["owner_hash"] != won["owner_hash"] and lost["generation"] < won["generation"])
++        require(lost["job_hash"] == won["job_hash"] and lost["input_sha256"] == won["input_sha256"])
++        require(won["receipt"] not in receipts and won["job_hash"] not in jobs and won["input_sha256"] not in inputs_seen)
++        receipts.add(won["receipt"])
++        jobs.add(won["job_hash"])
++        inputs_seen.add(won["input_sha256"])
++        sample = Sample(2, sum(r["input_bytes"] for r in rows), None if None in copies else sum(copies),
++                        (won["input_sha256"],))
++        meter(sample)
++        result.append(sample)
++    return tuple(result)
+diff --git a/tools/test_contribution_scenarios.py b/tools/test_contribution_scenarios.py
+index fa1784d..c9e9b69 100644
+--- a/tools/test_contribution_scenarios.py
++++ b/tools/test_contribution_scenarios.py
+@@ -107,12 +107,12 @@ def security(logs, samples):
+     # covers even plausible same-length metadata changes before semantic parsing.
+     read = c.read_fixed
+     originals = {name: read(name, 125000) for name in c.FILES}
+-    require(len(originals) == 20)
++    require(len(originals) == 22 and len(originals.keys() - {c.RECOVERY_VIEW, c.RECOVERY_RAW}) == 20)
+     try:
+         for target, raw in originals.items():
+             changed = raw[:1] + bytes([raw[1] ^ 1]) + raw[2:]
+             c.read_fixed = lambda name, limit: changed if name == target else originals[name]
+-            refuses(c.inputs)
++            refuses(c.recent_recovery if target in (c.RECOVERY_RAW, c.RECOVERY_VIEW) else c.inputs)
+     finally:
+         c.read_fixed = read
+     for path in ("", "../", "test.log", c.PACKETS + "W27/a1/./s9-inputs.json", "name:stream"):
+@@ -187,9 +187,62 @@ def security(logs, samples):
+     refuses(project, samples * 2, (), 0)
+ 
+ 
++def retry_counts(group):
++    view = c.recent_recovery()
++    observed = c.recovery_samples((view,))
++    require(observed == (Sample(2, 256, 0, c.CONTENT[:1]),))
++    require(project(observed, (Probe(0),), 4) == Scenario(4, 4, 0, 0, 1, 1, 0))
++    require(project(observed, (Probe(0), Probe(0, new_session=True)), 4) == Scenario(4, 4, 0, 0, 1, 1, 1))
++    if group == "contract":
++        # Synthetic copy on a single frame. The measured direct connections stay immutable.
++        copied = deepcopy(view)
++        row = copied["connections"][1]
++        row["forward"] = True
++        frame = row["frames"][-1]
++        row["copied"] = frame[2] = frame[1]
++        budget = 4 + ceil(Fraction(frame[1], 128))
++        result = c.recovery_samples((copied,))
++        require(project(result, (Probe(0),), 4) == Scenario(budget, budget, 0, budget-4, 1, 1, 0))
++        row["copied"] = None
++        missing = c.recovery_samples((copied,))
++        require(project(missing, (Probe(0),), 4) == Scenario(4, None, None, None, 1, 1, 0))
++    if group == "security":
++        first, second = view["connections"]
++        refuses(c.recovery_samples, (view, view))
++        refuses(c.recovery_samples, (dict(view, schema="hx-w33-recovery-v1"),))
++        refuses(c.recovery_samples, (dict(view, connections=[second]),))
++        for field, value in (("attempt", 1), ("connection", 1), ("generation", first["generation"]),
++                             ("owner_hash", first["owner_hash"]), ("job_hash", "0"*64), ("input_bytes", 127),
++                             ("input_sha256", "1"*64), ("operation", "file_pack"), ("receipt", None),
++                             ("reason", "disconnect"), ("copied", 1), ("copied", False), ("forward", 0),
++                             ("work_bytes", True), ("tx", second["tx"] + 1), ("role", "owner")):
++            changed = deepcopy(view)
++            changed["connections"][1][field] = value
++            refuses(c.recovery_samples, (changed,))
++        for n, value in enumerate(("other", 0, 1)):
++            changed = deepcopy(view)
++            changed["connections"][1]["frames"][0][n] = value
++            refuses(c.recovery_samples, (changed,))
++        changed = deepcopy(view)
++        changed["connections"][0]["receipt"] = second["receipt"]
++        refuses(c.recovery_samples, (changed,))
++        for job, receipt, content in ((True, False, False), (False, True, False), (False, False, True)):
++            changed = deepcopy(view)
++            for row in changed["connections"]:
++                if not job:
++                    row["job_hash"] = "2"*64
++                if not content:
++                    row.update(input_sha256=c.CONTENT[1], input_bytes=len(c.B), work_bytes=3200)
++            if not receipt:
++                changed["connections"][1]["receipt"] = "3"*64
++            refuses(c.recovery_samples, (view, changed))
++    require(c.recent_recovery() == view)
++
++
+ try:
++    retry_counts(sys.argv[1])
+     records, measured = c.observations()
+     {"test": test, "contract": contract, "security": security}[sys.argv[1]](records, measured)
+ except Exception:
+     raise SystemExit("FAIL offline scenario") from None
+-print("PASS", sys.argv[1], "offline synthetic only | credit 0 | attribution 0 | activation NOT_RUN")
++print("PASS", sys.argv[1], "offline synthetic only | v2 attempts 2 distinct 1 input 256 copied 0 | historical copies unknown | credit 0 | attribution 0 | activation NOT_RUN")
