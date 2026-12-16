@@ -100,6 +100,33 @@ def read_metadata(stream):
     return kv, digest.hexdigest()
 
 
+def verify_header(kv, model):
+    arch = model['architecture']
+    require(kv['general.architecture'] == arch.encode(), 'GGUF architecture changed')
+    for key, expected in (
+        ('tokenizer.ggml.bos_token_id', model['ids']['bos']),
+        ('tokenizer.ggml.eos_token_id', model['ids']['eos']),
+        (arch + '.context_length', model['context']),
+    ):
+        value = kv.get(key)
+        require(type(value) is int and value == expected, 'GGUF mismatch: ' + key)
+
+
+def explicit_tokens(tokenizer, capacity):
+    vocabulary = {}
+
+    def insert(idx, content):
+        require(type(idx) is int and 0 <= idx < capacity, 'invalid token index')
+        require(isinstance(content, str), 'invalid token text')
+        require(vocabulary.setdefault(idx, content) == content, 'conflicting token')
+
+    for content, idx in tokenizer['model']['vocab'].items():
+        insert(idx, content)
+    for entry in tokenizer['added_tokens']:
+        insert(entry['id'], entry['content'])
+    return vocabulary
+
+
 def inspect(model):
     repo = model['base_model']
     revision, pins = PINS[repo]
@@ -116,11 +143,8 @@ def inspect(model):
     tokens = kv['tokenizer.ggml.tokens']
     require(digest == model['tokenizer_metadata_sha256'] and sha(local) == model['template_sha256'],
             'GGUF metadata changed since Session 15')
-    vocabulary = {v:k for k,v in tokenizer['model']['vocab'].items()}
-    for entry in tokenizer['added_tokens']:
-        idx, content = entry['id'], entry['content']
-        require(vocabulary.setdefault(idx, content) == content, 'conflicting token')
-    require(all(0 <= idx < len(tokens) for idx in vocabulary), 'invalid token index')
+    verify_header(kv, model)
+    vocabulary = explicit_tokens(tokenizer, len(tokens))
     mismatch = sorted(i for i, text in vocabulary.items() if tokens[i] != text.encode())
     ids = {}
     for role in ('bos','eos'):

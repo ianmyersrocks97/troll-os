@@ -18,6 +18,42 @@ class MetadataTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 g1.check_url(origin)
 
+    def test_redirect_rejected_before_following(self):
+        handler = g1.PinnedRedirect()
+        for url in ['http://huggingface.co/file', 'https://other.invalid/file']:
+            with self.assertRaisesRegex(ValueError, 'unapproved metadata origin'):
+                handler.redirect_request(None, None, 302, 'Found', {}, url)
+
+    def test_non_200_rejected_before_body(self):
+        with patch.object(g1, 'build_opener') as opener:
+            response = opener.return_value.open.return_value.__enter__.return_value
+            for status in (204, 206, 302, 404, 500):
+                response.status = status
+                with self.assertRaisesRegex(ValueError, 'missing upstream metadata'):
+                    g1.get_bytes('openai/gpt-oss-20b', 'config.json')
+                response.read.assert_not_called()
+
+    def test_pinned_header(self):
+        model = {'architecture':'test', 'ids':{'bos':3, 'eos':5}, 'context':2048}
+        kv = {'general.architecture':b'test', 'tokenizer.ggml.bos_token_id':3,
+              'tokenizer.ggml.eos_token_id':5, 'test.context_length':2048}
+        g1.verify_header(kv, model)
+        for key in kv:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                g1.verify_header({**kv, key:0}, model)
+
+    def test_explicit_token_conflicts(self):
+        a = {'id':1, 'content':'A'}
+        b = {'id':1, 'content':'B'}
+        for vocab, added in [({'A':1, 'B':1}, []), ({'A':1}, [b]), ({}, [a,b])]:
+            with self.assertRaisesRegex(ValueError, 'conflicting token'):
+                g1.explicit_tokens({'model':{'vocab':vocab}, 'added_tokens':added}, 2)
+        same = {'model':{'vocab':{'A':1}}, 'added_tokens':[a]}
+        self.assertEqual(g1.explicit_tokens(same, 2), {1:'A'})
+        for idx in [-1, True, 1.0, 2]:
+            with self.assertRaisesRegex(ValueError, 'invalid token index'):
+                g1.explicit_tokens({'model':{'vocab':{'A':idx}}, 'added_tokens':[]}, 2)
+
     def test_unknown_file_never_requested(self):
         with patch.object(g1, 'build_opener') as opener:
             with self.assertRaises(KeyError):
