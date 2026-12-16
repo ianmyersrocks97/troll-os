@@ -1,0 +1,172 @@
+{
+  "source": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+  "attempts": [],
+  "models": {
+    "nanbeige": {
+      "model": "nanbeige",
+      "path": "C:\\hexGenieOS\\models\\Nanbeige4.3-3B-Q4_K_M.gguf",
+      "sha256": "13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8",
+      "size_bytes": 2793675360,
+      "license": "apache-2.0",
+      "revision": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+      "tensors": 201,
+      "types": [
+        0,
+        8,
+        12,
+        13,
+        14
+      ],
+      "padding": 0,
+      "trailing_bytes": 0,
+      "tokenizer_metadata_sha256": "99e757d93a4eae293d43dbc1eb2f6e1e05b794d89c05df0db1eaabf5f7ac14b0",
+      "architecture": "nanbeige",
+      "token_count": 166144,
+      "ids": {
+        "bos": 166100,
+        "eos": 166101
+      },
+      "publisher_metadata": "a7d1da2a6477cc9a614f5f17ef019f0bd0855eb9e5185a400120ef3d8c83d6c7",
+      "base_model": "Nanbeige/Nanbeige4.3-3B",
+      "tokenizer": "llama",
+      "pre": "default",
+      "tokens_match": {
+        "bos": true,
+        "eos": true
+      },
+      "template_sha256": "f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c",
+      "publisher_template_sha256": "f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c",
+      "template_equal": true,
+      "base_template_diff": "BLOCKED independent base revision absent",
+      "suspicious_strings": [],
+      "context": 524288,
+      "publisher_context": 524288
+    },
+    "incumbent": {
+      "model": "incumbent",
+      "path": "D:\\LMStudio\\models\\lmstudio-community\\gpt-oss-20b-GGUF\\gpt-oss-20b-MXFP4.gguf",
+      "sha256": "65d06d31a3977d553cb3af137b5c26b5f1e9297a6aaa29ae7caa98788cde53ab",
+      "size_bytes": 12109565632,
+      "license": "apache-2.0",
+      "revision": "21f8a86825e36be34d24601e6d5ab45e2d366f4b",
+      "tensors": 459,
+      "types": [
+        0,
+        8,
+        39
+      ],
+      "padding": 0,
+      "trailing_bytes": 0,
+      "tokenizer_metadata_sha256": "88474dd31f2258d3f545f7e6889ddcd85170124fe927b0320c093c9f5d344744",
+      "architecture": "gpt-oss",
+      "token_count": 201088,
+      "ids": {
+        "bos": 199998,
+        "eos": 200002
+      },
+      "publisher_metadata": "46b1c4494b5373b157dc0fd8e2edc1f303589de96e192363084b7c0c2e0ce780",
+      "base_model": "openai/gpt-oss-20b",
+      "tokenizer": "gpt2",
+      "pre": "gpt-4o",
+      "tokens_match": {
+        "bos": true,
+        "eos": true
+      },
+      "template_sha256": "f8d9255777615591a7cc1a7c932f5a69e181128902295e1b81221d20d983cac7",
+      "publisher_template_sha256": "f8d9255777615591a7cc1a7c932f5a69e181128902295e1b81221d20d983cac7",
+      "template_equal": true,
+      "base_template_diff": "BLOCKED independent base revision absent",
+      "suspicious_strings": [
+        "include "
+      ],
+      "context": 131072,
+      "publisher_context": 131072
+    }
+  },
+  "tools": {
+    "llama.cpp": {
+      "version": "b12977",
+      "publisher_digest": "sha256:9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e",
+      "license": "MIT",
+      "files": {
+        "ggml-cuda.dll": "420f4e0fbc3e08acf6dca02767065733224ad33ef4279a64eb1421f78fdee7a8",
+        "ggml-cpu-skylakex.dll": "1dcfedb4e2890e0951da82019014d974a4f519482cc8b81acf23949bcda6ae2a",
+        "ggml-cpu-piledriver.dll": "bd1d4efe1f27aec228465384efdc703cf6f4256be362c9710bf2e084de0e5832",
+        "llama-batched-bench.exe": "665fc96989ffefe11be0207ff6b215e99ee4580375fcd5881c7c711f674982ae",
+        "ggml-base.dll": "1197154fccbceb288ef002e27b5901b034c9c3cb2ce488e125ba26599aae6636",
+        "llama.exe": "cdb3136421ac6810d0eaa28817cedb8e9d44a39957aa9f9545c3906e1bf8a650",
+        "llama-bench-impl.dll": "7e12f3a77d6cc1bb9fcf5b05d52a549cb0cb17183c262d8d4d3510b118580980",
+        "ggml-rpc-server.exe": "a98d828473998efac984bc7fbf510e9e6f5cf931ddde9a32fb04976ada6ca186",
+        "llama-bench.exe": "2dfc293a6dde08aac61bda70f0d1992beade947da2c3e3aba43919b4f9da5658",
+        "llama-batched-bench-impl.dll": "0cfa8efc5d8bc165c1c3b2ca3fe9064a3e5589a90cbf56d80df56edc2f1be5df",
+        "llama-mtmd-debug.exe": "59d0b3b0de8cf4be2e1c59d0c866190db73e81508340a9b109f4904b78c42934",
+        "llama-qwen2vl-cli.exe": "6139ee4147c31ad706febbdded31691b6fdcd2343feffa2f763b928b867d6a6a",
+        "llama-tokenize.exe": "bbece665b2d2aae65e7b81e24bcbd09d04aacb41654130b54d53df785da5c40e",
+        "ggml-cpu-alderlake.dll": "7ef39a22a0afd0fe531dd4c6110071953ed998d3fe418dea71b9df116f30a0b2",
+        "llama-imatrix.exe": "a86062104f7e7a37a389b1c10923427f72c92b0acf6e384c87dd2d7e8182d34e",
+        "llama-mtmd-cli.exe": "6197a27c09097f11ed43ff9e26f3f0b787aae4891cf31e491d1e28cfb422a2e0",
+        "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+        "ggml-cpu-haswell.dll": "db1acde936203c8ab302ec6d1447eb6563bef85fe85bcb54c3962e962b8b3f48",
+        "llama-common.dll": "8180d5945d2c9aae9ec5b4bedede7611dce94dfcc90d9685e5f4057c3fc562c2",
+        "llama-completion.exe": "0d48d6e2b2ea7893a3e4b9492155b8458482fd7c490056209116356a4fbe4c2a",
+        "llama-quantize.exe": "3916d3dea6b7fa712a60ffc895256d2929e18dee240ca4faceb210163cee3277",
+        "llama-gemma3-cli.exe": "6139ee4147c31ad706febbdded31691b6fdcd2343feffa2f763b928b867d6a6a",
+        "llama-completion-impl.dll": "788032740906d2134666b99b86a0633b0048f0533a4b21bc3f5c8db51f423b02",
+        "ggml-cpu-ivybridge.dll": "61bd1b00b6e21ee4b455ca69050869d4e7ea981beafed1905bef3c10fb1e4016",
+        "ggml-cpu-cooperlake.dll": "a4782c6c7084a870caa0045f0003e4979faf3dac4997f0bfb83d6887a8f15725",
+        "ggml-cpu-zen4.dll": "cbbb082f2d19b914915f63805909d16861f3669eaec2f9e322900bd60ae37b05",
+        "ggml-cpu-sse42.dll": "6f5af0fe89ab331889f13ff89a42edc254fe7ac5f9d06d26b9a53c205bc87549",
+        "mtmd.dll": "49594a8cffb786df783f0a563cadc372ce015c12bdfd649567c9b39744cd1473",
+        "llama-results.exe": "beed3bb4fad5bf1b6c57e7ead0c6c721b3638d21f764111d1c4cec0c7fec5b2b",
+        "ggml-cpu-cannonlake.dll": "15d6747836c5a9efec9b44c0c1490168ba4b84435742113d29d1d9bbf025078d",
+        "ggml-cpu-cascadelake.dll": "c07a54dd7ab4b7e6c153d0b1b7b7e12e313fc5c58d6ba025b75f3331b5df1351",
+        "llama-connect.exe": "b3d08d4e2fdc4e27722903bf7716c47b2caad6fa9790d211f172acaf0055a82b",
+        "llama-perplexity.exe": "e3ab362b585f8039f85344065bc883dfedeb902a2a717c4f000a3086d50945ca",
+        "llama-server-impl.dll": "fd7c81480923c46db32404818229bf215fb0d98f3e074f9fa7c767d49d896cb4",
+        "llama-llava-cli.exe": "6139ee4147c31ad706febbdded31691b6fdcd2343feffa2f763b928b867d6a6a",
+        "llama-quantize-impl.dll": "5a3fc2378c50668ccc7beddd22bb7f69a289a94aade9e51721059178b842beb8",
+        "ggml-cpu-x64.dll": "781d113b75a4c09ae71fbca659fd34122b4eb350ca5df6cc257f007f80c3a9ee",
+        "ggml-rpc.dll": "3d593f19af29c672fbc4091fae75c64146caf98fa63f1ce392df8cc35452c10c",
+        "llama-perplexity-impl.dll": "c982416661687968712aaccc1c1b65a1d27a3861f6b0672448978c1d7d7c386c",
+        "llama-gguf-split.exe": "d85922b433ae905c0f640b09479f4d918b6d5bfac7e2512d9262908798243854",
+        "ggml-cpu-sapphirerapids.dll": "7899b35b868773201bf3bab6cc3f14213e63fe38c00d0000a6c9b4bc7d383ced",
+        "ggml.dll": "8d9e6adfdc1487c62e729402cf6f4647f2a6adf323f7fd96aaf77ff3a2b2112e",
+        "llama-minicpmv-cli.exe": "6139ee4147c31ad706febbdded31691b6fdcd2343feffa2f763b928b867d6a6a",
+        "ggml-cpu-icelake.dll": "29c39694f37e38a8722f4e9ccd3ebd5e914050ca6f882e2fb5e517fb6505d02c",
+        "ggml-cpu-sandybridge.dll": "12954e62ccc62a928b0d09877fa2376c0a45cfed1efbd79beaaf3a865c687783",
+        "llama-cli.exe": "fb47a9511ab159d0c930f4b293b602d15682b325fe8a70ff066f23051b0d42c6",
+        "llama-tts.exe": "52b8d8c879132f4b495f328908e09d246973b4add803a8ac751a90b67c70504e",
+        "llama-fit-params-impl.dll": "5dd049cad558ef4d36373558fa4af291afeb914daed05880589e1cb3dcbaad19",
+        "llama-server.exe": "7398415776427543d9c123a8473f20890f310d72cf6cc7500cf54266c6558ff6",
+        "llama-fit-params.exe": "e81fcc60d29f46ff2a99df849b910d51ac0f643c20aa98aa76ab4dab9d202780",
+        "llama-cli-impl.dll": "f9b3698f934589f35e096737d65ccaec0f581c7cde65aef8655f9fb76039bef0",
+        "llama.dll": "cb05b45b711db2a108badc576c64f27252e4ad8d570c5f83487c6728f3a18a8d"
+      },
+      "execution": false
+    },
+    "llama-swap": {
+      "version": "282",
+      "publisher_digest": "sha256:d5d2eea487f06311119a2add87243cb5d2e309ae0ecf199813d6cdaa76f26ef4",
+      "license": "MIT",
+      "files": {
+        "llama-swap.exe": "db60bb0e3d2244560b91b57af392ad723d008a9f6c2afb8de872492cee55fe4e"
+      },
+      "execution": false
+    }
+  },
+  "active": false,
+  "decision": "BLOCKED",
+  "requested": {
+    "context": 4096,
+    "input_limit": 2048,
+    "output_limit": 128,
+    "offload": 0,
+    "parallel": 1
+  },
+  "missing": [
+    "independent base template comparison and review",
+    "credential-isolated CPU endpoint through local gateway",
+    "controller permission and real completion",
+    "eligible substitute"
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 2,
+  "utc": "2026-12-16T06:40:19.963056+00:00",
+  "HEAD": "843be9c186acb09d43c0beb5d378432f68ecde80",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": [
+    "W28-CPU",
+    "W31-BOX"
+  ],
+  "dependencies": [
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Publisher hashes and GGUF layouts verified on 2 models. Five jobs reopened without changes. Missing action raised ValueError; internal trial re-raises as exit 1.",
+  "acceptance_check": "Re-check missing action with zero jobs. Then isolate a synthetic Windows worker and test denial + termination.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-a.json": "dc78cc808c45b9913c5491bb6a11eba70c863ec92955c956afa08ff0e0edf27b",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\red2.py": "056e9caca0994636616c719240064fec53f15563de735fa73c16106f336a8294"
+  },
+  "failure_fingerprint": {
+    "revision": "843be9c186acb09d43c0beb5d378432f68ecde80",
+    "task": "W28-CPU",
+    "environment": "Windows pinned py311",
+    "assertion": "red.py:52 expected public exit=2",
+    "error": "internal _trial re-raises exit=1"
+  },
+  "retry_condition": "red2 checks specific ValueError and state. CPU load requires base template diff and isolated local path.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB ledger/overseer/packets/HX-MASTER/a2/red2.py b",
+  "expected": "unknown action, zero jobs",
+  "queue_sha256": "863ff282b6831e34873f7893bcf06d0571a8abd46c207e2232aa7408bde8675f",
+  "usage": null,
+  "previous_sha256": "33132230a50adaa9a8845ed0a2bcdadd3aef50976fbc91e039ed61a3a52f4bfc"
+}

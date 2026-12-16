@@ -143,3 +143,9 @@ OD4 through OD12 preserve both base trials, test-only signing plans and SQLite d
 OD13 needs the name of an independent custodian when available. The [public rehearsal kit](../../receipts/W25-custodian-s14.zip) is ready for that person. Keep all unseen cases outside this workspace and chat. Only score and digest results may return.
 
 W21 now has 56 current hashes matching session 10. The original 29 size-only records have no historical digest. W26 and W27 controls used synthetic inputs. See [remaining actions](packets/HX-MASTER/a1/unblocks.json). No general grant requested.
+
+## Session 15 | Local CPU inference
+
+S0-02 and the original publishers agree on both installed GGUF hashes. Both embedded templates match their respective GGUF publisher records. The [static inventory](packets/HX-MASTER/a2/admission-a.json) does not establish the independent base-model comparison required by A6.5. The smallest missing artifact for the primary is a locally available approved revision of Nanbeige/Nanbeige4.3-3B base chat template and tokenizer metadata with upstream digests. The separate failover comparison needs equivalent evidence for openai/gpt-oss-20b. No weight download or key requested. No external acquisition is authorized by this campaign.
+
+Host sleep needs a separately authorized interruption window on a disposable host. Physical boot, OD2 desktop effects, OD13 holdouts and W18 activation remain excluded. Keep the live GPU routes in place until ownership and restoration are proven.

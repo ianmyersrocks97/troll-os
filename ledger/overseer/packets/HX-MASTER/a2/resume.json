@@ -1,0 +1,177 @@
+{
+  "root": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "base": "843be9c186acb09d43c0beb5d378432f68ecde80",
+  "branch": "hx/next03-20261213",
+  "master": "aacd66159a3afebe44a4f9cee8f80e71a9021e3b9782c98eccc586706bd1884b",
+  "v2": "22bf91a452da0cd3cf8e64beea8d15f91930e93d00b1c6b08b029db368145910",
+  "protection": true,
+  "gatecheck": "W28-NOTES satisfied",
+  "previous": [
+    {
+      "workflow": [
+        "wo-1511ceebf20f7cb2",
+        "SUCCESS",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17"
+      ],
+      "db": "ef1e18a7b1cd1fd592c4c7f6fc0844eb483bf9a367c68b29a16d78c00b122846",
+      "saved": [
+        [
+          "evidence.json",
+          "4a8fbbe2aa416648cd75b3b70d442add69a41ff79b9b37951ad3e1bfbc105c97"
+        ],
+        [
+          "receipt.json",
+          "e27ce2d4171cc8b459887f99a362ccaec21e77b3a62907fd6fe991dc5ce6c888"
+        ],
+        [
+          "report.html",
+          "d1ccf2540fad004d4428a5fa73891ff752f10c505d42cc7178ab43943a52737c"
+        ],
+        [
+          "report.md",
+          "723252e5d226f8f7b0475af84eccc09e2b7f24c8714e5a86d2ee1c2c37102001"
+        ],
+        [
+          "report.pdf",
+          "edfba1b2b4523675b977bb9c3df2990e020a87bb2e6afa3e0a79ad3ab79ac467"
+        ]
+      ]
+    },
+    {
+      "workflow": [
+        "wo-4e02abcb577bfcad",
+        "SUCCESS",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17"
+      ],
+      "db": "3d4938de3a8b1c75c2a50d2805e682344c527e8877e2c989b311e1a648dfa325",
+      "saved": [
+        [
+          "evidence.json",
+          "c7ed136dff8109106b7633e5e2e7a83d00c60f8a1f952a2a8ce8c6ac9f65c070"
+        ],
+        [
+          "receipt.json",
+          "eb55bf6bbf17277f5630f3b40e363ab9415eca7414c3f5b43c3f29928fa21d79"
+        ],
+        [
+          "report.html",
+          "7b6146085e73728806c978df723b56fc4893667fa537ecd09d582427de135fd4"
+        ],
+        [
+          "report.md",
+          "9f1ae8ad269f6b8bc4adfea0e324ed9652a63eb6cf1b64cde459a10611357048"
+        ],
+        [
+          "report.pdf",
+          "62ce45ba773bb5d7a7738246ee6bb282737904f231e9cc82fcea705fd144e0ee"
+        ]
+      ]
+    },
+    {
+      "workflow": [
+        "wo-80b057d07c78e7f3",
+        "SUCCESS",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17"
+      ],
+      "db": "c5fb8a001192342ebed589cd8071dac461df487b194c9ebcd87d929b3f5baa52",
+      "saved": [
+        [
+          "evidence.json",
+          "fde2f16243b8bbf8a24ef7af2d9ec43bbbb5519cdd1b4268d35974ae7c01897e"
+        ],
+        [
+          "receipt.json",
+          "a1bb5eacc54054f1300114800dfcdbe1e9c303cfd0c1984e3c629c8367096e09"
+        ],
+        [
+          "report.html",
+          "bdee9ca335bdb57f69a8ea73d9810009fb6687b45ff70f899cbddf07f98be3ed"
+        ],
+        [
+          "report.md",
+          "8aac1e5a930f6041699c7477b42fb4fc8d9d2ebd1e584d275a86d2ac63b573db"
+        ],
+        [
+          "report.pdf",
+          "76e704b059dfba63d89467e123016e2f3940358ac3a640e9b9956379c0aafdfc"
+        ]
+      ]
+    },
+    {
+      "workflow": [
+        "wo-bffe41a94f4114ea",
+        "SUCCESS",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17"
+      ],
+      "db": "4910474d47d7c4c3a85301d8fac419e20193414b4934edea93f639352606fa00",
+      "saved": [
+        [
+          "evidence.json",
+          "116c2c0bcdd3b69ad05e6a32ac1e682e62d937d103e859dd7f4a90b63adb7212"
+        ],
+        [
+          "receipt.json",
+          "6028fb4075bfb6677edbcc2a5197be896c7cdf6548d90fcd1f8cb04abb984a7a"
+        ],
+        [
+          "report.html",
+          "d43a0193a724ecbc5baa6b50e6e368da99a977472991c4492dda66a8568877c9"
+        ],
+        [
+          "report.md",
+          "887b99dc38030d6557dd4e7b16d0234f9ef922110787e0aab865fafd5d586b3a"
+        ],
+        [
+          "report.pdf",
+          "fa2f6ae441969fad9d5aceab3138a47bbf26b254dd9cde0b7cc56ed2aa52b5f6"
+        ]
+      ]
+    },
+    {
+      "workflow": [
+        "wo-eb210e838831b6ec",
+        "SUCCESS",
+        "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17"
+      ],
+      "db": "df38f08051c2a7832b3dbdce64c6bc56d9a9a5fd2068047b1505c88139a64c41",
+      "saved": [
+        [
+          "evidence.json",
+          "2f6e1a7424b5b2229a9ce2de859249aab85df0e25759d997b103aa2f3712d868"
+        ],
+        [
+          "receipt.json",
+          "433ff15294988282a02f9bce887426011f74815241664daa646e5fe677fa5971"
+        ],
+        [
+          "report.html",
+          "dbd7fbc74331ed7cd298382e82a25c815e03357e6e36dc17bd082082f1f5e397"
+        ],
+        [
+          "report.md",
+          "91bc0936734f151d93df9ad7eddde2c54038c9d0b8edadbf25508e665261e721"
+        ],
+        [
+          "report.pdf",
+          "90f61aac3f6750d6ebbdcc35fc5d85331d7975c79368fc759f3df9b9651000ab"
+        ]
+      ]
+    }
+  ],
+  "live_controller_processes": [],
+  "active_dispatches": [],
+  "worker_slot": "serial in-place I-02",
+  "routing": "Ruflo keyword tester + heuristic Opus. Subscription Codex head. Subscription Claude Sonnet read-only package analysis and independent review. No local model directing campaign.",
+  "hardware": {
+    "available_kib": 32166976,
+    "c_free": 66161811456,
+    "d_free": 339642613760,
+    "gpu_free_mib": 286,
+    "gpu_C": 43,
+    "logical_processors": 16,
+    "gpu_lease": false,
+    "vm": "hexgenie WSL2 running"
+  },
+  "release_base": null,
+  "url": null
+}

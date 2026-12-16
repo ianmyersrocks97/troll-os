@@ -1,0 +1,43 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 1,
+  "utc": "2026-12-16T06:35:52.430336+00:00",
+  "HEAD": "843be9c186acb09d43c0beb5d378432f68ecde80",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": [
+    "W28-CPU",
+    "W31-BOX",
+    "W14",
+    "W29",
+    "W30"
+  ],
+  "dependencies": [
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
+  ],
+  "status": "ACTIVE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Five DBOS successes reconciled. W28-NOTES protect + gatecheck pass. No dispatch to retry. Read-only platform and software mapping delegated at base.",
+  "acceptance_check": "CPU admission requires a trusted pinned template, tokenizer, publisher, file boundary and local-only invocation. Resolve platform dependency identities and 24+20+38 mappings.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\resume.json": "e180d9e599f0c5f15a0564cd68bf9cb7fdce5f635cd0a653fad2f28b9009a883",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\protection-in.json": "d74d42a57bcfc3bbe87509301612fd1ecbf3ddedd146c5cc553ab48647e8274d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\protection-notes.json": "c016646a6d5f5abedf1f17aeb7c80f12e34ae890b542ee968b93075177751e90",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\scope.md": "ea05c06ecf92d2e85e4e5bc851328b6c449f77d432d709565e30fce58b9c958c"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "read-only W14 and a1/intake"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "head and queue current, chain verified. Inspect admitted CPU provider metadata.",
+  "queue_sha256": "863ff282b6831e34873f7893bcf06d0571a8abd46c207e2232aa7408bde8675f",
+  "usage": null,
+  "previous_sha256": null
+}

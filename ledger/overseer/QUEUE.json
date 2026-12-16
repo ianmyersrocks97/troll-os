@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-16T03:40:46+00:00",
-  "execution": "BLOCKED",
+  "updated": "2026-12-16T06:41:55+00:00",
+  "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -7052,9 +7052,53 @@
       "review.md_sha256": "3c1f57a1d9ab9a13c0761c2cda7e0aab2937b188d693b94f7b17523240a609d0",
       "integration.json_sha256": "5f6cdefd1a534e06cd2f1a3bcd8e8325097558da5e0e8033393ef2865ee72e41",
       "protected.json_sha256": "df5026ad73ada41aaece2bcb390ec28c060fe34cf8f686e46a923e29794515c9"
+    },
+    {
+      "id": "W31-BOX",
+      "title": "Windows disposable AppContainer denial and cancellation controls for the CPU route",
+      "touches": [
+        "tools/windows_isolation.py",
+        "tools/WindowsIsolationProbe.cs",
+        "tools/test_windows_isolation.py"
+      ],
+      "criteria": [
+        "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.",
+        "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.",
+        "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change."
+      ],
+      "source": "W07",
+      "parent": "W07",
+      "state": "DISPATCHED",
+      "deps": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "rank": 57,
+      "attempt": 1,
+      "updated": "2026-12-16T06:41:55+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W31-BOX-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W07_PREFLIGHT.md",
+        "reports/W07_PROFILES.md",
+        "ledger/overseer/packets/W31-BOX/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.",
+        "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.",
+        "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change."
+      ],
+      "runtime": true
     }
   ],
-  "reason": "Original dependencies remain. Windows fixtures verified. G1 still needs authorized local inference, isolation and remaining faults.",
+  "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

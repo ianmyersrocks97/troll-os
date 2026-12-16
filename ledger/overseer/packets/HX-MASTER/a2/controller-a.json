@@ -1,0 +1,94 @@
+{
+  "head": "843be9c186acb09d43c0beb5d378432f68ecde80",
+  "source": "53f050925559bb43c57ec3f45e12c14b6b673e5caf1c7a10adf5cf501964acb2",
+  "calls": [
+    {
+      "args": [
+        "notes",
+        "status"
+      ],
+      "exit": 0,
+      "elapsed": 5.454000000027008,
+      "stdout_sha256": "929d3f55ae42756e2482803e76b305091710aeba1ae73eff0672244fdb57fd6d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "notes",
+        "restart"
+      ],
+      "exit": 0,
+      "elapsed": 2.047000000020489,
+      "stdout_sha256": "ad9436a5e90329f366522cca20905543b228aad1635e0b2d2a1f964d6eb644c4",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "notes",
+        "open",
+        "wo-1511ceebf20f7cb2"
+      ],
+      "exit": 0,
+      "elapsed": 3.5,
+      "stdout_sha256": "7a5ebdca2918fdf2d5f0cd6fc4fb895e029c6505c2025d7cbc65a522d38d52f1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "notes",
+        "open",
+        "wo-4e02abcb577bfcad"
+      ],
+      "exit": 0,
+      "elapsed": 3.375,
+      "stdout_sha256": "6dd01ceeda9fdd08bc6df88155cff2e7a8f0cca715a99fbac1a26cc0c46af126",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "notes",
+        "open",
+        "wo-80b057d07c78e7f3"
+      ],
+      "exit": 0,
+      "elapsed": 3.327999999979511,
+      "stdout_sha256": "26bd026fc124462192256b591dd63e04443781406f60c7468010d52692585e8f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "notes",
+        "open",
+        "wo-bffe41a94f4114ea"
+      ],
+      "exit": 0,
+      "elapsed": 3.5160000000032596,
+      "stdout_sha256": "c59a97b0b73daedaf0991354b4b8937a852b4282cc544821dd3cd40c222ab304",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "notes",
+        "open",
+        "wo-eb210e838831b6ec"
+      ],
+      "exit": 0,
+      "elapsed": 3.4070000000065193,
+      "stdout_sha256": "3e1e9f8844fae62941ae73e0b7eaf317bddc8455ab55b99b8ef7b69eed6ccc38",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "args": [
+        "_trial",
+        "trial-tgbevhov",
+        "infer",
+        "Return only the verification word AMBER followed by the number 56."
+      ],
+      "exit": 1,
+      "elapsed": 2.0469999999622814,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "d34e2281416f39a41c94afb9307bd2bf0e736c02bde6e1cffc486b59775a8700",
+      "failure": "raise ValueError(\"use desk, submit brief|compare, drain, restart, status, open, hold, resume, cancel, withdraw\")\r\nValueError: use desk, submit brief|compare, drain, restart, status, open, hold, resume, cancel, withdraw\r\n"
+    }
+  ]
+}

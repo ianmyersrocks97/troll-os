@@ -2,17 +2,18 @@
   "states": {
     "DONE": 113,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12
+    "BLOCKED_OWNER": 12,
+    "DISPATCHED": 1
   },
-  "total": 137,
+  "total": 138,
   "ready": 0,
   "done": 113,
   "waiting": 0,
-  "running": 0,
+  "running": 1,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "863ff282b6831e34873f7893bcf06d0571a8abd46c207e2232aa7408bde8675f",
-  "mode": "BLOCKED",
-  "reason": "Original dependencies remain. Windows fixtures verified. G1 still needs authorized local inference, isolation and remaining faults."
+  "queue_sha256": "e46b8446c28e1d071b518cb6391943b3854fb135d26d6293f8704e13f18b1ebd",
+  "mode": "ACTIVE",
+  "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first."
 }

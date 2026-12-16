@@ -1,0 +1,21 @@
+{
+  "head": "843be9c186acb09d43c0beb5d378432f68ecde80",
+  "source": "53f050925559bb43c57ec3f45e12c14b6b673e5caf1c7a10adf5cf501964acb2",
+  "calls": [
+    {
+      "args": [
+        "_trial",
+        "trial-5sblkwap",
+        "infer",
+        "Return only the verification word AMBER followed by the number 56."
+      ],
+      "exit": 1,
+      "elapsed": 1.9849999999860302,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "d34e2281416f39a41c94afb9307bd2bf0e736c02bde6e1cffc486b59775a8700",
+      "failure": "raise ValueError(\"use desk, submit brief|compare, drain, restart, status, open, hold, resume, cancel, withdraw\")\r\nValueError: use desk, submit brief|compare, drain, restart, status, open, hold, resume, cancel, withdraw\r\n",
+      "stores": 0,
+      "jobs": 0
+    }
+  ]
+}
