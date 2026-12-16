@@ -21,6 +21,21 @@ public final class HandoffClient {
     private String result;
     private UUID session;
     private boolean revoked;
+    private boolean uncertain;
+
+    private void requireKnown() {
+        if (uncertain) throw new IllegalStateException("reopen journal before continuing");
+    }
+
+    /** A write can succeed even when its acknowledgement fails. Never retry in place. */
+    private void persist(String state) {
+        requireKnown();
+        uncertain = true;
+        String encoded = prefix() + state;
+        journal.commit(encoded);
+        if (!encoded.equals(journal.read())) throw new IllegalStateException("uncertain checkpoint");
+        uncertain = false;
+    }
 
     /** Job and effect are opaque UUIDs from the trusted pairing layer. */
     public HandoffClient(Journal journal, UUID job, UUID effect, long revision) {
@@ -31,7 +46,7 @@ public final class HandoffClient {
         this.revision = revision;
         String saved = journal.read();
         if (saved == null) {
-            journal.commit(prefix() + "pending");
+            persist("pending");
         } else {
             if (!saved.startsWith(prefix())) throw new SecurityException("checkpoint mismatch");
             String state = saved.substring(prefix().length());
@@ -49,21 +64,24 @@ public final class HandoffClient {
 
     /** Fresh correlation token for observation only. Never re-dispatch the effect. */
     public UUID reconnect() {
+        requireKnown();
         if (revoked || result != null) throw new IllegalStateException("terminal");
         session = UUID.randomUUID();
         return session;
     }
 
     public void revoke() {
+        requireKnown();
         interrupt();
         revoked = true;
         result = null;
-        journal.commit(prefix() + "revoked");
+        persist("revoked");
     }
 
     /** Publish by reading the committed state. Repeated receipts never append. */
     public boolean observe(UUID token, UUID task, UUID effectId, long version,
                            String verifiedSha256) {
+        requireKnown();
         if (revoked || session == null || !session.equals(token)
                 || !job.equals(task) || !effect.equals(effectId) || revision != version)
             throw new SecurityException("stale or unrelated observation");
@@ -73,10 +91,10 @@ public final class HandoffClient {
             if (!verifiedSha256.equals(result)) throw new SecurityException("conflicting result");
             return false;
         }
-        journal.commit(prefix() + verifiedSha256);
+        persist(verifiedSha256);
         result = verifiedSha256;
         return true;
     }
 
-    public String resultDigest() { return result; }
+    public String resultDigest() { requireKnown(); return result; }
 }
