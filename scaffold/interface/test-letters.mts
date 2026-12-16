@@ -67,4 +67,3 @@ for (const n of [0,1,2,5]) {
   assert.deepEqual(limited.copies,first.slice(0,n))
 }
 console.log('PASS CPU letters | public labels | repeats | overflow | replay | cancellation | motion off')
-

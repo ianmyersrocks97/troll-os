@@ -3,22 +3,30 @@ import type {direct} from './director.mts'
 type Cell={id:number;fg:number;bg:number;weight:number;flags:number}
 export const ascii=(s:string)=>s.replace(/[^ -~]/g,'?')
 export class Grid {
-  cols:number; rows:number; cells:Cell[]; changed=new Set<number>()
+  cols:number; rows:number; cells:Cell[]; occupied:Uint8Array; changed=new Set<number>()
   constructor(cols:number,rows:number){
     this.cols=cols; this.rows=rows
+    this.occupied=new Uint8Array(cols*rows) // ID 15 is an opaque space when written.
     this.cells=Array.from({length:cols*rows},()=>({id:15,fg:7,bg:0,weight:0,flags:0}))
   }
   put(x:number,y:number,c:Cell){
     if(x<0||x>=this.cols||y<0||y>=this.rows||!Number.isInteger(x)||!Number.isInteger(y))return
     if(![c.id,c.fg,c.bg,c.flags,c.weight].every(Number.isSafeInteger)||c.id<15||c.id>109)throw Error('Invalid cell')
-    this.cells[y*this.cols+x]={...c};this.changed.add(y)
+    this.occupied[y*this.cols+x]=1;this.cells[y*this.cols+x]={...c};this.changed.add(y)
   }
   text(x:number,y:number,s:string,style:Partial<Cell>={}){
     const line=ascii(s).slice(0,Math.max(0,this.cols-x))
     for(let i=0;i<line.length;i++)this.put(x+i,y,{fg:7,bg:0,weight:0,flags:0,...style,id:line.charCodeAt(i)-17})
     return line.length
   }
-  clear(r:Rect){for(let y=r.y;y<r.y+r.h;y++)this.text(r.x,y,' '.repeat(r.w))}
+  clear(r:Rect){
+    for(let y=Math.max(0,r.y);y<Math.min(this.rows,r.y+r.h);y++){
+      for(let x=Math.max(0,r.x);x<Math.min(this.cols,r.x+r.w);x++){
+        this.put(x,y,{id:15,fg:7,bg:0,weight:0,flags:0})
+        this.occupied[y*this.cols+x]=0
+      }
+    }
+  }
   dirty(){const result=[...this.changed].map(y=>({x:0,y,w:this.cols,h:1}));this.changed.clear();return result}
   lines(){return Array.from({length:this.rows},(_,y)=>this.cells.slice(y*this.cols,(y+1)*this.cols)
     .map(c=>String.fromCharCode(c.id+17)).join('').trimEnd())}

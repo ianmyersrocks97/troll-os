@@ -1,5 +1,14 @@
 # Owner queue
 
+## 16 December 2026 | Approved continuation
+
+[Development authority](../../receipts/DEVELOPMENT-20261216.md) applies to this run. The City source, redacted replay permission, Letters replacement and official model metadata access are resolved. Keep the [Session 15 technical evidence](packets/HX-MASTER/a2/owner-inputs.md) as history. Verification of execution, recovery and model fallback still belongs to engineering.
+
+- Independent evaluation needs a named custodian, human references and ratings. The custodian keeps at least 20 unseen cases outside this workspace and chat.
+- Hardware work needs a disposable idle test window with headroom, a dedicated Android environment with approved packages, and a consenting second PC or relay when required. The original 29 asset hashes are still missing.
+- Personal notes beyond the fixture set, microphone and screen capture require their own scope. No participant is enrolled by this approval.
+- Keep paid providers disabled. Preserve virtual-only install testing and defer physical media, licensing sign-off, signing, publication and launch until separately cleared.
+
 ## Session 13 | 15 December 2026
 
 The [local trial authorization](packets/W14-GUEST/a1/approval.md) remains sufficient for covered tests. [Session results](../../receipts/W14-session13.md) and [release matrix](../../receipts/release-readiness-session13.json) record two new development checks. No base selected. The next engineering gates concern Fedora allocation and clean provenance, Debian builder and package review, then actual offline guest and recovery tests.
