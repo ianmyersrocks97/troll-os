@@ -8,6 +8,8 @@ import os
 import socket
 import subprocess
 import sys
+import struct
+import tempfile
 import time
 
 GUEST = Path('/opt/hx')
@@ -15,6 +17,7 @@ PORT = 18887
 MODEL = '13e6af49c47760a4f05cb438ca6d0828ff351f937e9f3fd78ae87a54b23c67d8'
 TEMPLATE = 'f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c'
 VECTORS = '4ce710b4694fbefbad478ecc8c307d42fb044e672b644eee0eb48b12fdc7de30'
+REFERENCE = '1102aeae47e5dbfce07badfaa56c55da6c9fa8f2cc461c6b42e3012c2cfd9aed'
 QUESTION = 'What is 2 + 2? Reply with only the digit.'
 state = {'stage': 0}
 
@@ -53,7 +56,7 @@ def guard():
     finally:
         url.close()
     state['stage'] = 2
-    for name, digest in [('model.gguf', MODEL), ('template.jinja', TEMPLATE), ('vectors.json', VECTORS)]:
+    for name, digest in [('model.gguf', MODEL), ('template.jinja', TEMPLATE), ('vectors.json', VECTORS), ('official.json', REFERENCE)]:
         p = GUEST / name
         need(p.resolve() == p and p.is_file() and p.stat().st_nlink == 1)
         if name == 'model.gguf':
@@ -82,14 +85,47 @@ def query(route, data=None, timeout=5):
         conn.close()
 
 
+def official_fixture(raw):
+    need(hashlib.sha256(raw).hexdigest() == REFERENCE)
+    ref = json.loads(raw)
+    need(ref['template'] == TEMPLATE and len(ref['ids']) == 36 and ref['ids'][:2] == [166100, 8481])
+    need(all(type(i) is int and 0 <= i < 166107 for i in ref['ids']))
+    return ref['text'], ref['ids']
+
+
+def read_slot(stream):
+    # Pinned b12977 src/llama-context.cpp state_seq_save_file (GGSQ v4),
+    # tools/server/server-common.cpp server_tokens::serialize (v1, no media).
+    magic, version, packed, marker, format_id, count = struct.unpack('<6I', stream.read(24))
+    need((magic, version, marker, format_id) == (0x67677371, 4, 0xffffffff, 1))
+    need(36 <= count <= 52 and packed == count + 4)
+    ids = list(struct.unpack('<' + str(count) + 'I', stream.read(count * 4)))
+    need(stream.read(4) == bytes(4))
+    return ids
+
+
+def validate_render(prompt, expected, ids, effective):
+    need(prompt in (expected, expected.removeprefix('<|im_start|>')))
+    need(type(effective) is list and all(type(i) is int for i in effective) and effective == ids)
+
+
 def probe():
     guard()
+    need(any(m.split()[1:3] == ['/opt/hx', 'tmpfs'] for m in Path('/proc/mounts').read_text().splitlines()))
+    with tempfile.TemporaryDirectory(dir=GUEST) as folder:
+        run_worker(Path(folder))
+    need(not Path(folder).exists())
+    state['slot_erased'] = True
+
+
+def run_worker(slots):
     env = dict(HOME='/opt/hx', PATH='/usr/bin:/bin', LANG='C.UTF-8', LD_LIBRARY_PATH='/opt/hx',
                OMP_NUM_THREADS='2', GGML_CUDA_VISIBLE_DEVICES='', HF_HUB_OFFLINE='1')
     args = ['./llama-server', '-m', 'model.gguf', '--alias', 'a2-nanbeige', '--offline',
             '--host', '127.0.0.1', '--port', str(PORT), '--no-webui', '--no-warmup',
             '--device', 'none', '--n-gpu-layers', '0', '--no-kv-offload', '--no-op-offload',
-            '--fit', 'off', '-c', '4096', '-np', '1', '-t', '2', '-n', '128', '--jinja',
+            '--override-kv', 'tokenizer.ggml.add_bos_token=bool:false',
+            '--slots', '--slot-save-path', str(slots) + '/', '--fit', 'off', '-c', '4096', '-np', '1', '-t', '2', '-n', '128', '--jinja',
             '--chat-template-file', 'template.jinja', '--chat-template-kwargs', '{"enable_thinking":false}']
     with socket.socket() as s:
         s.bind(('127.0.0.1', PORT))
@@ -125,14 +161,7 @@ def probe():
         need(state['tokenizer_matches'] == 8)
         state['stage'] = 6
         messages = [dict(role='system', content='Answer briefly.'), dict(role='user', content=QUESTION)]
-        # One independent, hand-rendered fixture from the pinned template's text-only
-        # branch. IDs produced by tokenizers 0.23.3 with no extra special tokens.
-        expected = '<|im_start|>system\nAnswer briefly.<|im_end|>\n<|im_start|>user\n' + QUESTION + '<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
-        exact = [166100, 8481, 13, 29214, 20089, 152361, 166101, 13, 166100, 2714, 13, 3512,
-                 322, 152343, 152375, 670, 152343, 152375, 152470, 18550, 358, 849, 269,
-                 12193, 152361, 166101, 13, 166100, 66354, 13, 166103, 13, 13, 166104, 13, 13]
-        need(hashlib.sha256(expected.encode()).hexdigest() ==
-             '68a3809652fe0e62217b9b02b1681fefeeec30dd43d790ba124e4f6849da18ca')
+        expected, exact = official_fixture(Path('official.json').read_bytes())
         request = dict(messages=messages, add_generation_prompt=True,
                        chat_template_kwargs=dict(enable_thinking=False))
         prompt = query('/apply-template', request)['prompt']
@@ -140,10 +169,10 @@ def probe():
         state['render_len'] = len(prompt)
         state['render_exact'] = prompt == expected
         state['bos_elided'] = prompt == expected.removeprefix('<|im_start|>')
-        state['has_think_end'] = '</think>' in prompt
-        digest = hashlib.sha256(prompt.encode()).hexdigest()
-        for i in range(8):
-            state[f'render_hash_{i}'] = int(digest[8*i:8*i+8], 16)
+        need(state['render_exact'] or state['bos_elided'])
+        state['fixed_ids'] = False
+        state['runtime_bos_override'] = True
+        state['template_match'] = False
         def tokenize(text, special):
             return query('/tokenize', dict(content=text, add_special=special, parse_special=True))['tokens']
         official = tokenize(expected, False)
@@ -151,35 +180,30 @@ def probe():
         state['official_tokens_equal'] = official == exact
         state['auto_tokens_equal'] = auto == exact
         state['auto_token_count'] = len(auto)
-        state['bos_first'] = auto[:1] == [166100]
         state['second_token'] = auto[1] if len(auto) > 1 else -1
-        # Pinned common/chat.cpp strips an initial BOS if GGUF add_bos is true.
-        # A stripped render is valid ONLY when the complete input IDs still agree.
-        state['template_match'] = (state['render_exact'] or state['bos_elided']) and auto == exact
+        validate_render(expected, expected, exact, official)
+        validate_render(prompt, expected, exact, auto)
         state['input'] = len(exact)
-        need(0 < len(exact) <= 2048)
         state['stage'] = 7
         start = time.monotonic()
-        if state['template_match']:
-            state['fixed_ids'] = False
-            response = query('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16,
-                             temperature=0, stream=False, seed=1), timeout=30)
-            state['output'] = response['usage']['completion_tokens']
-            need(response['usage']['prompt_tokens'] == len(exact))
-            text = response['choices'][0]['message']['content']
-        else:
-            # Never use mismatched rendered text. Probe the CPU separately with
-            # only the exact fixed official input IDs. No HIVE or chat activation.
-            state['fixed_ids'] = True
-            response = query('/completion', dict(prompt=exact, n_predict=16, temperature=0,
-                             stream=False, seed=1, cache_prompt=False), timeout=30)
-            state['output'] = response['tokens_predicted']
-            need(response['tokens_evaluated'] == len(exact))
-            text = response['content']
+        # The model receives messages, never a prefilled array of token IDs.
+        response = query('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16,
+                         temperature=0, stream=False, seed=1, cache_prompt=True, id_slot=0), timeout=30)
         state['elapsed_ms'] = int((time.monotonic() - start) * 1000)
-        need(0 < state['output'] <= 16)
-        need(text.strip() == '4')
-        state.update(answer_equal=True, stage=8)
+        state['output'] = response['usage']['completion_tokens']
+        state['prompt_count'] = response['usage']['prompt_tokens']
+        need(0 < state['output'] <= 16 and state['prompt_count'] == len(exact))
+        state['stage'] = 8
+        query('/slots/0?action=save', dict(filename='receipt.bin'))
+        with (slots / 'receipt.bin').open('rb') as stream:
+            actual = read_slot(stream)
+        state['slot_size'] = len(actual)
+        state['slot_tokens_equal'] = actual[:len(exact)] == exact
+        need(state['slot_tokens_equal'])
+        state['template_match'] = True
+        state['stage'] = 9
+        need(response['choices'][0]['message']['content'].strip() == '4')
+        state.update(answer_equal=True, stage=10)
     finally:
         if pid.poll() is None:
             pid.terminate()
@@ -192,7 +216,7 @@ def probe():
                      unsupported=b'unknown model architecture' in logs, bad_arg=b'invalid argument' in logs,
                      libgomp=b'libgomp.so.1' in logs, model_error=b'failed to load model' in logs)
     try:
-        query('/health')
+        query('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16))
     except ConnectionRefusedError:
         state['disabled_refused'] = True
     else:
