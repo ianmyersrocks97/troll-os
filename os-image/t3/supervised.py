@@ -124,32 +124,38 @@ def isolated():
             Path("/proc/net/ipv6_route").read_text().splitlines())
 
 
-def listener(pid):
+def listener(pid=None):
     rows = [row.split() for row in Path("/proc/net/tcp").read_text().splitlines()[1:]]
     matches = [row for row in rows if row[3] == "0A" and row[1].endswith(f":{PORT:04X}")]
     if not matches:
         return False
     require(len(matches) == 1 and matches[0][1] == f"0100007F:{PORT:04X}" and
             int(matches[0][7]) == os.getuid(), "unexpected listener")
-    socket = "socket:[" + matches[0][9] + "]"
-    for fd in Path("/proc", str(pid), "fd").iterdir():
-        try:
-            if os.readlink(fd) == socket:
-                return True
-        except FileNotFoundError:
-            continue
-    raise ValueError("listener is not the service")
+    require(pid is not None, "port already occupied")
+    # The packaged runtime can be non-dumpable. Never request ptrace access or
+    # depend on /proc/PID/fd. Check the manager-provided main PID and service
+    # control group, then bind readiness to the unchanged loopback socket inode.
+    main = Path("/proc", str(pid))
+    require(main.stat().st_uid == os.getuid(), "main process owner changed")
+    group = main.joinpath("cgroup").read_text().splitlines()
+    own = Path("/proc/self/cgroup").read_text().splitlines()
+    require(len(group) == len(own) == 1 and group[0].startswith("0::/") and
+            group[0].endswith("/hexgenie-t3.service") and
+            own[0] in (group[0], group[0]+"/.control"), "unexpected service cgroup")
+    inode = int(matches[0][9])
+    return inode if inode > 0 else False
 
 
 def ready(pid):
     deadline = time.monotonic() + 35
     while time.monotonic() < deadline:
-        if listener(pid):
+        inode = listener(pid)
+        if inode:
             conn = http.client.HTTPConnection("127.0.0.1", PORT, timeout=2)
             try:
                 conn.request("GET", "/")
                 response = conn.getresponse()
-                if response.status == 200 and b"<html" in response.read(1048576).lower() and listener(pid):
+                if response.status == 200 and b"<html" in response.read(1048576).lower() and listener(pid) == inode:
                     return
             except (OSError, http.client.HTTPException):
                 pass
@@ -169,6 +175,7 @@ def main(mode):
     os.umask(0o077)
     profile(home, uid, mode == "pre")
     if mode == "serve":
+        require(not listener(), "port already occupied")
         os.environ.update(HOME=str(home), DO_NOT_TRACK="1", T3CODE_TELEMETRY_ENABLED="false",
                           T3CODE_LAN="false")
         os.execv(BINARY, [BINARY, "serve", "--host", "127.0.0.1", "--port", str(PORT),

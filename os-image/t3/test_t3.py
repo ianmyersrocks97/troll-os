@@ -96,6 +96,14 @@ class Packaging(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(guest,devices,routes,ipv6)
 
+    def test_listener_refuses_preexisting_or_wildcard(self):
+        listen = policy["listener"]
+        for address in ("0100007F", "00000000"):
+            tcp = f"header\n0: {address}:0EBD remote 0A x x x 1000 y 123"
+            with patch.object(Path, "read_text", return_value=tcp), patch("os.getuid", return_value=1000, create=True):
+                with self.assertRaises(ValueError):
+                    listen()
+
     def test_http_ready(self):
         ready = policy["ready"]
         with patch("http.client.HTTPConnection") as http, patch.dict(ready.__globals__, listener=lambda p: p==321):
