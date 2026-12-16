@@ -1,0 +1,55 @@
+{
+  "id": "cua",
+  "repo": "trycua/cua",
+  "utc": "2026-12-16T02:54:21.825512+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/trycua/cua/commits?per_page=1",
+      "utc": "2026-12-16T02:54:21.840122+00:00",
+      "code": 200,
+      "quota": "59",
+      "bytes": 5180,
+      "sha256": "f3d4638e32bce93377fe0af1209b4512b67ae6705649d479b45a8c4c735f160b"
+    },
+    {
+      "url": "https://api.github.com/repos/trycua/cua/license?ref=65c84a97cd518173aab66e9f4b4189cd1a353f92",
+      "utc": "2026-12-16T02:54:22.190921+00:00",
+      "code": 200,
+      "quota": "58",
+      "bytes": 2509,
+      "sha256": "75de7fe90bd8c6d3847a8f25f1f71357d91a68e25eba482cec0197a9a1c75b24"
+    },
+    {
+      "url": "https://api.github.com/repos/trycua/cua/git/trees/65c84a97cd518173aab66e9f4b4189cd1a353f92",
+      "utc": "2026-12-16T02:54:22.611501+00:00",
+      "code": 200,
+      "quota": "57",
+      "bytes": 9041,
+      "sha256": "42b5cbfe0bdfa69b908c950000044833fc074e5035aa78adc76b52821d8de9d4"
+    }
+  ],
+  "bytes": 16730,
+  "terms": [
+    {
+      "path": "LICENSE.md",
+      "url": "https://api.github.com/repos/trycua/cua/license?ref=65c84a97cd518173aab66e9f4b4189cd1a353f92",
+      "sha256": "c0779290c1d4783169aa3dbfb55feb505e563ef8a004bbf55298ceffcfbda8d9",
+      "bytes": 1069,
+      "git_blob_verified": "b8b198ce3ebaa22c9f59588a80f9f1875d85b34a",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "65c84a97cd518173aab66e9f4b4189cd1a353f92",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T08:28:41Z",
+  "host_signature_claim": true,
+  "tree": "27dd09f50bfe67b2b88c5edadbe4292b7d7233f9",
+  "upstream": "https://github.com/trycua/cua/commit/65c84a97cd518173aab66e9f4b4189cd1a353f92",
+  "error": "AssertionError",
+  "elapsed_seconds": 1.094
+}

@@ -1,0 +1,21 @@
+{
+  "utc": "2026-12-16T02:49:54.199986+00:00",
+  "id": "HI-05/TGT-07",
+  "revision": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+  "version": "v2.2.0",
+  "upstream": "https://github.com/bytedance/deer-flow.git",
+  "file": "D:\\hive-work\\hx-resume-20261213\\acquisition\\sources\\07",
+  "fsck": "PASS",
+  "tree_sha256": "ab5532914f5d68a36ea8b509e973f5eba8297e353aa5bffbbe212c8f2c10f736",
+  "blobs": {
+    "LICENSE": "b23dff4d4bac8d17b6efaaa7e88c2b730149c4dda45699ce676b719cfdffe7e1",
+    "backend/pyproject.toml": "bb9b34b8b52f878e841b5cd84947793887c0dea73ae569f13e360bc4ac737b39",
+    "backend/uv.lock": "94bf2c5c0d136d8632775f899b65afa8992d68117771ee70dc61cfaebe9e4eb5"
+  },
+  "terms": "MIT",
+  "receipt_sha256": "76f194d2906de953c87558e105150654ef625424431f01fa52742e6c42b686eb",
+  "status": "acquired",
+  "disposition": "REUSE_EXACT",
+  "runtime": "NOT_RUN",
+  "blocker": "blocked on isolation. No authorized Docker sandbox with digest pin, unclosed advisories and dependency review. Never use local mode."
+}

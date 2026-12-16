@@ -1,0 +1,120 @@
+{
+  "job": "wo-80b057d07c78e7f3",
+  "artifact": "11b73784d55041c9c2317542f1855749273531e18c76ce33348b3d53ad4cedf7",
+  "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\notes\\wo-80b057d07c78e7f3\\saved",
+  "passages": [
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v1.txt",
+      "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+      "line": 2,
+      "offset": 33,
+      "length": 31,
+      "text": "Booking deadline is 2027-01-12.",
+      "section": "C1 before"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+      "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+      "line": 2,
+      "offset": 33,
+      "length": 31,
+      "text": "Booking deadline is 2027-01-19.",
+      "section": "C1 after"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v1.txt",
+      "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+      "line": 7,
+      "offset": 216,
+      "length": 36,
+      "text": "Collect badges at the east entrance.",
+      "section": "C2 before"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+      "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+      "line": 7,
+      "offset": 216,
+      "length": 31,
+      "text": "Reserve the accessible shuttle.",
+      "section": "C3 after"
+    }
+  ],
+  "verdict": {
+    "permissions": [
+      "hive:policy:1b98595d8528fb190eee293052bf3e4634fe8a03dd3ce81463a5f75cacc10cc6",
+      "hive:policy:2636b7b1ccc760b4ee0aee3a028a0cf869ec2b1a7aa8abdb5e87c6956e1c3bf6"
+    ],
+    "result": "e05a19e43fca22d30db47b571d0d5c8de23deee11cefea35df3add8d02c63046",
+    "verdicts": [
+      "hive:verdict:0996239b87d55d3f782b42b4a6c19dd0f81efa07362ab37fcea4db6cb465cd35",
+      "hive:verdict:fe9e61efd9b667b07181307fecd6a309cf963ca874bc0b9b401267ec16b51cdb"
+    ]
+  },
+  "pair": "harbor",
+  "recipe": "compare",
+  "changes": [
+    {
+      "id": "C1",
+      "kind": "Changed",
+      "before": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v1.txt",
+        "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+        "line": 2,
+        "offset": 33,
+        "length": 31,
+        "text": "Booking deadline is 2027-01-12."
+      },
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+        "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+        "line": 2,
+        "offset": 33,
+        "length": 31,
+        "text": "Booking deadline is 2027-01-19."
+      }
+    },
+    {
+      "id": "C2",
+      "kind": "Removed",
+      "before": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v1.txt",
+        "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+        "line": 7,
+        "offset": 216,
+        "length": 36,
+        "text": "Collect badges at the east entrance."
+      },
+      "after": null
+    },
+    {
+      "id": "C3",
+      "kind": "Added",
+      "before": null,
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+        "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+        "line": 7,
+        "offset": 216,
+        "length": 31,
+        "text": "Reserve the accessible shuttle."
+      }
+    }
+  ],
+  "selected": [],
+  "fixture": true,
+  "notice": "Synthetic fixture. Deterministic comparison. No model summary.",
+  "model_summary": null,
+  "input_windows": [
+    {
+      "bytes": 253,
+      "chunks": 1,
+      "largest_chunk": 253
+    },
+    {
+      "bytes": 248,
+      "chunks": 1,
+      "largest_chunk": 248
+    }
+  ]
+}

@@ -1,19 +1,18 @@
 {
   "states": {
-    "DONE": 112,
+    "DONE": 113,
     "BLOCKED_HARD": 12,
-    "BLOCKED_OWNER": 12,
-    "DISPATCHED": 1
+    "BLOCKED_OWNER": 12
   },
   "total": 137,
   "ready": 0,
-  "done": 112,
+  "done": 113,
   "waiting": 0,
-  "running": 1,
+  "running": 0,
   "parked": 0,
   "blocked": 24,
   "next_ready": [],
-  "queue_sha256": "065152befa43597f4c4df188f603b6ba29fd72a606fb9ee56749ed7061f5d55e",
-  "mode": "ACTIVE",
-  "reason": "Master prompt local development. W28 typed route, P0 and independent prep evidence only."
+  "queue_sha256": "863ff282b6831e34873f7893bcf06d0571a8abd46c207e2232aa7408bde8675f",
+  "mode": "BLOCKED",
+  "reason": "Original dependencies remain. Windows fixtures verified. G1 still needs authorized local inference, isolation and remaining faults."
 }

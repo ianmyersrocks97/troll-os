@@ -1,0 +1,2120 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "994396bf2f791c5d4f792cbf9874c252b4c0e64e5b6c697690b3296de26d2ee5"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/build/build-path-20261208/budgets.yaml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9c559cfc34b16e99420655bd441826b885f41bd313054130496cceea0b584cea"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/configs/agent_context_policy.yaml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e69342aa3d543620617cf0791b417d1a4f12bad1cd954fd08299357043ece228"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/configs/local_profile.json",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "97757a95443e49ae9a7f4a34ef0c690c91f3b48c6ecd50453fa392a3909ac6b4"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/configs/pantheon-capabilities.yaml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "67c7fbd05c81038f6e7b98110e13d2c6bc1e4f95bc23f0a99265e249bb36b34f"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/configs/pantheon-verifiers.yaml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b139b572b29b9e3d23277f57901100a253c0c06381a56f48b51b3cb397dc3a44"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/configs/resource_amendment.json",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "72527271a63796c22094fcb07a7b3c497fe31daeccb7eaac569f1ff743d112b5"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/configs/roles.yaml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b77cfc4787360f38c9a6478fef4fe044d8c30faf5ac0fc5b020a759aafdd61c1"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/configs/slots.yaml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/os-image/hive/notes/v1.md",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/os-image/hive/notes/v2.md",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/os-image/hive/payload.json",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "82255c5451419b8c60d6ecad6e0165d22989e3908e07ffbc542a062529da1f41"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/pyproject.toml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/durable/executor_bridge.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "59097993616aa77c00c8cdab7170b68976700e78ca66da853a7a351d2e047a46"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/durable/genie_workflow.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "937566edc589f52cc8cbb898f9c01a67178aed925a6690ca73f03418d84fae2f"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/durable/linux_journey.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/durable/receipt_effect.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/runner/file_primitives.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/runner/genie_documents.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/runner/stage_receipt.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "79b6ec2ca5fc05db5a6f8b374807add2a2c36ebe79cc0ee8fb2a8b25283bb1cc"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/workspace/linux_genie.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "99c8a48fcbb550a9b853af9e144af893bed3439825f50db2879b0adf323c901b"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/scaffold/workspace/linux_pantheon.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d03e4251573bc42eb86852ce4557029ebbb552f8d079f554545710ccb1e32e38"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/__init__.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "461a064bef2bb54079c625f9e509dd75101181d368c7ca7cc5795e0541f2953a"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/adapters/__init__.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ae7fd0a72fa20041f9dc1dd70f075220fdf156145c4076da9359ff00a5b8840"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/adapters/ollama.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c252b41ec13a84b1e8a542deef922fc13aab6449249aa4a5aa7c89882e0a116"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/approval_classes.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1127deccce446c9bcb21423fc1b44b6b4bfede2e0a6dfb1234f520bbbc5f9c0d"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/body_jobs.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c06438131f72b69a41446cf67e09639d70fd65d23d7eac04f8a0e180d780c0b4"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/checkpoint_manager.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "93c362842445dd5d6676fd6842b46709981568c190b1396cccbb0529109b9eef"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/compositions.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fe8e7bb038652ada682272e5bbb554fd52658742740d3eb7ea234cf6b801a613"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/context_policy.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "00b89313c393d1b7efa2643a463c6f7f17bee6ae69c6592716db608f2e4f8a95"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/contracts.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/decision_gateway.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5b9467ac68a46502b055d02551db12f342deee8a3b5073b391579022a957eede"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/disk_admission.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "250dff5a3c7c926959a9348382ff475ac4a3bc076dfd8ee11681abab1a2ec392"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/dispatch_gate.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a32ad823c36ec11f71693b0c759fcadc6c08a86bc96bba32319210c605477d1e"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/experiment_compare.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "22c3fe3dd4d4d960fe8111eedeedc2cd2976d4b402fc3964633d5fb1c8c252fd"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/experiment_driver.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "74bb2497368200c17e817e1301a4f5ffea52b2b3362d8ade635ef3d321335c09"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/experiment_runner.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2afe5d8f1e1497d5e1c73c50502c8578d6aedcdeaef9879a7d37ec6cb2a0605b"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/experiment_tool.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "39f4fe3dca9a0b919179f6a931c5da7ed476e6bc8168310f48d261c12673eadb"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/experiment_verify.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "681a28f1f1bdd58176302b4246f8a76134d1e219acbd84ef462c08e683204b72"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/failure_triage.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "999c330a92ba9dac320189334b0a7bfabe75d162fbefdb882a35168a44fd6cc3"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/goal_runner.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9a54fc5ff6a208bda90b70eda1c6eb0942178a25a306ebb2feeae7f3a6396996"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/governor.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fecd09b6d8b7a1c63c3ac1c7afe497d10f0802d1c487867989ddd74b0adf6dac"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/learning_policy.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "650d0ffce709c18743c2144e4c9c5e296d37f7f7d0f79208696fce40c89c13c3"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/lineage.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "514a2a440fd37302bd9f0e8f3a186414c7a82e86d7ea3d19d9f4d4d3635ac8bf"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/m1_views.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d04f6622d38b0900c77ae161ac2a9c8b83ad95dfc6d12e20f8721a145d20a5e1"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/m1_workflow.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "328b68b6667d6570f435bdfacde67c2a7a7546619cb4323773e048f2fbca8266"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/m2_views.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c21b189a3e07960fa0b33c2b5ae77277a327bb44169371229d499276fc968179"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/m2_workflow.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f13b565491ecfd6f520c493f026260546fe2821ccb6c2e00731bd4967a0c202"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/memory_store.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e7b10f61930d55d39f6f680b3d78eb02a10acdca05bcc47c4b035112cc393816"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/metric_engine.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7ef7bb9c27e54c77a489ca98a2d930c16c018c25f080ec72187ce7ca5563171a"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/model_registry.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f25a36de35be33d7be4ac686cc77fb67b8ef23092a28e43e3dc0ef600436a7f0"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/model_route.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "aeca07487ddecfc12b2eeebace357381e3fa465c6344f024872f3fbad4b66903"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/ooda.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d3a4885f1d35b066f748c6b0cb7bd24243eb6a2c29cc7a08689504ee875da91e"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/operator_runtime.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3342a5bffe1821c85f2e6878604ba460e08b3307472af1e48f049d7dfed6e4b9"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/orchestrator.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "602062b4c9e4d0900e88f5a832f04c131a9765f209f2586166e2f6d402035d2a"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/pantheon_contracts.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3c802a97371d1a625f641f6eb718b9ffa6db3a818cbd9207b7b6a708a431c015"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/pantheon_operator_adapter.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ade80c5f04ef597633ce105c6a8bb1adab3b283d20b880dcedceeff287c2c9d1"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/pantheon_operators.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/pantheon_policy.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/pantheon_runtime.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cd65f589e6d15401f42e888f8780eac4f0e82066a875b2cd680caff0171178fd"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/pantheon_verification.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1eb27b9796a1d0fcf52881d2831beddd410ff7f805dbb4f439abeb4bf51ac257"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/repo_intel.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ad80a38b0fb108f1582f06e33c09b4aa91ef7fee1016c1a47a9dc70815e5a993"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/resource_leases.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d4bd9ce995433d70a462cbe3d2229cf35721ae4d5c0095a36284eed639a7640a"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/resources.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fd01764dc006623a35cd5710a7b0df9667ab0dfe28c1b9abae2a48e88444c2fb"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/review_gate.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fa1c20deabc168344d9085604c1326d817b313ffcb3cfa695678043f779b0b69"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/roles.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b00df47f4e14a96feb53209fd8dc2ec0173d36615cfbbb2d350fe4d0dc4ba2bf"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/run_ledger.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f9c9534f14a7f885fe187e871a9750b40ed2f594b85d937697579f8cf82eda6b"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/run_state.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "db33926faeb7661a27ae2a33c95c0be52d2753db8140f5617636302e9bb8e802"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/selection_pipeline.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/side_tasks.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "71a9b758540430787fd552b28edde3732bbe6e1499ad952c646cc85779e0df67"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/site_tools.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c1b8cc5cc744ac2e31194fd544c515d28c3e97b9efbd5737cb9c5152f3993fb7"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/source_reply_formats.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "fabce357daef57671f05683ed99a7841524d203648ac12182ee3b4255ac1644e"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/source_workflow.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7f9f4ff6e406491696c8dc819ad2accc6eb9834c885e7a3639922890dee2bc0e"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/speech_tools.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/storage.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7a6653acda224703b19467b9f393a1cdf7c771ed25fe4e471c94eef86f7ae336"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/structured_verifier.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1f7e7a2513e3099cc509af4a7cca36bc146ae15314edfc4dd3ee8e2f485a8b6d"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/task_budget.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "841c9e393b3737ce4a13bc09a7978515ddfa9d7d7bd995bc28483ec9ebcee67d"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/task_context.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "eb8cb9a174ff7df612a48549a8ea5544d8c885e496e64681f58ba7499bf03688"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/task_control.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "02bc6893a3119b075d3a1a1e5bbf8d5a1b940963458fa1ea64160adffe9eb62c"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/task_packet.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "266f2532c826c1c95ac533d2931a1db50d27d097f5991f84c35a0be5fc314eaf"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/task_spec.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7c50c174d3e0d18b178af23df2ab29528454c9d0d9529042d657ba0c1bfc97d0"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/tool_descriptors.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e701cd8f90fd8639a6cddc6b257b1632a9602b7a639fd0becb84491e2cef1d83"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/usage_ledger.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1ee3853546b98d31337be7aeb5d5d0af5bb565ad34ca1ee361a84965f0886bce"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/verifier.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/windows_speech.ps1",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/work_orders.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d76cd79bdeacf6a89fdc2ad28766ec6421fa20f49ea4dc89e6a6bad5757bab0d"
+        }
+      ],
+      "name": "overlay/usr/lib/hexgenie/src/hive/workflow_graph.py",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3590d95652e333292b47dac7e1738febd3a584b7ab0797a76bfbb425a701ba90"
+        }
+      ],
+      "name": "overlay/usr/lib/systemd/user/hexgenie-hive.service",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "151c1996b20248b1d39c7f81017cacfc9b0b4da28e82fd7014f6c8a65750902a"
+        }
+      ],
+      "name": "overlay/usr/share/applications/hexgenie-pantheon.desktop",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0e8503be41596c37e797edfc3b4b922d325a1099e90cf5449aa5b0d1325cfcd6"
+        }
+      ],
+      "name": "overlay/usr/lib/systemd/system/var-lib-hexgenie.mount",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cc16c47350fcfb5d7f1cc185316649ec289d66e8bac9676319b6a24440e5f9c6"
+        }
+      ],
+      "name": "overlay/usr/lib/systemd/system-preset/40-hexgenie.preset",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cc117f6356be36f433ae95f2f96b9ca721e2c50ad54a72b6a06e9570252e1f60"
+        }
+      ],
+      "name": "overlay/usr/lib/systemd/user-preset/40-hexgenie.preset",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "766a71dd19a7c214a6b4338b4425f5adb14e77dbcc7e541a200559232775b5f0"
+        }
+      ],
+      "name": "overlay/usr/lib/systemd/user/hexgenie-hive.service.d/account.conf",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "db70c0444935c784eb4a40fb4975a6e176b4cf5c77808c268ff3de56a645228b"
+        }
+      ],
+      "name": "Containerfile.input",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "de609e85ee71eaa0e266cf7f70535fa15d08d3c9862aa66d3c061bff89fdfecd"
+        }
+      ],
+      "name": "pins/os-pins.yaml",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c4eeb768a192f7801b9559f042778abc1dc6d7d602ce91a758ef19755188d4b0"
+        }
+      ],
+      "name": "pins/os-rpms.lock.json",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "145abaf53ad174d4678f24af0d13180286949a256795bce399c83036fb051b03"
+        }
+      ],
+      "name": "DEVELOPMENT_ONLY.txt",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "staged bytes"
+        }
+      ],
+      "scope": "required",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7747a1f3acd6df264d829d6c5d49e6c3f793c1482791a8401b4637b1c7e4a2b0"
+        }
+      ],
+      "name": "egl-gbm-1.1.4-3.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "22341"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4d23e62a36b5e111e96d523e58a8e9e6c3142379df0280970a828943bdaefc6e"
+        }
+      ],
+      "name": "egl-wayland-1.1.24-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "47444"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4cebbb717790a7531c740c2605f76b6ab631cfdab9ae70f83d5003b245d0ce0c"
+        }
+      ],
+      "name": "egl-wayland2-1.0.2-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "53770"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2b53b2486d05b72838d3a5d1d790e1c2b793f6b679e1b1a9e6718fdee579fa0d"
+        }
+      ],
+      "name": "egl-x11-1.0.6-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "61283"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6d187c79c517affeb59b7aa6becaa127d15f1423e35b766625c89249a019cbe2"
+        }
+      ],
+      "name": "libinput-1.31.3-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "284508"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "af01a75035ada2dd34835f7fb5689724f5ad299095348c5436ef1071a5c16e9a"
+        }
+      ],
+      "name": "libnvidia-container-tools-1.20.2-1.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "44693"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0e7cfa7a63e9a4348931015b184104c9594f118c2649904d0341b65ddb0cb482"
+        }
+      ],
+      "name": "libnvidia-container1-1.20.2-1.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "1366489"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4fa50d7095e26c4e043bee35e82ebe40213bd5df5de68845ea1c69b0b429db68"
+        }
+      ],
+      "name": "libva-nvidia-driver-0.0.18-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "82158"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ba5748e8c52fbde3d73ca6791e04c861c3a818d454245fd4f1de3b3e229cec22"
+        }
+      ],
+      "name": "libwacom-2.19.0-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "53653"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5099f8e569baba02dc1343ab49316a3c9876b981e2b51a40636d2b988d946921"
+        }
+      ],
+      "name": "libwacom-data-2.19.0-1.fc44.noarch.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "355212"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3404b75eb810c828661e2549a1bbb49f44efb2f8e7c61c37e5a3bf6be77bb295"
+        }
+      ],
+      "name": "libwayland-server-1.26.0-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "45059"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "03a269b7e899a2a57b51aa2328268a82ceec8e456db62bf304d5ab1be56055e6"
+        }
+      ],
+      "name": "mtdev-1.1.6-12.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "21692"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "109eb8439d1b25c6588a1cec0daf366a835262069bf15d56420ff125a078a977"
+        }
+      ],
+      "name": "nvidia-container-toolkit-1.20.2-1.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "1676441"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "69e4841173901fe7566a7376b806a262b279003d7d9dcbcbe5ea9ed426cd59f7"
+        }
+      ],
+      "name": "nvidia-container-toolkit-base-1.20.2-1.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "8486961"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0a179d99e7005af2a8c4737a29bc270fb7d3651c33de22a4f88e69cc0c778a43"
+        }
+      ],
+      "name": "nvidia-driver-selinux-0.1-3.fc44.noarch.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "31577"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "db4a21019761bd5d7ab52f37658d46ee6d673a75429b9a37860d2e27c0c43a15"
+        }
+      ],
+      "name": "opencl-filesystem-1.0-24.fc44.noarch.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "7829"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "493b5ef4c27875951e146c77b5412b158594ba9219e5fd66d83f171eda495b2d"
+        }
+      ],
+      "name": "xorg-x11-drv-libinput-1.5.0-4.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "53791"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "90461fc071bbda5125210a78fb6d3bc6b792fe0de09ae5ac1259121f065d5377"
+        }
+      ],
+      "name": "xorg-x11-server-Xorg-21.1.26-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "1602870"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a4593b133504c5f9010649e95ccc1aa0f929bc60b37c37d0a69d61a7673d4ce4"
+        }
+      ],
+      "name": "xorg-x11-server-common-21.1.26-1.fc44.x86_64.rpm",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "RPM lock reference only"
+        },
+        {
+          "name": "hexgenie:bytes",
+          "value": "36256"
+        }
+      ],
+      "scope": "optional",
+      "type": "file"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be"
+        }
+      ],
+      "name": "ghcr.io/ublue-os/base-main",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "OCI descriptor only"
+        },
+        {
+          "name": "hexgenie:role",
+          "value": "base"
+        }
+      ],
+      "scope": "optional",
+      "type": "container"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b928804ca5b4c221d420ce6c41e30874513175031a14da2226ea0f2f33ccf1e5"
+        }
+      ],
+      "name": "quay.io/centos-bootc/bootc-image-builder",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "OCI descriptor only"
+        },
+        {
+          "name": "hexgenie:role",
+          "value": "bib"
+        }
+      ],
+      "scope": "optional",
+      "type": "container"
+    },
+    {
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ce49b1e4fe09f9afa69bab910ab9422e9bb1df953ef40588b2ea52da03effc35"
+        }
+      ],
+      "name": "ghcr.io/ublue-os/akmods-nvidia-open",
+      "properties": [
+        {
+          "name": "hexgenie:origin",
+          "value": "OCI descriptor only"
+        },
+        {
+          "name": "hexgenie:role",
+          "value": "akmods"
+        }
+      ],
+      "scope": "optional",
+      "type": "container"
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "description": "Development input archive plus referenced dependencies only. Incomplete inventory.",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+        }
+      ],
+      "name": "fedora-inputs-a.tar",
+      "type": "file"
+    },
+    "timestamp": "2026-12-16T03:34:50Z"
+  },
+  "specVersion": "1.5",
+  "version": 1
+}

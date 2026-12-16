@@ -1,0 +1,58 @@
+{
+  "utc": "2026-12-16T03:36:53.018169+00:00",
+  "head": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "logs": [
+    {
+      "utc": "2026-12-16T03:36:40.140203+00:00",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "ledger/overseer/packets/W14-GUEST/a1/replay.py"
+      ],
+      "exit": 0,
+      "stdout": "Verified five different boots with six SQL observations each and one rejection before SQL. Evidence replay only.\r\n",
+      "stderr": "",
+      "seconds": 1.985,
+      "sha256": "0db7c380df3664b0ec26eec7e7aca86f181eb7146a2e864818f7e23523775829"
+    },
+    {
+      "utc": "2026-12-16T03:36:42.134744+00:00",
+      "command": [
+        "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+        "-IB",
+        "ledger/overseer/packets/W14-DUAL/a1/verify_final.py"
+      ],
+      "exit": 0,
+      "stdout": "Verified HIVE development receipts, two staged copies per base, signed input controls and 3 stock builder records. No product proof.\r\n",
+      "stderr": "",
+      "seconds": 10.531,
+      "sha256": "4e20aee28382d6a2867d5dccc02917244f274e803e538c41db61adaf7ae218a6"
+    },
+    {
+      "utc": "2026-12-16T03:36:52.662935+00:00",
+      "command": [
+        "nvidia-smi",
+        "--query-gpu=memory.used,memory.free,temperature.gpu,utilization.gpu",
+        "--format=csv"
+      ],
+      "exit": 0,
+      "stdout": "memory.used [MiB], memory.free [MiB], temperature.gpu, utilization.gpu [%]\r\n15713 MiB, 285 MiB, 40, 0 %\r\n",
+      "stderr": "",
+      "seconds": 0.062,
+      "sha256": "c3512bba5e048d9f01d3f77ba31bbc6bad39d224c1119762859c0b8d06965080"
+    }
+  ],
+  "eol": {
+    "sha256": "8ebe1b44e1610ad123b8cf37ead18b9638564d72a0ad3fcbd0ab6a7f8dae55af",
+    "tracked": 1964,
+    "conflicts": []
+  },
+  "changes": [
+    "reports/W28_NOTES.md",
+    "scaffold/durable/genie_notes.py",
+    "scaffold/runner/genie_notes.py",
+    "scaffold/workspace/genie.py",
+    "scaffold/workspace/test_genie_notes.py"
+  ],
+  "readback_files": 25
+}

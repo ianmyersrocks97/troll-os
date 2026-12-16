@@ -1,0 +1,251 @@
+{
+  "base": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "checks_w19": [
+    "COUNT disconnect 1 attempts 2 accepted 1 receipts 1 bytes 256 retry 1 stale_rejected 1",
+    "PASS cross_peer",
+    "PASS withdraw",
+    "PASS cancel",
+    "PASS pressure",
+    "PASS expiry",
+    "PASS stale",
+    "PASS withdraw_at_commit",
+    "PASS contract"
+  ],
+  "child": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "-S",
+    "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a1\\recovery\\measure.py",
+    "_measure"
+  ],
+  "cleaned": true,
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "D:\\hive-work\\hx-resume-20261213\\integration\\ledger\\overseer\\packets\\HX-MASTER\\a1\\recovery\\measure.py",
+    "run-01.json"
+  ],
+  "credits_issued": 0,
+  "cwd": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "elapsed_s": 62.375,
+  "ended_utc": "2026-12-16T03:33:39.472381+00:00",
+  "exit_code": 0,
+  "historical_recovery_copy_bytes": {
+    "after": null,
+    "before": null
+  },
+  "historical_unknown_reason": "W27-SIM recovery observations were absent",
+  "inputs": {
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe": "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\recovery\\measure.py": "22f3362438a1293c2d5a0bbf3edefffe9d0db1258dc19a9daea719ce011b4b96",
+    "pins.yaml": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+    "requirements.lock": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+    "scaffold\\runner\\paired_trial.py": "83f5ed33a38e3503dea6adfd1f56621a11f4f5b56ccf2e270a01756a4597628a",
+    "scaffold\\runner\\processes.py": "af739cae6204c5bb40d7a73ccf07f944c62e20fb4bdf5aea903df7e36f8a2c9c",
+    "scaffold\\runner\\test_paired_trial.py": "66b0e4405f80d97b705ab780c0082cbf250fdead4d999dae08dbcdf9f9fc70b6"
+  },
+  "owner": "Windows kill-on-close Job assigned before child resumes",
+  "reason": null,
+  "schema": "hx-w33-recovery-v1",
+  "scope": "same-host W19 public fixture only, direct driver process pipes",
+  "started_utc": "2026-12-16T03:32:36.996810+00:00",
+  "status": "PASS",
+  "stderr_bytes": 0,
+  "stdout_sha256": "97332098125f9adbf6c7ba8617356e5e6e2e15b62833f4d55975c5e0b8478855",
+  "trial": {
+    "checks": {
+      "duplicate_attempt_refused": true,
+      "duplicate_content_refused": true,
+      "measured": {
+        "attempts": 2,
+        "copied": 0,
+        "distinct_input_bytes": 128,
+        "distinct_inputs": 1,
+        "input_bytes": 256,
+        "retries": 1
+      },
+      "missing_connection_total": null,
+      "missing_copy_counter": null,
+      "synthetic_distinct_control": 2
+    },
+    "connections": [
+      {
+        "attempt": 1,
+        "connection": 1,
+        "copied": 0,
+        "forward": false,
+        "frames": [
+          [
+            "rx",
+            91,
+            0
+          ],
+          [
+            "tx",
+            330,
+            0
+          ],
+          [
+            "tx",
+            396,
+            0
+          ],
+          [
+            "tx",
+            32,
+            0
+          ],
+          [
+            "tx",
+            257,
+            0
+          ],
+          [
+            "rx",
+            1169,
+            0
+          ],
+          [
+            "tx",
+            929,
+            0
+          ],
+          [
+            "rx",
+            84,
+            0
+          ],
+          [
+            "tx",
+            481,
+            0
+          ],
+          [
+            "rx",
+            61,
+            0
+          ],
+          [
+            "tx",
+            28,
+            0
+          ],
+          [
+            "rx",
+            86,
+            0
+          ]
+        ],
+        "input_bytes": 128,
+        "input_sha256": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+        "operation": "file_checksum",
+        "rx": 1501,
+        "tx": 2467,
+        "work_bytes": 664
+      },
+      {
+        "attempt": 2,
+        "connection": 2,
+        "copied": 0,
+        "forward": false,
+        "frames": [
+          [
+            "rx",
+            91,
+            0
+          ],
+          [
+            "tx",
+            332,
+            0
+          ],
+          [
+            "tx",
+            397,
+            0
+          ],
+          [
+            "tx",
+            32,
+            0
+          ],
+          [
+            "tx",
+            257,
+            0
+          ],
+          [
+            "rx",
+            1172,
+            0
+          ],
+          [
+            "tx",
+            932,
+            0
+          ],
+          [
+            "rx",
+            84,
+            0
+          ],
+          [
+            "tx",
+            481,
+            0
+          ],
+          [
+            "rx",
+            61,
+            0
+          ],
+          [
+            "tx",
+            28,
+            0
+          ],
+          [
+            "rx",
+            86,
+            0
+          ],
+          [
+            "tx",
+            25,
+            0
+          ],
+          [
+            "rx",
+            25,
+            0
+          ]
+        ],
+        "input_bytes": 128,
+        "input_sha256": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+        "operation": "file_checksum",
+        "rx": 1531,
+        "tx": 2500,
+        "work_bytes": 664
+      }
+    ],
+    "positive_copy_control": {
+      "copied": 136,
+      "hop_deltas": [
+        3,
+        128,
+        5
+      ],
+      "kind": "synthetic framing control, no transport",
+      "pre_tls_copied": 0
+    },
+    "recovery_ns": 9932934300
+  },
+  "trial_sha256": "3bbceb15ff1ab565838855d16f7dc8fdc4cb152cf88fe887db83d4e3c0873339",
+  "worker_command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "-S",
+    "D:\\hive-work\\hx-resume-20261213\\integration\\scaffold\\runner\\test_paired_trial.py",
+    "_worker"
+  ]
+}

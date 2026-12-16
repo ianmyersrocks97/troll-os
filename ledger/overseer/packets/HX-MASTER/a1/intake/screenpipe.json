@@ -1,0 +1,46 @@
+{
+  "id": "screenpipe",
+  "repo": "screenpipe/screenpipe",
+  "utc": "2026-12-16T02:54:31.095366+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/screenpipe/screenpipe/commits?per_page=1",
+      "utc": "2026-12-16T02:54:31.108366+00:00",
+      "code": 200,
+      "quota": "37",
+      "bytes": 4538,
+      "sha256": "b97b005742c557487193426a825ed4f8dfa8c3298df0f951cbdcbe1c7cd49a5b"
+    },
+    {
+      "url": "https://api.github.com/repos/screenpipe/screenpipe/license?ref=d2aeb2a02cdd48345b6cd9ee14b7872bb6e687ee",
+      "utc": "2026-12-16T02:54:31.472339+00:00",
+      "code": 200,
+      "quota": "36",
+      "bytes": 6559,
+      "sha256": "d30c132a7b1021b865687ded61916a6e3fe5cded562bcd9ccd01509da981dda8"
+    }
+  ],
+  "bytes": 11097,
+  "terms": [
+    {
+      "path": "LICENSE.md",
+      "url": "https://api.github.com/repos/screenpipe/screenpipe/license?ref=d2aeb2a02cdd48345b6cd9ee14b7872bb6e687ee",
+      "sha256": "17e39cd5eb995ea4b41afc66d1e8b5ee7f4c7a67383dc24b2ddecca33230d5c7",
+      "bytes": 3973,
+      "git_blob_verified": "97e41ae4fbb23a737a3ff360dc50207212c374a3",
+      "upstream_id": "NOASSERTION",
+      "markers": [
+        "commercial"
+      ]
+    }
+  ],
+  "revision": "d2aeb2a02cdd48345b6cd9ee14b7872bb6e687ee",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-16T01:54:40Z",
+  "host_signature_claim": true,
+  "tree": "3a36cff3e3d79512ca7503ee53f0eea7ffc4d5f4",
+  "upstream": "https://github.com/screenpipe/screenpipe/commit/d2aeb2a02cdd48345b6cd9ee14b7872bb6e687ee",
+  "elapsed_seconds": 0.734
+}

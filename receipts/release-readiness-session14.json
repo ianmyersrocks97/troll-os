@@ -1,0 +1,631 @@
+{
+  "schema": "hexgenie.w23.session14/v1",
+  "utc": "2026-12-16T03:03:45.334556+00:00",
+  "work_id": "W23",
+  "status": "BLOCKED",
+  "baseline": {
+    "path": "receipts/release-readiness.json",
+    "bytes": 402450,
+    "sha256": "a52b670b8b241cfb1643a3dbb083cfa394e0c5604b5f24140361bf8d4e3fff11"
+  },
+  "prior": "049441efb85e611f7cb7f15ae61a06908477e05823af32f687411c6630d4eea5",
+  "counts": {
+    "BLOCKED": 10,
+    "UNRUN": 10
+  },
+  "gates": [
+    {
+      "id": "L01",
+      "journey": "Bootable OS",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No selected, license-cleared signed image, disposable guest trial or spare-drive approval. Unknown acceleration, dependency closure, first run and GPU support.",
+        "next_test": "Reconcile the complete source and inventory, clear D13 and signature gates, boot each authorized VM, then repeat on owner-supplied declared hardware. Record first task, input, display, audio, network, GPU and recovery.",
+        "evidence": "receipts/release-readiness-session13.json#L01"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json",
+        "ledger/overseer/packets/W14-DUAL/a1/builder5/verified.json"
+      ]
+    },
+    {
+      "id": "L02",
+      "journey": "Contained preview",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "Only the desk process restarted under a surviving trusted supervisor. Synthetic ZIP to plain text, no browser, general process or network isolation, machine restart or retained production profile.",
+        "next_test": "Restart both the packaged desk and its supervisor on a supported platform. Reopen the task under new consent, deny sibling access and stale replies, then compare state and cleanup.",
+        "evidence": "receipts/release-readiness-session13.json#L02"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L03",
+      "journey": "Integrated preview",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "Trusted parent survived Pilot restart. Esc or C cancelled review without undoing a saved file. Trial exit removed the temporary folder. No persistent owner folder, general app control, machine crash or hostile-writer isolation.",
+        "next_test": "On an authorized supported desktop, scope one ordinary host folder and app. Deny sibling access, revoke during readback, cancel and verify the authorized file and cleanup independently.",
+        "evidence": "receipts/release-readiness-session13.json#L03"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L04",
+      "journey": "Local default",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No packaged offline setup, full task inventory, network audit or established current local model eligibility. Audit hooks do not prove network confinement.",
+        "next_test": "After approved setup disconnect network on a declared machine, repeat each advertised task and audit traffic and backend attribution. Require useful output and explicit unavailable states.",
+        "evidence": "receipts/release-readiness-session13.json#L04"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json",
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L05",
+      "journey": "Cloud option/profile",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "D16 permits no paid or API-key provider setup by this task. There is no authorized account, registered route, verified cost boundary or actual fallback.",
+        "next_test": "Only with owner authorization and setup, test consent, redaction and disablement through LiteLLM. Verify task, fault, explicit fallback or refusal and any required Postgres over-budget denial before paid use.",
+        "evidence": "receipts/release-readiness-session13.json#L05"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L06",
+      "journey": "Make",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "No packaged editor or independent playback. Intensity is not phoneme accuracy. Shared background checks are limited. Private W08 preview receipts do not publish or execute a site.",
+        "next_test": "Have an independent user open, edit, re-export and play the delivered artifact on a declared platform. Verify editable source, content and synchronization against the declared acceptance criteria.",
+        "evidence": "receipts/release-readiness-session13.json#L06"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L07",
+      "journey": "Plan",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "Bounded dependencies do not establish general user planning, assumption elicitation or supervisor admission.",
+        "next_test": "Give a new user a constrained task with a missing assumption. Verify dependency ordering, an explicit question or stop, feasible resources and absence of unrequested effects.",
+        "evidence": "receipts/release-readiness-session13.json#L07"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L08",
+      "journey": "Research",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "Local observations do not establish current web sources, dated provenance, human calibration or a coupled ordinary-user research task.",
+        "next_test": "Give an unseen dated question with contradictory sources. Independently resolve every cited span, date, alternative account and uncertainty, and reject a plausible false quote.",
+        "evidence": "receipts/release-readiness-session13.json#L08"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L09",
+      "journey": "Do",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "Independent disposable trials do not establish an integrated durable external effect. Ambiguous bytes, stale ownership and quarantine collisions require reconciliation. No remote or power-loss test.",
+        "next_test": "Interrupt a sanctioned supported action across its commit boundary, restart its owner, independently verify changed state and require exactly one effect. Preserve ambiguous evidence without retry.",
+        "evidence": "receipts/release-readiness-session13.json#L09"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L10",
+      "journey": "Reuse",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "Inputs are known. No independently isolated held-out outcome or recipe promotion. Cancellation in the channel exercise occurred only at a step boundary.",
+        "next_test": "Seal a distinct input before development, reuse the unchanged engine and recipe, independently score the result and compare operation, permission and replay history.",
+        "evidence": "receipts/release-readiness-session13.json#L10"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L11",
+      "journey": "Missing dependency",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "One trusted offline-configured adapter. No general acquisition, network confinement, verified signature, transitive safety or counsel determination.",
+        "next_test": "Start from a supported missing dependency. Check approved provenance and terms or state the exact limit. Interrupt installation and verify restoration, foreign-file preservation and safe retry under a fresh grant.",
+        "evidence": "receipts/release-readiness-session13.json#L11"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-security.log"
+      ]
+    },
+    {
+      "id": "L12",
+      "journey": "Recovery",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No current deployment identity, effective context, permission, live fault, distinct eligible fallback or restoration. budget_end is a fixture deadline. No lease issued or model dispatched. S0-05 lacks authenticated per-sample attribution, repair and isolated VERIFY.",
+        "next_test": "On authorized hardware bind gateway and backend identity, reserve output and resources, inject a real fault, prove a different eligible artifact completes the work, then remove it and require explicit refusal. Verify restoration, repair, OBS, usage and per-sample evidence.",
+        "evidence": "receipts/release-readiness-session13.json#L12"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/after-test.log"
+      ]
+    },
+    {
+      "id": "L13",
+      "journey": "Private devices",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No authorized independent second PC, network discovery, relay or Android controller. Extra local framing and copy are not relay performance. No real power or thermal evidence.",
+        "next_test": "Pair two independently authorized hosts, advertise and verify one scoped capability, dispatch over direct and relay paths, disconnect and revoke. Require a single verified effect and no post-revocation access.",
+        "evidence": "receipts/release-readiness-session13.json#L13"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L14",
+      "journey": "Foreground priority",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "No real induced pressure, battery, sustained foreground, streaming or model-load proof. Host samples cannot attribute child peaks. Fixed trusted CPU work only.",
+        "next_test": "Predeclare workload and foreground limits, measure pressure, thermal and battery response, skips and yield time with independent process sentinels. Repeat failures without killing unrelated work.",
+        "evidence": "receipts/release-readiness-session13.json#L14"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L15",
+      "journey": "Personas/themes",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "Display preferences on a sample desk only. No full persona authority or production theme/accessibility assurance.",
+        "next_test": "During a packaged job switch persona and theme across hold and restart. Compare identity, permissions, output and history and deny a privileged action in every view.",
+        "evidence": "receipts/release-readiness-session13.json#L15"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L16",
+      "journey": "Memory",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "Synthetic keyword lookup and logical withdrawal only. Trusted parent retains the witness. Direct Store access can bypass the adapter. No H3XC0RTEX admission, production multi-user separation or secure erasure.",
+        "next_test": "Test across real authorized user, agent and persona boundaries. Export and delete scoped data, restart and inspect retrieval, retained copies, audit rows and explicit retention exceptions.",
+        "evidence": "receipts/release-readiness-session13.json#L16"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L17",
+      "journey": "Update/recovery",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No counsel-cleared, signed atomic release, trusted previous image or verified restore. Historical failures remain unresolved. The W10 temporary installer does not test OS rollback.",
+        "next_test": "Bind a verified signed v1 and user workflow. Reject a bad signature, apply a signed v2 with failed health, atomically recover v1, compare user data and rerun the same workflow in VM and declared hardware.",
+        "evidence": "receipts/release-readiness-session13.json#L17"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-DUAL/a1/sign3/result.json"
+      ]
+    },
+    {
+      "id": "L18",
+      "journey": "Website/distribution",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No authorized site or download, exact signed artifacts or supported release list. No browser, CSS file URL, active unlock, feed, MYR5 AR or install validation. The web Corgi channel does not establish Endless Corgi APK provenance.",
+        "next_test": "With publication authority verify actual routes and downloadable bytes against signed candidate hashes and support limits. Test preserved games, installs, package IDs, histories, feeds, legacy unlocks and mobile behavior on real devices.",
+        "evidence": "receipts/release-readiness-session13.json#L18"
+      },
+      "development_only": []
+    },
+    {
+      "id": "L19",
+      "journey": "Ordinary-user path",
+      "release": {
+        "status": "UNRUN",
+        "unmet": "Prepared development environment, automated keyboard input and limited terminal observation only. No novice setup, screen-reader evaluation, persistent user profile or accessibility study.",
+        "next_test": "Observe first-time users installing and completing a useful task without scheduling or model knowledge. Test keyboard, screen reader, contrast, resize, recovery and consent comprehension.",
+        "evidence": "receipts/release-readiness-session13.json#L19"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/review.md",
+        "ledger/overseer/packets/W14-DUAL/a1/screen.md"
+      ]
+    },
+    {
+      "id": "L20",
+      "journey": "Evidence integrity",
+      "release": {
+        "status": "BLOCKED",
+        "unmet": "No same-release end-to-end run, authenticated complete usage, calibrated human review or independently isolated holdout. Synthetic collector 40/16 across three generated events is not builder usage. Source identity and historical logs do not prove a present release.",
+        "next_test": "Bind a single release revision, binaries, licenses, platform and real routes. Predeclare B0 thresholds and collect outcomes, interventions, usage and peaks. Require independent holdout isolation, calibrated human anchors, negative controls, rerun and a different-family verdict.",
+        "evidence": "receipts/release-readiness-session13.json#L20"
+      },
+      "development_only": [
+        "ledger/overseer/packets/W14-PROMPT/a1/integration.json",
+        "ledger/overseer/packets/W14-DUAL/a1/final-replay.log"
+      ]
+    }
+  ],
+  "appendix_C": [
+    {
+      "gate": "Current inputs, inventory and review",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/images/host-20261216T030206Z.json",
+          "reason": "Over conservative allocation by 1,256,394,752 bytes before staging. Signature, inventory and D13 reviews outstanding."
+        },
+        "Debian ISO": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/images/inputs-20261216T025406Z.json",
+          "reason": "Resolve bootstrap versus security versions, cp313 closure, file-level terms and remaining root findings."
+        },
+        "Debian A/B disk": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/images/inputs-20261216T025406Z.json",
+          "reason": "Resolve bootstrap versus security versions, cp313 closure, file-level terms and remaining root findings."
+        }
+      }
+    },
+    {
+      "gate": "Repeat build and artifact comparison",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        }
+      }
+    },
+    {
+      "gate": "Offline product boot, zero failed units, access control enforcing",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "No reviewed product artifact to launch. Historical stock builder probes only."
+        },
+        "Debian ISO": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "No reviewed product artifact to launch. Historical stock builder probes only."
+        },
+        "Debian A/B disk": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "No reviewed product artifact to launch. Historical stock builder probes only."
+        }
+      }
+    },
+    {
+      "gate": "HIVE startup and real local inference",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/images/wheel-check.json",
+          "reason": "Only the development cp312 wheel set verified. No installed guest plus admitted model."
+        },
+        "Debian ISO": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/images/wheel-check.json",
+          "reason": "Only the development cp312 wheel set verified. No installed guest plus admitted model."
+        },
+        "Debian A/B disk": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/images/wheel-check.json",
+          "reason": "Only the development cp312 wheel set verified. No installed guest plus admitted model."
+        }
+      }
+    },
+    {
+      "gate": "Model licence and redistribution",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "OD9 entitlement and matching offline CPU inference runtime unresolved."
+        },
+        "Debian ISO": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "OD9 entitlement and matching offline CPU inference runtime unresolved."
+        },
+        "Debian A/B disk": {
+          "status": "BLOCKED",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "OD9 entitlement and matching offline CPU inference runtime unresolved."
+        }
+      }
+    },
+    {
+      "gate": "Pantheon graphical journey and recipe reuse",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        }
+      }
+    },
+    {
+      "gate": "Restart, resume and persistent edits",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        }
+      }
+    },
+    {
+      "gate": "Power-loss recovery",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        }
+      }
+    },
+    {
+      "gate": "Cancellation",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        }
+      }
+    },
+    {
+      "gate": "Access controls",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Requires matched offline product builds, dedicated state, real inference and desktop."
+        }
+      }
+    },
+    {
+      "gate": "Unsigned, wrong-key and wrong-identity rejection",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Not applicable to the ISO. G4 belongs to the installed A/B candidate. Excluded from totals.",
+          "applicable": false
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        }
+      }
+    },
+    {
+      "gate": "Tampered payload rejection",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Not applicable to the ISO. G4 belongs to the installed A/B candidate. Excluded from totals.",
+          "applicable": false
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        }
+      }
+    },
+    {
+      "gate": "Downgrade rule",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Not applicable to the ISO. G4 belongs to the installed A/B candidate. Excluded from totals.",
+          "applicable": false
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        }
+      }
+    },
+    {
+      "gate": "Signed healthy upgrade",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Not applicable to the ISO. G4 belongs to the installed A/B candidate. Excluded from totals.",
+          "applicable": false
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        }
+      }
+    },
+    {
+      "gate": "Enforcement persists after upgrade",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Not applicable to the ISO. G4 belongs to the installed A/B candidate. Excluded from totals.",
+          "applicable": false
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        }
+      }
+    },
+    {
+      "gate": "State schema across upgrade and rollback",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Not applicable to the ISO. G4 belongs to the installed A/B candidate. Excluded from totals.",
+          "applicable": false
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        }
+      }
+    },
+    {
+      "gate": "Automatic rollback and recovered v1 task",
+      "candidates": {
+        "Fedora bootc": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        },
+        "Debian ISO": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "Not applicable to the ISO. G4 belongs to the installed A/B candidate. Excluded from totals.",
+          "applicable": false
+        },
+        "Debian A/B disk": {
+          "status": "UNRUN",
+          "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+          "reason": "G3 and a booted candidate required for signed update and rollback tests."
+        }
+      }
+    }
+  ],
+  "exclusions": {
+    "independent_evaluation": {
+      "status": "BLOCKED",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+      "reason": "OD13 independent custodian outstanding"
+    },
+    "physical": {
+      "status": "BLOCKED",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+      "reason": "No physical boot authority"
+    },
+    "production_signing": {
+      "status": "BLOCKED",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+      "reason": "Prohibited by A5"
+    },
+    "deployment": {
+      "status": "BLOCKED",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/scope.md",
+      "reason": "No selected product or launch authority"
+    }
+  }
+}

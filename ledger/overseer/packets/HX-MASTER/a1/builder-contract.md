@@ -1,0 +1,30 @@
+# Disposable builder contract and dependency notices
+
+Provisional W34 input review at [36eb1d9](subjects.json). **BLOCKED** for every product. Use the [hashed manifest](builder-manifest.json) for input identity. The [Fedora inventory](fedora.cdx.json) and [Debian inventory](debian.cdx.json) describe staging files and dependency references only. Both mark the composition incomplete. The first inventory attempt misclassified the bootstrap supplement. [The corrected check](stage_inventory2.py) compares exact package digests.
+
+## What can be reused
+
+| Input | Measured identity | Required before conversion |
+| --- | --- | --- |
+| Fedora 44 | Two identical 1,843,200-byte staging archives. 96 members, 19 RPM references and three OCI descriptors. | Revisit [61,256,394,752 bytes of reservations](images/host-20261216T030206Z.json) under the 60 GB allocation. Preserve both old disks. Verify every layer, signature and publisher, complete D13, review OSTree residue and unresolved scan records. |
+| Debian | Two identical 1,832,960-byte staging archives. 95 members, 367 active locks, 42 additional bootstrap digests and five extra mirror entries. | Revalidate signed suites together before use. The current earliest recorded expiry is 2026-12-22 14:12:13 UTC. The 379-entry mirror contains seven of those 42 bootstrap digests. Reconcile [35 absent from this pool](builder-manifest.json) against the separate supplement, and repin the eleven conflicting versions to active security inputs. |
+| Application | Both fragments contain 87 mapped application files and the manifest. Of 13 project entries, 12 match Git literally. The historical executor bridge converts 231 CRLF pairs to LF. Both hashes are recorded. | Explicitly resolve the bridge packaging rule and review the resulting digest. Preserve the pinned source. Use git archive from the accepted revision inside Linux. The fragments predate Windows notes and cannot seed production by themselves. |
+| W20 | The checker bound 59 historical files and three historical subjects. Only the llama-swap amd64 digest literally matches a Fedora reference. | Resolve index versus manifest levels for the other two. Bind all actual installed inventories, kernel, loader, payload and result hashes to the same build. The Debian fragments contain none of the three literal IDs. |
+| Python | DBOS 3.7.0 and the verified Linux CPython 3.12 subset have [separate proof](images/wheel-check.json). PyYAML is pinned to 6.0.4. | Resolve wheel closure at each guest ABI, including Debian cp313. Keep WSL and Windows environments separate. |
+
+The [source check](subjects2.py) addresses the original lookup error by reading the service under the systemd user directory and the launcher under applications. No prior inventory was rewritten.
+
+## Licence and integrity
+
+Keep the project source licence, version, source URL, copyright text, required notices and redistribution terms with each actual binary, Python wheel, model, bootstrap package and third-party dependency. Neither archive grants redistribution. Preserve the distinct LiteLLM enterprise terms. Historical [W20 inventories](source-identity.json) cover their original subjects only. Unresolved rights, unexpected executable hooks, unreviewed model templates, untrusted signatures or unresolved scan findings stop the affected candidate. No AGPL release. Keep GPL components out of shipped images under OD11. Trial scope does not waive any terms. No model is bundled or authorized by this inventory.
+
+In a disposable builder with a separate development key, require signed indexes, installed-file and package reconciliation, pinned offline Grype and database, complete image SBOM, source notices, exact toolchain and a second clean build. Verify lock file identities against the [input review](images/inputs-20261216T025406Z.json). Compare extracted trees or partitions and explain every difference. Retain both failed and successful results. No raw credential material or secrets in any record.
+
+## Launch and recovery contract
+
+1. G1 precedes payload integration. One application, explicit common UID and GID, immutable defaults under `/usr/lib/hive`, overrides under `/etc`, writable dedicated state volume and a user session. Validate mount ownership before starting. Restrict services to AF_UNIX with the P3 hardening profile. No fallback storage. Use a pinned CPU model and explicit firmware. The old probe used CPU host and implicit BIOS selection. No product launch command exists.
+2. Keep networking, host sharing, host devices, GPU and credentials detached. Read-only model volume only after licence and hash admission. Boot each candidate twice with fresh identities, disks and challenges. Require SELinux or AppArmor enforcing, six SQL observations, a real model and graphical journey. Verify changed boot identity with preserved edits, queue and one receipt after a restart. Compare Debian ISO and installed A/B kernel, initrd and squashfs digests.
+3. G3 precedes updates. Authenticate the carrier and payload identity before staging anything. Reject missing, wrong, corrupted, replayed and older input. Provisional Fedora uses OSTree, GRUB and greenboot. Provisional installed Debian uses signed RAUC and scripted GRUB. The ISO has no slot transition. Preserve healthy v1, stage a development-signed v2 separately and use additive migrations readable by v1.
+4. Bound health checks to two tries of 60 seconds each as a proposed disposable test setting. Check service, socket, signed payload digest and migration status. A missing data or model volume degrades service without triggering rollback. Mark healthy only on complete success. Exercise a separate v2 failure after migration. Select v1 automatically, forbid v2 retry, reboot, verify identity, changed boot ID, task, edit hashes, history and ownership. If v1 also fails, stop on recovery with no more switches.
+
+These are prerequisites and a procedure. No boot, recovery, tool installation, signing, drive access or deployment was performed in this session.

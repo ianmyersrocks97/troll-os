@@ -1,0 +1,47 @@
+{
+  "id": "atspi",
+  "repo": "GNOME/at-spi2-core",
+  "utc": "2026-12-16T02:54:22.925211+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/GNOME/at-spi2-core/commits?per_page=1",
+      "utc": "2026-12-16T02:54:22.939215+00:00",
+      "code": 200,
+      "quota": "56",
+      "bytes": 5788,
+      "sha256": "bd4af52bd007bf4a5ce733cfb3a61326878e009bbc612a5d31e509258ca6341f"
+    },
+    {
+      "url": "https://api.github.com/repos/GNOME/at-spi2-core/license?ref=dbdf3407fb3c00f24ac14242e76b40deea7ab38c",
+      "utc": "2026-12-16T02:54:23.282699+00:00",
+      "code": 200,
+      "quota": "55",
+      "bytes": 37667,
+      "sha256": "6ecbbe5e393b8021d7fe5f6689a9c773c32682c8a66b8f684413dd794c2a7aab"
+    }
+  ],
+  "bytes": 43455,
+  "terms": [
+    {
+      "path": "COPYING",
+      "url": "https://api.github.com/repos/GNOME/at-spi2-core/license?ref=dbdf3407fb3c00f24ac14242e76b40deea7ab38c",
+      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "bytes": 26530,
+      "git_blob_verified": "4362b49151d7b34ef83b3067a8f9c9f877d72a0e",
+      "upstream_id": "LGPL-2.1",
+      "markers": [
+        "GPL",
+        "LGPL"
+      ]
+    }
+  ],
+  "revision": "dbdf3407fb3c00f24ac14242e76b40deea7ab38c",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-14T09:41:07Z",
+  "host_signature_claim": false,
+  "tree": "5c3f39100c614b68e9eb1c4b594883ec27cebb21",
+  "upstream": "https://github.com/GNOME/at-spi2-core/commit/dbdf3407fb3c00f24ac14242e76b40deea7ab38c",
+  "elapsed_seconds": 1.156
+}

@@ -1,0 +1,78 @@
+{
+  "utc": "2026-12-16T02:54:58Z",
+  "command": [
+    "wsl.exe",
+    "-d",
+    "hexgenie",
+    "-u",
+    "hexgenie",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "ledger/overseer/packets/HX-MASTER/a1/images/platform_readback.py"
+  ],
+  "script": "ac2ffc66322c92cf0cfc1264717c826d9f4478bc3a9e60d3766d263597f1a071",
+  "kernel": "6.18.33.2-microsoft-standard-WSL2",
+  "kvm_device_access": true,
+  "modules": [
+    "kvm",
+    "kvm_amd"
+  ],
+  "physical_volume_available": 339663425536,
+  "virtual_volume_available": 1002801569792,
+  "tools": {
+    "qemu-system-x86_64": {
+      "path": "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+      "sha256": "774bfda7b6e41beece5b3abff3568b08b268e0df126eb3b301c1d533a25f2510"
+    },
+    "qemu-img": {
+      "path": "/home/hexgenie/hx-probe/root/usr/bin/qemu-img",
+      "sha256": "2009372c8d815295cb54d3866cf55b045433e478fef971475b863ac3dbfb9682"
+    },
+    "python3": {
+      "path": "/usr/bin/python3",
+      "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
+    }
+  },
+  "disks": {
+    "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2": {
+      "inode": 49313,
+      "mtime_ns": 1797123639045168019,
+      "size": 583729152,
+      "allocated": 583733248,
+      "virtual_capacity": 5368709120,
+      "backing": null,
+      "session13_sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f",
+      "fresh_hash": "See host-*.json only when completed"
+    },
+    "/home/hexgenie/hx-vm/build/build.qcow2": {
+      "inode": 50060,
+      "mtime_ns": 1797186703732524532,
+      "size": 20297809920,
+      "allocated": 20298113024,
+      "virtual_capacity": 36000000000,
+      "backing": "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2",
+      "session13_sha256": "325d9485adfa20275bff22e99378f3ae1ccbef83d82179f6883aed7ef499c5f0",
+      "fresh_hash": "See host-*.json only when completed"
+    }
+  },
+  "prior_probe": {
+    "version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+    "machine": "pc,accel=kvm,usb=off",
+    "cpu": "host",
+    "firmware": "-L search path. No explicit BIOS or CPU baseline for a product."
+  },
+  "bios": {
+    "usr/share/seabios/bios-256k.bin": "1a9ea4f17bcfb27bda5728e2c21d9fa074cf7947b9b4910bb28213a735c96735",
+    "usr/share/seabios/bios-microvm.bin": "3dc79b28380ae79a014060ac23052f32293bc80cdbb39e347811965807cfee1f",
+    "usr/share/seabios/bios.bin": "4d597f68e06a0e28498e12e96e1f2ce64aee88a519685c61da92eb775c95a445"
+  },
+  "prior_plan_bytes": {
+    "stored": 43002783744,
+    "active_overlay": 5368709120,
+    "minimum_target": 12884901888,
+    "minimum_total": 61256394752,
+    "cap": 60000000000
+  },
+  "planning_limit": "Conservative W14 reservation and cap, independent of filesystem free bytes. See host-*.json for fresh allocation."
+}

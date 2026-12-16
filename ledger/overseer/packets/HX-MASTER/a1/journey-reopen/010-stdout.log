@@ -1,0 +1,120 @@
+{
+  "job": "wo-eb210e838831b6ec",
+  "artifact": "8f592aa54d3e971b0f2e057479351249fcf8020b155493464d9d66a03aa9be04",
+  "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\notes\\wo-eb210e838831b6ec\\saved",
+  "passages": [
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v1.txt",
+      "sha256": "64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4",
+      "line": 2,
+      "offset": 34,
+      "length": 31,
+      "text": "Booking deadline is 2027-04-03.",
+      "section": "C1 before"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v2.txt",
+      "sha256": "d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e",
+      "line": 2,
+      "offset": 34,
+      "length": 31,
+      "text": "Booking deadline is 2027-04-08.",
+      "section": "C1 after"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v1.txt",
+      "sha256": "64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4",
+      "line": 7,
+      "offset": 218,
+      "length": 20,
+      "text": "Bring empty baskets.",
+      "section": "C2 before"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v2.txt",
+      "sha256": "d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e",
+      "line": 7,
+      "offset": 218,
+      "length": 24,
+      "text": "Order compostable trays.",
+      "section": "C3 after"
+    }
+  ],
+  "verdict": {
+    "permissions": [
+      "hive:policy:a4e788e004cfd63f8e235ce07c4560065e1280373e54e77949ff3d71f9793d39",
+      "hive:policy:864879ea999401a3c50dcd74f28108c71a58dff12678325a341fbfea100ca8fd"
+    ],
+    "result": "28c18fd7bee33b1ae7808fe2bd615ecef3d7a52c1af6284db882928781a1f953",
+    "verdicts": [
+      "hive:verdict:56ba5c20ca42519bd6e4ffcab3ca111353353a710a510f27925e7b1ddf611646",
+      "hive:verdict:a1f74166d7cce67f7d04d871e4465adb98ccbed12256010457eb2bc62ae920d4"
+    ]
+  },
+  "pair": "orchard",
+  "recipe": "compare",
+  "changes": [
+    {
+      "id": "C1",
+      "kind": "Changed",
+      "before": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v1.txt",
+        "sha256": "64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4",
+        "line": 2,
+        "offset": 34,
+        "length": 31,
+        "text": "Booking deadline is 2027-04-03."
+      },
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v2.txt",
+        "sha256": "d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e",
+        "line": 2,
+        "offset": 34,
+        "length": 31,
+        "text": "Booking deadline is 2027-04-08."
+      }
+    },
+    {
+      "id": "C2",
+      "kind": "Removed",
+      "before": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v1.txt",
+        "sha256": "64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4",
+        "line": 7,
+        "offset": 218,
+        "length": 20,
+        "text": "Bring empty baskets."
+      },
+      "after": null
+    },
+    {
+      "id": "C3",
+      "kind": "Added",
+      "before": null,
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/orchard-v2.txt",
+        "sha256": "d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e",
+        "line": 7,
+        "offset": 218,
+        "length": 24,
+        "text": "Order compostable trays."
+      }
+    }
+  ],
+  "selected": [],
+  "fixture": true,
+  "notice": "Synthetic fixture. Deterministic comparison. No model summary.",
+  "model_summary": null,
+  "input_windows": [
+    {
+      "bytes": 239,
+      "chunks": 1,
+      "largest_chunk": 239
+    },
+    {
+      "bytes": 243,
+      "chunks": 1,
+      "largest_chunk": 243
+    }
+  ]
+}

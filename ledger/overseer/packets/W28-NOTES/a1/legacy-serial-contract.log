@@ -1,0 +1,17 @@
+trial-oqei47gp submit brief exit 0
+trial-oqei47gp fault before exit 0
+{'job': 'wo-c84d78eae2f61446', 'state': 'STAGED', 'attempts': 1, 'exit': 83, 'seconds': 15.157, 'action': 'restart', 'problem': 'interrupted (83)'}
+trial-oqei47gp restart exit 0
+{'job': 'wo-c84d78eae2f61446', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 10.094, 'action': 'open', 'problem': None}
+wo-c84d78eae2f61446 brief 5f91bac1fe5146cd0ec1445aed11d18ed2e39ebe047b8e6274282f3ae7136fca 2 rankings / 1 result / 1 acceptance
+trial-oqei47gp open wo-c84d78eae2f61446 exit 0
+trial-oqei47gp submit brief exit 0
+trial-pssl2z18 submit compare exit 0
+trial-pssl2z18 fault after exit 0
+{'job': 'wo-b5f8c2adfd6707c4', 'state': 'STAGED', 'attempts': 1, 'exit': 84, 'seconds': 14.14, 'action': 'restart', 'problem': 'interrupted (84)'}
+trial-pssl2z18 restart exit 0
+{'job': 'wo-b5f8c2adfd6707c4', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 9.312, 'action': 'open', 'problem': None}
+wo-b5f8c2adfd6707c4 compare 4a24c88e912bcce374b3c1441fcdb4997fb4b1b654dc20dfa23466b94e637dd7 2 rankings / 1 result / 1 acceptance
+trial-pssl2z18 open wo-b5f8c2adfd6707c4 exit 0
+trial-pssl2z18 submit compare exit 0
+contract passed in 82.91 seconds

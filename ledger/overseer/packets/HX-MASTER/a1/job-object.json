@@ -1,0 +1,47 @@
+{
+  "utc": "2026-12-16T03:13:13.242985+00:00",
+  "fs_network": "ADVISORY only. No connection attempted. Job controls process lifetime, not data access.",
+  "lifetime": "ENFORCED test process exited on cancellation",
+  "control_run": {
+    "exit_code": 0,
+    "stop_reason": null,
+    "elapsed_seconds": 0.25,
+    "stdout": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w31job-vrux5fty\\control.out",
+      "bytes": 70,
+      "sha256": "5de2b828a876d09fb675f5f641b1f379cc80ffde43ce0abb77d1b2d63be6f4a9",
+      "retained": false
+    },
+    "stderr": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w31job-vrux5fty\\control.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retained": false
+    },
+    "tree_control": "Windows kill-on-close Job assigned before child resumes"
+  },
+  "control": {
+    "in_job": true,
+    "adjacent_read": true,
+    "tcp_socket_creation": true
+  },
+  "lifetime_run": {
+    "exit_code": 0,
+    "stop_reason": "CANCEL",
+    "elapsed_seconds": 0.204,
+    "stdout": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w31job-vrux5fty\\lifetime.out",
+      "bytes": 7,
+      "sha256": "1a87d5be361e93729d8c63dc77c093433670caa58ff7046102d29a432b6e29b1",
+      "retained": false
+    },
+    "stderr": {
+      "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w31job-vrux5fty\\lifetime.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "retained": false
+    },
+    "tree_control": "Windows kill-on-close Job assigned before child resumes"
+  },
+  "disposable_removed": true
+}

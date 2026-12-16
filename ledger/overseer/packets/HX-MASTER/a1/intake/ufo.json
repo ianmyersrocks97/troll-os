@@ -1,0 +1,46 @@
+{
+  "id": "ufo",
+  "repo": "microsoft/UFO",
+  "utc": "2026-12-16T02:54:30.093436+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/microsoft/UFO/commits?per_page=1",
+      "utc": "2026-12-16T02:54:30.106441+00:00",
+      "code": 200,
+      "quota": "39",
+      "bytes": 4724,
+      "sha256": "0c4eb0ec3a32458e5c0d32747fbcce9b2ebf7363df386cbf38e653a2ada828cb"
+    },
+    {
+      "url": "https://api.github.com/repos/microsoft/UFO/license?ref=eae3c0a8d168c47cb10df0652e293e092eda1078",
+      "utc": "2026-12-16T02:54:30.431541+00:00",
+      "code": 200,
+      "quota": "38",
+      "bytes": 2513,
+      "sha256": "644341de2baffc9be606b0e3576b57cdb340a1e85ef0d86046e7cbfcf3ccf788"
+    }
+  ],
+  "bytes": 7237,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/microsoft/UFO/license?ref=eae3c0a8d168c47cb10df0652e293e092eda1078",
+      "sha256": "fd532481d828e13a0b13ccb598e02338a3617740675a862ee6bdc1541b68e93d",
+      "bytes": 1073,
+      "git_blob_verified": "63447fd8bbbf720abce8bb9794177779c8fb5bb1",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "eae3c0a8d168c47cb10df0652e293e092eda1078",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-10-14T04:20:48Z",
+  "host_signature_claim": true,
+  "tree": "e5058a33e910514430fccc96d2b295e25cdc6e6d",
+  "upstream": "https://github.com/microsoft/UFO/commit/eae3c0a8d168c47cb10df0652e293e092eda1078",
+  "elapsed_seconds": 1.0
+}

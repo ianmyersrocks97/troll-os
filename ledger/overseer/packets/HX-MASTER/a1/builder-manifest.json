@@ -1,0 +1,152 @@
+{
+  "bases": {
+    "debian": {
+      "context": [
+        {
+          "bytes": 1832960,
+          "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/debian-inputs-a.tar",
+          "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+        },
+        {
+          "bytes": 1832960,
+          "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/debian-inputs-b.tar",
+          "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+        }
+      ],
+      "references": 414,
+      "sbom": {
+        "bytes": 410482,
+        "path": "ledger/overseer/packets/HX-MASTER/a1/debian.cdx.json",
+        "sha256": "fd06ed825203bcdfce57b182c46e3a2de42c5a5bf75533263a5938fbb5d89e5e"
+      },
+      "source_delta": {
+        "CRLF_to_LF": 231,
+        "path": "scaffold/durable/executor_bridge.py",
+        "raw_sha256": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+        "stage_sha256": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa"
+      },
+      "staged_files": 95,
+      "status": "BLOCKED"
+    },
+    "fedora": {
+      "context": [
+        {
+          "bytes": 1843200,
+          "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/fedora-inputs-a.tar",
+          "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+        },
+        {
+          "bytes": 1843200,
+          "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/fedora-inputs-b.tar",
+          "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+        }
+      ],
+      "references": 22,
+      "sbom": {
+        "bytes": 51291,
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fedora.cdx.json",
+        "sha256": "ec72962781e7965d01cdb711766606e2c4de7deb2b7f8bb2da6f264d68ce7949"
+      },
+      "source_delta": {
+        "CRLF_to_LF": 231,
+        "path": "scaffold/durable/executor_bridge.py",
+        "raw_sha256": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+        "stage_sha256": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa"
+      },
+      "staged_files": 96,
+      "status": "BLOCKED"
+    }
+  },
+  "head": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "inputs": [
+    {
+      "bytes": 8846,
+      "path": "ledger/overseer/packets/HX-MASTER/a1/images/inputs-20261216T025406Z.json",
+      "sha256": "1d0ac35931f4c303ed044017f472327870d85bbae9150f8a0e19ff2502d5b683"
+    },
+    {
+      "bytes": 158149,
+      "path": "ledger/overseer/packets/W14-DUAL/a1/meta1/locks2.json",
+      "sha256": "08c0b66afaa539e0fc72cc9717a13117f700707eaee371b70b1c6538d72e7c59"
+    },
+    {
+      "bytes": 126223,
+      "path": "ledger/overseer/packets/W14-DUAL/a1/meta1/bootstrap.json",
+      "sha256": "1bdfd227d1737db55ba63a95806f8fcaf9c5b0373891a942769ae88d12471a46"
+    },
+    {
+      "bytes": 55314,
+      "path": "ledger/overseer/packets/W14-DUAL/a1/mirror1.json",
+      "sha256": "c380f318b868cdf81e10dc1a9b097dcfb5404f88ac7e40a6b6efee3a8ef91e4f"
+    },
+    {
+      "bytes": 2293,
+      "path": "ledger/overseer/packets/W14-DUAL/a1/contexts2/inputs.json",
+      "sha256": "f66cd2d7799c0e5e730b9eea7db4a1987cbc0dcc494cdb285ad3e2f1e599526b"
+    },
+    {
+      "bytes": 40544,
+      "path": "ledger/overseer/packets/HX-MASTER/a1/subjects.json",
+      "sha256": "f6ede81c3eec931bd443fa39aed2bee7ac691bedd186c4b6e09606c0df8dc039"
+    },
+    {
+      "bytes": 4966,
+      "path": "ledger/overseer/packets/HX-MASTER/a1/images/host-20261216T030206Z.json",
+      "sha256": "cdc59f36214fdb7d026c2435f2099b5069364632cbf3900291ac0dac05d578b4"
+    }
+  ],
+  "pool": {
+    "bootstrap_in_pool": 7,
+    "bootstrap_other_digests": 42,
+    "bootstrap_outside_pool": [
+      "cron",
+      "cron-daemon-common",
+      "debconf-i18n",
+      "dmidecode",
+      "ifupdown",
+      "init",
+      "iproute2",
+      "iputils-ping",
+      "less",
+      "libbpf1",
+      "libcap2-bin",
+      "libgssapi-krb5-2",
+      "libjansson4",
+      "libk5crypto3",
+      "libkrb5-3",
+      "libkrb5support0",
+      "libmnl0",
+      "libnewt0.52",
+      "libnftables1",
+      "libnftnl11",
+      "libslang2",
+      "libtext-charwidth-perl",
+      "libtext-iconv-perl",
+      "libtext-wrapi18n-perl",
+      "libtirpc-common",
+      "libtirpc3t64",
+      "libxtables12",
+      "linux-sysctl-defaults",
+      "logrotate",
+      "nano",
+      "nftables",
+      "sensible-utils",
+      "vim-common",
+      "vim-tiny",
+      "whiptail"
+    ],
+    "extra_pool": {
+      "debian/pool/main/g/glibc/libc-l10n_2.41-12+deb13u5_all.deb": "2973fcad6e05fcc7e96076ecc327fada86c3a1483087d635284cf39f0f4b754a",
+      "debian/pool/main/g/glibc/locales_2.41-12+deb13u5_all.deb": "b80a4fa51108cf50410d28341bad4c95f43b776103a1f154317b610a4523a3c8",
+      "debian/pool/main/l/linux-signed-amd64/linux-image-6.12.117+deb13-amd64_6.12.117-1_amd64.deb": "ca712d36790184f6ac125ce2b20ea4e2202ae6bb7817b7de268f1f0115ccda73",
+      "debian/pool/main/l/linux-signed-amd64/linux-image-amd64_6.12.117-1_amd64.deb": "c91bd9b74771215b734ac74717b7994f654d694091336f381c9f6b5368a88b5d",
+      "debian/pool/main/o/openssl/openssl_3.5.9-1~deb13u1_amd64.deb": "faf53a993766c81f94f35b6a31202f0dcd936e1529791790a393aa59f41c0993"
+    },
+    "locked": 367,
+    "source": "mirror1.json membership by digest only. Other caches are separate.",
+    "unique_archive_rows": 379
+  },
+  "scope": "Staging only. No installed package, product, complete transitive inventory or approval implied.",
+  "status": "BLOCKED",
+  "utc": "2026-12-16T03:34:50Z"
+}

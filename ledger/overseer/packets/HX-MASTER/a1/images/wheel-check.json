@@ -1,0 +1,22 @@
+{
+    "utc":  "2026-12-16T02:51:58.5034063Z",
+    "command":  [
+                    "wsl.exe",
+                    "-d",
+                    "hexgenie",
+                    "-u",
+                    "hexgenie",
+                    "--exec",
+                    "/usr/bin/python3",
+                    "-IB",
+                    "scaffold/durable/linux_wheel_install.py",
+                    "verify",
+                    "/mnt/d/Plans/hexGenieOS/evidence/s0-06-builder/linux-wheel-plan-3.json",
+                    "/home/hexgenie/s0-06/venv-r2",
+                    "/home/hexgenie/s0-06/wheels"
+                ],
+    "exit":  0,
+    "log":  "{\"files\": 648, \"dist_infos\": [\"click-8.5.1.dist-info\", \"croniter-7.0.0.dist-info\", \"dbos-3.7.0.dist-info\", \"greenlet-3.5.6.dist-info\", \"psycopg-3.3.10.dist-info\", \"psycopg_binary-3.3.10.dist-info\", \"python_dateutil-2.9.0.post0.dist-info\", \"pyyaml-6.0.4.dist-info\", \"six-1.17.0.dist-info\", \"sqlalchemy-2.0.59.dist-info\", \"typing_extensions-4.16.0.dist-info\"]}\r\n",
+    "plan":  "50D6BB16A4AB546FA14E78CCBA2350BD63658FA896309C0C605FAC5D88055169",
+    "verifier":  "39823BE72F24CAF0FB5993531A3ABA2AEE196ABD01F8C5C2D330BE4DEBE72EA0"
+}

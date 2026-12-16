@@ -1,0 +1,310 @@
+{
+  "utc": "2026-12-16T03:40:16.536615+00:00",
+  "scope": "Primary unmet prerequisite grouped separately from ledger classifications. No new authority.",
+  "rows": [
+    {
+      "id": "S0-04",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-01"
+      ],
+      "next_action": "No authenticated disposable repair engine or separate VERIFY environment for sealed suites.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-04"
+    },
+    {
+      "id": "S0-05",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "S0-03",
+        "S0-04"
+      ],
+      "next_action": "Requires separately resealed suites and a controlled failover and restore on two eligible live routes.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-05"
+    },
+    {
+      "id": "S0-07",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-03"
+      ],
+      "next_action": "Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-07"
+    },
+    {
+      "id": "S0-08",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-02"
+      ],
+      "next_action": "Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-08"
+    },
+    {
+      "id": "S0-09",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-01"
+      ],
+      "next_action": "Historical attempt ended before product boot. Local development trials authorized. A replacement artifact still needs provenance, terms, scan resolution, signature enforcement and verified VM rollback.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-09"
+    },
+    {
+      "id": "W03",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W01"
+      ],
+      "next_action": "No independent human references and held-out ratings for the anchored rubric.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W03"
+    },
+    {
+      "id": "W07",
+      "group": "hardware",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "next_action": "NO_ALTERNATIVE on the present evidence. Requalify an isolated CPU route and an independent substitute with fixed template, tokenizer and real disposable completions.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W07"
+    },
+    {
+      "id": "W09",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W07",
+        "W08"
+      ],
+      "next_action": "Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W09"
+    },
+    {
+      "id": "W14",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "next_action": "Resolve Fedora allocation and signatures, reconcile Debian security and bootstrap locks, then obtain a common guest payload and admitted CPU model after G1.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W14"
+    },
+    {
+      "id": "W18",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W04",
+        "W06",
+        "W07",
+        "W15"
+      ],
+      "next_action": "D16 keeps providers disabled. Any activation needs separate provider, data and cost authority. No key requested.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W18"
+    },
+    {
+      "id": "W19",
+      "group": "hardware",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W04",
+        "W05",
+        "W06",
+        "W08"
+      ],
+      "next_action": "No second authorized PC or relay for independent pairing, disconnect and power measurements.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W19"
+    },
+    {
+      "id": "W20",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "next_action": "Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W20"
+    },
+    {
+      "id": "W21",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "next_action": "All 56 routes match session 10. Recover original digests for the 29 historical size-only entries, APK evidence and a credential-isolated offline browser.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W21"
+    },
+    {
+      "id": "W22",
+      "group": "hardware",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W09",
+        "W11",
+        "W15",
+        "W19"
+      ],
+      "next_action": "Provide a disposable approved accelerated Android target and an identified source build. The only visible AVD belongs to another project. Keep the School Hunt and Endless Corgi distinct.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W22"
+    },
+    {
+      "id": "W23",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "next_action": "Finish G1 real inference and controller faults before workspace composition and common-candidate testing.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W23"
+    },
+    {
+      "id": "W24",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W23"
+      ],
+      "next_action": "No signed OS and packaged previews with the site, rollback proof and public launch approval.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W24"
+    },
+    {
+      "id": "W25",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W03",
+        "W06",
+        "W09",
+        "W11"
+      ],
+      "next_action": "Independent custodian must run the frozen scoring kit on at least 20 privately retained cases. Return only scores and hashes.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W25"
+    },
+    {
+      "id": "W26",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W23",
+        "W24"
+      ],
+      "next_action": "Require digest-bound consent and actual scanner evidence in the product path, plus an authorized independent participant. Trial verdicts were simulated.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W26"
+    },
+    {
+      "id": "W27",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W19",
+        "W26"
+      ],
+      "next_action": "Independent participants and a reviewed isolation and attribution policy remain absent. Fresh direct retry counters cannot repair unknown historical totals.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W27"
+    },
+    {
+      "id": "HI-03",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "HI-00",
+        "S0-02"
+      ],
+      "next_action": "Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-03"
+    },
+    {
+      "id": "HI-04",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-02",
+        "S0-04"
+      ],
+      "next_action": "Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-04"
+    },
+    {
+      "id": "HI-05",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-02",
+        "S0-04",
+        "S0-03"
+      ],
+      "next_action": "Reuse the pinned DeerFlow source metadata. P6 installation waits for G1, dependency resolution and an isolated compatible engine.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-05"
+    },
+    {
+      "id": "HI-06",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "HI-02",
+        "S0-02"
+      ],
+      "next_action": "Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-06"
+    },
+    {
+      "id": "HI-08",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W11",
+        "W25",
+        "S0-02"
+      ],
+      "next_action": "No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness\u00b2.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-08"
+    }
+  ]
+}

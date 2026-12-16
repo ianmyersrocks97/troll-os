@@ -1,0 +1,968 @@
+{
+  "utc": "2026-12-16T02:56:01.504057+00:00",
+  "head": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+  "master_sha256": "aacd66159a3afebe44a4f9cee8f80e71a9021e3b9782c98eccc586706bd1884b",
+  "scope": "Evidence only. Unspecified local installation, adapter mapping, last passing run, release and integrity remain unknown. A source pin is independent of environment version. No trial or release admission. No payload requested, no rollback required.",
+  "rows": [
+    {
+      "source_line": 519,
+      "upstreams": [
+        {
+          "name": "Cua Driver",
+          "url": "https://github.com/trycua/cua"
+        },
+        {
+          "name": "platform matrix",
+          "url": "https://cua.ai/docs/cua-driver/concepts/platform-support"
+        }
+      ],
+      "requirements": "| Trial first | [Cua Driver](https://github.com/trycua/cua) · [platform matrix](https://cua.ai/docs/cua-driver/concepts/platform-support) | Standalone driver only, MIT. Check the exact subtree licence. Telemetry off before first run. Pinned artifact, no install script, no autostart. Linux support is strongest on X11 and Sway, limited on GNOME, experimental on KDE and Hyprland. Native Wayland is opt-in preview. Test inspect, target, act, cancel and verify on each display stack. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.1",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "cua",
+          "matches": 4,
+          "evidence": "limited-local.json#/hits/cua"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "cua",
+          "revision": "65c84a97cd518173aab66e9f4b4189cd1a353f92",
+          "version": null,
+          "evidence": "cua-more.json",
+          "terms": [
+            {
+              "path": "LICENSE.md",
+              "url": "https://api.github.com/repos/trycua/cua/license?ref=65c84a97cd518173aab66e9f4b4189cd1a353f92",
+              "sha256": "c0779290c1d4783169aa3dbfb55feb505e563ef8a004bbf55298ceffcfbda8d9",
+              "bytes": 1069,
+              "git_blob_verified": "b8b198ce3ebaa22c9f59588a80f9f1875d85b34a",
+              "upstream_id": "MIT",
+              "markers": [
+                "MIT"
+              ]
+            },
+            {
+              "path": "libs/cua-driver-bench/LICENSE",
+              "url": "https://raw.githubusercontent.com/trycua/cua/65c84a97cd518173aab66e9f4b4189cd1a353f92/libs/cua-driver-bench/LICENSE",
+              "sha256": "394023b2176ae770796fee3b43f0eda61c23d0effbe4f6a0cfcae050a72cb70c",
+              "bytes": 4212,
+              "git_blob_verified": "79293ae602ed46efa4d7d5d79a22b57ef2c037ec",
+              "upstream_id": null,
+              "markers": [
+                "MIT",
+                "commercial"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/cua",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Resolve exact subtree, dependency and asset terms, age, pins and isolated profile before G1-gated execution."
+    },
+    {
+      "source_line": 520,
+      "upstreams": [
+        {
+          "name": "AT-SPI",
+          "url": "https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/"
+        },
+        {
+          "name": "RemoteDesktop and ScreenCast portals",
+          "url": "https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html"
+        }
+      ],
+      "requirements": "| Linux base | [AT-SPI](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/) · [RemoteDesktop and ScreenCast portals](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) | Reuse distribution accessibility events and actions. The RemoteDesktop portal exists on GNOME and KDE only. The wlroots backend offers screen capture only. Use portal-selected PipeWire streams. Test denial and revocation. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.2",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "atspi",
+          "matches": 1,
+          "evidence": "limited-local.json#/hits/atspi"
+        },
+        {
+          "alias": "portal",
+          "matches": 0,
+          "evidence": "limited-local.json#/hits/portal"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "atspi",
+          "revision": "dbdf3407fb3c00f24ac14242e76b40deea7ab38c",
+          "version": null,
+          "evidence": "atspi.json",
+          "terms": [
+            {
+              "path": "COPYING",
+              "url": "https://api.github.com/repos/GNOME/at-spi2-core/license?ref=dbdf3407fb3c00f24ac14242e76b40deea7ab38c",
+              "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+              "bytes": 26530,
+              "git_blob_verified": "4362b49151d7b34ef83b3067a8f9c9f877d72a0e",
+              "upstream_id": "LGPL-2.1",
+              "markers": [
+                "GPL",
+                "LGPL"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/atspi",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        },
+        {
+          "id": "portal",
+          "revision": "dcb3b7bf29f26517895f70f7827a8837c936671d",
+          "version": null,
+          "evidence": "portal-more.json",
+          "terms": [
+            {
+              "path": "LICENSES/CC0-1.0.txt",
+              "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/CC0-1.0.txt",
+              "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+              "bytes": 7048,
+              "git_blob_verified": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+              "upstream_id": null,
+              "markers": [
+                "commercial"
+              ]
+            },
+            {
+              "path": "LICENSES/GPL-2.0-or-later.txt",
+              "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/GPL-2.0-or-later.txt",
+              "sha256": "aaf135472f81c5b4a0dca9367e5bb5e9750032b5bebe5442b36e4c0a47430df3",
+              "bytes": 17337,
+              "git_blob_verified": "17cb286430a4d8094e473d06bd7f50f40438ddba",
+              "upstream_id": null,
+              "markers": [
+                "GPL",
+                "LGPL",
+                "commercial"
+              ]
+            },
+            {
+              "path": "LICENSES/LGPL-2.1-or-later.txt",
+              "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/LGPL-2.1-or-later.txt",
+              "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
+              "bytes": 26001,
+              "git_blob_verified": "c6487f4fdf701640ac0f559eb0130cdf76c5d3f4",
+              "upstream_id": null,
+              "markers": [
+                "GPL",
+                "LGPL"
+              ]
+            },
+            {
+              "path": "LICENSES/LicenseRef-sil-open-font-license-1.1.txt",
+              "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/LicenseRef-sil-open-font-license-1.1.txt",
+              "sha256": "ebc109078c06f79af74cf2b27454c262830d12a65749f0e2bf25d1ac1db7a02a",
+              "bytes": 4128,
+              "git_blob_verified": "10ab55db6eb5f7f696da856041026d3625f70923",
+              "upstream_id": null,
+              "markers": [
+                "MIT"
+              ]
+            },
+            {
+              "path": "LICENSES/MIT.txt",
+              "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/MIT.txt",
+              "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+              "bytes": 1078,
+              "git_blob_verified": "d817195dad53ec992418c28ffca5fbd1cd86502a",
+              "upstream_id": null,
+              "markers": [
+                "MIT"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/portal",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Resolve exact subtree, dependency and asset terms, age, pins and isolated profile before G1-gated execution."
+    },
+    {
+      "source_line": 521,
+      "upstreams": [
+        {
+          "name": "FlaUI",
+          "url": "https://github.com/FlaUI/FlaUI"
+        },
+        {
+          "name": "UIA events",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-eventsforclients"
+        },
+        {
+          "name": "DXGI",
+          "url": "https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/desktop-dup-api"
+        }
+      ],
+      "requirements": "| Windows fallback | [FlaUI](https://github.com/FlaUI/FlaUI) (MIT) · [UIA events](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-eventsforclients) · [DXGI](https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/desktop-dup-api) | A small UIA3 bridge for gaps only. Native Windows APIs stay host dependencies. Prefer per-window capture. Changed regions for authorized visual fallback. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.3",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "flaui",
+          "matches": 2,
+          "evidence": "limited-local.json#/hits/flaui"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "flaui",
+          "revision": "fd7cc64ab01908a0ae4cc7d05e704caa34f98d16",
+          "version": null,
+          "evidence": "flaui.json",
+          "terms": [
+            {
+              "path": "LICENSE.txt",
+              "url": "https://api.github.com/repos/FlaUI/FlaUI/license?ref=fd7cc64ab01908a0ae4cc7d05e704caa34f98d16",
+              "sha256": "19081f6a9c517997e66ecc7ccabb97cf384888285571c984be3b95fd0b62f1c9",
+              "bytes": 1074,
+              "git_blob_verified": "c0730a4dda1ad1e7e34baeb27d3bc53a81842e7f",
+              "upstream_id": "MIT",
+              "markers": [
+                "MIT"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/flaui",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Resolve exact subtree, dependency and asset terms, age, pins and isolated profile before G1-gated execution.",
+      "host_dependencies": "native-host.json"
+    },
+    {
+      "source_line": 522,
+      "upstreams": [
+        {
+          "name": "sherpa-onnx",
+          "url": "https://github.com/k2-fsa/sherpa-onnx"
+        },
+        {
+          "name": "online models",
+          "url": "https://k2-fsa.github.io/sherpa/onnx/pretrained_models/online-transducer/index.html"
+        },
+        {
+          "name": "Silero VAD",
+          "url": "https://github.com/snakers4/silero-vad"
+        }
+      ],
+      "requirements": "| Local speech | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0) · [online models](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/online-transducer/index.html) · [Silero VAD](https://github.com/snakers4/silero-vad) (MIT) | English streaming transducer on CPU. Integrated speech detection first. Check weight licences. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.4",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "sherpa",
+          "matches": 5,
+          "evidence": "limited-local.json#/hits/sherpa"
+        },
+        {
+          "alias": "silero",
+          "matches": 0,
+          "evidence": "limited-local.json#/hits/silero"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "sherpa",
+          "revision": "9a70a2268ae79ec822a772ec52c56c955bff25dc",
+          "version": null,
+          "evidence": "sherpa.json",
+          "terms": [
+            {
+              "path": "LICENSE",
+              "url": "https://api.github.com/repos/k2-fsa/sherpa-onnx/license?ref=9a70a2268ae79ec822a772ec52c56c955bff25dc",
+              "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              "bytes": 11358,
+              "git_blob_verified": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+              "upstream_id": "Apache-2.0",
+              "markers": [
+                "Apache-2.0",
+                "commercial",
+                "attribution"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/sherpa",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        },
+        {
+          "id": "silero",
+          "revision": "446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4",
+          "version": null,
+          "evidence": "silero.json",
+          "terms": [
+            {
+              "path": "LICENSE",
+              "url": "https://api.github.com/repos/snakers4/silero-vad/license?ref=446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4",
+              "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b",
+              "bytes": 1075,
+              "git_blob_verified": "0bf5e90cac691b999d4a35044f97167d7bbbf0b9",
+              "upstream_id": "MIT",
+              "markers": [
+                "MIT"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/silero",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Resolve exact subtree, dependency and asset terms, age, pins and isolated profile before G1-gated execution."
+    },
+    {
+      "source_line": 523,
+      "upstreams": [
+        {
+          "name": "Playwright",
+          "url": "https://github.com/microsoft/playwright"
+        },
+        {
+          "name": "codegen",
+          "url": "https://playwright.dev/docs/codegen"
+        }
+      ],
+      "requirements": "| Browser | [Playwright](https://github.com/microsoft/playwright) (Apache-2.0) · [codegen](https://playwright.dev/docs/codegen) | Role and label locators, auto-wait, assertions. Recorded locators become recipe candidates in a disposable profile. Browser payload stays optional and is hash-verified. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.5",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "playwright",
+          "matches": 56,
+          "evidence": "limited-local.json#/hits/playwright"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "playwright",
+          "revision": "bc164873ac80976fdef1f27fa9ca05a376ab712b",
+          "version": null,
+          "evidence": "playwright.json",
+          "terms": [
+            {
+              "path": "LICENSE",
+              "url": "https://api.github.com/repos/microsoft/playwright/license?ref=bc164873ac80976fdef1f27fa9ca05a376ab712b",
+              "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+              "bytes": 11601,
+              "git_blob_verified": "df112373eb2e23e459bf93ec412be1764dc5a38b",
+              "upstream_id": "Apache-2.0",
+              "markers": [
+                "Apache-2.0",
+                "commercial",
+                "attribution"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/playwright",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Resolve exact subtree, dependency and asset terms, age, pins and isolated profile before G1-gated execution."
+    },
+    {
+      "source_line": 524,
+      "upstreams": [
+        {
+          "name": "OpenCV",
+          "url": "https://github.com/opencv/opencv"
+        }
+      ],
+      "requirements": "| Vision | [OpenCV](https://github.com/opencv/opencv) | Existing frame metadata or simple tile hashes first. Add cropped image comparison only when it improves measured results. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.6",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "opencv",
+          "matches": 5,
+          "evidence": "limited-local.json#/hits/opencv"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "opencv",
+          "revision": "c6626e4b3488f12afadb8cb1256c26d604e1c9c4",
+          "version": null,
+          "evidence": "opencv.json",
+          "terms": [
+            {
+              "path": "LICENSE",
+              "url": "https://api.github.com/repos/opencv/opencv/license?ref=c6626e4b3488f12afadb8cb1256c26d604e1c9c4",
+              "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+              "bytes": 11358,
+              "git_blob_verified": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+              "upstream_id": "NOASSERTION",
+              "markers": [
+                "Apache-2.0",
+                "commercial",
+                "attribution"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/opencv",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Resolve exact subtree, dependency and asset terms, age, pins and isolated profile before G1-gated execution."
+    },
+    {
+      "source_line": 525,
+      "upstreams": [
+        {
+          "name": "OBS WebSocket protocol",
+          "url": "https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md"
+        }
+      ],
+      "requirements": "| App-specific proof | [OBS WebSocket protocol](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md) | Authenticated local API in a disposable test instance. Read back preview state. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.7",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "obs",
+          "matches": 3,
+          "evidence": "limited-local.json#/hits/obs"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "obs",
+          "revision": "920bef75e5f280ab8072e1b410ab75e7f4fd743d",
+          "version": null,
+          "evidence": "obs.json",
+          "terms": [
+            {
+              "path": "LICENSE",
+              "url": "https://api.github.com/repos/obsproject/obs-websocket/license?ref=920bef75e5f280ab8072e1b410ab75e7f4fd743d",
+              "sha256": "90b664a6fbc82b38595cbb39606268bef0b2eb9b76b0e9e03826befe204190bb",
+              "bytes": 18045,
+              "git_blob_verified": "1b8a5cdd20283d6673d4fcc0c0cbbce7eb919d8d",
+              "upstream_id": "GPL-2.0",
+              "markers": [
+                "GPL",
+                "LGPL",
+                "commercial"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/obs",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Resolve exact subtree, dependency and asset terms, age, pins and isolated profile before G1-gated execution."
+    },
+    {
+      "source_line": 526,
+      "upstreams": [
+        {
+          "name": "Microsoft UFO",
+          "url": "https://github.com/microsoft/UFO"
+        }
+      ],
+      "requirements": "| Design reference | [Microsoft UFO](https://github.com/microsoft/UFO) (MIT) | Study its hybrid native API and GUI routing. Reuse isolated compatible modules only if they remove work. No second agent runtime. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.8",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "ufo",
+          "matches": 0,
+          "evidence": "limited-local.json#/hits/ufo"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "ufo",
+          "revision": "eae3c0a8d168c47cb10df0652e293e092eda1078",
+          "version": null,
+          "evidence": "ufo.json",
+          "terms": [
+            {
+              "path": "LICENSE",
+              "url": "https://api.github.com/repos/microsoft/UFO/license?ref=eae3c0a8d168c47cb10df0652e293e092eda1078",
+              "sha256": "fd532481d828e13a0b13ccb598e02338a3617740675a862ee6bdc1541b68e93d",
+              "bytes": 1073,
+              "git_blob_verified": "63447fd8bbbf720abce8bb9794177779c8fb5bb1",
+              "upstream_id": "MIT",
+              "markers": [
+                "MIT"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/ufo",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Design reference only."
+    },
+    {
+      "source_line": 527,
+      "upstreams": [
+        {
+          "name": "Screenpipe",
+          "url": "https://github.com/screenpipe/screenpipe/blob/main/LICENSE.md"
+        }
+      ],
+      "requirements": "| Excluded | [Screenpipe](https://github.com/screenpipe/screenpipe/blob/main/LICENSE.md) | Commercial use requires a paid licence. Do not bundle. No continuous archival recording. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A1.9",
+      "phase": "P6a",
+      "local": [
+        {
+          "alias": "screenpipe",
+          "matches": 0,
+          "evidence": "limited-local.json#/hits/screenpipe"
+        }
+      ],
+      "metadata": [
+        {
+          "id": "screenpipe",
+          "revision": "d2aeb2a02cdd48345b6cd9ee14b7872bb6e687ee",
+          "version": null,
+          "evidence": "screenpipe.json",
+          "terms": [
+            {
+              "path": "LICENSE.md",
+              "url": "https://api.github.com/repos/screenpipe/screenpipe/license?ref=d2aeb2a02cdd48345b6cd9ee14b7872bb6e687ee",
+              "sha256": "17e39cd5eb995ea4b41afc66d1e8b5ee7f4c7a67383dc24b2ddecca33230d5c7",
+              "bytes": 3973,
+              "git_blob_verified": "97e41ae4fbb23a737a3ff360dc50207212c374a3",
+              "upstream_id": "NOASSERTION",
+              "markers": [
+                "commercial"
+              ]
+            }
+          ],
+          "alias_repo": null,
+          "alias_revision": null,
+          "review": "review.json#/screenpipe",
+          "issue": null,
+          "discovery": "METADATA_ONLY"
+        }
+      ],
+      "next_action": "Excluded. No recording or bundling."
+    },
+    {
+      "source_line": 533,
+      "upstreams": [
+        {
+          "name": "Ai2 SPECTER3-small",
+          "url": "https://huggingface.co/allenai/SPECTER3-small"
+        }
+      ],
+      "requirements": "| 1 · [Ai2 SPECTER3-small](https://huggingface.co/allenai/SPECTER3-small) | Apache-2.0, research-use guidelines, 270M, about 0.5 GB. **Load with eager attention.** Queries use `Instruct: …\\nQuery: …`. Documents use `Title: …\\n\\nAbstract: …`. English scientific and patent text only. Chunks at most 4,096 tokens. Never the 32K mode. CPU first. Pre-check: single versus mixed-length batch embeddings agree at cosine ≥ 0.999. Versioned retrieval with permission filtering before search, deduplication and source offsets. Keep the incumbent index. | Arms: incumbent, lexical (name the library), SPECTER3, plus `harrier-oss-v1-270m` and `EmbeddingGemma-300m` when the corpus is not scientific. Labels: `allenai/specter-bench` plus at least 50 owner-corpus questions written beforehand. Measure nDCG@10, recall@5, wrong-scope results, latency, index bytes at 256 dimensions, prompt tokens. Require zero scope leaks and reduced context at equal or better relevance. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A2.1",
+      "phase": "P6b",
+      "work": "W29",
+      "prior_record": "prior-11.json#/rows/0",
+      "id_in_intake": "specter",
+      "revision": "8a5075f072373099637dddf69e66e4d9c1ab5e16",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "No S0-02 admission for PyTorch, Transformers and sentence-transformers here. Needs isolated CPU runtime, 20 singleton vs mixed cosine checks >=0.999 with eager attention, SPECTER-Bench and 50 independent in-domain owner questions. No generalization from the four fixtures."
+    },
+    {
+      "source_line": 534,
+      "upstreams": [
+        {
+          "name": "LangChain tool search",
+          "url": "https://pypi.org/project/langchain/1.6.0/"
+        }
+      ],
+      "requirements": "| 2 · [LangChain tool search](https://pypi.org/project/langchain/1.6.0/) | The feature shipped in 1.6.0. Version 1.7.0 adds a PII-redaction fix. Use whichever clears the 7-day rule. Pin `langchain-core` explicitly. Never `loading=\"native\"`. Expose only permitted summaries, load selected schemas on demand, recheck at dispatch. HIVE stays in charge of execution. Follow the MCP catalog → inspect → execute pattern for the native arm. | Arms: native HIVE lookup, ToolSearchMiddleware BM25, ToolSearchMiddleware embedding. 500 labelled registry entries with decoys, near-duplicates, denied, ambiguous, missing and irrelevant tools. At most five choices returned. Target ≥ 50% fewer tool-definition tokens with no loss of correct selection or job success. Prefer native if it matches with less overhead. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A2.2",
+      "phase": "P6b",
+      "work": "W29",
+      "prior_record": "prior-11.json#/rows/1",
+      "id_in_intake": "langchain",
+      "revision": "1.7.0",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "Both versions and multiple dependencies were under seven days old. No S0-02 install or Windows credential-free offline runtime. Need independently labeled frozen 500-entry registry with permitted decoys and actual tools, never loading=native."
+    },
+    {
+      "source_line": 535,
+      "upstreams": [
+        {
+          "name": "Kakao Kanana-2-o-1.3b",
+          "url": "https://huggingface.co/kakaocorp/kanana-2-o-1.3b"
+        },
+        {
+          "name": "LFM3-Omni-2B",
+          "url": "https://huggingface.co/LiquidAI/LFM3-Omni-2B"
+        }
+      ],
+      "requirements": "| 3 · [Kakao Kanana-2-o-1.3b](https://huggingface.co/kakaocorp/kanana-2-o-1.3b) paired with [LFM3-Omni-2B](https://huggingface.co/LiquidAI/LFM3-Omni-2B) | Kanana: custom licence, Korean and English only, text output only, needs remote code or a vLLM plugin, and vLLM has no native Windows support. Only in-scope route here is Transformers with vendored reviewed code. Resolve the `w4a16` branch to a commit first. LFM3-Omni-2B ships GGUF for the incumbent llama.cpp and LM Studio path. Read its licence. Implement image, OCR, document and audio perception with structured outputs. Treat model tool calls as untrusted proposals. | Same approved inputs for both and for current specialists. OCR error, word error, field accuracy, latency, GPU peak, total host usage. Equal or better quality within the VRAM ledger. Keep individual winning routes only. Document-parsing comparators: PaddleOCR-VL, Docling, LiteParse. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A2.3",
+      "phase": "P6b",
+      "work": "W29",
+      "prior_record": "prior-11.json#/rows/2",
+      "id_in_intake": "kanana",
+      "revision": "183742962bc66e7900ecb3250541bda00767eecb",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "Do not run repository code. Vendored Python needs independent review and an offline approved environment. Pinned stack in model requirements includes local vLLM plugin. No admission, GPU lease or approved multilingual media.",
+      "paired_metadata": {
+        "id": "lfm",
+        "revision": "8a1db8d1217a2d50931d2b2e65038c9b362e2a83",
+        "version": null,
+        "evidence": "lfm-more.json",
+        "terms": [
+          {
+            "path": "LICENSE",
+            "url": "https://huggingface.co/LiquidAI/LFM3-Omni-2B/raw/8a1db8d1217a2d50931d2b2e65038c9b362e2a83/LICENSE",
+            "sha256": "4d28ca14dedc0b3d0fcc2b3339f0e79931faa33874f3d24f522183a8fc70068c",
+            "bytes": 10574,
+            "git_blob_verified": "25e731c697c4fe4c52ee654cedf7106a827748d2",
+            "upstream_id": null,
+            "markers": [
+              "commercial",
+              "attribution"
+            ]
+          }
+        ],
+        "alias_repo": null,
+        "alias_revision": null,
+        "review": "review.json#/lfm",
+        "issue": null,
+        "discovery": "METADATA_ONLY"
+      }
+    },
+    {
+      "source_line": 536,
+      "upstreams": [
+        {
+          "name": "llama.cpp b13267",
+          "url": "https://github.com/ggml-org/llama.cpp/releases/tag/b13267"
+        }
+      ],
+      "requirements": "| 4 · [llama.cpp b13267](https://github.com/ggml-org/llama.cpp/releases/tag/b13267) | MIT. A nightly from 14 Dec. Stage beside the incumbent with the release's own CUDA runtime. Arms: incumbent (record the build LM Studio bundles), latest tagged 1.x, the nightly. Reuse one authorized GGUF. Identical prompt, seed, context, batch, offload and cache settings first, then vary KV type across f16, q8_0, q4_0 and f8_e4m3. The change touches CUDA: measure it on the RTX 5070 Ti. | Cold load, first token, prompt and decode tokens per second, peak VRAM, correctness, cancellation, restart. Repeatable gain beyond run variability without quality loss. Never silently repin the incumbent. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A2.4",
+      "phase": "P6b",
+      "work": "W29",
+      "prior_record": "prior-11.json#/rows/3",
+      "id_in_intake": "llama",
+      "revision": "fe1563f36b91a9c99b99e1a347e43edde8e5f880",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "Unadmitted binaries within quarantine. GPU already occupied. No lease, no verified current LM Studio kernel, effective window or approved reviewed GGUF template. Stable v1.1.1 identified separately, no matching release assets in inspected listing."
+    },
+    {
+      "source_line": 537,
+      "upstreams": [
+        {
+          "name": "LongCat-AudioDiT2 AR 2.5B",
+          "url": "https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B"
+        }
+      ],
+      "requirements": "| 5 · [LongCat-AudioDiT2 AR 2.5B](https://huggingface.co/meituan-longcat/LongCat-AudioDiT2-AR-2.5B) | MIT weights, separate UMT5 Apache-2.0 notices. Distilled `dmdr` subfolder and required shared assets only. Compare full AR only if justified. Take the GPU lease. Try a bf16 load. Connect to W13 file speech and timing tracks with authorized stock or synthetic material. | Baseline every candidate must beat: Kokoro-82M. The nine prior speech cases plus unseen phrases. First audio, intelligibility, timing drift, peak memory, real-time factor as synthesis ÷ audio (also log the vendor's inverse figure). Require ≤ 1 after warmup without degrading concurrent work. Interrupted and revoked jobs release no output. Playback and OBS changes stay outside this trial. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A2.5",
+      "phase": "P6b",
+      "work": "W29",
+      "prior_record": "prior-11.json#/rows/4",
+      "id_in_intake": "longcat",
+      "revision": "c4be98d96c6761c1a21e30a5eae24d27bd3adef9",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "No admitted isolated synthesis dependencies, GPU lease or independent speech timing holdout. Synthetic voices only."
+    },
+    {
+      "source_line": 543,
+      "upstreams": [
+        {
+          "name": "DeerFlow 2.0",
+          "url": "https://github.com/bytedance/deer-flow"
+        }
+      ],
+      "requirements": "| [DeerFlow 2.0](https://github.com/bytedance/deer-flow) | MIT. Reconcile HI-05 first. Pin the 2.x revision. Isolated mode needs Docker: if Docker is not already installed and authorized (OD3), record \"blocked on isolation\". Never use local-execution mode. Pin the sandbox image by digest. Disable messaging, external providers, its memory and its persistence. Otherwise: exercise progressive skill loading and isolated task contexts as one restricted worker on the existing gateway, one approved multi-step research artifact against native HIVE, verify isolation, cancellation, restart, tool count and tokens. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A3.1",
+      "phase": "P6c",
+      "work": "W30",
+      "prior_record": "prior-11.json#/rows/5",
+      "id_in_intake": "deerflow",
+      "revision": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+      "historical": "REUSE_EXACT",
+      "next_action": "HI-05 still lacks admitted Python 3.12, Node, dependency set and isolated sandbox image by digest. Docker Desktop present but no authorized project engine. No host execution, messaging or private memory.",
+      "blocker": "blocked on isolation",
+      "source_reuse": "deerflow.json"
+    },
+    {
+      "source_line": 544,
+      "upstreams": [
+        {
+          "name": "PicoClaw",
+          "url": "https://github.com/sipeed/picoclaw"
+        }
+      ],
+      "requirements": "| [PicoClaw](https://github.com/sipeed/picoclaw) | MIT. Minimum 0.3.0 and confirm its 2026 CVEs are fixed in the pinned tag. Never start the Web Launcher. Loopback only. ExecTool off. It may act only as a client of HIVE's job API. If it cannot be reduced to that, reject as architectural mismatch. Measure idle and peak client RSS separately from inference memory. Treat the 10 MB figure as a claim to measure. Test disconnect, duplicate delivery, reconnect and withdrawal. Same-host evidence cannot close cross-device work. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A3.2",
+      "phase": "P6c",
+      "work": "W30",
+      "prior_record": "prior-11.json#/rows/6",
+      "id_in_intake": "picoclaw",
+      "revision": "2cf030d2fd3b871d7ec17e3be34c24688aac76da",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "OSV reported GO-2026-5187, GO-2026-5867 and CVE-2026-16081 at the selected release or commit. No proof that independent tools, channels and web launcher can be removed. No execution."
+    },
+    {
+      "source_line": 545,
+      "upstreams": [
+        {
+          "name": "LayerGen",
+          "url": "https://github.com/cocktailpeanut/layergen"
+        }
+      ],
+      "requirements": "| [LayerGen](https://github.com/cocktailpeanut/layergen) | MIT launcher over Ming-Image 0.2 Design-Layer and a GPL ComfyUI. Manual route only, never the Pinokio installer. About 19.24 GB of models with pinned hashes. Expect `--offload` on 16 GiB. Split an owned image into editable RGBA layers. Validate dimensions, alpha, ordering, composite error and ZIP contents. Reuse in Pantheon and a second graphics recipe. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A3.3",
+      "phase": "P6c",
+      "work": "W30",
+      "prior_record": "prior-11.json#/rows/7",
+      "id_in_intake": "layergen",
+      "revision": "73e6f2679e57b7f7a43dcdc0d3317d5d36f2fe12",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "Three models total 19,242,646,516 bytes. No reviewed ComfyUI v0.47.0 stack or GPU lease, no owned test image. Installer clones and downloads. No Pinokio script or model execution."
+    },
+    {
+      "source_line": 546,
+      "upstreams": [
+        {
+          "name": "Openjutsu",
+          "url": "https://github.com/D3voz/openjutsu"
+        }
+      ],
+      "requirements": "| [Openjutsu](https://github.com/D3voz/openjutsu) | **Parked on licence (OD16).** MiniMax H3's open-weights licence is reported to exclude the US, EU, UK and South Korea and to cap commercial use. Do not download H3. Fallback that keeps the proof: ComfyUI's stock \"Change Any Objects\" template. Short original clip, verify frame count, duration, audio preservation, outside-mask changes and cancellation. Media stays local. No real-person likeness. |",
+      "verified_download": "PRIOR_RECEIPT_ONLY",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A3.4",
+      "phase": "P6c",
+      "work": "W30",
+      "prior_record": "prior-11.json#/rows/8",
+      "id_in_intake": "openjutsu",
+      "revision": "7fe118bb5a61fcfac0148e1bfea3dd29884dbf26",
+      "historical": "VERIFIED_DOWNLOAD",
+      "next_action": "Territory eligibility not established. No H3 download. Seven Next 16.4.2 OSV matches. Proxy patch edits installed files. ComfyUI, Qwen3-VL, SAM, FLUX, node packs and original footage require independent admission.",
+      "blocker": "OD16 licence hold. No H3 download."
+    },
+    {
+      "source_line": 547,
+      "upstreams": [
+        {
+          "name": "DeepSeek-V4.1-Flash-1214",
+          "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/tree/main"
+        }
+      ],
+      "requirements": "| [DeepSeek-V4.1-Flash-1214](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214/tree/main) | Card, config, licence and shard index only. Record `CAPACITY_BLOCK`: 552B parameters cannot fit this host. No cloud fallback. Reassign the slot to a small-model bake-off on HIVE's own tasks, first metric tool-calling pass rate: gpt-oss-20b, Gemma 4 12B and 26B-A4B, Qwen 3.5 9B, Devstral 24B, LFM2.5-8B-A1B. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A3.5",
+      "phase": "P6c",
+      "work": "W30",
+      "prior_record": "prior-11.json#/rows/9",
+      "id_in_intake": "deepseek",
+      "revision": "1589ebaad349c28fa53ee02584ff0b48c1728522",
+      "historical": "METADATA_ONLY",
+      "next_action": "Metadata only. No shards or cloud fallback.",
+      "blocker": "CAPACITY_BLOCK"
+    },
+    {
+      "source_line": 548,
+      "upstreams": [
+        {
+          "name": "Origin Pilot",
+          "url": "https://qcloud.originqc.com.cn/en/programming/pilotos"
+        }
+      ],
+      "requirements": "| [Origin Pilot](https://qcloud.originqc.com.cn/en/programming/pilotos) | Documentation only. Do not install the system. For the tiny simulated circuit use QPanda3's Python package and cross-check a Bell state against Qiskit Aer. Report simulator, unavailable backend and real quantum hardware independently. Claim no open-source rights from a screenshot. |",
+      "verified_download": "NOT_RUN",
+      "installation": "NOT_RUN",
+      "adapter": "NOT_RUN",
+      "benchmark": "NOT_RUN",
+      "admission": "WITHHELD",
+      "redistribution": "WITHHELD",
+      "verified_run": null,
+      "installed_bytes": null,
+      "id": "A3.6",
+      "phase": "P6c",
+      "work": "W30",
+      "prior_record": "prior-11.json#/rows/10",
+      "id_in_intake": "origin",
+      "revision": "b13e87ebceff21087e7668e007863cb7d84b2c0f2a2c3ee96739e11306ac7fdd",
+      "historical": "METADATA_ONLY",
+      "next_action": "Free activation requires obtaining a license through the vendor. Ubuntu Server, Docker Compose, MySQL and MongoDB requirements exceed the permitted environment. Recommended storage 1 TB. No signed-in package acquisition. pyqpanda3 0.5.1 listed separately, no S0-02 pin."
+    }
+  ]
+}

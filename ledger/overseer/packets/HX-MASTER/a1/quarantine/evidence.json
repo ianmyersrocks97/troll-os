@@ -1,0 +1,171 @@
+{
+  "activation": "NOT_RUN",
+  "alternate_sha256": "5f6f2047ee14e908c177e7aa5631a767918f40ffd9367c0bb6b8479cc7fea896",
+  "audit_denials": 0,
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\quarantine\\probe.py"
+  ],
+  "controls": {
+    "absent_consent": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "fail_injection": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "fail_malware": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "lost_verdict": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": true,
+      "verified_signatures": 1
+    },
+    "missing_injection": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "missing_malware": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "revoke_grant": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": true,
+      "verified_signatures": 1
+    },
+    "revoke_issuer": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": true,
+      "verified_signatures": 1
+    },
+    "swap_before_stage": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": true,
+      "verified_signatures": 1
+    },
+    "unrelated_consent": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "valid": {
+      "imports": 1,
+      "result": "quarantined",
+      "staged_import_bytes": 664,
+      "staging_check": true,
+      "verified_signatures": 2
+    },
+    "withdraw_before_receive": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "withdraw_before_stage": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": true,
+      "verified_signatures": 1
+    },
+    "wrong_digest": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    },
+    "wrong_kind": {
+      "imports": 0,
+      "result": "denied",
+      "staged_import_bytes": 0,
+      "staging_check": false,
+      "verified_signatures": 0
+    }
+  },
+  "fixture_removed": true,
+  "head": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "original_W26": {
+    "contract": {
+      "details": {
+        "context_denials": 4,
+        "deadline_held": true,
+        "gateway_refused": true,
+        "invalid_grants": 4,
+        "nonconsent": 4,
+        "sensor_denials": 9,
+        "stop_latched": true
+      },
+      "imports": 0,
+      "operations": 22
+    },
+    "security": {
+      "details": {
+        "archive_controls": 15,
+        "bad_signatures": 3,
+        "issuer_controls": 4,
+        "operation_limit": true,
+        "signed_negatives": 24
+      },
+      "imports": 0,
+      "operations": 48
+    },
+    "test": {
+      "details": {
+        "after_auth_pressure": "held",
+        "archive_bytes": 664,
+        "inventory_bytes": 586,
+        "reauthorized": true,
+        "replay": "unchanged",
+        "sightings": 2,
+        "withdrawn": true
+      },
+      "imports": 1,
+      "operations": 8
+    }
+  },
+  "package_files": 209,
+  "review_sha256": "3ee21ddf1c1cdf89ee5d5107818829da1ecb3fcf2f01192a537a2d70e33033af",
+  "scanners": "SIMULATED",
+  "scope": "Test-only observer, synthetic fixture. No product admission.",
+  "script_sha256": "a251931b038acd80b6a33fb9e650391ce3c1537ed6af0a677b02994abe760ad0",
+  "sha256": {
+    "ledger/overseer/packets/W26-QUARANTINE/a1/integration.json": "75c8369fee1a5b513de96786ec2a5dbca864b853930252488fb51bc069352f55",
+    "scaffold/runner/skill_quarantine.py": "bbaf45c3dcf6547616c6dc7c475fa9eca12484d8c473f900391e0d4e379723cf",
+    "scaffold/runner/test_skill_quarantine.py": "14a57b0b0bf2409568f8deb8cc5158f3e4daee000ac30b14c6be6bb8a79efcf5"
+  },
+  "signature": "Ed25519 public synthetic fixture",
+  "unchanged_replay": true,
+  "withdrawn_replay_denied": true
+}

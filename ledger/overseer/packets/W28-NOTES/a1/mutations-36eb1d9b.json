@@ -1,0 +1,29 @@
+{
+  "utc": "2026-12-16T03:27:21.775040+00:00",
+  "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\mutations.py"
+  ],
+  "type": "unit, mutation in memory, one valid envelope pair, no on-disk input alteration",
+  "refused": {
+    "harbor-v1.txt": "source input hash changed",
+    "harbor-v2.txt": "source input hash changed",
+    "manifest.json": "untrusted fixture manifest",
+    "0-tool_id": "wrong ranker",
+    "0-status": "wrong ranker",
+    "0-source_index": "unverified change",
+    "0-rank": "unverified change",
+    "0-id": "unverified change",
+    "0-text_sha256": "unverified change",
+    "0-missing-row": "zip() argument 2 is shorter than argument 1",
+    "1-tool_id": "wrong ranker",
+    "1-status": "wrong ranker",
+    "1-source_index": "unverified change",
+    "1-rank": "unverified change",
+    "1-id": "unverified change",
+    "1-text_sha256": "unverified change",
+    "1-missing-row": "zip() argument 2 is shorter than argument 1"
+  }
+}

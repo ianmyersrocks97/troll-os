@@ -1,0 +1,138 @@
+{
+  "id": "B04",
+  "repo": "virgiliojr94/book-to-skill",
+  "utc": "2026-12-16T02:54:35.358468+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/commits?per_page=1",
+      "utc": "2026-12-16T02:54:35.371471+00:00",
+      "code": 200,
+      "quota": "25",
+      "bytes": 5705,
+      "sha256": "cf5ddb11ca39b81cabd2621238f2aa6d13609e2614d099055d79a04b4fef4ef5"
+    },
+    {
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/license?ref=9b81bceb3ea9637e1aaadc600957753a462c0054",
+      "utc": "2026-12-16T02:54:35.740760+00:00",
+      "code": 200,
+      "quota": "24",
+      "bytes": 2617,
+      "sha256": "8e3ee1d0a9145021ce5c4751a3b78d1ffcfc035d8ed03226099432d6e3cdd4d1"
+    },
+    {
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/git/trees/9b81bceb3ea9637e1aaadc600957753a462c0054",
+      "utc": "2026-12-16T02:54:36.327793+00:00",
+      "code": 200,
+      "quota": "23",
+      "bytes": 6695,
+      "sha256": "215434db64346bcdea99996c9f6183297bb2b8bf11eb09597a44f45f07946463"
+    },
+    {
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/git/trees/caf4feac356a418ee3d94b2aa7696f91dd869730",
+      "utc": "2026-12-16T02:54:54.149621+00:00",
+      "code": 200,
+      "quota": "54",
+      "bytes": 6695,
+      "sha256": "57d833726da1650150e35d8b62b8c4e68c2ae002d05607b7fcad54f6b2e4b617"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/virgiliojr94/book-to-skill/9b81bceb3ea9637e1aaadc600957753a462c0054/README.md",
+      "utc": "2026-12-16T02:54:54.470657+00:00",
+      "code": 200,
+      "bytes": 19667,
+      "sha256": "ee8750d6243c1f6f34d33df85b2507ba255639f65c6f8bcb05e998e3f06e6d8b"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/virgiliojr94/book-to-skill/9b81bceb3ea9637e1aaadc600957753a462c0054/SKILL.md",
+      "utc": "2026-12-16T02:54:54.651311+00:00",
+      "code": 200,
+      "bytes": 31828,
+      "sha256": "c4566f171839d8f98a29d65fdb127d1efd86314374630ec4020e8ce8042d0489"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/virgiliojr94/book-to-skill/9b81bceb3ea9637e1aaadc600957753a462c0054/pyproject.toml",
+      "utc": "2026-12-16T02:54:54.804085+00:00",
+      "code": 200,
+      "bytes": 1028,
+      "sha256": "79bbfcbafe9dd327f2d679607f53068d88d051dbaa7f8924ad4c2574360e5a3d"
+    }
+  ],
+  "bytes": 74235,
+  "terms": [
+    {
+      "path": "LICENSE.md",
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/license?ref=9b81bceb3ea9637e1aaadc600957753a462c0054",
+      "sha256": "be9b04bccfb4bdab63de13663307c229c0aa5ca69b692e9c351ff7053da9faca",
+      "bytes": 1068,
+      "git_blob_verified": "b000bdffeaa2b2576273fbf2c9b848b34859ceae",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "9b81bceb3ea9637e1aaadc600957753a462c0054",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-09T14:41:07Z",
+  "host_signature_claim": true,
+  "tree": "caf4feac356a418ee3d94b2aa7696f91dd869730",
+  "upstream": "https://github.com/virgiliojr94/book-to-skill/commit/9b81bceb3ea9637e1aaadc600957753a462c0054",
+  "elapsed_seconds": 2.297,
+  "initial_error": "AssertionError",
+  "top_names": [
+    ".gitattributes",
+    ".github",
+    ".gitignore",
+    "AGENTS.md",
+    "BACKERS.md",
+    "CHANGELOG.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "GENERATION.md",
+    "LICENSE.md",
+    "README.ja.md",
+    "README.md",
+    "README.ru.md",
+    "README.zh-CN.md",
+    "SECURITY-NOTICE.md",
+    "SECURITY.md",
+    "SKILL.md",
+    "book_to_skill",
+    "cliff.toml",
+    "distribution",
+    "docs",
+    "evals",
+    "mkdocs.yml",
+    "overrides",
+    "pyproject.toml",
+    "references",
+    "scripts",
+    "tests",
+    "tools"
+  ],
+  "manifest_markers": {
+    "README.md": {
+      "blob": "6fe99fec4a6ca45f50703de0ea5024ef3a8f4ae2",
+      "keywords": [
+        "book-to-skill",
+        "ocr",
+        "api"
+      ]
+    },
+    "SKILL.md": {
+      "blob": "cdeaeecb66e085bfc6a4ecc3dfc16a873e87ba92",
+      "keywords": [
+        "book-to-skill",
+        "template"
+      ]
+    },
+    "pyproject.toml": {
+      "blob": "15dae8b138812240c96d7dcfa08b5398c4759a7b",
+      "keywords": [
+        "book-to-skill"
+      ]
+    }
+  }
+}

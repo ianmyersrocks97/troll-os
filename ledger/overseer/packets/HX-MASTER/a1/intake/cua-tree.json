@@ -1,0 +1,156 @@
+{
+  "id": "cua",
+  "repo": "trycua/cua",
+  "utc": "2026-12-16T02:54:21.825512+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/trycua/cua/commits?per_page=1",
+      "utc": "2026-12-16T02:54:21.840122+00:00",
+      "code": 200,
+      "quota": "59",
+      "bytes": 5180,
+      "sha256": "f3d4638e32bce93377fe0af1209b4512b67ae6705649d479b45a8c4c735f160b"
+    },
+    {
+      "url": "https://api.github.com/repos/trycua/cua/license?ref=65c84a97cd518173aab66e9f4b4189cd1a353f92",
+      "utc": "2026-12-16T02:54:22.190921+00:00",
+      "code": 200,
+      "quota": "58",
+      "bytes": 2509,
+      "sha256": "75de7fe90bd8c6d3847a8f25f1f71357d91a68e25eba482cec0197a9a1c75b24"
+    },
+    {
+      "url": "https://api.github.com/repos/trycua/cua/git/trees/65c84a97cd518173aab66e9f4b4189cd1a353f92",
+      "utc": "2026-12-16T02:54:22.611501+00:00",
+      "code": 200,
+      "quota": "57",
+      "bytes": 9041,
+      "sha256": "42b5cbfe0bdfa69b908c950000044833fc074e5035aa78adc76b52821d8de9d4"
+    },
+    {
+      "url": "https://api.github.com/repos/trycua/cua/git/trees/27dd09f50bfe67b2b88c5edadbe4292b7d7233f9",
+      "utc": "2026-12-16T02:54:50.151942+00:00",
+      "code": 200,
+      "quota": "59",
+      "bytes": 9041,
+      "sha256": "6f082c2d6bba120b1dfee31e1df94ae88555aa38da350f842e1e8bcc7b510a35"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/trycua/cua/65c84a97cd518173aab66e9f4b4189cd1a353f92/README.md",
+      "utc": "2026-12-16T02:54:50.459538+00:00",
+      "code": 200,
+      "bytes": 21548,
+      "sha256": "c94d12dab6d603052c3bbfd91bebf527d6e58cebb2f586bebd3896c4ad8a70b9"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/trycua/cua/65c84a97cd518173aab66e9f4b4189cd1a353f92/package.json",
+      "utc": "2026-12-16T02:54:50.650005+00:00",
+      "code": 200,
+      "bytes": 328,
+      "sha256": "8bdf34b2cf5298ff3761bec91660b471c096ee541bb2b16b9bb730d8e8d65577"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/trycua/cua/65c84a97cd518173aab66e9f4b4189cd1a353f92/pyproject.toml",
+      "utc": "2026-12-16T02:54:51.025321+00:00",
+      "code": 200,
+      "bytes": 3310,
+      "sha256": "b60c179065c6f52b5c48de1680132c60faf31b3024270804bce3eeaaf0b626cf"
+    }
+  ],
+  "bytes": 50957,
+  "terms": [
+    {
+      "path": "LICENSE.md",
+      "url": "https://api.github.com/repos/trycua/cua/license?ref=65c84a97cd518173aab66e9f4b4189cd1a353f92",
+      "sha256": "c0779290c1d4783169aa3dbfb55feb505e563ef8a004bbf55298ceffcfbda8d9",
+      "bytes": 1069,
+      "git_blob_verified": "b8b198ce3ebaa22c9f59588a80f9f1875d85b34a",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "65c84a97cd518173aab66e9f4b4189cd1a353f92",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T08:28:41Z",
+  "host_signature_claim": true,
+  "tree": "27dd09f50bfe67b2b88c5edadbe4292b7d7233f9",
+  "upstream": "https://github.com/trycua/cua/commit/65c84a97cd518173aab66e9f4b4189cd1a353f92",
+  "elapsed_seconds": 2.141,
+  "initial_error": "AssertionError",
+  "top_names": [
+    ".agents",
+    ".cargo",
+    ".claude",
+    ".cursor",
+    ".editorconfig",
+    ".gitattributes",
+    ".github",
+    ".gitignore",
+    ".lycheeignore",
+    ".pre-commit-config.yaml",
+    ".prettierignore",
+    ".prettierrc.yaml",
+    ".release-please-manifest.json",
+    ".vscode",
+    "AGENTS.md",
+    "CITATION.cff",
+    "CLAUDE.md",
+    "LICENSE.md",
+    "Makefile",
+    "README.md",
+    "apps",
+    "bin",
+    "blog",
+    "config",
+    "docs",
+    "examples",
+    "flake.lock",
+    "flake.nix",
+    "gen.sh",
+    "img",
+    "jobab.sh",
+    "legal",
+    "libs",
+    "nix",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pyproject.toml",
+    "real-matrix.py",
+    "release-please-config.json",
+    "scripts",
+    "skills",
+    "tests",
+    "uv.lock"
+  ],
+  "manifest_markers": {
+    "README.md": {
+      "blob": "1ba071ec95ace524f7b2edb27ca2e7b3abfbf124",
+      "keywords": [
+        "ocr",
+        "cua-driver",
+        "api",
+        "pip install"
+      ]
+    },
+    "package.json": {
+      "blob": "12c0f9146bb95995c40edc0ce8d15bce0bf0b868",
+      "keywords": []
+    },
+    "pyproject.toml": {
+      "blob": "ee192990885f08596282719499695c97642cd13a",
+      "keywords": [
+        "cua-driver"
+      ]
+    }
+  },
+  "package": {
+    "name": null,
+    "version": null,
+    "license": null,
+    "packageManager": "pnpm@9.0.4+sha1.b198ac6d38244fd829253720f9daafd6a606834d"
+  }
+}

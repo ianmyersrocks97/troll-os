@@ -1,0 +1,1240 @@
+{
+  "schema": "hexgenie.master.session14.v1",
+  "utc": "2026-12-16T03:43:48.578639+00:00",
+  "phase": "P0 + partial P1, P3 input prep, P6 metadata, P7 probes, P8",
+  "status": "BLOCKED",
+  "provisional": true,
+  "worktree": "D:/hive-work/hx-resume-20261213/integration",
+  "branch": "hx/next03-20261213",
+  "base": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+  "master": "aacd66159a3afebe44a4f9cee8f80e71a9021e3b9782c98eccc586706bd1884b",
+  "release_url": null,
+  "production_base": null,
+  "previous_receipt": {
+    "path": "receipts/W14-session13.json",
+    "bytes": 48629,
+    "sha256": "ba9eb1fede7cd80839a941f808413a442fda7ce81d567e99e6f36df6b45d483d"
+  },
+  "integration": {
+    "path": "ledger/overseer/packets/W28-NOTES/a1/integration.json",
+    "bytes": 12509,
+    "sha256": "5f6cdefd1a534e06cd2f1a3bcd8e8325097558da5e0e8033393ef2865ee72e41"
+  },
+  "review": {
+    "path": "ledger/overseer/packets/W28-NOTES/a1/review.md",
+    "bytes": 1536,
+    "sha256": "3c1f57a1d9ab9a13c0761c2cda7e0aab2937b188d693b94f7b17523240a609d0"
+  },
+  "protection": {
+    "before": {
+      "utc": "2026-12-16T02:45:55+00:00",
+      "continuation_head": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+      "resume_sha256": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+      "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+      "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+      "matched": true,
+      "repository_or_fixture_changes": [],
+      "paths_changed": [],
+      "validator_exit": 0,
+      "manifest_drift": [],
+      "manifest_entries": 185,
+      "protected_paths": 29,
+      "coverage": 160,
+      "unresolved": [
+        "VANTA location not established in prior HI-00 inventory"
+      ]
+    },
+    "after": {
+      "utc": "2026-12-16T03:40:29+00:00",
+      "continuation_head": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+      "resume_sha256": "6b0e24dcae5c37131e173b5b768e066cf103de9309c5319e8a97ccfab58d0132",
+      "baseline_sha256": "4ac72add371574ed6bae5850193cbdee7f880dbf326fad26bbea33805112daeb",
+      "supplement_sha256": "a6da40405839d48c7854ab8b37df713c759687e0a30b6b8dd72e9e9979f39fb6",
+      "matched": true,
+      "repository_or_fixture_changes": [],
+      "paths_changed": [],
+      "validator_exit": 0,
+      "manifest_drift": [],
+      "manifest_entries": 185,
+      "protected_paths": 29,
+      "coverage": 160,
+      "unresolved": [
+        "VANTA location not established in prior HI-00 inventory"
+      ]
+    }
+  },
+  "regression": {
+    "before": {
+      "expected": 146,
+      "references": 159,
+      "captured": 146,
+      "pass_count": 146,
+      "failed": 0,
+      "unrun": 0,
+      "excluded_interpreter_attempts": 80
+    },
+    "after": {
+      "expected": 146,
+      "references": 159,
+      "captured": 146,
+      "pass_count": 146,
+      "failed": 0,
+      "unrun": 0,
+      "excluded_interpreter_attempts": 0
+    },
+    "commands": {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/post.jsonl",
+      "bytes": 321536,
+      "sha256": "28bf754be4f87ea19f00100d7f5cd4d3d67596c17267fd18fa7db32a7514333f"
+    }
+  },
+  "queue": {
+    "original_before": {
+      "DONE": 105,
+      "BLOCKED_HARD": 12,
+      "BLOCKED_OWNER": 12
+    },
+    "original_after": {
+      "DONE": 105,
+      "BLOCKED_HARD": 12,
+      "BLOCKED_OWNER": 12
+    },
+    "additional": [
+      "W14-DUAL",
+      "W14-GUEST",
+      "W14-PROMPT",
+      "W28",
+      "W28-NOTES",
+      "W32-UI",
+      "W34-RESIDUE",
+      "W34-ROLLBACK"
+    ],
+    "total": 137,
+    "states": {
+      "DONE": 113,
+      "BLOCKED_HARD": 12,
+      "BLOCKED_OWNER": 12
+    },
+    "pending": [
+      {
+        "id": "S0-04",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "S0-01"
+        ],
+        "next_action": "No authenticated disposable repair engine or separate VERIFY environment for sealed suites.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-04"
+      },
+      {
+        "id": "S0-05",
+        "group": "data",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "S0-03",
+          "S0-04"
+        ],
+        "next_action": "Requires separately resealed suites and a controlled failover and restore on two eligible live routes.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-05"
+      },
+      {
+        "id": "S0-07",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "S0-03"
+        ],
+        "next_action": "Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-07"
+      },
+      {
+        "id": "S0-08",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "S0-02"
+        ],
+        "next_action": "Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-08"
+      },
+      {
+        "id": "S0-09",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "S0-01"
+        ],
+        "next_action": "Historical attempt ended before product boot. Local development trials authorized. A replacement artifact still needs provenance, terms, scan resolution, signature enforcement and verified VM rollback.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-09"
+      },
+      {
+        "id": "W03",
+        "group": "data",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W01"
+        ],
+        "next_action": "No independent human references and held-out ratings for the anchored rubric.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W03"
+      },
+      {
+        "id": "W07",
+        "group": "hardware",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W03",
+          "W04",
+          "W06"
+        ],
+        "next_action": "NO_ALTERNATIVE on the present evidence. Requalify an isolated CPU route and an independent substitute with fixed template, tokenizer and real disposable completions.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W07"
+      },
+      {
+        "id": "W09",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "W07",
+          "W08"
+        ],
+        "next_action": "Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W09"
+      },
+      {
+        "id": "W14",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "W00",
+          "W01"
+        ],
+        "next_action": "Resolve Fedora allocation and signatures, reconcile Debian security and bootstrap locks, then obtain a common guest payload and admitted CPU model after G1.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W14"
+      },
+      {
+        "id": "W18",
+        "group": "decision",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W04",
+          "W06",
+          "W07",
+          "W15"
+        ],
+        "next_action": "D16 keeps providers disabled. Any activation needs separate provider, data and cost authority. No key requested.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W18"
+      },
+      {
+        "id": "W19",
+        "group": "hardware",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W04",
+          "W05",
+          "W06",
+          "W08"
+        ],
+        "next_action": "No second authorized PC or relay for independent pairing, disconnect and power measurements.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W19"
+      },
+      {
+        "id": "W20",
+        "group": "decision",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W10",
+          "W14",
+          "W15"
+        ],
+        "next_action": "Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W20"
+      },
+      {
+        "id": "W21",
+        "group": "data",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W00",
+          "W01",
+          "W02"
+        ],
+        "next_action": "All 56 routes match session 10. Recover original digests for the 29 historical size-only entries, APK evidence and a credential-isolated offline browser.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W21"
+      },
+      {
+        "id": "W22",
+        "group": "hardware",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W09",
+          "W11",
+          "W15",
+          "W19"
+        ],
+        "next_action": "Provide a disposable approved accelerated Android target and an identified source build. The only visible AVD belongs to another project. Keep the School Hunt and Endless Corgi distinct.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W22"
+      },
+      {
+        "id": "W23",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "W16",
+          "W17",
+          "W18",
+          "W19",
+          "W20",
+          "W21",
+          "W22",
+          "W03",
+          "W04",
+          "W05",
+          "W06"
+        ],
+        "next_action": "Finish G1 real inference and controller faults before workspace composition and common-candidate testing.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W23"
+      },
+      {
+        "id": "W24",
+        "group": "decision",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W23"
+        ],
+        "next_action": "No signed OS and packaged previews with the site, rollback proof and public launch approval.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W24"
+      },
+      {
+        "id": "W25",
+        "group": "data",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W03",
+          "W06",
+          "W09",
+          "W11"
+        ],
+        "next_action": "Independent custodian must run the frozen scoring kit on at least 20 privately retained cases. Return only scores and hashes.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W25"
+      },
+      {
+        "id": "W26",
+        "group": "decision",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W23",
+          "W24"
+        ],
+        "next_action": "Require digest-bound consent and actual scanner evidence in the product path, plus an authorized independent participant. Trial verdicts were simulated.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W26"
+      },
+      {
+        "id": "W27",
+        "group": "decision",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_OWNER",
+        "deps": [
+          "W19",
+          "W26"
+        ],
+        "next_action": "Independent participants and a reviewed isolation and attribution policy remain absent. Fresh direct retry counters cannot repair unknown historical totals.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W27"
+      },
+      {
+        "id": "HI-03",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "HI-00",
+          "S0-02"
+        ],
+        "next_action": "Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-03"
+      },
+      {
+        "id": "HI-04",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "S0-02",
+          "S0-04"
+        ],
+        "next_action": "Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-04"
+      },
+      {
+        "id": "HI-05",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "S0-02",
+          "S0-04",
+          "S0-03"
+        ],
+        "next_action": "Reuse the pinned DeerFlow source metadata. P6 installation waits for G1, dependency resolution and an isolated compatible engine.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-05"
+      },
+      {
+        "id": "HI-06",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "HI-02",
+          "S0-02"
+        ],
+        "next_action": "Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-06"
+      },
+      {
+        "id": "HI-08",
+        "group": "engineering",
+        "status": "BLOCKED",
+        "ledger": "BLOCKED_HARD",
+        "deps": [
+          "W11",
+          "W25",
+          "S0-02"
+        ],
+        "next_action": "No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness².",
+        "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-08"
+      }
+    ]
+  },
+  "status_by_requirement": {
+    "path": "receipts/release-readiness-session14.json",
+    "bytes": 29324,
+    "sha256": "ccff29caf7cd438334e2edaa37373f32148d319b6a2189f8e33bf0cd65864833"
+  },
+  "analysis": {
+    "path": "receipts/MASTER-session14.md",
+    "bytes": 10818,
+    "sha256": "03a0b356b55c2db903288bf21e733965d77a33ceec228543fff34ded8a0726a9"
+  },
+  "tested": {
+    "launch": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/genie.py",
+      "notes",
+      "help"
+    ],
+    "resume": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/genie.py",
+      "notes",
+      "restart"
+    ],
+    "startup": "manual only"
+  },
+  "usage": {
+    "input_tokens": "unknown",
+    "cached_reads": "unknown",
+    "cached_writes": "unknown",
+    "output_tokens": "unknown",
+    "reasoning_tokens": "unknown",
+    "tool_schema_tokens": "unknown",
+    "tokens_per_result": "unknown",
+    "model_calls_in_five_fixture_jobs": 0,
+    "live_trials": 0,
+    "paid_api_spend": 0,
+    "peak_ram": "unknown",
+    "peak_vram": "unknown",
+    "dropped_frames": "unknown",
+    "stop_latency": "unknown",
+    "savings": "unknown",
+    "fixture_attempts_per_persisted_job": 1,
+    "fixture_retries": 0,
+    "elapsed_s_from_protection": 3473.58
+  },
+  "gates": {
+    "G1": {
+      "status": "BLOCKED",
+      "evidence": "receipts/MASTER-session14.md",
+      "reason": "Local inference, authorization and full controller faults"
+    },
+    "G2": {
+      "status": "BLOCKED",
+      "evidence": "receipts/MASTER-session14.md",
+      "reason": "Requires G1"
+    },
+    "G3": {
+      "status": "BLOCKED",
+      "evidence": "receipts/MASTER-session14.md",
+      "reason": "Requires G1, a common admitted payload and built candidates"
+    },
+    "G4": {
+      "status": "BLOCKED",
+      "evidence": "receipts/MASTER-session14.md",
+      "reason": "Needs G3 for each installed base"
+    },
+    "G5": {
+      "status": "BLOCKED",
+      "evidence": "receipts/MASTER-session14.md",
+      "reason": "Needs G2 and authorized desktop isolation"
+    }
+  },
+  "runlog_initial": "842d6d051147f136e384a3d9999211671d0904b5f80eb31fcd3c5a2d1aff59ed",
+  "runlog_prefix": "a3fe1ac060a653e4352168383b224cb0f76d4ca469a6fed7e583c779b13ab33b",
+  "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "applicable_image_cells": {
+    "BLOCKED": 12,
+    "UNRUN": 32
+  },
+  "started": "2026-12-16T02:57:09.313484+00:00",
+  "launch": [
+    {
+      "log": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/commands.jsonl",
+        "bytes": 18409,
+        "sha256": "f6ab461e5908e03704bb3b7fb5180a1bad1e651af119a1087ff88e962f4c6671"
+      },
+      "count": 25,
+      "cli_seconds": [
+        5.344,
+        4.406,
+        4.297,
+        2.625,
+        2.422,
+        2.437,
+        95.187,
+        4.109,
+        3.844,
+        3.531,
+        8.703,
+        8.0,
+        38.047,
+        3.594,
+        3.704,
+        2.125,
+        3.484,
+        3.468,
+        5.469
+      ],
+      "median_seconds": 3.844,
+      "max_seconds": 95.187,
+      "scope": "Heterogeneous Windows CLI calls excluding help and PDF render. No speed comparison."
+    },
+    {
+      "log": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-reopen/commands.jsonl",
+        "bytes": 18462,
+        "sha256": "2f65e3a4364c33197a17e11533b8b4263da1c65f0923b8f9253a2866ff00a8d8"
+      },
+      "count": 25,
+      "cli_seconds": [
+        2.765,
+        2.812,
+        2.938,
+        3.156,
+        2.703,
+        3.062,
+        2.61,
+        4.375,
+        4.516,
+        4.375,
+        4.438,
+        5.063,
+        2.562,
+        5.093,
+        4.735,
+        3.047,
+        4.781,
+        4.843,
+        6.813
+      ],
+      "median_seconds": 4.375,
+      "max_seconds": 6.813,
+      "scope": "Heterogeneous Windows CLI calls excluding help and PDF render. No speed comparison."
+    }
+  ],
+  "capabilities": [
+    {
+      "adapter": "pantheon.lexrank",
+      "cancel": "stop at barrier",
+      "devices": [
+        "Windows local"
+      ],
+      "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+      "fallback": "open verified result only",
+      "id": "hive:cap:C07",
+      "inputs": "schema:rank_candidates@v1",
+      "outputs": "schema:ranked_evidence@v1",
+      "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+      "probe": "pins + Pantheon support",
+      "resources": "CPU only / 20 MiB",
+      "rights": "A2 synthetic notes only",
+      "rollback": "W15 desk",
+      "verifier": "verifier:operator-envelope-reference@v1",
+      "version": 1
+    },
+    {
+      "adapter": "genie_notes",
+      "cancel": "stop at barrier",
+      "devices": [
+        "Windows local"
+      ],
+      "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+      "fallback": "open verified result only",
+      "id": "HIVE-049",
+      "inputs": "genie-notes-v1",
+      "outputs": "md+static-html+pdf-text-v1",
+      "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+      "probe": "pins + Pantheon support",
+      "resources": "CPU only / 20 MiB",
+      "rights": "A2 synthetic notes only",
+      "rollback": "W15 desk",
+      "verifier": "genie_notes.verify",
+      "version": 1
+    },
+    {
+      "adapter": "file_pack",
+      "cancel": "stop at barrier",
+      "devices": [
+        "Windows local"
+      ],
+      "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+      "fallback": "open verified result only",
+      "id": "HIVE-023",
+      "inputs": "sorted-manifest-v1",
+      "outputs": "canonical-zip-v1",
+      "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+      "probe": "pins + Pantheon support",
+      "resources": "CPU only / 20 MiB",
+      "rights": "A2 synthetic notes only",
+      "rollback": "W15 desk",
+      "verifier": "file_primitives._unpack",
+      "version": 1
+    }
+  ],
+  "jobs": [
+    {
+      "job": "wo-80b057d07c78e7f3",
+      "pair": "harbor",
+      "recipe": "compare",
+      "artifact": "11b73784d55041c9c2317542f1855749273531e18c76ce33348b3d53ad4cedf7",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/evidence.json",
+          "bytes": 2362,
+          "sha256": "fde2f16243b8bbf8a24ef7af2d9ec43bbbb5519cdd1b4268d35974ae7c01897e"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "a1bb5eacc54054f1300114800dfcdbe1e9c303cfd0c1984e3c629c8367096e09"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/report.html",
+          "bytes": 798,
+          "sha256": "bdee9ca335bdb57f69a8ea73d9810009fb6687b45ff70f899cbddf07f98be3ed"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/report.md",
+          "bytes": 787,
+          "sha256": "8aac1e5a930f6041699c7477b42fb4fc8d9d2ebd1e584d275a86d2ac63b573db"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/report.pdf",
+          "bytes": 2387,
+          "sha256": "76e704b059dfba63d89467e123016e2f3940358ac3a640e9b9956379c0aafdfc"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "00247d3781f9e154f5b4ed5da4fb4e1a95f518fa2d016f8d9ab522388e30adec",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 253,
+          "chunks": 1,
+          "largest_chunk": 253
+        },
+        {
+          "bytes": 248,
+          "chunks": 1,
+          "largest_chunk": 248
+        }
+      ],
+      "model_calls": 0,
+      "citations": 4,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/harbor-compare.png",
+        "bytes": 47393,
+        "sha256": "a53144fff39df5189fd9afc6d0ed9bb3cbcdd03f185e3f028117d43b172d80d6"
+      }
+    },
+    {
+      "job": "wo-eb210e838831b6ec",
+      "pair": "orchard",
+      "recipe": "compare",
+      "artifact": "8f592aa54d3e971b0f2e057479351249fcf8020b155493464d9d66a03aa9be04",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/evidence.json",
+          "bytes": 2325,
+          "sha256": "2f6e1a7424b5b2229a9ce2de859249aab85df0e25759d997b103aa2f3712d868"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "433ff15294988282a02f9bce887426011f74815241664daa646e5fe677fa5971"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/report.html",
+          "bytes": 780,
+          "sha256": "dbd7fbc74331ed7cd298382e82a25c815e03357e6e36dc17bd082082f1f5e397"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/report.md",
+          "bytes": 769,
+          "sha256": "91bc0936734f151d93df9ad7eddde2c54038c9d0b8edadbf25508e665261e721"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/report.pdf",
+          "bytes": 2351,
+          "sha256": "90f61aac3f6750d6ebbdcc35fc5d85331d7975c79368fc759f3df9b9651000ab"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "82a46f9b420cbc7a651e57ad3a31a30c479544329762f68a5cf90c1e98497a75",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 239,
+          "chunks": 1,
+          "largest_chunk": 239
+        },
+        {
+          "bytes": 243,
+          "chunks": 1,
+          "largest_chunk": 243
+        }
+      ],
+      "model_calls": 0,
+      "citations": 4,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/orchard-compare.png",
+        "bytes": 49182,
+        "sha256": "6c46bf3df13b58b771fc4995b48b99e0ac114404d53e057c8100745cdb445a94"
+      }
+    },
+    {
+      "job": "wo-bffe41a94f4114ea",
+      "pair": "atlas",
+      "recipe": "compare",
+      "artifact": "21c71b16af565e6ef0bf76ea565c1601cc7e8c114f06c915e69e09bb39b06c15",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/evidence.json",
+          "bytes": 2335,
+          "sha256": "116c2c0bcdd3b69ad05e6a32ac1e682e62d937d103e859dd7f4a90b63adb7212"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "6028fb4075bfb6677edbcc2a5197be896c7cdf6548d90fcd1f8cb04abb984a7a"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/report.html",
+          "bytes": 780,
+          "sha256": "d43a0193a724ecbc5baa6b50e6e368da99a977472991c4492dda66a8568877c9"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/report.md",
+          "bytes": 769,
+          "sha256": "887b99dc38030d6557dd4e7b16d0234f9ef922110787e0aab865fafd5d586b3a"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/report.pdf",
+          "bytes": 2351,
+          "sha256": "fa2f6ae441969fad9d5aceab3138a47bbf26b254dd9cde0b7cc56ed2aa52b5f6"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "b61328ed04d87babaf8cdc708cf5845fe68bdad8440c7dd3b6fb21071d3f35a3",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 22437,
+          "chunks": 17,
+          "largest_chunk": 1505
+        },
+        {
+          "bytes": 22447,
+          "chunks": 17,
+          "largest_chunk": 1505
+        }
+      ],
+      "model_calls": 0,
+      "citations": 4,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/atlas-compare.png",
+        "bytes": 46774,
+        "sha256": "8f6ad55054279f6cdb11de29b583278e74815f34aa8f893cfd130fcf959e94b8"
+      }
+    },
+    {
+      "job": "wo-4e02abcb577bfcad",
+      "pair": "harbor",
+      "recipe": "checklist",
+      "artifact": "c3389c2e01ec4c6eeb42539e63ade8af43f9070513d06b76ae1fdd54ca6af5b1",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/evidence.json",
+          "bytes": 1846,
+          "sha256": "c7ed136dff8109106b7633e5e2e7a83d00c60f8a1f952a2a8ce8c6ac9f65c070"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "eb55bf6bbf17277f5630f3b40e363ab9415eca7414c3f5b43c3f29928fa21d79"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/report.html",
+          "bytes": 626,
+          "sha256": "7b6146085e73728806c978df723b56fc4893667fa537ecd09d582427de135fd4"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/report.md",
+          "bytes": 615,
+          "sha256": "9f1ae8ad269f6b8bc4adfea0e324ed9652a63eb6cf1b64cde459a10611357048"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/report.pdf",
+          "bytes": 1994,
+          "sha256": "62ce45ba773bb5d7a7738246ee6bb282737904f231e9cc82fcea705fd144e0ee"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "acc58e4c7c704d92a7a52fb82845f581396b1aac2c766e324e4b2363203e342d",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 253,
+          "chunks": 1,
+          "largest_chunk": 253
+        },
+        {
+          "bytes": 248,
+          "chunks": 1,
+          "largest_chunk": 248
+        }
+      ],
+      "model_calls": 0,
+      "citations": 3,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/harbor-checklist.png",
+        "bytes": 38191,
+        "sha256": "d2ce5c1b436d073232cd088de182b18adbc42f6f6f9fe5705d63999facd92c74"
+      }
+    },
+    {
+      "job": "wo-1511ceebf20f7cb2",
+      "pair": "orchard",
+      "recipe": "checklist",
+      "artifact": "69e7682e328356be0da1bc9cf6b8a824a6649298c1c133767f78171187ecb1a7",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/evidence.json",
+          "bytes": 1839,
+          "sha256": "4a8fbbe2aa416648cd75b3b70d442add69a41ff79b9b37951ad3e1bfbc105c97"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "e27ce2d4171cc8b459887f99a362ccaec21e77b3a62907fd6fe991dc5ce6c888"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/report.html",
+          "bytes": 623,
+          "sha256": "d1ccf2540fad004d4428a5fa73891ff752f10c505d42cc7178ab43943a52737c"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/report.md",
+          "bytes": 612,
+          "sha256": "723252e5d226f8f7b0475af84eccc09e2b7f24c8714e5a86d2ee1c2c37102001"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/report.pdf",
+          "bytes": 1988,
+          "sha256": "edfba1b2b4523675b977bb9c3df2990e020a87bb2e6afa3e0a79ad3ab79ac467"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "2bd4b0929b670737dce6d8a535d245d1ef0db3f09615da0218e54390c297d63e",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 239,
+          "chunks": 1,
+          "largest_chunk": 239
+        },
+        {
+          "bytes": 243,
+          "chunks": 1,
+          "largest_chunk": 243
+        }
+      ],
+      "model_calls": 0,
+      "citations": 3,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/orchard-checklist.png",
+        "bytes": 39076,
+        "sha256": "e3b028bfbbcab5676a36feaf6202d4da5370300a144795305b2d226af7f242c3"
+      }
+    }
+  ],
+  "fixture_score": {
+    "baseline": {
+      "calls": 10,
+      "exact": 4,
+      "unavailable": 0,
+      "wrong": 6
+    },
+    "exact_delta": 6,
+    "regressions": 0,
+    "selected": {
+      "calls": 10,
+      "exact": 10,
+      "unavailable": 0,
+      "wrong": 0
+    },
+    "tied": 4,
+    "unknown": 0,
+    "wins": 6
+  },
+  "recovery": {
+    "duplicate_attempt_refused": true,
+    "duplicate_content_refused": true,
+    "measured": {
+      "attempts": 2,
+      "copied": 0,
+      "distinct_input_bytes": 128,
+      "distinct_inputs": 1,
+      "input_bytes": 256,
+      "retries": 1
+    },
+    "missing_connection_total": null,
+    "missing_copy_counter": null,
+    "synthetic_distinct_control": 2
+  },
+  "intake": {
+    "previous_targets": 24,
+    "appendix_A": 20,
+    "appendix_B": 114,
+    "metadata_only": 18,
+    "prior_crosslinks": 11
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "portal",
+  "repo": "flatpak/xdg-desktop-portal",
+  "utc": "2026-12-16T02:54:24.075483+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/commits?per_page=1",
+      "utc": "2026-12-16T02:54:24.104558+00:00",
+      "code": 200,
+      "quota": "54",
+      "bytes": 3576,
+      "sha256": "865ef33291b3b2d64e9008f1b72f0acce2eba79b092e89da15022c5d666f3370"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/license?ref=dcb3b7bf29f26517895f70f7827a8837c936671d",
+      "utc": "2026-12-16T02:54:24.442302+00:00",
+      "code": 404,
+      "quota": "53"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/git/trees/dcb3b7bf29f26517895f70f7827a8837c936671d",
+      "utc": "2026-12-16T02:54:24.717129+00:00",
+      "code": 200,
+      "quota": "52",
+      "bytes": 5955,
+      "sha256": "d7f706e0aee8e81dae31f11be3d99abf10e4e4c41c6e12c4ad4b6da405a5b851"
+    }
+  ],
+  "bytes": 9531,
+  "terms": [],
+  "revision": "dcb3b7bf29f26517895f70f7827a8837c936671d",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T00:22:39Z",
+  "host_signature_claim": false,
+  "tree": "e2ce611c78d4ff2f607d0117dc1809dbaa71886a",
+  "upstream": "https://github.com/flatpak/xdg-desktop-portal/commit/dcb3b7bf29f26517895f70f7827a8837c936671d",
+  "error": "AssertionError",
+  "elapsed_seconds": 0.953
+}

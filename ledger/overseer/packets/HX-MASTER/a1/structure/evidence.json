@@ -1,0 +1,393 @@
+{
+  "W03": {
+    "cause": null,
+    "diagnostics_passed": 6,
+    "failure_sha256": "b1aa2631bae714f2d8b78ecfb855447b0811b4e3262351b8abbd01a3758ed4ed",
+    "gap": "No historical source index or stage. Controlled timeout with four-second deadline and cleanup is separate.",
+    "original": "ledger\\overseer\\packets\\W03-COMPOSITE\\a1\\after-test.log",
+    "original_exit": 1,
+    "reproduced_in_selected_baseline": false,
+    "symptom": "No decision when test read result.passed",
+    "traced": 3
+  },
+  "W18": {
+    "billed_calls": null,
+    "decision_sha256": "77d4de2c4b1b94e8291c8d5626793d702ca208eb12b435a69913bd30359d5b39",
+    "fixture_model_calls": 0,
+    "gap": "Unregistered sample requested zero tokens. Separate over-limit refusal and independent billing observation absent. Keep D16 active.",
+    "invalid_decisions": 9,
+    "invalid_reviews": 12,
+    "model_route": "BLOCKED",
+    "observed_socket_events": 0,
+    "same_held_local_job_resumed": true
+  },
+  "W19_W26_W27": {
+    "after": {
+      "distinct_inputs": 2,
+      "observations": 9,
+      "samples": {
+        "copy": {
+          "accepted": 4,
+          "attempts": 6,
+          "cancelled": 2,
+          "copied": 17642,
+          "errors": 0,
+          "input": 9600,
+          "receipts": 4,
+          "rx": 3555,
+          "ticks": 219,
+          "tx": 15877,
+          "work_bytes": 12706
+        },
+        "direct": {
+          "accepted": 4,
+          "attempts": 6,
+          "cancelled": 2,
+          "copied": 0,
+          "errors": 0,
+          "input": 9600,
+          "receipts": 4,
+          "rx": 3550,
+          "ticks": 81,
+          "tx": 15873,
+          "work_bytes": 12706
+        },
+        "quarantine_contract": {
+          "imports": 0,
+          "input_bytes": 664,
+          "operations": 22,
+          "staged_bytes": 1314,
+          "ticks": 39
+        },
+        "quarantine_security": {
+          "bad_signatures": 3,
+          "imports": 0,
+          "input_bytes": 25774,
+          "operations": 48,
+          "signed_rejections": 24,
+          "staged_bytes": 650,
+          "ticks": 256
+        },
+        "quarantine_test": {
+          "imports": 1,
+          "input_bytes": 1992,
+          "operations": 8,
+          "staged_bytes": 1314,
+          "ticks": 35
+        },
+        "recovery": {
+          "content": "A",
+          "copied": null,
+          "raw": "COUNT disconnect 1 attempts 2 accepted 1 receipts 1 bytes 256 retry 1 stale_rejected 1",
+          "ticks_lower_bound": 4,
+          "total": null
+        }
+      },
+      "ticks_lower_bound": 634,
+      "ticks_total": null
+    },
+    "before": {
+      "distinct_inputs": 2,
+      "observations": 9,
+      "samples": {
+        "copy": {
+          "accepted": 4,
+          "attempts": 6,
+          "cancelled": 2,
+          "copied": 17639,
+          "errors": 0,
+          "input": 9600,
+          "receipts": 4,
+          "rx": 3550,
+          "ticks": 219,
+          "tx": 15876,
+          "work_bytes": 12706
+        },
+        "direct": {
+          "accepted": 4,
+          "attempts": 6,
+          "cancelled": 2,
+          "copied": 0,
+          "errors": 0,
+          "input": 9600,
+          "receipts": 4,
+          "rx": 3549,
+          "ticks": 81,
+          "tx": 15875,
+          "work_bytes": 12706
+        },
+        "quarantine_contract": {
+          "imports": 0,
+          "input_bytes": 664,
+          "operations": 22,
+          "staged_bytes": 1314,
+          "ticks": 39
+        },
+        "quarantine_security": {
+          "bad_signatures": 3,
+          "imports": 0,
+          "input_bytes": 25772,
+          "operations": 48,
+          "signed_rejections": 24,
+          "staged_bytes": 650,
+          "ticks": 256
+        },
+        "quarantine_test": {
+          "imports": 1,
+          "input_bytes": 1992,
+          "operations": 8,
+          "staged_bytes": 1314,
+          "ticks": 35
+        },
+        "recovery": {
+          "content": "A",
+          "copied": null,
+          "raw": "COUNT disconnect 1 attempts 2 accepted 1 receipts 1 bytes 256 retry 1 stale_rejected 1",
+          "ticks_lower_bound": 4,
+          "total": null
+        }
+      },
+      "ticks_lower_bound": 634,
+      "ticks_total": null
+    },
+    "rerun": {
+      "distinct_inputs": 2,
+      "observations": 9,
+      "samples": {
+        "copy": {
+          "accepted": 4,
+          "attempts": 6,
+          "cancelled": 2,
+          "copied": 17638,
+          "errors": 0,
+          "input": 9600,
+          "receipts": 4,
+          "rx": 3551,
+          "ticks": 219,
+          "tx": 15874,
+          "work_bytes": 12706
+        },
+        "direct": {
+          "accepted": 4,
+          "attempts": 6,
+          "cancelled": 2,
+          "copied": 0,
+          "errors": 0,
+          "input": 9600,
+          "receipts": 4,
+          "rx": 3554,
+          "ticks": 81,
+          "tx": 15877,
+          "work_bytes": 12706
+        },
+        "quarantine_contract": {
+          "imports": 0,
+          "input_bytes": 664,
+          "operations": 22,
+          "staged_bytes": 1314,
+          "ticks": 39
+        },
+        "quarantine_security": {
+          "bad_signatures": 3,
+          "imports": 0,
+          "input_bytes": 25774,
+          "operations": 48,
+          "signed_rejections": 24,
+          "staged_bytes": 650,
+          "ticks": 256
+        },
+        "quarantine_test": {
+          "imports": 1,
+          "input_bytes": 1992,
+          "operations": 8,
+          "staged_bytes": 1314,
+          "ticks": 35
+        },
+        "recovery": {
+          "content": "A",
+          "copied": null,
+          "raw": "COUNT disconnect 1 attempts 2 accepted 1 receipts 1 bytes 256 retry 1 stale_rejected 1",
+          "ticks_lower_bound": 4,
+          "total": null
+        }
+      },
+      "ticks_lower_bound": 634,
+      "ticks_total": null
+    }
+  },
+  "baseline_attempts": {
+    "W03-COMPOSITE/contract": [
+      {
+        "exit": 0,
+        "pointer": "baseline.jsonl#L16",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "466562e87834e6a1851a2b0749e3cb553860be205b66d444b67e9438b849cfa4"
+      }
+    ],
+    "W03-COMPOSITE/security": [
+      {
+        "exit": 0,
+        "pointer": "baseline.jsonl#L19",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "6f2cb1267f3bd0c4bf292611911a9835035ce34df594c09c8d7921c0c955345c"
+      }
+    ],
+    "W03-COMPOSITE/test": [
+      {
+        "exit": 0,
+        "pointer": "baseline.jsonl#L14",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "5481d1a8ce3e95af09f8b713e0bb4218049264934e540787f9f54c9f6f43a31b"
+      }
+    ],
+    "W18-LOCAL/contract": [
+      {
+        "exit": 1,
+        "pointer": "baseline-pinned.jsonl#L48",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "41d41bf222cc450019344b3e69883c7b58593f2e88ecd4b094650a58f27d6c58"
+      },
+      {
+        "exit": 0,
+        "pointer": "reduced.jsonl#L18",
+        "revision": "df7fde70fec0f20d3184ba357fdc079f805b742c",
+        "sha256": "95516bb48b4048ab2d54e7e84632ae3cc28461722f39e72f997b6819cb558694"
+      }
+    ],
+    "W18-LOCAL/security": [
+      {
+        "exit": 0,
+        "pointer": "baseline-pinned.jsonl#L49",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "fc8ce2b200742d58b7be8a81007861dd69ca343f57a6f4cd63eca79c9bdf02ef"
+      }
+    ],
+    "W18-LOCAL/test": [
+      {
+        "exit": 1,
+        "pointer": "baseline-pinned.jsonl#L45",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "beba595eb4b8773fb212ea3a6a450cd8364d9307eefdb26e1a4a1f9f0062d5d0"
+      },
+      {
+        "exit": 0,
+        "pointer": "reduced.jsonl#L16",
+        "revision": "df7fde70fec0f20d3184ba357fdc079f805b742c",
+        "sha256": "bc3ab2631b586cf0fea514cff25e5e6bc7a224445775109d587f8e4809c16ba7"
+      }
+    ],
+    "W19-PAIR/contract": [
+      {
+        "exit": 1,
+        "pointer": "baseline-tail.jsonl#L11",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "b880984eca07b5017dd2525b75f2020c855cbf8f82f5cbbf34fb0b6a7216bc97"
+      },
+      {
+        "exit": 0,
+        "pointer": "reduced.jsonl#L17",
+        "revision": "df7fde70fec0f20d3184ba357fdc079f805b742c",
+        "sha256": "b9804b78d413f9ff021a873531f5312082023979025a5862263d82ee7bfe1769"
+      }
+    ],
+    "W19-PAIR/security": [
+      {
+        "exit": 0,
+        "pointer": "baseline-tail.jsonl#L12",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "c0b34ef29db02000b2fa12940e3641468316690ac5c25e388ecd2593e4365782"
+      }
+    ],
+    "W19-PAIR/test": [
+      {
+        "exit": 1,
+        "pointer": "baseline-tail.jsonl#L10",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "a2d528c3454a2aefa3c93193d3206912cfada61ca2bb8d7f971c07ed412f0b83"
+      },
+      {
+        "exit": 0,
+        "pointer": "reduced.jsonl#L14",
+        "revision": "df7fde70fec0f20d3184ba357fdc079f805b742c",
+        "sha256": "1db5dab53af4131cc1476c53dab4aa2c070d220e98502863d46f23bc9dc3418d"
+      }
+    ],
+    "W26-QUARANTINE/contract": [
+      {
+        "exit": 0,
+        "pointer": "baseline-tail.jsonl#L17",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "24cf7619db39541c3185d8db75c87b52c766ab8eda96438135eb2bc38bacf1b6"
+      }
+    ],
+    "W26-QUARANTINE/security": [
+      {
+        "exit": 0,
+        "pointer": "baseline-tail.jsonl#L18",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "b24c9c2a4e6c522957a830d7680b9d0e2fa64d848eae9a55dcc28ff952aba524"
+      }
+    ],
+    "W26-QUARANTINE/test": [
+      {
+        "exit": 0,
+        "pointer": "baseline-tail.jsonl#L16",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "bd6bf8784b0adc57bd1c01d2350a77c8468fee47f00805ed7bd7d81a7da769c3"
+      }
+    ],
+    "W27-SIM/contract": [
+      {
+        "exit": 0,
+        "pointer": "baseline-pinned.jsonl#L41",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "b5f1af6b4a0aad4fc4d1ef68d2341ea0392f5e34472fbeb5e713fe9f60d635ba"
+      }
+    ],
+    "W27-SIM/security": [
+      {
+        "exit": 0,
+        "pointer": "baseline-pinned.jsonl#L42",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "25b5eb76dcf542a9120bfaec36cfd3ea30962af1bb78a620df1198171a5377d1"
+      }
+    ],
+    "W27-SIM/test": [
+      {
+        "exit": 0,
+        "pointer": "baseline-pinned.jsonl#L40",
+        "revision": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+        "sha256": "a241e50750dbe9bde701905dea04be40410d398932f06e01025174aab54f4de2"
+      }
+    ]
+  },
+  "baseline_sha256": "408168e22aa4be7090c76546bfe1e2d47c111274667d772fb8a81d0278bbc2c5",
+  "branch": "hx/next03-20261213",
+  "content_sha256": {
+    "A": "471fb943aa23c511f6f72f8d1652d9c880cfa392ad80503120547703e56a2be5",
+    "B": "12adc9dff80688800f2f591f0da6ab2f8109d61d910697801f57669ec0d719d3"
+  },
+  "head": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "historical_only": {
+    "credit": 0,
+    "distinct_inputs": 2,
+    "gap": "Missing copy observation on both recovery connections. The separate baseline rerun is excluded.",
+    "observations": 18,
+    "ticks_lower_bound": 1268,
+    "ticks_total": null
+  },
+  "scope": "Fixture evidence recheck only. No live task, activation, participant, billing or credit.",
+  "script_sha256": "116da9be8e8751f3fbcad0d4a9c9eebb0607937effe4deb03668df45ca0a6b2d",
+  "sources_git_sha256": {
+    "scaffold/durable/composite_verification.py": "9f65c779268206ea8f223efa24071fec3b1010666a1f1ee0732e4efecfd3dff3",
+    "scaffold/durable/test_composite_verification.py": "26a1bf8afd8657eb3bf4f248655be24ed04a904c14f2a1cc8d5b5286cc77341d",
+    "scaffold/runner/paired_trial.py": "eca8fd66b8e132dbc4c2760d37dbe9c2fda8bd17e7097fdfcb18cb04794b63e4",
+    "scaffold/runner/skill_quarantine.py": "f76d9e7c61cc7f33b96d6b58c1376ea3b105411f9aeccc61e88130ea5bcebcbc",
+    "scaffold/runner/test_paired_trial.py": "682c78a5f038ead338c175c2bab222dfc6169c494c7f5bee01fc9deff4201786",
+    "scaffold/runner/test_skill_quarantine.py": "119ac07a17223795dd4f092d614fc56918809edc1b42b124d33a74f42253d107",
+    "scaffold/workspace/provider_settings.py": "34a3beb12f8a8e185bbfcc6a2898a537ceadf0a35cd3eaee9dfa5328558ef986",
+    "scaffold/workspace/test_provider_settings.py": "2cd58b10ca0bda3816f67877715f6b65060dca8c02ecee6f4391cee00f352bc2",
+    "tools/check_contribution_scenarios.py": "fa6e7338cc8f09c92aabd2a3c370c970e35c7b854bb64b12eb728322a9e4f927",
+    "tools/test_contribution_scenarios.py": "75717828e33e19f465f3c6985f3f091411678b8b9030861184a3ff0ebf247381"
+  }
+}

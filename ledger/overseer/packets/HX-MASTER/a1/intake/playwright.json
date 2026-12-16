@@ -1,0 +1,48 @@
+{
+  "id": "playwright",
+  "repo": "microsoft/playwright",
+  "utc": "2026-12-16T02:54:27.573106+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/microsoft/playwright/commits?per_page=1",
+      "utc": "2026-12-16T02:54:27.588118+00:00",
+      "code": 200,
+      "quota": "45",
+      "bytes": 4405,
+      "sha256": "65bc50c66db5735cfb13becbe4e22f94b2479ccdf6e8267e237d1dc6b11c875b"
+    },
+    {
+      "url": "https://api.github.com/repos/microsoft/playwright/license?ref=bc164873ac80976fdef1f27fa9ca05a376ab712b",
+      "utc": "2026-12-16T02:54:27.953681+00:00",
+      "code": 200,
+      "quota": "44",
+      "bytes": 17095,
+      "sha256": "277d2a535df3506ce024eb3f149324ed76bd88e8992c205b6ed90b373b23e0fe"
+    }
+  ],
+  "bytes": 21500,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/microsoft/playwright/license?ref=bc164873ac80976fdef1f27fa9ca05a376ab712b",
+      "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb",
+      "bytes": 11601,
+      "git_blob_verified": "df112373eb2e23e459bf93ec412be1764dc5a38b",
+      "upstream_id": "Apache-2.0",
+      "markers": [
+        "Apache-2.0",
+        "commercial",
+        "attribution"
+      ]
+    }
+  ],
+  "revision": "bc164873ac80976fdef1f27fa9ca05a376ab712b",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T23:01:36Z",
+  "host_signature_claim": true,
+  "tree": "520d1f35e9a93ae3debc2c5dfd66a66a5af170be",
+  "upstream": "https://github.com/microsoft/playwright/commit/bc164873ac80976fdef1f27fa9ca05a376ab712b",
+  "elapsed_seconds": 0.891
+}

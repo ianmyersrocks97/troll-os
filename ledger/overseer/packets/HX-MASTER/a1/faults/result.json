@@ -1,0 +1,258 @@
+{
+  "utc": "2026-12-16T03:30:03.764874+00:00",
+  "work": "W28-NOTES scoped P1 fault probes",
+  "implementation": "3caa9091ed207cf71159592379d4ba93cc625a4c",
+  "tested_head": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "branch": "hx/next03-20261213",
+  "workdir": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "disposition": "EXTEND isolated developer evidence only",
+  "status": "NOT_RUN",
+  "status_scope": "Full controller recovery and G1. No independent acceptance.",
+  "developer_checks": 17,
+  "verified_readback": [
+    "Current Genie and probe source SHA-256s match the run.",
+    "Two private stores passed SQLite integrity_check in a new process using mode=ro and immutable=1.",
+    "Delivery history after_ref digests, before_ref links and reconstructed final states verified directly. Both DBOS placeholders empty. No saved outputs, PASS receipts, native result events or acceptance events."
+  ],
+  "previous_attempt": {
+    "observed": {
+      "profile": "trial-f4ee9ab2",
+      "job": "wo-cbc7575915bdb8e1",
+      "sqlite_sha256": "516c9f381bdaa9618c6e63bd5f6f1709c4267921aa61d9544b7fd98d8096632d",
+      "integrity": "ok",
+      "final_state": "CLAIMED",
+      "attempt": 2,
+      "generation": 2,
+      "published": false,
+      "stored_proposal": false,
+      "trace": [
+        "genie.submitted",
+        "genie.claimed",
+        "genie.refused",
+        "genie.claimed",
+        "genie.claimed"
+      ],
+      "remaining_stage_files": [
+        "evidence.json",
+        "report.md"
+      ],
+      "accepted_event_count": 0
+    },
+    "failure": "probe.py line 172 incorrectly expected only evidence.json during injected ENOSPC. The renderer also staged report.md first. Both files match the saved stage manifest. probe2.py corrected the assertion and tested cancellation in a new profile. No product edits."
+  },
+  "completed_probe": {
+    "profile": "trial-21e3b5b3",
+    "job": "wo-eeff468829c18965",
+    "sqlite_sha256": "2616ff0dd5642060a82389c5874a35db23febc54eeb9b5c0ed3a4fc6d0b98833",
+    "integrity": "ok",
+    "final_state": "WITHDRAWN",
+    "attempt": 2,
+    "generation": 2,
+    "published": false,
+    "stored_proposal": false,
+    "trace": [
+      "genie.submitted",
+      "genie.claimed",
+      "genie.refused",
+      "genie.claimed",
+      "genie.claimed",
+      "genie.cancelled",
+      "genie.withdrawn"
+    ],
+    "remaining_stage_files": [],
+    "accepted_event_count": 0
+  },
+  "details": {
+    "utc": "2026-12-16T03:29:06.548726+00:00",
+    "head": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+    "branch": "hx/next03-20261213",
+    "profile": "trial-21e3b5b3",
+    "job": "wo-eeff468829c18965",
+    "probes": [
+      {
+        "name": "duplicate",
+        "kind": "real Pantheon submission and SQLite",
+        "utc": "2026-12-16T03:29:02.068663+00:00",
+        "job": "wo-eeff468829c18965",
+        "events": 3,
+        "duplicate": {
+          "job": "wo-eeff468829c18965",
+          "duplicate": true
+        }
+      },
+      {
+        "name": "owner lock",
+        "kind": "real same-process Windows byte-range contention and release",
+        "utc": "2026-12-16T03:29:02.113702+00:00",
+        "exception": "ValueError",
+        "reason": "controller busy"
+      },
+      {
+        "name": "locked database",
+        "kind": "real second SQLite writer, test connection busy_timeout=60 ms, no full controller retry",
+        "utc": "2026-12-16T03:29:02.978207+00:00",
+        "exception": "OperationalError",
+        "reason": "database is locked",
+        "after_release": "CLAIMED",
+        "attempt": 1
+      },
+      {
+        "name": "illegal early acceptance",
+        "kind": "real Store refusal and evidence event",
+        "utc": "2026-12-16T03:29:03.671757+00:00",
+        "exception": "ValueError",
+        "reason": "illegal transition"
+      },
+      {
+        "name": "superseded lease",
+        "kind": "real claim, commit entry fence, Store generation write rejection",
+        "utc": "2026-12-16T03:29:04.305592+00:00",
+        "old": 1,
+        "current": 2,
+        "publication": {
+          "exception": "ValueError",
+          "reason": "stale lease or control"
+        },
+        "update": {
+          "exception": "Fenced",
+          "reason": "stale owner rejected"
+        }
+      },
+      {
+        "name": "expired monotonic",
+        "kind": "in-process clock injection only, no sleep or clock modification",
+        "utc": "2026-12-16T03:29:04.311592+00:00",
+        "exception": "ValueError",
+        "reason": "stale lease or control"
+      },
+      {
+        "name": "expired time",
+        "kind": "in-process clock injection only, no sleep or clock modification",
+        "utc": "2026-12-16T03:29:04.319109+00:00",
+        "exception": "ValueError",
+        "reason": "stale lease or control"
+      },
+      {
+        "name": "torn checkpoint",
+        "kind": "real private SQLite KV/projection mismatch injected in one transaction, rollback and fresh Store read",
+        "utc": "2026-12-16T03:29:04.324626+00:00",
+        "exception": "ValueError",
+        "reason": "checkpoint missing or torn",
+        "restored": true
+      },
+      {
+        "name": "missing S05 registry",
+        "kind": "in-process selective read denial at native registry only",
+        "utc": "2026-12-16T03:29:04.353313+00:00",
+        "exception": "VerificationError",
+        "reason": "unreadable or malformed verifier registry"
+      },
+      {
+        "name": "no native verdict",
+        "kind": "real unranked job rejected by Journey.accepted",
+        "utc": "2026-12-16T03:29:04.455942+00:00",
+        "exception": "ValueError",
+        "reason": "S05 acceptance unavailable"
+      },
+      {
+        "name": "missing verdicts",
+        "kind": "unit injection of otherwise ready view with zero checks",
+        "utc": "2026-12-16T03:29:04.456942+00:00",
+        "exception": "ValueError",
+        "reason": "S05 verdict unavailable"
+      },
+      {
+        "name": "disk full during staging",
+        "kind": "native stage disk branch with injected acceptance input and OSError(28), real scoped writes, no resource exhaustion",
+        "utc": "2026-12-16T03:29:05.074077+00:00",
+        "exception": "OSError",
+        "reason": "[Errno 28] injected disk full",
+        "remaining": [
+          "evidence.json",
+          "report.md"
+        ],
+        "checkpoint": "submitted"
+      },
+      {
+        "name": "partial output hidden",
+        "kind": "real reopen after partial staging",
+        "utc": "2026-12-16T03:29:05.078107+00:00",
+        "exception": "ValueError",
+        "reason": "output unavailable CLAIMED"
+      },
+      {
+        "name": "new application identity",
+        "kind": "injected version digest on active job. No crash or new workflow started",
+        "utc": "2026-12-16T03:29:05.087621+00:00",
+        "exception": "ValueError",
+        "reason": "workflow or capability version changed"
+      },
+      {
+        "name": "cancel partial stage",
+        "kind": "real command, Task Control, purge and refusal of duplicate submission",
+        "utc": "2026-12-16T03:29:05.928623+00:00",
+        "removed": [
+          "evidence.json",
+          "report.md",
+          "step-1.input.json",
+          "step-2.input.json"
+        ],
+        "repeat": {
+          "exception": "ValueError",
+          "reason": "cancelled or withdrawn report"
+        }
+      },
+      {
+        "name": "withdrawal after cancellation",
+        "kind": "real tombstone, repeat withdrawal of same synthetic job. No index or memory zero-hit proof.",
+        "utc": "2026-12-16T03:29:06.542725+00:00",
+        "state": "WITHDRAWN"
+      },
+      {
+        "name": "torn private file",
+        "kind": "real partial temporary file detected and preserved",
+        "utc": "2026-12-16T03:29:06.545722+00:00",
+        "exception": "ValueError",
+        "reason": "torn private write, review required"
+      }
+    ],
+    "store_events": [
+      "genie.submitted",
+      "genie.claimed",
+      "genie.refused",
+      "genie.claimed",
+      "genie.claimed",
+      "genie.cancelled",
+      "genie.withdrawn"
+    ],
+    "published": false,
+    "blocked_effects": [],
+    "store_check": "ok",
+    "scope": "Developer probes only. No production controller boot, DBOS execution, ranking, inference, live host sleep, reboot or automatic recovery. No G1 verdict. Synthetic in-memory source map and reader, selective injections identified per probe. Audit hooks are process-level only.",
+    "next_action": "Independent full controller recovery tests after storage and verifier faults, with actual isolated ranking, workflow and restart."
+  },
+  "commands": [
+    "git rev-parse --show-toplevel",
+    "git rev-parse HEAD",
+    "git branch --show-current",
+    "git merge-base --is-ancestor 3caa9091ed207cf71159592379d4ba93cc625a4c HEAD",
+    "git diff --name-only 3caa9091ed207cf71159592379d4ba93cc625a4c HEAD -- scaffold",
+    "$py='D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe'",
+    "$out='ledger/overseer/packets/HX-MASTER/a1/faults'",
+    "Get-FileHash -LiteralPath $py",
+    "& $py -IB \"$out/probe.py\" (git rev-parse HEAD) (git branch --show-current)",
+    "& $py -IB \"$out/probe2.py\" (git rev-parse HEAD) (git branch --show-current)",
+    "& $py -IB \"$out/readback.py\""
+  ],
+  "limits": "Pinned interpreter. Runner host and Pantheon source pins checked. Unit scope excludes complete production boot preflight, OS-level network enforcement, actual sleep and controller restart. Python audit hook blocked any network or child process request. No application settings or physical resources altered. No model traffic. No clean shutdown or recovery claim based on synthetic data.",
+  "artifacts": {
+    "probe.py": "81b3e35d2188be2f38f9020e31c2cca1dc17137dd2c32a7af97b510c0336cd09",
+    "probe2.py": "447f2c34d939368992b93f31cec919d0db691bcc7feee5917e3eb46460162424",
+    "readback.py": "730b75c129d9c36f4144a669ebc9a6c5f35677520b1eede473e03754cb736ea7",
+    "trial-f4ee9ab2/events.jsonl": "5697bb44777a23d8becc938cea0dcaa2a6074b9eb0aaab619d3681815d87b1a7",
+    "trial-f4ee9ab2/sources.json": "f03df78358d50597132985073fd172070200156142cc5078ebc2740048cbf455",
+    "trial-21e3b5b3/sources.json": "25d399a00be391c1472b7ac5faedf80e9e352f6ee73ac06cda3a29e54879fa80",
+    "trial-21e3b5b3/events.jsonl": "a1dd9b4a8d16e38ec933083208adb81735232b2ef55d36792d8d778f040cb13a",
+    "trial-21e3b5b3/findings.json": "191d8c177885543a6e119f8cbcc4c38b6803da92b7d1184fbe2cfade83fccc40"
+  }
+}

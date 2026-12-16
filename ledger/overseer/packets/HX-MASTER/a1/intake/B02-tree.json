@@ -1,0 +1,138 @@
+{
+  "id": "B02",
+  "repo": "ag-ui-protocol/ag-ui",
+  "utc": "2026-12-16T02:54:33.423108+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/commits?per_page=1",
+      "utc": "2026-12-16T02:54:33.445108+00:00",
+      "code": 200,
+      "quota": "31",
+      "bytes": 4835,
+      "sha256": "590b4ea05d8e32a0564620c523f9186f4a0a470af29072f80562334e2ab13978"
+    },
+    {
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/license?ref=2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+      "utc": "2026-12-16T02:54:33.767825+00:00",
+      "code": 200,
+      "quota": "30",
+      "bytes": 2538,
+      "sha256": "761d9603327b0ee34178b1c6e2d58d0f5d548c0540eff0a6a333f8f3cdd2815d"
+    },
+    {
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/git/trees/2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+      "utc": "2026-12-16T02:54:34.103555+00:00",
+      "code": 200,
+      "quota": "29",
+      "bytes": 7824,
+      "sha256": "75303a965822b6edd27dd2650542baec8b18153a1754e6e876a55e59d68d160d"
+    },
+    {
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/git/trees/fdd80d2d9b6f17f7b0b134eef7c8c15ccdd88eff",
+      "utc": "2026-12-16T02:54:52.754025+00:00",
+      "code": 200,
+      "quota": "56",
+      "bytes": 7824,
+      "sha256": "96d3b64e8bec325bbf54d863e55b0d196be562374124711aabfbd57ceb8f0f85"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ag-ui-protocol/ag-ui/2ec31c15583f81bf6186c7ba77084b4cf07b9d32/README.md",
+      "utc": "2026-12-16T02:54:53.075275+00:00",
+      "code": 200,
+      "bytes": 19476,
+      "sha256": "667422d2a16f79baa207b3e340947554c17158a009b3476040e52c8399d18f62"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ag-ui-protocol/ag-ui/2ec31c15583f81bf6186c7ba77084b4cf07b9d32/package.json",
+      "utc": "2026-12-16T02:54:53.255182+00:00",
+      "code": 200,
+      "bytes": 2197,
+      "sha256": "c061005c30dda4ccf6bdbf478622b8bffc72a5ee00ec27a3731736ea96fd33f0"
+    }
+  ],
+  "bytes": 44694,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/license?ref=2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+      "sha256": "06dcddbb6908a0c6dd4a9e8ec822eea41d5a460a53089fecccc8a68049e99241",
+      "bytes": 1056,
+      "git_blob_verified": "b77bf2ab726c6e7cb5a81a9d3b7dc38266ebfd3d",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T22:18:58Z",
+  "host_signature_claim": true,
+  "tree": "fdd80d2d9b6f17f7b0b134eef7c8c15ccdd88eff",
+  "upstream": "https://github.com/ag-ui-protocol/ag-ui/commit/2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+  "elapsed_seconds": 1.844,
+  "initial_error": "AssertionError",
+  "top_names": [
+    ".claude-plugin",
+    ".claude",
+    ".coderabbit.yaml",
+    ".gitattributes",
+    ".github",
+    ".gitignore",
+    ".mcp.json",
+    ".node-version",
+    ".npmrc",
+    ".pnpmfile.cjs",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "CONTRIBUTING.md",
+    "DEPRECATIONS.md",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "apps",
+    "docs",
+    "eslint.config.base.mjs",
+    "integrations",
+    "jitpack.yml",
+    "lefthook.yml",
+    "middlewares",
+    "nx.json",
+    "package.json",
+    "patches",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "render.yaml",
+    "renovate.json",
+    "scripts",
+    "sdks",
+    "skills",
+    "spec"
+  ],
+  "manifest_markers": {
+    "README.md": {
+      "blob": "511991757bea32ccb96348a311469f0fd345c88b",
+      "keywords": [
+        "@ag-ui",
+        "template",
+        "api",
+        "pip install",
+        "npm install"
+      ]
+    },
+    "package.json": {
+      "blob": "49e46747c9b051ff149a5491cae02cd23375ab12",
+      "keywords": [
+        "npm install"
+      ]
+    }
+  },
+  "package": {
+    "name": "ag-ui",
+    "version": "0.0.1",
+    "license": null,
+    "packageManager": "pnpm@10.33.4"
+  }
+}

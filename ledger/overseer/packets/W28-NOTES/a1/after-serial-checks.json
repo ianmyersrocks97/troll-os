@@ -1,0 +1,92 @@
+{
+  "contract": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie_notes.py",
+      "contract"
+    ],
+    "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+    "branch": "hx/next03-20261213",
+    "utc": "2026-12-16T03:28:39.054104+00:00",
+    "log": "after-serial-contract.log",
+    "exit": 0,
+    "seconds": 117.766,
+    "sha256": "984631ef453400fee6099248858010e4829cfbc06e4b1f907890acfc951a29c0"
+  },
+  "security": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie_notes.py",
+      "security"
+    ],
+    "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+    "branch": "hx/next03-20261213",
+    "utc": "2026-12-16T03:30:36.897595+00:00",
+    "log": "after-serial-security.log",
+    "exit": 0,
+    "seconds": 100.625,
+    "sha256": "d3ea0f4789d39c23f7c3a06c68b4ee5bbe21277923185d479bef0e83ba92706a"
+  },
+  "test": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie_notes.py",
+      "test"
+    ],
+    "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+    "branch": "hx/next03-20261213",
+    "utc": "2026-12-16T03:32:17.614200+00:00",
+    "log": "after-serial-test.log",
+    "exit": 0,
+    "seconds": 198.859,
+    "sha256": "6e10e584ec1ea7289efc0b09a6a248df67f29396ca5f26acdaf5c00bccef1f6f"
+  },
+  "fallback": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie_notes.py",
+      "test"
+    ],
+    "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+    "branch": "hx/next03-20261213",
+    "utc": "2026-12-16T03:32:17.614200+00:00",
+    "log": "after-serial-test.log",
+    "exit": 0,
+    "seconds": 198.859,
+    "sha256": "6e10e584ec1ea7289efc0b09a6a248df67f29396ca5f26acdaf5c00bccef1f6f"
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie_notes.py",
+      "contract"
+    ],
+    "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+    "branch": "hx/next03-20261213",
+    "utc": "2026-12-16T03:28:39.054104+00:00",
+    "log": "after-serial-contract.log",
+    "exit": 0,
+    "seconds": 117.766,
+    "sha256": "984631ef453400fee6099248858010e4829cfbc06e4b1f907890acfc951a29c0"
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "-IB",
+      "scaffold/workspace/test_genie_notes.py",
+      "contract"
+    ],
+    "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+    "branch": "hx/next03-20261213",
+    "utc": "2026-12-16T03:28:39.054104+00:00",
+    "log": "after-serial-contract.log",
+    "exit": 0,
+    "seconds": 117.766,
+    "sha256": "984631ef453400fee6099248858010e4829cfbc06e4b1f907890acfc951a29c0"
+  }
+}

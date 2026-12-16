@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-16T03:29:00Z",
+  "time_precision": "Minute of operator check, approximate UTC",
+  "scope": "W32 capability inventory, no tab, media capture, device or browser launch",
+  "browser": {
+    "command": "preview_status",
+    "available": true,
+    "existingTab": false,
+    "incognitoOption": true,
+    "status": "BLOCKED",
+    "why": "No credential-exclusion or network-denial proof for the Windows panel. OD2 excludes live desktop automation. The W22 pages have scripts and external assets. Keep rendering and input in an isolated authorized browser."
+  },
+  "android": {
+    "command": "device_list",
+    "platformAvailable": true,
+    "localEmulators": 1,
+    "booted": false,
+    "agentDeviceInstalled": false,
+    "status": "BLOCKED",
+    "why": "Only a MYR5-specific AVD was visible. No HexGenieOS-approved disposable accelerated emulator identified. No launch, registration or install."
+  },
+  "physicalPeer": {
+    "status": "BLOCKED",
+    "why": "No authorized second PC. Same-host process pairs do not count as distinct devices."
+  }
+}

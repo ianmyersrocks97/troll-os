@@ -1,0 +1,55 @@
+{
+  "id": "B02",
+  "repo": "ag-ui-protocol/ag-ui",
+  "utc": "2026-12-16T02:54:33.423108+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/commits?per_page=1",
+      "utc": "2026-12-16T02:54:33.445108+00:00",
+      "code": 200,
+      "quota": "31",
+      "bytes": 4835,
+      "sha256": "590b4ea05d8e32a0564620c523f9186f4a0a470af29072f80562334e2ab13978"
+    },
+    {
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/license?ref=2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+      "utc": "2026-12-16T02:54:33.767825+00:00",
+      "code": 200,
+      "quota": "30",
+      "bytes": 2538,
+      "sha256": "761d9603327b0ee34178b1c6e2d58d0f5d548c0540eff0a6a333f8f3cdd2815d"
+    },
+    {
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/git/trees/2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+      "utc": "2026-12-16T02:54:34.103555+00:00",
+      "code": 200,
+      "quota": "29",
+      "bytes": 7824,
+      "sha256": "75303a965822b6edd27dd2650542baec8b18153a1754e6e876a55e59d68d160d"
+    }
+  ],
+  "bytes": 15197,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/ag-ui-protocol/ag-ui/license?ref=2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+      "sha256": "06dcddbb6908a0c6dd4a9e8ec822eea41d5a460a53089fecccc8a68049e99241",
+      "bytes": 1056,
+      "git_blob_verified": "b77bf2ab726c6e7cb5a81a9d3b7dc38266ebfd3d",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T22:18:58Z",
+  "host_signature_claim": true,
+  "tree": "fdd80d2d9b6f17f7b0b134eef7c8c15ccdd88eff",
+  "upstream": "https://github.com/ag-ui-protocol/ag-ui/commit/2ec31c15583f81bf6186c7ba77084b4cf07b9d32",
+  "error": "AssertionError",
+  "elapsed_seconds": 0.969
+}

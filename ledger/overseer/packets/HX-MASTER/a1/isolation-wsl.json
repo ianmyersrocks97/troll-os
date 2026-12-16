@@ -1,0 +1,36 @@
+{
+  "utc": "2026-12-16T03:11:09.991640+00:00",
+  "command": [
+    "wsl.exe",
+    "-d",
+    "hexgenie",
+    "-u",
+    "hexgenie",
+    "--exec",
+    "/usr/bin/python3",
+    "-IB",
+    "ledger/overseer/packets/W28/a1/isolated-v2.py"
+  ],
+  "script": "a2e681a1dbdb5db2dad9fcb51eb486c5f0202a2ca512d4bb8eca7c1d4ccac631",
+  "exit": 0,
+  "stdout": "66ce2096119c19e0cfc28cfb9b15b9e9dfce8e0997a23d4e79012b5c413a7c32",
+  "stderr": "",
+  "result": {
+    "output": "6f70b0c7f18a6954c7cbd3c19c7be1280cffd9462db69418e940d3d4c1307987",
+    "outside_read": 13,
+    "outside_write": 13,
+    "env": 0,
+    "TCP": 1,
+    "UDP": 1,
+    "loopback_canary": 1,
+    "size_limit": 27,
+    "maxrssKiB": 13688,
+    "utc": "2026-12-16T03:11:09.963301+00:00",
+    "user_s": 0.0,
+    "system_s": 0.004108,
+    "landlock_abi": 7,
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "uid": 1000,
+    "scope": "ENFORCED for probed operations on dedicated non-root WSL child only. No general third-party admission, credential store test, independent VERIFY account or Windows claim."
+  }
+}

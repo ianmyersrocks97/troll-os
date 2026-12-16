@@ -1,0 +1,996 @@
+{
+  "utc": "2026-12-16T03:31:56.608710+00:00",
+  "revision": "36eb1d9b34e229736972b3d5a0a1ad9fb33aead4",
+  "run": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "os-image/scripts/check_source_identity.py"
+  ],
+  "exit": 0,
+  "sha256": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+  "source": "e9a199bac8871d1de8fda1bf9313d8918a32266e22d8b9badab488bc6f8a7d7b",
+  "source_files": 59,
+  "contexts": {
+    "fedora": {
+      "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2",
+      "bytes": 1843200,
+      "count": 2,
+      "files": {
+        "build/build-path-20261208/budgets.yaml": {
+          "sha256": "994396bf2f791c5d4f792cbf9874c252b4c0e64e5b6c697690b3296de26d2ee5",
+          "bytes": 3044,
+          "source": "cmp"
+        },
+        "configs/agent_context_policy.yaml": {
+          "sha256": "9c559cfc34b16e99420655bd441826b885f41bd313054130496cceea0b584cea",
+          "bytes": 2409,
+          "source": "cmp"
+        },
+        "configs/local_profile.json": {
+          "sha256": "e69342aa3d543620617cf0791b417d1a4f12bad1cd954fd08299357043ece228",
+          "bytes": 361,
+          "source": "cmp"
+        },
+        "configs/pantheon-capabilities.yaml": {
+          "sha256": "97757a95443e49ae9a7f4a34ef0c690c91f3b48c6ecd50453fa392a3909ac6b4",
+          "bytes": 7530,
+          "source": "cmp"
+        },
+        "configs/pantheon-verifiers.yaml": {
+          "sha256": "67c7fbd05c81038f6e7b98110e13d2c6bc1e4f95bc23f0a99265e249bb36b34f",
+          "bytes": 7470,
+          "source": "cmp"
+        },
+        "configs/resource_amendment.json": {
+          "sha256": "b139b572b29b9e3d23277f57901100a253c0c06381a56f48b51b3cb397dc3a44",
+          "bytes": 1616,
+          "source": "cmp"
+        },
+        "configs/roles.yaml": {
+          "sha256": "72527271a63796c22094fcb07a7b3c497fe31daeccb7eaac569f1ff743d112b5",
+          "bytes": 1774,
+          "source": "cmp"
+        },
+        "configs/slots.yaml": {
+          "sha256": "b77cfc4787360f38c9a6478fef4fe044d8c30faf5ac0fc5b020a759aafdd61c1",
+          "bytes": 22245,
+          "source": "cmp"
+        },
+        "pyproject.toml": {
+          "sha256": "82255c5451419b8c60d6ecad6e0165d22989e3908e07ffbc542a062529da1f41",
+          "bytes": 522,
+          "source": "cmp"
+        },
+        "src/hive/__init__.py": {
+          "sha256": "d03e4251573bc42eb86852ce4557029ebbb552f8d079f554545710ccb1e32e38",
+          "bytes": 109,
+          "source": "cmp"
+        },
+        "src/hive/adapters/__init__.py": {
+          "sha256": "461a064bef2bb54079c625f9e509dd75101181d368c7ca7cc5795e0541f2953a",
+          "bytes": 100,
+          "source": "cmp"
+        },
+        "src/hive/adapters/ollama.py": {
+          "sha256": "2ae7fd0a72fa20041f9dc1dd70f075220fdf156145c4076da9359ff00a5b8840",
+          "bytes": 4900,
+          "source": "cmp"
+        },
+        "src/hive/approval_classes.py": {
+          "sha256": "3c252b41ec13a84b1e8a542deef922fc13aab6449249aa4a5aa7c89882e0a116",
+          "bytes": 3978,
+          "source": "cmp"
+        },
+        "src/hive/body_jobs.py": {
+          "sha256": "1127deccce446c9bcb21423fc1b44b6b4bfede2e0a6dfb1234f520bbbc5f9c0d",
+          "bytes": 30184,
+          "source": "cmp"
+        },
+        "src/hive/checkpoint_manager.py": {
+          "sha256": "c06438131f72b69a41446cf67e09639d70fd65d23d7eac04f8a0e180d780c0b4",
+          "bytes": 9030,
+          "source": "cmp"
+        },
+        "src/hive/compositions.py": {
+          "sha256": "93c362842445dd5d6676fd6842b46709981568c190b1396cccbb0529109b9eef",
+          "bytes": 73741,
+          "source": "cmp"
+        },
+        "src/hive/context_policy.py": {
+          "sha256": "fe8e7bb038652ada682272e5bbb554fd52658742740d3eb7ea234cf6b801a613",
+          "bytes": 19011,
+          "source": "cmp"
+        },
+        "src/hive/contracts.py": {
+          "sha256": "00b89313c393d1b7efa2643a463c6f7f17bee6ae69c6592716db608f2e4f8a95",
+          "bytes": 12257,
+          "source": "cmp"
+        },
+        "src/hive/decision_gateway.py": {
+          "sha256": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339",
+          "bytes": 14984,
+          "source": "cmp"
+        },
+        "src/hive/disk_admission.py": {
+          "sha256": "5b9467ac68a46502b055d02551db12f342deee8a3b5073b391579022a957eede",
+          "bytes": 19444,
+          "source": "cmp"
+        },
+        "src/hive/dispatch_gate.py": {
+          "sha256": "250dff5a3c7c926959a9348382ff475ac4a3bc076dfd8ee11681abab1a2ec392",
+          "bytes": 8969,
+          "source": "cmp"
+        },
+        "src/hive/experiment_compare.py": {
+          "sha256": "a32ad823c36ec11f71693b0c759fcadc6c08a86bc96bba32319210c605477d1e",
+          "bytes": 34409,
+          "source": "cmp"
+        },
+        "src/hive/experiment_driver.py": {
+          "sha256": "22c3fe3dd4d4d960fe8111eedeedc2cd2976d4b402fc3964633d5fb1c8c252fd",
+          "bytes": 51107,
+          "source": "cmp"
+        },
+        "src/hive/experiment_runner.py": {
+          "sha256": "74bb2497368200c17e817e1301a4f5ffea52b2b3362d8ade635ef3d321335c09",
+          "bytes": 10103,
+          "source": "cmp"
+        },
+        "src/hive/experiment_tool.py": {
+          "sha256": "2afe5d8f1e1497d5e1c73c50502c8578d6aedcdeaef9879a7d37ec6cb2a0605b",
+          "bytes": 570,
+          "source": "cmp"
+        },
+        "src/hive/experiment_verify.py": {
+          "sha256": "39f4fe3dca9a0b919179f6a931c5da7ed476e6bc8168310f48d261c12673eadb",
+          "bytes": 3163,
+          "source": "cmp"
+        },
+        "src/hive/failure_triage.py": {
+          "sha256": "681a28f1f1bdd58176302b4246f8a76134d1e219acbd84ef462c08e683204b72",
+          "bytes": 1566,
+          "source": "cmp"
+        },
+        "src/hive/goal_runner.py": {
+          "sha256": "999c330a92ba9dac320189334b0a7bfabe75d162fbefdb882a35168a44fd6cc3",
+          "bytes": 69222,
+          "source": "cmp"
+        },
+        "src/hive/governor.py": {
+          "sha256": "9a54fc5ff6a208bda90b70eda1c6eb0942178a25a306ebb2feeae7f3a6396996",
+          "bytes": 12276,
+          "source": "cmp"
+        },
+        "src/hive/learning_policy.py": {
+          "sha256": "fecd09b6d8b7a1c63c3ac1c7afe497d10f0802d1c487867989ddd74b0adf6dac",
+          "bytes": 5765,
+          "source": "cmp"
+        },
+        "src/hive/lineage.py": {
+          "sha256": "650d0ffce709c18743c2144e4c9c5e296d37f7f7d0f79208696fce40c89c13c3",
+          "bytes": 8303,
+          "source": "cmp"
+        },
+        "src/hive/m1_views.py": {
+          "sha256": "514a2a440fd37302bd9f0e8f3a186414c7a82e86d7ea3d19d9f4d4d3635ac8bf",
+          "bytes": 4919,
+          "source": "cmp"
+        },
+        "src/hive/m1_workflow.py": {
+          "sha256": "d04f6622d38b0900c77ae161ac2a9c8b83ad95dfc6d12e20f8721a145d20a5e1",
+          "bytes": 11503,
+          "source": "cmp"
+        },
+        "src/hive/m2_views.py": {
+          "sha256": "328b68b6667d6570f435bdfacde67c2a7a7546619cb4323773e048f2fbca8266",
+          "bytes": 2815,
+          "source": "cmp"
+        },
+        "src/hive/m2_workflow.py": {
+          "sha256": "c21b189a3e07960fa0b33c2b5ae77277a327bb44169371229d499276fc968179",
+          "bytes": 12875,
+          "source": "cmp"
+        },
+        "src/hive/memory_store.py": {
+          "sha256": "7f13b565491ecfd6f520c493f026260546fe2821ccb6c2e00731bd4967a0c202",
+          "bytes": 23018,
+          "source": "cmp"
+        },
+        "src/hive/metric_engine.py": {
+          "sha256": "e7b10f61930d55d39f6f680b3d78eb02a10acdca05bcc47c4b035112cc393816",
+          "bytes": 2229,
+          "source": "cmp"
+        },
+        "src/hive/model_registry.py": {
+          "sha256": "7ef7bb9c27e54c77a489ca98a2d930c16c018c25f080ec72187ce7ca5563171a",
+          "bytes": 14548,
+          "source": "cmp"
+        },
+        "src/hive/model_route.py": {
+          "sha256": "f25a36de35be33d7be4ac686cc77fb67b8ef23092a28e43e3dc0ef600436a7f0",
+          "bytes": 8680,
+          "source": "cmp"
+        },
+        "src/hive/ooda.py": {
+          "sha256": "aeca07487ddecfc12b2eeebace357381e3fa465c6344f024872f3fbad4b66903",
+          "bytes": 10938,
+          "source": "cmp"
+        },
+        "src/hive/operator_runtime.py": {
+          "sha256": "d3a4885f1d35b066f748c6b0cb7bd24243eb6a2c29cc7a08689504ee875da91e",
+          "bytes": 36259,
+          "source": "cmp"
+        },
+        "src/hive/orchestrator.py": {
+          "sha256": "3342a5bffe1821c85f2e6878604ba460e08b3307472af1e48f049d7dfed6e4b9",
+          "bytes": 55354,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_contracts.py": {
+          "sha256": "602062b4c9e4d0900e88f5a832f04c131a9765f209f2586166e2f6d402035d2a",
+          "bytes": 37161,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_operator_adapter.py": {
+          "sha256": "3c802a97371d1a625f641f6eb718b9ffa6db3a818cbd9207b7b6a708a431c015",
+          "bytes": 12651,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_operators.py": {
+          "sha256": "ade80c5f04ef597633ce105c6a8bb1adab3b283d20b880dcedceeff287c2c9d1",
+          "bytes": 48519,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_policy.py": {
+          "sha256": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba",
+          "bytes": 10936,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_runtime.py": {
+          "sha256": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782",
+          "bytes": 63945,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_verification.py": {
+          "sha256": "cd65f589e6d15401f42e888f8780eac4f0e82066a875b2cd680caff0171178fd",
+          "bytes": 26425,
+          "source": "cmp"
+        },
+        "src/hive/repo_intel.py": {
+          "sha256": "1eb27b9796a1d0fcf52881d2831beddd410ff7f805dbb4f439abeb4bf51ac257",
+          "bytes": 12048,
+          "source": "cmp"
+        },
+        "src/hive/resource_leases.py": {
+          "sha256": "ad80a38b0fb108f1582f06e33c09b4aa91ef7fee1016c1a47a9dc70815e5a993",
+          "bytes": 101483,
+          "source": "cmp"
+        },
+        "src/hive/resources.py": {
+          "sha256": "d4bd9ce995433d70a462cbe3d2229cf35721ae4d5c0095a36284eed639a7640a",
+          "bytes": 1096,
+          "source": "cmp"
+        },
+        "src/hive/review_gate.py": {
+          "sha256": "fd01764dc006623a35cd5710a7b0df9667ab0dfe28c1b9abae2a48e88444c2fb",
+          "bytes": 2574,
+          "source": "cmp"
+        },
+        "src/hive/roles.py": {
+          "sha256": "fa1c20deabc168344d9085604c1326d817b313ffcb3cfa695678043f779b0b69",
+          "bytes": 7452,
+          "source": "cmp"
+        },
+        "src/hive/run_ledger.py": {
+          "sha256": "b00df47f4e14a96feb53209fd8dc2ec0173d36615cfbbb2d350fe4d0dc4ba2bf",
+          "bytes": 10920,
+          "source": "cmp"
+        },
+        "src/hive/run_state.py": {
+          "sha256": "f9c9534f14a7f885fe187e871a9750b40ed2f594b85d937697579f8cf82eda6b",
+          "bytes": 7980,
+          "source": "cmp"
+        },
+        "src/hive/selection_pipeline.py": {
+          "sha256": "db33926faeb7661a27ae2a33c95c0be52d2753db8140f5617636302e9bb8e802",
+          "bytes": 45786,
+          "source": "cmp"
+        },
+        "src/hive/side_tasks.py": {
+          "sha256": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30",
+          "bytes": 60689,
+          "source": "cmp"
+        },
+        "src/hive/site_tools.py": {
+          "sha256": "71a9b758540430787fd552b28edde3732bbe6e1499ad952c646cc85779e0df67",
+          "bytes": 20775,
+          "source": "cmp"
+        },
+        "src/hive/source_reply_formats.py": {
+          "sha256": "c1b8cc5cc744ac2e31194fd544c515d28c3e97b9efbd5737cb9c5152f3993fb7",
+          "bytes": 9989,
+          "source": "cmp"
+        },
+        "src/hive/source_workflow.py": {
+          "sha256": "fabce357daef57671f05683ed99a7841524d203648ac12182ee3b4255ac1644e",
+          "bytes": 144731,
+          "source": "cmp"
+        },
+        "src/hive/speech_tools.py": {
+          "sha256": "7f9f4ff6e406491696c8dc819ad2accc6eb9834c885e7a3639922890dee2bc0e",
+          "bytes": 21837,
+          "source": "cmp"
+        },
+        "src/hive/storage.py": {
+          "sha256": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
+          "bytes": 17550,
+          "source": "cmp"
+        },
+        "src/hive/structured_verifier.py": {
+          "sha256": "7a6653acda224703b19467b9f393a1cdf7c771ed25fe4e471c94eef86f7ae336",
+          "bytes": 8261,
+          "source": "cmp"
+        },
+        "src/hive/task_budget.py": {
+          "sha256": "1f7e7a2513e3099cc509af4a7cca36bc146ae15314edfc4dd3ee8e2f485a8b6d",
+          "bytes": 10017,
+          "source": "cmp"
+        },
+        "src/hive/task_context.py": {
+          "sha256": "841c9e393b3737ce4a13bc09a7978515ddfa9d7d7bd995bc28483ec9ebcee67d",
+          "bytes": 61094,
+          "source": "cmp"
+        },
+        "src/hive/task_control.py": {
+          "sha256": "eb8cb9a174ff7df612a48549a8ea5544d8c885e496e64681f58ba7499bf03688",
+          "bytes": 23377,
+          "source": "cmp"
+        },
+        "src/hive/task_packet.py": {
+          "sha256": "02bc6893a3119b075d3a1a1e5bbf8d5a1b940963458fa1ea64160adffe9eb62c",
+          "bytes": 18987,
+          "source": "cmp"
+        },
+        "src/hive/task_spec.py": {
+          "sha256": "266f2532c826c1c95ac533d2931a1db50d27d097f5991f84c35a0be5fc314eaf",
+          "bytes": 6068,
+          "source": "cmp"
+        },
+        "src/hive/tool_descriptors.py": {
+          "sha256": "7c50c174d3e0d18b178af23df2ab29528454c9d0d9529042d657ba0c1bfc97d0",
+          "bytes": 9702,
+          "source": "cmp"
+        },
+        "src/hive/usage_ledger.py": {
+          "sha256": "e701cd8f90fd8639a6cddc6b257b1632a9602b7a639fd0becb84491e2cef1d83",
+          "bytes": 46831,
+          "source": "cmp"
+        },
+        "src/hive/verifier.py": {
+          "sha256": "1ee3853546b98d31337be7aeb5d5d0af5bb565ad34ca1ee361a84965f0886bce",
+          "bytes": 12046,
+          "source": "cmp"
+        },
+        "src/hive/windows_speech.ps1": {
+          "sha256": "122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38",
+          "bytes": 3718,
+          "source": "cmp"
+        },
+        "src/hive/work_orders.py": {
+          "sha256": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0",
+          "bytes": 79248,
+          "source": "cmp"
+        },
+        "src/hive/workflow_graph.py": {
+          "sha256": "d76cd79bdeacf6a89fdc2ad28766ec6421fa20f49ea4dc89e6a6bad5757bab0d",
+          "bytes": 55128,
+          "source": "cmp"
+        },
+        "os-image/hive/hexgenie-hive.service": {
+          "sha256": "3590d95652e333292b47dac7e1738febd3a584b7ab0797a76bfbb425a701ba90",
+          "bytes": 443,
+          "source": "project",
+          "blob_sha256": "3590d95652e333292b47dac7e1738febd3a584b7ab0797a76bfbb425a701ba90",
+          "matched": true
+        },
+        "os-image/hive/hexgenie-pantheon.desktop": {
+          "sha256": "151c1996b20248b1d39c7f81017cacfc9b0b4da28e82fd7014f6c8a65750902a",
+          "bytes": 272,
+          "source": "project",
+          "blob_sha256": "151c1996b20248b1d39c7f81017cacfc9b0b4da28e82fd7014f6c8a65750902a",
+          "matched": true
+        },
+        "os-image/hive/notes/v1.md": {
+          "sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
+          "bytes": 132,
+          "source": "project",
+          "blob_sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
+          "matched": true
+        },
+        "os-image/hive/notes/v2.md": {
+          "sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
+          "bytes": 132,
+          "source": "project",
+          "blob_sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
+          "matched": true
+        },
+        "scaffold/durable/executor_bridge.py": {
+          "sha256": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa",
+          "bytes": 12199,
+          "source": "project",
+          "blob_sha256": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+          "matched": false
+        },
+        "scaffold/durable/genie_workflow.py": {
+          "sha256": "59097993616aa77c00c8cdab7170b68976700e78ca66da853a7a351d2e047a46",
+          "bytes": 30131,
+          "source": "project",
+          "blob_sha256": "59097993616aa77c00c8cdab7170b68976700e78ca66da853a7a351d2e047a46",
+          "matched": true
+        },
+        "scaffold/durable/linux_journey.py": {
+          "sha256": "937566edc589f52cc8cbb898f9c01a67178aed925a6690ca73f03418d84fae2f",
+          "bytes": 8663,
+          "source": "project",
+          "blob_sha256": "937566edc589f52cc8cbb898f9c01a67178aed925a6690ca73f03418d84fae2f",
+          "matched": true
+        },
+        "scaffold/durable/receipt_effect.py": {
+          "sha256": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
+          "bytes": 5901,
+          "source": "project",
+          "blob_sha256": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
+          "matched": true
+        },
+        "scaffold/runner/file_primitives.py": {
+          "sha256": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
+          "bytes": 13799,
+          "source": "project",
+          "blob_sha256": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
+          "matched": true
+        },
+        "scaffold/runner/genie_documents.py": {
+          "sha256": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec",
+          "bytes": 9862,
+          "source": "project",
+          "blob_sha256": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec",
+          "matched": true
+        },
+        "scaffold/runner/stage_receipt.py": {
+          "sha256": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
+          "bytes": 8081,
+          "source": "project",
+          "blob_sha256": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
+          "matched": true
+        },
+        "scaffold/workspace/linux_genie.py": {
+          "sha256": "79b6ec2ca5fc05db5a6f8b374807add2a2c36ebe79cc0ee8fb2a8b25283bb1cc",
+          "bytes": 12889,
+          "source": "project",
+          "blob_sha256": "79b6ec2ca5fc05db5a6f8b374807add2a2c36ebe79cc0ee8fb2a8b25283bb1cc",
+          "matched": true
+        },
+        "scaffold/workspace/linux_pantheon.py": {
+          "sha256": "99c8a48fcbb550a9b853af9e144af893bed3439825f50db2879b0adf323c901b",
+          "bytes": 8186,
+          "source": "project",
+          "blob_sha256": "99c8a48fcbb550a9b853af9e144af893bed3439825f50db2879b0adf323c901b",
+          "matched": true
+        }
+      },
+      "payload": "424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080",
+      "project_mismatches": [
+        "scaffold/durable/executor_bridge.py"
+      ],
+      "status": "BLOCKED",
+      "reason": "Historical input fragment only. No bootable artifact."
+    },
+    "debian": {
+      "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74",
+      "bytes": 1832960,
+      "count": 2,
+      "files": {
+        "build/build-path-20261208/budgets.yaml": {
+          "sha256": "994396bf2f791c5d4f792cbf9874c252b4c0e64e5b6c697690b3296de26d2ee5",
+          "bytes": 3044,
+          "source": "cmp"
+        },
+        "configs/agent_context_policy.yaml": {
+          "sha256": "9c559cfc34b16e99420655bd441826b885f41bd313054130496cceea0b584cea",
+          "bytes": 2409,
+          "source": "cmp"
+        },
+        "configs/local_profile.json": {
+          "sha256": "e69342aa3d543620617cf0791b417d1a4f12bad1cd954fd08299357043ece228",
+          "bytes": 361,
+          "source": "cmp"
+        },
+        "configs/pantheon-capabilities.yaml": {
+          "sha256": "97757a95443e49ae9a7f4a34ef0c690c91f3b48c6ecd50453fa392a3909ac6b4",
+          "bytes": 7530,
+          "source": "cmp"
+        },
+        "configs/pantheon-verifiers.yaml": {
+          "sha256": "67c7fbd05c81038f6e7b98110e13d2c6bc1e4f95bc23f0a99265e249bb36b34f",
+          "bytes": 7470,
+          "source": "cmp"
+        },
+        "configs/resource_amendment.json": {
+          "sha256": "b139b572b29b9e3d23277f57901100a253c0c06381a56f48b51b3cb397dc3a44",
+          "bytes": 1616,
+          "source": "cmp"
+        },
+        "configs/roles.yaml": {
+          "sha256": "72527271a63796c22094fcb07a7b3c497fe31daeccb7eaac569f1ff743d112b5",
+          "bytes": 1774,
+          "source": "cmp"
+        },
+        "configs/slots.yaml": {
+          "sha256": "b77cfc4787360f38c9a6478fef4fe044d8c30faf5ac0fc5b020a759aafdd61c1",
+          "bytes": 22245,
+          "source": "cmp"
+        },
+        "pyproject.toml": {
+          "sha256": "82255c5451419b8c60d6ecad6e0165d22989e3908e07ffbc542a062529da1f41",
+          "bytes": 522,
+          "source": "cmp"
+        },
+        "src/hive/__init__.py": {
+          "sha256": "d03e4251573bc42eb86852ce4557029ebbb552f8d079f554545710ccb1e32e38",
+          "bytes": 109,
+          "source": "cmp"
+        },
+        "src/hive/adapters/__init__.py": {
+          "sha256": "461a064bef2bb54079c625f9e509dd75101181d368c7ca7cc5795e0541f2953a",
+          "bytes": 100,
+          "source": "cmp"
+        },
+        "src/hive/adapters/ollama.py": {
+          "sha256": "2ae7fd0a72fa20041f9dc1dd70f075220fdf156145c4076da9359ff00a5b8840",
+          "bytes": 4900,
+          "source": "cmp"
+        },
+        "src/hive/approval_classes.py": {
+          "sha256": "3c252b41ec13a84b1e8a542deef922fc13aab6449249aa4a5aa7c89882e0a116",
+          "bytes": 3978,
+          "source": "cmp"
+        },
+        "src/hive/body_jobs.py": {
+          "sha256": "1127deccce446c9bcb21423fc1b44b6b4bfede2e0a6dfb1234f520bbbc5f9c0d",
+          "bytes": 30184,
+          "source": "cmp"
+        },
+        "src/hive/checkpoint_manager.py": {
+          "sha256": "c06438131f72b69a41446cf67e09639d70fd65d23d7eac04f8a0e180d780c0b4",
+          "bytes": 9030,
+          "source": "cmp"
+        },
+        "src/hive/compositions.py": {
+          "sha256": "93c362842445dd5d6676fd6842b46709981568c190b1396cccbb0529109b9eef",
+          "bytes": 73741,
+          "source": "cmp"
+        },
+        "src/hive/context_policy.py": {
+          "sha256": "fe8e7bb038652ada682272e5bbb554fd52658742740d3eb7ea234cf6b801a613",
+          "bytes": 19011,
+          "source": "cmp"
+        },
+        "src/hive/contracts.py": {
+          "sha256": "00b89313c393d1b7efa2643a463c6f7f17bee6ae69c6592716db608f2e4f8a95",
+          "bytes": 12257,
+          "source": "cmp"
+        },
+        "src/hive/decision_gateway.py": {
+          "sha256": "118ee2a09187f488f2949b887d8d13f3e86e862adb9999577eb537bf93de4339",
+          "bytes": 14984,
+          "source": "cmp"
+        },
+        "src/hive/disk_admission.py": {
+          "sha256": "5b9467ac68a46502b055d02551db12f342deee8a3b5073b391579022a957eede",
+          "bytes": 19444,
+          "source": "cmp"
+        },
+        "src/hive/dispatch_gate.py": {
+          "sha256": "250dff5a3c7c926959a9348382ff475ac4a3bc076dfd8ee11681abab1a2ec392",
+          "bytes": 8969,
+          "source": "cmp"
+        },
+        "src/hive/experiment_compare.py": {
+          "sha256": "a32ad823c36ec11f71693b0c759fcadc6c08a86bc96bba32319210c605477d1e",
+          "bytes": 34409,
+          "source": "cmp"
+        },
+        "src/hive/experiment_driver.py": {
+          "sha256": "22c3fe3dd4d4d960fe8111eedeedc2cd2976d4b402fc3964633d5fb1c8c252fd",
+          "bytes": 51107,
+          "source": "cmp"
+        },
+        "src/hive/experiment_runner.py": {
+          "sha256": "74bb2497368200c17e817e1301a4f5ffea52b2b3362d8ade635ef3d321335c09",
+          "bytes": 10103,
+          "source": "cmp"
+        },
+        "src/hive/experiment_tool.py": {
+          "sha256": "2afe5d8f1e1497d5e1c73c50502c8578d6aedcdeaef9879a7d37ec6cb2a0605b",
+          "bytes": 570,
+          "source": "cmp"
+        },
+        "src/hive/experiment_verify.py": {
+          "sha256": "39f4fe3dca9a0b919179f6a931c5da7ed476e6bc8168310f48d261c12673eadb",
+          "bytes": 3163,
+          "source": "cmp"
+        },
+        "src/hive/failure_triage.py": {
+          "sha256": "681a28f1f1bdd58176302b4246f8a76134d1e219acbd84ef462c08e683204b72",
+          "bytes": 1566,
+          "source": "cmp"
+        },
+        "src/hive/goal_runner.py": {
+          "sha256": "999c330a92ba9dac320189334b0a7bfabe75d162fbefdb882a35168a44fd6cc3",
+          "bytes": 69222,
+          "source": "cmp"
+        },
+        "src/hive/governor.py": {
+          "sha256": "9a54fc5ff6a208bda90b70eda1c6eb0942178a25a306ebb2feeae7f3a6396996",
+          "bytes": 12276,
+          "source": "cmp"
+        },
+        "src/hive/learning_policy.py": {
+          "sha256": "fecd09b6d8b7a1c63c3ac1c7afe497d10f0802d1c487867989ddd74b0adf6dac",
+          "bytes": 5765,
+          "source": "cmp"
+        },
+        "src/hive/lineage.py": {
+          "sha256": "650d0ffce709c18743c2144e4c9c5e296d37f7f7d0f79208696fce40c89c13c3",
+          "bytes": 8303,
+          "source": "cmp"
+        },
+        "src/hive/m1_views.py": {
+          "sha256": "514a2a440fd37302bd9f0e8f3a186414c7a82e86d7ea3d19d9f4d4d3635ac8bf",
+          "bytes": 4919,
+          "source": "cmp"
+        },
+        "src/hive/m1_workflow.py": {
+          "sha256": "d04f6622d38b0900c77ae161ac2a9c8b83ad95dfc6d12e20f8721a145d20a5e1",
+          "bytes": 11503,
+          "source": "cmp"
+        },
+        "src/hive/m2_views.py": {
+          "sha256": "328b68b6667d6570f435bdfacde67c2a7a7546619cb4323773e048f2fbca8266",
+          "bytes": 2815,
+          "source": "cmp"
+        },
+        "src/hive/m2_workflow.py": {
+          "sha256": "c21b189a3e07960fa0b33c2b5ae77277a327bb44169371229d499276fc968179",
+          "bytes": 12875,
+          "source": "cmp"
+        },
+        "src/hive/memory_store.py": {
+          "sha256": "7f13b565491ecfd6f520c493f026260546fe2821ccb6c2e00731bd4967a0c202",
+          "bytes": 23018,
+          "source": "cmp"
+        },
+        "src/hive/metric_engine.py": {
+          "sha256": "e7b10f61930d55d39f6f680b3d78eb02a10acdca05bcc47c4b035112cc393816",
+          "bytes": 2229,
+          "source": "cmp"
+        },
+        "src/hive/model_registry.py": {
+          "sha256": "7ef7bb9c27e54c77a489ca98a2d930c16c018c25f080ec72187ce7ca5563171a",
+          "bytes": 14548,
+          "source": "cmp"
+        },
+        "src/hive/model_route.py": {
+          "sha256": "f25a36de35be33d7be4ac686cc77fb67b8ef23092a28e43e3dc0ef600436a7f0",
+          "bytes": 8680,
+          "source": "cmp"
+        },
+        "src/hive/ooda.py": {
+          "sha256": "aeca07487ddecfc12b2eeebace357381e3fa465c6344f024872f3fbad4b66903",
+          "bytes": 10938,
+          "source": "cmp"
+        },
+        "src/hive/operator_runtime.py": {
+          "sha256": "d3a4885f1d35b066f748c6b0cb7bd24243eb6a2c29cc7a08689504ee875da91e",
+          "bytes": 36259,
+          "source": "cmp"
+        },
+        "src/hive/orchestrator.py": {
+          "sha256": "3342a5bffe1821c85f2e6878604ba460e08b3307472af1e48f049d7dfed6e4b9",
+          "bytes": 55354,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_contracts.py": {
+          "sha256": "602062b4c9e4d0900e88f5a832f04c131a9765f209f2586166e2f6d402035d2a",
+          "bytes": 37161,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_operator_adapter.py": {
+          "sha256": "3c802a97371d1a625f641f6eb718b9ffa6db3a818cbd9207b7b6a708a431c015",
+          "bytes": 12651,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_operators.py": {
+          "sha256": "ade80c5f04ef597633ce105c6a8bb1adab3b283d20b880dcedceeff287c2c9d1",
+          "bytes": 48519,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_policy.py": {
+          "sha256": "4f061184a6c624db7bc0ed60558af36da90e3e2660193501c577a49b23dd90ba",
+          "bytes": 10936,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_runtime.py": {
+          "sha256": "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782",
+          "bytes": 63945,
+          "source": "cmp"
+        },
+        "src/hive/pantheon_verification.py": {
+          "sha256": "cd65f589e6d15401f42e888f8780eac4f0e82066a875b2cd680caff0171178fd",
+          "bytes": 26425,
+          "source": "cmp"
+        },
+        "src/hive/repo_intel.py": {
+          "sha256": "1eb27b9796a1d0fcf52881d2831beddd410ff7f805dbb4f439abeb4bf51ac257",
+          "bytes": 12048,
+          "source": "cmp"
+        },
+        "src/hive/resource_leases.py": {
+          "sha256": "ad80a38b0fb108f1582f06e33c09b4aa91ef7fee1016c1a47a9dc70815e5a993",
+          "bytes": 101483,
+          "source": "cmp"
+        },
+        "src/hive/resources.py": {
+          "sha256": "d4bd9ce995433d70a462cbe3d2229cf35721ae4d5c0095a36284eed639a7640a",
+          "bytes": 1096,
+          "source": "cmp"
+        },
+        "src/hive/review_gate.py": {
+          "sha256": "fd01764dc006623a35cd5710a7b0df9667ab0dfe28c1b9abae2a48e88444c2fb",
+          "bytes": 2574,
+          "source": "cmp"
+        },
+        "src/hive/roles.py": {
+          "sha256": "fa1c20deabc168344d9085604c1326d817b313ffcb3cfa695678043f779b0b69",
+          "bytes": 7452,
+          "source": "cmp"
+        },
+        "src/hive/run_ledger.py": {
+          "sha256": "b00df47f4e14a96feb53209fd8dc2ec0173d36615cfbbb2d350fe4d0dc4ba2bf",
+          "bytes": 10920,
+          "source": "cmp"
+        },
+        "src/hive/run_state.py": {
+          "sha256": "f9c9534f14a7f885fe187e871a9750b40ed2f594b85d937697579f8cf82eda6b",
+          "bytes": 7980,
+          "source": "cmp"
+        },
+        "src/hive/selection_pipeline.py": {
+          "sha256": "db33926faeb7661a27ae2a33c95c0be52d2753db8140f5617636302e9bb8e802",
+          "bytes": 45786,
+          "source": "cmp"
+        },
+        "src/hive/side_tasks.py": {
+          "sha256": "42ad971ca1cf51bd205123b5e89253a5c0d63c6759a3d584c94e578d584d0b30",
+          "bytes": 60689,
+          "source": "cmp"
+        },
+        "src/hive/site_tools.py": {
+          "sha256": "71a9b758540430787fd552b28edde3732bbe6e1499ad952c646cc85779e0df67",
+          "bytes": 20775,
+          "source": "cmp"
+        },
+        "src/hive/source_reply_formats.py": {
+          "sha256": "c1b8cc5cc744ac2e31194fd544c515d28c3e97b9efbd5737cb9c5152f3993fb7",
+          "bytes": 9989,
+          "source": "cmp"
+        },
+        "src/hive/source_workflow.py": {
+          "sha256": "fabce357daef57671f05683ed99a7841524d203648ac12182ee3b4255ac1644e",
+          "bytes": 144731,
+          "source": "cmp"
+        },
+        "src/hive/speech_tools.py": {
+          "sha256": "7f9f4ff6e406491696c8dc819ad2accc6eb9834c885e7a3639922890dee2bc0e",
+          "bytes": 21837,
+          "source": "cmp"
+        },
+        "src/hive/storage.py": {
+          "sha256": "011dfd092f0f34ccd7c0385a8ba7a10b78206b47c477150cef52bea5a8b22e92",
+          "bytes": 17550,
+          "source": "cmp"
+        },
+        "src/hive/structured_verifier.py": {
+          "sha256": "7a6653acda224703b19467b9f393a1cdf7c771ed25fe4e471c94eef86f7ae336",
+          "bytes": 8261,
+          "source": "cmp"
+        },
+        "src/hive/task_budget.py": {
+          "sha256": "1f7e7a2513e3099cc509af4a7cca36bc146ae15314edfc4dd3ee8e2f485a8b6d",
+          "bytes": 10017,
+          "source": "cmp"
+        },
+        "src/hive/task_context.py": {
+          "sha256": "841c9e393b3737ce4a13bc09a7978515ddfa9d7d7bd995bc28483ec9ebcee67d",
+          "bytes": 61094,
+          "source": "cmp"
+        },
+        "src/hive/task_control.py": {
+          "sha256": "eb8cb9a174ff7df612a48549a8ea5544d8c885e496e64681f58ba7499bf03688",
+          "bytes": 23377,
+          "source": "cmp"
+        },
+        "src/hive/task_packet.py": {
+          "sha256": "02bc6893a3119b075d3a1a1e5bbf8d5a1b940963458fa1ea64160adffe9eb62c",
+          "bytes": 18987,
+          "source": "cmp"
+        },
+        "src/hive/task_spec.py": {
+          "sha256": "266f2532c826c1c95ac533d2931a1db50d27d097f5991f84c35a0be5fc314eaf",
+          "bytes": 6068,
+          "source": "cmp"
+        },
+        "src/hive/tool_descriptors.py": {
+          "sha256": "7c50c174d3e0d18b178af23df2ab29528454c9d0d9529042d657ba0c1bfc97d0",
+          "bytes": 9702,
+          "source": "cmp"
+        },
+        "src/hive/usage_ledger.py": {
+          "sha256": "e701cd8f90fd8639a6cddc6b257b1632a9602b7a639fd0becb84491e2cef1d83",
+          "bytes": 46831,
+          "source": "cmp"
+        },
+        "src/hive/verifier.py": {
+          "sha256": "1ee3853546b98d31337be7aeb5d5d0af5bb565ad34ca1ee361a84965f0886bce",
+          "bytes": 12046,
+          "source": "cmp"
+        },
+        "src/hive/windows_speech.ps1": {
+          "sha256": "122d0a8b1dda59b1e9d3cb717f21505a64602e3e9b77cc0df406da61389e0e38",
+          "bytes": 3718,
+          "source": "cmp"
+        },
+        "src/hive/work_orders.py": {
+          "sha256": "de64e4b01ddd3e2c0e2b13bb86da06c7eabfe08db3ee141e7201a071f85f35c0",
+          "bytes": 79248,
+          "source": "cmp"
+        },
+        "src/hive/workflow_graph.py": {
+          "sha256": "d76cd79bdeacf6a89fdc2ad28766ec6421fa20f49ea4dc89e6a6bad5757bab0d",
+          "bytes": 55128,
+          "source": "cmp"
+        },
+        "os-image/hive/hexgenie-hive.service": {
+          "sha256": "3590d95652e333292b47dac7e1738febd3a584b7ab0797a76bfbb425a701ba90",
+          "bytes": 443,
+          "source": "project",
+          "blob_sha256": "3590d95652e333292b47dac7e1738febd3a584b7ab0797a76bfbb425a701ba90",
+          "matched": true
+        },
+        "os-image/hive/hexgenie-pantheon.desktop": {
+          "sha256": "151c1996b20248b1d39c7f81017cacfc9b0b4da28e82fd7014f6c8a65750902a",
+          "bytes": 272,
+          "source": "project",
+          "blob_sha256": "151c1996b20248b1d39c7f81017cacfc9b0b4da28e82fd7014f6c8a65750902a",
+          "matched": true
+        },
+        "os-image/hive/notes/v1.md": {
+          "sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
+          "bytes": 132,
+          "source": "project",
+          "blob_sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
+          "matched": true
+        },
+        "os-image/hive/notes/v2.md": {
+          "sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
+          "bytes": 132,
+          "source": "project",
+          "blob_sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
+          "matched": true
+        },
+        "scaffold/durable/executor_bridge.py": {
+          "sha256": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa",
+          "bytes": 12199,
+          "source": "project",
+          "blob_sha256": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+          "matched": false
+        },
+        "scaffold/durable/genie_workflow.py": {
+          "sha256": "59097993616aa77c00c8cdab7170b68976700e78ca66da853a7a351d2e047a46",
+          "bytes": 30131,
+          "source": "project",
+          "blob_sha256": "59097993616aa77c00c8cdab7170b68976700e78ca66da853a7a351d2e047a46",
+          "matched": true
+        },
+        "scaffold/durable/linux_journey.py": {
+          "sha256": "937566edc589f52cc8cbb898f9c01a67178aed925a6690ca73f03418d84fae2f",
+          "bytes": 8663,
+          "source": "project",
+          "blob_sha256": "937566edc589f52cc8cbb898f9c01a67178aed925a6690ca73f03418d84fae2f",
+          "matched": true
+        },
+        "scaffold/durable/receipt_effect.py": {
+          "sha256": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
+          "bytes": 5901,
+          "source": "project",
+          "blob_sha256": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
+          "matched": true
+        },
+        "scaffold/runner/file_primitives.py": {
+          "sha256": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
+          "bytes": 13799,
+          "source": "project",
+          "blob_sha256": "ee9b79105e7daa3847e41b335aa213274d4a7099aae9ffd239cd72e9cc4df2c1",
+          "matched": true
+        },
+        "scaffold/runner/genie_documents.py": {
+          "sha256": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec",
+          "bytes": 9862,
+          "source": "project",
+          "blob_sha256": "9585a3fa42f491bf5e0af8285281c4b69fb8430137e9ca8446e64dd464fd5cec",
+          "matched": true
+        },
+        "scaffold/runner/stage_receipt.py": {
+          "sha256": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
+          "bytes": 8081,
+          "source": "project",
+          "blob_sha256": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
+          "matched": true
+        },
+        "scaffold/workspace/linux_genie.py": {
+          "sha256": "79b6ec2ca5fc05db5a6f8b374807add2a2c36ebe79cc0ee8fb2a8b25283bb1cc",
+          "bytes": 12889,
+          "source": "project",
+          "blob_sha256": "79b6ec2ca5fc05db5a6f8b374807add2a2c36ebe79cc0ee8fb2a8b25283bb1cc",
+          "matched": true
+        },
+        "scaffold/workspace/linux_pantheon.py": {
+          "sha256": "99c8a48fcbb550a9b853af9e144af893bed3439825f50db2879b0adf323c901b",
+          "bytes": 8186,
+          "source": "project",
+          "blob_sha256": "99c8a48fcbb550a9b853af9e144af893bed3439825f50db2879b0adf323c901b",
+          "matched": true
+        }
+      },
+      "payload": "424dd80aaaee95c2119231f2123e2db4f0493d3b7805ee93af133046fb8db080",
+      "project_mismatches": [
+        "scaffold/durable/executor_bridge.py"
+      ],
+      "status": "BLOCKED",
+      "reason": "Historical input fragment only. No bootable artifact."
+    }
+  },
+  "subjects": {
+    "litellm": {
+      "historical": "sha256:4b66cbe1d985c24698dce63ddb1bd713b474918b6803a4e4ecf25a9ae91c1c99",
+      "inventory": "sbom-litellm.json",
+      "artifacts": 324,
+      "fedora_reference": "sha256:64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb",
+      "literal_equal": false,
+      "debian_reference": null,
+      "identity": "Unproven. Different digest levels can refer to the same content. Resolve multi-architecture indexes and bind final image subjects.",
+      "status": "BLOCKED"
+    },
+    "llama_swap": {
+      "historical": "sha256:f96cf50f0d8be12f778d5ede85fa567a12a78f2f3c22af03116db07a566ffba6",
+      "inventory": "sbom-llama-swap.json",
+      "artifacts": 453,
+      "fedora_reference": "sha256:f96cf50f0d8be12f778d5ede85fa567a12a78f2f3c22af03116db07a566ffba6",
+      "literal_equal": true,
+      "debian_reference": null,
+      "identity": "Unproven. Different digest levels can refer to the same content. Resolve multi-architecture indexes and bind final image subjects.",
+      "status": "BLOCKED"
+    },
+    "os": {
+      "historical": "sha256:866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+      "inventory": "sbom-os-v1.json",
+      "artifacts": 7606,
+      "fedora_reference": "sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "literal_equal": false,
+      "debian_reference": null,
+      "identity": "Unproven. Different digest levels can refer to the same content. Resolve multi-architecture indexes and bind final image subjects.",
+      "status": "BLOCKED"
+    }
+  },
+  "scope": "No build, extraction, image promotion, licence approval or deployment. A digest reference alone does not link a source inventory to a booted product."
+}

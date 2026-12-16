@@ -1,0 +1,16 @@
+﻿[
+    {
+        "Name":  "UIAutomationCore.dll",
+        "FullName":  "C:\\Windows\\System32\\UIAutomationCore.dll",
+        "Length":  4300800,
+        "Version":  "7.2.26100.1 (WinBuild.160101.0800)",
+        "sha256":  "700B3A777365185A749B962F91B6FC5B0A7A81161980C39D5A9C71A8384FDB98"
+    },
+    {
+        "Name":  "dxgi.dll",
+        "FullName":  "C:\\Windows\\System32\\dxgi.dll",
+        "Length":  1345496,
+        "Version":  "10.0.26100.10248 (WinBuild.160101.0800)",
+        "sha256":  "A094CBAD0F30802EFF05FCA7299E704D7DC7B54B1696EB0A504B9312598A1CD3"
+    }
+]

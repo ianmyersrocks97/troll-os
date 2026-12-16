@@ -1,0 +1,22 @@
+trial-nqowslzh ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-nqowslzh drain exit 0
+[{'job': 'wo-ca06b6adb09edcf2', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 16.172, 'action': 'open', 'problem': None}]
+trial-nqowslzh open wo-ca06b6adb09edcf2 exit 0
+wo-ca06b6adb09edcf2 harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-nqowslzh ask orchard Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-nqowslzh ask atlas Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-nqowslzh drain exit 0
+[{'job': 'wo-ca06b6adb09edcf2', 'state': 'ACCEPTED', 'attempts': 1, 'action': 'open'}, {'job': 'wo-f9b751e14416d2a2', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 15.953, 'action': 'open', 'problem': None}, {'job': 'wo-0f808768e7befb96', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 19.953, 'action': 'open', 'problem': None}]
+trial-nqowslzh open wo-f9b751e14416d2a2 exit 0
+wo-f9b751e14416d2a2 orchard compare [{'bytes': 239, 'chunks': 1, 'largest_chunk': 239}, {'bytes': 243, 'chunks': 1, 'largest_chunk': 243}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-nqowslzh open wo-0f808768e7befb96 exit 0
+wo-0f808768e7befb96 atlas compare [{'bytes': 22437, 'chunks': 17, 'largest_chunk': 1505}, {'bytes': 22447, 'chunks': 17, 'largest_chunk': 1505}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-nqowslzh checklist wo-ca06b6adb09edcf2 C3 C1 Make those my checklist. exit 0
+trial-nqowslzh checklist wo-f9b751e14416d2a2 C3 C1 Make those my checklist. exit 0
+trial-nqowslzh restart exit 0
+[{'job': 'wo-ca06b6adb09edcf2', 'state': 'ACCEPTED', 'attempts': 1, 'action': 'open'}, {'job': 'wo-f9b751e14416d2a2', 'state': 'ACCEPTED', 'attempts': 1, 'action': 'open'}, {'job': 'wo-0f808768e7befb96', 'state': 'ACCEPTED', 'attempts': 1, 'action': 'open'}, {'job': 'wo-d0f8d63834594ef7', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 15.578, 'action': 'open', 'problem': None}, {'job': 'wo-873aa83be3889dc6', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 15.531, 'action': 'open', 'problem': None}]
+trial-nqowslzh open wo-d0f8d63834594ef7 exit 0
+wo-d0f8d63834594ef7 harbor checklist [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-nqowslzh open wo-873aa83be3889dc6 exit 0
+wo-873aa83be3889dc6 orchard checklist [{'bytes': 239, 'chunks': 1, 'largest_chunk': 239}, {'bytes': 243, 'chunks': 1, 'largest_chunk': 243}] fallback / no_duplicate_receipts / no_duplicate_effects
+test passed in 131.06 seconds

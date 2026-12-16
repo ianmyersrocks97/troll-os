@@ -1,0 +1,578 @@
+{
+  "utc": "2026-12-16T03:24:37.312581+00:00",
+  "revision": "3caa9091ed207cf71159592379d4ba93cc625a4c",
+  "branch": "hive/W28-NOTES-a1",
+  "commands": {
+    "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/commands.jsonl",
+    "bytes": 18409,
+    "sha256": "f6ab461e5908e03704bb3b7fb5180a1bad1e651af119a1087ff88e962f4c6671"
+  },
+  "results": [
+    {
+      "job": "wo-80b057d07c78e7f3",
+      "pair": "harbor",
+      "recipe": "compare",
+      "artifact": "11b73784d55041c9c2317542f1855749273531e18c76ce33348b3d53ad4cedf7",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/evidence.json",
+          "bytes": 2362,
+          "sha256": "fde2f16243b8bbf8a24ef7af2d9ec43bbbb5519cdd1b4268d35974ae7c01897e"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "a1bb5eacc54054f1300114800dfcdbe1e9c303cfd0c1984e3c629c8367096e09"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/report.html",
+          "bytes": 798,
+          "sha256": "bdee9ca335bdb57f69a8ea73d9810009fb6687b45ff70f899cbddf07f98be3ed"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/report.md",
+          "bytes": 787,
+          "sha256": "8aac1e5a930f6041699c7477b42fb4fc8d9d2ebd1e584d275a86d2ac63b573db"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-80b057d07c78e7f3/saved/report.pdf",
+          "bytes": 2387,
+          "sha256": "76e704b059dfba63d89467e123016e2f3940358ac3a640e9b9956379c0aafdfc"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "00247d3781f9e154f5b4ed5da4fb4e1a95f518fa2d016f8d9ab522388e30adec",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 253,
+          "chunks": 1,
+          "largest_chunk": 253
+        },
+        {
+          "bytes": 248,
+          "chunks": 1,
+          "largest_chunk": 248
+        }
+      ],
+      "model_calls": 0,
+      "citations": 4,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/harbor-compare.png",
+        "bytes": 47393,
+        "sha256": "a53144fff39df5189fd9afc6d0ed9bb3cbcdd03f185e3f028117d43b172d80d6"
+      }
+    },
+    {
+      "job": "wo-eb210e838831b6ec",
+      "pair": "orchard",
+      "recipe": "compare",
+      "artifact": "8f592aa54d3e971b0f2e057479351249fcf8020b155493464d9d66a03aa9be04",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/evidence.json",
+          "bytes": 2325,
+          "sha256": "2f6e1a7424b5b2229a9ce2de859249aab85df0e25759d997b103aa2f3712d868"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "433ff15294988282a02f9bce887426011f74815241664daa646e5fe677fa5971"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/report.html",
+          "bytes": 780,
+          "sha256": "dbd7fbc74331ed7cd298382e82a25c815e03357e6e36dc17bd082082f1f5e397"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/report.md",
+          "bytes": 769,
+          "sha256": "91bc0936734f151d93df9ad7eddde2c54038c9d0b8edadbf25508e665261e721"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-eb210e838831b6ec/saved/report.pdf",
+          "bytes": 2351,
+          "sha256": "90f61aac3f6750d6ebbdcc35fc5d85331d7975c79368fc759f3df9b9651000ab"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "82a46f9b420cbc7a651e57ad3a31a30c479544329762f68a5cf90c1e98497a75",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 239,
+          "chunks": 1,
+          "largest_chunk": 239
+        },
+        {
+          "bytes": 243,
+          "chunks": 1,
+          "largest_chunk": 243
+        }
+      ],
+      "model_calls": 0,
+      "citations": 4,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/orchard-compare.png",
+        "bytes": 49182,
+        "sha256": "6c46bf3df13b58b771fc4995b48b99e0ac114404d53e057c8100745cdb445a94"
+      }
+    },
+    {
+      "job": "wo-bffe41a94f4114ea",
+      "pair": "atlas",
+      "recipe": "compare",
+      "artifact": "21c71b16af565e6ef0bf76ea565c1601cc7e8c114f06c915e69e09bb39b06c15",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/evidence.json",
+          "bytes": 2335,
+          "sha256": "116c2c0bcdd3b69ad05e6a32ac1e682e62d937d103e859dd7f4a90b63adb7212"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "6028fb4075bfb6677edbcc2a5197be896c7cdf6548d90fcd1f8cb04abb984a7a"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/report.html",
+          "bytes": 780,
+          "sha256": "d43a0193a724ecbc5baa6b50e6e368da99a977472991c4492dda66a8568877c9"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/report.md",
+          "bytes": 769,
+          "sha256": "887b99dc38030d6557dd4e7b16d0234f9ef922110787e0aab865fafd5d586b3a"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-bffe41a94f4114ea/saved/report.pdf",
+          "bytes": 2351,
+          "sha256": "fa2f6ae441969fad9d5aceab3138a47bbf26b254dd9cde0b7cc56ed2aa52b5f6"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "b61328ed04d87babaf8cdc708cf5845fe68bdad8440c7dd3b6fb21071d3f35a3",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 22437,
+          "chunks": 17,
+          "largest_chunk": 1505
+        },
+        {
+          "bytes": 22447,
+          "chunks": 17,
+          "largest_chunk": 1505
+        }
+      ],
+      "model_calls": 0,
+      "citations": 4,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/atlas-compare.png",
+        "bytes": 46774,
+        "sha256": "8f6ad55054279f6cdb11de29b583278e74815f34aa8f893cfd130fcf959e94b8"
+      }
+    },
+    {
+      "job": "wo-4e02abcb577bfcad",
+      "pair": "harbor",
+      "recipe": "checklist",
+      "artifact": "c3389c2e01ec4c6eeb42539e63ade8af43f9070513d06b76ae1fdd54ca6af5b1",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/evidence.json",
+          "bytes": 1846,
+          "sha256": "c7ed136dff8109106b7633e5e2e7a83d00c60f8a1f952a2a8ce8c6ac9f65c070"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "eb55bf6bbf17277f5630f3b40e363ab9415eca7414c3f5b43c3f29928fa21d79"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/report.html",
+          "bytes": 626,
+          "sha256": "7b6146085e73728806c978df723b56fc4893667fa537ecd09d582427de135fd4"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/report.md",
+          "bytes": 615,
+          "sha256": "9f1ae8ad269f6b8bc4adfea0e324ed9652a63eb6cf1b64cde459a10611357048"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-4e02abcb577bfcad/saved/report.pdf",
+          "bytes": 1994,
+          "sha256": "62ce45ba773bb5d7a7738246ee6bb282737904f231e9cc82fcea705fd144e0ee"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "acc58e4c7c704d92a7a52fb82845f581396b1aac2c766e324e4b2363203e342d",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 253,
+          "chunks": 1,
+          "largest_chunk": 253
+        },
+        {
+          "bytes": 248,
+          "chunks": 1,
+          "largest_chunk": 248
+        }
+      ],
+      "model_calls": 0,
+      "citations": 3,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/harbor-checklist.png",
+        "bytes": 38191,
+        "sha256": "d2ce5c1b436d073232cd088de182b18adbc42f6f6f9fe5705d63999facd92c74"
+      }
+    },
+    {
+      "job": "wo-1511ceebf20f7cb2",
+      "pair": "orchard",
+      "recipe": "checklist",
+      "artifact": "69e7682e328356be0da1bc9cf6b8a824a6649298c1c133767f78171187ecb1a7",
+      "members": {
+        "evidence.json": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/evidence.json",
+          "bytes": 1839,
+          "sha256": "4a8fbbe2aa416648cd75b3b70d442add69a41ff79b9b37951ad3e1bfbc105c97"
+        },
+        "receipt.json": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/receipt.json",
+          "bytes": 1510,
+          "sha256": "e27ce2d4171cc8b459887f99a362ccaec21e77b3a62907fd6fe991dc5ce6c888"
+        },
+        "report.html": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/report.html",
+          "bytes": 623,
+          "sha256": "d1ccf2540fad004d4428a5fa73891ff752f10c505d42cc7178ab43943a52737c"
+        },
+        "report.md": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/report.md",
+          "bytes": 612,
+          "sha256": "723252e5d226f8f7b0475af84eccc09e2b7f24c8714e5a86d2ee1c2c37102001"
+        },
+        "report.pdf": {
+          "path": "runtime/w28-genie/notes/wo-1511ceebf20f7cb2/saved/report.pdf",
+          "bytes": 1988,
+          "sha256": "edfba1b2b4523675b977bb9c3df2990e020a87bb2e6afa3e0a79ad3ab79ac467"
+        }
+      },
+      "capabilities": [
+        {
+          "adapter": "pantheon.lexrank",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "1232eb807c731846dd746694cd0a47305fa19b46e564811f8ca5fd4d46844e5e",
+          "fallback": "open verified result only",
+          "id": "hive:cap:C07",
+          "inputs": "schema:rank_candidates@v1",
+          "outputs": "schema:ranked_evidence@v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "verifier:operator-envelope-reference@v1",
+          "version": 1
+        },
+        {
+          "adapter": "genie_notes",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "039eedba7d779e59fa1191c882fe1330b97e1178227d9eba97e826a0575c2bb6",
+          "fallback": "open verified result only",
+          "id": "HIVE-049",
+          "inputs": "genie-notes-v1",
+          "outputs": "md+static-html+pdf-text-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "genie_notes.verify",
+          "version": 1
+        },
+        {
+          "adapter": "file_pack",
+          "cancel": "stop at barrier",
+          "devices": [
+            "Windows local"
+          ],
+          "digest": "5d009c7cf1e0233c9442baa2c05d30fbf7bdd8912348b3aa33b70ff6eac48cec",
+          "fallback": "open verified result only",
+          "id": "HIVE-023",
+          "inputs": "sorted-manifest-v1",
+          "outputs": "canonical-zip-v1",
+          "permission": "W28-NOTES:synthetic-a2:offline:md+pdf:v1",
+          "probe": "pins + Pantheon support",
+          "resources": "CPU only / 20 MiB",
+          "rights": "A2 synthetic notes only",
+          "rollback": "W15 desk",
+          "verifier": "file_primitives._unpack",
+          "version": 1
+        }
+      ],
+      "correlation": "2bd4b0929b670737dce6d8a535d245d1ef0db3f09615da0218e54390c297d63e",
+      "accepted": 1,
+      "input_windows": [
+        {
+          "bytes": 239,
+          "chunks": 1,
+          "largest_chunk": 239
+        },
+        {
+          "bytes": 243,
+          "chunks": 1,
+          "largest_chunk": 243
+        }
+      ],
+      "model_calls": 0,
+      "citations": 3,
+      "render": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/journey-first/orchard-checklist.png",
+        "bytes": 39076,
+        "sha256": "e3b028bfbbcab5676a36feaf6202d4da5370300a144795305b2d226af7f242c3"
+      }
+    }
+  ],
+  "scope": "persistent Windows fixtures only, deterministic, no model or GUI"
+}

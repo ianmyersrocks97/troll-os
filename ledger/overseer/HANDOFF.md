@@ -1,16 +1,16 @@
-# hexGenieOS handoff | Session 13 | Interactive | 15 December 2026
+# HexGenieOS handoff | Session 14 | 15 December 2026 Pacific
 
-**BLOCKED** with 112 of 136 done. Two reviewed development tasks added. None of the 24 prior blockers closed. No running, parked, waiting or ready work after unblock. [Queue](QUEUE.json) | [Evidence](../../receipts/W14-session13.md) | [JSON](../../receipts/W14-session13.json) | [W23 current matrix](../../receipts/release-readiness-session13.json).
+**BLOCKED** with 113/137 development tasks done. The original 105/129 is unchanged. W28-NOTES is the eighth later addition. No ready, waiting, parked or running tasks. [Receipt](../../receipts/MASTER-session14.md) · [JSON](../../receipts/MASTER-session14.json) · [Release gates](../../receipts/release-readiness-session14.json) · [Prerequisites](packets/HX-MASTER/a1/unblocks.json)
 
-Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-20261213`. Started at 0476acf after 192755d. Use `git --no-optional-locks log -1 --format=%H -- ledger/overseer/HANDOFF.md` for the evidence commit. No deployment URL or production base. Read the [owner exception](../../decisions/OWNER_2026-12-13_full_access.md), [serial checkout](isolation.json), D16 and [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md). One in-place task branch. Verify root, branch and STOP before writes. Preserve the original dirty checkout and all previous disks. No drive-root Git.
+Work only at D:/hive-work/hx-resume-20261213/integration on hx/next03-20261213. Follow the reviewed continuation from 98a2d30 through df7fde7 and 36eb1d9. Find the evidence commit with git log -1 --format=%H -- ledger/overseer/HANDOFF.md. No production base or deployment URL. Check the [owner exception](../../decisions/OWNER_2026-12-13_full_access.md), [I-01 and I-02](OWNER_QUEUE.md), D16, [CLI pins](../../decisions/OWNER_2026-12-13_cli_repin.md) and [serial checkout](isolation.json). Verify root, branch and STOP before writes. No drive-root Git. Protect the dirty owner checkout and existing disks.
 
-## Where to resume
+## Resume
 
-1. [Local authority](packets/W14-GUEST/a1/approval.md) covers disposable trials after checks. Do not ask again. Run the receipt-pinned Python with `-IB tools/overseer/queue.py summary` and `-IB tools/overseer/queue.py protect`. Read [owner queue](OWNER_QUEUE.md). Prior W14-GUEST replay passed once, with the stale input still rejected. [Session 12](../../receipts/W14-session12.md) remains valid within scope.
-2. [Linux integration](packets/W14-DUAL/a1/integration.json) at 8491157 and [exact question](packets/W14-PROMPT/a1/integration.json) at 3c742ae passed independent review, post-merge checks and gatecheck. Current 88-file payload SHA-256 cdeb8c4d3680a3a283fec43edb8b269553721b9aa7e9d222f8b0670bc53b6b01. Run `-IB ledger/overseer/packets/W14-DUAL/a1/verify_final.py` for local evidence. Synthetic Linux process restart, checklist and edited reopen passed. Resolve the Linux PyYAML lock, user session, real volume, DBOS and CPU model before guest comparison.
-3. Recheck [trial evidence and costs](../../receipts/W14-session13.json). Confirm expiring indexes before the next run. The [mirror](packets/W14-DUAL/a1/mirror1.json) and the [separate bootstrap supplement](packets/W14-DUAL/a1/meta1/bootstrap.json) are data. Keep security versions current. Offline configuration succeeded as nobody. [Review](packets/W14-DUAL/a1/config-review.md) covers only version and config. Reconcile the unconfigured root scans and dynamic native build requirements. Do not treat early SSH and preset failures as clean startup.
-4. Resolve the Fedora allocation and source and signature verification before conversion. Preserve the [failed product attempt](../../receipts/W34-session11.md), inventory gaps and OSTree copies. No guest UI, product launch, switch or rollback has passed. Input blob signatures grant no deployment trust. The [two packaging contexts](packets/W14-DUAL/a1/contexts2/inputs.json) are fragments only.
-5. [Protection](packets/W14-PROMPT/a1/protected.json) matched 160 repository or fixture entries, 29 paths and 185 manifest records. Prior VANTA location remains unresolved. No new API spend, GPU lease or publication. Token counts and product resource measurements are unknown.
+1. Use D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe with -IB from this worktree. Run tools/overseer/queue.py summary, protect and gatecheck W28-NOTES separately. Read the [scope](packets/HX-MASTER/a1/scope.md) and [thresholds](packets/HX-MASTER/a1/thresholds.json). No background runner. VANTA location is unresolved.
+2. [Windows notes](../../reports/W28_NOTES.md) start manually. Run scaffold/workspace/genie.py notes restart then scaffold/workspace/genie.py notes open wo-80b057d07c78e7f3. All five persisted jobs reopened byte-identically. [Integration](packets/W28-NOTES/a1/integration.json) passed review and all 146 regression commands. Serialize resource-sensitive groups. Preserve the rejection logs.
+3. G1 needs credential and network isolation, an approved CPU server with reviewed template, tokenizer, lifetime and real completion. GPU remained below 2 GiB free. No model or OBS changes. Finish full controller fault and recovery trials before composition. [Fault probes](packets/HX-MASTER/a1/faults/result.json) are limited in scope.
+4. [W14 authority](packets/W14-GUEST/a1/approval.md) still covers planned disposable guest tests. Use the [builder contract](packets/HX-MASTER/a1/builder-contract.md). Resolve allocation, security version conflicts, licences, findings and ABI before payload. Preserve [the failed product attempt](../../receipts/W34-session11.md). No product VM, signing, rollback or release.
+5. [Intake](packets/HX-MASTER/a1/intake/index.json) is metadata only. Keep real trials behind G1. [W25 custodian](packets/HX-MASTER/a1/custodian.md) retains all unseen content off-workspace. No billing, credentials or live desktop approval.
 
 ## All remaining work
 
@@ -26,9 +26,9 @@ Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-2026121
 - **W18** (BLOCKED_OWNER) D16 leaves provider credentials owner-managed. Need approved provider, data scope and tested spending controls.
 - **W19** (BLOCKED_OWNER) No second authorized PC or relay for independent pairing, disconnect and power measurements.
 - **W20** (BLOCKED_OWNER) Missing selected OS base, D13 review, signing, rollback proof and owner-authorized spare drive.
-- **W21** (BLOCKED_OWNER) Cannot verify all legacy routes, unlocks and downloads from 29 size-only records and zero APKs.
+- **W21** (BLOCKED_OWNER) 56 current hashes match session 10. Need the 29 missing original hashes, APKs and isolated rendering.
 - **W22** (BLOCKED_OWNER) No authorized second-device transfer or verified Android source and target. The School Hunt is distinct from Endless Corgi.
-- **W23** (BLOCKED_HARD) No common release candidate. Ten blocked and ten unrun journeys after W14 Linux development checks.
+- **W23** (BLOCKED_HARD) No common release candidate. Ten blocked and ten unrun despite Windows and Linux development checks.
 - **W24** (BLOCKED_OWNER) No signed OS and packaged previews with the site, rollback proof and public launch approval.
 - **W25** (BLOCKED_OWNER) No independently sealed retention set for evaluating the development-only correction experiment.
 - **W26** (BLOCKED_OWNER) No vetted community library or authorized idle trial with independent attribution. Issuer and opt-in were synthetic.
@@ -39,4 +39,4 @@ Work only in `D:/hive-work/hx-resume-20261213/integration` on `hx/next03-2026121
 - **HI-06** (BLOCKED_HARD) Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.
 - **HI-08** (BLOCKED_HARD) No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness².
 
-No waiting chains. [Proof](blocked-chains.json). Keep independent cases outside the builders. The [prior detailed prerequisites](packets/W28/a1/remaining.md) still apply where unchanged.
+[Dependency chains](blocked-chains.json) · [Prior session](../../receipts/W14-session13.md)

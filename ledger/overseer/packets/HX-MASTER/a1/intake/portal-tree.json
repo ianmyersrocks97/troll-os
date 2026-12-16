@@ -1,0 +1,92 @@
+{
+  "id": "portal",
+  "repo": "flatpak/xdg-desktop-portal",
+  "utc": "2026-12-16T02:54:24.075483+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/commits?per_page=1",
+      "utc": "2026-12-16T02:54:24.104558+00:00",
+      "code": 200,
+      "quota": "54",
+      "bytes": 3576,
+      "sha256": "865ef33291b3b2d64e9008f1b72f0acce2eba79b092e89da15022c5d666f3370"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/license?ref=dcb3b7bf29f26517895f70f7827a8837c936671d",
+      "utc": "2026-12-16T02:54:24.442302+00:00",
+      "code": 404,
+      "quota": "53"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/git/trees/dcb3b7bf29f26517895f70f7827a8837c936671d",
+      "utc": "2026-12-16T02:54:24.717129+00:00",
+      "code": 200,
+      "quota": "52",
+      "bytes": 5955,
+      "sha256": "d7f706e0aee8e81dae31f11be3d99abf10e4e4c41c6e12c4ad4b6da405a5b851"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/git/trees/e2ce611c78d4ff2f607d0117dc1809dbaa71886a",
+      "utc": "2026-12-16T02:54:51.453739+00:00",
+      "code": 200,
+      "quota": "58",
+      "bytes": 5955,
+      "sha256": "3cc268a9249f1259e331b3f6aab6973c2b74a22d7b620919aaf38eb87e9d0a9c"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/README.md",
+      "utc": "2026-12-16T02:54:51.759074+00:00",
+      "code": 200,
+      "bytes": 974,
+      "sha256": "ee71ea841987ff233ccf0f76ce1cd7703599ba073b7ef6bccd7ed1ea68bcf5a3"
+    }
+  ],
+  "bytes": 16460,
+  "terms": [],
+  "revision": "dcb3b7bf29f26517895f70f7827a8837c936671d",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T00:22:39Z",
+  "host_signature_claim": false,
+  "tree": "e2ce611c78d4ff2f607d0117dc1809dbaa71886a",
+  "upstream": "https://github.com/flatpak/xdg-desktop-portal/commit/dcb3b7bf29f26517895f70f7827a8837c936671d",
+  "elapsed_seconds": 1.453,
+  "initial_error": "AssertionError",
+  "top_names": [
+    ".coderabbit.yaml",
+    ".git-blame-ignore-revs",
+    ".github",
+    ".gitignore",
+    ".gitlint",
+    ".gitlint.conf",
+    ".mypy.ini",
+    "LICENSES",
+    "NEWS.md",
+    "README.md",
+    "RELEASE_HOWTO.md",
+    "SECURITY.md",
+    "containerfiles",
+    "data",
+    "desktop-portal",
+    "doc",
+    "document-portal",
+    "githooks",
+    "gobject-linter.toml",
+    "meson.build",
+    "meson.options",
+    "pipewire",
+    "po",
+    "shared",
+    "subprojects",
+    "tests"
+  ],
+  "manifest_markers": {
+    "README.md": {
+      "blob": "ae34faff3f84944b3815aa01751d0e2e94291077",
+      "keywords": [
+        "api"
+      ]
+    }
+  }
+}

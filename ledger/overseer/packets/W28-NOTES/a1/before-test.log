@@ -1,0 +1,19 @@
+trial-_dyymurh ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-_dyymurh drain exit 0
+[{'job': 'wo-3f55d96e8e0d3713', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 21.406, 'action': 'open', 'problem': None}]
+trial-_dyymurh open wo-3f55d96e8e0d3713 exit 0
+wo-3f55d96e8e0d3713 harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects
+trial-_dyymurh ask orchard Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-_dyymurh ask atlas Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0
+trial-_dyymurh drain exit 0
+[{'job': 'wo-3f55d96e8e0d3713', 'state': 'ACCEPTED', 'attempts': 1, 'action': 'open'}, {'job': 'wo-2474bd918f735776', 'state': 'CLAIMED', 'attempts': 1, 'exit': 1, 'seconds': 4.734, 'action': 'restart', 'problem': 'ValueError insufficient CPU, RAM or disk headroom'}, {'job': 'wo-b5f4534cc8a2d81c', 'state': 'ACCEPTED', 'attempts': 1, 'exit': 0, 'seconds': 31.625, 'action': 'open', 'problem': None}]
+Traceback (most recent call last):
+  File "D:\hive-work\hx-resume-20261213\integration\scaffold\workspace\test_genie_notes.py", line 180, in <module>
+    globals()["check_" + group]()
+  File "D:\hive-work\hx-resume-20261213\integration\scaffold\workspace\test_genie_notes.py", line 80, in check_test
+    complete(home, first, second, big)
+  File "D:\hive-work\hx-resume-20261213\integration\scaffold\workspace\test_genie_notes.py", line 27, in complete
+    require(set(jobs) == {r["job"] for r in rows if r["state"] == "ACCEPTED"}, "accepted jobs")
+  File "D:\hive-work\hx-resume-20261213\integration\scaffold\workspace\test_genie.py", line 17, in require
+    raise AssertionError(reason)
+AssertionError: accepted jobs

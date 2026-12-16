@@ -1,0 +1,48 @@
+{
+  "id": "opencv",
+  "repo": "opencv/opencv",
+  "utc": "2026-12-16T02:54:28.469924+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/opencv/opencv/commits?per_page=1",
+      "utc": "2026-12-16T02:54:28.482435+00:00",
+      "code": 200,
+      "quota": "43",
+      "bytes": 5774,
+      "sha256": "f2932096ba0f9840dc70485288143a7bd02f8fcddd4e8e416deb30950bb312b9"
+    },
+    {
+      "url": "https://api.github.com/repos/opencv/opencv/license?ref=c6626e4b3488f12afadb8cb1256c26d604e1c9c4",
+      "utc": "2026-12-16T02:54:28.946220+00:00",
+      "code": 200,
+      "quota": "42",
+      "bytes": 16655,
+      "sha256": "0443b05a2a9cf47e7e26374ab2318161bf839c2eed33a975d3d010ca39d28df5"
+    }
+  ],
+  "bytes": 22429,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/opencv/opencv/license?ref=c6626e4b3488f12afadb8cb1256c26d604e1c9c4",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "git_blob_verified": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "upstream_id": "NOASSERTION",
+      "markers": [
+        "Apache-2.0",
+        "commercial",
+        "attribution"
+      ]
+    }
+  ],
+  "revision": "c6626e4b3488f12afadb8cb1256c26d604e1c9c4",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-16T01:34:20Z",
+  "host_signature_claim": true,
+  "tree": "c07f007b2f9bc674a523bb793986ac1289792db5",
+  "upstream": "https://github.com/opencv/opencv/commit/c6626e4b3488f12afadb8cb1256c26d604e1c9c4",
+  "elapsed_seconds": 0.906
+}

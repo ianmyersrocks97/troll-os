@@ -1,0 +1,101 @@
+{
+  "job": "wo-4e02abcb577bfcad",
+  "artifact": "c3389c2e01ec4c6eeb42539e63ade8af43f9070513d06b76ae1fdd54ca6af5b1",
+  "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\notes\\wo-4e02abcb577bfcad\\saved",
+  "passages": [
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v1.txt",
+      "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+      "line": 2,
+      "offset": 33,
+      "length": 31,
+      "text": "Booking deadline is 2027-01-12.",
+      "section": "C1 before"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+      "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+      "line": 2,
+      "offset": 33,
+      "length": 31,
+      "text": "Booking deadline is 2027-01-19.",
+      "section": "C1 after"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+      "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+      "line": 7,
+      "offset": 216,
+      "length": 31,
+      "text": "Reserve the accessible shuttle.",
+      "section": "C3 after"
+    }
+  ],
+  "verdict": {
+    "permissions": [
+      "hive:policy:3ff12879b47fe0c7371cf917ae006e293448269c0810dfb0ee906f0a3f9aed37",
+      "hive:policy:5bbbf4ec52bfe85596212e27f828dfe6ce41a301c0dfb7bf777a224866cba189"
+    ],
+    "result": "97401f4bb6fe3e3d87aadd9397368506bceeedc5d712d24a1530039e09df5e23",
+    "verdicts": [
+      "hive:verdict:483de37ca912a0085d3f1ef6f817e7349e41fb3633cdff673ff409343b516308",
+      "hive:verdict:e922656515151edd3d4c0e9daf47abfac5bb493d9944300cf665e59675bd4994"
+    ]
+  },
+  "pair": "harbor",
+  "recipe": "checklist",
+  "changes": [
+    {
+      "id": "C1",
+      "kind": "Changed",
+      "before": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v1.txt",
+        "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+        "line": 2,
+        "offset": 33,
+        "length": 31,
+        "text": "Booking deadline is 2027-01-12."
+      },
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+        "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+        "line": 2,
+        "offset": 33,
+        "length": 31,
+        "text": "Booking deadline is 2027-01-19."
+      }
+    },
+    {
+      "id": "C3",
+      "kind": "Added",
+      "before": null,
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/harbor-v2.txt",
+        "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+        "line": 7,
+        "offset": 216,
+        "length": 31,
+        "text": "Reserve the accessible shuttle."
+      }
+    }
+  ],
+  "selected": [
+    "C1",
+    "C3"
+  ],
+  "fixture": true,
+  "notice": "Synthetic fixture. Deterministic comparison. No model summary.",
+  "model_summary": null,
+  "input_windows": [
+    {
+      "bytes": 253,
+      "chunks": 1,
+      "largest_chunk": 253
+    },
+    {
+      "bytes": 248,
+      "chunks": 1,
+      "largest_chunk": 248
+    }
+  ]
+}

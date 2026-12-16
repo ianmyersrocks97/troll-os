@@ -1,0 +1,112 @@
+{
+  "id": "B03",
+  "repo": "cactus-compute/needle",
+  "utc": "2026-12-16T02:54:34.387766+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/cactus-compute/needle/commits?per_page=1",
+      "utc": "2026-12-16T02:54:34.409770+00:00",
+      "code": 200,
+      "quota": "28",
+      "bytes": 3148,
+      "sha256": "b5fb46650d92e68e8c31ca946c56f729b8341008ff4b6637a4db0ecd6ca4b089"
+    },
+    {
+      "url": "https://api.github.com/repos/cactus-compute/needle/license?ref=3656918e1eff1aa252cae2915d9a096d71742f40",
+      "utc": "2026-12-16T02:54:34.748082+00:00",
+      "code": 404,
+      "quota": "27"
+    },
+    {
+      "url": "https://api.github.com/repos/cactus-compute/needle/git/trees/3656918e1eff1aa252cae2915d9a096d71742f40",
+      "utc": "2026-12-16T02:54:35.033119+00:00",
+      "code": 200,
+      "quota": "26",
+      "bytes": 408,
+      "sha256": "2f4d371c87385f7970706ead65512a0757daa788067e67fce6b21bf12873b4a9"
+    },
+    {
+      "url": "https://api.github.com/repos/cactus-compute/needle/git/trees/b5cba9ce9971ffc8a61c971f51d8c7a2d312565c",
+      "utc": "2026-12-16T02:54:53.631446+00:00",
+      "code": 200,
+      "quota": "55",
+      "bytes": 408,
+      "sha256": "382683efd67ea22e5bf565bfa1cf86d8af6c4716d6a2b1e36341ff9dae2fa928"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/cactus-compute/needle/3656918e1eff1aa252cae2915d9a096d71742f40/README.md",
+      "utc": "2026-12-16T02:54:53.937197+00:00",
+      "code": 200,
+      "bytes": 201,
+      "sha256": "d61f2ddd9f3b4ab0ebdc6207855886ae459c0ecc372fb000fa3fbe223c7f811e"
+    },
+    {
+      "url": "https://api.github.com/repos/cactus-compute/cactus/commits?per_page=1",
+      "utc": "2026-12-16T02:55:42.160444+00:00",
+      "code": 200,
+      "quota": "47",
+      "bytes": 6436,
+      "sha256": "9d98392dfa3ef419cc8b569195d72c1f9edcc94cc9082513f56005064cc67336"
+    },
+    {
+      "url": "https://api.github.com/repos/cactus-compute/cactus/license?ref=f16bf49d96925a636cfc296c6512a4cc7f08836f",
+      "utc": "2026-12-16T02:55:42.479093+00:00",
+      "code": 200,
+      "quota": "46",
+      "bytes": 16768,
+      "sha256": "9c3171c60e8b719854cc457859da3fd6d90f213579818490a7e76afb7ca4a996"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/cactus-compute/cactus/f16bf49d96925a636cfc296c6512a4cc7f08836f/README.md",
+      "utc": "2026-12-16T02:55:42.931939+00:00",
+      "code": 200,
+      "bytes": 3565,
+      "sha256": "f34b6d2432ea63f99d88aa5d90bc997635ce4fe1e74b52d3e5d285c0aaedcfbc"
+    }
+  ],
+  "bytes": 30934,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/cactus-compute/cactus/license?ref=f16bf49d96925a636cfc296c6512a4cc7f08836f",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "git_blob_verified": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "upstream_id": "Apache-2.0",
+      "markers": [
+        "Apache-2.0",
+        "commercial",
+        "attribution"
+      ]
+    }
+  ],
+  "revision": "3656918e1eff1aa252cae2915d9a096d71742f40",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-11-05T18:23:13Z",
+  "host_signature_claim": false,
+  "tree": "b5cba9ce9971ffc8a61c971f51d8c7a2d312565c",
+  "upstream": "https://github.com/cactus-compute/needle/commit/3656918e1eff1aa252cae2915d9a096d71742f40",
+  "elapsed_seconds": 2.64,
+  "initial_error": "AssertionError",
+  "top_names": [
+    "README.md"
+  ],
+  "manifest_markers": {
+    "README.md": {
+      "blob": "3dfb15cbb80dac538f82a5e8297ff9f85b15cc16",
+      "keywords": []
+    }
+  },
+  "alias_revision": "f16bf49d96925a636cfc296c6512a4cc7f08836f",
+  "alias_repo": "cactus-compute/cactus",
+  "alias_commit_utc": "2026-11-29T22:56:41Z",
+  "needle_markers": [
+    "needle",
+    "needle 3",
+    "telemetry",
+    "cactus-needle",
+    "cactus-compute"
+  ]
+}

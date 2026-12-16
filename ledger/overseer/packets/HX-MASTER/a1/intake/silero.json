@@ -1,0 +1,46 @@
+{
+  "id": "silero",
+  "repo": "snakers4/silero-vad",
+  "utc": "2026-12-16T02:54:26.883160+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/snakers4/silero-vad/commits?per_page=1",
+      "utc": "2026-12-16T02:54:26.896675+00:00",
+      "code": 200,
+      "quota": "47",
+      "bytes": 4838,
+      "sha256": "2e0eb71158dcaaea2b32c78570188519822a4b2f3cf69fd1eafc6ab49eff4c33"
+    },
+    {
+      "url": "https://api.github.com/repos/snakers4/silero-vad/license?ref=446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4",
+      "utc": "2026-12-16T02:54:27.217430+00:00",
+      "code": 200,
+      "quota": "46",
+      "bytes": 2559,
+      "sha256": "3cb39e86b0fdfd8596a865a8dc3d37bde766b4598c98a786a03590fed389f749"
+    }
+  ],
+  "bytes": 7397,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/snakers4/silero-vad/license?ref=446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4",
+      "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b",
+      "bytes": 1075,
+      "git_blob_verified": "0bf5e90cac691b999d4a35044f97167d7bbbf0b9",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-11-26T15:44:16Z",
+  "host_signature_claim": true,
+  "tree": "7b4af1b493e0e53e3569fed18489d4a2e9567f72",
+  "upstream": "https://github.com/snakers4/silero-vad/commit/446da2ad95fc90d67a3b12e12ea3f5410b9b3ec4",
+  "elapsed_seconds": 0.656
+}

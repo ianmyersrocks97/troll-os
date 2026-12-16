@@ -1,0 +1,524 @@
+{
+  "utc": "2026-12-16T03:11:11.455965+00:00",
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "ledger\\overseer\\packets\\W28\\a1\\route-hashes.py"
+  ],
+  "script": "8a00d9a66153713f134790fc17b60a36d416379911c9adab28147e80165ea674",
+  "exit": 0,
+  "stdout": "2554bee3d06cfb4d8e80d2cfb209266bb4eaa0515cc3160a9c86f3e23e9b08ac",
+  "stderr": "",
+  "result": {
+    "utc": "2026-12-16T03:11:11.448959+00:00",
+    "root": "D:\\Repos\\mominc-mbs.github.io",
+    "previous_file": "ledger\\overseer\\packets\\W21\\a1\\s9-public-links.json",
+    "previous_sha256": "3aa94e44b5f5b6e31555f7c68a8623d7bae14db78197cd6f4775eef1a27d5629",
+    "targets": [
+      {
+        "path": "/",
+        "found": true,
+        "bytes": 686,
+        "sha256": "2dcf080ceffed849517c4cf6a8f66e45295ce7a5e6fa7002c176edb92c5fb69f",
+        "previous": "2dcf080ceffed849517c4cf6a8f66e45295ce7a5e6fa7002c176edb92c5fb69f",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/compare/myr5-vs-nike-training-club/",
+        "found": true,
+        "bytes": 6090,
+        "sha256": "c4d34ec3db1493e23b7a3b7b4b10262955dff5adac5bce3e2645cbb3c4f2c4d6",
+        "previous": "c4d34ec3db1493e23b7a3b7b4b10262955dff5adac5bce3e2645cbb3c4f2c4d6",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/compare/myr5-vs-zombies-run/",
+        "found": true,
+        "bytes": 5940,
+        "sha256": "945d012e4c8b8f8eb5b42f44d816c814c2bc0e9a052260357fbfa6301b8b8bfb",
+        "previous": "945d012e4c8b8f8eb5b42f44d816c814c2bc0e9a052260357fbfa6301b8b8bfb",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/compare/supernatural-alternatives/",
+        "found": true,
+        "bytes": 10385,
+        "sha256": "355db9aab3e345d33b3e16d4bf77c87c6446fcd44d77772f222e15fc7c2c86da",
+        "previous": "355db9aab3e345d33b3e16d4bf77c87c6446fcd44d77772f222e15fc7c2c86da",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/download/",
+        "found": true,
+        "bytes": 4895,
+        "sha256": "ec9510605dd86bfd55b3fe64b4c95560188a7d7111581acc596333060aa98a34",
+        "previous": "ec9510605dd86bfd55b3fe64b4c95560188a7d7111581acc596333060aa98a34",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/files/",
+        "found": true,
+        "bytes": 9465,
+        "sha256": "be7737dd159dd139ea8d893f4f48f514a2548583580bad4e3f25e37cbb477382",
+        "previous": "be7737dd159dd139ea8d893f4f48f514a2548583580bad4e3f25e37cbb477382",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/gala/terminal/",
+        "found": true,
+        "bytes": 4547,
+        "sha256": "40acdc237775f776e430914266c0ad44c3d0e1c48076c8e2fdff72f03330d7b7",
+        "previous": "40acdc237775f776e430914266c0ad44c3d0e1c48076c8e2fdff72f03330d7b7",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/",
+        "found": true,
+        "bytes": 242,
+        "sha256": "5dd4e58494249917d70912c43110d7d90b247201576a0da2809fafafdd896863",
+        "previous": "5dd4e58494249917d70912c43110d7d90b247201576a0da2809fafafdd896863",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/armie/",
+        "found": true,
+        "bytes": 1619,
+        "sha256": "a481e32138c0cdf1bc811a6b2f873f0a04bf7843d3b24a9e06a84721e81621e7",
+        "previous": "a481e32138c0cdf1bc811a6b2f873f0a04bf7843d3b24a9e06a84721e81621e7",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/corgi/",
+        "found": true,
+        "bytes": 7146,
+        "sha256": "d1b145bd7d104c5496b4c8f8dfcf8f1c2d4307b04739e6cb450c8802e77e2e6f",
+        "previous": "d1b145bd7d104c5496b4c8f8dfcf8f1c2d4307b04739e6cb450c8802e77e2e6f",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/djscratch/",
+        "found": true,
+        "bytes": 7611,
+        "sha256": "fb6549360f7c33016a03e4a1e68d56f09b11192a31765ccb0bef106bd643a942",
+        "previous": "fb6549360f7c33016a03e4a1e68d56f09b11192a31765ccb0bef106bd643a942",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/fuel/",
+        "found": true,
+        "bytes": 6909,
+        "sha256": "9822beb0068f447f1359c7cf83970eb8213108875501d7ccd96ffe88f76c26c7",
+        "previous": "9822beb0068f447f1359c7cf83970eb8213108875501d7ccd96ffe88f76c26c7",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/girlfriend/",
+        "found": true,
+        "bytes": 7464,
+        "sha256": "c961dce11197b936cd97378c2bf595ee2c63f89230bc4022e6e58b56099a2a2d",
+        "previous": "c961dce11197b936cd97378c2bf595ee2c63f89230bc4022e6e58b56099a2a2d",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/lilboyfriend/",
+        "found": true,
+        "bytes": 8336,
+        "sha256": "4c4c3bb66532841642fbbf652cba8edcc83268a034ca5bf396b7acced9f8498e",
+        "previous": "4c4c3bb66532841642fbbf652cba8edcc83268a034ca5bf396b7acced9f8498e",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/sag/",
+        "found": true,
+        "bytes": 102,
+        "sha256": "25d524f1e3b1b3d24ab46465b9b9316635b1c720df0abdd4a94419a55c46844e",
+        "previous": "25d524f1e3b1b3d24ab46465b9b9316635b1c720df0abdd4a94419a55c46844e",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/hive/",
+        "found": true,
+        "bytes": 15642,
+        "sha256": "5034a8a816289ccb2c7c1becfa541312b053dc28e85c6f1e5567c1b1c9d2a640",
+        "previous": "5034a8a816289ccb2c7c1becfa541312b053dc28e85c6f1e5567c1b1c9d2a640",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/hive/explore/",
+        "found": true,
+        "bytes": 72092,
+        "sha256": "b7c8ec0219df665cd01d6e1de6312c4273a94d86317379fb6c723e42c6582904",
+        "previous": "b7c8ec0219df665cd01d6e1de6312c4273a94d86317379fb6c723e42c6582904",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/hive/graph/",
+        "found": true,
+        "bytes": 5746,
+        "sha256": "c71040ef6bc2194b7465e650d1bc2602536275f218ffb6b7b392589e535f08a5",
+        "previous": "c71040ef6bc2194b7465e650d1bc2602536275f218ffb6b7b392589e535f08a5",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/hive/notes/ADAPTIVE/",
+        "found": true,
+        "bytes": 59259,
+        "sha256": "471a744191dc555c32a89e3d1e6736a7838d72e86e610bb358bf75b6ac51e0a0",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/ARCHIVE/",
+        "found": true,
+        "bytes": 10559,
+        "sha256": "20a60d2b08ed46bb8c6bd7dcbeb185937cb2d6230fbb5483c8d84ddb0f8a5ecb",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/CODER/",
+        "found": true,
+        "bytes": 71353,
+        "sha256": "cfad19ce4a8e3129c2be6d5293799ed81d6c4eb1f0896733d3e2d9763577ffa6",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/CONTROLLER/",
+        "found": true,
+        "bytes": 15032,
+        "sha256": "3498e74efdb03c202ff1b15d63ea2b397fc2c4583156f275e9c0a0deb150b6a2",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/DECISIONS/",
+        "found": true,
+        "bytes": 11855,
+        "sha256": "b1252de69ad5b0e9131fbb46ae4a254d84f64546f9ad32416bb5fa29ef4c0ad3",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/EVIDENCE/",
+        "found": true,
+        "bytes": 19418,
+        "sha256": "1ec58f12e3001e103eae6540b45c1a98861c5eefd1e4816313e882cf6afbc64f",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/FRAMEWORK/",
+        "found": true,
+        "bytes": 16529,
+        "sha256": "85489c7adb72b12e451d9eb63bceafdf0792777acbc95bb921f9d601356cdf6b",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/HISTORY/",
+        "found": true,
+        "bytes": 13905,
+        "sha256": "bc1275a6c633aacf5c3f422b7cb5c2d1d8afa1ed9b0fe21cf30ee81f6acbd8b4",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/HOME/",
+        "found": true,
+        "bytes": 12837,
+        "sha256": "83b1f715eab188d49ce2ec569b3a5919f5af046398b871e3b1a59bad179706fd",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/INTEGRATION/",
+        "found": true,
+        "bytes": 17395,
+        "sha256": "64929421a0b57e95da867bb7b21dcab677ea87d1bd56e7d4a2a482fd878d349b",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/MAP/",
+        "found": true,
+        "bytes": 17116,
+        "sha256": "45e416f2c6669f91af9d7d35cde2573f04ea683bd3e11892d66fcdbb22b91b39",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/OBJECTIVE/",
+        "found": true,
+        "bytes": 12437,
+        "sha256": "2bae7a5cd1488302390df27e2baaa4bc141efb06bf240ffaaafc7d85550fa369",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/OPERATIONAL/",
+        "found": true,
+        "bytes": 13138,
+        "sha256": "a0920324f902b1914dc4bb128d04ddc6c528bf35bf518ca5794a57c9e97adddc",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/PROTOTYPE/",
+        "found": true,
+        "bytes": 15441,
+        "sha256": "30dff99fa74bb1f577f34e1a51a4a730ac68c6b290414c2139f850b5bc60c1a4",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/READINESS/",
+        "found": true,
+        "bytes": 16238,
+        "sha256": "66c67c769d209c2135add68d4327466f8ef37f52b9e9c2ccc75a037349aebac3",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/ROADMAP/",
+        "found": true,
+        "bytes": 13805,
+        "sha256": "c6f95cfde1713e414df15759386d04e41b3edfdd2ffc4630c8e35cbc249f1097",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/STATUS/",
+        "found": true,
+        "bytes": 19917,
+        "sha256": "e993866d52a511dd2e38550354cd3e5cc7e928021a5f26e99fea7af03f794564",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T01/",
+        "found": true,
+        "bytes": 9663,
+        "sha256": "9224c73058fbcbc7745bb8c0b1a689664e51f2486dae505ccf5d0fd61dc30544",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T02/",
+        "found": true,
+        "bytes": 12939,
+        "sha256": "e3d18289ebc37a0be88a56240dc0bf413882c3a552ac79d0c0d2f3c5238dac48",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T03/",
+        "found": true,
+        "bytes": 17060,
+        "sha256": "f68b08cc7abe0fe46218ba61b6a9eff3e644aa16264531205233caea003ce3aa",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T04/",
+        "found": true,
+        "bytes": 8934,
+        "sha256": "d7bccc6f140a4e717198b8517b290f3a1bb326e49168b9088ff12ab20f6f4cbe",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T05/",
+        "found": true,
+        "bytes": 9593,
+        "sha256": "6f4ca02772dac5a1760a038e34f75bd508f45d3c41c689c539e666ad4e0b8af4",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T06/",
+        "found": true,
+        "bytes": 9362,
+        "sha256": "9d3a16d1e4ce909707c2e118c719dada15ffe22e98258e342cc0cba8b19e9c9c",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T07/",
+        "found": true,
+        "bytes": 9363,
+        "sha256": "8d56af63c12a4e0d48a9cebd5fc1421d2a4732f2af7e944793f5a36a876f595b",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T08/",
+        "found": true,
+        "bytes": 9529,
+        "sha256": "63e6072a441fd3b0616fff15d1814d0f8db215651bda0c07b24d1ce5405ce001",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T09/",
+        "found": true,
+        "bytes": 9406,
+        "sha256": "9502625c59dae60e432972082434a72329e0d2492f4cb16850f1cd7ff23c71f6",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/T10/",
+        "found": true,
+        "bytes": 9680,
+        "sha256": "ed9ac45d90c69f7bfbee2702ec7122cb4dfa9b8dfc645646a745d308989fb2d6",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/V03/",
+        "found": true,
+        "bytes": 17881,
+        "sha256": "c4d633aebaca82512bfc2ed99476bd16461dcb2fff1dadfdb0f167fc5db847e3",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/notes/WORKING/",
+        "found": true,
+        "bytes": 11918,
+        "sha256": "222fa4bf97105a6a5d6fb3ff0e6f4f96a495e782213794b1b87a67266dd73be6",
+        "previous": null,
+        "size_equal": true,
+        "hash_equal": null
+      },
+      {
+        "path": "/hive/search/",
+        "found": true,
+        "bytes": 72045,
+        "sha256": "6992eb9118895c8e67e1d6f83b4cb89980b609958b15d4fbba73ad63eff192b7",
+        "previous": "6992eb9118895c8e67e1d6f83b4cb89980b609958b15d4fbba73ad63eff192b7",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/play/corgi/",
+        "found": true,
+        "bytes": 1779,
+        "sha256": "5c8cd014a44daf8c9a18102adbaa58bdd43ede3ec17a315f95acedf381db93e2",
+        "previous": "5c8cd014a44daf8c9a18102adbaa58bdd43ede3ec17a315f95acedf381db93e2",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/play/djscratch/",
+        "found": true,
+        "bytes": 2015,
+        "sha256": "f473e72df5edb9545bdfaada7327a7944a63d84784221962f7ba13859ed0af5e",
+        "previous": "f473e72df5edb9545bdfaada7327a7944a63d84784221962f7ba13859ed0af5e",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/play/girlfriend/",
+        "found": true,
+        "bytes": 1837,
+        "sha256": "b87aa0ecd8c7bbcde410e96fd01b87d939013dd9e604004ad7ded838b74c5da3",
+        "previous": "b87aa0ecd8c7bbcde410e96fd01b87d939013dd9e604004ad7ded838b74c5da3",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/play/goon/",
+        "found": true,
+        "bytes": 1741,
+        "sha256": "33d3224b2a4179c7c2b30da7ca83c41aaeed6dc841300f470e0e12a2ec9ba35e",
+        "previous": "33d3224b2a4179c7c2b30da7ca83c41aaeed6dc841300f470e0e12a2ec9ba35e",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/play/lilboyfriend/",
+        "found": true,
+        "bytes": 2440,
+        "sha256": "cf6c3845628834911305cfb8e4ccc2c91048e032f83a4015eb4bae1293f38b14",
+        "previous": "cf6c3845628834911305cfb8e4ccc2c91048e032f83a4015eb4bae1293f38b14",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/tv/",
+        "found": true,
+        "bytes": 15340,
+        "sha256": "fec087658a854017033653e49cd131b7f0f7b732a365e3dfcbbcf63a868118db",
+        "previous": "fec087658a854017033653e49cd131b7f0f7b732a365e3dfcbbcf63a868118db",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/tv/index.html",
+        "found": true,
+        "bytes": 15340,
+        "sha256": "fec087658a854017033653e49cd131b7f0f7b732a365e3dfcbbcf63a868118db",
+        "previous": "fec087658a854017033653e49cd131b7f0f7b732a365e3dfcbbcf63a868118db",
+        "size_equal": true,
+        "hash_equal": true
+      },
+      {
+        "path": "/games/goon/",
+        "found": true,
+        "bytes": 6230,
+        "sha256": "b1ba4ae6b70ebfaa43e368230b8c577f4d68550bfcaf984fe8cd59e6a3d039dc",
+        "previous": "b1ba4ae6b70ebfaa43e368230b8c577f4d68550bfcaf984fe8cd59e6a3d039dc",
+        "size_equal": true,
+        "hash_equal": true
+      }
+    ]
+  }
+}

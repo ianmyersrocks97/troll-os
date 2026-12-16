@@ -1,0 +1,48 @@
+{
+  "id": "sherpa",
+  "repo": "k2-fsa/sherpa-onnx",
+  "utc": "2026-12-16T02:54:26.018795+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/k2-fsa/sherpa-onnx/commits?per_page=1",
+      "utc": "2026-12-16T02:54:26.041489+00:00",
+      "code": 200,
+      "quota": "49",
+      "bytes": 4589,
+      "sha256": "b31e24d5aae038403b8f8e122f83d68f125867d909b10f5128af9fc5bc6e69e7"
+    },
+    {
+      "url": "https://api.github.com/repos/k2-fsa/sherpa-onnx/license?ref=9a70a2268ae79ec822a772ec52c56c955bff25dc",
+      "utc": "2026-12-16T02:54:26.400364+00:00",
+      "code": 200,
+      "quota": "48",
+      "bytes": 16747,
+      "sha256": "55096c5377d7a11f98cffc28104017bf9336009e7c4c5122e1133a32266807e5"
+    }
+  ],
+  "bytes": 21336,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/k2-fsa/sherpa-onnx/license?ref=9a70a2268ae79ec822a772ec52c56c955bff25dc",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "git_blob_verified": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "upstream_id": "Apache-2.0",
+      "markers": [
+        "Apache-2.0",
+        "commercial",
+        "attribution"
+      ]
+    }
+  ],
+  "revision": "9a70a2268ae79ec822a772ec52c56c955bff25dc",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T11:04:10Z",
+  "host_signature_claim": true,
+  "tree": "85259cf8e5661242eb8fa6da04337525967021ae",
+  "upstream": "https://github.com/k2-fsa/sherpa-onnx/commit/9a70a2268ae79ec822a772ec52c56c955bff25dc",
+  "elapsed_seconds": 0.859
+}

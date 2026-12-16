@@ -1,0 +1,120 @@
+{
+  "job": "wo-bffe41a94f4114ea",
+  "artifact": "21c71b16af565e6ef0bf76ea565c1601cc7e8c114f06c915e69e09bb39b06c15",
+  "path": "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-genie\\notes\\wo-bffe41a94f4114ea\\saved",
+  "passages": [
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v1.txt",
+      "sha256": "12c00b2ce5c6508f1770f8793864edaf282dce89a9e17263e711465177a78eda",
+      "line": 2,
+      "offset": 30,
+      "length": 31,
+      "text": "Booking deadline is 2027-07-11.",
+      "section": "C1 before"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v2.txt",
+      "sha256": "14fb52fdf5920932907ada481825ecdfe3503a3924b3de3c5d6af65cf827756f",
+      "line": 2,
+      "offset": 30,
+      "length": 31,
+      "text": "Booking deadline is 2027-07-18.",
+      "section": "C1 after"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v1.txt",
+      "sha256": "12c00b2ce5c6508f1770f8793864edaf282dce89a9e17263e711465177a78eda",
+      "line": 77,
+      "offset": 22417,
+      "length": 19,
+      "text": "Print the sky maps.",
+      "section": "C2 before"
+    },
+    {
+      "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v2.txt",
+      "sha256": "14fb52fdf5920932907ada481825ecdfe3503a3924b3de3c5d6af65cf827756f",
+      "line": 77,
+      "offset": 22417,
+      "length": 29,
+      "text": "Calibrate the dome projector.",
+      "section": "C3 after"
+    }
+  ],
+  "verdict": {
+    "permissions": [
+      "hive:policy:71b327ac5129e610cf617d86fe7a198561340cddbb6676c9586857dd1b3caf8a",
+      "hive:policy:66ac99dffe2e0f1b878e91ad29f11078a0cc369f98b03abd136c8ab9b1a89594"
+    ],
+    "result": "44cc1174fab09713fe187f19a03e745b1d4bd8e4f1cce4211a342bc1d3b42251",
+    "verdicts": [
+      "hive:verdict:8639c9608024eb66b7e0ef5d1377768706e6b524954f84a0bcb2398cca1725f0",
+      "hive:verdict:df587c8daebf2708055b92cb5e366b67da4e57f8e60fe1cf9bdd57c54dec5383"
+    ]
+  },
+  "pair": "atlas",
+  "recipe": "compare",
+  "changes": [
+    {
+      "id": "C1",
+      "kind": "Changed",
+      "before": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v1.txt",
+        "sha256": "12c00b2ce5c6508f1770f8793864edaf282dce89a9e17263e711465177a78eda",
+        "line": 2,
+        "offset": 30,
+        "length": 31,
+        "text": "Booking deadline is 2027-07-11."
+      },
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v2.txt",
+        "sha256": "14fb52fdf5920932907ada481825ecdfe3503a3924b3de3c5d6af65cf827756f",
+        "line": 2,
+        "offset": 30,
+        "length": 31,
+        "text": "Booking deadline is 2027-07-18."
+      }
+    },
+    {
+      "id": "C2",
+      "kind": "Removed",
+      "before": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v1.txt",
+        "sha256": "12c00b2ce5c6508f1770f8793864edaf282dce89a9e17263e711465177a78eda",
+        "line": 77,
+        "offset": 22417,
+        "length": 19,
+        "text": "Print the sky maps."
+      },
+      "after": null
+    },
+    {
+      "id": "C3",
+      "kind": "Added",
+      "before": null,
+      "after": {
+        "path": "ledger/overseer/packets/HX-MASTER/a1/fixtures/atlas-v2.txt",
+        "sha256": "14fb52fdf5920932907ada481825ecdfe3503a3924b3de3c5d6af65cf827756f",
+        "line": 77,
+        "offset": 22417,
+        "length": 29,
+        "text": "Calibrate the dome projector."
+      }
+    }
+  ],
+  "selected": [],
+  "fixture": true,
+  "notice": "Synthetic fixture. Deterministic comparison. No model summary.",
+  "model_summary": null,
+  "input_windows": [
+    {
+      "bytes": 22437,
+      "chunks": 17,
+      "largest_chunk": 1505
+    },
+    {
+      "bytes": 22447,
+      "chunks": 17,
+      "largest_chunk": 1505
+    }
+  ]
+}

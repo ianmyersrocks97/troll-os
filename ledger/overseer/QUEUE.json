@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "updated": "2026-12-16T03:08:48+00:00",
-  "execution": "ACTIVE",
+  "updated": "2026-12-16T03:40:46+00:00",
+  "execution": "BLOCKED",
   "incident": "I-01",
   "source": "sources.json",
   "base": "53da4830952cfd524cfb67676c2d6f83445a96e2",
@@ -7006,7 +7006,7 @@
       ],
       "source": "W23",
       "parent": "W23",
-      "state": "DISPATCHED",
+      "state": "DONE",
       "deps": [
         "W16",
         "W17",
@@ -7022,10 +7022,10 @@
       ],
       "rank": 73,
       "attempt": 1,
-      "updated": "2026-12-16T03:08:48+00:00",
+      "updated": "2026-12-16T03:40:45+00:00",
       "blocker": null,
       "builder_family": "codex",
-      "reviewer_family": null,
+      "reviewer_family": "claude",
       "branch": "hive/W28-NOTES-a1",
       "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
       "evidence": [
@@ -7034,7 +7034,12 @@
         "receipts/release-readiness.json",
         "reports/W23_EVIDENCE.md",
         "receipts/release-readiness-session13.json",
-        "ledger/overseer/packets/W28-NOTES/a1/brief.md"
+        "ledger/overseer/packets/W28-NOTES/a1/brief.md",
+        "ledger/overseer/packets/W28-NOTES/a1/change.diff",
+        "ledger/overseer/packets/W28-NOTES/a1/before-quiet-checks.json",
+        "ledger/overseer/packets/HX-MASTER/a1/journey-first/proof.json",
+        "ledger/overseer/packets/W28-NOTES/a1/review.md",
+        "ledger/overseer/packets/W28-NOTES/a1/integration.json"
       ],
       "waiting_on": [],
       "acceptance": [
@@ -7042,10 +7047,14 @@
         "Render a deterministic local change list with exact before and after source byte spans. Verify the artifact, editable Markdown and a parsed PDF before publication. Derive a checklist of two selected changes using the same capabilities on two pairs. Handle the oversized pair within bounded input and explicitly report no model summary.",
         "Test fresh-process restart, reopen by ID, idempotency, cancellation and guards on malformed output, changed input, missing consent and untrusted passages. Prove recovery and duplicate controls without enabling any new model, network or GUI effect. Preserve historical failures and separate G1 from this development task."
       ],
-      "runtime": true
+      "runtime": true,
+      "built_commit": "3caa9091ed207cf71159592379d4ba93cc625a4c",
+      "review.md_sha256": "3c1f57a1d9ab9a13c0761c2cda7e0aab2937b188d693b94f7b17523240a609d0",
+      "integration.json_sha256": "5f6cdefd1a534e06cd2f1a3bcd8e8325097558da5e0e8033393ef2865ee72e41",
+      "protected.json_sha256": "df5026ad73ada41aaece2bcb390ec28c060fe34cf8f686e46a923e29794515c9"
     }
   ],
-  "reason": "Master prompt local development. W28 typed route, P0 and independent prep evidence only.",
+  "reason": "Original dependencies remain. Windows fixtures verified. G1 still needs authorized local inference, isolation and remaining faults.",
   "directive_sha256": "dd571c8e4715e8cb10cedeab31d1a630c629db3d2d19b2e925af0868756ad0fd",
   "development_release": "ca15a5a32867f9f7ef016181fc9e9828faad1c9c54e79f5f69dae88200f2a0bc"
 }

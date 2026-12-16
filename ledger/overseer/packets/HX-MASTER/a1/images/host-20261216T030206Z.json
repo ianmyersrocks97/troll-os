@@ -1,0 +1,155 @@
+{
+  "start": "2026-12-16T02:50:10Z",
+  "uid": 1000,
+  "disposition": "EXTEND W14-GUEST/check-tools.py and W14-DUAL/snapshot.py without launch or old writes",
+  "sha256": "4bac38e927c9d1c89e52b4111492898625b85246bc74b30a5735b324618ea662",
+  "commands": [
+    [
+      "/lib64/ld-linux-x86-64.so.2",
+      "--list",
+      "/home/hexgenie/hx-probe/root/usr/bin/qemu-img"
+    ],
+    [
+      "/lib64/ld-linux-x86-64.so.2",
+      "--list",
+      "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64"
+    ],
+    [
+      "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+      "--version"
+    ],
+    [
+      "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+      "-machine",
+      "help"
+    ],
+    [
+      "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+      "-accel",
+      "help"
+    ]
+  ],
+  "disks": {
+    "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2": {
+      "inode": 49313,
+      "mtime_ns": 1797123639045168019,
+      "size": 583729152,
+      "allocated": 583733248,
+      "sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f",
+      "capacity": 5368709120,
+      "backing": null,
+      "matched_W14_DUAL_after": true
+    },
+    "/home/hexgenie/hx-vm/build/build.qcow2": {
+      "inode": 50060,
+      "mtime_ns": 1797186703732524532,
+      "size": 20297809920,
+      "allocated": 20298113024,
+      "sha256": "325d9485adfa20275bff22e99378f3ae1ccbef83d82179f6883aed7ef499c5f0",
+      "capacity": 36000000000,
+      "backing": "/home/hexgenie/hx-vm/dl/Fedora-Cloud-Base-Generic-44-1.7.x86_64.qcow2",
+      "matched_W14_DUAL_after": true
+    }
+  },
+  "tools": {
+    "python3": {
+      "path": "/usr/bin/python3",
+      "sha256": "6aadb2fdb67d93edade833a074619e6be6b060d25ef47b0cebb6f0aa952bd410"
+    },
+    "gpgv": {
+      "path": "/usr/bin/gpgv",
+      "sha256": "f14d026b9eae172c432e015bce227483293b4966f2f3fdcfa582f71d3dbb2ae8"
+    },
+    "apt-get": {
+      "path": "/usr/bin/apt-get",
+      "sha256": "87279ca48820a0423c2ee8b25dba48af0ad7d9f46c16f1e3cfdc07934dcf5ae1"
+    },
+    "dpkg-deb": {
+      "path": "/usr/bin/dpkg-deb",
+      "sha256": "fc9dde782ca8309b65ab92e61d13318bf463cd1aa71daa8967b87b81b48b63d2"
+    },
+    "cosign": null,
+    "skopeo": null,
+    "podman": null,
+    "bootc": null,
+    "bootc-image-builder": null,
+    "lb": null,
+    "debootstrap": null,
+    "xorriso": null,
+    "qemu-img": {
+      "path": "/home/hexgenie/hx-probe/root/usr/bin/qemu-img",
+      "sha256": "2009372c8d815295cb54d3866cf55b045433e478fef971475b863ac3dbfb9682"
+    },
+    "qemu-system-x86_64": {
+      "path": "/home/hexgenie/hx-probe/root/usr/bin/qemu-system-x86_64",
+      "sha256": "774bfda7b6e41beece5b3abff3568b08b268e0df126eb3b301c1d533a25f2510"
+    },
+    "grype": null,
+    "syft": null,
+    "Xvfb": null
+  },
+  "hypervisor": {
+    "kernel": "6.18.33.2-microsoft-standard-WSL2",
+    "kvm": true,
+    "kvm_modules": [
+      "kvm",
+      "kvm_amd"
+    ],
+    "accelerators": [
+      "Accelerators supported in QEMU binary:",
+      "tcg",
+      "kvm"
+    ],
+    "version": "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)",
+    "pc_alias": [
+      "pc                   Ubuntu 24.04 PC (i440FX + PIIX, 1996) (alias of pc-i440fx-noble)",
+      "pc                   Standard PC (i440FX + PIIX, 1996) (alias of pc-i440fx-8.2)"
+    ],
+    "libraries_matched": {
+      "qemu-img": 20,
+      "qemu-system-x86_64": 48
+    },
+    "prior_probe": {
+      "-machine": "pc,accel=kvm,usb=off",
+      "-cpu": "host",
+      "-m": "2048",
+      "-smp": "2",
+      "-nic": "none"
+    },
+    "firmware_package": "seabios_1.16.3-2_all.deb",
+    "package_sha256": "cac4e59a66c834d19cae751c22ab3a0391c22f78010fd11aa2e3fe630e6bc0e0",
+    "verified_bios": {
+      "usr/share/seabios/bios-256k.bin": "1a9ea4f17bcfb27bda5728e2c21d9fa074cf7947b9b4910bb28213a735c96735",
+      "usr/share/seabios/bios-microvm.bin": "3dc79b28380ae79a014060ac23052f32293bc80cdbb39e347811965807cfee1f",
+      "usr/share/seabios/bios.bin": "4d597f68e06a0e28498e12e96e1f2ce64aee88a519685c61da92eb775c95a445"
+    },
+    "firmware_choice": "Prior launch used -L without explicit -bios. Actual runtime selection unobserved. Product CPU and firmware unselected."
+  },
+  "resources": {
+    "host_free": 339665723392,
+    "wsl_free": 1002801553408,
+    "quota": "W14 conservative planning envelope in bytes, not filesystem quota",
+    "vm_files": 20882026496,
+    "probe_files": 466432000,
+    "backing_logical": 583729152,
+    "conservative_reservation": 43002783744,
+    "prior_reservation": 43002783744,
+    "overlay": 5368709120,
+    "target": 12884901888,
+    "total_before_staging": 61256394752,
+    "cap": 60000000000,
+    "excess": 1256394752,
+    "prior_trial_cap": 7000000000
+  },
+  "wsl": {
+    "python": "3.12.3",
+    "distribution_metadata": {
+      "PyYAML": "6.0.1",
+      "dbos": null,
+      "litellm": null,
+      "PyGObject": "3.48.2"
+    },
+    "gtk_typelib": false
+  },
+  "end": "2026-12-16T03:02:06Z"
+}

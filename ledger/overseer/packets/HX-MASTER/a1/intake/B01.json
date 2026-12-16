@@ -1,0 +1,66 @@
+{
+  "id": "B01",
+  "repo": "zvec-ai/zvec-grep",
+  "utc": "2026-12-16T02:54:31.892139+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/zvec-ai/zvec-grep/releases/latest",
+      "utc": "2026-12-16T02:54:31.906135+00:00",
+      "code": 200,
+      "quota": "35",
+      "bytes": 4162,
+      "sha256": "f7b01e5caa2f8602e2ed513be8d1024946f13a40a1f0511dcc0e26f7f5217c08"
+    },
+    {
+      "url": "https://api.github.com/repos/zvec-ai/zvec-grep/commits?per_page=1&sha=v0.3.1",
+      "utc": "2026-12-16T02:54:32.185090+00:00",
+      "code": 200,
+      "quota": "34",
+      "bytes": 4372,
+      "sha256": "0e9d4339401b7b91b3af6fb2537ac06d15325ac1cdc3284c92b5793c43e3db8c"
+    },
+    {
+      "url": "https://api.github.com/repos/zvec-ai/zvec-grep/license?ref=40b6005bd9adc784cf24c41afd2e753c883e44d4",
+      "utc": "2026-12-16T02:54:32.519086+00:00",
+      "code": 200,
+      "quota": "33",
+      "bytes": 16740,
+      "sha256": "f0833f2217028dd2f63c291188ff532aaa917aada7707aded6ebcc2733fc552a"
+    },
+    {
+      "url": "https://api.github.com/repos/zvec-ai/zvec-grep/git/trees/40b6005bd9adc784cf24c41afd2e753c883e44d4",
+      "utc": "2026-12-16T02:54:33.056478+00:00",
+      "code": 200,
+      "quota": "32",
+      "bytes": 3635,
+      "sha256": "d8f0724c5062255b16a5e00e99f2de61518e8923a19a559b7ed0a0d4cf686845"
+    }
+  ],
+  "bytes": 28909,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/zvec-ai/zvec-grep/license?ref=40b6005bd9adc784cf24c41afd2e753c883e44d4",
+      "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+      "bytes": 11356,
+      "git_blob_verified": "f49a4e16e68b128803cc2dcea614603632b04eac",
+      "upstream_id": "Apache-2.0",
+      "markers": [
+        "Apache-2.0",
+        "commercial",
+        "attribution"
+      ]
+    }
+  ],
+  "revision": "40b6005bd9adc784cf24c41afd2e753c883e44d4",
+  "release_utc": "2026-11-18T07:03:31Z",
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "version": "v0.3.1",
+  "commit_utc": "2026-11-16T07:16:11Z",
+  "host_signature_claim": true,
+  "tree": "7a22f4b269bb58a494aba3526e30f2a80b792868",
+  "upstream": "https://github.com/zvec-ai/zvec-grep/commit/40b6005bd9adc784cf24c41afd2e753c883e44d4",
+  "error": "AssertionError",
+  "elapsed_seconds": 1.484
+}

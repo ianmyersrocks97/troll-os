@@ -1,0 +1,55 @@
+{
+  "id": "B04",
+  "repo": "virgiliojr94/book-to-skill",
+  "utc": "2026-12-16T02:54:35.358468+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/commits?per_page=1",
+      "utc": "2026-12-16T02:54:35.371471+00:00",
+      "code": 200,
+      "quota": "25",
+      "bytes": 5705,
+      "sha256": "cf5ddb11ca39b81cabd2621238f2aa6d13609e2614d099055d79a04b4fef4ef5"
+    },
+    {
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/license?ref=9b81bceb3ea9637e1aaadc600957753a462c0054",
+      "utc": "2026-12-16T02:54:35.740760+00:00",
+      "code": 200,
+      "quota": "24",
+      "bytes": 2617,
+      "sha256": "8e3ee1d0a9145021ce5c4751a3b78d1ffcfc035d8ed03226099432d6e3cdd4d1"
+    },
+    {
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/git/trees/9b81bceb3ea9637e1aaadc600957753a462c0054",
+      "utc": "2026-12-16T02:54:36.327793+00:00",
+      "code": 200,
+      "quota": "23",
+      "bytes": 6695,
+      "sha256": "215434db64346bcdea99996c9f6183297bb2b8bf11eb09597a44f45f07946463"
+    }
+  ],
+  "bytes": 15017,
+  "terms": [
+    {
+      "path": "LICENSE.md",
+      "url": "https://api.github.com/repos/virgiliojr94/book-to-skill/license?ref=9b81bceb3ea9637e1aaadc600957753a462c0054",
+      "sha256": "be9b04bccfb4bdab63de13663307c229c0aa5ca69b692e9c351ff7053da9faca",
+      "bytes": 1068,
+      "git_blob_verified": "b000bdffeaa2b2576273fbf2c9b848b34859ceae",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "9b81bceb3ea9637e1aaadc600957753a462c0054",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-09T14:41:07Z",
+  "host_signature_claim": true,
+  "tree": "caf4feac356a418ee3d94b2aa7696f91dd869730",
+  "upstream": "https://github.com/virgiliojr94/book-to-skill/commit/9b81bceb3ea9637e1aaadc600957753a462c0054",
+  "error": "AssertionError",
+  "elapsed_seconds": 1.297
+}

@@ -1,0 +1,5 @@
+Synthetic fixtures only. No model summary. Use genie.py notes before each command.
+ask harbor "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary."
+Pairs include harbor, orchard and atlas. Run drain, status, then open <job>.
+checklist <job> C1 C3 "Make those my checklist."
+Use drain or restart, then open the checklist job. Other commands include hold, resume, cancel and withdraw followed by the job ID.

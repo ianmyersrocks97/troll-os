@@ -1,0 +1,201 @@
+{
+  "id": "portal",
+  "repo": "flatpak/xdg-desktop-portal",
+  "utc": "2026-12-16T02:54:24.075483+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/commits?per_page=1",
+      "utc": "2026-12-16T02:54:24.104558+00:00",
+      "code": 200,
+      "quota": "54",
+      "bytes": 3576,
+      "sha256": "865ef33291b3b2d64e9008f1b72f0acce2eba79b092e89da15022c5d666f3370"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/license?ref=dcb3b7bf29f26517895f70f7827a8837c936671d",
+      "utc": "2026-12-16T02:54:24.442302+00:00",
+      "code": 404,
+      "quota": "53"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/git/trees/dcb3b7bf29f26517895f70f7827a8837c936671d",
+      "utc": "2026-12-16T02:54:24.717129+00:00",
+      "code": 200,
+      "quota": "52",
+      "bytes": 5955,
+      "sha256": "d7f706e0aee8e81dae31f11be3d99abf10e4e4c41c6e12c4ad4b6da405a5b851"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/git/trees/e2ce611c78d4ff2f607d0117dc1809dbaa71886a",
+      "utc": "2026-12-16T02:54:51.453739+00:00",
+      "code": 200,
+      "quota": "58",
+      "bytes": 5955,
+      "sha256": "3cc268a9249f1259e331b3f6aab6973c2b74a22d7b620919aaf38eb87e9d0a9c"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/README.md",
+      "utc": "2026-12-16T02:54:51.759074+00:00",
+      "code": 200,
+      "bytes": 974,
+      "sha256": "ee71ea841987ff233ccf0f76ce1cd7703599ba073b7ef6bccd7ed1ea68bcf5a3"
+    },
+    {
+      "url": "https://api.github.com/repos/flatpak/xdg-desktop-portal/contents/LICENSES?ref=dcb3b7bf29f26517895f70f7827a8837c936671d",
+      "utc": "2026-12-16T02:55:40.748482+00:00",
+      "code": 200,
+      "quota": "48",
+      "bytes": 5511,
+      "sha256": "a3b0ba99fd0b5d625375ac09416729e826733a03025d3aaf26216c736428ab36"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/CC0-1.0.txt",
+      "utc": "2026-12-16T02:55:41.028924+00:00",
+      "code": 200,
+      "bytes": 7048,
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/GPL-2.0-or-later.txt",
+      "utc": "2026-12-16T02:55:41.225749+00:00",
+      "code": 200,
+      "bytes": 17337,
+      "sha256": "aaf135472f81c5b4a0dca9367e5bb5e9750032b5bebe5442b36e4c0a47430df3"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/LGPL-2.1-or-later.txt",
+      "utc": "2026-12-16T02:55:41.404802+00:00",
+      "code": 200,
+      "bytes": 26001,
+      "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/LicenseRef-sil-open-font-license-1.1.txt",
+      "utc": "2026-12-16T02:55:41.618198+00:00",
+      "code": 200,
+      "bytes": 4128,
+      "sha256": "ebc109078c06f79af74cf2b27454c262830d12a65749f0e2bf25d1ac1db7a02a"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/MIT.txt",
+      "utc": "2026-12-16T02:55:41.969251+00:00",
+      "code": 200,
+      "bytes": 1078,
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5"
+    }
+  ],
+  "bytes": 77563,
+  "terms": [
+    {
+      "path": "LICENSES/CC0-1.0.txt",
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/CC0-1.0.txt",
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "bytes": 7048,
+      "git_blob_verified": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+      "upstream_id": null,
+      "markers": [
+        "commercial"
+      ]
+    },
+    {
+      "path": "LICENSES/GPL-2.0-or-later.txt",
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/GPL-2.0-or-later.txt",
+      "sha256": "aaf135472f81c5b4a0dca9367e5bb5e9750032b5bebe5442b36e4c0a47430df3",
+      "bytes": 17337,
+      "git_blob_verified": "17cb286430a4d8094e473d06bd7f50f40438ddba",
+      "upstream_id": null,
+      "markers": [
+        "GPL",
+        "LGPL",
+        "commercial"
+      ]
+    },
+    {
+      "path": "LICENSES/LGPL-2.1-or-later.txt",
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/LGPL-2.1-or-later.txt",
+      "sha256": "5749785c8bdefafcb5d798270ed0a967036fe2ca63dcedade1627565dfef81d2",
+      "bytes": 26001,
+      "git_blob_verified": "c6487f4fdf701640ac0f559eb0130cdf76c5d3f4",
+      "upstream_id": null,
+      "markers": [
+        "GPL",
+        "LGPL"
+      ]
+    },
+    {
+      "path": "LICENSES/LicenseRef-sil-open-font-license-1.1.txt",
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/LicenseRef-sil-open-font-license-1.1.txt",
+      "sha256": "ebc109078c06f79af74cf2b27454c262830d12a65749f0e2bf25d1ac1db7a02a",
+      "bytes": 4128,
+      "git_blob_verified": "10ab55db6eb5f7f696da856041026d3625f70923",
+      "upstream_id": null,
+      "markers": [
+        "MIT"
+      ]
+    },
+    {
+      "path": "LICENSES/MIT.txt",
+      "url": "https://raw.githubusercontent.com/flatpak/xdg-desktop-portal/dcb3b7bf29f26517895f70f7827a8837c936671d/LICENSES/MIT.txt",
+      "sha256": "b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5",
+      "bytes": 1078,
+      "git_blob_verified": "d817195dad53ec992418c28ffca5fbd1cd86502a",
+      "upstream_id": null,
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "dcb3b7bf29f26517895f70f7827a8837c936671d",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-15T00:22:39Z",
+  "host_signature_claim": false,
+  "tree": "e2ce611c78d4ff2f607d0117dc1809dbaa71886a",
+  "upstream": "https://github.com/flatpak/xdg-desktop-portal/commit/dcb3b7bf29f26517895f70f7827a8837c936671d",
+  "elapsed_seconds": 2.86,
+  "initial_error": "AssertionError",
+  "top_names": [
+    ".coderabbit.yaml",
+    ".git-blame-ignore-revs",
+    ".github",
+    ".gitignore",
+    ".gitlint",
+    ".gitlint.conf",
+    ".mypy.ini",
+    "LICENSES",
+    "NEWS.md",
+    "README.md",
+    "RELEASE_HOWTO.md",
+    "SECURITY.md",
+    "containerfiles",
+    "data",
+    "desktop-portal",
+    "doc",
+    "document-portal",
+    "githooks",
+    "gobject-linter.toml",
+    "meson.build",
+    "meson.options",
+    "pipewire",
+    "po",
+    "shared",
+    "subprojects",
+    "tests"
+  ],
+  "manifest_markers": {
+    "README.md": {
+      "blob": "ae34faff3f84944b3815aa01751d0e2e94291077",
+      "keywords": [
+        "api"
+      ]
+    }
+  },
+  "subpaths": [
+    "LICENSES/CC0-1.0.txt",
+    "LICENSES/GPL-2.0-or-later.txt",
+    "LICENSES/LGPL-2.1-or-later.txt",
+    "LICENSES/LicenseRef-sil-open-font-license-1.1.txt",
+    "LICENSES/MIT.txt"
+  ]
+}

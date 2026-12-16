@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-16T02:55:39.666032+00:00",
+  "scope": "B03 canonical owner alias cactus-compute/cactus. Same cumulative caps as B03. P6 pilot identity resolution only. Readme corroboration and LiquidAI licence web read attempt reserved within transfer limits.",
+  "per_target": {
+    "max_metadata_bytes": 2097152,
+    "max_calls": 14,
+    "max_metadata_wall_seconds": 45,
+    "max_payload_bytes": 0,
+    "max_trial_wall_seconds": 0,
+    "temporary_payload_bytes": 0,
+    "expanded_payload_bytes": 0,
+    "rollback_bytes": 0
+  }
+}

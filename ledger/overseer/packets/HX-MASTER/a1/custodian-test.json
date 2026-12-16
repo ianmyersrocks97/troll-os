@@ -1,0 +1,72 @@
+[
+  {
+    "utc": "2026-12-16T03:14:36.105594+00:00",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "ledger/overseer/packets/HX-MASTER/a1/custodian.py",
+      "--rehearse"
+    ],
+    "exit": 0,
+    "out": {
+      "admission": false,
+      "case_count": 10,
+      "hashes": {
+        "corpus": "5a0656f293cd5dd3337d3b845bf03dbd2334c3674a6151700f7856cc7b48bdc5",
+        "implementation": "2c4fc9ddf5aa52eee8ea50c48259aba7866ddeac123b7740223a804d9305d94f",
+        "policy": "c105c7f47a8ffc8002e009be3ac72753290008eadcfee1b68b86eb99ef87ce6a",
+        "rule": "34627e3242f2ca21f540951cb5376600aebba58675654dd5f61e860c6948bffa",
+        "runner": "6eb2da30861d2776cdecbff1d2c11e739834e2ca66153dcbefb1e41e32348474"
+      },
+      "metrics": {
+        "baseline": {
+          "calls": 10,
+          "exact": 4,
+          "unavailable": 0,
+          "wrong": 6
+        },
+        "exact_delta": 6,
+        "regressions": 0,
+        "selected": {
+          "calls": 10,
+          "exact": 10,
+          "unavailable": 0,
+          "wrong": 0
+        },
+        "tied": 4,
+        "unknown": 0,
+        "wins": 6
+      },
+      "rehearsal": true,
+      "result_sha256": "dace8cb3502579c1e18218b1815f63394d2cd7a641e6453398ae902858209751",
+      "schema": "hexgenie.w25.private-score.v1"
+    }
+  },
+  {
+    "utc": "2026-12-16T03:14:36.215592+00:00",
+    "command": [
+      "wsl.exe",
+      "-d",
+      "hexgenie",
+      "-u",
+      "hexgenie",
+      "--exec",
+      "/usr/bin/python3",
+      "-IB",
+      "ledger/overseer/packets/HX-MASTER/a1/custodian.py",
+      "--sealed",
+      "0000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "exit": 2,
+    "out": {
+      "status": "BLOCKED",
+      "admission": false
+    }
+  }
+]

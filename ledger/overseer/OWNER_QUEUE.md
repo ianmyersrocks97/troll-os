@@ -133,3 +133,13 @@ See [all 24 concrete prerequisites](packets/W28/a1/remaining.md) and [the sessio
 ## Session 11 | OS development checks on 15 December 2026
 
 See [the two decisions and evidence](../../receipts/W34-session11.md). Choose the next bounded disposable VM trial and name an independent test custodian. Keep any hidden cases separate. No drive, payment, credentials or launch approval requested. Live W20, W14 and S0-09 requirements remain open. Both W34 checks are development only.
+
+## Session 14 | Provisional defaults on 15 December 2026
+
+[All 18 decisions](packets/HX-MASTER/a1/start.json) remain provisional within the [authority table](packets/HX-MASTER/a1/scope.md). OD1 uses synthetic fixtures. No real corpus is needed for the current checks. OD2 and OD18 keep Windows desktop capture, microphone and injection out of scope. OD3 records existing WSL2 only. No new emulator or Docker authority. No LAN access.
+
+OD4 through OD12 preserve both base trials, test-only signing plans and SQLite development. No production base or deployment decision. The [builder inputs](packets/HX-MASTER/a1/builder-contract.md) need engineering resolution before any live decision. OD14 through OD17 do not grant capture, cloning, paid models or new data retention.
+
+OD13 needs the name of an independent custodian when available. The [public rehearsal kit](../../receipts/W25-custodian-s14.zip) is ready for that person. Keep all unseen cases outside this workspace and chat. Only score and digest results may return.
+
+W21 now has 56 current hashes matching session 10. The original 29 size-only records have no historical digest. W26 and W27 controls used synthetic inputs. See [remaining actions](packets/HX-MASTER/a1/unblocks.json). No general grant requested.

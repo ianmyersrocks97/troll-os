@@ -1,0 +1,1043 @@
+{
+  "utc": "2026-12-16T02:54:21.570001+00:00",
+  "head": "98a2d30a4117025a3a8b143015783bf0203eb6aa",
+  "branch": "hx/next03-20261213",
+  "python": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+  "python_sha256": "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
+  "network": "none used; no enforced network claim",
+  "scope": "P0.10 names and manifest leads only. No user profiles, donor program execution, unrelated worktrees, system package or guest discovery. gguf volumes filename matching only. Alias matches including zg and needle are not acquisition or installation proof.",
+  "initial_status": "unknown",
+  "aliases": {
+    "cua": [
+      "cua-driver",
+      "cua_driver",
+      "trycua/cua"
+    ],
+    "atspi": [
+      "at-spi",
+      "atspi",
+      "at-spi2-core"
+    ],
+    "portal": [
+      "xdg-desktop-portal",
+      "pipewire",
+      "org.freedesktop.portal"
+    ],
+    "flaui": [
+      "FlaUI",
+      "UIAutomationClient",
+      "UIAutomationCore",
+      "DXGI"
+    ],
+    "sherpa": [
+      "sherpa-onnx",
+      "sherpa_onnx"
+    ],
+    "silero": [
+      "silero-vad",
+      "silero_vad"
+    ],
+    "playwright": [
+      "playwright",
+      "@playwright/test"
+    ],
+    "opencv": [
+      "opencv",
+      "cv2"
+    ],
+    "obs": [
+      "obs-websocket",
+      "obsws",
+      "obswebsocket"
+    ],
+    "ufo": [
+      "microsoft/UFO",
+      "ufo2"
+    ],
+    "screenpipe": [
+      "screenpipe"
+    ],
+    "B01": [
+      "zvec-grep",
+      "zvec_grep",
+      "zvec-ai",
+      "zg"
+    ],
+    "B02": [
+      "@ag-ui",
+      "ag-ui-protocol",
+      "ag-ui",
+      "ag_ui"
+    ],
+    "B03": [
+      "cactus-compute",
+      "cactus-needle",
+      "needle3",
+      "needle-3",
+      "needle"
+    ],
+    "B04": [
+      "book-to-skill",
+      "book_to_skill",
+      "virgiliojr94"
+    ]
+  },
+  "donors": {
+    "01": {
+      "pin": "40e6276f587dbfc399724e481a32998c5287c450",
+      "remote_match": true,
+      "manifest_count": 18,
+      "matched_blobs": 18
+    },
+    "02": {
+      "scope": "prior target receipt only, protected incumbent excluded"
+    },
+    "03": {
+      "pin": "5ce5c5c218c97bd21f38f1d5baddf7ef009a3661",
+      "remote_match": true,
+      "manifest_count": 11,
+      "matched_blobs": 11
+    },
+    "04": {
+      "pin": "19841e21189790ff0b3608f6c4d9d3366e3be7ee",
+      "remote_match": true,
+      "manifest_count": 32,
+      "matched_blobs": 32
+    },
+    "05": {
+      "pin": "fb7e1b677d85b8dd7a03368f6c7d976c1d0c54bd",
+      "remote_match": true,
+      "manifest_count": 11,
+      "matched_blobs": 11
+    },
+    "06": {
+      "pin": "89c6e38ad182962d6deb99f58580b822131316f2",
+      "remote_match": true,
+      "manifest_count": 62,
+      "matched_blobs": 62
+    },
+    "07": {
+      "pin": "58fc5bd5b8e6ea46538e9481ba06ca2a46e14e2a",
+      "remote_match": true,
+      "manifest_count": 22,
+      "matched_blobs": 22
+    },
+    "08": {
+      "pin": "0d1146454c1f98757ec420f14ab480c29dc8367e",
+      "remote_match": true,
+      "manifest_count": 24,
+      "matched_blobs": 24
+    },
+    "09": {
+      "pin": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+      "remote_match": true,
+      "manifest_count": 10,
+      "matched_blobs": 10
+    },
+    "10": {
+      "pin": "0f68edcaed4adacaf1ce2df4d887bf603949b664",
+      "remote_match": true,
+      "manifest_count": 252,
+      "matched_blobs": 252
+    },
+    "11": {
+      "pin": "744a5d68bf75f8a4e5f2ab7f3f7e2b6fc5a035b9",
+      "remote_match": true,
+      "manifest_count": 20,
+      "matched_blobs": 20
+    },
+    "12": {
+      "pin": "2b0b3a416d80638379dc575798a4174ab4d3e1d9",
+      "remote_match": true,
+      "manifest_count": 4,
+      "matched_blobs": 4
+    },
+    "13": {
+      "pin": "5aac71c017b46647006afc475825accb54694523",
+      "remote_match": true,
+      "manifest_count": 86,
+      "matched_blobs": 86
+    },
+    "14": {
+      "pin": "288f4046d72b2af31b1c5a9b3b8f5ce6a97ed0db",
+      "remote_match": true,
+      "manifest_count": 40,
+      "matched_blobs": 40
+    },
+    "15": {
+      "pin": "1131535716e8a31c9a437f8695e25ac98f203a24",
+      "remote_match": true,
+      "manifest_count": 7,
+      "matched_blobs": 7
+    },
+    "16": {
+      "pin": "17026e2fb2f4b04127477230577a0d5ad11e155d",
+      "remote_match": true,
+      "manifest_count": 3,
+      "matched_blobs": 3
+    },
+    "17": {
+      "pin": "720355c9b4bab9f5b9ffad5f133d886819f193c8",
+      "remote_match": true,
+      "manifest_count": 4,
+      "matched_blobs": 4
+    },
+    "18": {
+      "pin": "cac3311a4e3c4f7f496092a90d82aca65905cd07",
+      "remote_match": true,
+      "manifest_count": 7,
+      "matched_blobs": 7
+    },
+    "19": {
+      "pin": "3da5edaaaf56f0725f5f7f9eb8a87ccd9b99766f",
+      "remote_match": true,
+      "manifest_count": 6,
+      "matched_blobs": 6
+    },
+    "20": {
+      "pin": "a9ede40f0bf3a2be53fb946dee2a100f8e9e0340",
+      "remote_match": true,
+      "manifest_count": 15,
+      "matched_blobs": 15
+    },
+    "21": {
+      "pin": "6868817518876de8fd170c6a8354daca273b6191",
+      "remote_match": true,
+      "manifest_count": 1,
+      "matched_blobs": 1
+    },
+    "22": {
+      "pin": "5706d0c757431a85214670d20873d70eb3c2cbab",
+      "remote_match": true,
+      "manifest_count": 104,
+      "matched_blobs": 104
+    },
+    "23": {
+      "pin": "51121b2f8559ffff89a6f57826f4799aafec2644",
+      "remote_match": true,
+      "manifest_count": 23,
+      "matched_blobs": 23
+    },
+    "24": {
+      "pin": "319d33a91b2deca59bba6dd26be6b9daf8eaacf6",
+      "remote_match": true,
+      "manifest_count": 7,
+      "matched_blobs": 7
+    }
+  },
+  "name_counts": {
+    "D:\\Plans\\hexGenieOS\\runtime\\downloads": 9,
+    "D:\\Plans\\hexGenieOS\\runtime\\tools": 160,
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Lib\\site-packages": 350,
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts": 60,
+    "D:\\hive-work\\hx-resume-20261213\\integration\\runtime\\w28-intake": 87,
+    "D:\\LMStudio\\models": 5,
+    "C:\\hexGenieOS\\models": 1
+  },
+  "hits": {
+    "cua": [
+      {
+        "place": "08/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "cua-driver",
+        "sha256": "02693768252add0d93b86145c01663d66aa63f82313d71f5d2ec7ff242c88913"
+      },
+      {
+        "place": "10/extensions/cua-computer/package.json",
+        "kind": "donor manifest",
+        "alias": "trycua/cua",
+        "sha256": "8f56409488cb33fc18c8812fb774fe40cbd9e9fca9924f9bbc539743763264f1"
+      },
+      {
+        "place": "10/package.json",
+        "kind": "donor manifest",
+        "alias": "trycua/cua",
+        "sha256": "4b8ce9de43051d8a5cb5c74276b6781551aa14c6c29779f6e2b0ddd1a92059f1"
+      },
+      {
+        "place": "10/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "trycua/cua",
+        "sha256": "903e999b2ab5a5e16ec8db8420f353805090cb8521c7539a75dc04bff86f4e8c"
+      }
+    ],
+    "atspi": [
+      {
+        "place": "11/website/electron/package.json",
+        "kind": "donor manifest",
+        "alias": "at-spi2-core",
+        "sha256": "bcd052eec232b55ce71d631d2ca5e379fc06692c3a0bb4fe9f98db2158b787a2"
+      }
+    ],
+    "portal": [],
+    "flaui": [
+      {
+        "place": "C:\\Windows\\System32\\UIAutomationCore.dll",
+        "kind": "host dependency name only",
+        "alias": "UIAutomationCore",
+        "sha256": "6b06a0c4eb76d213a7536f967a1ce04151bf89c5297d47183539a758c8a0d293"
+      },
+      {
+        "place": "C:\\Windows\\System32\\dxgi.dll",
+        "kind": "host dependency name only",
+        "alias": "dxgi",
+        "sha256": "c9539593b0514d0d73b35042a38264b195cca6f2eca0cc0a633811f5678b5d1b"
+      }
+    ],
+    "sherpa": [
+      {
+        "place": "04/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "sherpa-onnx",
+        "sha256": "186c09181e37eecc7fcf95680108741c1aa54efa93c4f64fa8cae86df4d0edd5"
+      },
+      {
+        "place": "04/uv.lock",
+        "kind": "donor manifest",
+        "alias": "sherpa-onnx",
+        "sha256": "9661396d2ab9c9ca83e6305256bcb6d15d79c229e56a69142434a53527cc9f36"
+      },
+      {
+        "place": "08/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "sherpa-onnx",
+        "sha256": "02693768252add0d93b86145c01663d66aa63f82313d71f5d2ec7ff242c88913"
+      },
+      {
+        "place": "08/uv.lock",
+        "kind": "donor manifest",
+        "alias": "sherpa-onnx",
+        "sha256": "d62b333e2f7dd30426cfe25f4d03edb3b9bca63253a48c00e68926c188af7494"
+      },
+      {
+        "place": "11/test/real_adapters/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "sherpa-onnx",
+        "sha256": "c66ab8b4c79b42e21321d68c05ff7111ddc0072dede4d2c7ad56a062ca1e3aa0"
+      }
+    ],
+    "silero": [],
+    "playwright": [
+      {
+        "place": "01/ui-tui/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "febdd572fd7d1379f74014080630596b85ce327cba190a39b9462966a41d04d0"
+      },
+      {
+        "place": "01/plugins-dist/ppt-engine/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "ece663f4862bb3bf04b12cced8913986a9e493e803e1ebafd3421786c7f26dc5"
+      },
+      {
+        "place": "01/plugins-dist/design-engine/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "9a26e53c226ae449dd334250c76280321eb43794f5bd1b952567a8e71423666d"
+      },
+      {
+        "place": "01/ui-web/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "8edea59ad28d0d0b6b0779ac0d683d0c00192508153a51e44173a5a8bf5fffe4"
+      },
+      {
+        "place": "01/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "a153ea84e4cf9b6cdaa3912f2559ec0c37250e46000e15462ac0c3c9b8fc1392"
+      },
+      {
+        "place": "01/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "3c36fe1a221ce3f3f73798802f8f527a47afd6b97b04dbd696ddcb34b4337286"
+      },
+      {
+        "place": "03/core/frontend/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "9e993a12821833d974a053d7f47942566605390d111cb4df21f8a2890432931c"
+      },
+      {
+        "place": "03/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "ecf1d147b9bcc9ad69cf6139f81f24ef2c2713712226d4292032ac47148aa5f8"
+      },
+      {
+        "place": "03/tools/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "a7119234a763eb75b9001e4f1e24fc81138b7f0dbf29a4271757c10199bab15c"
+      },
+      {
+        "place": "03/tools/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "b17af2b9a9493a02531feb63bdcce416e5f9d59d5b632a649f0a7a943d38ef70"
+      },
+      {
+        "place": "04/web/electron/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "510f16d88c2363e6b6605b045780b13bfef1e68325275adb39e6be9b5b08325b"
+      },
+      {
+        "place": "04/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "fe9be5c4d79f8bdce0c3a81466391111ddcadc16bee7a5b57a7ca3d1c3c331c7"
+      },
+      {
+        "place": "04/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "186c09181e37eecc7fcf95680108741c1aa54efa93c4f64fa8cae86df4d0edd5"
+      },
+      {
+        "place": "04/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "9661396d2ab9c9ca83e6305256bcb6d15d79c229e56a69142434a53527cc9f36"
+      },
+      {
+        "place": "05/eval/OSWorldv2-harness/OSWorld-V2/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "a6833c769849b0dc20e01dfece1ccb70c9eedeafc13983d9c9d30fe20313d2e8"
+      },
+      {
+        "place": "05/eval/OSWorldv2-harness/OSWorld-V2/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "e828f1f43f0d8023165bebd71ed2154e397d3c4dacbbbc79fe0713ea5a0a2f25"
+      },
+      {
+        "place": "06/packages/paperclip-runner/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "7c4208e4626765daf08cb668312156f534fd0735366e330a47c3eca26a52b463"
+      },
+      {
+        "place": "06/packages/plugins/sandbox-providers/daytona/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "16aaa4f0772c69b8ab991c50384d85fa96a2ff9f7c8f3d42ee417d503c4d6918"
+      },
+      {
+        "place": "06/scripts/typecheck-sandbox-providers/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "7ad215da8a8e6cb6ec4f4429052909f91530df78f070fc73ce25af3ffd348578"
+      },
+      {
+        "place": "06/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "ae5477c60152b25b91961ca36ba9006f729d250bf70476a0c09d974f8ecbfdab"
+      },
+      {
+        "place": "06/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "d44e2238d0db22352b3fc884c409a47cd769b83ecec2ac5288ac1bc9ddea5eb3"
+      },
+      {
+        "place": "07/backend/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "94bf2c5c0d136d8632775f899b65afa8992d68117771ee70dc61cfaebe9e4eb5"
+      },
+      {
+        "place": "07/frontend/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "271e68d1ba7a696e0efe259a34d1fc90619863cb8acccb0dd5299c5ba6505668"
+      },
+      {
+        "place": "07/frontend/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "9be09570336b0a30b33fcce301341d31564292d2892fd5f3b81f18486914527d"
+      },
+      {
+        "place": "07/backend/packages/harness/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "Playwright",
+        "sha256": "9a56e7d78589a34d2fb16c4a968a3c0dd40c671da5be80ccc5e80b1fd4347aac"
+      },
+      {
+        "place": "08/apps/docs/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "386a312d10905983e49ef38fd43c1b286a1439c1492c13be0bb7f434ed2de89e"
+      },
+      {
+        "place": "08/tests-js/package.json",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "c722f0f90cd7fcbc29b1310b934c25354624f820ffe40c40396095cecb74ecc5"
+      },
+      {
+        "place": "08/apps/desktop/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "528a318732b6085903f0d8188ab6ceb43bc4d9a49a86439654a56a1e34d66a0c"
+      },
+      {
+        "place": "08/scripts/whatsapp-bridge/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "3f372bc35e8545a464c014755018a03dbffe0a6ec00e9d0958bacdecd9748673"
+      },
+      {
+        "place": "08/scripts/whatsapp-bridge/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "1b7a937d2ce176896228df8476abfbfee6d3409720e07ff1ee29d74f4b46d2a4"
+      },
+      {
+        "place": "08/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "aa0fd73c48e1ab865cf558de9e75d54db37b5bfd53f145a9d2f225be6293feff"
+      },
+      {
+        "place": "09/internal/api/dashboardspa/web/frontend/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "e99c562fab60246632df3a679a0afab6c944780f4f808675d6ce1f13844fa1f0"
+      },
+      {
+        "place": "09/contrib/openclaw-bridge/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "1c923cecca78340fb48af93709062109110d8ec3a4db03eeb0ebedb7547d511f"
+      },
+      {
+        "place": "09/internal/api/dashboardspa/web/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "779a7e8c49c2c9f464d08e2dc085b7f164da48e52d2852986bfe9ac7e2df2369"
+      },
+      {
+        "place": "10/extensions/qa-lab/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "060a742193659c1362fcd4f6ad11fc9d0ed313f95c313c54ca9c0bfb53cb7e72"
+      },
+      {
+        "place": "10/extensions/diffs/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "7caeab30885150808026ac362bfdb1a91dc4d988489389cf6a6155435f1b735f"
+      },
+      {
+        "place": "10/ui/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "fe0a757d1d7e0c1f198e6bb21fbc57d2f14f403ed8218f0ad113945890d746f9"
+      },
+      {
+        "place": "10/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "4b8ce9de43051d8a5cb5c74276b6781551aa14c6c29779f6e2b0ddd1a92059f1"
+      },
+      {
+        "place": "10/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "903e999b2ab5a5e16ec8db8420f353805090cb8521c7539a75dc04bff86f4e8c"
+      },
+      {
+        "place": "10/extensions/browser/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "d1151f0c9839731509f38e31510a91ca01ec0fda90854c73103e2292b96d8bee"
+      },
+      {
+        "place": "11/website/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "759a426b5466fbcab3640e37ee240b10a9660bf2841f2b78c3ad9544a1e9f7cb"
+      },
+      {
+        "place": "11/website/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "26d966a25e23fd70614a353092ed60c0d77fd71f2cc9a0807e0dc63679ce1edf"
+      },
+      {
+        "place": "11/site/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "256700e2c7bb0be68827d0d60f9b7c2886a88710d59c933116e2a6ccc19b455e"
+      },
+      {
+        "place": "17/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "578fb9f3de2a8ec935cd2d67421bbea3ef88edd22ad2e93b6fffb2ba07271c3d"
+      },
+      {
+        "place": "17/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "60321287e2d4f1db5f9f170336acdb84360dda497baf2be7056b041c262fe8c8"
+      },
+      {
+        "place": "18/contributing/samples/multimodal/computer_use/requirements.txt",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "bd9279b5fa69cd7675a12021630ff28ea022f63a2d9cd4de347e5d5d73e410e9"
+      },
+      {
+        "place": "19/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "f1038887ecda5271ec3eb5d8dab7f9cb3848c7229fb3e4499a2bce10a02e22e3"
+      },
+      {
+        "place": "19/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "e9f7f0588349bd310747f56f59d2d98ac57ad60ff3c2952e715eb4a72b47a8b0"
+      },
+      {
+        "place": "20/lib/crewai-tools/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "0153244a49632d238c2c8ff1401ee1867a04131f5bca22fa17e117def5ba252b"
+      },
+      {
+        "place": "20/uv.lock",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "3e9e70452f5d187c39cdfec05054246f5a7b0f22e4b15af84c206ef6e470b498"
+      },
+      {
+        "place": "22/apps/web-ui/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "@playwright/test",
+        "sha256": "318751d7790dcdee7a3325c9b4cb3fb3afc5ed3ab31a66cb4002cee2021b3406"
+      },
+      {
+        "place": "22/apps/web-ui/package.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "790586095c51bdf640c0652657c949a2a380c6c0bd9e558b88d673b64e8a4a62"
+      },
+      {
+        "place": "22/services/apicompletions/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "34f9ad71e27fab3c3b2c56e2c0f04db68062d0e225979c34ee6d2caa7a400875"
+      },
+      {
+        "place": "22/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "c71d3d155cd9ee16302321ad00762eb19f48256ef1bd205e618b2709d85986cb"
+      },
+      {
+        "place": "23/typescript/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "00d5fb28de60e0fd20e9565f0916f89a003264c129e22cb2ee78250dbc810b05"
+      },
+      {
+        "place": "24/gt-model-eval/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "playwright",
+        "sha256": "cf97912df96a02c94085688f535cb35210b5c10491c5fe20f0a58af18d2004c8"
+      }
+    ],
+    "opencv": [
+      {
+        "place": "01/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "opencv",
+        "sha256": "a153ea84e4cf9b6cdaa3912f2559ec0c37250e46000e15462ac0c3c9b8fc1392"
+      },
+      {
+        "place": "01/uv.lock",
+        "kind": "donor manifest",
+        "alias": "opencv",
+        "sha256": "3c36fe1a221ce3f3f73798802f8f527a47afd6b97b04dbd696ddcb34b4337286"
+      },
+      {
+        "place": "05/eval/OSWorldv2-harness/OSWorld-V2/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "opencv",
+        "sha256": "a6833c769849b0dc20e01dfece1ccb70c9eedeafc13983d9c9d30fe20313d2e8"
+      },
+      {
+        "place": "05/eval/OSWorldv2-harness/OSWorld-V2/uv.lock",
+        "kind": "donor manifest",
+        "alias": "opencv",
+        "sha256": "e828f1f43f0d8023165bebd71ed2154e397d3c4dacbbbc79fe0713ea5a0a2f25"
+      },
+      {
+        "place": "20/uv.lock",
+        "kind": "donor manifest",
+        "alias": "opencv",
+        "sha256": "3e9e70452f5d187c39cdfec05054246f5a7b0f22e4b15af84c206ef6e470b498"
+      }
+    ],
+    "obs": [
+      {
+        "place": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Lib\\site-packages",
+        "kind": "local name",
+        "alias": "obsws",
+        "sha256": "b815d0d02ca08beb3f5c89034c7343298a95fae4598e6c719421c58293e0cc61"
+      },
+      {
+        "place": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Lib\\site-packages",
+        "kind": "local name",
+        "alias": "obsws",
+        "sha256": "7917356ee601a6b11266ce6198dd47150fcd3809b3bdc318a48bfa7498c8dcaa"
+      },
+      {
+        "place": "pins.yaml",
+        "kind": "project",
+        "alias": "obsws",
+        "sha256": "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef"
+      }
+    ],
+    "ufo": [],
+    "screenpipe": [],
+    "B01": [
+      {
+        "place": "01/bridge/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "8e167b4ad9a0cbfce102e57927312512bcb466f5c4078ecdc96033db266aed1c"
+      },
+      {
+        "place": "01/ui-tui/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "febdd572fd7d1379f74014080630596b85ce327cba190a39b9462966a41d04d0"
+      },
+      {
+        "place": "01/ui-web/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "8edea59ad28d0d0b6b0779ac0d683d0c00192508153a51e44173a5a8bf5fffe4"
+      },
+      {
+        "place": "01/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "982e73652d04dd7c34b4d97300cf7d556ec036a986679c924502532175b8a9b3"
+      },
+      {
+        "place": "03/core/frontend/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "9e993a12821833d974a053d7f47942566605390d111cb4df21f8a2890432931c"
+      },
+      {
+        "place": "04/.github/actions/setup-harness-cli/locks/pi/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "4faa28f9a8f4a3f6b977cb324feb8d2f40aa20689ed9b332d59c573054d0b955"
+      },
+      {
+        "place": "04/.github/actions/e2e-run/claude-billing-notice/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "81ee861bb6273782689b3d65921b707888dd793ce0dd936cb84c5862a5e06028"
+      },
+      {
+        "place": "04/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "fe9be5c4d79f8bdce0c3a81466391111ddcadc16bee7a5b57a7ca3d1c3c331c7"
+      },
+      {
+        "place": "05/frontend/web/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "f9d6f06772216009d23b5be4b36891fc780c848d7c78a219ad03b7981f7ce9ab"
+      },
+      {
+        "place": "06/packages/paperclip-runner/scripts/pi-distribution/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "8b15894900c75d08ab6609beb2168f26eb7eec3cbd90c1f77a535797f0a146fa"
+      },
+      {
+        "place": "06/packages/plugins/sandbox-providers/daytona/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "16aaa4f0772c69b8ab991c50384d85fa96a2ff9f7c8f3d42ee417d503c4d6918"
+      },
+      {
+        "place": "06/packages/paperclip-runner/scripts/kimi-distribution/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "87f854ddd7f92254ccd8596b85962684ec176f92e93863771843bf416825f16b"
+      },
+      {
+        "place": "06/scripts/typecheck-sandbox-providers/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "7ad215da8a8e6cb6ec4f4429052909f91530df78f070fc73ce25af3ffd348578"
+      },
+      {
+        "place": "06/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "d44e2238d0db22352b3fc884c409a47cd769b83ecec2ac5288ac1bc9ddea5eb3"
+      },
+      {
+        "place": "07/frontend/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "9be09570336b0a30b33fcce301341d31564292d2892fd5f3b81f18486914527d"
+      },
+      {
+        "place": "08/apps/docs/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "386a312d10905983e49ef38fd43c1b286a1439c1492c13be0bb7f434ed2de89e"
+      },
+      {
+        "place": "08/scripts/whatsapp-bridge/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "3f372bc35e8545a464c014755018a03dbffe0a6ec00e9d0958bacdecd9748673"
+      },
+      {
+        "place": "08/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "aa0fd73c48e1ab865cf558de9e75d54db37b5bfd53f145a9d2f225be6293feff"
+      },
+      {
+        "place": "09/contrib/openclaw-bridge/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "1c923cecca78340fb48af93709062109110d8ec3a4db03eeb0ebedb7547d511f"
+      },
+      {
+        "place": "09/go.sum",
+        "kind": "donor manifest",
+        "alias": "ZG",
+        "sha256": "6ab8f02a594a088b6139fcf05c817c9d347efb266d870588651ae22f4be6326b"
+      },
+      {
+        "place": "09/internal/api/dashboardspa/web/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "779a7e8c49c2c9f464d08e2dc085b7f164da48e52d2852986bfe9ac7e2df2369"
+      },
+      {
+        "place": "09/contrib/mayor-chat/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "08cd81f6faea34b0ac5c19a171f579823f24241347b59524ea79f286b729f558"
+      },
+      {
+        "place": "10/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "903e999b2ab5a5e16ec8db8420f353805090cb8521c7539a75dc04bff86f4e8c"
+      },
+      {
+        "place": "10/.github/release/vercel-cli/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "ac82763ed604f8afc420856f2145cb773ec51de8fabd7b8a7abd39690161aaea"
+      },
+      {
+        "place": "11/test/real_adapters/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "c66ab8b4c79b42e21321d68c05ff7111ddc0072dede4d2c7ad56a062ca1e3aa0"
+      },
+      {
+        "place": "11/website/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "759a426b5466fbcab3640e37ee240b10a9660bf2841f2b78c3ad9544a1e9f7cb"
+      },
+      {
+        "place": "11/website/electron/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "636f41ec3d1e8ab68143f18c6c936126dc0718c2cbd89775d099141160a9ac7c"
+      },
+      {
+        "place": "11/site/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "ZG",
+        "sha256": "256700e2c7bb0be68827d0d60f9b7c2886a88710d59c933116e2a6ccc19b455e"
+      },
+      {
+        "place": "12/plugins/_whatsapp_integration/whatsapp-bridge/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "010b8e7265550c2caebaa075f5605758e550474ac215abb41bada06513fe17af"
+      },
+      {
+        "place": "13/python/packages/devui/frontend/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "2810b02f3d191fbba455175842881cea714c1a7461b2f824386868e9ebe67260"
+      },
+      {
+        "place": "13/python/packages/devui/frontend/yarn.lock",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "6f91d4d64dd9770195adffb2d353f11d24cc63989ab228856903f508a793b438"
+      },
+      {
+        "place": "13/python/samples/05-end-to-end/ag_ui_single_agent/frontend/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "b08dacb113a479d28ef9d39ea0c99815b0b103f72a8d5920088a50e17701d107"
+      },
+      {
+        "place": "13/python/samples/05-end-to-end/ag_ui_workflow_handoff/frontend/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "e8209f293c3661d08887333f5ee9475325180a527d86b03924f1b7a0a7c890b8"
+      },
+      {
+        "place": "14/libs/cli/js-monorepo-example/yarn.lock",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "4a30c60ecb72ae970c31574e47b94a5358e876f13ec5813a0a91b0a861309b75"
+      },
+      {
+        "place": "14/libs/cli/js-examples/yarn.lock",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "d098c6fbc9f2b603235205fa4337545581e4a959816242f4c10f975ab08ca665"
+      },
+      {
+        "place": "15/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "zg",
+        "sha256": "6b69d43df9e6ac4fcde559c4310894a46524341eaf6c696e17fff08594e4e4c4"
+      },
+      {
+        "place": "16/bun.lock",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "3d23a0b6ae85705a5389653091848008d042174c43c0017308836d1455c60893"
+      },
+      {
+        "place": "17/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "578fb9f3de2a8ec935cd2d67421bbea3ef88edd22ad2e93b6fffb2ba07271c3d"
+      },
+      {
+        "place": "22/apps/web-ui/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "318751d7790dcdee7a3325c9b4cb3fb3afc5ed3ab31a66cb4002cee2021b3406"
+      },
+      {
+        "place": "22/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "c71d3d155cd9ee16302321ad00762eb19f48256ef1bd205e618b2709d85986cb"
+      },
+      {
+        "place": "23/typescript/pnpm-lock.yaml",
+        "kind": "donor manifest",
+        "alias": "Zg",
+        "sha256": "00d5fb28de60e0fd20e9565f0916f89a003264c129e22cb2ee78250dbc810b05"
+      },
+      {
+        "place": "24/gt-model-eval/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "ZG",
+        "sha256": "cf97912df96a02c94085688f535cb35210b5c10491c5fe20f0a58af18d2004c8"
+      },
+      {
+        "place": "24/go.sum",
+        "kind": "donor manifest",
+        "alias": "ZG",
+        "sha256": "5458745362aa34bfbbde2d782839ab005a436073f51bb9e28e93352c3c2c94ff"
+      }
+    ],
+    "B02": [
+      {
+        "place": "13/python/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "e2ce762739969f75baf90d347dfa8a08afb8e5d0b37b7e28c3eec9f13d68c15d"
+      },
+      {
+        "place": "13/python/uv.lock",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "6300c9a9bd8b87a42ba02b0007660e408bbb763af85b1dc40a1a63de7921b35c"
+      },
+      {
+        "place": "13/python/packages/core/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "a59b71c04def86e2a99b8c9326b16c4210ea96ebcb0223021a88361c8695c275"
+      },
+      {
+        "place": "13/python/packages/ag-ui/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "f9e73e96b1f63aa6ea0d443033d1a6794d0c33d06f7e54608279389c297d015f"
+      },
+      {
+        "place": "13/python/samples/05-end-to-end/ag_ui_single_agent/frontend/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "b08dacb113a479d28ef9d39ea0c99815b0b103f72a8d5920088a50e17701d107"
+      },
+      {
+        "place": "13/python/samples/05-end-to-end/ag_ui_single_agent/frontend/package.json",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "28b08221c9fafd6d8aab48a9fbfc4c1b5aaab53a69b5a4d15ffa505ec7ae48fa"
+      },
+      {
+        "place": "13/python/samples/05-end-to-end/ag_ui_workflow_handoff/frontend/package-lock.json",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "e8209f293c3661d08887333f5ee9475325180a527d86b03924f1b7a0a7c890b8"
+      },
+      {
+        "place": "13/python/samples/05-end-to-end/ag_ui_workflow_handoff/frontend/package.json",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "1cd0b4583232e735dabf8ce6484610f217ab34d1deade0b4441a2fb9ce2750ab"
+      },
+      {
+        "place": "13/python/packages/foundry_hosting/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "bc2920ac10601e415db59c83da888e6383f679fe04318b90eae9282544c2c9df"
+      },
+      {
+        "place": "13/python/packages/openai/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "51dd958a40ca001aa30e9609448faecbabc9226278f831c2e95a0b9d249f1d37"
+      },
+      {
+        "place": "13/python/packages/foundry/pyproject.toml",
+        "kind": "donor manifest",
+        "alias": "ag-ui",
+        "sha256": "802b5afcc2e3bcd3ff85e8ff01643255a1db324c7440a424ac6f215f962d0768"
+      }
+    ],
+    "B03": [],
+    "B04": []
+  }
+}

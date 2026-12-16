@@ -1,0 +1,55 @@
+{
+  "id": "B32",
+  "repo": "prash-p/anything",
+  "utc": "2026-12-16T02:54:36.672977+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/prash-p/anything/commits?per_page=1",
+      "utc": "2026-12-16T02:54:36.685495+00:00",
+      "code": 200,
+      "quota": "22",
+      "bytes": 4805,
+      "sha256": "bbe83ce7c9f19fd1d840251c8e7c2527763d67e5ede7dfd6c1d1eae8a38745f2"
+    },
+    {
+      "url": "https://api.github.com/repos/prash-p/anything/license?ref=2e7b463033965ef667cbe8b7fd5a58f88925e916",
+      "utc": "2026-12-16T02:54:37.039636+00:00",
+      "code": 200,
+      "quota": "21",
+      "bytes": 2522,
+      "sha256": "f560c6b7da4a2200f8cd82fb0e155cdba96914dab9ff69c0604f38d5cb2cd54a"
+    },
+    {
+      "url": "https://api.github.com/repos/prash-p/anything/git/trees/2e7b463033965ef667cbe8b7fd5a58f88925e916",
+      "utc": "2026-12-16T02:54:37.618254+00:00",
+      "code": 200,
+      "quota": "20",
+      "bytes": 3127,
+      "sha256": "b466c7ad893fff756f89459ebaa88aa210391fec7b5b8f6b24198538bfbbeb8d"
+    }
+  ],
+  "bytes": 10454,
+  "terms": [
+    {
+      "path": "LICENSE",
+      "url": "https://api.github.com/repos/prash-p/anything/license?ref=2e7b463033965ef667cbe8b7fd5a58f88925e916",
+      "sha256": "9a775bbcd6c8124c903fe93ad21d22033a0504cc0a429016e0244f89b5f633a7",
+      "bytes": 1064,
+      "git_blob_verified": "60195502b1a7906dfb96ffa3b5feec3d58e0d1c2",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "2e7b463033965ef667cbe8b7fd5a58f88925e916",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-12-16T01:02:15Z",
+  "host_signature_claim": true,
+  "tree": "f07b055d2d627a58b0e8f4cbac58d027cc7e54ce",
+  "upstream": "https://github.com/prash-p/anything/commit/2e7b463033965ef667cbe8b7fd5a58f88925e916",
+  "error": "AssertionError",
+  "elapsed_seconds": 1.281
+}

@@ -1,0 +1,46 @@
+{
+  "id": "flaui",
+  "repo": "FlaUI/FlaUI",
+  "utc": "2026-12-16T02:54:25.031485+00:00",
+  "calls": [
+    {
+      "url": "https://api.github.com/repos/FlaUI/FlaUI/commits?per_page=1",
+      "utc": "2026-12-16T02:54:25.043522+00:00",
+      "code": 200,
+      "quota": "51",
+      "bytes": 4386,
+      "sha256": "5e019964ca28b17063cfd4b409e4da036a4ee5c39863081d4c29a7d971fb6df5"
+    },
+    {
+      "url": "https://api.github.com/repos/FlaUI/FlaUI/license?ref=fd7cc64ab01908a0ae4cc7d05e704caa34f98d16",
+      "utc": "2026-12-16T02:54:25.424883+00:00",
+      "code": 200,
+      "quota": "50",
+      "bytes": 2527,
+      "sha256": "982dfe91d6db5aa380d61d88f074744f83fbf5269799b2749efbcd54246362c9"
+    }
+  ],
+  "bytes": 6913,
+  "terms": [
+    {
+      "path": "LICENSE.txt",
+      "url": "https://api.github.com/repos/FlaUI/FlaUI/license?ref=fd7cc64ab01908a0ae4cc7d05e704caa34f98d16",
+      "sha256": "19081f6a9c517997e66ecc7ccabb97cf384888285571c984be3b95fd0b62f1c9",
+      "bytes": 1074,
+      "git_blob_verified": "c0730a4dda1ad1e7e34baeb27d3bc53a81842e7f",
+      "upstream_id": "MIT",
+      "markers": [
+        "MIT"
+      ]
+    }
+  ],
+  "revision": "fd7cc64ab01908a0ae4cc7d05e704caa34f98d16",
+  "release_utc": null,
+  "status": "METADATA_ONLY",
+  "signature": "unverified",
+  "commit_utc": "2026-08-13T21:45:20Z",
+  "host_signature_claim": true,
+  "tree": "0a1eead93d43a8e1d97a3f7a8650aa861e5ab19c",
+  "upstream": "https://github.com/FlaUI/FlaUI/commit/fd7cc64ab01908a0ae4cc7d05e704caa34f98d16",
+  "elapsed_seconds": 0.985
+}

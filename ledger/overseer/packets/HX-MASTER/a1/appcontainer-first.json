@@ -1,0 +1,13 @@
+{
+  "utc": "2026-12-16T03:12:16.533693+00:00",
+  "host": "013934e628d9589a1bbadac64498f5395e9f836fb44303453dcbc55ede94c3f8",
+  "src": "ea464ca15849bc8ff0741cdd74dcec504792fe7433fcd52b7114046a1a08a136",
+  "compiler": "eca02e6b15cde93009a59a3d129d5a77fb5008f2e1cf62cf573b6737c747ecc3",
+  "acl": "cb9e55d4c02f4e55100724d2da9a1267f49e196bd39fcdf36cec6ea6314fad2a",
+  "scope": "Fixture only. No installed worker approval, credential store, DNS, UDP, Internet or unrelated profile tested.",
+  "network": "UNRUN",
+  "filesystem": "UNRUN",
+  "binary": "cc6aab190f79fa395353d89cd0fc5d1db79ddeb5694d424a370085d5a71a518f",
+  "failure": "[WinError 2] The system cannot find the file specified.",
+  "removed": true
+}
