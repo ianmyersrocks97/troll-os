@@ -47,7 +47,7 @@ async function start() {
     recording.setAttribute('aria-pressed','false')
     back.disabled=next.disabled=true
     caption.textContent=''
-    canvas.setAttribute('aria-label','Synthetic ASCII street scene')
+    canvas.setAttribute('aria-label',value?'Offline ASCII city with a test card':'Synthetic ASCII street scene')
     visible=value
     if(value) paint()
     else grid.clear(box)
@@ -104,10 +104,16 @@ async function start() {
       const lines=receive(event)
       if(!lines)return false
       guideCard(grid,box,lines)
-      caption.textContent=lines.join('\n')
-      status.value=lines[0]+' / '+lines[1]
+      const state=lines[1].replace(/^[!X] /,'')
+      const marker=lines[2].replace(/^>> /,'Current step: ')
+      const progress=lines[3].replace(/^\[[#.]+\] /,'Progress ')
+      caption.textContent=[lines[0],state,marker,progress,lines[4]].join('\n')
+      status.value=lines[0]+' / '+state
       canvas.setAttribute('aria-label','ASCII Guide preview')
-      if(['cancelled','failed','done'].includes(event.state)) advance.disabled=cancel.disabled=true
+      if(['cancelled','failed','done'].includes(event.state)) {
+        if([advance,cancel].includes(document.activeElement)) guide.focus()
+        advance.disabled=cancel.disabled=true
+      }
       draw()
       return true
     }
@@ -131,6 +137,11 @@ async function start() {
   }
   advance.onclick=()=>{done++;seq++;sample(seq===3?'done':'running')}
   cancel.onclick=()=>{seq++;sample('cancelled');guide.focus()}
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape' || event.defaultPrevented || event.isComposing || !active || cancel.disabled)return
+    event.preventDefault()
+    cancel.click()
+  })
   return {driver,renderer,grid,layout,gl,box,show,draw,attachGuide}
 }
 window.cardReady=start().catch(e=>{document.querySelector('output').value=e.message; throw e})
