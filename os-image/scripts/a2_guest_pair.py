@@ -41,7 +41,7 @@ def collect(path, revision):
     require("-nodefaults" in args and "-no-user-config" in args and "-sandbox" in args)
     require(not set(args).intersection({"-net", "-netdev", "-virtfs", "-fsdev", "-device"}))
     drives = [args[i+1] for i,x in enumerate(args) if x == "-drive"]
-    require(len(drives) == 2 + int(bool(report["payload"])) + int(bool(report["model"])))
+    require(len(drives) == 2 + int(bool(report["payload"])) + int(bool(report["model"])) + int(bool(report.get("carrier"))))
     expected_path="/mnt/d/hive-work/hexgenie-tasks/a2/14/guests/"+path.parent.name+"/tmp/"
     require(drives[0] == "file="+expected_path+"only-writable-guest.qcow2,format=qcow2,if=virtio,cache=writeback")
     require(all(x.endswith(",format=raw,if=virtio,readonly=on") for x in drives[1:]))

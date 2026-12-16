@@ -74,7 +74,16 @@ payload=None
 payload_hash=None
 payload_size=0
 service=len(sys.argv)==5 and sys.argv[4]=='--t3-user'
-sandbox=len(sys.argv)==5 and not service
+audit=len(sys.argv)==5 and sys.argv[4]=='--audit-carrier'
+sandbox=len(sys.argv)==5 and not service and not audit
+carrier=None
+carrier_hash=None
+if audit:
+ carrier=p/'artifacts/bootc-media.sqfs'
+ carrier_hash='19325ebe4179d3d487dc373b4c83c2e4c6539e13469a3d715c44b6426b99138a'
+ assert carrier.resolve()==carrier and carrier.stat().st_nlink==1
+ assert carrier.stat().st_size==3868778496 and carrier.stat().st_size%512==0
+ pin(carrier,carrier_hash)
 model=None
 model_hash=None
 if len(sys.argv)==7:
@@ -98,9 +107,12 @@ if len(sys.argv)>2:
  payload_hash=sys.argv[3]
  payload_size=payload.stat().st_size
  assert payload_size%512==0 and 0<payload_size<=1073741824
+ if audit:
+  assert payload==p/'artifacts/check_bootc_medium.tar'
+  assert payload_hash=='26f1b7eabde1c029a7249dcc3eade03b1a554afe04f45ddce81b390dc0a57d59'
  if service:
   assert payload.parent==p.parent/'17/artifacts'
-  assert payload_hash=='a043a20494a138daa76310d4df240574a46d5e7f2132c6e5dd47fe3cc888e899'
+  assert payload_hash=='7f3838ca357e2c8a14d4cf4f01f947ac12e3412d1fbaba6f4f280aacfad530af'
  pin(payload,payload_hash)
  names=set()
  total=0
@@ -116,7 +128,7 @@ if len(sys.argv)>2:
 probe=p/'os-image/scripts/a2_guest_probe.py'
 assert probe.is_file() and probe.resolve()==probe
 challenge=secrets.token_hex(16)
-code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\n" + probe.read_text())
+code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\naudit={audit}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\n" + probe.read_text())
 config="""#cloud-config
 users:
   - name: fedora
@@ -170,6 +182,7 @@ args=[str(q),'-no-user-config','-nodefaults','-no-reboot','-machine','pc,accel=k
 for name in ['usr/share/qemu','usr/share/seabios','usr/lib/ipxe/qemu']:args+=['-L',str(qr/name)]
 args+=['-drive','file='+str(overlay)+',format=qcow2,if=virtio,cache=writeback','-drive','file='+str(cd)+',format=raw,if=virtio,readonly=on']
 if payload:args+=['-drive','file='+str(payload)+',format=raw,if=virtio,readonly=on']
+if carrier:args+=['-drive','file='+str(carrier)+',format=raw,if=virtio,readonly=on']
 if model:args+=['-drive','file='+str(model)+',format=raw,if=virtio,readonly=on']
 assert all(f.is_file() and f.resolve()==f and f.stat().st_nlink==1 for f in [cd,overlay])
 def restrict():
@@ -178,7 +191,7 @@ def restrict():
  os.nice(8)
 guard()
 start=time.monotonic()
-witness=dict(begin=now(),revision=rev,dirty=dirty,libbpf=dict(version=ver,sha256=lib_sha),payload=payload_hash,service=service,model=model_hash,sandbox=sandbox,challenge=expected['challenge'],source_sha256=expected['fixture'],runner_sha256=sha(Path(__file__)),backing=basepin,capacity=info['virtual-size'],seed_medium_sha256=sha(cd),argv=args)
+witness=dict(begin=now(),revision=rev,dirty=dirty,libbpf=dict(version=ver,sha256=lib_sha),payload=payload_hash,service=service,carrier=carrier_hash,model=model_hash,sandbox=sandbox,challenge=expected['challenge'],source_sha256=expected['fixture'],runner_sha256=sha(Path(__file__)),backing=basepin,capacity=info['virtual-size'],seed_medium_sha256=sha(cd),argv=args)
 output=b'';err=b'';status='normal'
 with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,cwd=sdk,preexec_fn=restrict) as vm:
  try:
@@ -187,7 +200,7 @@ with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
   while vm.poll() is None:
    guard()
    elapsed=time.monotonic()-start
-   if elapsed>(550 if model else 300) or overlay.stat().st_size>6000000000 or (console.exists() and console.stat().st_size>4194304):
+   if elapsed>(550 if model or audit else 300) or overlay.stat().st_size>6000000000 or (console.exists() and console.stat().st_size>4194304):
     status='limit';break
    time.sleep(0.4)
  finally:
@@ -214,6 +227,7 @@ if len(rows)==1:
 witness['observed']='guest' in witness and 'failure' not in witness['guest']
 if payload:pin(payload,payload_hash)
 if model:pin(model,model_hash)
+if carrier:pin(carrier,carrier_hash)
 pin(base,basepin)
 assert stamp==(base.stat().st_ino,base.stat().st_mtime_ns,base.stat().st_size) and original()==host['prior']
 witness['preserved_backing']=True;witness['previous_build_unchanged_metadata']=True

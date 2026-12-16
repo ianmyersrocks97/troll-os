@@ -5,6 +5,7 @@ param(
     [string]$Sha256,
     [switch]$Sandbox,
     [switch]$UserService,
+    [switch]$AuditCarrier,
     [string]$Model,
     [string]$ModelSha256
 )
@@ -23,12 +24,16 @@ if ($Payload) {
     if ($UserService -and $Sandbox) { throw 'Choose one isolated profile' }
     if ($Sandbox) { $guestArgs += '--sandbox' }
     if ($UserService) { $guestArgs += '--t3-user' }
+    if ($AuditCarrier) {
+        if ($Sandbox -or $UserService -or $Model -or $ModelSha256) { throw 'Conflicting carrier profile' }
+        $guestArgs += '--audit-carrier'
+    }
     if ($Model) {
         if ($UserService -or $Sandbox -or $ModelSha256 -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid model diagnostic' }
         $limit = 'MemoryMax=8G'
         $guestArgs += @('--nanbeige',$Model,$ModelSha256)
     }
-} elseif ($UserService -or $Sandbox -or $Sha256 -or $Model -or $ModelSha256) { throw 'Missing payload' }
+} elseif ($AuditCarrier -or $UserService -or $Sandbox -or $Sha256 -or $Model -or $ModelSha256) { throw 'Missing payload' }
 if ((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory -lt 16777216 -or (Get-PSDrive D).Free -lt 157000000000) { throw 'Insufficient RAM or storage' }
 wsl -d hexgenie -u hexgenie --exec systemd-run --user --scope --quiet -p $limit -p CPUQuota=200% python3 -IB os-image/scripts/a2_boot.py @guestArgs
 exit $LASTEXITCODE

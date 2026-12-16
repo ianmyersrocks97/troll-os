@@ -116,6 +116,18 @@ def run_payload():
     else:
         for path in directory.rglob("*"):
             os.chown(path, identity.pw_uid, identity.pw_gid)
+    if audit:
+        assert not sandbox and not service and not model_mode
+        mount = Path("/mnt/hx-bootc")
+        mount.mkdir(mode=0o755)
+        assert Path("/sys/block/vdd/ro").read_text().strip()=="1"
+        assert int(Path("/sys/block/vdd/size").read_text())*512 == 3868778496
+        subprocess.run(["/usr/bin/mount","-t","squashfs","-o","ro,nodev,nosuid,noexec",
+                        "/dev/vdd",mount],check=True,timeout=30)
+        entries = [row.split() for row in Path("/proc/self/mounts").read_text().splitlines()
+                   if row.split()[1] == str(mount)]
+        assert len(entries)==1 and entries[0][:3]==["/dev/vdd",str(mount),"squashfs"]
+        assert {"ro","nodev","nosuid","noexec"} <= set(entries[0][3].split(","))
     if model_mode:
         assert not sandbox
         assert Path("/sys/block/vdd/ro").read_text().strip()=="1"
@@ -177,7 +189,7 @@ ExecStart=/usr/bin/python3 -IB /run/hx/probe.py
                           env={"HOME":identity.pw_dir,"USER":"fedora","PATH":"/usr/bin:/bin",
                                "LANG":"C.UTF-8","NO_PROXY":"*","DO_NOT_TRACK":"1",
                                **({"XDG_RUNTIME_DIR":"/run/user/1000"} if service else {})},
-                          timeout=120)
+                          timeout=250 if audit else 120)
     data = dict(exit=proc.returncode, stderr_sha256=hashlib.sha256(proc.stderr).hexdigest())
     if proc.returncode:
         # Only fixed diagnostics may leave the guest, never raw stdout or stderr.
