@@ -1,4 +1,4 @@
-Ã¯Â»Â¿"""Check the local continuation without executing artifacts, opening the Store or launching a model."""
+"""Check the local continuation without executing artifacts, opening the Store or launching a model."""
 import hashlib
 import json
 from pathlib import Path
