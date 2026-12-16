@@ -13,6 +13,23 @@ import tarfile
 
 # challenge, payload_hash and payload_size are injected into this source by the launcher.
 def emit(row):
+    if globals().get("framed", False):
+        import termios
+        import time
+        data = base64.b64encode(json.dumps(row, sort_keys=True, separators=(",", ":")).encode())
+        digest = hashlib.sha256(data).hexdigest().encode()
+        with open("/dev/ttyS0", "wb", buffering=0) as tty:
+            tty.write(b"\nHX_A2:framed-v1\n")
+            for _ in range(3):
+                packet = b"\nHX_COPY:" + digest + b":" + data + b":HX_END\n"
+                while packet:
+                    size = tty.write(packet)
+                    if not size:
+                        raise OSError("serial write")
+                    packet = packet[size:]
+                termios.tcdrain(tty.fileno())
+                time.sleep(0.4)
+        return
     data = base64.b64encode(json.dumps(row, sort_keys=True).encode())
     with open("/dev/ttyS0", "wb", buffering=0) as tty:
         tty.write(b"\nHX_A2:" + data + b"\n")

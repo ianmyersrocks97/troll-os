@@ -1,4 +1,4 @@
-param([ValidatePattern('^gw[0-9]{1,2}$')][string]$Trial='gw7')
+param([ValidatePattern('^gw[0-9]{1,2}$')][string]$Trial='gw8')
 $ErrorActionPreference='Stop'
 if ((Get-Location).Path -ne 'D:\hive-work\pantheon-gates') { throw 'Wrong checkout' }
 $revision=git rev-parse HEAD

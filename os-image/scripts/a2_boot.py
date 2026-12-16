@@ -144,10 +144,11 @@ gateway=(bool(model) and not dirty and (payload,payload_hash) in (
           'ba1320f531848d43e43cbd01ce6679f09b14d0cea8da115bcac9d6d3aef2ac3d'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw4.tar',
           'd6ab64fe7f8da2d2095393548ba4c98985d257bc4494887548cb864efc381070')))
-probe=p/'os-image/scripts/a2_guest_probe.py'
+framed=gateway and tag=="gw8" and payload_hash=="92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34"
+probe=Path(__file__).resolve().with_name("a2_guest_probe.py") if framed else p/'os-image/scripts/a2_guest_probe.py'
 assert probe.is_file() and probe.resolve()==probe
 challenge=secrets.token_hex(16)
-code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nbuilder={builder}\naudit={audit}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\ngateway={gateway}\n" + probe.read_text())
+code=(f"framed={framed}\nchallenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nbuilder={builder}\naudit={audit}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\ngateway={gateway}\n" + probe.read_text())
 config="""#cloud-config
 users:
   - name: fedora
@@ -221,7 +222,7 @@ with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
    elapsed=time.monotonic()-start
    if elapsed>(550 if model or audit or builder else 300) or overlay.stat().st_size>6000000000 or (console.exists() and console.stat().st_size>4194304):
     status='limit';break
-   if gateway and tag=="gw7" and elapsed>=120 and "pause_start" not in witness:
+   if (framed or gateway and tag=="gw7") and elapsed>=120 and "pause_start" not in witness:
     witness["pause_start"]=elapsed
     vm.stdin.write(b'{"execute":"stop"}\n{"execute":"query-status","id":"paused"}\n')
     vm.stdin.flush()
@@ -251,6 +252,11 @@ raw=console.read_bytes() if console.exists() and console.stat().st_size<=4194304
 witness['console_bytes']=len(raw);witness['console_sha256']=hashlib.sha256(raw).hexdigest()
 witness['diagnostics']={k:raw.lower().count(k.encode()) for k in ('fedora','cloud-init','datasourcenocloud','kernel panic','power down','failed','login:','traceback','no bootable device','cidata','hx_a2:')}
 rows=re.findall(rb'^HX_A2:([a-zA-Z0-9+/=]{4,6400})\r?\n',raw,re.M)
+if framed:
+ copies=re.findall(rb'HX_COPY:([a-f0-9]{64}):([a-zA-Z0-9+/=]{4,6400}):HX_END',raw)
+ valid=[data for digest,data in copies if hashlib.sha256(data).hexdigest().encode()==digest]
+ witness["serial_valid"]=len(valid)
+ rows=list(set(valid)) if 2<=len(valid)<=3 and raw.count(b'HX_A2:framed-v1')==1 else []
 if len(rows)==1:
  obs=json.loads(base64.b64decode(rows[0],validate=True))
  if obs.get('challenge')==challenge:
