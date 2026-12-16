@@ -1,0 +1,39 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 53,
+  "utc": "2026-12-16T08:41:53.960106+00:00",
+  "HEAD": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W24-REPLAY",
+  "dependencies": [
+    "W23-REPLAY",
+    "W24-STAGE",
+    "W24"
+  ],
+  "status": "FAIL",
+  "workflow_id": null,
+  "last_confirmed_effect": "Windows 3.11 W24-STAGE test, contract and security failed with release WITHHELD. Verified sole drift in 14 pins is W23 validator. The other 13 are exact. All three W23 groups pass. Regression still in flight at the same revision. Five frozen synthetic jobs have 18 correct citations and HTML, Markdown, PDF agreement.",
+  "acceptance_check": "Protect old evidence. Check both the complete historical rehearsal and reviewed W23 successor. Do not change HEAD until regression exits.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\w24-regression.json": "6bffbc9eeb8ceb734c4b328c95d668af81bdb0cc9a6ed6eb0542ec1e6a82e6e8",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\tasks15_w24.py": "74e26f1bbda0e4238635565a80507fe023a524c2fea08d80eec13faafba3b6f5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\gate_groups_w24.py": "6d0b1788a5fa1dd0cb6b727f0425523d07a9963da6736a6f081fed5349e7e51d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\saved_audit15.py": "289e07a8755f6fc7e9796e0e4d287f225733681bbcf98180b58ff8f08c4c66cc",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\saved_audit15b.py": "faefeca033c682c67abd2000bd92843c8d7d1155d2a95551c5e0ded787110f65",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\saved-before15.json": "5e9b60104961aeb621c840cc6da2a860685031ac477e9c9b9319429d2d77f762",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\audit_core15.py": "48856045b401673a18b9f0d8ec900806906371639f38e5a71d324867cd9e8411",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-052.json": "fe37a4e81f4355b40f8e0b3430195d7b9f81a4b31d9c94d0a695f0140b926b57"
+  },
+  "failure_fingerprint": "124d0b6 W24-STAGE three exits 1, Windows Python311, tool pin 7c6e08fc vs 06070845. Saved proof harness a counted the LF immediately before endstream as content. Declared lengths exclude exactly that separator in all five. Corrected b accepts only a distinct LF separator.",
+  "retry_condition": "Only on reviewed successor reconciliation. No launch, promotion or boot. Preserve failed run and predecessor.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Reconcile active test, then dispatch with queue.py. Use W24-REPLAY only after current regression is complete.",
+  "queue_sha256": "bf0aaa826c486f2e68860642ea2b9791ffc048740d60b12452eb3adb2b094d8e",
+  "usage": null,
+  "previous_sha256": "fe37a4e81f4355b40f8e0b3430195d7b9f81a4b31d9c94d0a695f0140b926b57"
+}

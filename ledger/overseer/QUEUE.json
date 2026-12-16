@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T08:30:26+00:00",
+  "updated": "2026-12-16T08:44:45+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7383,6 +7383,46 @@
       "review.md_sha256": "59a7cd09b9f4aa776a164745edf586941b73d420627c45f041b05af0b4f67318",
       "integration.json_sha256": "2b9739373890c6bfa778350900013ae05d91edf940e9442b3bce04538e8abb28",
       "protected.json_sha256": "16695072458aaba11c41fbee6f20ab1062ab7f47f5b952e29cf2ebd9024a36d1"
+    },
+    {
+      "id": "W24-REPLAY",
+      "title": "Bind the staged rehearsal to original W23 and the reviewed successor",
+      "touches": [
+        "tools/check_staged_release.py"
+      ],
+      "criteria": [
+        "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.",
+        "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.",
+        "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged."
+      ],
+      "source": "W24",
+      "parent": "W24",
+      "state": "DISPATCHED",
+      "deps": [
+        "W23"
+      ],
+      "rank": 74,
+      "attempt": 1,
+      "updated": "2026-12-16T08:44:45+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W24-REPLAY-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/staged-release.json",
+        "reports/W24_STAGE.md",
+        "ledger/overseer/packets/W24-REPLAY/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Check the 14 original staging inputs, including the captured W23 file with unchanged byte, digest and Git identity. Require the exact reviewed current W23 validator. Preserve all historical surfaces, blocked gates and the withheld release projection.",
+        "Require the W23-REPLAY build, protected merge, independent acceptance, pinned diff and all six pre/post logs. Refuse substituted or missing current, prior, review, evidence and wrong release claims in memory. Read only fixed, approved local paths. Never execute evidence or publish.",
+        "Run W24-STAGE test, contract and security on the branch and merge using original commands. Require the same 146 distinct commands for the campaign regression and keep W23 and W24 release states unchanged."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",

@@ -1,0 +1,103 @@
+{
+  "revision": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "source_manifest": "bd0cc7c5c58a17809a42ef633545635dd7b087bd4b7dbb3ecf30eac8979b67be",
+  "deliveries": {
+    "wo-1511ceebf20f7cb2": {
+      "pair": "orchard",
+      "recipe": "checklist",
+      "count": 3,
+      "sha256": "e27ce2d4171cc8b459887f99a362ccaec21e77b3a62907fd6fe991dc5ce6c888",
+      "report_lines": 23,
+      "windows": [
+        {
+          "bytes": 239,
+          "chunks": 1,
+          "largest_chunk": 239
+        },
+        {
+          "bytes": 243,
+          "chunks": 1,
+          "largest_chunk": 243
+        }
+      ]
+    },
+    "wo-4e02abcb577bfcad": {
+      "pair": "harbor",
+      "recipe": "checklist",
+      "count": 3,
+      "sha256": "eb55bf6bbf17277f5630f3b40e363ab9415eca7414c3f5b43c3f29928fa21d79",
+      "report_lines": 23,
+      "windows": [
+        {
+          "bytes": 253,
+          "chunks": 1,
+          "largest_chunk": 253
+        },
+        {
+          "bytes": 248,
+          "chunks": 1,
+          "largest_chunk": 248
+        }
+      ]
+    },
+    "wo-80b057d07c78e7f3": {
+      "pair": "harbor",
+      "recipe": "compare",
+      "count": 4,
+      "sha256": "a1bb5eacc54054f1300114800dfcdbe1e9c303cfd0c1984e3c629c8367096e09",
+      "report_lines": 30,
+      "windows": [
+        {
+          "bytes": 253,
+          "chunks": 1,
+          "largest_chunk": 253
+        },
+        {
+          "bytes": 248,
+          "chunks": 1,
+          "largest_chunk": 248
+        }
+      ]
+    },
+    "wo-bffe41a94f4114ea": {
+      "pair": "atlas",
+      "recipe": "compare",
+      "count": 4,
+      "sha256": "6028fb4075bfb6677edbcc2a5197be896c7cdf6548d90fcd1f8cb04abb984a7a",
+      "report_lines": 30,
+      "windows": [
+        {
+          "bytes": 22437,
+          "chunks": 17,
+          "largest_chunk": 1505
+        },
+        {
+          "bytes": 22447,
+          "chunks": 17,
+          "largest_chunk": 1505
+        }
+      ]
+    },
+    "wo-eb210e838831b6ec": {
+      "pair": "orchard",
+      "recipe": "compare",
+      "count": 4,
+      "sha256": "433ff15294988282a02f9bce887426011f74815241664daa646e5fe677fa5971",
+      "report_lines": 30,
+      "windows": [
+        {
+          "bytes": 239,
+          "chunks": 1,
+          "largest_chunk": 239
+        },
+        {
+          "bytes": 243,
+          "chunks": 1,
+          "largest_chunk": 243
+        }
+      ]
+    }
+  },
+  "citations": 18,
+  "scope": "Five existing deterministic synthetic jobs. Source differences, selection, byte ranges and three export formats. No model or arbitrary document claim."
+}

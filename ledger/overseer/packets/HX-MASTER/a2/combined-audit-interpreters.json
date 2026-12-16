@@ -1,0 +1,1698 @@
+{
+  "head": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "counts": {
+    "expected": 146,
+    "references": 162,
+    "captured": 146,
+    "pass_count": 143,
+    "failed": 3,
+    "unrun": 0,
+    "excluded_interpreter_attempts": 0
+  },
+  "unchanged_unique_commands": 146,
+  "original_exclusions": 80,
+  "original_references": 159,
+  "additional_references": [
+    {
+      "ref": [
+        "W23-REPLAY",
+        "test"
+      ],
+      "existing": [
+        "W23-EVIDENCE",
+        "test"
+      ],
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ],
+      "pointer": "combined.jsonl#L107"
+    },
+    {
+      "ref": [
+        "W23-REPLAY",
+        "contract"
+      ],
+      "existing": [
+        "W23-EVIDENCE",
+        "contract"
+      ],
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ],
+      "pointer": "combined.jsonl#L108"
+    },
+    {
+      "ref": [
+        "W23-REPLAY",
+        "security"
+      ],
+      "existing": [
+        "W23-EVIDENCE",
+        "security"
+      ],
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ],
+      "pointer": "combined.jsonl#L109"
+    }
+  ],
+  "crosswalk": [
+    {
+      "refs": [
+        [
+          "W00",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L1",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L1",
+      "post": "post.jsonl#L1",
+      "current": "combined.jsonl#L1",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W01",
+          "test"
+        ],
+        [
+          "W01-FLUSH",
+          "test"
+        ],
+        [
+          "W01-ROOT",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L2",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L5",
+      "post": "post.jsonl#L2",
+      "current": "combined.jsonl#L2",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W00",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L3",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L2",
+      "post": "post.jsonl#L3",
+      "current": "combined.jsonl#L3",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W00",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L4",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L4",
+      "post": "post.jsonl#L5",
+      "current": "combined.jsonl#L5",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_live_baseline.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W01",
+          "contract"
+        ],
+        [
+          "W01-FLUSH",
+          "contract"
+        ],
+        [
+          "W01-ROOT",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L5",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L7",
+      "post": "post.jsonl#L4",
+      "current": "combined.jsonl#L4",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W01",
+          "security"
+        ],
+        [
+          "W01-FLUSH",
+          "security"
+        ],
+        [
+          "W01-ROOT",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L6",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L8",
+      "post": "post.jsonl#L6",
+      "current": "combined.jsonl#L6",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_ownership_map.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W02",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L7",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L10",
+      "post": "post.jsonl#L7",
+      "current": "combined.jsonl#L7",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W02",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L8",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L13",
+      "post": "post.jsonl#L8",
+      "current": "combined.jsonl#L8",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W02",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L9",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L15",
+      "post": "post.jsonl#L9",
+      "current": "combined.jsonl#L9",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/test_catalog_migration.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W05-RECEIPT",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L10",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L19",
+      "post": "post.jsonl#L10",
+      "current": "combined.jsonl#L13",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W05-RECEIPT",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L11",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L20",
+      "post": "post.jsonl#L12",
+      "current": "combined.jsonl#L14",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W05-RECEIPT",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L12",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L21",
+      "post": "post.jsonl#L13",
+      "current": "combined.jsonl#L15",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_receipt_effect.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W04",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L13",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L16",
+      "post": "post.jsonl#L11",
+      "current": "combined.jsonl#L10",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W04",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L15",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L17",
+      "post": "post.jsonl#L14",
+      "current": "combined.jsonl#L11",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W04",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L17",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L18",
+      "post": "post.jsonl#L16",
+      "current": "combined.jsonl#L12",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_stage_receipt.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W06",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L18",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L22",
+      "post": "post.jsonl#L135",
+      "current": "combined.jsonl#L132",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_resource_window.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-EXTRACT",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L20",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L3",
+      "post": "post.jsonl#L22",
+      "current": "combined.jsonl#L23",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-EXTRACT",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L21",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L6",
+      "post": "post.jsonl#L23",
+      "current": "combined.jsonl#L24",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-EXTRACT",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L22",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L9",
+      "post": "post.jsonl#L24",
+      "current": "combined.jsonl#L25",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_extract_verifier.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W07-PREFLIGHT",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L24",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L23",
+      "post": "post.jsonl#L18",
+      "current": "combined.jsonl#L18",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "ops/test_local_route_preflight.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W07-PREFLIGHT",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L27",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L24",
+      "post": "post.jsonl#L19",
+      "current": "combined.jsonl#L19",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "ops/test_local_route_preflight.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W07-PREFLIGHT",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L28",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L25",
+      "post": "post.jsonl#L20",
+      "current": "combined.jsonl#L21",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "ops/test_local_route_preflight.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W06",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L29",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L23",
+      "post": "post.jsonl#L136",
+      "current": "combined.jsonl#L133",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_resource_window.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W05",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L30",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L22",
+      "post": "post.jsonl#L26",
+      "current": "combined.jsonl#L20",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W05",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L31",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L30",
+      "post": "post.jsonl#L41",
+      "current": "combined.jsonl#L29",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W07-PROFILE",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L32",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L26",
+      "post": "post.jsonl#L31",
+      "current": "combined.jsonl#L30",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "ops/test_model_profiles.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W07-PROFILE",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L33",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L27",
+      "post": "post.jsonl#L32",
+      "current": "combined.jsonl#L31",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "ops/test_model_profiles.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W07-PROFILE",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L34",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L28",
+      "post": "post.jsonl#L33",
+      "current": "combined.jsonl#L32",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "ops/test_model_profiles.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W06",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L36",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "quiet06.jsonl#L1",
+      "post": "post.jsonl#L137",
+      "current": "combined.jsonl#L134",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_resource_window.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W05",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L38",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L36",
+      "post": "post.jsonl#L44",
+      "current": "combined.jsonl#L33",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_owned_pipeline.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-FILES",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L39",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L29",
+      "post": "post.jsonl#L35",
+      "current": "combined.jsonl#L35",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_file_primitives.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-MEDIA",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L41",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L33",
+      "post": "post.jsonl#L36",
+      "current": "combined.jsonl#L40",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-FILES",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L42",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L31",
+      "post": "post.jsonl#L37",
+      "current": "combined.jsonl#L37",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_file_primitives.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-MEDIA",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L43",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L34",
+      "post": "post.jsonl#L38",
+      "current": "combined.jsonl#L41",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-FILES",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L44",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L32",
+      "post": "post.jsonl#L39",
+      "current": "combined.jsonl#L39",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_file_primitives.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W09-DEV",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L45",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L7",
+      "post": "post.jsonl#L56",
+      "current": "combined.jsonl#L50",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_checked_families.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W09-DEV",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L46",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L8",
+      "post": "post.jsonl#L61",
+      "current": "combined.jsonl#L55",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_checked_families.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W09-DEV",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L47",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L11",
+      "post": "post.jsonl#L65",
+      "current": "combined.jsonl#L62",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_checked_families.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-PDF",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L48",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L37",
+      "post": "post.jsonl#L42",
+      "current": "combined.jsonl#L42",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_pdf_primitives.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-MEDIA",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L49",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L35",
+      "post": "post.jsonl#L40",
+      "current": "combined.jsonl#L43",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_media_primitives.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L50",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L8",
+      "post": "post.jsonl#L48",
+      "current": "combined.jsonl#L51",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L51",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L16",
+      "post": "post.jsonl#L49",
+      "current": "combined.jsonl#L52",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L52",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L17",
+      "post": "post.jsonl#L50",
+      "current": "combined.jsonl#L53",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_engine_choice.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12-GEO",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L53",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L5",
+      "post": "post.jsonl#L52",
+      "current": "combined.jsonl#L57",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_compare_geometry.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12-GEO",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L54",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L10",
+      "post": "post.jsonl#L53",
+      "current": "combined.jsonl#L58",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_compare_geometry.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12-GEO",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L55",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L6",
+      "post": "post.jsonl#L54",
+      "current": "combined.jsonl#L61",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_compare_geometry.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12-PCM",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L56",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L4",
+      "post": "post.jsonl#L57",
+      "current": "combined.jsonl#L63",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_compare_pcm.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12-PCM",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L57",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L5",
+      "post": "post.jsonl#L58",
+      "current": "combined.jsonl#L64",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_compare_pcm.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W12-PCM",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L58",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L6",
+      "post": "post.jsonl#L59",
+      "current": "combined.jsonl#L65",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/tests/test_compare_pcm.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-PDF",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L59",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L38",
+      "post": "post.jsonl#L43",
+      "current": "combined.jsonl#L44",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_pdf_primitives.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W08-PDF",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L60",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L39",
+      "post": "post.jsonl#L45",
+      "current": "combined.jsonl#L45",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_pdf_primitives.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L63",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L40",
+      "post": "post.jsonl#L60",
+      "current": "combined.jsonl#L67",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W11",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L64",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L43",
+      "post": "post.jsonl#L46",
+      "current": "combined.jsonl#L47",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_site_recipe.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L65",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L41",
+      "post": "post.jsonl#L62",
+      "current": "combined.jsonl#L69",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13-FILE",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L66",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L45",
+      "post": "post.jsonl#L63",
+      "current": "combined.jsonl#L70",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_file_character.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13-TRACK",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L67",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L48",
+      "post": "post.jsonl#L78",
+      "current": "combined.jsonl#L68",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_expression_track.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13-FILE",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L68",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L46",
+      "post": "post.jsonl#L67",
+      "current": "combined.jsonl#L72",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_file_character.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W11",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L69",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L44",
+      "post": "post.jsonl#L51",
+      "current": "combined.jsonl#L48",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_site_recipe.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L70",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L42",
+      "post": "post.jsonl#L66",
+      "current": "combined.jsonl#L73",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_character_recording.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W14-FIXTURE",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L71",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L1",
+      "post": "post.jsonl#L68",
+      "current": "combined.jsonl#L74",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "os-image/tests/test_comparison_fixture.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W14-FIXTURE",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L72",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L2",
+      "post": "post.jsonl#L69",
+      "current": "combined.jsonl#L75",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "os-image/tests/test_comparison_fixture.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W14-FIXTURE",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L73",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-pinned.jsonl#L3",
+      "post": "post.jsonl#L70",
+      "current": "combined.jsonl#L76",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "os-image/tests/test_comparison_fixture.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13-TRACK",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L75",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L50",
+      "post": "post.jsonl#L80",
+      "current": "combined.jsonl#L71",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_expression_track.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13-FILE",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L78",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L47",
+      "post": "post.jsonl#L77",
+      "current": "combined.jsonl#L80",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_file_character.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W13-TRACK",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L79",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L51",
+      "post": "post.jsonl#L81",
+      "current": "combined.jsonl#L81",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_expression_track.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-INSPECT",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L80",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L1",
+      "post": "post.jsonl#L47",
+      "current": "combined.jsonl#L46",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_inspect_verification.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W11",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L81",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L49",
+      "post": "post.jsonl#L55",
+      "current": "combined.jsonl#L49",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/runner/test_site_recipe.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-INSPECT",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L82",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L2",
+      "post": "post.jsonl#L64",
+      "current": "combined.jsonl#L54",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_inspect_verification.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-INSPECT",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L83",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L3",
+      "post": "post.jsonl#L74",
+      "current": "combined.jsonl#L60",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_inspect_verification.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-ROUTE",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L84",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L4",
+      "post": "post.jsonl#L79",
+      "current": "combined.jsonl#L66",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_verified_city_route.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-ROUTE",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L85",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L5",
+      "post": "post.jsonl#L82",
+      "current": "combined.jsonl#L82",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_verified_city_route.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-ROUTE",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L86",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-tail.jsonl#L6",
+      "post": "post.jsonl#L84",
+      "current": "combined.jsonl#L83",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_verified_city_route.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-RUBRIC",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L87",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L11",
+      "post": "post.jsonl#L85",
+      "current": "combined.jsonl#L84",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-RUBRIC",
+          "contract"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L88",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L12",
+      "post": "post.jsonl#L86",
+      "current": "combined.jsonl#L85",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "contract"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W03-RUBRIC",
+          "security"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L89",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "baseline-early.jsonl#L14",
+      "post": "post.jsonl#L87",
+      "current": "combined.jsonl#L86",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/durable/test_rubric_verification.py",
+        "security"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W15-FOCUS",
+          "test"
+        ],
+        [
+          "W15-WORKSPACE",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L90",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L3",
+      "post": "post.jsonl#L90",
+      "current": "combined.jsonl#L91",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_pantheon_desk.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W16-CONTAINED",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L91",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L12",
+      "post": "post.jsonl#L83",
+      "current": "combined.jsonl#L87",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_contained_preview.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W16",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L92",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L9",
+      "post": "post.jsonl#L88",
+      "current": "combined.jsonl#L88",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_preview_trial.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W17",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L93",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L1",
+      "post": "post.jsonl#L92",
+      "current": "combined.jsonl#L104",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_host_export.py",
+        "test"
+      ]
+    },
+    {
+      "refs": [
+        [
+          "W15",
+          "test"
+        ]
+      ],
+      "excluded": "baseline.jsonl#L94",
+      "wrong": "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+      "corrected": "reduced.jsonl#L11",
+      "post": "post.jsonl#L89",
+      "current": "combined.jsonl#L89",
+      "exit": 0,
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "scaffold/workspace/test_workspace_journey.py",
+        "test"
+      ]
+    }
+  ]
+}

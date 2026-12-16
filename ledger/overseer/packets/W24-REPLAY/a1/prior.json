@@ -1,0 +1,26 @@
+{
+  "original": {
+    "path": "ledger/overseer/packets/W24-REPLAY/a1/w23-original.txt",
+    "bytes": 20618,
+    "sha256": "7c6e08fc187325e7e037d4c71272b625537363d51058b3eb63cfd7d89f98b28a"
+  },
+  "source": "1131914:tools/check_release_readiness.py",
+  "source_blob": "9c2fafb1f44b243e6ab9f3d65eaeef15b3ec02b1",
+  "captured": "CRLF",
+  "current": {
+    "path": "tools/check_release_readiness.py",
+    "bytes": 25312,
+    "sha256": "060708457c83762dd7d2d40821e0071305fad61cd02284a9a82e0d0bc6ba6c35"
+  },
+  "rehearsal": {
+    "path": "receipts/staged-release.json",
+    "bytes": 5779,
+    "sha256": "0eae65690fc4e38ce53afe0514050807cd6d54e4afefb3cf460182f594bd92ca"
+  },
+  "input_roster": {
+    "path": "ledger/overseer/packets/W24/a1/s9-staging.json",
+    "bytes": 6634,
+    "sha256": "26818db9b32b73929c32e0c018f6a8cdec6310f50c557cf48c6d941de8c1ddf6"
+  },
+  "routing": "Ruflo security reviewer heuristic. Sonnet recommended. Configured independent Claude Sonnet 5.5 subscription. Laya unavailable. No new provider or API key."
+}

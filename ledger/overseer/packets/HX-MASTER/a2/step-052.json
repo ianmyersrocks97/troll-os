@@ -1,0 +1,45 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 52,
+  "utc": "2026-12-16T08:30:46.040783+00:00",
+  "HEAD": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "HX-MASTER",
+  "dependencies": [
+    "W23-REPLAY",
+    "W31-BOX",
+    "W28-REC",
+    "W32-UI",
+    "W14-GUEST"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "W23 repair accepted, merged and checked. No source changes since 1131914 outside the validator. Step 49 checks deferred until this final revision. Six new child tasks done. Original 24 held.",
+  "acceptance_check": "146 original commands and 80 launcher exclusions, plus 3 W23 references. Recheck the historical guest, Windows AppContainer, preserved Notes, 9 W28 groups and 6 W32 groups. Separate evidence classes.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dependencies15.py": "c823b1d933ec32ae8b29332edc59888921ebfddd2211bbf8f57d84cbd0ec6d00",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dependencies15.json": "a1dc6029de1f7b958780d7c72c66a34dbd21c1b9ff831d331a052ca1c34acbe5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\combined_replay.py": "03154410cc0ccc6527a82ee5448c88f782f1a1745dab04055a2088783c43d114",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\combined_versions.py": "85549e1470d58e24b289796873769a8823e311bfb44145c75df2cf2dbcf64f4d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\audit_groups.py": "64b404f4b5290e1aeac6e531419be97452250c9ca2dd3f8a9010a7cccd93c72d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\compat_final.py": "79ed1f2fbd90274ae4254f9bd05f80ea30246149f7ad57937c6c4cad9785aff5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dashboard_replay.py": "229a0f6e3bf64db653c0078a85c64418f9c7fb200cf431fd91566974d8331c7f",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\box_final.py": "b201c0d3813a5d4c4cda8509c575451d5458dc118641b91e018b8206b842b663",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-051.json": "4fdb040187d00ee569433efe048028243c6fb90cad5bf91b454f85f4c873cc60",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\integration.json": "2b9739373890c6bfa778350900013ae05d91edf940e9442b3bce04538e8abb28"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "new disposable synthetic test homes only",
+    "existing five synthetic Notes status, restart and open only"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check combined.jsonl, combined-audit.json, after-d-* and box-after-d. Confirm live processes first. Never duplicate a test run.",
+  "queue_sha256": "bf0aaa826c486f2e68860642ea2b9791ffc048740d60b12452eb3adb2b094d8e",
+  "usage": null,
+  "previous_sha256": "4fdb040187d00ee569433efe048028243c6fb90cad5bf91b454f85f4c873cc60"
+}

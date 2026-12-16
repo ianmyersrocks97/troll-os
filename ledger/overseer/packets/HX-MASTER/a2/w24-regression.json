@@ -1,0 +1,92 @@
+{
+  "head": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "environment": "Windows 3.11 same approved test executables",
+  "capsule": {
+    "path": "ledger/overseer/packets/W24/a1/s9-staging.json",
+    "bytes": 6634,
+    "sha256": "26818db9b32b73929c32e0c018f6a8cdec6310f50c557cf48c6d941de8c1ddf6"
+  },
+  "mismatch": {
+    "tools/check_release_readiness.py": {
+      "captured": {
+        "id": "W23-EVIDENCE",
+        "blob": "9c2fafb1f44b243e6ab9f3d65eaeef15b3ec02b1",
+        "bytes": 20618,
+        "sha256": "7c6e08fc187325e7e037d4c71272b625537363d51058b3eb63cfd7d89f98b28a"
+      },
+      "live": {
+        "path": "tools/check_release_readiness.py",
+        "bytes": 25312,
+        "sha256": "060708457c83762dd7d2d40821e0071305fad61cd02284a9a82e0d0bc6ba6c35"
+      }
+    }
+  },
+  "unchanged": 13,
+  "source_blob": "1131914:tools/check_release_readiness.py",
+  "mode": "LF converted to historical CRLF, SHA-256, bytes and Git blob matched",
+  "failures": [
+    {
+      "utc": "2026-12-16T08:38:27.481749+00:00",
+      "revision": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+      "refs": [
+        [
+          "W24-STAGE",
+          "test"
+        ]
+      ],
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "test"
+      ],
+      "exit": 1,
+      "seconds": 0.11,
+      "sha256": "f55bcb36924c0b07eacff8dd050be7152f092f218aeb7cbeee220b073404d387",
+      "pointer": "combined.jsonl#L110",
+      "result": "FAIL local evidence inspection | release WITHHELD"
+    },
+    {
+      "utc": "2026-12-16T08:38:27.594237+00:00",
+      "revision": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+      "refs": [
+        [
+          "W24-STAGE",
+          "contract"
+        ]
+      ],
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "contract"
+      ],
+      "exit": 1,
+      "seconds": 0.125,
+      "sha256": "f55bcb36924c0b07eacff8dd050be7152f092f218aeb7cbeee220b073404d387",
+      "pointer": "combined.jsonl#L111",
+      "result": "FAIL local evidence inspection | release WITHHELD"
+    },
+    {
+      "utc": "2026-12-16T08:38:27.708766+00:00",
+      "revision": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+      "refs": [
+        [
+          "W24-STAGE",
+          "security"
+        ]
+      ],
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_staged_release.py",
+        "security"
+      ],
+      "exit": 1,
+      "seconds": 0.14,
+      "sha256": "f55bcb36924c0b07eacff8dd050be7152f092f218aeb7cbeee220b073404d387",
+      "pointer": "combined.jsonl#L112",
+      "result": "FAIL local evidence inspection | release WITHHELD"
+    }
+  ]
+}

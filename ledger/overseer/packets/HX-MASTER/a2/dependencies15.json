@@ -1,0 +1,634 @@
+{
+  "utc": "2026-12-16T08:30:34.394313+00:00",
+  "head": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "scope": "Supersedes the task count only. See scope-v3.json for the 142-order snapshot, all phases and the 255 unchanged software rows.",
+  "source": "e0fd501e9ccb927f7fe24c951999bad8535c4101d25d466b36040cb07563aa2c",
+  "original": {
+    "total": 129,
+    "states": {
+      "DONE": 105,
+      "BLOCKED_HARD": 12,
+      "BLOCKED_OWNER": 12
+    }
+  },
+  "session14": {
+    "total": 137,
+    "states": {
+      "DONE": 113,
+      "BLOCKED_HARD": 12,
+      "BLOCKED_OWNER": 12
+    }
+  },
+  "current": {
+    "total": 143,
+    "states": {
+      "DONE": 119,
+      "BLOCKED_HARD": 12,
+      "BLOCKED_OWNER": 12
+    }
+  },
+  "added": [
+    {
+      "id": "W23-REPLAY",
+      "parent": "W23",
+      "depends_on": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W23-REPLAY/a1/integration.json",
+      "sha256": "2b9739373890c6bfa778350900013ae05d91edf940e9442b3bce04538e8abb28",
+      "acceptance": [
+        "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.",
+        "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.",
+        "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts."
+      ],
+      "reviewed": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "integration": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2"
+    },
+    {
+      "id": "W28-REC",
+      "parent": "W23",
+      "depends_on": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W28-REC/a1/integration.json",
+      "sha256": "7a05b57d32875fa4f9c46f03c2a298c536b26abcd4e4c0aa1ba0c98ea6092c65",
+      "acceptance": [
+        "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.",
+        "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
+        "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
+      ],
+      "reviewed": "85a47e8c09aeca6e230de4884bff5dacd8877660",
+      "integration": "490b89aa11e1f79e472078e7d0b72140a48cf4cd"
+    },
+    {
+      "id": "W31-BOX",
+      "parent": "W07",
+      "depends_on": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W31-BOX/a1/integration.json",
+      "sha256": "89ecad5e5f1062afb801369fae0770ded39911a025c2d494805f1f7b2991fbe3",
+      "acceptance": [
+        "Locate the Session 14 WinError 2 by operation. Launch only a synthetic probe under a verified zero-capability AppContainer in a one-process memory-limited kill-on-close Job Object with an explicit environment.",
+        "Test readable input, outside read and write denial and TCP loopback denial separately. Compare against reachable positive controls. No user documents or provider credentials. Report only observed enforcement.",
+        "Prove prompt cancellation of a running probe and cleanup. Fail closed on invalid scope and unavailable controls. Verify repeat launches leave no duplicate outputs, receipts or profiles. No model admission or host policy change."
+      ],
+      "reviewed": "f09552889e02dde12f68255eb1a7f26491010fba",
+      "integration": "b04f322a42fd6dc2db5756a98e07268b43a283b0"
+    },
+    {
+      "id": "W31-FAULTS",
+      "parent": "W23",
+      "depends_on": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W31-FAULTS/a1/integration.json",
+      "sha256": "c5f1aee54ceef253823aebfd45fc786ad15786d9c7b36124084bc9dabab9cd14",
+      "acceptance": [
+        "Capture only a one-based source ordinal alongside the private failure stage. Lose source one and two separately in the real composite test. Keep the four-second bound, refuse projection and retry, verify cleanup and independent subsequent work. Do not attribute the historical W03 failure.",
+        "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.",
+        "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input."
+      ],
+      "reviewed": "ee56f949ad346576a09f2c9526e364dd1a5329bf",
+      "integration": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb"
+    },
+    {
+      "id": "W33-IMPORT",
+      "parent": "W26",
+      "depends_on": [
+        "W23",
+        "W24"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W33-IMPORT/a1/integration.json",
+      "sha256": "7ad95c1d569f4c7fb774401736d113f06c41fef934bdcfe53a06359863f38f1e",
+      "acceptance": [
+        "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+        "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+        "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+      ],
+      "reviewed": "fbc608fd5eba02e4da960906953f63e2ea9672c7",
+      "integration": "5dcffda92253a10d051086db7ae831f711ced224"
+    },
+    {
+      "id": "W33-METER",
+      "parent": "W27",
+      "depends_on": [
+        "W19",
+        "W26"
+      ],
+      "status": "DONE",
+      "evidence": "ledger/overseer/packets/W33-METER/a1/integration.json",
+      "sha256": "e0636b409137abace5359dfd957bb6c0077db737b46865c5b3a5ede241842764",
+      "acceptance": [
+        "Accept only versioned two-attempt observations for the same synthetic operation and content with strictly newer generation, fresh owner and unique attempt identities. Require exactly one successful receipt. Reject replay and competing attribution.",
+        "Measure known zeros and nonzero copies separately from missing data. Count retry input bytes and distinguish them from distinct inputs. Keep historical totals unknown and preserve all old receipt and source pins.",
+        "Run contract, test and security with the original launcher. No real contribution, account, entitlement or credit. Verify new synthetic measurements independently."
+      ],
+      "reviewed": "0cc7d1d4aa32107cbd03769f53730c8b3d5766ec",
+      "integration": "9c867f40af2d5ac4d691ceba28fc2a20da4adccd"
+    }
+  ],
+  "preexisting_additions": [
+    "W14-DUAL",
+    "W14-GUEST",
+    "W14-PROMPT",
+    "W28",
+    "W28-NOTES",
+    "W32-UI",
+    "W34-RESIDUE",
+    "W34-ROLLBACK"
+  ],
+  "matrix_delta": [
+    "W23-REPLAY"
+  ],
+  "original_unblocks": "84e1fbe508c58488d6c74765ad413e6b2a4f92cdb7cd4d7f29e94711e71ead0a",
+  "first_causes": [
+    {
+      "id": "S0-04",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-01"
+      ],
+      "next_action": "No authenticated disposable repair engine or separate VERIFY environment for sealed suites.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-04",
+      "queue_prerequisites": [
+        "S0-01"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "S0-05",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "S0-03",
+        "S0-04"
+      ],
+      "next_action": "Requires separately resealed suites and a controlled failover and restore on two eligible live routes.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-05",
+      "queue_prerequisites": [
+        "S0-03",
+        "S0-04"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "S0-07",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-03"
+      ],
+      "next_action": "Private collector used synthetic exports. Need retained CLI and gateway runs and canary checks outside the owner ledger.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-07",
+      "queue_prerequisites": [
+        "S0-03"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "S0-08",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-02"
+      ],
+      "next_action": "Runner needs disjoint authorized worktrees and receipts for both CLI orders. Host supports serial checkout only.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-08",
+      "queue_prerequisites": [
+        "S0-02"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "S0-09",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-01"
+      ],
+      "next_action": "Historical attempt ended before product boot. Local development trials authorized. A replacement artifact still needs provenance, terms, scan resolution, signature enforcement and verified VM rollback.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#S0-09",
+      "queue_prerequisites": [
+        "S0-01"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W03",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W01"
+      ],
+      "next_action": "No independent human references and held-out ratings for the anchored rubric.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W03",
+      "queue_prerequisites": [
+        "W01"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W07",
+      "group": "hardware",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "next_action": "Obtain approved local base-model tokenizer metadata and chat template at an authoritative revision for the primary, then an isolated CPU gateway and HIVE grant. Repeat independently for a second eligible model. No live route switch. GPU concurrency and host sleep require a suitable disposable host.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W07",
+      "queue_prerequisites": [
+        "W03",
+        "W04",
+        "W06"
+      ],
+      "development_children": [
+        "W31-BOX"
+      ]
+    },
+    {
+      "id": "W09",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W07",
+        "W08"
+      ],
+      "next_action": "Public SQL, trace and span tests lack isolated repair execution and sealed Inspect verification.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W09",
+      "queue_prerequisites": [
+        "W07",
+        "W08"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W14",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W00",
+        "W01"
+      ],
+      "next_action": "Fedora exceeds capacity even with zero packages. Need a reviewed layout within 60 GB and signed offline layers. Debian has the eleven security upgrades. Need final root and Python ABI, notices and disposition of 266 remaining findings. Both need an admitted gateway, model, guest build and recovery after G1.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W14",
+      "queue_prerequisites": [
+        "W00",
+        "W01"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W18",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W04",
+        "W06",
+        "W07",
+        "W15"
+      ],
+      "next_action": "D16 keeps providers disabled. Any activation needs separate provider, data and cost authority. No key requested.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W18",
+      "queue_prerequisites": [
+        "W04",
+        "W06",
+        "W07",
+        "W15"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W19",
+      "group": "hardware",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W04",
+        "W05",
+        "W06",
+        "W08"
+      ],
+      "next_action": "No second authorized PC or relay for independent pairing, disconnect and power measurements.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W19",
+      "queue_prerequisites": [
+        "W04",
+        "W05",
+        "W06",
+        "W08"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W20",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "next_action": "Two service metadata chains match but the old OS is distinct from the Fedora base. Bind actual layers and a new installed SBOM to signed build artifacts. D13 and licence decisions, healthy upgrade, failed upgrade and rollback must precede physical consideration.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W20",
+      "queue_prerequisites": [
+        "W10",
+        "W14",
+        "W15"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W21",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "next_action": "56 current hashes agree with the previous session, 27 with the first record. Recover original digests for the other 29, approved APKs and an isolated offline renderer.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W21",
+      "queue_prerequisites": [
+        "W00",
+        "W01",
+        "W02"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W22",
+      "group": "hardware",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W09",
+        "W11",
+        "W15",
+        "W19"
+      ],
+      "next_action": "Need isolated source and target, an approved disposable Android emulator and an authorized second host. The available emulator is for another project. No use of that profile.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W22",
+      "queue_prerequisites": [
+        "W09",
+        "W11",
+        "W15",
+        "W19"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W23",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "next_action": "Resolve real inference and outstanding G1 cases. G2 composition and installed cross-journey checks follow. The historical release validator is a separate development check.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W23",
+      "queue_prerequisites": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "development_children": [
+        "W23-REPLAY",
+        "W28-REC",
+        "W31-FAULTS"
+      ]
+    },
+    {
+      "id": "W24",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W23"
+      ],
+      "next_action": "No signed OS and packaged previews with the site, rollback proof and public launch approval.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W24",
+      "queue_prerequisites": [
+        "W23"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W25",
+      "group": "data",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W03",
+        "W06",
+        "W09",
+        "W11"
+      ],
+      "next_action": "Independent custodian must run the frozen scoring kit on at least 20 privately retained cases. Return only scores and hashes.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W25",
+      "queue_prerequisites": [
+        "W03",
+        "W06",
+        "W09",
+        "W11"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "W26",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W23",
+        "W24"
+      ],
+      "next_action": "Per-import digest grant and two verdict checks verified only for the trusted synthetic trial. Supply approved scanner engines and definitions, independent participants and a host-enforced production gate.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W26",
+      "queue_prerequisites": [
+        "W23",
+        "W24"
+      ],
+      "development_children": [
+        "W33-IMPORT"
+      ]
+    },
+    {
+      "id": "W27",
+      "group": "decision",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_OWNER",
+      "deps": [
+        "W19",
+        "W26"
+      ],
+      "next_action": "Two attempts, one input and a single receipt verified on one host. Real trials still need consenting peers, isolation and an attribution policy. Historical copy totals remain unknown.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#W27",
+      "queue_prerequisites": [
+        "W19",
+        "W26"
+      ],
+      "development_children": [
+        "W33-METER"
+      ]
+    },
+    {
+      "id": "HI-03",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "HI-00",
+        "S0-02"
+      ],
+      "next_action": "Installed Ruflo 3.88 differs from 3.87. Three native builds unverified, five terms unresolved, isolation unproven.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-03",
+      "queue_prerequisites": [
+        "HI-00",
+        "S0-02"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "HI-04",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-02",
+        "S0-04"
+      ],
+      "next_action": "Gas City lacks an admitted dependency set and disjoint disposable worktrees for its coding trial.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-04",
+      "queue_prerequisites": [
+        "S0-02",
+        "S0-04"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "HI-05",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "S0-02",
+        "S0-04",
+        "S0-03"
+      ],
+      "next_action": "Reuse the pinned DeerFlow source metadata. P6 installation waits for G1, dependency resolution and an isolated compatible engine.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-05",
+      "queue_prerequisites": [
+        "S0-02",
+        "S0-04",
+        "S0-03"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "HI-06",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "HI-02",
+        "S0-02"
+      ],
+      "next_action": "Raven and Aden lack admitted dependency sets. The native graph trial cannot establish candidate performance.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-06",
+      "queue_prerequisites": [
+        "HI-02",
+        "S0-02"
+      ],
+      "development_children": []
+    },
+    {
+      "id": "HI-08",
+      "group": "engineering",
+      "status": "BLOCKED",
+      "ledger": "BLOCKED_HARD",
+      "deps": [
+        "W11",
+        "W25",
+        "S0-02"
+      ],
+      "next_action": "No admitted generator or independent trials for MetaHarness, Raven Evolver or Harness\u00b2.",
+      "evidence": "ledger/overseer/packets/HX-MASTER/a1/queue-in.json#HI-08",
+      "queue_prerequisites": [
+        "W11",
+        "W25",
+        "S0-02"
+      ],
+      "development_children": []
+    }
+  ]
+}

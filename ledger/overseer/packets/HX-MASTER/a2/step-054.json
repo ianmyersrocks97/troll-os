@@ -1,0 +1,38 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 54,
+  "utc": "2026-12-16T08:44:30.582467+00:00",
+  "HEAD": "124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W24-REPLAY",
+  "dependencies": [
+    "W23-REPLAY",
+    "W24-STAGE",
+    "W24"
+  ],
+  "status": "FAIL",
+  "workflow_id": null,
+  "last_confirmed_effect": "143 of 146 distinct commands passed. W23 is green. Only W24-STAGE failed. All 80 interpreter mismatches explained.",
+  "acceptance_check": "Regain exact W24 compatibility without changing release or prior gates.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-053.json": "3b3f624000ab1454e812416982295f5c712b0722cdd2f39de2c01e0ec4e989e8",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\w24-regression.json": "6bffbc9eeb8ceb734c4b328c95d668af81bdb0cc9a6ed6eb0542ec1e6a82e6e8",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\combined.jsonl": "ec1ebe8821283af0ec36df70f9933bb19c2e47b8f23a3be767d93221295b74bb",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\combined-audit.json": "9bee71de71279ac835f8a1a328f5cb42209c1b3a9532dbc12dff33c6609b2467",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\combined-audit-interpreters.json": "13b4161355e84020b8cbd86c52da0218fedf1ab2cc7e57a6af7ae847e4f6381d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\tasks15_w24.py": "74e26f1bbda0e4238635565a80507fe023a524c2fea08d80eec13faafba3b6f5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\gate_groups_w24.py": "6d0b1788a5fa1dd0cb6b727f0425523d07a9963da6736a6f081fed5349e7e51d"
+  },
+  "failure_fingerprint": "Windows 3.11 W24-STAGE original pin differs only for validator successor at 124d0b63021f3f47a6b2070051f5b70d837609bf",
+  "retry_condition": "Preserve original and require reviewed W23 before rechecking.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/tasks15_w24.py W24-REPLAY dispatch a",
+  "expected": "Dispatch only if no lease and step 53 fingerprint still applies.",
+  "queue_sha256": "bf0aaa826c486f2e68860642ea2b9791ffc048740d60b12452eb3adb2b094d8e",
+  "usage": null,
+  "previous_sha256": "3b3f624000ab1454e812416982295f5c712b0722cdd2f39de2c01e0ec4e989e8"
+}
