@@ -1,0 +1,18 @@
+{
+  "work_id":"G1-UPSTREAM",
+  "lane":"static metadata",
+  "executor":{"builder":"Codex","verifier":"Claude Sonnet 5.5","class":"A"},
+  "disposition":"EXTEND",
+  "status":"BLOCKED",
+  "source_commit":"bacf857",
+  "pins_ref":"pins.yaml@5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+  "changed_paths":["tools/g1_upstream.py","tools/test_g1_upstream.py","receipts/G1-upstream.json"],
+  "artifacts":[{"path":"receipts/G1-upstream.json","sha256":"c15e2f082e1b38bbf8d0e17c259396613482ca870aaab379a43e5a92fc51b879"}],
+  "inspect_log":"receipts/G1-upstream.json",
+  "routes_used":["Codex","Claude Sonnet 5.5"],
+  "usage":{"input_tokens":null,"output_tokens":null,"paid_usd":null,"gpu_minutes":0,"wall_minutes":null},
+  "unknowns":["Subscription usage, incremental cost and time not metered per task.","No comparison for unspecified token slots. No runtime, template execution or model activation."],
+  "review":"ACCEPT for static comparison. Claude independently checked local GGUF header fields and five offline tests. Coordinator repeated anonymous upstream retrieval and got the same JSON. The guard string is a diagnostic only.",
+  "blocker":"GPT-OSS template differs. Neither model has passed isolated CPU gateway and controller completion.",
+  "next_action":"Prove isolation before Nanbeige execution and independently reconcile GPT-OSS template semantics."
+}

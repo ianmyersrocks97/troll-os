@@ -45,3 +45,4 @@ Containerfile* text eol=lf
 /scaffold/runner/lanes.yaml -text
 /tools/finalize_s0_02.py -text
 /tools/finalize_s0_02_fix.py -text
+/receipts/G1-upstream.json -text

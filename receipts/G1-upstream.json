@@ -1,0 +1,98 @@
+{
+  "work_id": "G1-UPSTREAM",
+  "source_sha256": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71",
+  "status": "STATIC_COMPARISON_ONLY",
+  "upstream_pin_basis": "Anonymous HTTPS from named upstream repositories. No signature verification.",
+  "models": {
+    "nanbeige": {
+      "repository": "Nanbeige/Nanbeige4.3-3B",
+      "revision": "2840e39d4ab71e0b7fc34c9ee2b3acfcae134a12",
+      "upstream_files": {
+        "config.json": {
+          "bytes": 1063,
+          "sha256": "350d5eb349adc6b8c55d9cea729680357742bca0f272436e69d13fa6d7c5393d"
+        },
+        "tokenizer_config.json": {
+          "bytes": 11033,
+          "sha256": "91f4aec9f1fafb9924659bc3d843130bd3b092418327f31a998156aa07aa44b7"
+        },
+        "tokenizer.json": {
+          "bytes": 18450979,
+          "sha256": "1d858a0fc007f22af6ae18bfa1ae52d30e398aa9cd1ea06e7777176869346a3f"
+        }
+      },
+      "gguf_revision": "fe50591c889c2beeb957f0bc39a9bec23783846f",
+      "gguf_tokenizer_metadata_sha256": "99e757d93a4eae293d43dbc1eb2f6e1e05b794d89c05df0db1eaabf5f7ac14b0",
+      "template_sha256": "f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c",
+      "gguf_template_sha256": "f2b1e2a1be25d277e8c903a2aa4d69ca5fd8a0fcb37d4792088e72426df5b91c",
+      "template_equal": true,
+      "future_final_message_guard": {
+        "upstream": false,
+        "gguf": false
+      },
+      "ids": {
+        "bos": 166100,
+        "eos": 166101
+      },
+      "ids_equal": true,
+      "vocab_size": 166144,
+      "capacity_equal": true,
+      "context": 524288,
+      "context_equal": true,
+      "explicit_token_count": 166107,
+      "unspecified_slots": 37,
+      "token_mismatch_count": 0,
+      "first_mismatch_ids": [],
+      "activation": "BLOCKED"
+    },
+    "incumbent": {
+      "repository": "openai/gpt-oss-20b",
+      "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+      "upstream_files": {
+        "config.json": {
+          "bytes": 1806,
+          "sha256": "3a2a26ded679375b7928ddeca59764df7cea83220c1961035f6d6e232659e9ce"
+        },
+        "tokenizer_config.json": {
+          "bytes": 4200,
+          "sha256": "9279e942392b742d633c7adbb89ebe002c98399db8926a7af5125c726f404070"
+        },
+        "tokenizer.json": {
+          "bytes": 27868174,
+          "sha256": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3"
+        },
+        "chat_template.jinja": {
+          "bytes": 16738,
+          "sha256": "a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146"
+        }
+      },
+      "gguf_revision": "21f8a86825e36be34d24601e6d5ab45e2d366f4b",
+      "gguf_tokenizer_metadata_sha256": "88474dd31f2258d3f545f7e6889ddcd85170124fe927b0320c093c9f5d344744",
+      "template_sha256": "a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146",
+      "gguf_template_sha256": "f8d9255777615591a7cc1a7c932f5a69e181128902295e1b81221d20d983cac7",
+      "template_equal": false,
+      "future_final_message_guard": {
+        "upstream": true,
+        "gguf": false
+      },
+      "ids": {
+        "bos": 199998,
+        "eos": 200002
+      },
+      "ids_equal": true,
+      "vocab_size": 201088,
+      "capacity_equal": true,
+      "context": 131072,
+      "context_equal": true,
+      "explicit_token_count": 200019,
+      "unspecified_slots": 1069,
+      "token_mismatch_count": 0,
+      "first_mismatch_ids": [],
+      "activation": "BLOCKED"
+    }
+  },
+  "limits": [
+    "Header comparison only. No tensor rehash, model load, template evaluation or inference.",
+    "Tokenizer behavior, template review, CPU isolation, HIVE completion and failover remain unproved."
+  ]
+}
