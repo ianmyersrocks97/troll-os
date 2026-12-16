@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>HexGenieOS / Offline desk</title>
 <style>
-*{box-sizing:border-box}body{background:#0a1213;color:#d5e9e3;font:15px/1.5 Consolas,monospace;margin:0}
+[hidden]{display:none!important}*{box-sizing:border-box}body{background:#0a1213;color:#d5e9e3;font:15px/1.5 Consolas,monospace;margin:0}
 main{margin:4vh auto;width:min(1060px,94%)}header,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header,footer{justify-content:space-between}h1{font-size:20px;letter-spacing:1px}small,label{color:#a5beba}
 button,select{color:inherit;background:#142526;border:1px solid #35504e;padding:10px 12px;border-radius:4px;font:inherit;cursor:pointer}
@@ -30,6 +30,6 @@ dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:
 <nav aria-label="Commands"></nav>
 <article><header><h2 id="title"></h2><button id="pose" title="Hold one second, then drag">Butler</button></header>
 <small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
-<div id="actions" class="row"></div></article>
-<footer><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
+<div id="actions" class="row"><button id="route">Jump to encounter</button><select aria-label="Station" id="station"></select></div></article>
+<footer><label>Recording <select id="recording"><option>G1 admission</option><option>Alpha export</option></select></label><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
 <dialog id="wheel" aria-label="Action wheel"><button>Cancel</button></dialog></main><script>/*INLINE*/</script></html>

@@ -3,6 +3,7 @@ for(const [id,p] of Object.entries(profiles))$('level').add(new Option(p.name,id
 for(const [id,[name,skill]] of Object.entries(roles))$('role').add(new Option(skill+' / '+name,id))
 $('level').onchange=draw
 $('role').onchange=()=>{active='Skills';draw()}
+let run=recordings[0]
 const lifecycle=new View()
 const timeline=$('time')
 timeline.max=Math.max(0,run.frames.length-1)
@@ -17,6 +18,9 @@ function draw(){
     $('source').textContent='REPLAY / simulated / age unknown'
     return
   }
+  $('actions').hidden=run!==recordings[1]
+  $('route').textContent=+timeline.value<4?'Jump to encounter':'Continue to unlock'
+  $('station').selectedIndex=+timeline.value
   const selected=frame.tasks.find(t=>JSON.stringify(cursorOf(t))===JSON.stringify(cursor))??frame.tasks[0]
   cursor=cursorOf(selected)
   const role=$('role').value
@@ -37,10 +41,10 @@ function draw(){
   $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),frame.ageMs+' ms old','effects off'].join(' / ')
   const views={
     'Map':widget(view,cols)+'\n\n'+routes(frame),
-    'Work orders':widget(view,cols),
+    'Work orders':widget(view,cols)+'\n'+stationView(frame),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
-    'Forge':'Fixture only / execution unavailable',
+    'Forge':stationView(frame)+'\nFixture only / execution unavailable',
     'Skills':['Role preview / provider offline','',...Object.entries(roles).map(([id,[name,skill,pose]])=>
       (id===role?'> ':'  ')+pose+' '+name+' / '+skill),'','Installed unknown / Loaded unknown','Permitted no / Routable no / Verified unknown'].join('\n')
   }
@@ -53,7 +57,21 @@ document.addEventListener('keydown',e=>{
   }
 })
 wheel($('wheel'),$('pose'),$('menu'),commands,name=>{active=name;draw()})
-timeline.oninput=draw
+for(const name of ['order',...stations])$('station').add(new Option(name))
+function seek(index){
+  timeline.value=index
+  cursor=cursorOf(run.frames[index].tasks.at(-1))
+  draw()
+}
+$('recording').onchange=()=>{
+  run=recordings[$('recording').selectedIndex]
+  timeline.max=run.frames.length-1
+  active=run===recordings[1]?'Work orders':'Map'
+  seek(run===recordings[1]?1:+timeline.max)
+}
+$('station').onchange=()=>seek($('station').selectedIndex)
+$('route').onclick=()=>seek(nextStation(run.frames,+timeline.value))
+timeline.oninput=()=>seek(+timeline.value)
 $('plain').onchange=draw
 window.addEventListener('resize',draw)
 draw()

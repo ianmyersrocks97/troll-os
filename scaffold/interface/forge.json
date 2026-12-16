@@ -1,0 +1,113 @@
+{
+  "session": "synthetic-forge",
+  "queue": {
+    "version": 1,
+    "updated": "2026-12-16T09:00:00Z",
+    "execution": "BLOCKED",
+    "tasks": [
+      {
+        "id": "Alpha",
+        "state": "BLOCKED_HARD",
+        "attempt": 1,
+        "updated": "2026-12-16T09:00:00Z",
+        "blocker": "Waiting for fixture inputs"
+      }
+    ]
+  },
+  "events": [
+    {
+      "source": "overseer",
+      "run": "synthetic-forge",
+      "task": "Alpha",
+      "attempt": 1,
+      "role": "craft",
+      "kind": "survey",
+      "truth": "simulated",
+      "seq": 1,
+      "ts": 1797411601000,
+      "eventId": "alpha-0",
+      "state": "running",
+      "artifact": "Input mesh"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-forge",
+      "task": "Alpha",
+      "attempt": 1,
+      "role": "craft",
+      "kind": "assemble",
+      "truth": "simulated",
+      "seq": 2,
+      "ts": 1797411602000,
+      "eventId": "alpha-1",
+      "state": "running",
+      "artifact": "Camera and lighting"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-forge",
+      "task": "Alpha",
+      "attempt": 1,
+      "role": "craft",
+      "kind": "trial",
+      "truth": "simulated",
+      "seq": 3,
+      "ts": 1797411603000,
+      "eventId": "alpha-2",
+      "state": "running",
+      "artifact": "RGBA test frame"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-forge",
+      "task": "Alpha",
+      "attempt": 1,
+      "role": "craft",
+      "kind": "encounter",
+      "truth": "simulated",
+      "seq": 4,
+      "ts": 1797411604000,
+      "eventId": "alpha-3",
+      "state": "failed",
+      "artifact": "RGB export",
+      "blocker": "Expected RGBA, received RGB",
+      "checks": {
+        "passed": 1,
+        "total": 2,
+        "failed": "Alpha channel missing"
+      }
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-forge",
+      "task": "Alpha",
+      "attempt": 2,
+      "role": "craft",
+      "kind": "repair",
+      "truth": "simulated",
+      "seq": 5,
+      "ts": 1797411605000,
+      "eventId": "alpha-4",
+      "state": "running",
+      "artifact": "RGBA exporter"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-forge",
+      "task": "Alpha",
+      "attempt": 2,
+      "role": "craft",
+      "kind": "unlock",
+      "truth": "simulated",
+      "seq": 6,
+      "ts": 1797411606000,
+      "eventId": "alpha-5",
+      "state": "done",
+      "artifact": "Transparent preview",
+      "checks": {
+        "passed": 2,
+        "total": 2
+      }
+    }
+  ]
+}
