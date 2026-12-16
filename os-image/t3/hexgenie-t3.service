@@ -4,9 +4,9 @@ After=default.target
 [Service]
 UMask=0077
 Environment=DO_NOT_TRACK=1 T3CODE_TELEMETRY_ENABLED=false T3CODE_LAN=false
-Environment=PATH=/usr/lib/hexgenie/node/bin:/usr/local/bin:/usr/bin
-ExecStartPre=/usr/bin/python3 -IB /usr/lib/hexgenie/supervised.py %h/.t3
-ExecStart=/usr/lib/hexgenie/t3/t3 serve --host 127.0.0.1 --port 3773 --base-dir %h/.t3
+Environment=PATH=/usr/lib/hexgenie-t3/node/bin:/usr/local/bin:/usr/bin
+ExecStartPre=/usr/bin/python3 -IB /usr/lib/hexgenie-t3/supervised.py %h/.t3
+ExecStart=/usr/lib/hexgenie-t3/t3/t3 serve --host 127.0.0.1 --port 3773 --base-dir %h/.t3
 NoNewPrivileges=true
 PrivateTmp=true
 RestrictAddressFamilies=AF_UNIX AF_INET

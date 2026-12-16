@@ -3,6 +3,7 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 seed = runpy.run_path(str(HERE / 'supervised.py'))['seed']
@@ -29,8 +30,17 @@ class Packaging(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'wrong digest'):
                 stage(Path(tmp))
 
+    def test_rejects_hive_collision(self):
+        bad = [(Path("usr/lib/hexgenie/unexpected"), b"x", False)]
+        with patch.dict(stage.__globals__, entries=lambda cache: bad):
+            with self.assertRaisesRegex(ValueError, 'reserved HIVE'):
+                stage(None)
+
     def test_service(self):
         service = (HERE / 'hexgenie-t3.service').read_text()
+        self.assertNotIn('/usr/lib/hexgenie/', service)
+        for target in ('node/bin', 'supervised.py', 't3/t3'):
+            self.assertIn('/usr/lib/hexgenie-t3/' + target, service)
         for item in ('--host 127.0.0.1', 'DO_NOT_TRACK=1', 'T3CODE_TELEMETRY_ENABLED=false',
                      'IPAddressDeny=any', 'ExecStartPre=', 'T3CODE_LAN=false'):
             self.assertIn(item, service)

@@ -32,8 +32,8 @@ def entries(cache):
                         continue
                     if not item.isfile():
                         raise ValueError("unexpected link")
-                    yield Path('usr/lib/hexgenie', kind, relative), archive.extractfile(item).read(), bool(item.mode & 0o111)
-    for name, dest in [('hexgenie-t3.service', 'usr/lib/systemd/user'), ('supervised.py', 'usr/lib/hexgenie'),
+                    yield Path('usr/lib/hexgenie-t3', kind, relative), archive.extractfile(item).read(), bool(item.mode & 0o111)
+    for name, dest in [('hexgenie-t3.service', 'usr/lib/systemd/user'), ('supervised.py', 'usr/lib/hexgenie-t3'),
                        ('LICENSE.t3', 'usr/share/licenses/t3'), ('lock.json', 'usr/share/licenses/t3')]:
         yield Path(dest, name), (HERE / name).read_bytes().replace(b'\r\n', b'\n'), False
 
@@ -46,6 +46,8 @@ def stage(cache, output=None):
     hashes = {}
     for path, data, executable in entries(cache):
         key = path.as_posix()
+        if path.is_relative_to("usr/lib/hexgenie"):
+            raise ValueError("reserved HIVE payload")
         if key in hashes:
             raise ValueError("duplicate entry")
         hashes[key] = [hashlib.sha256(data).hexdigest(), executable]
@@ -58,7 +60,7 @@ def stage(cache, output=None):
             if hashlib.sha256(dst.read_bytes()).hexdigest() != hashes[key][0]:
                 raise ValueError("readback failed")
     for binary in ('t3/t3', 'node/bin/node'):
-        if not hashes['usr/lib/hexgenie/' + binary][1]:
+        if not hashes['usr/lib/hexgenie-t3/' + binary][1]:
             raise ValueError("not executable")
     return dict(files=len(hashes), staged=output is not None,
                 sha256=hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest())
