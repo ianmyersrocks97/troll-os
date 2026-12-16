@@ -35,6 +35,15 @@ class Media(unittest.TestCase):
             with self.assertRaises(ValueError):
                 profile({**report, field: value}, "overlay1", drives)
 
+    def test_builder_versions_do_not_mix(self):
+        report = dict(self.report, builder=True, carrier=None, payload=module["OVERLAYS"]["overlay2"])
+        drives = ["scratch", drive("14/guests/overlay2/tmp/cidata.raw"), drive("integration/artifacts/overlay2.tar")]
+        self.assertEqual(profile(report, "overlay2", drives)["mode"], "stage-overlay")
+        with self.assertRaises(ValueError):
+            profile(dict(report, payload=module["OVERLAYS"]["overlay1"]), "overlay2", drives)
+        with self.assertRaises(ValueError):
+            profile(report, "overlay2", drives[:2] + [drive("integration/artifacts/overlay1.tar")])
+
     def test_wrong_drive(self):
         for i in (1, 2, 3):
             for changed in [self.drives[i].replace("14/", "15/"), self.drives[i].replace("readonly=on", "readonly=off")]:

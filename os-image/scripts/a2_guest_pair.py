@@ -26,6 +26,10 @@ MEDIA = "/mnt/d/hive-work/hexgenie-tasks/a2/"
 RAW = ",format=raw,if=virtio,readonly=on"
 CARRIER = "19325ebe4179d3d487dc373b4c83c2e4c6539e13469a3d715c44b6426b99138a"
 AUDIT = "26f1b7eabde1c029a7249dcc3eade03b1a554afe04f45ddce81b390dc0a57d59"
+OVERLAYS = {
+    "overlay1": "f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd",
+    "overlay2": "6cb939f857ed48ffd46df927f4fd7a0ae40aca58bcd0f526e7b4a173e1a1c8c8",
+}
 # stop2 binds the same harness to the new supervisor and unit from 17 d59b31e3.
 SERVICES = {
     "stop2": ("953b19502ed76518db6cf544e981f0c16d68d0e8de9742423f551f791a1bf907",
@@ -68,11 +72,12 @@ def profile(report, tag, drives):
     def drive(name):
         return "file=" + MEDIA + name + RAW
     require(drives[1] == drive("14/guests/" + tag + "/tmp/cidata.raw"))
-    if tag.startswith("overlay") or any("integration/artifacts/overlay1.tar" in d for d in drives) or report.get("builder") or report["payload"] == "f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd":
-        require(report.get("builder") is True and report["payload"] == "f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd")
+    if (tag.startswith("overlay") or any("integration/artifacts/overlay" in d for d in drives)
+            or report.get("builder") or report["payload"] in OVERLAYS.values()):
+        require(tag in OVERLAYS and report.get("builder") is True and report["payload"] == OVERLAYS[tag])
         require(report["service"] is False and report["sandbox"] is False)
         require(report["carrier"] is None and report["model"] is None)
-        require(drives[2:] == [drive("integration/artifacts/overlay1.tar")])
+        require(drives[2:] == [drive("integration/artifacts/" + tag + ".tar")])
         return dict(mode="stage-overlay")
     if report.get("carrier") is not None or tag.startswith("oci") or report["payload"] == AUDIT:
         require(report.get("carrier") == CARRIER and report["payload"] == AUDIT)

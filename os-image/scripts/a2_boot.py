@@ -116,8 +116,8 @@ if len(sys.argv)>2:
   assert payload==p.parent/'17/artifacts/t3stop2.tar' and not dirty
   assert payload_hash=='953b19502ed76518db6cf544e981f0c16d68d0e8de9742423f551f791a1bf907'
  if builder:
-  assert payload==p.parent/'integration/artifacts/overlay1.tar'
-  assert payload_hash=='f9e926035db9054484c2e8f32c9617705447bbfde427b6df87786e710fcacafd'
+  assert payload==p.parent/'integration/artifacts/overlay2.tar'
+  assert payload_hash=='6cb939f857ed48ffd46df927f4fd7a0ae40aca58bcd0f526e7b4a173e1a1c8c8'
   assert not dirty
  pin(payload,payload_hash)
  names=set()
