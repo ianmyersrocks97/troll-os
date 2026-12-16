@@ -32,10 +32,10 @@ export class Preview {
     this.observe(initial)
   }
 
-  observe(now:Context) {
+  observe(now:Context|null) {
     if (this.#stopped) return this.#stopped
     const target = this.#target
-    if (now.focused !== true || !counter(now.window) || now.window !== target.window)
+    if (now == null || now.focused !== true || !counter(now.window) || now.window !== target.window)
       this.#stopped = flag('window-title','focus-lost')
     else if (!counter(now.intent) || now.intent !== target.intent)
       this.#stopped = flag('transcript','transcript-corrected')
