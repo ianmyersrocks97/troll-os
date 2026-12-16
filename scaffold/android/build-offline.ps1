@@ -7,9 +7,9 @@ $out = Join-Path $root ('artifacts/android-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path "$out/dex" | Out-Null
 & "$PSScriptRoot/check.ps1"
 $classes = @(Get-ChildItem "$root/artifacts/jvm10/org/hexgenie/hive" -Filter '*.class' |
-    Where-Object { $_.Name -match '^(HandoffActivity|AndroidJournal|OfflineDemo|HandoffClient)(\$Journal)?\.class$' } |
+    Where-Object { $_.Name -match '^(HandoffActivity|AndroidJournal|OfflineDemo|HandoffClient|PairedReceipt)(\$Journal)?\.class$' } |
     Select-Object -ExpandProperty FullName)
-if ($classes.Count -ne 5) { throw 'Unexpected production classes' }
+if ($classes.Count -ne 6) { throw 'Unexpected production classes' }
 & "$env:JAVA_HOME/bin/java.exe" '-XX:-UsePerfData' "-Djava.io.tmpdir=$out" -cp "$tools/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib $platform --output "$out/dex" @classes
 if ($LASTEXITCODE) { throw 'D8 failed' }
 & "$tools/aapt2.exe" link -I $platform --manifest "$PSScriptRoot/AndroidManifest.xml" -o "$out/base.apk"

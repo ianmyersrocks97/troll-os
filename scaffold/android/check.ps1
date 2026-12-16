@@ -27,7 +27,7 @@ final class W28Receipt {
 $generated | Set-Content "$out/W28Receipt.java" -Encoding ascii
 $platform = 'D:/Tools/Android/platforms/android-35/android.jar'
 $compiler = "$env:JAVA_HOME/bin/javac.exe"
-& $compiler '-J-XX:-UsePerfData' "-J-Djava.io.tmpdir=$out" -proc:none --release 8 -classpath $platform -d $out "$PSScriptRoot/HandoffClient.java" "$PSScriptRoot/AndroidJournal.java" "$PSScriptRoot/OfflineDemo.java" "$PSScriptRoot/HandoffActivity.java" "$out/W28Receipt.java"
+& $compiler '-J-XX:-UsePerfData' "-J-Djava.io.tmpdir=$out" -proc:none --release 8 -classpath $platform -d $out "$PSScriptRoot/HandoffClient.java" "$PSScriptRoot/AndroidJournal.java" "$PSScriptRoot/OfflineDemo.java" "$PSScriptRoot/PairedReceipt.java" "$PSScriptRoot/HandoffActivity.java" "$out/W28Receipt.java"
 if ($LASTEXITCODE) { throw 'API 35 compilation failed' }
 & $compiler '-J-XX:-UsePerfData' "-J-Djava.io.tmpdir=$out" -proc:none --release 8 -cp $out -d $out "$PSScriptRoot/HandoffClientTest.java"
 if ($LASTEXITCODE) { throw 'JVM compilation failed' }

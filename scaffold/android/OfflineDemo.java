@@ -6,7 +6,7 @@ import java.util.UUID;
 /** Fixed historical receipt only. No transport, imported intents or task dispatch. */
 public final class OfflineDemo {
     public static final UUID JOB = UUID.nameUUIDFromBytes(W28Receipt.JOB.getBytes(StandardCharsets.US_ASCII));
-    private static final UUID EFFECT = UUID.nameUUIDFromBytes(
+    static final UUID EFFECT = UUID.nameUUIDFromBytes(
         ("notes-checklist-" + W28Receipt.JOB).getBytes(StandardCharsets.US_ASCII));
     private final HandoffClient client;
     private UUID session;
