@@ -5,22 +5,30 @@ $('level').onchange=draw
 $('role').onchange=()=>{active='Skills';draw()}
 const lifecycle=new View()
 const timeline=$('time')
-timeline.max=run.frames.length-1
+timeline.max=Math.max(0,run.frames.length-1)
 timeline.value=timeline.max
-let active='Map',cursor=cursorOf(run.final.tasks[0])
+let active='Map',cursor=run.final.tasks.length?cursorOf(run.final.tasks[0]):null
 const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
 function draw(){
   const frame=run.frames[Number(timeline.value)]
+  if(!frame?.tasks.length){
+    update(active,$('plain').checked)
+    $('detail').textContent='No replay events / provider offline'
+    $('source').textContent='REPLAY / simulated / age unknown'
+    return
+  }
+  const selected=frame.tasks.find(t=>JSON.stringify(cursorOf(t))===JSON.stringify(cursor))??frame.tasks[0]
+  cursor=cursorOf(selected)
   const role=$('role').value
   const level=$('level').value
   const face=presenter(level,role,active==='Map')
   $('pose').textContent=face.pose+' '+face.name
-  const revision=lifecycle.select([active,level,role].join('/'))
+  const revision=lifecycle.select([active,level,role,timeline.value,JSON.stringify(cursor)].join('/'))
   lifecycle.report(revision,'data','ready')
-  const stage=frame.tasks[0].kind
-  if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,0)
+  const stage=selected.kind
+  if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
   else lifecycle.caption='Order recorded'
-  $('stage').textContent=lifecycle.caption
+  $('stage').textContent=lifecycle.caption+' / '+(lifecycle.can('provider')?'Provider ready':'Provider offline')
   const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
   const view=direct(frame,cursor,active==='Work orders'?3:0,
     {cols,rows:24,plain:$('plain').checked,kind:'desktop',showsPrivate:true})
@@ -39,7 +47,7 @@ function draw(){
   $('detail').textContent=views[active]
 }
 document.addEventListener('keydown',e=>{
-  if(e.key==='['||e.key===']'){
+  if(run.frames[+timeline.value]?.tasks.length && (e.key==='['||e.key===']')){
     cursor=stepCursor(run.frames[+timeline.value],cursor,e.key==='['?-1:1)
     draw()
   }

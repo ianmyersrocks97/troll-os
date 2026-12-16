@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict'
+import {replay} from './replay.mts'
+const sample = replay(new URL('./fixture.json',import.meta.url),1797411605000)
+assert.match(sample.caption,/REPLAY .*simulated.*effects off/)
+assert.equal(process.permission.has('fs.write'),false)
+import {View} from './journeys.mts'
+const view=new View()
+const first=view.select('A')
+const second=view.select('A',true)
+view.show('wait',0,false,1,first)
+assert.equal(view.caption,'')
+view.report(second,'data','failed')
+view.show('load',1)
+assert.equal(view.pose(2),'error')
+assert.equal(view.caption,'failed')
+view.report(second,'data','ready')
+assert.equal(view.pose(3),'idle')
+view.report(second,'result','ready')
+view.show('wait',4)
+assert.equal(view.pose(4),'idle')
+assert.equal(view.caption,'ready')
+console.log('PASS retry | stale caption | recovery | terminal result')
