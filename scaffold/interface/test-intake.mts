@@ -26,6 +26,13 @@ assert(!serialized.includes(sentinel))
 assert(!serialized.includes('checklist'))
 
 const initial = {window:2,epoch:1,frame:75,intent:3,focused:true}
+const missing = new Preview(initial)
+assert.equal(missing.observe(initial),null)
+const fault = missing.observe(null)
+assert.deepEqual(fault,{source:'window-title',reason:'focus-lost',flagged:true,effects:false})
+assert(Object.isFrozen(fault))
+assert.equal(missing.observe(initial),fault)
+assert.equal(missing.observe(null),fault)
 for (const [delta,reason] of [[{window:3},'focus-lost'],[{focused:false},'focus-lost'],
   [{intent:4},'transcript-corrected'],[{frame:76},'stale-frame'],[{epoch:2},'stale-frame']] as const) {
   const preview = new Preview(initial)
