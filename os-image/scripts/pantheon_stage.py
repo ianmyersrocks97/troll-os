@@ -27,6 +27,14 @@ SOURCES = (
     "scaffold/interface/session15.mts", "os-image/t3/job_review.py",
     "os-image/t3/lock.json", "os-image/t3/LICENSE.t3", "os-image/hive/payload.json",
     "os-image/scripts/rollback_drill.py", "os-image/scripts/update_rehearsal.py",
+) + (
+    "scaffold/runner/genie_documents.py", "scaffold/workspace/meeting_prep.py",
+    "scaffold/workspace/meeting_sources.py", "scaffold/workspace/meeting_panel.py",
+    "scaffold/creative/adapters.py", "scaffold/creative/build.py",
+    "scaffold/creative/calendar_scene.py", "scaffold/creative/inspect_scene.py",
+    "scaffold/creative/voice.py", "scaffold/creative/w28-event.json",
+    "scaffold/durable/freefall.py", "scaffold/durable/pantheon_guide.py",
+    "scaffold/runner/resource_window.py", "scaffold/durable/receipt_effect.py",
 ) + tuple("scaffold/interface/grid05a/" + name for name in (
     "build.mjs", "card.js", "forge.mjs", "forge-city.mjs", "city-sha256.json", "guide.mjs", "layer.js", "shell.html"
 )) + tuple("ledger/overseer/packets/HX-MASTER/a1/fixtures/" + name for name in (
@@ -50,13 +58,15 @@ def read(path):
     return path.read_bytes()
 
 
-def base():
-    manifest = read(ROOT / "artifacts/overlay2.manifest.json")
+def base(folder=None):
+    folder = ROOT / "artifacts" if folder is None else folder
+    archive = folder / BASE.name
+    manifest = read(folder / "overlay2.manifest.json")
     require(sha(manifest) == MANIFEST, "manifest drift")
     files = json.loads(manifest)
     require(len(files) == 4510 and all(not n.startswith(PREFIX) for n in files), "base collision")
-    require(BASE.resolve(strict=True) == BASE and BASE.stat().st_size == 671662080, "wrong package")
-    with BASE.open("rb") as stream:
+    require(archive.resolve(strict=True) == archive and archive.stat().st_size == 671662080, "wrong package")
+    with archive.open("rb") as stream:
         require(hashlib.file_digest(stream, "sha256").hexdigest() == PIN, "package drift")
         stream.seek(0)
         seen = {}
