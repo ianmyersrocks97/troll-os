@@ -1,0 +1,22 @@
+{
+  "version": "0.1.16",
+  "target": "linux-x64",
+  "source": "64fe9a63cd58b36bf61ef950796c1a2f7fcfcbff",
+  "npm_url": "https://registry.npmjs.org/t3/0.1.16",
+  "npm_sha256": "8b795cc938b51d88a39db4243cb2a9e4c63cad57473dfc7d6e3dc828497db742",
+  "npm_integrity": "sha512-OYz0RAdFQosoufYy9wHMN/d2rR3T9KXPDolC/UJd5RwRe5HXElBNgWwXE9B+KSP0keJ6q+eDFi1gDRDxxZ1gSw==",
+  "artifacts": {
+    "t3-0.1.16-linux-x64.tar.gz": {
+      "url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.16/t3-0.1.16-linux-x64.tar.gz",
+      "sha256": "f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca",
+      "manifest_url": "https://github.com/pingdotgg/t3code/releases/download/v0.1.16/SHA256SUMS",
+      "manifest_sha256": "5b59b479821b0a4ba70a30161ba6612727aef45e02f46530095774e0bd767c88"
+    },
+    "node-v24.24.0-linux-x64.tar.xz": {
+      "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz",
+      "sha256": "e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17",
+      "manifest_url": "https://nodejs.org/dist/v24.24.0/SHASUMS256.txt",
+      "manifest_sha256": "b32739fdcdf461db1b6a446350f9fbc8fe147e65bc38976015c6553181de21cb"
+    }
+  }
+}
