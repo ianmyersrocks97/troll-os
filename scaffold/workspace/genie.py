@@ -44,10 +44,10 @@ def safe_tree(home):
                  stat.S_ISREG(s.st_mode) and s.st_nlink == 1), "indirect profile entry")
 
 
-PROFILES = r"desk|local|(?:trial|check)-[a-z0-9_]{8}"
+PROFILES = r"desk|local|notes|(?:trial|check)-[a-z0-9_]{8}"
 
 
-def boot(home, *, viewer=False):
+def boot(home, *, viewer=False, notes=False):
     need(Path(__file__).resolve() == HERE and Path.cwd() == ROOT and sys.flags.isolated and not sys.flags.optimize
          and Path(sys.executable) == PYTHON and sys.dont_write_bytecode and home.parent == BASE
          and re.fullmatch(PROFILES, home.name), "run pinned Python -IB from integration")
@@ -124,8 +124,8 @@ def boot(home, *, viewer=False):
             out.write(b"policy_version: 1\n")
     from scaffold.runner.file_primitives import FileHost
     host = FileHost(home)
-    from scaffold.durable import genie_workflow as wf
-    journey = wf.Journey(home, host)
+    from scaffold.durable.genie_notes import connect
+    journey = connect(home, host, notes)
     return journey, active
 
 
@@ -195,8 +195,17 @@ def worker(journey, active):
 
 
 def command(journey, args):
-    from scaffold.durable import genie_workflow as wf
+    from scaffold.durable.genie_notes import Notes
     action, *rest = args
+    if isinstance(journey, Notes):
+        if action in ("ask", "checklist"):
+            with exclusive(journey.home):
+                return journey.request(action, rest)
+        need((action in ("drain", "restart", "status") and not rest)
+             or (action in ("open", "cancel", "withdraw", "hold", "resume") and len(rest) == 1),
+             "use notes help for synthetic commands")
+    else:
+        need(action not in ("ask", "checklist"), "use notes for synthetic comparisons")
     if action == "submit":
         name, = rest
         with exclusive(journey.home):
@@ -236,6 +245,7 @@ def desk(journey):
     scope = "D1 / Owner-approved local documents" if journey.local else "Project fixtures only"
     print("\nPANTHEON   /   Ask Genie")
     paragraph(scope + ". Offline CPU. No model or network.")
+    paragraph("For synthetic note comparisons and checklists run genie.py notes help.")
     paragraph("1  Research recovery and cancellation     2  Compare CSV and PDF contracts")
     paragraph("R Sources   P Plan   M Make request   D Do queued work   O Open   T Status")
     paragraph("H Hold   U Resume   C Cancel   W Withdraw   Q Close and keep work")
@@ -314,7 +324,22 @@ def main():
         count = 1 if args[0] in ("desk", "status", "drain", "restart") else 2
         need(len(args) == count and args[0] in ("desk", "status", "drain", "restart", "submit", "open",
                                              "hold", "resume", "withdraw", "cancel"), "invalid local command")
-    journey, active = boot(home)
+    if args[0] == "notes":
+        home = BASE / "notes"
+        args = args[1:] or ["help"]
+        if args == ["help"]:
+            need(not stopped(home), "STOP")
+            print('Synthetic fixtures only. No model summary. Use genie.py notes before each command.\n'
+                  'ask harbor "Using only these local notes, what changed between the two versions? '
+                  'Cite each change and save an editable summary."\n'
+                  'Pairs include harbor, orchard and atlas. Run drain, status, then open <job>.\n'
+                  'checklist <job> C1 C3 "Make those my checklist."\n'
+                  'Use drain or restart, then open the checklist job. Other commands include '
+                  'hold, resume, cancel and withdraw followed by the job ID.')
+            return
+        need(not args[0].startswith("_"), "invalid notes command")
+    requested = args[0] == "_trial" and args[2:3] in (["ask"], ["checklist"])
+    journey, active = boot(home, notes=requested)
     if args[0] == "_worker":
         worker(journey, active)
         return
