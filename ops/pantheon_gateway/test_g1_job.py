@@ -20,6 +20,14 @@ class Job(unittest.TestCase):
             with self.assertRaises(ValueError):
                 job.validate(response(**changes), "local-second")
 
+    def test_measured_generation(self):
+        job.validate(response(_served_by=None), "local-second", measured=2)
+        for count in (True, 0, -1, 17):
+            with self.assertRaises(ValueError):
+                job.validate(response(_served_by=None), "local-second", measured=count)
+        with self.assertRaises(ValueError):
+            job.validate(response(_served_by="wrong"), "local-second", measured=2)
+
     def test_backend_identity(self):
         for model in job.BACKENDS:
             job.validate(response(model=model, _served_by=None), "hive-default")
