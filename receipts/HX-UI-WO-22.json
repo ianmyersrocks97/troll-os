@@ -1,0 +1,54 @@
+{
+  "work_id": "HX-UI-WO-22",
+  "lane": "interface-fixture",
+  "executor": {
+    "builder": "Codex",
+    "verifier": "Claude Sonnet 5.5",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "status": "PASS",
+  "scope": "Synthetic check at combined source commit only. No integration or release credit.",
+  "source_commit": "0669fc0888a030d4685e6b7a61ac9c4de027398c",
+  "implementation_commit": "f4fb5ea89bac06e5d0b4cddbd61a722b76966f4f",
+  "pins_ref": "pins.yaml@5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+  "changed_paths": [
+    "scaffold/interface/HexGenie.html",
+    "scaffold/interface/browser.cjs",
+    "scaffold/interface/build.mts",
+    "scaffold/interface/desk.js",
+    "scaffold/interface/desk.template.html",
+    "scaffold/interface/test-22.mts",
+    "scaffold/interface/wheel.mts"
+  ],
+  "artifacts": [
+    {
+      "path": "scaffold/interface/test-22.mts",
+      "sha256": "7fade4e39a5d2400bb39ef25a373e6e6d9c569d2d7ecec15d865ff79d3039e57"
+    },
+    {
+      "path": "scaffold/interface/HexGenie.html",
+      "sha256": "2a755126786d893374d385456e289a1f4b587aa23a5aac0c16c45d5600d785ac"
+    }
+  ],
+  "hash_basis": "git blob content, SHA-256",
+  "inspect_log": "docs/INTERFACE_ACCEPTANCE.md",
+  "routes_used": [
+    "Codex subscription",
+    "Claude Max / claude-sonnet-5-5"
+  ],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "Tokens and per-packet wall time unavailable",
+    "Subscription usage not metered per call",
+    "GPU minutes unmeasured. No GPU trial."
+  ],
+  "blocker": "Real acceptance withheld. See separate gates in docs/INTERFACE_ACCEPTANCE.md.",
+  "next_action": "Obtain an OD1 decision before any redacted Session 15 replay."
+}

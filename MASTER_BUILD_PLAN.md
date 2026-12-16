@@ -156,7 +156,9 @@ Three lanes run independently: core (P1 → P2 → P5), images (P3 → P4), acqu
 
 ## Interface track
 
-﻿### Scope and precedence
+[Open the offline desk](scaffold/interface/HexGenie.html) / [Fixture results and remaining gates](docs/INTERFACE_ACCEPTANCE.md) / [Reproduce checks](scaffold/interface/README.md)
+
+### Scope and precedence
 
 The baseline matches master_sha256 in [scope v3](ledger/overseer/packets/HX-MASTER/a2/scope-v3.json). Session 15 sealed 8f66c2d over tested a0bb061. The recovery verifier checked 483 files. The [queue](ledger/overseer/QUEUE.json) has 120 done, 12 hard blocks and 12 owner blocks. No production base or URL exists. Scope snapshots at 138 and 142 do not supersede the final 144. No WO-01–36 ID occurs in either source. W04 and WO-04 are different identifiers.
 
