@@ -64,7 +64,7 @@ class Desk:
         self.root = root
         style_controls(root)
         self.app = Forge(home)
-        self.notes = None
+        self.notes = self.meeting = None
         self.job = self.app.store.get("poseidon/latest")
         self.running = False
         self.pool = ThreadPoolExecutor(max_workers=1)
@@ -156,6 +156,7 @@ class Desk:
         entry.pack(side="left", fill="x", expand=True, padx=(0, 6))
         entry.bind("<Return>", lambda _: self.guard(self.compose))
         self.apply = button(bar, "Apply", self.compose)
+        self.meeting_button = button(bar, "Meeting prep", self.open_meeting)
         self.heading = label(right, "Review", 16)
         self.heading.pack(anchor="w", pady=10)
         self.preview = tk.Label(right, bg=PANEL, fg=SEA, text="Select a still or folder", font=("Segoe UI", 13))
@@ -518,6 +519,13 @@ class Desk:
         plain(self.app.review)
         os.startfile(self.app.review)
 
+    def open_meeting(self):
+        from meeting_panel import MeetingPanel
+        if self.meeting:
+            self.meeting.window.lift()
+        else:
+            self.meeting = MeetingPanel(self)
+
     def open_notes(self):
         from notes_panel import NotesPanel
         if self.notes and self.notes.window.winfo_exists():
@@ -526,6 +534,8 @@ class Desk:
             self.notes = NotesPanel(self.root)
 
     def close(self):
+        if self.meeting:
+            self.meeting.close()
         if self.notes and self.notes.window.winfo_exists():
             self.notes.close()
             if self.notes.pending:
