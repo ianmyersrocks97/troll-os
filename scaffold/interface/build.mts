@@ -13,7 +13,7 @@ const yaml=manifest.toString()
 const meta={id:yaml.match(/^id: (\S+)/m)![1],version:yaml.match(/^version: "([^"]+)"/m)![1],
  scope:yaml.match(/^scope: (\S+)/m)![1],seconds:Number(yaml.match(/wall_s: (\d+)/)![1]),
  steps:[...yaml.matchAll(/capability: ([\w.]+), action: (\w+)/g)].map(m=>m[1]+' / '+m[2])}
-const modules=['recipes','inventory','campaign','stations','regions','wheel','profiles','layout','director','widgets','resources','journeys']
+const modules=['graph','recipes','inventory','campaign','stations','regions','wheel','profiles','layout','director','widgets','resources','journeys']
 const script=modules.map(name=>stripTypeScriptTypes(read(name+'.mts'))
   .replace(/^import .*$/gm,'').replace(/^export /gm,'').replace(/[ \t]+$/gm,'')).join('\n')
 const code='const meta='+JSON.stringify(meta)+';const recordings='+JSON.stringify(run).replaceAll('<','\\u003c')+';\n'+script+'\n'+read('desk.js')

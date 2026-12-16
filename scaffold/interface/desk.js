@@ -18,6 +18,7 @@ function draw(){
   $('illustrate').hidden=depth!==2
   $('bench').hidden=active!=='Forge'
   const tab=$('tab').value
+  $('graph').hidden=active!=='Forge'||tab!=='Workbench'
   $('filters').hidden=tab!=='Inventory'
   const frame=run.frames[Number(timeline.value)]
   if(!frame?.tasks.length){
@@ -52,7 +53,7 @@ function draw(){
     'Work orders':widget(view,cols)+'\n'+stationView(frame),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
-    'Forge':tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView(frame)+'\nFixture only / execution unavailable',
+    'Forge':tab==='Workbench'?workbench($('target').value,$('collapse').checked,$('replace').checked):tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView(frame)+'\nFixture only / execution unavailable',
     'Skills':['Role preview / provider offline','',...Object.entries(roles).map(([id,[name,skill,pose]])=>
       (id===role?'> ':'  ')+pose+' '+name+' / '+skill),'','Installed unknown / Loaded unknown','Permitted no / Routable no / Verified unknown'].join('\n')
   }
@@ -83,6 +84,7 @@ $('depth').onchange=()=>{active=$('depth').selectedIndex===3?'Work orders':'Map'
 $('template').onchange=draw
 for(const label of readiness)$('filter').add(new Option(label))
 $('filter').onchange=$('tab').onchange=draw
+$('target').onchange=$('collapse').onchange=$('replace').onchange=draw
 timeline.oninput=()=>seek(+timeline.value)
 $('plain').onchange=draw
 window.addEventListener('resize',draw)
