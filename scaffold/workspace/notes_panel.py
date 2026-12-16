@@ -54,6 +54,37 @@ def hold_target(profile, job):
         return invoke(profile, "hold", job)
 
 
+def describe(action, data):
+    if isinstance(data, list):
+        return "\n\n".join(f"{r['job']}    {r['state']}\nNext action    {r.get('action',r.get('problem', 'refresh'))}" for r in data) or (
+            "Choose New comparison to create two local sample documents.")
+    if action not in ("slides", "open"):
+        return "Selected job    "+str(data.get("job", ""))+"\n\n"+{
+            "sample":"Choose Changed deadlines + citations before running the comparison.",
+            "correct":"The old job is cancelled. Hold this revision or run pending Notes.",
+            "hold":"Resume this job when ready.", "resume":"Choose Run all pending Notes.",
+            "withdraw":"The saved result is no longer available."
+        }.get(action, "")
+    lines = []
+    if action == "slides":
+        groups = [(f"Slide {n}    "+page["title"], page["citations"])
+                  for n, page in enumerate(data["slides"], 1)]
+    else:
+        groups = []
+        for change in data["changes"]:
+            mark = "[ ]  " if change["id"] in data["selected"] else ""
+            refs = [r for r in data["passages"] if r["section"].split()[0] == change["id"]]
+            groups.append((mark+change["kind"], refs))
+    for title, refs in groups:
+        lines.append(title)
+        for source in refs:
+            role = source["section"].split()[-1].capitalize()
+            lines.extend((f"  {role}    {source['text']}",
+                          f"  {Path(source['path']).name}    bytes {source['offset']}-{source['offset']+source['length']-1}"))
+        lines.append("")
+    return "\n".join(lines)+"\nVerified artifact    "+data["artifact"][:20]
+
+
 class NotesPanel:
     def __init__(self, parent, profile="notes"):
         self.profile = profile
@@ -82,12 +113,24 @@ class NotesPanel:
                 b = ttk.Button(bar, text=label, command=lambda act=command:self.submit(act))
                 self.buttons[command] = b
                 b.pack(side="left", padx=(0, 5), pady=3)
+        self.inspect = ttk.Button(bar, text="Inspect record", command=self.inspect_record)
+        self.inspect.pack(side="left", padx=5, pady=3)
         self.state = tk.StringVar()
         tk.Label(window, textvariable=self.state, fg="#93eee0", bg="#101926").pack(anchor="w", padx=15)
-        self.report = tk.Text(window, width=82, height=20, bg="#1e2c40", fg="#e2eafa", wrap="word",
+        self.report = tk.Text(window, width=82, height=20, padx=14, pady=14, spacing1=3, bg="#1e2c40", fg="#e2eafa", wrap="word",
                               font=("Consolas", 10), state="disabled")
         self.report.pack(fill="both", expand=True, padx=15, pady=10)
         self.submit("status")
+
+    def inspect_record(self):
+        if self.pending or self.last is None:
+            return
+        viewer = tk.Toplevel(self.window)
+        viewer.title("W28   /   Read-only receipt")
+        text = tk.Text(viewer, bg="#101926", fg="#e2eafa", wrap="word")
+        text.pack(fill="both", expand=True)
+        text.insert("end",json.dumps(self.last, indent=2, ensure_ascii=False))
+        text.configure(state="disabled")
 
     def submit(self, action):
         if self.pending:
@@ -113,9 +156,13 @@ class NotesPanel:
             self.window.after(50, self.poll, action, job)
             return
         try:
-            data = self.pending.result()
             if self.interrupt:
+                # A successful hold fences the running worker, which can surface as
+                # a failed drain. Only a fresh typed status can confirm the hold.
                 held = self.interrupt.result()
+                drain_error = self.pending.exception()
+                if drain_error and not str(drain_error).startswith("GENIE FAILURE Fenced "):
+                    raise drain_error
                 if held.get("state") != "HELD":
                     raise ValueError("Hold was not confirmed. Refresh to inspect the job.")
                 # The drain report may have been computed before the control committed.
@@ -123,6 +170,7 @@ class NotesPanel:
                 self.pending = self.pool.submit(invoke, self.profile, "status", "")
                 self.window.after(50, self.poll, "hold confirmation", job)
                 return
+            data = self.pending.result()
             if action == "hold confirmation" and not any(
                     r["job"] == job and r["state"] == "HELD" for r in data):
                 raise ValueError("Hold changed. Refresh to inspect the current job.")
@@ -134,12 +182,9 @@ class NotesPanel:
                 if action in ("open", "slides") and data["job"] != job:
                     raise ValueError("Target mismatch")
                 self.jobs.set(data["job"])
-            self.last = data
             self.state.set("W28   /   "+action+"   /   "+self.jobs.get())
-            text = json.dumps(data, indent=2, ensure_ascii=False)
-            if action in ("open","slides"):
-                pages = data.get("slides", data.get("changes", []))
-                text = "\n\n".join(p.get("title",p.get("kind","")) for p in pages)+"\n\n"+text
+            text = describe(action, data)
+            self.last = data
         except Exception as exc:
             self.state.set("Unavailable   /   "+action)
             text = str(exc)

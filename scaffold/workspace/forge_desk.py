@@ -38,9 +38,31 @@ def request_tile(text):
     return int(w), int(h), fmt.upper().replace("JPG", "JPEG")
 
 
+def style_controls(root):
+    theme = ttk.Style(root)
+    theme.theme_use("clam")
+    theme.configure(".", font=("Segoe UI", 10), background=INK, foreground=TEXT)
+    theme.configure("TButton", background=PANEL, foreground=TEXT, bordercolor="#38506a",
+                    lightcolor=PANEL, darkcolor=PANEL, focuscolor=SEA, padding=(7, 4), width=-6)
+    theme.map("TButton", background=[("pressed", "#18576a"), ("active", "#275068")],
+              foreground=[("disabled", "#8b9eb5")], bordercolor=[("focus", SEA), ("active", SEA)])
+    theme.configure("Primary.TButton", background=SEA, foreground=INK, lightcolor=SEA, darkcolor=SEA,
+                    bordercolor=SEA, font=("Segoe UI Semibold", 10))
+    theme.map("Primary.TButton", background=[("active", "#bcfff3"), ("pressed", "#61cabb")],
+              foreground=[("disabled", "#355b60")], bordercolor=[("focus", TEXT)])
+    for control in ("TEntry", "TCombobox"):
+        theme.configure(control, fieldbackground=PANEL, foreground=TEXT, insertcolor=SEA,
+                        background=PANEL, arrowcolor=SEA, bordercolor="#38506a", padding=(5, 4))
+        theme.map(control, fieldbackground=[("readonly", PANEL)], foreground=[("readonly", TEXT)],
+                  bordercolor=[("focus", SEA)], background=[("active", "#275068")])
+    root.option_add("*TCombobox*Listbox.background", PANEL)
+    root.option_add("*TCombobox*Listbox.foreground", TEXT)
+
+
 class Desk:
     def __init__(self, root, home=HOME):
         self.root = root
+        style_controls(root)
         self.app = Forge(home)
         self.notes = None
         self.job = self.app.store.get("poseidon/latest")
@@ -56,7 +78,7 @@ class Desk:
             (ROOT / "scaffold/interface/poses.mts").read_text().split("=", 1)[1])[0]
         root.title("HexGenieOS   /   Forge")
         root.configure(bg=INK)
-        root.minsize(760, 540)
+        root.minsize(820, 640)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.bind("<Escape>", lambda _: self.guard(self.escape))
         root.bind("<F2>", lambda _: self.open_menu(False))
@@ -67,14 +89,15 @@ class Desk:
         def label(parent, text, size=11, fg=TEXT):
             return tk.Label(parent, text=text, font=("Segoe UI", size), fg=fg, bg=INK, anchor="w")
         def button(parent, text, callback):
-            b = ttk.Button(parent, text=text, command=lambda: self.guard(callback))
-            b.pack(side="left", padx=(0, 6), pady=5)
+            style = "Primary.TButton" if text in ("Apply", "Run", "Export checked files") else "TButton"
+            b = ttk.Button(parent, text=text, style=style, command=lambda: self.guard(callback))
+            b.pack(side="left", padx=(0, 6), pady=4, expand=parent.master == left, fill="x")
             return b
         def line(parent):
             box = tk.Frame(parent, bg=INK)
             box.pack(fill="x")
             return box
-        label(root, "  PANTHEON     /     FORGE                                      LOCAL   ·   CPU   ·   MODELS OFF", 11, SEA
+        label(root, "  PANTHEON     /     FORGE                                     LOCAL   ·   CPU   ·   NO INFERENCE", 11, SEA
               ).grid(row=0, columnspan=2, sticky="ew", padx=14, pady=(16, 4))
         left = tk.Frame(root, bg=INK)
         left.grid(row=1, column=0, sticky="nsw", padx=22)
@@ -137,7 +160,8 @@ class Desk:
         self.heading.pack(anchor="w", pady=10)
         self.preview = tk.Label(right, bg=PANEL, fg=SEA, text="Select a still or folder", font=("Segoe UI", 13))
         self.preview.pack(fill="both", expand=True)
-        self.results = tk.Listbox(right, height=8, width=45, bg=PANEL, fg=TEXT, relief="flat",
+        self.results = tk.Listbox(right, height=7, width=45, bg=PANEL, fg=TEXT, relief="flat",
+                                  highlightbackground=PANEL, highlightcolor=SEA,
                                   font=("Consolas", 10), exportselection=False, selectbackground="#28556c")
         self.results.pack(fill="x", pady=(10, 0))
         self.results.bind("<<ListboxSelect>>", lambda _: self.guard(self.inspect))
@@ -355,7 +379,10 @@ class Desk:
 
     def show(self, row):
         self.selecting = False
-        self.heading.configure(text=f"{row['state']}    {row['cursor']} / {len(row['inputs'])}")
+        title = {"ACCEPTED":"Checked", "FAILED":"Needs review", "RUNNING":"Working",
+                 "WITHDRAWN":"Revoked", "HELD":"Paused"}.get(row["state"], "Waiting")
+        self.heading.configure(text=f"{title}    {row['cursor']} / {len(row['inputs'])}",
+                               fg="#ffc494" if row["state"] == "FAILED" else TEXT)
         self.results.delete(0, "end")
         for r in row["results"]:
             detail = "%d × %d" % tuple(r["size"]) if r["ok"] else r["error"]

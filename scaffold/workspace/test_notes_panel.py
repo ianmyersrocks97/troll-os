@@ -3,6 +3,8 @@ import sys
 import time
 import tkinter as tk
 from pathlib import Path
+from concurrent.futures import Future
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from notes_panel import NotesPanel
@@ -12,6 +14,8 @@ from test_genie import profile
 def exercise(home):
     root = tk.Tk()
     root.withdraw()
+    from forge_desk import style_controls
+    style_controls(root)
     started = time.monotonic()
     panel = NotesPanel(root, home.name)
     panel.window.withdraw()
@@ -31,6 +35,21 @@ def exercise(home):
         return wait(command)
 
     assert wait("status") == []
+    # Exercise both orderings of the hold/claim race, independent of machine speed.
+    from notes_panel import hold_target
+    probe = "wo-" + "1"*16
+    stale = ValueError("GENIE FAILURE Fenced stale owner")
+    held = {"job":probe, "state":"HELD", "action":"resume"}
+    with patch("notes_panel.invoke", side_effect=[stale, [held]]) as invoke:
+        assert hold_target(home.name,probe) == held and invoke.call_count == 2
+    with patch("notes_panel.invoke", return_value=[held]):
+        panel.pending, panel.interrupt = Future(), Future()
+        panel.pending.set_exception(stale)
+        panel.interrupt.set_result(held)
+        panel.poll("restart", probe)
+        assert wait("hold fixture") == [held]
+    panel.jobs.set("")
+    panel.jobs.configure(values=[])
     original = click("sample")["job"]
     job = click("correct")["job"]
     assert job != original
@@ -72,7 +91,11 @@ def exercise(home):
     import seat_sheet
     sheet = seat_sheet.project(notes_reports=[report])["notes"]
     assert sheet["checked_ids"] and sheet["recipes"][0]["evidence"] == report["artifact"]
+    shown = panel.report.get("1.0", "end")
+    assert "[ ]" in shown and "Ambiguous date" in shown and shown.count("bytes ") == 4
     assert click("slides")["artifact"] == report["artifact"]
+    assert "Slide 2" in panel.report.get("1.0", "end")
+    panel.inspect.invoke()
     if decoy:
         assert marker.get() == "Untouched / " + original
         print("Decoy unchanged, final focus on decoy", root.focus_get() == marker, flush=True)

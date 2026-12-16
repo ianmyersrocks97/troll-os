@@ -20,7 +20,7 @@ Apply **Make a resize-and-export tool**, **Fit PNG inside 800 x 800** or **Resiz
 
 ## Compare deadlines
 
-Open **W28 Notes**. Select **New comparison**, then **Changed deadlines + citations**. The app generates a disposable synthetic pair. Hold the replacement and reopen the panel. Select its ID, resume and choose **Run all pending Notes**. The Hold button targets the selected ID while the queue drains. Choose **Checklist** and **Slides** to inspect the same verified result. Ambiguous dates need review. **Withdraw** removes access to the selected result. [W28 commands and safety checks](../reports/W28_NOTES.md) cover the terminal route.
+Open **W28 Notes**. Select **New comparison**, then **Changed deadlines + citations**. The app generates a disposable synthetic pair. Hold the replacement and reopen the panel. Select its ID, resume and choose **Run all pending Notes**. The Hold button targets the selected ID while the queue drains. Choose **Checklist** and **Slides** to inspect the same verified result. Both views show the original and new source spans. **Inspect record** opens the underlying receipt. Ambiguous dates need review. **Withdraw** removes access to the selected result. [W28 commands and safety checks](../reports/W28_NOTES.md) cover the terminal route.
 
 This build uses typed local commands. It cannot control another app or OBS. The desktop has no network client, model calls, microphone or background scheduler. The Android demo contains a historical synthetic receipt and no live transport. Its debug signature is disposable.
 
@@ -29,6 +29,7 @@ This build uses typed local commands. It cannot control another app or OBS. The 
 From this checkout use Windows Python 3.11 for the following commands.
 
 ~~~powershell
+python -IB tools/verify_pantheon.py
 python -IB tools/check_pantheon.py
 python -IB scaffold/workspace/test_notes_panel.py --visible
 $env:NODE_PATH="$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules"
