@@ -40,8 +40,8 @@ export class LetterPool {
 
   // v1 is a reconstruction. Reduced motion always wins over opt-in.
   #enabled: boolean
-  constructor(limit = 32, options: {lettersV1?: boolean} = {}) {
-    this.#enabled = options.lettersV1 === true
+  constructor(limit = 32, options: {lettersV1?: boolean}|null = {}) {
+    this.#enabled = options?.lettersV1 === true
     if (!Number.isSafeInteger(limit) || limit < 0 || limit > 256) throw RangeError('Invalid glyph budget')
     this.#limit = limit
   }
