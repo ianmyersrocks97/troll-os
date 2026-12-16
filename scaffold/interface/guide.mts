@@ -9,5 +9,6 @@ export const guide={
  sound:'I am Apollo. Switch to Alpha export and jump to the encounter to try recovery.'
 }
 export function instruction(t:HiveEvent){
+ if(!Object.hasOwn(guide,t.role))return 'Unknown role'
  return t.kind==='order'?'Choose Next to begin.':roles[t.role][2]+'  '+guide[t.role]
 }

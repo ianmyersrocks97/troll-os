@@ -10,6 +10,10 @@ timeline.max=Math.max(0,run.frames.length-1)
 timeline.value=timeline.max
 let active='Map',cursor=run.final.tasks.length?cursorOf(run.final.tasks[0]):null
 const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
+function frameAt(i){
+ return run.frames.length && i===run.frames.length-1?run.final:run.frames[i]
+}
+let prior=null
 function draw(){
   $('depths').hidden=!['Map','Work orders'].includes(active)
   if(active==='Work orders')$('depth').selectedIndex=3
@@ -20,25 +24,34 @@ function draw(){
   const tab=$('tab').value
   $('graph').hidden=active!=='Forge'||tab!=='Workbench'
   $('filters').hidden=tab!=='Inventory'
-  const frame=+timeline.value===run.frames.length-1?run.final:run.frames[Number(timeline.value)]
+  const frame=frameAt(+timeline.value)
   if(!frame?.tasks.length){
+    for(const id of ['actions','guide','depths','bench','graph','portrait'])$(id).hidden=true
+    $('start').hidden=false
+    $('hint').textContent=''
+    $('title').textContent=active
+    $('stage').textContent='No data'
+    $('pose').textContent='( - ) Offline'
     update(active,$('plain').checked)
     $('detail').textContent='No replay events / provider offline'
     $('source').textContent='REPLAY / simulated / age unknown'
     return
   }
   $('actions').hidden=run!==recordings[1]
-  $('route').textContent=+timeline.value<4?'Jump to encounter':'Continue to unlock'
-  $('station').selectedIndex=+timeline.value
+  const targetIndex=nextStation(run.frames,+timeline.value)
+  $('route').textContent=targetIndex<run.frames.length-1?'Jump to encounter':'Continue to unlock'
+  $('route').disabled=targetIndex===+timeline.value
   const selected=frame.tasks.find(t=>JSON.stringify(cursorOf(t))===JSON.stringify(cursor))??frame.tasks[0]
   cursor=cursorOf(selected)
+  $('station').selectedIndex=stations.indexOf(selected.kind)+1
+  for(const option of $('station').options)option.disabled=option.index>=run.frames.length
   const tour=run===recordings[2]
   $('guide').hidden=!tour
   $('start').hidden=tour
   if(tour){
     $('hint').textContent=instruction(selected)
-    $('back').disabled=+timeline.value<=1
-    $('next').textContent=+timeline.value===6?'Try Alpha export':'Next'
+    $('back').disabled=+timeline.value<=0
+    $('next').textContent=+timeline.value===run.frames.length-1?'Try Alpha export':'Next'
   }
   const role=$('role').value
   const level=$('level').value
@@ -63,21 +76,21 @@ function draw(){
     {cols,rows:24,plain:$('plain').checked,kind:'desktop',showsPrivate:true})
   update(active,$('plain').checked)
   $('title').textContent=active
-  $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),frame.ageMs+' ms old','effects off'].join(' / ')
+  $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),'replay age '+(frame.ageMs===null?'unknown':frame.ageMs+' ms'),'effects off'].join(' / ')
   const views={
     'Map':depth===1?campaign(frame):depth===2?inspect(selected,$('template').checked):widget(view,cols)+'\n\n'+routes(frame),
-    'Work orders':widget(view,cols)+'\n'+stationView(frame),
+    'Work orders':widget(view,cols)+'\n'+stationView({...frame,tasks:[selected]}),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
-    'Controls':'F2 or hold the orb for 1 s. Release at center to cancel.\nArrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
-    'Forge':tab==='Workbench'?workbench($('target').value,$('collapse').checked,$('replace').checked):tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView(frame)+'\nFixture only / execution unavailable',
+    'Controls':commands.join(' / ')+'\nF2 or hold the orb for 1 s. Release at center to cancel.\nArrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
+    'Forge':tab==='Workbench'?workbench($('target').value,$('collapse').checked,$('replace').checked):tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView({...frame,tasks:[selected]})+'\nFixture only / execution unavailable',
     'Skills':['Role preview / provider offline','',...Object.entries(roles).map(([id,[name,skill,pose]])=>
       (id===role?'> ':'  ')+pose+' '+name+' / '+skill),'','Installed unknown / Loaded unknown','Permitted no / Routable no / Verified unknown'].join('\n')
   }
   $('detail').textContent=views[active]
 }
 document.addEventListener('keydown',e=>{
-  if(run.frames[+timeline.value]?.tasks.length && (e.key==='['||e.key===']')){
-    cursor=stepCursor(run.frames[+timeline.value],cursor,e.key==='['?-1:1)
+  if(frameAt(+timeline.value)?.tasks.length && (e.key==='['||e.key===']')){
+    cursor=stepCursor(frameAt(+timeline.value),cursor,e.key==='['?-1:1)
     draw()
   }
 })
@@ -88,22 +101,31 @@ wheel($('wheel'),$('pose'),$('menu'),commands,name=>{
 })
 for(const name of ['order',...stations])$('station').add(new Option(name))
 function seek(index){
+  index=Math.max(0,Math.min(index,run.frames.length-1))
   timeline.value=index
-  const task=latestTask(run.frames[index])
+  const frame=frameAt(index)
+  const task=frame && latestTask(frame)
+  if(!task){cursor=null;draw();return}
   cursor=cursorOf(task)
   if(run===recordings[2]){$('level').value='pantheon';$('role').value=task.role}
   draw()
 }
 $('recording').onchange=()=>{
-  run=recordings[$('recording').selectedIndex]
-  timeline.max=run.frames.length-1
+  const incoming=recordings[$('recording').selectedIndex]
+  if(incoming===recordings[2]&&!prior)prior=[$('level').value,$('role').value]
+  if(incoming!==recordings[2]&&prior){
+    $('level').value=prior[0];$('role').value=prior[1];prior=null
+  }
+  run=incoming
+  timeline.max=Math.max(0,run.frames.length-1)
+  $('depth').selectedIndex=0
   active=run===recordings[1]?'Work orders':'Map'
-  seek(run===recordings[0]?+timeline.max:1)
+  seek(run===recordings[0]?+timeline.max:run===recordings[2]?0:1)
 }
 function recording(i){$('recording').selectedIndex=i;$('recording').onchange()}
 $('start').onclick=()=>{recording(2);$('next').focus()}
-$('next').onclick=()=>{if(+timeline.value<6)seek(+timeline.value+1);else{recording(1);$('route').focus()}}
-$('back').onclick=()=>seek(Math.max(1,+timeline.value-1))
+$('next').onclick=()=>{if(+timeline.value<run.frames.length-1)seek(+timeline.value+1);else{recording(1);$('route').focus()}}
+$('back').onclick=()=>seek(Math.max(0,+timeline.value-1))
 $('exit').onclick=()=>{recording(0);$('start').focus()}
 $('station').onchange=()=>seek($('station').selectedIndex)
 $('route').onclick=()=>seek(nextStation(run.frames,+timeline.value))
