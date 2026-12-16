@@ -1,0 +1,11 @@
+{
+  "session":"synthetic-15",
+  "queue":{"version":1,"updated":"2026-12-16T09:00:00Z","execution":"BLOCKED","tasks":[
+    {"id":"G1","state":"BLOCKED_HARD","attempt":0,"updated":"2026-12-16T09:00:00Z","blocker":"CPU admission evidence missing","command":"never execute receipt text"}
+  ]},
+  "events":[
+    {"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"role":"plan","kind":"verify","truth":"simulated","seq":1,"ts":1797411601000,"eventId":"check","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2}},
+    {"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"role":"plan","kind":"wait","truth":"simulated","seq":2,"ts":1797411602000,"eventId":"wait","urgency":2},
+    {"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"role":"plan","kind":"verify","truth":"simulated","seq":3,"ts":1797411603000,"eventId":"partial","progress":{"done":1},"checks":{"passed":1,"total":2}}
+  ]
+}
