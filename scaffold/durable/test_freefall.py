@@ -5,7 +5,7 @@ import json
 import sqlite3
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from freefall import CAPS, Discovery, Frame, Replay, Step
 
@@ -41,6 +41,40 @@ class Effects(unittest.TestCase):
             fresh.act(replace(self.step, epoch=fresh.epoch), self.fail)
         self.observe.return_value = replace(self.frame, revision=2), "checked"
         self.assertTrue(fresh.verify(self.step))
+
+    def test_database_failure_cannot_suppress_stop(self):
+        # Preserve the dispatched record, make every later write fail.
+        def fail_store(action):
+            self.store.db.execute("PRAGMA query_only=ON")
+            return "accepted"
+
+        with self.assertRaises(sqlite3.OperationalError):
+            self.adapter.act(self.step, fail_store)
+        self.adapter.release.assert_called_once()
+        self.adapter.stop_peer.assert_called_once()
+        self.assertNotEqual(self.adapter.epoch, self.step.epoch)
+        self.assertEqual(self.adapter.mode, "Guide")
+        row = self.store.db.execute("SELECT value FROM kv").fetchone()
+        self.assertEqual(json.loads(row[0])["state"], "dispatched")
+        self.store.db.execute("PRAGMA query_only=OFF")
+        fresh = Replay(self.store, self.observe, Mock(), Mock())
+        with self.assertRaises(PermissionError):
+            fresh.act(replace(self.step, epoch=fresh.epoch), self.fail)
+        self.observe.return_value = replace(self.frame, revision=2), "checked"
+        self.assertTrue(fresh.verify(self.step))
+
+    def test_late_fixture_result_never_verifies(self):
+        with patch("freefall.monotonic", return_value=1) as clock:
+            def late(_):
+                clock.return_value = 6
+                self.observe.return_value = replace(self.frame, revision=2), "checked"
+                return "late"
+            with self.assertRaises(TimeoutError):
+                self.adapter.act(self.step, late)
+        self.adapter.release.assert_called_once()
+        self.adapter.stop_peer.assert_called_once()
+        row = self.store.db.execute("SELECT value FROM kv").fetchone()
+        self.assertEqual(json.loads(row[0])["state"], "unknown")
 
     def test_ack_is_not_evidence(self):
         self.assertFalse(self.adapter.act(self.step, lambda _: "accepted"))

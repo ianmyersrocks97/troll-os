@@ -8,6 +8,7 @@ from dataclasses import asdict, dataclass
 import json
 import secrets
 import sqlite3
+from time import monotonic
 
 CAPS = ("observe", "guide", "preview", "act", "verify", "stop", "resume")
 
@@ -123,7 +124,13 @@ class Step:
 
 
 class Replay:
-    """Single-driver fixture. Store.db is HIVE's autocommit kv connection."""
+    """Single-driver CPU fixture using HIVE's autocommit kv connection.
+
+    Only bounded, synchronous synthetic callbacks are supported. The five-second
+    cooperative deadline rejects late returns but cannot preempt a callback.
+    Never bind this fixture to input, I/O, models, or a live Freefall session.
+    Actual MCP requests use Discovery and its transport abort deadline.
+    """
     def __init__(self, store, read_fixture, release, stop):
         self.db = store.db
         self.observe = read_fixture
@@ -166,7 +173,9 @@ class Replay:
             except sqlite3.IntegrityError:
                 raise PermissionError("HIVE: effect already reserved") from None
         else:
-            self.db.execute("UPDATE kv SET value=? WHERE key=?", (body, key))
+            updated = self.db.execute("UPDATE kv SET value=? WHERE key=?", (body, key))
+            if updated.rowcount != 1:
+                raise RuntimeError("missing durable effect")
 
     def act(self, step, simulate):
         self.preview(step)
@@ -174,28 +183,52 @@ class Replay:
             raise RuntimeError("durable reservation needs autocommit")
         self._record(step, "planned")
         self.preview(step)
+        deadline = monotonic() + 5
         self._record(step, "dispatched")
         try:
+            if monotonic() >= deadline:
+                raise TimeoutError("fixture deadline")
             native = simulate("toggle")
+            if monotonic() >= deadline:
+                raise TimeoutError("late fixture result")
+        except BaseException:
+            # Stop first. A failing write leaves a dispatched reservation that
+            # still requires observation and cannot be sent a second time.
+            self.stop()
+            self._record(step, "unknown")
+            raise
+        try:
             self._record(step, "unknown", native)
         except BaseException:
-            self._record(step, "unknown")
             self.stop()
             raise
         if step.epoch != self.epoch:
             return False
-        return self.verify(step)
+        return self._verify(step, deadline)
 
     def verify(self, step):
+        return self._verify(step, monotonic() + 5)
+
+    def _verify(self, step, deadline):
+        try:
+            ok = self._check_result(step, deadline)
+        except BaseException:
+            self.stop()
+            raise
+        if not ok:
+            self.stop()
+        return ok
+
+    def _check_result(self, step, deadline):
         row = self.db.execute("SELECT value FROM kv WHERE key=?", ("freefall/a2/" + step.effect,)).fetchone()
         data = json.loads(row[0]) if row else {}
         if data.get("step") != asdict(step) or data["state"] not in ("dispatched", "unknown"):
             raise PermissionError("HIVE: no matching uncertain effect")
         f, result = self.observe()
+        if monotonic() >= deadline:
+            raise TimeoutError("late fixture observation")
         ok = (f.process == step.frame.process and f.window == step.frame.window
               and f.focused and not f.interrupted and f.revision > step.frame.revision
               and result == step.expected)
         self._record(step, "verified" if ok else "unknown", data["native_task"])
-        if not ok:
-            self.stop()
         return ok
