@@ -43,7 +43,7 @@ def package():
                 blobs[dest] = t.extractfile(m).read()
                 files.discard(name)
     require(not files and 'libggml-cpu-x64.so' in blobs, 'incomplete binary set')
-    dst = OUT / 'cpu-probe.tar'
+    dst = OUT / 'cpu-probe2.tar'
     with tarfile.open(dst, 'w') as output:
         for name, data in sorted(blobs.items()):
             entry = tarfile.TarInfo(name)
@@ -56,6 +56,6 @@ def package():
 
 if __name__ == '__main__':
     record = package()
-    (OUT / 'cpu-probe.json').write_text(json.dumps(record, indent=2))
+    (OUT / 'cpu-probe2.json').write_text(json.dumps(record, indent=2))
     print(record['payload_sha256'], record['size'])
 

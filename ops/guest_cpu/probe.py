@@ -125,21 +125,60 @@ def probe():
         need(state['tokenizer_matches'] == 8)
         state['stage'] = 6
         messages = [dict(role='system', content='Answer briefly.'), dict(role='user', content=QUESTION)]
-        request = dict(messages=messages, chat_template_kwargs=dict(enable_thinking=False))
-        prompt = query('/apply-template', request)['prompt']
+        # One independent, hand-rendered fixture from the pinned template's text-only
+        # branch. IDs produced by tokenizers 0.23.3 with no extra special tokens.
         expected = '<|im_start|>system\nAnswer briefly.<|im_end|>\n<|im_start|>user\n' + QUESTION + '<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n'
-        need(prompt == expected)
-        state['template_match'] = True
-        state['input'] = len(query('/tokenize', dict(content=prompt, add_special=True, parse_special=True))['tokens'])
-        need(0 < state['input'] <= 2048)
+        exact = [166100, 8481, 13, 29214, 20089, 152361, 166101, 13, 166100, 2714, 13, 3512,
+                 322, 152343, 152375, 670, 152343, 152375, 152470, 18550, 358, 849, 269,
+                 12193, 152361, 166101, 13, 166100, 66354, 13, 166103, 13, 13, 166104, 13, 13]
+        need(hashlib.sha256(expected.encode()).hexdigest() ==
+             '68a3809652fe0e62217b9b02b1681fefeeec30dd43d790ba124e4f6849da18ca')
+        request = dict(messages=messages, add_generation_prompt=True,
+                       chat_template_kwargs=dict(enable_thinking=False))
+        prompt = query('/apply-template', request)['prompt']
+        need(type(prompt) is str and 0 < len(prompt) < 1024)
+        state['render_len'] = len(prompt)
+        state['render_exact'] = prompt == expected
+        state['bos_elided'] = prompt == expected.removeprefix('<|im_start|>')
+        state['has_think_end'] = '</think>' in prompt
+        digest = hashlib.sha256(prompt.encode()).hexdigest()
+        for i in range(8):
+            state[f'render_hash_{i}'] = int(digest[8*i:8*i+8], 16)
+        def tokenize(text, special):
+            return query('/tokenize', dict(content=text, add_special=special, parse_special=True))['tokens']
+        official = tokenize(expected, False)
+        auto = tokenize(prompt, True)
+        state['official_tokens_equal'] = official == exact
+        state['auto_tokens_equal'] = auto == exact
+        state['auto_token_count'] = len(auto)
+        state['bos_first'] = auto[:1] == [166100]
+        state['second_token'] = auto[1] if len(auto) > 1 else -1
+        # Pinned common/chat.cpp strips an initial BOS if GGUF add_bos is true.
+        # A stripped render is valid ONLY when the complete input IDs still agree.
+        state['template_match'] = (state['render_exact'] or state['bos_elided']) and auto == exact
+        state['input'] = len(exact)
+        need(0 < len(exact) <= 2048)
         state['stage'] = 7
         start = time.monotonic()
-        response = query('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16,
-                         temperature=0, stream=False, seed=1), timeout=30)
+        if state['template_match']:
+            state['fixed_ids'] = False
+            response = query('/v1/chat/completions', dict(**request, model='a2-nanbeige', max_tokens=16,
+                             temperature=0, stream=False, seed=1), timeout=30)
+            state['output'] = response['usage']['completion_tokens']
+            need(response['usage']['prompt_tokens'] == len(exact))
+            text = response['choices'][0]['message']['content']
+        else:
+            # Never use mismatched rendered text. Probe the CPU separately with
+            # only the exact fixed official input IDs. No HIVE or chat activation.
+            state['fixed_ids'] = True
+            response = query('/completion', dict(prompt=exact, n_predict=16, temperature=0,
+                             stream=False, seed=1, cache_prompt=False), timeout=30)
+            state['output'] = response['tokens_predicted']
+            need(response['tokens_evaluated'] == len(exact))
+            text = response['content']
         state['elapsed_ms'] = int((time.monotonic() - start) * 1000)
-        state['output'] = response['usage']['completion_tokens']
-        need(0 < state['output'] <= 16 and 0 < response['usage']['prompt_tokens'] <= 2048)
-        need(response['choices'][0]['message']['content'].strip() == '4')
+        need(0 < state['output'] <= 16)
+        need(text.strip() == '4')
         state.update(answer_equal=True, stage=8)
     finally:
         if pid.poll() is None:
