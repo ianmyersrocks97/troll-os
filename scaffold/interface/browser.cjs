@@ -86,6 +86,11 @@ const assert=require('node:assert/strict')
    assert.match(await page.innerText('#detail'),/Fixture/)
    assert.deepEqual(await rects(),initial)
  }
+ await page.selectOption('#tab',{label:'Inspector'})
+ assert.match(await page.innerText('#detail'),/HIVE-437 v1.0.0/)
+ assert.match(await page.innerText('#detail'),/site.preview \/ package/)
+ await page.selectOption('#tab',{label:'Recipe book'})
+ assert.match(await page.innerText('#detail'),/1. Replace exporter/)
  // MORE
  assert.deepEqual(errors,[])
  console.log('PASS offline Chrome | 390 + 1200 | keyboard | plain | replay | zero remote requests')

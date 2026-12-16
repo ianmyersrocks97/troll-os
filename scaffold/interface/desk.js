@@ -52,7 +52,7 @@ function draw(){
     'Work orders':widget(view,cols)+'\n'+stationView(frame),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
-    'Forge':tab==='Inventory'?inventory($('filter').selectedIndex):stationView(frame)+'\nFixture only / execution unavailable',
+    'Forge':tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView(frame)+'\nFixture only / execution unavailable',
     'Skills':['Role preview / provider offline','',...Object.entries(roles).map(([id,[name,skill,pose]])=>
       (id===role?'> ':'  ')+pose+' '+name+' / '+skill),'','Installed unknown / Loaded unknown','Permitted no / Routable no / Verified unknown'].join('\n')
   }
