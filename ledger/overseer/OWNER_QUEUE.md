@@ -197,3 +197,5 @@ SHA-256 051283e12dafd1a2a656dcb5d299d8d10d15c78676531e2abfb02a32063ac44e - expir
 Preflight discrepancy: seven shared checkouts differ from Session 15 solely by the 31 prior hx development refs recorded in branches-before.txt beyond hx/next*. All seven comparisons reproduce when filtered to historical refs. Original baseline unchanged. Guide only. No desktop or GPU lease.
 
 2026-12-16T12:23:02.1145964-08:00 a2 heartbeat. 8c3538d integrated 13 development tracks. 78 chained runs. Offline Fedora KVM discovered, synthetic recovery, CPU diagnostic, MCP discovery and encrypted transfer exercised. Guest lease 14 only. Guide, G1 held, no release.
+
+2026-12-16T12:51:03.4217812-08:00 a2 heartbeat. Guest CPU chat verified with 36 exact cached tokens. Second synthetic transfer and 4510-file application overlay verified. stop2 confirmed explicit shutdown on a separate candidate. Guide and no live release. The earlier 08 snapshot and connection labels are superseded. Fresh overlays only.

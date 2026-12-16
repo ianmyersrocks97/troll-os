@@ -33,3 +33,7 @@ No Session 15 parent gate changed. Continue with isolated worker proof, tokenize
 ## Freefall a2 local staging, 16 December 2026
 
 [17-track handoff](../../artifacts/HANDOFF.md) and [verified command chain](../../artifacts/a2.json) are local to hive/a2-integration. The new branches are separate development checkpoints. No merge, host input or release. The historical queue remains unchanged. Independent review requires a permitted private route. Preserve Guide and keep external calls disabled.
+
+## Freefall a2 continuation, 16 December 2026
+
+The [updated 17-track handoff](../../artifacts/HANDOFF-resume.md), [machine receipt](../../artifacts/resume.json), [review scope](../../artifacts/review/OUTCOMES.md) and [guest evidence](../../artifacts/vm-evidence.json) supersede the prior local staging summary. These local files remain under the a2 integration worktree. Do not infer an installed image from a staged application archive. The isolated environment boots Fedora Cloud 44. Early track 08 snapshot and connection labels are withdrawn. Keep Guide and external calls off. The historical queue remains separate.
