@@ -6,7 +6,6 @@ import json
 import msvcrt
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -89,18 +88,18 @@ def private_home(token, create=False):
     return home
 
 
-def blender(folder, scene, verb):
+def blender(folder, scene, verb, guard=None):
     return run(folder, BLENDER,"--background","--factory-startup","--disable-autoexec","--offline-mode",
-               folder/scene,"-t","2","--python-exit-code","3","--python",SCRIPT,"--",verb,timeout=45)
+               folder/scene,"-t","2","--python-exit-code","3","--python",SCRIPT,"--",verb,timeout=45,guard=guard)
 
 
-def verify(folder, op):
+def verify(folder, op, guard=None):
     out = folder/op.output
     require(out.resolve() == out and out.is_file() and out.stat().st_nlink == 1
             and 0 < out.stat().st_size < 8 << 20, "missing or unsafe output")
     before = sha(out)
     if op == OPS["calendar"]:
-        require("W28-REOPEN-OK" in blender(folder,op.output,"verify"), "Blender reopen failed")
+        require("W28-REOPEN-OK" in blender(folder,op.output,"verify",guard), "Blender reopen failed")
     else:
         magic, dimensions, depth, pixels = out.read_bytes().split(b"\n",3)
         require((magic,dimensions,depth) == (b"P6",b"1600 900",b"255") and len(pixels) == 4320000
@@ -108,6 +107,29 @@ def verify(folder, op):
                 "095b4ffcc94f2a6201b7c4ae89d2fcb28dfb3ad834538afb06ad4d2bc3416cef", "poster mismatch")
     require(sha(out) == before,"checker changed artifact")
     return before
+
+
+class Withdrawn(PermissionError):
+    """The active worker can no longer publish this job."""
+
+
+def withdraw(store, job, seat, lease):
+    """Trusted host only. Use a second pinned Store on the same private profile."""
+    require(re.fullmatch("[0-9a-f]{64}", job) and re.fullmatch("[0-9a-f]{32}", lease),
+            "invalid job or lease")
+    key = "media/" + job
+    row = store.get(key)
+    require(row and row["effect"] == job and row["spec"]["grant"] == seat
+            and job == hashlib.sha256(json.dumps(row["spec"],sort_keys=True).encode()).hexdigest(),
+            "wrong target")
+    if row["state"] == "revoked" and row.get("withdrawn_lease") == lease:
+        return row
+    require(row["state"] == "running" and row["lease"] == lease, "stale lease")
+    result = store.commit_record(key, job_id=job, event_id=job+".revoked",
+        event_type="creative.revoked", fence_of=lambda r:r,
+        fence=dict(state="running",lease=lease,event_cursor=row["event_cursor"]),
+        mutate=lambda r:r.update(state="revoked", lease=None, withdrawn_lease=lease, utc=time.time()))
+    return result["record"]
 
 
 class Trial:
@@ -128,13 +150,19 @@ class Trial:
         require(not view["gaps"] and view["record"] == self.store.get("media/"+job), "record drift")
         return view["record"]
 
-    def change(self, job, state, **fields):
+    def change(self, job, state, *, expected=None, **fields):
         require(approved() and not (self.home/"STOP").exists(), "STOP")
-        old = self.store.get("media/"+job)
-        fence = {"state":old["state"],"event_cursor":old["event_cursor"]} if old else None
         db = self.store.db
         db.execute("BEGIN IMMEDIATE")
         try:
+            old = self.store.get("media/"+job)
+            if expected is not None and old != expected:
+                raise Withdrawn("stale media lease")
+            require((old is None and state == "queued") or
+                    (old and old["state"] == "queued" and state in ("running","revoked","cancelled")) or
+                    (old and old["state"] == "running" and state == "checked" and expected is not None),
+                    "invalid transition")
+            fence = {"state":old["state"],"event_cursor":old["event_cursor"]} if old else None
             result = self.store.commit_in_txn("media/"+job,job_id=job,create=old is None,
                 fence=fence,fence_of=lambda r:r,event_id=job+"."+state,event_type="creative."+state,
                 mutate=lambda row:row.update(state=state,utc=time.time(),**fields))
@@ -150,7 +178,7 @@ class Trial:
         require(seat == op.seat,"seat denied")
         binary = BLENDER if capability == "calendar" else "ffmpeg"
         binding = dict(contract=asdict(op), provider=TOOLS[binary], capability=capability,
-                       grant=seat, trial=trial, script=sha(SCRIPT), adapter=sha(Path(__file__)))
+                       grant=seat, trial=trial, script=sha(SCRIPT), adapter=sha(Path(__file__)), runner=sha(HERE/"build.py"))
         job = hashlib.sha256(json.dumps(binding,sort_keys=True).encode()).hexdigest()
         if not self.store.get("media/"+job):
             self.change(job,"queued",spec=binding,effect=job,lease=None,dispatches=0)
@@ -169,12 +197,32 @@ class Trial:
                 "dispatch denied")
         require(job == row["effect"] == hashlib.sha256(json.dumps(binding,sort_keys=True).encode()).hexdigest()
                 and binding["contract"] == asdict(op) and binding["script"] == sha(SCRIPT)
-                and binding["adapter"] == sha(Path(__file__)), "binding drift")
+                and binding["adapter"] == sha(Path(__file__)) and binding["runner"] == sha(HERE/"build.py"), "binding drift")
         folder = self.home/job
         if row["state"] == "checked":
             require(sha(folder/op.output) == row["artifact"],"artifact drift")
             return row
         source = folder/("source"+Path(op.source).suffix)
+        try:
+            return self._execute(job, row, op, folder, source, crash)
+        except Withdrawn:
+            # Only the coordinator can discard its generated private staging file.
+            # A terminal withdrawal remains authoritative even after a worker crash.
+            staged = folder / op.output
+            if self.store.get("media/"+job)["state"] == "revoked" and staged.is_file():
+                require(staged.resolve() == staged and staged.stat().st_nlink == 1, "indirect staging")
+                staged.unlink()
+            raise
+
+    def _execute(self, job, row, op, folder, source, crash):
+        active = row
+
+        def guard():
+            if (not approved() or os.path.lexists(self.home/"STOP")
+                    or self.store.get("media/"+job) != active):
+                raise Withdrawn("media lease no longer active")
+
+        binding = row["spec"]
         if row["state"] == "queued":
             original = FIXTURE/op.source
             require(original.resolve() == original and original.stat().st_size < 8 << 20
@@ -187,17 +235,19 @@ class Trial:
             tool = BLENDER if op == OPS["calendar"] else "ffmpeg"
             version = run(folder,tool,"--version" if tool == BLENDER else "-version",timeout=15).splitlines()[0]
             require(approved() and binding["provider"] == TOOLS[tool], "pin drift")
-            self.change(job,"running",lease=uuid.uuid4().hex,dispatches=1,probe=version)
+            active = self.change(job,"running",lease=uuid.uuid4().hex,dispatches=1,probe=version)
             if tool == BLENDER:
-                blender(folder,source.name,"save")
+                blender(folder,source.name,"save",guard)
             else:
                 run(folder,"ffmpeg","-v","error","-nostdin","-n","-protocol_whitelist","file",
                     "-f","mov","-i",source,"-ss","1","-frames:v","1","-an","-pix_fmt","rgb24",
-                    "-c:v","ppm","-f","image2","-update","1",folder/op.output,timeout=30)
+                    "-c:v","ppm","-f","image2","-update","1",folder/op.output,timeout=30,guard=guard)
             if crash:
                 os._exit(83)
         # Never redispatch an uncertain effect. Reconcile existing bytes or require human review.
         require(sha(source) == op.pin,"source drift")
-        artifact = verify(folder,op)
-        return self.change(job,"checked",lease=None,artifact=artifact,origin="OBS",checkpoint="checked",
+        guard()
+        artifact = verify(folder,op,guard)
+        guard()
+        return self.change(job,"checked",expected=active,lease=None,artifact=artifact,origin="OBS",checkpoint="checked",
                            reconciled=row["state"]=="running",checker=op.check)

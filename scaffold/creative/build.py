@@ -29,7 +29,7 @@ def approved():
     return not any(os.path.lexists(p) for p in (ROOT/"STOP", ROOT/"ledger/overseer/STOP"))
 
 
-def run(folder, executable, *args, timeout=150):
+def run(folder, executable, *args, timeout=150, guard=None):
     require(approved(), "STOP")
     binary = executable if isinstance(executable, Path) else Path(shutil.which(executable))
     require(binary.resolve() == binary and sha(binary) == TOOLS[executable], "tool drift")
@@ -38,13 +38,23 @@ def run(folder, executable, *args, timeout=150):
                TMP=str(folder), TEMP=str(folder), PYTHONDONTWRITEBYTECODE="1")
     start = time.monotonic()
     with tempfile.TemporaryFile(dir=folder) as log:
+        if guard:
+            guard()
         with subprocess.Popen([binary,*args], cwd=folder, env=env, stdin=subprocess.DEVNULL,
                               stdout=log, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW) as proc:
-            while proc.poll() is None:
-                if not approved() or time.monotonic()-start > timeout:
+            try:
+                while proc.poll() is None:
+                    if guard:
+                        guard()
+                    require(approved() and time.monotonic()-start <= timeout, "stop or timeout")
+                    time.sleep(.015 if guard else .1)
+                if guard:
+                    guard()
+            except BaseException:
+                if proc.poll() is None:
                     proc.kill()
-                    raise ValueError("stop or timeout")
-                time.sleep(.1)
+                    proc.wait(timeout=5)
+                raise
         log.seek(0)
         output = log.read().decode(errors="replace")
     require(proc.returncode == 0, output[-900:])
