@@ -65,6 +65,8 @@ assert re.fullmatch('[0-9a-f]{40}',rev) and clean in ('clean','dirty')
 dirty=clean=='dirty'
 del sys.argv[1:3]
 assert len(sys.argv) in (2,4,5,7) and re.fullmatch('[a-z]+[0-9]{1,2}',sys.argv[1])
+if (len(sys.argv)==5 and sys.argv[4] not in ('--sandbox','--t3-user','--audit-carrier')) or (len(sys.argv)==7 and sys.argv[4]!='--nanbeige'):
+ raise ValueError('unknown guest profile')
 tag=sys.argv[1]
 trial=out/tag
 guard()
@@ -75,7 +77,7 @@ payload_hash=None
 payload_size=0
 service=len(sys.argv)==5 and sys.argv[4]=='--t3-user'
 audit=len(sys.argv)==5 and sys.argv[4]=='--audit-carrier'
-sandbox=len(sys.argv)==5 and not service and not audit
+sandbox=len(sys.argv)==5 and sys.argv[4]=='--sandbox'
 carrier=None
 carrier_hash=None
 if audit:
@@ -99,7 +101,6 @@ if len(sys.argv)==7:
   assert fd.read()==bytes(416)
 
 if len(sys.argv)>2:
- if sandbox:assert sys.argv[4]=='--sandbox'
  payload=Path(sys.argv[2])
  assert payload.resolve()==payload and payload.is_relative_to(p.parent)
  assert payload.relative_to(p.parent).parts[1]=='artifacts' and payload.stat().st_nlink==1
@@ -112,7 +113,7 @@ if len(sys.argv)>2:
   assert payload_hash=='26f1b7eabde1c029a7249dcc3eade03b1a554afe04f45ddce81b390dc0a57d59'
  if service:
   assert payload.parent==p.parent/'17/artifacts'
-  assert payload_hash=='7f3838ca357e2c8a14d4cf4f01f947ac12e3412d1fbaba6f4f280aacfad530af'
+  assert payload_hash=='57947a796ac0c6325ad5734d14be802d2ca3e771ce57763ccf0736a275217ff5'
  pin(payload,payload_hash)
  names=set()
  total=0

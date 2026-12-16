@@ -5,36 +5,85 @@ import json
 import os
 from pathlib import Path
 import runpy
+import tempfile
+import sys
 
 SOURCE = Path(__file__).resolve().parents[1]
 APP = Path("usr/lib/hexgenie")
 USER = Path("usr/lib/systemd/user")
 
 
-def plan(hive, t3):
-    manifest = json.loads((hive / "payload.json").read_bytes())
-    result = {}
-    for key, pin in manifest["project"].items():
-        path = SOURCE.parent / key
-        data = path.read_bytes().replace(b"\r\n", b"\n")
-        if hashlib.sha256(data).hexdigest() != pin:
-            raise ValueError("project pin mismatch " + key)
-        result[key] = pin
-    for path in [hive / "hive", hive / "hexgenie-selftest.service", t3 / "lock.json",
-                 t3 / "hexgenie-t3.service", t3 / "stage.py", t3 / "supervised.py"]:
-        if path.resolve() != path or not path.is_file():
-            raise ValueError("indirect input")
-        result[path.name] = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    return result
+# Reviewed integration inputs (normalized LF). A change here requires a fresh review.
+# hive bb5dcfeace453152ed2e1b7ff261ecb53ddb81a1
+# t3   dab4e35df33cd6d5ba5c29a34914352479eb08e9
+PINS = {
+    "hive/stage.py": "cebb91d59004dd96b0a4899e1d3b52c5fcc6fc5cebb2fbac300e46c7084759da",
+    "hive/payload.json": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
+    "hive/hive": "6d2970405d77b1d164d31709ce7338bbc7687567835b8c303c5d9ec6a675d3a6",
+    "hive/hexgenie-selftest.service": "933ae19c3880d9a845cfb971f6d062fb64012afd52a4bf192d7fb3155ec872f7",
+    "t3/stage.py": "b13ddb65e1484ab24153fae8a4fbf25adb32675f42f3c16b534ac28e438c10bc",
+    "t3/lock.json": "26a40c54faf80a035dec70e3ea744fcd426968c5849edd07ab535e43e8871016",
+    "t3/hexgenie-t3.service": "58c9426f70211becc59dacd3a727fe156c53f7df504269ab6aa7f521562ebcc8",
+    "t3/supervised.py": "35dab6406762b9419d13ffd413b810ab400344bdb3b0c11843fac9a65f52bdda",
+    "t3/LICENSE.t3": "935d8f2af0c703f9c39517ee57cc4930b19d02d533be930b63f0e82f93614b43",
+}
 
+
+def checked(path, expected):
+    if path.resolve(strict=True) != path or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError("indirect input")
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError("input pin mismatch " + path.name)
+    return data
+
+
+def snapshot(hive, t3):
+    sources = {"hive": hive, "t3": t3}
+    inputs = {}
+    for key, digest in PINS.items():
+        group, name = key.split("/")
+        inputs["os-image/" + key] = checked(sources[group] / name, digest)
+    manifest = json.loads(inputs["os-image/hive/payload.json"])
+    for key, digest in manifest["project"].items():
+        if Path(key).is_absolute() or ".." in Path(key).parts or key in inputs:
+            raise ValueError("ambiguous project input")
+        inputs[key] = checked(SOURCE.parent / key, digest)
+    return inputs
+
+
+def plan(hive, t3):
+    return {name: hashlib.sha256(data).hexdigest() for name, data in snapshot(hive, t3).items()}
+
+
+def prepare(hive, t3, destination):
+    # Both programs and their local input files are checked before either runs.
+    # Use an exclusive private copy so subsequent source edits cannot change the code loaded.
+    inputs = snapshot(hive, t3)
+    for name, data in inputs.items():
+        path = destination / name
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with path.open("xb") as stream:
+            stream.write(data)
+        if path.read_bytes() != data:
+            raise ValueError("snapshot readback failed")
+    return {name: hashlib.sha256(data).hexdigest() for name, data in inputs.items()}
 
 def combine(root, cache, cmp):
     if os.name != "posix" or os.getuid() == 0 or root.resolve() != root or root.exists():
         raise ValueError("need an unprivileged disposable Linux builder and absent target")
     if not Path("/run/hexgenie-offline-builder").is_file():
         raise ValueError("builder marker missing")
-    hive, t3 = SOURCE / "hive", SOURCE / "t3"
-    pins = plan(hive, t3)
+    if not sys.flags.isolated or not sys.dont_write_bytecode:
+        raise ValueError("use isolated python3 -IB")
+    with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+        work = Path(tmp)
+        pins = prepare(SOURCE / "hive", SOURCE / "t3", work)
+        return stage_copy(root, cache, cmp, work / "os-image", pins)
+
+
+def stage_copy(root, cache, cmp, image, pins):
+    hive, t3 = image / "hive", image / "t3"
     payload = runpy.run_path(str(hive / "stage.py"))["stage"](cmp, root)
     for directory, _, _ in os.walk(root / "usr"):
         Path(directory).chmod(0o755)
@@ -51,6 +100,8 @@ def combine(root, cache, cmp):
         files[name.as_posix()] = hashlib.sha256(data).hexdigest()
 
     for entry in package["entries"](cache):
+        if entry[0].is_relative_to(APP):
+            raise ValueError("T3 collision with reserved HIVE payload")
         add(*entry)
     add(Path("usr/bin/hive"), (hive / "hive").read_bytes().replace(b"\r\n", b"\n"), True)
     add(USER / "hexgenie-selftest.service",
