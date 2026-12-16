@@ -1,0 +1,70 @@
+{
+  "scope": "W14 isolated synthetic CPU job",
+  "status": "FAIL",
+  "decision": {
+    "evidence": [
+      "local-second"
+    ],
+    "inputs_sha256": "3dd0d07358fe34f1474da429aeb5f5e146eabbe434754e2daaa29afa9d46e534",
+    "kind": "MODEL_ROUTE",
+    "outcome": "local-second",
+    "policy_version": 1,
+    "reasons": [
+      "lowest estimated cost $0.000000 among 1 eligible"
+    ],
+    "schema_version": "hive-decision-gateway-v1"
+  },
+  "observation": {
+    "mode": "nanbeige",
+    "revision": "982b5406356ff31e8bb4aa7eb0681b02adccb973",
+    "backing_sha256": "28680fe5b371a5a82ebf43a31926e086a168e59949d03969c5093e7071f90b7f",
+    "challenge": "4aa2fbd9f03c658f9275e368bf953f27",
+    "boot_id": "432ca4abbdba4602bbc7e05595ea2419",
+    "observation_sha256": "93e0d1b0b83f578d05a207831b7a5eddf5074ba29f83f7a6e2176dcd7e142886",
+    "payload_sha256": "ba1320f531848d43e43cbd01ce6679f09b14d0cea8da115bcac9d6d3aef2ac3d",
+    "payload_exit": 2,
+    "qemu_nic": "none",
+    "guest_offline_probe": true,
+    "seed_read_only": true,
+    "result_sha256": "38f90aa5014855f7c2d7eeb786e63833c154587ceb02cc23b43a576077b701ac"
+  },
+  "checks": {
+    "after_import_free": 2880253952,
+    "bad_field": false,
+    "before_import_free": 4074708992,
+    "database": true,
+    "error_code": -1,
+    "failed_line": 189,
+    "file_denied": true,
+    "hashes": true,
+    "http": 503,
+    "image_verified": true,
+    "info_ms": 4488,
+    "invalid": 401,
+    "missing": 401,
+    "models_http": 200,
+    "no_gpu": true,
+    "no_key": true,
+    "offline": true,
+    "pod_exit": 0,
+    "proxy_exit": 137,
+    "pull_ms": 180664,
+    "remaining_root": 2880253952,
+    "rootless": true,
+    "stage": 9,
+    "success": false,
+    "timed_out": true,
+    "total_ms": 229903,
+    "url_denied": true
+  },
+  "alias_codes": {
+    "1": "a2-nanbeige",
+    "2": "openai/a2-nanbeige",
+    "3": "local-second",
+    "4": "hive-default"
+  },
+  "admission": false,
+  "alternate_model": false,
+  "host_notes_inference": false,
+  "release": false
+}

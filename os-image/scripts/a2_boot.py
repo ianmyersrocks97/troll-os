@@ -136,6 +136,8 @@ if len(sys.argv)>2:
 gateway=(bool(model) and not dirty and (payload,payload_hash) in (
          (p.parent/'integration/artifacts/pantheon-gateway/gw3.tar',
           'c2ed68818e33243a8f0967f19fe125ad24dcd9b8260d25eff76460f56477e0fa'),
+         (p.parent/'integration/artifacts/pantheon-gateway/gw6.tar',
+          'a703466be24246862a6f3b7bdb50b35d7fba726956997b79f7b3a9f391a3065f'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw5.tar',
           'ba1320f531848d43e43cbd01ce6679f09b14d0cea8da115bcac9d6d3aef2ac3d'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw4.tar',

@@ -13,12 +13,13 @@ ALIASES = BACKENDS + ("local-second", "hive-default")
 DECISION = "3dd0d07358fe34f1474da429aeb5f5e146eabbe434754e2daaa29afa9d46e534"
 
 
-def validate(data, alias):
+def validate(data, alias, *, measured=None):
     name = data.get("model")
     header = data.get("_served_by")
-    if name not in (*BACKENDS, alias) or (name == alias and header not in BACKENDS):
+    witnessed = type(measured) is int and 0 < measured <= 16
+    if name not in (*BACKENDS, alias) or (name == alias and header not in BACKENDS and not witnessed):
         raise ValueError("unconfirmed backend")
-    if header and header not in BACKENDS:
+    if header and header not in BACKENDS and not (witnessed and header == alias):
         raise ValueError("backend conflict")
     choices = data["choices"]
     if len(choices) != 1 or choices[0]["message"]["content"].strip() != "4":

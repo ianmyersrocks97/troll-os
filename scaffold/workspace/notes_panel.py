@@ -1,4 +1,5 @@
 """Windows W28 fixture controls. All effects stay in a dedicated synthetic Notes profile."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,10 @@ from tkinter import ttk
 
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
-APP = ROOT / "scaffold/workspace/genie.py"
+# W28 only accepts the reviewed controller and its original working directory.
+CONTROLLER = (Path("D:/hive-work/hexgenie-tasks/a2/integration")
+              if ROOT == Path("D:/hive-work/pantheon-gates") else ROOT)
+APP = CONTROLLER / "scaffold/workspace/genie.py"
 CORRECT = "Only include changed deadlines and cite both documents."
 
 
@@ -28,7 +32,12 @@ def invoke(profile, action, job):
     env.update(PATH=str(PYTHON.parent)+r";C:\Windows\System32", DBOS_DISABLE_TELEMETRY="true",
                OTEL_SDK_DISABLED="true", DO_NOT_TRACK="1")
     route = ["notes"] if profile == "notes" else ["_trial", profile]
-    result = subprocess.run([PYTHON, "-IB", APP, *route, *args], cwd=ROOT, env=env,
+    if CONTROLLER != ROOT:
+        if (any(os.path.lexists(ROOT / stop) for stop in ("STOP", "ledger/overseer/STOP"))
+                or APP.resolve() != APP or hashlib.sha256(APP.read_bytes()).hexdigest() !=
+                "826137e7972e61c1f9f8fe7b44df061e7510a6417c3b1f2c6e183fef62ecaa5a"):
+            raise ValueError("W28 controller unavailable")
+    result = subprocess.run([PYTHON, "-IB", APP, *route, *args], cwd=CONTROLLER, env=env,
                             stdin=subprocess.DEVNULL, capture_output=True, timeout=270,
                             creationflags=subprocess.CREATE_NO_WINDOW)
     if result.returncode:
@@ -99,7 +108,7 @@ class NotesPanel:
         self.last = None
         tk.Label(window, text="W28   /   Deadline review", font=("Segoe UI", 18),
                  bg="#101926", fg="#93eee0").pack(anchor="w", padx=15, pady=8)
-        tk.Label(window, text="Synthetic documents only    ·    Local Notes queue    ·    No model",
+        tk.Label(window, text="Synthetic documents only    Â·    Local Notes queue    Â·    No model",
                  bg="#101926", fg="#e2eafa").pack(anchor="w", padx=15)
         self.jobs = ttk.Combobox(window, state="readonly", width=52)
         self.jobs.pack(anchor="w", padx=15, pady=8)

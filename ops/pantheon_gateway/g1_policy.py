@@ -14,7 +14,11 @@ ALIAS = "local-second"
 
 def authorize():
     module = _gateway_module()
-    with tempfile.TemporaryDirectory() as tmp:
+    scratch = ROOT / "artifacts"
+    scratch.mkdir(exist_ok=True)
+    if scratch.resolve() != scratch:
+        raise PermissionError("indirect policy scratch")
+    with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         folder = Path(tmp)
         config = folder / "policy.yaml"
         config.write_text(json.dumps(dict(policy_version=1, mode="enforce", models={
@@ -41,4 +45,3 @@ def authorize():
 
 if __name__ == "__main__":
     print(json.dumps(authorize()))
-

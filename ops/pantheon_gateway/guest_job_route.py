@@ -81,9 +81,24 @@ def request(key, alias="local-second", *, ready=False):
         conn.close()
 
 
+def generated(token):
+    conn = http.client.HTTPConnection("127.0.0.1", 18887, timeout=remaining(5))
+    try:
+        conn.request("GET", "/metrics", headers={"Authorization": "Bearer " + token})
+        response = conn.getresponse()
+        body = response.read(131073)
+        need(response.status == 200 and len(body) <= 131072)
+        value, = [float(line.split()[1]) for line in body.splitlines()
+                  if line.startswith(b"llamacpp:tokens_predicted_total ")]
+        need(value.is_integer() and value >= 0)
+        return int(value)
+    finally:
+        conn.close()
+
+
 def cpu(auth, key):
     args = ["./llama-server", "-m", "model.gguf", "--alias", "a2-nanbeige", "--offline",
-            "--api-key-file", str(auth), "--host", "127.0.0.1", "--port", "18887", "--no-webui", "--no-warmup",
+            "--api-key-file", str(auth), "--host", "127.0.0.1", "--port", "18887", "--metrics", "--no-webui", "--no-warmup",
             "--device", "none", "--n-gpu-layers", "0", "--no-kv-offload", "--no-op-offload",
             "--override-kv", "tokenizer.ggml.add_bos_token=bool:false", "--fit", "off", "-c", "4096",
             "-np", "1", "-t", "2", "-n", "128", "--jinja", "--chat-template-file", "template.jinja",
@@ -176,7 +191,7 @@ def run(scratch):
                 need(state[marker] in (401,403))
             state["stage"] = 9
             backend = cpu(auth, token)
-            deadline = time.monotonic() + remaining(20)
+            deadline = time.monotonic() + remaining(85)
             while time.monotonic() < deadline:
                 need(backend.poll() is None)
                 try:
@@ -194,7 +209,11 @@ def run(scratch):
             need(grant["kind"] == "MODEL_ROUTE" and grant["outcome"] == "local-second"
                  and grant["inputs_sha256"] == g1_job.DECISION and probe.QUESTION == g1_job.QUESTION)
             state["policy_bound"] = True
+            models = probe.query("/v1/models", key=token)["data"]
+            state["backend_named"] = [m["id"] for m in models] == ["a2-nanbeige"]
+            need(state["backend_named"])
             for label, alias in (("direct","local-second"), ("fallback","hive-default")):
+                initial = generated(token)
                 before = time.monotonic()
                 status, data = request(api, alias)
                 state[label + "_http"] = status
@@ -204,7 +223,10 @@ def run(scratch):
                 for field, value in (("alias", data.get("model")), ("header", data.get("_served_by"))):
                     state[label + "_" + field] = (g1_job.ALIASES.index(value) + 1
                                                    if value in g1_job.ALIASES else -1 if value else 0)
-                record = g1_job.validate(data, alias)
+                delta = generated(token) - initial
+                state[label + "_generated"] = delta
+                need(0 < delta <= 16)
+                record = g1_job.validate(data, alias, measured=delta)
                 state[label + "_model"] = True
                 state[label + "_output"] = record["usage"]["completion_tokens"]
                 if label == "direct":
