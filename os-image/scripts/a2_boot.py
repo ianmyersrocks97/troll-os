@@ -100,7 +100,7 @@ if len(sys.argv)>2:
  assert payload_size%512==0 and 0<payload_size<=1073741824
  if service:
   assert payload.parent==p.parent/'17/artifacts'
-  assert payload_hash=='b003cab3bbb8c6cf6f37a866f3aee201e33f0bd32c81171b6a7da5d1586c03c6'
+  assert payload_hash=='a043a20494a138daa76310d4df240574a46d5e7f2132c6e5dd47fe3cc888e899'
  pin(payload,payload_hash)
  names=set()
  total=0
