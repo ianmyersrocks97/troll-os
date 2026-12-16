@@ -1,35 +1,42 @@
 {
   "campaign": "HX-MASTER",
-  "sequence": 46,
-  "utc": "2026-12-16T08:25:41.935154+00:00",
-  "HEAD": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "sequence": 47,
+  "utc": "2026-12-16T08:25:57.240277+00:00",
+  "HEAD": "b082b89d630637a79d27ab92334a5d9947e609ad",
   "branch": "hx/next03-20261213",
   "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
   "task": "W23-REPLAY",
   "dependencies": [
-    "W23-EVIDENCE",
-    "W31-FAULTS"
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
   ],
-  "status": "FAIL",
+  "status": "DISPATCHED",
   "workflow_id": null,
-  "last_confirmed_effect": "All 146 commands finished. 143 passed. Only the three W23 groups failed. All 80 launcher mismatches mapped to compatible commands. W19 pairing serialized successfully.",
-  "acceptance_check": "Correct the W23 incompatibility, retain this complete failing milestone and verify the final revision independently.",
+  "last_confirmed_effect": "Serial lease from W23. Exact build and reviewer required.",
+  "acceptance_check": [
+    "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.",
+    "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.",
+    "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts."
+  ],
   "tests_and_evidence": {
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\finalrun.jsonl": "c53a4617174b98bc74d5cf50da7f909b9c8ac3457cee33f46f11134675b64c50",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-audit.json": "16bb5d1ba6adcf747f3aa874982f210abf568b710ff5e7ff0f3fdb5924d0870d",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-audit-interpreters.json": "c806afdf01d9b158a74ff4c53b57d003af47056ee4fc52596a39ae5900efcb23",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\w23-regression.json": "29edcc48a0458ff6b971ccf929fde064ae60da5d4bbfb13a13ae21ad3287e972",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-045.json": "4dd53abf6c0062fc4565a6712f0447e88fa68c3457015c54ed1556908ecfae3a"
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\brief.md": "75f5ff9520fdefda9cde435871fae60bd39ec50f205800667df5319b91a60bf1",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\criteria.json": "10cdd89cb7eae8fa46c14cbf1326ad0866886a810c52b80a933e1cea2e5aba74",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-c.json": "c5ab000112c5ae34f4add20d32105daea5a79e7ac02287158a25d0f12e902de6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
   },
-  "failure_fingerprint": "1131914 W23-EVIDENCE test contract security exact same Windows 3.11 file pin failure recorded at step 45",
-  "retry_condition": "Validated successor and historical pair only. No rerun before repair.",
+  "failure_fingerprint": null,
+  "retry_condition": null,
   "allowed_paths": [
+    "tools/check_release_readiness.py",
+    "ledger/overseer/packets/W23-REPLAY/a1",
     "ledger/overseer/packets/HX-MASTER/a2",
     "runtime/hx15-*"
   ],
-  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
-  "expected": "Guard the root and dispatch W23-REPLAY only once.",
-  "queue_sha256": "0004bb11a9b69f034cc1dfcab306b152a147f708c977ec3a29a2c774de3fcbf0",
+  "next_command": "git switch -c hive/W23-REPLAY-a1",
+  "expected": "Serial build after the local ledger commit",
+  "queue_sha256": "4358912f9ea5c44b51984cc599fdbf41393d462bdfd0715839d148578adc826a",
   "usage": null,
-  "previous_sha256": "4dd53abf6c0062fc4565a6712f0447e88fa68c3457015c54ed1556908ecfae3a"
+  "previous_sha256": "03d7712bba7cf90a8977ed1878f6c32fd498e98684bad9683658f12fcc699ed4"
 }
