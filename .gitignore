@@ -16,3 +16,20 @@ __pycache__/
 .env*
 *.pem
 *.key
+
+# Freefall a2 private staging
+/.deps/
+/artifacts/
+/guests/
+*.iso
+*.img
+*.raw
+*.vmdk
+*.wav
+*.mp4
+*.webm
+*.onnx
+*.pt
+*.bin
+*.mkv
+*.local.json
