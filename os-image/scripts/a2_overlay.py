@@ -14,12 +14,12 @@ USER = Path("usr/lib/systemd/user")
 
 
 # Reviewed integration inputs (normalized LF). A change here requires a fresh review.
-# hive bb5dcfeace453152ed2e1b7ff261ecb53ddb81a1
+# hive 2d26554d359effd1266e3e0c51129e7d626404fe
 # t3   dab4e35df33cd6d5ba5c29a34914352479eb08e9
 PINS = {
     "hive/stage.py": "cebb91d59004dd96b0a4899e1d3b52c5fcc6fc5cebb2fbac300e46c7084759da",
     "hive/payload.json": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
-    "hive/hive": "6d2970405d77b1d164d31709ce7338bbc7687567835b8c303c5d9ec6a675d3a6",
+    "hive/hive": "1bf151b76128654fad24ff0219d8d24cac9cfb27e16a2417d89af1ca02689e74",
     "hive/hexgenie-selftest.service": "933ae19c3880d9a845cfb971f6d062fb64012afd52a4bf192d7fb3155ec872f7",
     "t3/stage.py": "b13ddb65e1484ab24153fae8a4fbf25adb32675f42f3c16b534ac28e438c10bc",
     "t3/lock.json": "26a40c54faf80a035dec70e3ea744fcd426968c5849edd07ab535e43e8871016",
@@ -82,15 +82,37 @@ def combine(root, cache, cmp):
         return stage_copy(root, cache, cmp, work / "os-image", pins)
 
 
+def checked_destination(root, name):
+    if name.is_absolute() or ".." in name.parts or name.parts[:1] != ("usr",) or len(name.parts) < 2:
+        raise ValueError("invalid overlay destination")
+    dest = root / name
+    if dest.resolve() != dest or dest.is_symlink():
+        raise ValueError("indirect overlay destination")
+    return dest
+
+
+def directory_modes(root):
+    def fail(error):
+        raise error
+    tree = root / "usr"
+    if tree.resolve(strict=True) != tree or not tree.is_dir():
+        raise ValueError("invalid usr directory")
+    for directory, dirs, files in os.walk(tree, onerror=fail):
+        folder = Path(directory)
+        for name in dirs + files:
+            if (folder / name).is_symlink():
+                raise ValueError("indirect overlay entry")
+        folder.chmod(0o755)
+
+
 def stage_copy(root, cache, cmp, image, pins):
     hive, t3 = image / "hive", image / "t3"
     payload = runpy.run_path(str(hive / "stage.py"))["stage"](cmp, root)
-    for directory, _, _ in os.walk(root / "usr"):
-        Path(directory).chmod(0o755)
+    directory_modes(root)
     package = runpy.run_path(str(t3 / "stage.py"))
     files = {}
     def add(name, data, executable=False):
-        dest = root / name
+        dest = checked_destination(root, name)
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open("xb") as stream:
             stream.write(data)
@@ -108,6 +130,7 @@ def stage_copy(root, cache, cmp, image, pins):
         (hive / "hexgenie-selftest.service").read_bytes().replace(b"\r\n", b"\n"))
     add(Path("usr/share/applications/hexgenie-t3.desktop"),
         b"[Desktop Entry]\nType=Application\nName=T3 Code\nExec=xdg-open http://127.0.0.1:3773/\n")
+    directory_modes(root)
     return dict(hive=payload, pins=pins, files=len(files),
                 sha256=hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest(),
                 status="STAGED_ONLY", enabled=False)
