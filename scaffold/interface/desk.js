@@ -36,7 +36,7 @@ function draw(){
   $('title').textContent=active
   $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),frame.ageMs+' ms old','effects off'].join(' / ')
   const views={
-    'Map':widget(view,cols),
+    'Map':widget(view,cols)+'\n\n'+routes(frame),
     'Work orders':widget(view,cols),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',

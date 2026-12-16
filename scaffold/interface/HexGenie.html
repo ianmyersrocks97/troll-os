@@ -33,6 +33,30 @@ dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:
 <div id="actions" class="row"></div></article>
 <footer><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
 <dialog id="wheel" aria-label="Action wheel"><button>Cancel</button></dialog></main><script>const run={"caption":"REPLAY | synthetic-15 | simulated | 2026-12-16T09:00:03.000Z | 2000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":0,"eventId":"[\"G1\",0]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":1,"eventId":"check","ts":1797411601000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":2,"eventId":"wait","ts":1797411602000,"role":"plan","kind":"wait","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":2000,"pendingSnapshot":false}};
+
+
+const regions         =[
+ {id:'G1',slot:0,needs:[]},{id:'Forge',slot:1,needs:['G1']},
+ {id:'Still',slot:2,needs:['Forge']},{id:'Alpha',slot:3,needs:['Forge']}]
+function projectMap(graph         ,snap         ){
+ const ids=new Set(graph.map(r=>r.id))
+ if(ids.size!==graph.length||new Set(graph.map(r=>r.slot)).size!==graph.length||
+ graph.some(r=>!Number.isSafeInteger(r.slot)||r.slot<0||r.needs.some(dep=>!ids.has(dep))))throw Error('Invalid tile')
+ return [...graph].sort((a,b)=>a.slot-b.slot).map(r=>{
+   const attempts=snap.tasks.filter(t=>t.task===r.id)
+   return {id:r.id,slot:r.slot,needs:r.needs,attempts:attempts.map(t=>({
+     attempt:t.attempt,state:t.state,checks:t.checks,reason:t.blocker||t.checks?.failed}))}
+ })
+}
+function routes(snap         ){
+ return ['REGIONS / simulated dependencies',...projectMap(regions,snap).map(r=>{
+  const path=(r.needs.join(' + ')||'Start')+' -> '+r.id
+  return '['+r.slot+'] '+path+'  '+(r.attempts.map(a=>
+    '#'+a.attempt+' '+a.state+(a.checks?' '+a.checks.passed+'/'+a.checks.total:'')+
+    (a.reason?' / '+a.reason:'')).join(' | ')||'planned')
+ })].join('\n')
+}
+
 function sector(x       ,y       ,n=6){
  if(Math.hypot(x,y)<24)return -1
  return (Math.round(Math.atan2(x,-y)*n/(2*Math.PI))+n)%n
@@ -354,7 +378,7 @@ function draw(){
   $('title').textContent=active
   $('source').textContent=['REPLAY',cursor.run,'simulated',new Date(frame.ts).toISOString(),frame.ageMs+' ms old','effects off'].join(' / ')
   const views={
-    'Map':widget(view,cols),
+    'Map':widget(view,cols)+'\n\n'+routes(frame),
     'Work orders':widget(view,cols),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
