@@ -48,12 +48,19 @@ The transfer does not install code or switch the running profile.
 
 Enable hexgenie-selftest.service in the unprivileged user manager and provide
 a private writable /var/lib/hexgenie/firstboot directory. A transfer.hx there
-requires transfer.key provisioned as a systemd credential for this unit. In
-its absence no bundle is required. The service writes selftest.json and
-prints the redacted result to the journal and console. A blocked report is
-retained for diagnosis. Retry with hive selftest --state and the same
-absolute directory after resolving the blocker. Preserve an existing import
-and move the processed bundle out of the input path before retry.
+requires transfer.key provisioned through the manager's credential store
+or inherited credentials. The unit requests that credential by name. If
+there is no bundle the credential is optional. Missing or incorrect keys
+block import. Only a successful run publishes selftest.done. A blocked
+selftest.json report permits a retry on the next start. If import already
+succeeded, a retry authenticates the manifest, checks restored files and
+Git integrity, and never overwrites the existing state.
+
+The default reserve is 150 GB. A 512 MiB reserve applies only for snapshots
+up to 128 MiB on the disposable Fedora 44 guest's private /opt/hx tmpfs.
+The gate checks KVM or QEMU, UID 1000, ownership and permissions, a nodev
+and nosuid mount, loopback-only networking, and read-only vdb and vdc.
+The launcher separately enforces host drive headroom.
 
 The image must supply trusted executable probes named cpu-inference,
 gpu-inference and replay under /usr/lib/hexgenie/checks, plus the user units

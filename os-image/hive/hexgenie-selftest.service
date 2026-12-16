@@ -1,10 +1,11 @@
 [Unit]
 Description=HexGenieOS offline first-boot checks
 After=graphical-session.target
-ConditionPathExists=!/var/lib/hexgenie/firstboot/selftest.json
+ConditionPathExists=!/var/lib/hexgenie/firstboot/selftest.done
 
 [Service]
 Type=oneshot
+LoadCredential=transfer.key
 ExecStart=/usr/bin/python3 -IB /usr/bin/hive selftest --state /var/lib/hexgenie/firstboot
 UMask=0077
 PrivateTmp=true
