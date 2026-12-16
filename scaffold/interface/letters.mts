@@ -38,7 +38,10 @@ export class LetterPool {
   #result: string|null = null
   #disposed = false
 
-  constructor(limit = 32) {
+  // v1 is a reconstruction. Reduced motion always wins over opt-in.
+  #enabled: boolean
+  constructor(limit = 32, options: {lettersV1?: boolean} = {}) {
+    this.#enabled = options.lettersV1 === true
     if (!Number.isSafeInteger(limit) || limit < 0 || limit > 256) throw RangeError('Invalid glyph budget')
     this.#limit = limit
   }
@@ -52,7 +55,7 @@ export class LetterPool {
     this.#revision = revision
     const target = publicWord(to)
     this.#result = target
-    if (!motion || !target || !this.#limit) return true
+    if (!this.#enabled || motion !== true || !target || !this.#limit) return true
     const source = publicWord(from)
     if (!source) return true
     const origins = marks(source, from.positions)
