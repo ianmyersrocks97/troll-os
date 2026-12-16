@@ -107,12 +107,12 @@ def security(logs, samples):
     # covers even plausible same-length metadata changes before semantic parsing.
     read = c.read_fixed
     originals = {name: read(name, 125000) for name in c.FILES}
-    require(len(originals) == 20)
+    require(len(originals) == 22 and len(originals.keys() - {c.RECOVERY_VIEW, c.RECOVERY_RAW}) == 20)
     try:
         for target, raw in originals.items():
             changed = raw[:1] + bytes([raw[1] ^ 1]) + raw[2:]
             c.read_fixed = lambda name, limit: changed if name == target else originals[name]
-            refuses(c.inputs)
+            refuses(c.recent_recovery if target in (c.RECOVERY_RAW, c.RECOVERY_VIEW) else c.inputs)
     finally:
         c.read_fixed = read
     for path in ("", "../", "test.log", c.PACKETS + "W27/a1/./s9-inputs.json", "name:stream"):
@@ -187,9 +187,62 @@ def security(logs, samples):
     refuses(project, samples * 2, (), 0)
 
 
+def retry_counts(group):
+    view = c.recent_recovery()
+    observed = c.recovery_samples((view,))
+    require(observed == (Sample(2, 256, 0, c.CONTENT[:1]),))
+    require(project(observed, (Probe(0),), 4) == Scenario(4, 4, 0, 0, 1, 1, 0))
+    require(project(observed, (Probe(0), Probe(0, new_session=True)), 4) == Scenario(4, 4, 0, 0, 1, 1, 1))
+    if group == "contract":
+        # Synthetic copy on a single frame. The measured direct connections stay immutable.
+        copied = deepcopy(view)
+        row = copied["connections"][1]
+        row["forward"] = True
+        frame = row["frames"][-1]
+        row["copied"] = frame[2] = frame[1]
+        budget = 4 + ceil(Fraction(frame[1], 128))
+        result = c.recovery_samples((copied,))
+        require(project(result, (Probe(0),), 4) == Scenario(budget, budget, 0, budget-4, 1, 1, 0))
+        row["copied"] = None
+        missing = c.recovery_samples((copied,))
+        require(project(missing, (Probe(0),), 4) == Scenario(4, None, None, None, 1, 1, 0))
+    if group == "security":
+        first, second = view["connections"]
+        refuses(c.recovery_samples, (view, view))
+        refuses(c.recovery_samples, (dict(view, schema="hx-w33-recovery-v1"),))
+        refuses(c.recovery_samples, (dict(view, connections=[second]),))
+        for field, value in (("attempt", 1), ("connection", 1), ("generation", first["generation"]),
+                             ("owner_hash", first["owner_hash"]), ("job_hash", "0"*64), ("input_bytes", 127),
+                             ("input_sha256", "1"*64), ("operation", "file_pack"), ("receipt", None),
+                             ("reason", "disconnect"), ("copied", 1), ("copied", False), ("forward", 0),
+                             ("work_bytes", True), ("tx", second["tx"] + 1), ("role", "owner")):
+            changed = deepcopy(view)
+            changed["connections"][1][field] = value
+            refuses(c.recovery_samples, (changed,))
+        for n, value in enumerate(("other", 0, 1)):
+            changed = deepcopy(view)
+            changed["connections"][1]["frames"][0][n] = value
+            refuses(c.recovery_samples, (changed,))
+        changed = deepcopy(view)
+        changed["connections"][0]["receipt"] = second["receipt"]
+        refuses(c.recovery_samples, (changed,))
+        for job, receipt, content in ((True, False, False), (False, True, False), (False, False, True)):
+            changed = deepcopy(view)
+            for row in changed["connections"]:
+                if not job:
+                    row["job_hash"] = "2"*64
+                if not content:
+                    row.update(input_sha256=c.CONTENT[1], input_bytes=len(c.B), work_bytes=3200)
+            if not receipt:
+                changed["connections"][1]["receipt"] = "3"*64
+            refuses(c.recovery_samples, (view, changed))
+    require(c.recent_recovery() == view)
+
+
 try:
+    retry_counts(sys.argv[1])
     records, measured = c.observations()
     {"test": test, "contract": contract, "security": security}[sys.argv[1]](records, measured)
 except Exception:
     raise SystemExit("FAIL offline scenario") from None
-print("PASS", sys.argv[1], "offline synthetic only | credit 0 | attribution 0 | activation NOT_RUN")
+print("PASS", sys.argv[1], "offline synthetic only | v2 attempts 2 distinct 1 input 256 copied 0 | historical copies unknown | credit 0 | attribution 0 | activation NOT_RUN")
