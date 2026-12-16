@@ -32,6 +32,14 @@ function draw(){
   $('station').selectedIndex=+timeline.value
   const selected=frame.tasks.find(t=>JSON.stringify(cursorOf(t))===JSON.stringify(cursor))??frame.tasks[0]
   cursor=cursorOf(selected)
+  const tour=run===recordings[2]
+  $('guide').hidden=!tour
+  $('start').hidden=tour
+  if(tour){
+    $('hint').textContent=instruction(selected)
+    $('back').disabled=+timeline.value<=1
+    $('next').textContent=+timeline.value===6?'Try Alpha export':'Next'
+  }
   const role=$('role').value
   const level=$('level').value
   const face=presenter(level,role,active==='Map')
@@ -39,7 +47,8 @@ function draw(){
   const revision=lifecycle.select([active,level,role,timeline.value,JSON.stringify(cursor)].join('/'))
   lifecycle.report(revision,'data','ready')
   const stage=selected.kind
-  if(selected.state==='blocked'||selected.state==='failed'){
+  if(selected.state==='done')lifecycle.caption=stage+' / complete'
+  else if(selected.state==='blocked'||selected.state==='failed'){
     lifecycle.caption=selected.state+' / '+(selected.blocker||'reason unknown')
   } else if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,frame.ts,false,1,revision)
   else lifecycle.caption=selected.blocker||stage+' / '+selected.state
@@ -75,15 +84,22 @@ wheel($('wheel'),$('pose'),$('menu'),commands,name=>{
 for(const name of ['order',...stations])$('station').add(new Option(name))
 function seek(index){
   timeline.value=index
-  cursor=cursorOf(latestTask(run.frames[index]))
+  const task=latestTask(run.frames[index])
+  cursor=cursorOf(task)
+  if(run===recordings[2]){$('level').value='pantheon';$('role').value=task.role}
   draw()
 }
 $('recording').onchange=()=>{
   run=recordings[$('recording').selectedIndex]
   timeline.max=run.frames.length-1
   active=run===recordings[1]?'Work orders':'Map'
-  seek(run===recordings[1]?1:+timeline.max)
+  seek(run===recordings[0]?+timeline.max:1)
 }
+function recording(i){$('recording').selectedIndex=i;$('recording').onchange()}
+$('start').onclick=()=>{recording(2);$('next').focus()}
+$('next').onclick=()=>{if(+timeline.value<6)seek(+timeline.value+1);else{recording(1);$('route').focus()}}
+$('back').onclick=()=>seek(Math.max(1,+timeline.value-1))
+$('exit').onclick=()=>{recording(0);$('start').focus()}
 $('station').onchange=()=>seek($('station').selectedIndex)
 $('route').onclick=()=>seek(nextStation(run.frames,+timeline.value))
 $('depth').onchange=()=>{active=$('depth').selectedIndex===3?'Work orders':'Map';draw()}

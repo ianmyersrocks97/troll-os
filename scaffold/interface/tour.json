@@ -1,0 +1,103 @@
+{
+  "session": "synthetic-tour",
+  "queue": {
+    "version": 1,
+    "updated": "2026-12-16T09:00:00Z",
+    "execution": "BLOCKED",
+    "tasks": [
+      {
+        "id": "Tour",
+        "state": "BLOCKED_HARD",
+        "attempt": 1,
+        "updated": "2026-12-16T09:00:00Z",
+        "blocker": "Start the walkthrough"
+      }
+    ]
+  },
+  "events": [
+    {
+      "source": "overseer",
+      "run": "synthetic-tour",
+      "task": "Tour",
+      "attempt": 1,
+      "role": "plan",
+      "kind": "wait",
+      "truth": "simulated",
+      "seq": 1,
+      "ts": 1797411601000,
+      "eventId": "tour-0",
+      "state": "running",
+      "artifact": "Plan the route"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-tour",
+      "task": "Tour",
+      "attempt": 1,
+      "role": "device",
+      "kind": "download",
+      "truth": "simulated",
+      "seq": 2,
+      "ts": 1797411602000,
+      "eventId": "tour-1",
+      "state": "running",
+      "artifact": "Check device status"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-tour",
+      "task": "Tour",
+      "attempt": 1,
+      "role": "craft",
+      "kind": "load",
+      "truth": "simulated",
+      "seq": 3,
+      "ts": 1797411603000,
+      "eventId": "tour-2",
+      "state": "running",
+      "artifact": "Inspect the recipe"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-tour",
+      "task": "Tour",
+      "attempt": 1,
+      "role": "model3d",
+      "kind": "generate",
+      "truth": "simulated",
+      "seq": 4,
+      "ts": 1797411604000,
+      "eventId": "tour-3",
+      "state": "running",
+      "artifact": "Review the mesh"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-tour",
+      "task": "Tour",
+      "attempt": 1,
+      "role": "image",
+      "kind": "render",
+      "truth": "simulated",
+      "seq": 5,
+      "ts": 1797411605000,
+      "eventId": "tour-4",
+      "state": "running",
+      "artifact": "Compare exports"
+    },
+    {
+      "source": "overseer",
+      "run": "synthetic-tour",
+      "task": "Tour",
+      "attempt": 1,
+      "role": "sound",
+      "kind": "verify",
+      "truth": "simulated",
+      "seq": 6,
+      "ts": 1797411606000,
+      "eventId": "tour-5",
+      "state": "done",
+      "artifact": "Check audio"
+    }
+  ]
+}

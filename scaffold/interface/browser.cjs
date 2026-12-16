@@ -128,6 +128,12 @@ const assert=require('node:assert/strict')
  await page.waitForTimeout(1050)
  assert.equal(await page.locator('#wheel').isVisible(),false)
  await page.mouse.up()
+ await page.click('#start')
+ for(const name of ['Athena','Hermes','Hephaestus','Daedalus','Poseidon','Apollo']){
+   assert.ok((await page.innerText('#hint')).includes(name))
+   await page.click('#next')
+ }
+ assert.equal(await page.inputValue('#recording'),'Alpha export')
  // MORE
  assert.deepEqual(errors,[])
  console.log('PASS offline Chrome | 390 + 1200 | keyboard | plain | replay | zero remote requests')
