@@ -1,0 +1,43 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 31,
+  "utc": "2026-12-16T07:57:12.152847+00:00",
+  "HEAD": "61df94bb6569196668f47e54dd3e1bc08bebd6f1",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W33-IMPORT",
+  "dependencies": [
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
+  ],
+  "status": "DISPATCHED",
+  "workflow_id": null,
+  "last_confirmed_effect": "Serial lease from W26. Exact build and reviewer required.",
+  "acceptance_check": [
+    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\brief.md": "32c3e10d5248da9dfef7bab3af24347de4fdc76a50a201669bb0b755d3168db0",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\criteria.json": "c4ee8a6842d58e2dff1f334b1e19f76062239c8a4e7ac7a2edd3ac79370aaa4c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-c.json": "c5ab000112c5ae34f4add20d32105daea5a79e7ac02287158a25d0f12e902de6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/runner/skill_quarantine.py",
+    "scaffold/runner/test_skill_quarantine.py",
+    "ledger/overseer/packets/W33-IMPORT/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "git switch -c hive/W33-IMPORT-a1",
+  "expected": "Serial build after the local ledger commit",
+  "queue_sha256": "95b159a910e461f1534f7c6dfd91a6cdf31f6ceab776da6a137c7266f8eec96b",
+  "usage": null,
+  "previous_sha256": "df70db34ca99ecd735217d5420eee047b93f9243f4019a974dcb0745166054f6"
+}

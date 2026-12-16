@@ -1,36 +1,43 @@
 {
   "campaign": "HX-MASTER",
-  "sequence": 30,
-  "utc": "2026-12-16T07:56:41.441375+00:00",
-  "HEAD": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+  "sequence": 31,
+  "utc": "2026-12-16T07:57:12.152847+00:00",
+  "HEAD": "61df94bb6569196668f47e54dd3e1bc08bebd6f1",
   "branch": "hx/next03-20261213",
   "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
-  "task": "W31-FAULTS",
+  "task": "W33-IMPORT",
   "dependencies": [
-    "W23"
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
   ],
-  "status": "DONE",
+  "status": "DISPATCHED",
   "workflow_id": null,
-  "last_confirmed_effect": "Independent review and post-merge checks passed. No release claim.",
+  "last_confirmed_effect": "Serial lease from W26. Exact build and reviewer required.",
   "acceptance_check": [
-    "Capture only a one-based source ordinal alongside the private failure stage. Lose source one and two separately in the real composite test. Keep the four-second bound, refuse projection and retry, verify cleanup and independent subsequent work. Do not attribute the historical W03 failure.",
-    "Use the isolated W18 eligibility gateway for an otherwise eligible synthetic candidate. Verify a positive policy decision at the token ceiling and the exact refusal one token over. Show no transport, dispatch or new provider registration. Preserve unregistered denial, redaction, hold, resume and D16.",
-    "Repeat security, contract and test groups with the original pinned Windows and nonroot WSL launchers. No real provider or billing observation, production code edits, private labels, installation or user input."
+    "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+    "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+    "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
   ],
   "tests_and_evidence": {
-    "ledger\\overseer\\packets\\W31-FAULTS\\a1\\integration.json": "c5f1aee54ceef253823aebfd45fc786ad15786d9c7b36124084bc9dabab9cd14",
-    "ledger\\overseer\\packets\\W31-FAULTS\\a1\\protected.json": "92cc98208782b221e9e7e20eafbac2919ce241864ea8fadef8ea9ea521f84e9f",
-    "ledger\\overseer\\packets\\W31-FAULTS\\a1\\review.md": "39612f9f36cd6d7c1f2e4a110418fead5186d89f72fb9b53ab5a884301fc2063"
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\brief.md": "32c3e10d5248da9dfef7bab3af24347de4fdc76a50a201669bb0b755d3168db0",
+    "ledger\\overseer\\packets\\W33-IMPORT\\a1\\criteria.json": "c4ee8a6842d58e2dff1f334b1e19f76062239c8a4e7ac7a2edd3ac79370aaa4c",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-c.json": "c5ab000112c5ae34f4add20d32105daea5a79e7ac02287158a25d0f12e902de6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
   },
   "failure_fingerprint": null,
   "retry_condition": null,
   "allowed_paths": [
+    "scaffold/runner/skill_quarantine.py",
+    "scaffold/runner/test_skill_quarantine.py",
+    "ledger/overseer/packets/W33-IMPORT/a1",
     "ledger/overseer/packets/HX-MASTER/a2",
     "runtime/hx15-*"
   ],
-  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
-  "expected": "Check original blockers separately from child controls.",
-  "queue_sha256": "715c1eae2faad829d0c5ce1af4f40d44048f58e288dbcc95773df0fec92e5e8d",
+  "next_command": "git switch -c hive/W33-IMPORT-a1",
+  "expected": "Serial build after the local ledger commit",
+  "queue_sha256": "95b159a910e461f1534f7c6dfd91a6cdf31f6ceab776da6a137c7266f8eec96b",
   "usage": null,
-  "previous_sha256": "b8e632984a832c5ae9cda86c5829b9fd812269f4b61b34ffe7cbb75660937a62"
+  "previous_sha256": "df70db34ca99ecd735217d5420eee047b93f9243f4019a974dcb0745166054f6"
 }

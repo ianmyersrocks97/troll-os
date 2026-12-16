@@ -1,0 +1,7 @@
+{
+  "head": "61df94bb6569196668f47e54dd3e1bc08bebd6f1",
+  "sha256": "bbaf45c3dcf6547616c6dc7c475fa9eca12484d8c473f900391e0d4e379723cf",
+  "observer": "d197935c054aed296d7595c51b0990fa15db421152cbe950a2a68e0fcb772e86",
+  "prior": "fdc3856d670b78cf1301d3d77d9f90536b12d71b61a293e6c7daec4865d2372e",
+  "gap": "W26 accepts a self-exported inventory with preview alone. Separate import consent and scanners only in the a1 observer. Preserve authentication in memory and require the additional checks before file staging or the W08 unpack gateway."
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T07:56:41+00:00",
+  "updated": "2026-12-16T07:57:12+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7226,6 +7226,47 @@
       "review.md_sha256": "39612f9f36cd6d7c1f2e4a110418fead5186d89f72fb9b53ab5a884301fc2063",
       "integration.json_sha256": "c5f1aee54ceef253823aebfd45fc786ad15786d9c7b36124084bc9dabab9cd14",
       "protected.json_sha256": "92cc98208782b221e9e7e20eafbac2919ce241864ea8fadef8ea9ea521f84e9f"
+    },
+    {
+      "id": "W33-IMPORT",
+      "title": "Digest-bound consent and review at the quarantine boundary",
+      "touches": [
+        "scaffold/runner/skill_quarantine.py",
+        "scaffold/runner/test_skill_quarantine.py"
+      ],
+      "criteria": [
+        "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+        "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+        "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+      ],
+      "source": "W26",
+      "parent": "W26",
+      "state": "DISPATCHED",
+      "deps": [
+        "W23",
+        "W24"
+      ],
+      "rank": 76,
+      "attempt": 1,
+      "updated": "2026-12-16T07:57:12+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W33-IMPORT-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "reports/W26_QUARANTINE.md",
+        "ledger/overseer/packets/W33-IMPORT/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Require an explicit separate import grant tied to the signed immutable archive. Refuse missing or wrong consent, incomplete or failed injection and malware checks, digest or kind substitution and revocation before staging. Never trust decisions supplied by the archive.",
+        "Exercise the real W26 trial with controlled scanner doubles and keep all existing signed, archive, resource, issuer and signature controls. Prove no staging or unpack on denial. Verify exactly one import on replay, revocation and teardown.",
+        "No external content, activation, real scanner, live author, distribution or user data claim. Keep historical W26 and W27 measurements separate and preserve the 24 signed rejection cases."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",
