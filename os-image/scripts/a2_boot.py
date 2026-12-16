@@ -136,6 +136,8 @@ if len(sys.argv)>2:
 gateway=(bool(model) and not dirty and (payload,payload_hash) in (
          (p.parent/'integration/artifacts/pantheon-gateway/gw3.tar',
           'c2ed68818e33243a8f0967f19fe125ad24dcd9b8260d25eff76460f56477e0fa'),
+         (p.parent/'integration/artifacts/pantheon-gateway/gw7.tar',
+          '92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw6.tar',
           'a703466be24246862a6f3b7bdb50b35d7fba726956997b79f7b3a9f391a3065f'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw5.tar',
@@ -219,6 +221,16 @@ with subprocess.Popen(args,env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
    elapsed=time.monotonic()-start
    if elapsed>(550 if model or audit or builder else 300) or overlay.stat().st_size>6000000000 or (console.exists() and console.stat().st_size>4194304):
     status='limit';break
+   if gateway and tag=="gw7" and elapsed>=120 and "pause_start" not in witness:
+    witness["pause_start"]=elapsed
+    vm.stdin.write(b'{"execute":"stop"}\n{"execute":"query-status","id":"paused"}\n')
+    vm.stdin.flush()
+    for _ in range(5):
+     guard()
+     time.sleep(0.4)
+    vm.stdin.write(b'{"execute":"cont"}\n{"execute":"query-status","id":"continued"}\n')
+    vm.stdin.flush()
+    witness["pause_end"]=time.monotonic()-start
    time.sleep(0.4)
  finally:
   if vm.poll() is None:
@@ -231,6 +243,8 @@ events=[json.loads(line) for line in output.splitlines() if line.strip().startsw
 witness['shutdown']=[ev.get('data',{}) for ev in events if ev.get('event')=='SHUTDOWN']
 witness['kvm']=any(type(ev.get('return')) is dict and ev['return'].get('enabled') is True and ev['return'].get('present') is True for ev in events)
 witness['qmp_events']=[ev['event'] for ev in events if 'event' in ev]
+if "pause_start" in witness:
+ witness["pause_status"]={ev["id"]:ev.get("return",{}).get("status") for ev in events if ev.get("id") in ("paused","continued")}
 witness['errors_sha256']=hashlib.sha256(err).hexdigest()
 if vm.returncode:print('QEMU',err[:480].decode('utf8','replace'))
 raw=console.read_bytes() if console.exists() and console.stat().st_size<=4194304 else b''

@@ -12,7 +12,7 @@ JOB = "HX-G1-CPU"
 ALIAS = "local-second"
 
 
-def authorize():
+def authorize(note_ids=(), *, combined=False):
     module = _gateway_module()
     scratch = ROOT / "artifacts"
     scratch.mkdir(exist_ok=True)
@@ -40,6 +40,13 @@ def authorize():
         decision = gateway.decide(request).enforce()
         if policy.dry_run or decision.outcome != ALIAS or (ROOT / "STOP").exists():
             raise PermissionError("route held")
+        if note_ids:
+            from notes_policy import requests
+            if note_ids != tuple(row["work_id"] for row in requests()):
+                raise PermissionError("outside frozen notes")
+            approved = [gateway.decide(request | dict(task_id=job, requested_tokens=192)).enforce().as_dict()
+                    for job in note_ids]
+            return (decision.as_dict(), approved) if combined else approved
         return decision.as_dict()
 
 

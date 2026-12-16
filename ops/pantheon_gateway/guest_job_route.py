@@ -56,7 +56,7 @@ def diagnostic(log):
             state[key] = True
 
 
-def request(key, alias="local-second", *, ready=False):
+def request(key, alias="local-second", *, ready=False, note=None):
     conn = http.client.HTTPConnection("127.0.0.1", 4000, timeout=remaining(2 if ready else 18))
     headers = {"Content-Type": "application/json"}
     if key:
@@ -67,6 +67,9 @@ def request(key, alias="local-second", *, ready=False):
         else:
             body = dict(metadata=dict(work_id=g1_job.JOB, lane="BUILD") if key else {}, model=alias, max_tokens=16, temperature=0, stream=False,
                         messages=[dict(role="system", content="Answer briefly."), dict(role="user", content=probe.QUESTION)])
+            if note is not None:
+                body["metadata"]["work_id"] = note["work_id"]
+                body["messages"][1]["content"] = note["question"]
             conn.request("POST", "/v1/chat/completions", json.dumps(body), headers)
         res = conn.getresponse()
         data = res.read(131073)
@@ -234,6 +237,10 @@ def run(scratch):
                     state.update(reopened=True, duplicate_denied=True)
                 need(data["usage"]["prompt_tokens"] == 36)
                 state[label + "_answer"] = True
+            if (ROOT / "notes.json").exists():
+                import guest_notes
+                state["stage"] = 13
+                guest_notes.run(ROOT, request, generated, state, api, token)
             state["stage"] = 11
             backend.terminate()
             backend.wait(timeout=3)

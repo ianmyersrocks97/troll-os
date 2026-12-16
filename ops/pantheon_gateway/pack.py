@@ -22,7 +22,13 @@ def build(tag, *, job=False):
     if job:
         from g1_policy import authorize
         import json
-        decision = authorize()
+        if tag == "gw7":
+            from notes_policy import requests
+            rows = requests()
+            decision, grants = authorize(tuple(r["work_id"] for r in rows), combined=True)
+            batch = [dict(**r, decision=d) for r,d in zip(rows, grants, strict=True)]
+        else:
+            decision = authorize()
         stage.ROOT = Path("D:/hive-work/hexgenie-tasks/a2/integration")
         stage.OUT = stage.ROOT / "artifacts/pantheon-gateway"
         stage.LAYOUT = stage.OUT / "oci"
@@ -53,6 +59,9 @@ def build(tag, *, job=False):
         compile(route, "guest_route.py", "exec")
         add("guest_route.py", route)
         if job:
+            if tag == "gw7":
+                add("notes.json", json.dumps(batch, sort_keys=True).encode())
+                add("guest_notes.py", (HERE / "guest_notes.py").read_text().encode())
             add("decision.json", json.dumps(decision, sort_keys=True).encode())
             add("g1_job.py", (HERE / "g1_job.py").read_text().encode())
         with tarfile.open(source) as cpu:
