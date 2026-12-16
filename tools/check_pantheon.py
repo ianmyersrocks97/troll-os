@@ -14,16 +14,17 @@ PIN = "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe"
 def run():
     rows = []
     for path in (
-        "ops/guest_cpu/test_trials.py", "ops/pantheon_gateway/test_stage.py", "ops/pantheon_index/test_compare.py",
+        "ops/guest_cpu/test_trials.py", "ops/pantheon_gateway/test_stage.py", "ops/pantheon_gateway/test_review.py",
+        "ops/pantheon_gateway/test_profile.py", "ops/pantheon_index/test_compare.py",
         "ops/pantheon_intake/test_static_review.py", "os-image/tests/test_pantheon_stage.py",
         "scaffold/runner/test_pantheon_learning.py", "scaffold/runner/test_idle_replay.py",
         "scaffold/runner/test_pantheon_memory.py", "scaffold/runner/test_foundry_replay.py",
         "scaffold/runner/test_community_fixture.py", "scaffold/durable/test_pantheon_guide.py",
         "scaffold/durable/test_freefall.py", "scaffold/transport/test_virtual_relay.py",
         "scaffold/transport/test_w28_relay.py", "scaffold/workspace/test_poseidon.py",
-        "scaffold/workspace/test_forge_desk.py",
+        "scaffold/workspace/test_forge_desk.py", "scaffold/workspace/test_seat_sheet.py",
     ):
-        if any((ROOT / p).exists() for p in ("STOP", "ledger/overseer/STOP")):
+        if any((ROOT / p).exists() for p in ("STOP", "ledger/overseer/STOP", "profile/STOP", "profile/state/STOP")):
             raise RuntimeError("STOP")
         target = Path(path)
         py = sys.executable if "workspace/" in path else PIN

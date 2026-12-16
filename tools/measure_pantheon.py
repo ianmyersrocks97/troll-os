@@ -13,7 +13,7 @@ PYTHON = Path("C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe
 
 
 def measure(script, args):
-    if (ROOT/"STOP").exists() or (ROOT/"ledger/overseer/STOP").exists():
+    if any((ROOT / p).exists() for p in ("STOP", "ledger/overseer/STOP", "profile/STOP", "profile/state/STOP")):
         raise RuntimeError("STOP")
     began = time.monotonic()
     log = tempfile.TemporaryFile()

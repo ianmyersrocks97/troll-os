@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "artifacts"
@@ -19,7 +20,10 @@ def digest(path):
 
 
 def verify():
-    linked = json.loads((ART / "resume.json").read_bytes())["pantheon"]
+    current = json.loads((ART / "resume.json").read_bytes())
+    linked = current.pop("pantheon")
+    require(current == json.loads((ART / "resume-pre-pantheon.json").read_bytes()),
+            "historical fields changed")
     require(linked["path"] == "pantheon.json", "unexpected report")
     path = ART / "pantheon.json"
     require(digest(path) == linked["sha256"], "report drift")
@@ -27,6 +31,8 @@ def verify():
     require(receipt["prior"] == digest(ART / "resume-pre-pantheon.json"), "previous receipt changed")
     require(linked["revision"] == receipt["source_revision"] and
             re.fullmatch("[0-9a-f]{40}", linked["revision"]), "revision")
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    require(head == linked["revision"], "report describes a different checkout revision")
     previous = None
     chain = (ART / "chain.jsonl").read_bytes().splitlines()
     require(len(chain) >= receipt["prior_commands"], "truncated chain")
