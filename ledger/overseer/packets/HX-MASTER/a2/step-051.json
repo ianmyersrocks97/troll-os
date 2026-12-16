@@ -1,0 +1,36 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 51,
+  "utc": "2026-12-16T08:30:26.437198+00:00",
+  "HEAD": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W23-REPLAY",
+  "dependencies": [
+    "W23"
+  ],
+  "status": "DONE",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent review and post-merge checks passed. No release claim.",
+  "acceptance_check": [
+    "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.",
+    "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.",
+    "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\integration.json": "2b9739373890c6bfa778350900013ae05d91edf940e9442b3bce04538e8abb28",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\protected.json": "16695072458aaba11c41fbee6f20ab1062ab7f47f5b952e29cf2ebd9024a36d1",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\review.md": "59a7cd09b9f4aa776a164745edf586941b73d420627c45f041b05af0b4f67318"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check original blockers separately from child controls.",
+  "queue_sha256": "bf0aaa826c486f2e68860642ea2b9791ffc048740d60b12452eb3adb2b094d8e",
+  "usage": null,
+  "previous_sha256": "daef5621e83ceb48ad269b8fc48efba0460fcb3d15e78c983bde702382d0085b"
+}

@@ -1,0 +1,36 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 50,
+  "utc": "2026-12-16T08:29:39.458359+00:00",
+  "HEAD": "32a037738bac5da1779f3467e365ee4b8fa3875f",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W23-REPLAY",
+  "dependencies": [
+    "W23"
+  ],
+  "status": "REVIEWED",
+  "workflow_id": null,
+  "last_confirmed_effect": "Independent ACCEPT for 44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+  "acceptance_check": [
+    "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.",
+    "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.",
+    "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\review.md": "59a7cd09b9f4aa776a164745edf586941b73d420627c45f041b05af0b4f67318",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\change.diff": "0b9bb77a58be0bef6873a7a55a38d8c16bb6c02653ac25a68e125c6856c1e708"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "tools/check_release_readiness.py",
+    "ledger/overseer/packets/W23-REPLAY/a1",
+    "ledger/overseer/packets/HX-MASTER/a2"
+  ],
+  "next_command": "git merge --no-ff --no-edit hive/W23-REPLAY-a1",
+  "expected": "Match both parents, then rerun all groups.",
+  "queue_sha256": "4c557618139a65c881b597f0c49fe24ad3f48c74641a4359d13ff8b7602cb953",
+  "usage": null,
+  "previous_sha256": "f2955e983bfd3a6e87de222f9889255bc47a4a45c0250399b846e139d7998543"
+}

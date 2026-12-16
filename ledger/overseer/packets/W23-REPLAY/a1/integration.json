@@ -1,0 +1,201 @@
+{
+  "id": "W23-REPLAY",
+  "utc": "2026-12-16T08:30:08.675561+00:00",
+  "commit": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+  "built_commit": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+  "before": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ],
+      "branch": "hive/W23-REPLAY-a1",
+      "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "exit": 0,
+      "log": "before-a-W23-EVIDENCE-security.log",
+      "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+      "seconds": 0.2970000000204891,
+      "ram_free_before": 32250421248
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ],
+      "branch": "hive/W23-REPLAY-a1",
+      "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "exit": 0,
+      "log": "before-a-W23-EVIDENCE-contract.log",
+      "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+      "seconds": 0.39100000000325963,
+      "ram_free_before": 32256786432
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ],
+      "branch": "hive/W23-REPLAY-a1",
+      "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "exit": 0,
+      "log": "before-a-W23-EVIDENCE-test.log",
+      "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+      "seconds": 0.28100000001722947,
+      "ram_free_before": 32244523008
+    },
+    "fallback": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ],
+      "branch": "hive/W23-REPLAY-a1",
+      "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "exit": 0,
+      "log": "before-a-W23-EVIDENCE-security.log",
+      "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+      "seconds": 0.2970000000204891,
+      "ram_free_before": 32250421248
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ],
+      "branch": "hive/W23-REPLAY-a1",
+      "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "exit": 0,
+      "log": "before-a-W23-EVIDENCE-test.log",
+      "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+      "seconds": 0.28100000001722947,
+      "ram_free_before": 32244523008
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ],
+      "branch": "hive/W23-REPLAY-a1",
+      "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+      "exit": 0,
+      "log": "before-a-W23-EVIDENCE-contract.log",
+      "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+      "seconds": 0.39100000000325963,
+      "ram_free_before": 32256786432
+    }
+  },
+  "after": {
+    "security": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+      "exit": 0,
+      "log": "after-a-W23-EVIDENCE-security.log",
+      "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+      "seconds": 0.3130000000237487,
+      "ram_free_before": 31441793024
+    },
+    "contract": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+      "exit": 0,
+      "log": "after-a-W23-EVIDENCE-contract.log",
+      "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+      "seconds": 0.39100000000325963,
+      "ram_free_before": 31496146944
+    },
+    "test": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+      "exit": 0,
+      "log": "after-a-W23-EVIDENCE-test.log",
+      "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+      "seconds": 0.2809999999590218,
+      "ram_free_before": 31497826304
+    },
+    "fallback": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+      "exit": 0,
+      "log": "after-a-W23-EVIDENCE-security.log",
+      "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+      "seconds": 0.3130000000237487,
+      "ram_free_before": 31441793024
+    },
+    "no_duplicate_effects": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+      "exit": 0,
+      "log": "after-a-W23-EVIDENCE-test.log",
+      "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+      "seconds": 0.2809999999590218,
+      "ram_free_before": 31497826304
+    },
+    "no_duplicate_receipts": {
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ],
+      "branch": "hx/next03-20261213",
+      "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+      "exit": 0,
+      "log": "after-a-W23-EVIDENCE-contract.log",
+      "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+      "seconds": 0.39100000000325963,
+      "ram_free_before": 31496146944
+    }
+  },
+  "evidence": {
+    "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.": "after-a-W23-EVIDENCE-test.log",
+    "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.": "after-a-W23-EVIDENCE-security.log",
+    "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts.": "after-a-W23-EVIDENCE-contract.log"
+  },
+  "hashes": {
+    "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+    "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+    "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts.": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543"
+  },
+  "scope": "Historical reconciliation and local controls only. Six queue check labels may point at different assertions within one of three test groups. No admission or activation."
+}

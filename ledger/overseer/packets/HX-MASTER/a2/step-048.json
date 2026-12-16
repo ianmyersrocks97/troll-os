@@ -1,0 +1,41 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 48,
+  "utc": "2026-12-16T08:26:29.594134+00:00",
+  "HEAD": "32a037738bac5da1779f3467e365ee4b8fa3875f",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W23-REPLAY",
+  "dependencies": [
+    "W23",
+    "G1"
+  ],
+  "status": "REVIEW",
+  "workflow_id": null,
+  "last_confirmed_effect": "Premerge groups passed on 44adf7d9ebe7fd549f1c1f532e693aadd7831e4b. Independent review pending.",
+  "acceptance_check": [
+    "Preserve the entire original W23 gate matrix, all 103 historical artifacts and all 35 integrations. Verify exactly two current W31 successors and the old captured byte sizes, SHA-256 hashes and Git blob IDs in the existing read-only validator.",
+    "Require the accepted W31-FAULTS build, diff, independent review, protection, integration and pre/post logs. Reject in-memory mutations of successors, original pins, patch, review, evidence or revision. Never execute a patch, read external files or use a dynamically supplied artifact path.",
+    "Run the original W23-EVIDENCE test, contract and security commands before and after merge and compare the 20 gates. The separate milestone reruns the complete 146-command regression. No change to launch, release or earlier receipts."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\criteria.json": "10cdd89cb7eae8fa46c14cbf1326ad0866886a810c52b80a933e1cea2e5aba74",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\change.diff": "0b9bb77a58be0bef6873a7a55a38d8c16bb6c02653ac25a68e125c6856c1e708",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\before-a.json": "3843e330cc056d62050369c2517bc2a36b1f435fca0753114f83c211105a6b4a",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\before-a-W23-EVIDENCE-security.log": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\before-a-W23-EVIDENCE-contract.log": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+    "ledger\\overseer\\packets\\W23-REPLAY\\a1\\before-a-W23-EVIDENCE-test.log": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "tools/check_release_readiness.py",
+    "ledger/overseer/packets/W23-REPLAY/a1",
+    "ledger/overseer/packets/HX-MASTER/a2"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Confirm exact SHA and independent acceptance before merge.",
+  "queue_sha256": "27c21066678824c99372c1c657d87b7427b5496ca142eb9de97cb6ffb8c60912",
+  "usage": null,
+  "previous_sha256": "b49f5ea418d69bc3e82587a0266e38c83ab186af04bf109987dc602b9bfef60e"
+}

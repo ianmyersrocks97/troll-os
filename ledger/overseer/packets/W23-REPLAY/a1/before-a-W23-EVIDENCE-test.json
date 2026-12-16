@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "tools/check_release_readiness.py",
+    "test"
+  ],
+  "branch": "hive/W23-REPLAY-a1",
+  "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+  "exit": 0,
+  "log": "before-a-W23-EVIDENCE-test.log",
+  "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+  "seconds": 0.28100000001722947,
+  "ram_free_before": 32244523008
+}

@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "-IB",
+    "tools/check_release_readiness.py",
+    "contract"
+  ],
+  "branch": "hx/next03-20261213",
+  "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+  "exit": 0,
+  "log": "after-a-W23-EVIDENCE-contract.log",
+  "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+  "seconds": 0.39100000000325963,
+  "ram_free_before": 31496146944
+}

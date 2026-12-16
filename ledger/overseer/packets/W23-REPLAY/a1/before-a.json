@@ -1,0 +1,92 @@
+{
+  "security": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "security"
+    ],
+    "branch": "hive/W23-REPLAY-a1",
+    "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+    "exit": 0,
+    "log": "before-a-W23-EVIDENCE-security.log",
+    "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+    "seconds": 0.2970000000204891,
+    "ram_free_before": 32250421248
+  },
+  "contract": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "contract"
+    ],
+    "branch": "hive/W23-REPLAY-a1",
+    "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+    "exit": 0,
+    "log": "before-a-W23-EVIDENCE-contract.log",
+    "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+    "seconds": 0.39100000000325963,
+    "ram_free_before": 32256786432
+  },
+  "test": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "test"
+    ],
+    "branch": "hive/W23-REPLAY-a1",
+    "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+    "exit": 0,
+    "log": "before-a-W23-EVIDENCE-test.log",
+    "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+    "seconds": 0.28100000001722947,
+    "ram_free_before": 32244523008
+  },
+  "fallback": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "security"
+    ],
+    "branch": "hive/W23-REPLAY-a1",
+    "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+    "exit": 0,
+    "log": "before-a-W23-EVIDENCE-security.log",
+    "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+    "seconds": 0.2970000000204891,
+    "ram_free_before": 32250421248
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "test"
+    ],
+    "branch": "hive/W23-REPLAY-a1",
+    "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+    "exit": 0,
+    "log": "before-a-W23-EVIDENCE-test.log",
+    "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+    "seconds": 0.28100000001722947,
+    "ram_free_before": 32244523008
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "contract"
+    ],
+    "branch": "hive/W23-REPLAY-a1",
+    "revision": "44adf7d9ebe7fd549f1c1f532e693aadd7831e4b",
+    "exit": 0,
+    "log": "before-a-W23-EVIDENCE-contract.log",
+    "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+    "seconds": 0.39100000000325963,
+    "ram_free_before": 32256786432
+  }
+}

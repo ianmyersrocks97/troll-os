@@ -1,0 +1,39 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 49,
+  "utc": "2026-12-16T08:29:27.527883+00:00",
+  "HEAD": "32a037738bac5da1779f3467e365ee4b8fa3875f",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W14-GUEST / W31-BOX",
+  "dependencies": [
+    "W23-REPLAY",
+    "W28-REC"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "W23 reconciliation awaiting review. Original Session 14 chain verified including all 313 entries. W14 replay, W31 containment and preserved Notes check run on unchanged modules in serial.",
+  "acceptance_check": "Recheck historical guest evidence, two fresh denial and teardown controls, and five already successful delivery identities. Require exact source equality through final revision.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-048.json": "7916217922d5cd421008a98952a90b771c8df1f6063620bddd9f8d2aa0747942",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\history15.py": "8352dfdc7ba2d7da1cda30e400d7101c2b07241f840933582bf61173246f4a6f",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\combined_replay.py": "03154410cc0ccc6527a82ee5448c88f782f1a1745dab04055a2088783c43d114",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\combined_versions.py": "85549e1470d58e24b289796873769a8823e311bfb44145c75df2cf2dbcf64f4d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\compat_final.py": "79ed1f2fbd90274ae4254f9bd05f80ea30246149f7ad57937c6c4cad9785aff5",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\box_final.py": "b201c0d3813a5d4c4cda8509c575451d5458dc118641b91e018b8206b842b663",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dependencies15.py": "c823b1d933ec32ae8b29332edc59888921ebfddd2211bbf8f57d84cbd0ec6d00"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*",
+    "runtime/hx15-box-*",
+    "existing five synthetic Notes status, restart and open only"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Reconcile W23 review and unfinished named checks before any merge.",
+  "queue_sha256": "27c21066678824c99372c1c657d87b7427b5496ca142eb9de97cb6ffb8c60912",
+  "usage": null,
+  "previous_sha256": "7916217922d5cd421008a98952a90b771c8df1f6063620bddd9f8d2aa0747942"
+}

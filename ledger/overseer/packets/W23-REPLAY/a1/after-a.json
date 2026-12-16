@@ -1,0 +1,92 @@
+{
+  "security": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "security"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+    "exit": 0,
+    "log": "after-a-W23-EVIDENCE-security.log",
+    "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+    "seconds": 0.3130000000237487,
+    "ram_free_before": 31441793024
+  },
+  "contract": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "contract"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+    "exit": 0,
+    "log": "after-a-W23-EVIDENCE-contract.log",
+    "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+    "seconds": 0.39100000000325963,
+    "ram_free_before": 31496146944
+  },
+  "test": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "test"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+    "exit": 0,
+    "log": "after-a-W23-EVIDENCE-test.log",
+    "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+    "seconds": 0.2809999999590218,
+    "ram_free_before": 31497826304
+  },
+  "fallback": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "security"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+    "exit": 0,
+    "log": "after-a-W23-EVIDENCE-security.log",
+    "sha256": "23472e1aef392fb8aa93dffc82417383e8e7638635e745a4b656626cf985ff10",
+    "seconds": 0.3130000000237487,
+    "ram_free_before": 31441793024
+  },
+  "no_duplicate_effects": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "test"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+    "exit": 0,
+    "log": "after-a-W23-EVIDENCE-test.log",
+    "sha256": "1669283336e836d8eb5ff89d7e5926400376737fdb286dec22acf9261422966c",
+    "seconds": 0.2809999999590218,
+    "ram_free_before": 31497826304
+  },
+  "no_duplicate_receipts": {
+    "command": [
+      "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+      "-IB",
+      "tools/check_release_readiness.py",
+      "contract"
+    ],
+    "branch": "hx/next03-20261213",
+    "revision": "b2e5155aeded136625dcd384fa417fbfc6a5f9b2",
+    "exit": 0,
+    "log": "after-a-W23-EVIDENCE-contract.log",
+    "sha256": "61891ad75687be26b0ec7fde8471aab0a75c545b75fe24db3121934a4631c543",
+    "seconds": 0.39100000000325963,
+    "ram_free_before": 31496146944
+  }
+}
