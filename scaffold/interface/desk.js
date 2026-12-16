@@ -54,7 +54,7 @@ function draw(){
     'Map':depth===1?campaign(frame):depth===2?inspect(selected,$('template').checked):widget(view,cols)+'\n\n'+routes(frame),
     'Work orders':widget(view,cols)+'\n'+stationView(frame),
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
-    'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
+    'Controls':'F2 or hold the orb for 1 s. Release at center to cancel.\nArrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
     'Forge':tab==='Workbench'?workbench($('target').value,$('collapse').checked,$('replace').checked):tab==='Inspector'?card(meta):tab==='Recipe book'?recipeBook():tab==='Inventory'?inventory($('filter').selectedIndex):stationView(frame)+'\nFixture only / execution unavailable',
     'Skills':['Role preview / provider offline','',...Object.entries(roles).map(([id,[name,skill,pose]])=>
       (id===role?'> ':'  ')+pose+' '+name+' / '+skill),'','Installed unknown / Loaded unknown','Permitted no / Routable no / Verified unknown'].join('\n')
@@ -67,7 +67,11 @@ document.addEventListener('keydown',e=>{
     draw()
   }
 })
-wheel($('wheel'),$('pose'),$('menu'),commands,name=>{active=name;draw()})
+wheel($('wheel'),$('pose'),$('menu'),commands,name=>{
+  if(name==='Replay'){timeline.focus();return}
+  if(name==='Inventory'){$('tab').value='Inventory';active='Forge'}else active=name
+  draw()
+})
 for(const name of ['order',...stations])$('station').add(new Option(name))
 function seek(index){
   timeline.value=index

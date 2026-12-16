@@ -8,6 +8,8 @@ export const profiles={
  genie:{name:'Genie',bodyText:'live',voice:'one',maxLobes:4,canMorph:true,canSplit:true},
  pantheon:{name:'Pantheon',bodyText:'own-name',voice:'per-character',maxLobes:6,canMorph:true,canSplit:true}
 }
+for(const value of [...Object.values(roles),...Object.values(profiles)])Object.freeze(value)
+Object.freeze(roles);Object.freeze(profiles)
 export function presenter(level:keyof typeof profiles,role:keyof typeof roles,home=false){
  const own=level==='pantheon'&&!home
  return {id:own?role:'self',name:own?roles[role][0]:profiles[level].name,

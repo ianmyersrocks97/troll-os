@@ -16,7 +16,7 @@ pre{font:inherit;overflow:auto;line-height:1.45;color:#c0f4da;margin:16px 0;min-
 #tag{color:#ffcb74}h2{margin:0;font-size:18px}footer{margin-top:14px}
 input{accent-color:#acffce;max-width:100%}
 @media(max-width:820px){nav{grid-template-columns:repeat(3,1fr)}body{font-size:14px}}
-@media(max-width:520px){nav{grid-template-columns:repeat(2,1fr)}pre{font-size:12px}main{margin:8px auto}}
+@media(max-width:520px){dialog button{font-size:11px;padding:6px 4px}nav{grid-template-columns:repeat(2,1fr)}pre{font-size:12px}main{margin:8px auto}}
 dialog{background:#0d2020;color:#ecfff3;border:1px solid #527772;border-radius:50%;width:min(94vw,430px);aspect-ratio:1;padding:0}
 dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:translate(-50%,-50%);top:50%;left:50%;font-size:13px;padding:9px 6px}
 #pose{touch-action:none;user-select:none;position:relative}#pose.press{color:#ffcb74;box-shadow:inset 0 3px 6px #000}
@@ -26,10 +26,10 @@ dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:
 </style>
 <main>
 <header><h1>HexGenieOS <small>/ offline desk</small></h1><strong id="tag">SIMULATED &middot; OFFLINE</strong></header>
-<div class="row" id="tools"><button id="menu">Menu (F2)</button><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
+<div class="row" id="tools"><label><input type="checkbox" id="eight"> 8-way</label><button id="menu">Menu (F2)</button><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
 <nav aria-label="Commands"></nav>
 <article><header><h2 id="title"></h2><button id="pose" title="Hold one second, then drag">Butler</button></header>
 <div id="depths" class="row"><label>Depth <select id="depth"><option>Minimap</option><option>Campaign</option><option>Object</option><option>Thread</option></select></label><label id="illustrate"><input id="template" type="checkbox"> Illustration</label></div><div id="bench" class="row"><label>Forge <select id="tab"><option>Inventory</option><option>Station route</option><option>Recipe book</option><option>Inspector</option><option>Workbench</option></select></label><label id="filters">Filter <select id="filter"><option>All parts</option></select></label></div><div class="row" id="graph"><label>Output <select id="target"><option>All</option><option>Alpha</option><option>Still</option><option>HDR</option><option>Publish</option></select></label><label><input id="collapse" type="checkbox"> Collapse</label><label><input id="replace" type="checkbox"> Try RGBA writer in copy</label></div><small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
 <div id="actions" class="row"><button id="route">Jump to encounter</button><select aria-label="Station" id="station"></select></div></article>
 <footer><label>Recording <select id="recording"><option>G1 admission</option><option>Alpha export</option></select></label><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
-<dialog id="wheel" aria-label="Action wheel"><button>Cancel</button></dialog></main><script>/*INLINE*/</script></html>
+<dialog id="wheel" aria-label="Action wheel"><button data-cancel>Cancel</button></dialog></main><script>/*INLINE*/</script></html>
