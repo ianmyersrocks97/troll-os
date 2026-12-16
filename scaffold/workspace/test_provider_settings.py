@@ -337,6 +337,32 @@ def security(w, s, host, denied, transport):
     assert query.payload == dict(task_id="w18-local-review", candidates=[s.ROUTE], requested_tokens=0)
     real = s._decide(host, query)
     assert real.outcome == "BLOCKED" and real.inputs_sha256 == query.sha256()
+    # The disposable policy describes a fictitious candidate with no provider or endpoint.
+    # The at-cap decision is a policy control only. Never dispatch or touch the W15 policy.
+    from types import SimpleNamespace
+    with tempfile.TemporaryDirectory(dir=host.root, prefix="policy-") as raw:
+        folder = Path(raw)
+        candidate = "fixture-token-limit"
+        (folder / "policy.yaml").write_text(json.dumps({
+            "policy_version": 1,
+            "context": {"hard_dispatch_ratio": 0.8},
+            "models": {candidate: {"context_window_tokens": 100, "default_available": True}}
+        }), encoding="utf8")
+        trial = SimpleNamespace(root=folder, state=folder / "state")
+        before_trial = w.tree(folder)
+        for tokens in (80, 81):
+            request = s.gateway.DecisionRequest(s.gateway.DecisionKind.MODEL_ROUTE, dict(
+                task_id="w18-limit-probe", candidates=[candidate], requested_tokens=tokens))
+            decision = s._decide(trial, request)
+            assert decision.inputs_sha256 == request.sha256() and decision.kind is request.kind
+            if tokens == 80:
+                assert decision.outcome == candidate and decision.evidence == (candidate,)
+            else:
+                assert decision.outcome == "BLOCKED" and decision.evidence == ()
+                assert decision.reasons == (candidate + ": context utilization 81.00% exceeds hard dispatch ratio 80%",)
+            assert w.tree(folder) == before_trial and not trial.state.exists() and not denied
+            transport.assert_not_called()
+    assert not folder.exists()
     corrupt = [replace(real, **change) for change in (
         dict(outcome="ALLOW"), dict(kind=s.gateway.DecisionKind.PERMISSION_CHECK), dict(inputs_sha256="0" * 64),
         dict(policy_version=True), dict(policy_version=2), dict(reasons=(CANARY,)), dict(evidence=(CANARY,)))]
@@ -355,7 +381,9 @@ def security(w, s, host, denied, transport):
     transport.reset_mock()
     return dict(invalid_reviews=len(bad), invalid_decisions=len(corrupt) + 2, changed_gates=len(s.RECORDS),
                 dwell_expired=True, replay="refused", model_route=real.outcome, decision_sha=real.sha256(),
-                input_sha=query.sha256(), synthetic_audit_denials=2)
+                input_sha=query.sha256(), synthetic_audit_denials=2,
+                at_limit_tokens=80, over_limit_tokens=81, over_limit=decision.outcome,
+                over_limit_reasons=decision.reasons)
 
 
 if __name__ == "__main__":
