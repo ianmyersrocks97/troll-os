@@ -1,0 +1,83 @@
+{
+  "head": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "suite": "finalrun.jsonl",
+  "before": "42f25259aaa41b652e9d5b3fcc6b96e4b3599a4a",
+  "merge": "1137ff2109cb36f4bf8d5f11535c1693fed7eecb",
+  "checked": 103,
+  "unchanged": 101,
+  "drift": {
+    "scaffold/durable/test_composite_verification.py": {
+      "captured": {
+        "current_blob": "315c707101d361909b2d7148196162c1a2f87c3d",
+        "bytes": 19050,
+        "sha256": "2e8c2cb3154d9f5544d773d8b1591a432454709bc290874180386660ec861f71"
+      },
+      "reviewed_blob": "a5e91c76c794bf360168b518481b986191e9f824",
+      "current_sha256": "648a47743175fc791198acbaf752176b062f8bd2e76c88ec8852bf9b2b136f2e",
+      "current_size": 19345
+    },
+    "scaffold/workspace/test_provider_settings.py": {
+      "captured": {
+        "current_blob": "ecb7d905a82988ff8ca38e9aa3e5211f97d0e34e",
+        "bytes": 19427,
+        "sha256": "df42aaf922f033c3048676b36ee825487d52a1f8658f56f5c396629c93c2fc4d"
+      },
+      "reviewed_blob": "182a421dbf17d3dc62e7d81916b72ae05d21b2e0",
+      "current_sha256": "861d2d7f6c1541b08ef197e5c2f1cf8295b17cf33dca999671405e79091823a5",
+      "current_size": 20801
+    }
+  },
+  "calls": [
+    {
+      "line": 107,
+      "ref": [
+        [
+          "W23-EVIDENCE",
+          "test"
+        ]
+      ],
+      "exit": 1,
+      "sha256": "6e6b530981f3bbfe2158495a8c1a668c529d47fb913ddf23eca97e8dbda23d5a",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "test"
+      ]
+    },
+    {
+      "line": 108,
+      "ref": [
+        [
+          "W23-EVIDENCE",
+          "contract"
+        ]
+      ],
+      "exit": 1,
+      "sha256": "6e6b530981f3bbfe2158495a8c1a668c529d47fb913ddf23eca97e8dbda23d5a",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "contract"
+      ]
+    },
+    {
+      "line": 109,
+      "ref": [
+        [
+          "W23-EVIDENCE",
+          "security"
+        ]
+      ],
+      "exit": 1,
+      "sha256": "6e6b530981f3bbfe2158495a8c1a668c529d47fb913ddf23eca97e8dbda23d5a",
+      "command": [
+        "C:\\Users\\ianmy\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+        "-IB",
+        "tools/check_release_readiness.py",
+        "security"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "revision": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "utc": "2026-12-16T08:16:46.666643+00:00",
+  "inputs": {
+    "ledger/overseer/packets/HX-MASTER/a1/source-identity.json": {
+      "size": 7715,
+      "sha256": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d"
+    },
+    "ledger/overseer/packets/HX-MASTER/a1/subjects.json": {
+      "size": 40544,
+      "sha256": "f6ede81c3eec931bd443fa39aed2bee7ac691bedd186c4b6e09606c0df8dc039"
+    },
+    "ledger/overseer/packets/HX-MASTER/a1/builder-manifest.json": {
+      "size": 5515,
+      "sha256": "d573be0167802a0179cb8fc83db3f2381259d8db8a604d809979f9a19213b414"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/result.json": {
+      "size": 29904,
+      "sha256": "01c25a271718759618c4536ce4e75390eef92d0dcd344191403d7813c4e6539b"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/contexts2/fedora-inputs-a.tar": {
+      "size": 1843200,
+      "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/contexts2/fedora-inputs-b.tar": {
+      "size": 1843200,
+      "sha256": "a70ea1f394133795baf2271efd0d4612e7017e560a28c9351b0f220fab2fbca2"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/contexts2/debian-inputs-a.tar": {
+      "size": 1832960,
+      "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/contexts2/debian-inputs-b.tar": {
+      "size": 1832960,
+      "sha256": "6c138490a1a9bc8504f87df4b0dd3655664bb3b10385890a129fad5770a93c74"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/gateway-manifest.json": {
+      "size": 1611,
+      "sha256": "64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/gateway-amd64.json": {
+      "size": 6007,
+      "sha256": "4b66cbe1d985c24698dce63ddb1bd713b474918b6803a4e4ecf25a9ae91c1c99"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/gateway-config.json": {
+      "size": 11298,
+      "sha256": "76c3e45c6bb23e570e8f5125f1d062fd417e7495bdb9f413e66fe811d2ab6330"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/cpu-manifest.json": {
+      "size": 647,
+      "sha256": "ff5b52ceeb70c18b0c5a1150f1eb1cc400ae438fde216225124c0b2233f2f565"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/cpu-amd64.json": {
+      "size": 2574,
+      "sha256": "f96cf50f0d8be12f778d5ede85fa567a12a78f2f3c22af03116db07a566ffba6"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/cpu-config.json": {
+      "size": 11516,
+      "sha256": "3e714641717fbc61cad7173f7a5b29262a24c7d6810b2c733ab7b94fb8bbdb4b"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/base-manifest.json": {
+      "size": 41949,
+      "sha256": "cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be"
+    },
+    "ledger/overseer/packets/W14-DUAL/a1/oci1/base-config.json": {
+      "size": 42674,
+      "sha256": "5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad"
+    },
+    "ledger/overseer/packets/W28-REC/a1/after-c-linux.log": {
+      "size": 2343,
+      "sha256": "9f86f9ba7858f1fac9a64d58bfa93853d2fa150ea72f468ad2a05f30c1a3a9c4"
+    }
+  },
+  "subjects": {
+    "litellm": {
+      "reference": "ghcr.io/berriai/litellm@sha256:64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb",
+      "previous_input": "ghcr.io/berriai/litellm@sha256:64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb",
+      "recorded_subject": "sha256:4b66cbe1d985c24698dce63ddb1bd713b474918b6803a4e4ecf25a9ae91c1c99",
+      "previous_config": "sha256:76c3e45c6bb23e570e8f5125f1d062fd417e7495bdb9f413e66fe811d2ab6330",
+      "inventory_sha256": "4ed94b24a36a3f97c74d54ac24335ed3c3357a25a486728badd185b35f6a5420",
+      "inventory_components": 324,
+      "old_terms": "BLOCKED",
+      "index_sha256": "64fa7b0363586fbf7bb4498d602cc41fe1b9419d2dda0851a3ff269ff11a3dbb",
+      "amd64_manifest_sha256": "4b66cbe1d985c24698dce63ddb1bd713b474918b6803a4e4ecf25a9ae91c1c99",
+      "config_sha256": "76c3e45c6bb23e570e8f5125f1d062fd417e7495bdb9f413e66fe811d2ab6330",
+      "layer_descriptors": 30,
+      "relation": "MATCH stored linux/amd64 manifest and config",
+      "debian": "UNRUN. No literal historical manifest digest in either verified input fragment.",
+      "installed": "UNRUN"
+    },
+    "llama_swap": {
+      "reference": "ghcr.io/mostlygeek/llama-swap@sha256:ff5b52ceeb70c18b0c5a1150f1eb1cc400ae438fde216225124c0b2233f2f565",
+      "previous_input": "ghcr.io/mostlygeek/llama-swap@sha256:ff5b52ceeb70c18b0c5a1150f1eb1cc400ae438fde216225124c0b2233f2f565",
+      "recorded_subject": "sha256:f96cf50f0d8be12f778d5ede85fa567a12a78f2f3c22af03116db07a566ffba6",
+      "previous_config": "sha256:3e714641717fbc61cad7173f7a5b29262a24c7d6810b2c733ab7b94fb8bbdb4b",
+      "inventory_sha256": "075a086ca7e268114514c71e4c66adcb3b070f88954b49d2a368e8d709e35e48",
+      "inventory_components": 453,
+      "old_terms": "BLOCKED",
+      "index_sha256": "ff5b52ceeb70c18b0c5a1150f1eb1cc400ae438fde216225124c0b2233f2f565",
+      "amd64_manifest_sha256": "f96cf50f0d8be12f778d5ede85fa567a12a78f2f3c22af03116db07a566ffba6",
+      "config_sha256": "3e714641717fbc61cad7173f7a5b29262a24c7d6810b2c733ab7b94fb8bbdb4b",
+      "layer_descriptors": 12,
+      "relation": "MATCH stored linux/amd64 manifest and config",
+      "debian": "UNRUN. No literal historical manifest digest in either verified input fragment.",
+      "installed": "UNRUN"
+    },
+    "os": {
+      "reference": "ghcr.io/ublue-os/base-main@sha256:cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "previous_input": "localhost/hexgenieos-image:v1",
+      "recorded_subject": "sha256:866c66e5279e31d034993838c6bb56e182f6d070bd4b0fca665203aad270ec7c",
+      "previous_config": "sha256:e1c3c87b3063ccebe64eab515fd9a9dd6b5d65b5b71175bacace71244ba81928",
+      "inventory_sha256": "e18e158509fc5d447dcc50e9cbefc090b6934ddcf9efe4f1d6038ddddde29381",
+      "inventory_components": 7606,
+      "old_terms": "FAIL",
+      "index_sha256": null,
+      "amd64_manifest_sha256": "cbc24b71350ac4fb91d44c8e27fc7dc71c16e4bd6265b085be034193d8f2e7be",
+      "config_sha256": "5215e66f6337f58037423204f2c21d19be7a28c1c6333699d10c23aab47d6aad",
+      "layer_descriptors": 259,
+      "relation": "DISTINCT historical local product versus base input",
+      "debian": "UNRUN. No literal historical manifest digest in either verified input fragment.",
+      "installed": "UNRUN"
+    }
+  },
+  "stage": {
+    "test": "source_stage",
+    "files": 89,
+    "manifest_sha256": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
+    "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20"
+  },
+  "cmp_pins_only": 74,
+  "git_project_files": 14,
+  "default_windows_archive": {
+    "os-image/hive/hexgenie-pantheon.desktop": {
+      "archive_sha256": "a92a0ecb07f4385e7d966c85d75c94feb8d89030b7da72382246a15908aa3f06",
+      "blob_sha256": "151c1996b20248b1d39c7f81017cacfc9b0b4da28e82fd7014f6c8a65750902a",
+      "changed": 9
+    },
+    "os-image/hive/notes/v1.md": {
+      "archive_sha256": "722991e87f998bf51eb04f374463b66b6f3e0956a7b0d5711246f8dd3abd100c",
+      "blob_sha256": "1a9c776c234de641848afe522db22c34995a226832ae9549a09ef03ec45ea798",
+      "changed": 4
+    },
+    "os-image/hive/notes/v2.md": {
+      "archive_sha256": "68eabda3efa1adfa27c61132d072458e1bb35d05475beedd6966e62746c1ae1d",
+      "blob_sha256": "87330d58385b1e006ab5c15fa613961006ec5aca8a2672cc3cdf3e1d8b05edc0",
+      "changed": 4
+    },
+    "os-image/hive/payload.json": {
+      "archive_sha256": "e5fbf0aa8c2064cbe36608e3b45ad95116407ed3f26c9f0e5f3d2d47c6962873",
+      "blob_sha256": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
+      "changed": 94
+    }
+  },
+  "line_endings": {
+    "scaffold/durable/executor_bridge.py": {
+      "pairs": 231,
+      "blob_sha256": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
+      "staged_sha256": "64ad5749fd3d5ccc651f060c49d241c86d6b42b12e13b1b478a37759a8cd7bfa"
+    }
+  },
+  "controls": "Tampered bytes, size, ambiguous Linux selection, index substituted for manifest, wrong config, product as base all rejected.",
+  "status": "BLOCKED",
+  "limits": "Links historical bindings to saved metadata, not layer bytes, signatures, actual installed files or licence approval. Current payload derived independently from Git blobs and historical CMP pins. No boot, build, install or extraction."
+}

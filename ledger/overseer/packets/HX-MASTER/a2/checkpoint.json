@@ -1,58 +1,35 @@
 {
   "campaign": "HX-MASTER",
-  "sequence": 42,
-  "utc": "2026-12-16T08:10:42.197882+00:00",
-  "HEAD": "3a34472b60f412fc524484ae9265007c80c3a443",
+  "sequence": 46,
+  "utc": "2026-12-16T08:25:41.935154+00:00",
+  "HEAD": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
   "branch": "hx/next03-20261213",
   "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
-  "task": "HX-MASTER",
+  "task": "W23-REPLAY",
   "dependencies": [
-    "W28-REC",
-    "G1",
-    "W14",
-    "W33-METER",
-    "W33-IMPORT",
-    "W23"
+    "W23-EVIDENCE",
+    "W31-FAULTS"
   ],
-  "status": "REVIEW",
-  "workflow_id": [
-    "wo-17f1ec2f0e4e44b6",
-    "wo-b143c10259993239",
-    "wo-16986c2891358f70"
-  ],
-  "last_confirmed_effect": "118/142 development. All five additions independently reviewed. Retry/withdrawal collision passed once after resource recovery. Both missing-state tests passed after correcting earlier observation. Repaired the four scope links and accounting issues.",
-  "acceptance_check": "Verify 20 source lines, 23 A-only entries, 255 platform rows, 138+4 development snapshot, 20 W23 and 44 applicable image cells. Check cancellation and two recoveries. Full compatibility and 146 original commands next.",
+  "status": "FAIL",
+  "workflow_id": null,
+  "last_confirmed_effect": "All 146 commands finished. 143 passed. Only the three W23 groups failed. All 80 launcher mismatches mapped to compatible commands. W19 pairing serialized successfully.",
+  "acceptance_check": "Correct the W23 incompatibility, retain this complete failing milestone and verify the final revision independently.",
   "tests_and_evidence": {
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\reconcile_scope.py": "39b92855b757a3c9386aa97cc3ce6413d29e2397bb33a42b1f4fd97ab05b42b5",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\evidence-review.md": "f3896e5ba256d1440a500b10eef70b366c9476736829d88e76ededf77d796c3d",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-v3.json": "e0fd501e9ccb927f7fe24c951999bad8535c4101d25d466b36040cb07563aa2c",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\software-v2.csv": "809e21009a346b800b7d12abd03b3543ae5192f3d0c3674489b36de226ddce33",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\prerequisites-v3.md": "b17e02a61fb0dad567f17109001a52050beb4ca2542caeb5366794b7425acd57",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\release15.py": "21f52e3fa5d2cf92f9793f4810c53a0f69e945122b1cd396a97e8308e3e7a7ef",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final_replay.py": "d308d46fc6035abe1bbc760f376a07b3bdbc2d10997a3135d60b6417ae193137",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\box_final.py": "b201c0d3813a5d4c4cda8509c575451d5458dc118641b91e018b8206b842b663",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\compat_final.py": "79ed1f2fbd90274ae4254f9bd05f80ea30246149f7ad57937c6c4cad9785aff5",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-c.log": "f0943ca13363c1a14d72a7a112e0d2eb1c484b7b6213c7534de2f16f97831994",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-collision-c.json": "3cac6931b468305be07e496fe8c7f16b7d18e866a96c0ba19355c78cbda15bb8",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-empty-b.json": "bd1570f28c6b59d74a12a2e318f9b14fb761df1e049977d85cdc608f78e01c27",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra-missing-b.json": "a607c10fe813ff5a18f05d72b9bba6b9cc05207e0c3030da3128d37c10d6ceed",
-    "ledger\\overseer\\packets\\HX-MASTER\\a2\\extra_checks_b.py": "24396701271464d6b323f151895682018402c60132453c1328c0d74bc8a9bbd8",
-    "ledger\\overseer\\OWNER_QUEUE.md": "50f634825183698919c93b326624edcb7c8924a3a62a022be54c493e91beb652",
-    "receipts\\release-readiness-session15.json": "3ef8485a88e96e95c245d2a6f3b5e4f16fa22fd455a3da08998c0ae173ded433",
-    "ledger\\overseer\\packets\\W33-METER\\a1\\integration.json": "e0636b409137abace5359dfd957bb6c0077db737b46865c5b3a5ede241842764"
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\finalrun.jsonl": "c53a4617174b98bc74d5cf50da7f909b9c8ac3457cee33f46f11134675b64c50",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-audit.json": "16bb5d1ba6adcf747f3aa874982f210abf568b710ff5e7ff0f3fdb5924d0870d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-audit-interpreters.json": "c806afdf01d9b158a74ff4c53b57d003af47056ee4fc52596a39ae5900efcb23",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\w23-regression.json": "29edcc48a0458ff6b971ccf929fde064ae60da5d4bbfb13a13ae21ad3287e972",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-045.json": "4dd53abf6c0062fc4565a6712f0447e88fa68c3457015c54ed1556908ecfae3a"
   },
-  "failure_fingerprint": null,
-  "retry_condition": null,
+  "failure_fingerprint": "1131914 W23-EVIDENCE test contract security exact same Windows 3.11 file pin failure recorded at step 45",
+  "retry_condition": "Validated successor and historical pair only. No rerun before repair.",
   "allowed_paths": [
-    "ledger\\overseer\\packets\\HX-MASTER\\a2",
-    "runtime/hx15-*",
-    "disposable trial profiles only",
-    "synthetic notes prior verified reopen only",
-    "receipts/release-readiness-session15.json"
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
   ],
   "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
-  "expected": "Verify chain and ledger-only successor. Do not duplicate the foreground tests.",
+  "expected": "Guard the root and dispatch W23-REPLAY only once.",
   "queue_sha256": "0004bb11a9b69f034cc1dfcab306b152a147f708c977ec3a29a2c774de3fcbf0",
   "usage": null,
-  "previous_sha256": "f9ca0bc83a0dcde7385d5214dd43352fbc04e543ee40cb8a304f07c83bbee45c"
+  "previous_sha256": "4dd53abf6c0062fc4565a6712f0447e88fa68c3457015c54ed1556908ecfae3a"
 }

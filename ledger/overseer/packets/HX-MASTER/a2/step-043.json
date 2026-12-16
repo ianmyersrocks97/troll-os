@@ -1,0 +1,46 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 43,
+  "utc": "2026-12-16T08:15:21.179797+00:00",
+  "HEAD": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": [
+    "W20",
+    "W32",
+    "W14",
+    "HX-MASTER"
+  ],
+  "dependencies": [
+    "W14-DUAL",
+    "W20-SOURCE",
+    "W32-UI",
+    "W28-REC"
+  ],
+  "status": "VERIFY",
+  "workflow_id": null,
+  "last_confirmed_effect": "Scope v3, release matrix and supplemental DBOS controls independently accepted. Original 146 command replay in progress on fixed revision. Examining saved W14 index and platform manifest relationship to W20 subjects.",
+  "acceptance_check": "Verify two gateway index chains and distinguish the prior OS from a base. Check current Git application payload and line-ending conversion against Linux staging. Never run image content.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\scope-v3-review.md": "f2bb32f8efa8b99e88497e5354bf7b7d9628f50d686a687f54725c163fe8791d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-042.json": "9b3da32c2b380a2537f98280ab23719fc35a2ac8511610ecf04e2c2a45310bf7",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\dashboard_replay.py": "229a0f6e3bf64db653c0078a85c64418f9c7fb200cf431fd91566974d8331c7f",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\source-identity.json": "8fddf103d1afdce98e113a103309cddd5451fc7ab86c5fa2950d129610a2285d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\builder-manifest.json": "d573be0167802a0179cb8fc83db3f2381259d8db8a604d809979f9a19213b414",
+    "ledger\\overseer\\packets\\HX-MASTER\\a1\\subjects.json": "f6ede81c3eec931bd443fa39aed2bee7ac691bedd186c4b6e09606c0df8dc039",
+    "ledger\\overseer\\packets\\W14-DUAL\\a1\\oci1\\result.json": "01c25a271718759618c4536ce4e75390eef92d0dcd344191403d7813c4e6539b",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\after-c-linux.log": "9f86f9ba7858f1fac9a64d58bfa93853d2fa150ea72f468ad2a05f30c1a3a9c4"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "ledger\\overseer\\packets\\HX-MASTER\\a2",
+    "runtime/hx15-*",
+    "disposable synthetic test homes"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Check finalrun.jsonl and foreground replay state before any continuation. No overlapping heavy runs. Preserve all old artifacts.",
+  "queue_sha256": "0004bb11a9b69f034cc1dfcab306b152a147f708c977ec3a29a2c774de3fcbf0",
+  "usage": null,
+  "previous_sha256": "9b3da32c2b380a2537f98280ab23719fc35a2ac8511610ecf04e2c2a45310bf7"
+}

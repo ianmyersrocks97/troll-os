@@ -1,0 +1,35 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 46,
+  "utc": "2026-12-16T08:25:41.935154+00:00",
+  "HEAD": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W23-REPLAY",
+  "dependencies": [
+    "W23-EVIDENCE",
+    "W31-FAULTS"
+  ],
+  "status": "FAIL",
+  "workflow_id": null,
+  "last_confirmed_effect": "All 146 commands finished. 143 passed. Only the three W23 groups failed. All 80 launcher mismatches mapped to compatible commands. W19 pairing serialized successfully.",
+  "acceptance_check": "Correct the W23 incompatibility, retain this complete failing milestone and verify the final revision independently.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\finalrun.jsonl": "c53a4617174b98bc74d5cf50da7f909b9c8ac3457cee33f46f11134675b64c50",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-audit.json": "16bb5d1ba6adcf747f3aa874982f210abf568b710ff5e7ff0f3fdb5924d0870d",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\final-audit-interpreters.json": "c806afdf01d9b158a74ff4c53b57d003af47056ee4fc52596a39ae5900efcb23",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\w23-regression.json": "29edcc48a0458ff6b971ccf929fde064ae60da5d4bbfb13a13ae21ad3287e972",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-045.json": "4dd53abf6c0062fc4565a6712f0447e88fa68c3457015c54ed1556908ecfae3a"
+  },
+  "failure_fingerprint": "1131914 W23-EVIDENCE test contract security exact same Windows 3.11 file pin failure recorded at step 45",
+  "retry_condition": "Validated successor and historical pair only. No rerun before repair.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Guard the root and dispatch W23-REPLAY only once.",
+  "queue_sha256": "0004bb11a9b69f034cc1dfcab306b152a147f708c977ec3a29a2c774de3fcbf0",
+  "usage": null,
+  "previous_sha256": "4dd53abf6c0062fc4565a6712f0447e88fa68c3457015c54ed1556908ecfae3a"
+}

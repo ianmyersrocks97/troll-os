@@ -1,0 +1,39 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 45,
+  "utc": "2026-12-16T08:23:48.748733+00:00",
+  "HEAD": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W23-REPLAY",
+  "dependencies": [
+    "W31-FAULTS",
+    "W23-EVIDENCE",
+    "W23"
+  ],
+  "status": "FAIL",
+  "workflow_id": null,
+  "last_confirmed_effect": "Three W23 groups rejected two drifted historical artifact bindings after W31. The other 101 paths still match. Completed W20 review. All 56 W21 hashes match the previous session. 29 original digests unavailable.",
+  "acceptance_check": "Verify original and accepted successor bytes together. Require immutable receipt, review, protected state, pre/post logs and exact change. Every other path retains its original pin.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\w23-regression.json": "29edcc48a0458ff6b971ccf929fde064ae60da5d4bbfb13a13ae21ad3287e972",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\image-review.md": "8c96c41e7fa4b5e5b721279b51b7a975c4e660f2721d14c449f718df1fa6f429",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\route_recheck.py": "070778af030f2a53c0140cbb97f98fc76eab38883589c3f980969d675656cfc2",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\route-counts.json": "17d994805975cb6415d9763000917fb45341a6c9d2c5936f8ac3dbadc9abfbb0",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\route-a.log": "608f4f4202cb0bf9083f392ed6ea9697e8230a8438f7c2db7a10a4b3593de89f",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\device-readback.json": "5db96664a6b05238d66ecbb2cb2891e9e2d4a95797ee47041c8bc168483274ee",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\tasks15_w23.py": "c56c1ecffb5ec58351dc2824067d52ee1eef7d39d0853635dd3e5f6a84aabb7e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\gate_groups_w23.py": "70e8f6b8b8cdac77c283ad4580cde8baff3077f46b49f1768f3620ebd11b18c6"
+  },
+  "failure_fingerprint": "1131914 Windows pinned Python 3.11 W23 artifacts size and SHA mismatch on test_composite_verification and test_provider_settings, exit 1 test/contract/security",
+  "retry_condition": "Change only offline reconciliation and controls. Never alter old receipts, approved W31 source, or baseline pins.",
+  "allowed_paths": [
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Allow finalrun to finish before opening the corrective lease. Retain raw failures.",
+  "queue_sha256": "0004bb11a9b69f034cc1dfcab306b152a147f708c977ec3a29a2c774de3fcbf0",
+  "usage": null,
+  "previous_sha256": "43f0e2d717053f1849e2afccb3db26fc8a03e32966581b0d97c59ac6c122c84a"
+}

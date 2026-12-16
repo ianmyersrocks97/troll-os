@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "D:\hive-work\hx-resume-20261213\integration\ledger\overseer\packets\HX-MASTER\a2\subjects15.py", line 122, in <module>
+    for key,b in files.items():assert b==gitraw('show',rev+':'+key)
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

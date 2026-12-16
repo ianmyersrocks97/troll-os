@@ -1,0 +1,30 @@
+{
+  "command": "device_list",
+  "host": "local",
+  "utc": "2026-12-16T08:20:05.046858+00:00",
+  "observed": {
+    "hosts": [
+      {
+        "kind": "local",
+        "agent": false,
+        "capabilities": [
+          [
+            "ios",
+            false
+          ],
+          [
+            "android",
+            true
+          ]
+        ]
+      }
+    ],
+    "device_count": 1,
+    "android_virtual": 1,
+    "running": 0,
+    "hexgenie_named": 0,
+    "other_project": 1
+  },
+  "scope": "Discovery only. No HexGenieOS approved target. No emulator launch, inspection of profiles, installation, capture or input.",
+  "decision": "BLOCKED"
+}

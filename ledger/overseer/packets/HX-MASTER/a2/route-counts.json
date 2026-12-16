@@ -1,0 +1,22 @@
+{
+  "utc": "2026-12-16T08:18:59.390932+00:00",
+  "head": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "script": "8a00d9a66153713f134790fc17b60a36d416379911c9adab28147e80165ea674",
+  "prior": "0bfe88f5def4df1c058696204ba90475a278e85be92ab31f0f14d358608833c2",
+  "inputs": "3aa94e44b5f5b6e31555f7c68a8623d7bae14db78197cd6f4775eef1a27d5629",
+  "command": [
+    "D:\\Plans\\hexGenieOS\\runtime\\python-no-build-s0-02-fix\\Scripts\\python.exe",
+    "-IB",
+    "ledger\\overseer\\packets\\W28\\a1\\route-hashes.py"
+  ],
+  "exit": 0,
+  "counts": {
+    "found": 56,
+    "size_matches": 56,
+    "earlier_available": 27,
+    "earlier_match": 27,
+    "last_session_match": 56
+  },
+  "legacy_unknown": 29,
+  "scope": "Local hash comparison only. No content, routes, tokens or individual results in this record. No rendering, transfer, live URL, device or APK check."
+}

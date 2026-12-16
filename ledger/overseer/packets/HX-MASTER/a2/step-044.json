@@ -1,0 +1,38 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 44,
+  "utc": "2026-12-16T08:17:44.266230+00:00",
+  "HEAD": "1131914713c65fa2dc8f0b6a92d76d43738f542d",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W20 / W32",
+  "dependencies": [
+    "W14-DUAL",
+    "W20-SOURCE",
+    "W28-REC"
+  ],
+  "status": "REVIEW",
+  "workflow_id": null,
+  "last_confirmed_effect": "Two historical service manifest/config bindings linked to Fedora descriptor chains. Old product distinct from Fedora base. Windows archive changed 4 line endings by default, explicit command-local LF options recover Git blob contents. Stage payload digest reconciled to 89 entries.",
+  "acceptance_check": "Check raw OCI index, exact linux/amd64 and config, historical identities, distinct OS, four archive translations and one normalized bridge. No layer or installation claim.",
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\subjects15.py": "f137773752dea7c9cf326dfb69bea5df699a845efebb8e7540e6084697198c9a",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\subjects-a.log": "cf9e9fe3ee5b9536b6ce1d9f2e06702fdfedf83fa74e77add77b60b602ec288e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\subjects15_b.py": "921c80c4e8e25b71aee939fd8977655a0fcdb18166fba2120976fdf00a9c3927",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\subjects-b.log": "499d8c9e6c355686ce0823e94021211aa95266c1b368bd6263d293b38f6a8d0e",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\subjects-b.json": "65b069ba8798313db8236823af32abb4b1ce0cda4c86ccf561704c3b9e684d74",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\step-043.json": "c082d7b0233149a0723a694521eaab21ca92593ba676336f6ef47dc7885e01e7"
+  },
+  "failure_fingerprint": "1131914 Windows archive default conversion subjects15.py:122 AssertionError on Git blob equality",
+  "retry_condition": "Explicit per-process EOL settings and raw blob checks passed. No system or repository configuration change.",
+  "allowed_paths": [
+    "ledger\\overseer\\packets\\HX-MASTER\\a2",
+    "runtime/hx15-*",
+    "disposable synthetic test homes only"
+  ],
+  "next_command": "python -IB ledger/overseer/packets/HX-MASTER/a2/checkpoint.py",
+  "expected": "Reconcile foreground 146-command replay and independent review. Do not change HEAD during the suite.",
+  "queue_sha256": "0004bb11a9b69f034cc1dfcab306b152a147f708c977ec3a29a2c774de3fcbf0",
+  "usage": null,
+  "previous_sha256": "c082d7b0233149a0723a694521eaab21ca92593ba676336f6ef47dc7885e01e7"
+}
