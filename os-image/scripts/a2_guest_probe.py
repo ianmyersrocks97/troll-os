@@ -101,8 +101,8 @@ def run_payload():
         (directory/"private-canary").chmod(0o400)
     if sandbox:
         assert (directory/"probe.py").is_file()
-        args = ["/usr/bin/systemd-run", "--wait", "--pipe", "--quiet", "--collect",
-                "--uid=1000", "--gid=1000", "--working-directory=/run/hx",
+        args = ["/usr/bin/systemd-run", "--wait", "--pipe", "--unit=hx-freefall",
+                "--uid=fedora", "--gid=fedora", "--working-directory=/run/hx",
                 "-p", "PrivateNetwork=yes", "-p", "PrivateDevices=yes",
                 "-p", "NoNewPrivileges=yes", "-p", "RestrictAddressFamilies=AF_UNIX",
                 "-p", "ProtectSystem=strict", "-p", "TemporaryFileSystem=/tmp:mode=1777",
@@ -114,11 +114,31 @@ def run_payload():
         args = ["/usr/bin/bash", "run.sh"]
         options = dict(user=identity.pw_uid, group=identity.pw_gid, extra_groups=[])
     assert identity.pw_uid == identity.pw_gid == 1000
-    proc = subprocess.run(args, cwd=directory, **options, capture_output=True,
+    proc = subprocess.run(args, cwd=directory, **options, stdin=subprocess.DEVNULL, capture_output=True,
                           env={"HOME":identity.pw_dir,"USER":"fedora","PATH":"/usr/bin:/bin",
                                "LANG":"C.UTF-8","NO_PROXY":"*","DO_NOT_TRACK":"1"},
                           timeout=120)
     data = dict(exit=proc.returncode, stderr_sha256=hashlib.sha256(proc.stderr).hexdigest())
+    if proc.returncode:
+        # Only fixed diagnostics may leave the guest, never raw stdout or stderr.
+        diagnostic = proc.stderr[:32768]
+        if sandbox:
+            journal = subprocess.run(["/usr/bin/journalctl", "-b", "-q", "--no-pager",
+                "-u", "hx-freefall.service", "-n", "20", "-o", "cat"],
+                capture_output=True, timeout=8)
+            diagnostic += journal.stdout[:16384]
+        lower = diagnostic.lower()
+        tags = ("permission denied", "not permitted", "access denied", "selinux", "failed at step",
+                "exec", "user", "group", "uid", "gid", "pipe", "tty", "mount", "namespace",
+                "unrecognized", "invalid", "unknown", "option", "property", "service", "unit",
+                "transient", "failed", "bus", "disconnected", "file descriptor", "missing",
+                "not found", "no such", "read-only", "denied", "importerror", "modulenotfounderror",
+                "valueerror", "runtimeerror", "attributeerror", "traceback", "syntaxerror", "chdir")
+        data["tags"] = [tag for tag in tags if tag.encode() in lower]
+        data["error_lines"] = [int(n) for n in re.findall(
+            rb'File "(?:/run/hx/probe.py|/opt/hx/probe.py|<stdin>)", line ([0-9]{1,5})',
+            diagnostic)[:6]]
+        data["stderr_bytes"] = len(proc.stderr)
     if proc.stdout.strip():
         values = json.loads(proc.stdout.strip().splitlines()[-1])
         assert type(values) is dict and len(values) < 65
