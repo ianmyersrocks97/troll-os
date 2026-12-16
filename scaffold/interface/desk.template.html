@@ -17,13 +17,19 @@ pre{font:inherit;overflow:auto;line-height:1.45;color:#c0f4da;margin:16px 0;min-
 input{accent-color:#acffce;max-width:100%}
 @media(max-width:820px){nav{grid-template-columns:repeat(3,1fr)}body{font-size:14px}}
 @media(max-width:520px){nav{grid-template-columns:repeat(2,1fr)}pre{font-size:12px}main{margin:8px auto}}
+dialog{background:#0d2020;color:#ecfff3;border:1px solid #527772;border-radius:50%;width:min(94vw,430px);aspect-ratio:1;padding:0}
+dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:translate(-50%,-50%);top:50%;left:50%;font-size:13px;padding:9px 6px}
+#pose{touch-action:none;user-select:none;position:relative}#pose.press{color:#ffcb74;box-shadow:inset 0 3px 6px #000}
+#pose.press:after{content:"";position:absolute;inset:-4px;border-radius:5px;border:2px solid #ffcb74;animation:fill 1s linear}
+@keyframes fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(prefers-reduced-motion:reduce){#pose.press:after{animation:none}}
 </style>
 <main>
 <header><h1>HexGenieOS <small>/ offline desk</small></h1><strong id="tag">SIMULATED &middot; OFFLINE</strong></header>
-<div class="row" id="tools"><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
+<div class="row" id="tools"><button id="menu">Menu (F2)</button><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
 <nav aria-label="Commands"></nav>
-<article><header><h2 id="title"></h2><span id="pose">(&bull;) Butler</span></header>
+<article><header><h2 id="title"></h2><button id="pose" title="Hold one second, then drag">Butler</button></header>
 <small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
 <div id="actions" class="row"></div></article>
 <footer><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
-</main><script>/*INLINE*/</script></html>
+<dialog id="wheel" aria-label="Action wheel"><button>Cancel</button></dialog></main><script>/*INLINE*/</script></html>

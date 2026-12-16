@@ -52,6 +52,7 @@ document.addEventListener('keydown',e=>{
     draw()
   }
 })
+wheel($('wheel'),$('pose'),$('menu'),commands,name=>{active=name;draw()})
 timeline.oninput=draw
 $('plain').onchange=draw
 window.addEventListener('resize',draw)
