@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T06:55:50+00:00",
+  "updated": "2026-12-16T07:18:22+00:00",
   "execution": "ACTIVE",
   "incident": "I-01",
   "source": "sources.json",
@@ -7104,6 +7104,60 @@
       "review.md_sha256": "d39583ad4ee22faf6566901d9d7e7d56d4e1385381bad2107c2d20430846f364",
       "integration.json_sha256": "89ecad5e5f1062afb801369fae0770ded39911a025c2d494805f1f7b2991fbe3",
       "protected.json_sha256": "c9b00ff26521694a01ddee36f1a6a3626620951f9c10303b2a048bc280da2b9f"
+    },
+    {
+      "id": "W28-REC",
+      "title": "Recover the same Windows Notes workflow across a reviewed code change",
+      "touches": [
+        "scaffold/durable/genie_workflow.py",
+        "scaffold/durable/genie_versions.py",
+        "scaffold/workspace/test_genie_recovery.py",
+        "os-image/hive/payload.json"
+      ],
+      "criteria": [
+        "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.",
+        "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
+        "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
+      ],
+      "source": "W23",
+      "parent": "W23",
+      "state": "DISPATCHED",
+      "deps": [
+        "W16",
+        "W17",
+        "W18",
+        "W19",
+        "W20",
+        "W21",
+        "W22",
+        "W03",
+        "W04",
+        "W05",
+        "W06"
+      ],
+      "rank": 73,
+      "attempt": 1,
+      "updated": "2026-12-16T07:18:22+00:00",
+      "blocker": null,
+      "builder_family": "codex",
+      "reviewer_family": null,
+      "branch": "hive/W28-REC-a1",
+      "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+      "evidence": [
+        "C:\\Users\\ianmy\\.t3\\userdata\\attachments\\3fe8e1dc-620d-43fb-b64c-ffd938df64b6-206fa2b0-0848-4466-a9b8-19bfcdd86824-zip.zip",
+        "BUILD_PLAN.md",
+        "receipts/release-readiness.json",
+        "reports/W23_EVIDENCE.md",
+        "receipts/release-readiness-session13.json",
+        "ledger/overseer/packets/W28-REC/a1/brief.md"
+      ],
+      "waiting_on": [],
+      "acceptance": [
+        "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.",
+        "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
+        "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
+      ],
+      "runtime": true
     }
   ],
   "reason": "Session 15 local-only campaign. W31 isolation and W28 real CPU prerequisites first.",

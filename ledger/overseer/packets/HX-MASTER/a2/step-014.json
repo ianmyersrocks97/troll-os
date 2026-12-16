@@ -1,0 +1,45 @@
+{
+  "campaign": "HX-MASTER",
+  "sequence": 14,
+  "utc": "2026-12-16T07:18:22.599895+00:00",
+  "HEAD": "dad8f0990d695de4fb323599bf9c3a67ef778505",
+  "branch": "hx/next03-20261213",
+  "worktree": "D:\\hive-work\\hx-resume-20261213\\integration",
+  "task": "W28-REC",
+  "dependencies": [
+    "W28-NOTES",
+    "W07",
+    "W31",
+    "G1"
+  ],
+  "status": "DISPATCHED",
+  "workflow_id": null,
+  "last_confirmed_effect": "Serial lease from W23. Exact build and reviewer required.",
+  "acceptance_check": [
+    "Crash a real synthetic Harbor worker at the last barrier before publication. Change the DBOS workflow source and show refusal on unknown code. Recover the original DBOS ID on a specifically reviewed compatible build. No broad version overrides.",
+    "Verify the store, recovery version, no duplicate effects or receipts, byte citations and reopen independently. Refuse mismatched DBOS identity and unknown code. Preserve permission, lease, input, attempt and verifier checks. Cover cancellation and deterministic fallback.",
+    "Keep existing deliveries readable and the staged Linux source manifest accurate. Preserve the old Linux and Windows evidence. No CPU inference, clean installation or sleep conclusion."
+  ],
+  "tests_and_evidence": {
+    "ledger\\overseer\\packets\\W28-REC\\a1\\brief.md": "181bff4302cb02aae317c83c1e9b00b19e24d56d305afd6656948de35837ece1",
+    "ledger\\overseer\\packets\\W28-REC\\a1\\criteria.json": "9cd2e2adc8902cde99c5f2fdd4df4228be766a266df0b301651e6e6796ab6699",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\controller-c.json": "c5ab000112c5ae34f4add20d32105daea5a79e7ac02287158a25d0f12e902de6",
+    "ledger\\overseer\\packets\\HX-MASTER\\a2\\admission-a.json": "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71"
+  },
+  "failure_fingerprint": null,
+  "retry_condition": null,
+  "allowed_paths": [
+    "scaffold/durable/genie_workflow.py",
+    "scaffold/durable/genie_versions.py",
+    "scaffold/workspace/test_genie_recovery.py",
+    "os-image/hive/payload.json",
+    "ledger/overseer/packets/W28-REC/a1",
+    "ledger/overseer/packets/HX-MASTER/a2",
+    "runtime/hx15-*"
+  ],
+  "next_command": "git switch -c hive/W28-REC-a1",
+  "expected": "Serial build after the local ledger commit",
+  "queue_sha256": "6d1508267876e4b4c91f04647bf565db799bf5ba65a663a7f8feef3292e0a2a6",
+  "usage": null,
+  "previous_sha256": "b2bbac626ab519f5ada47394c9941262dfba4046a79a6028759e16738ff2ab74"
+}
