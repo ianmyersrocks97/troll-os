@@ -5,11 +5,13 @@ After=default.target
 Type=exec
 UMask=0077
 TimeoutStartSec=55
+TimeoutStopSec=25
 Environment=DO_NOT_TRACK=1 T3CODE_TELEMETRY_ENABLED=false T3CODE_LAN=false
 Environment=PATH=/usr/lib/hexgenie-t3/node/bin:/usr/local/bin:/usr/bin
 ExecStartPre=/usr/bin/python3 -IB /usr/lib/hexgenie-t3/supervised.py pre
 ExecStart=/usr/bin/python3 -IB /usr/lib/hexgenie-t3/supervised.py serve
 ExecStartPost=/usr/bin/python3 -IB /usr/lib/hexgenie-t3/supervised.py ready
+ExecStop=/usr/bin/python3 -IB /usr/lib/hexgenie-t3/supervised.py stop
 NoNewPrivileges=true
 PrivateTmp=true
 RestrictAddressFamilies=AF_UNIX AF_INET

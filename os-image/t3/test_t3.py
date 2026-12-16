@@ -4,7 +4,9 @@ from pathlib import Path
 import runpy
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
+import subprocess
 
 HERE = Path(__file__).resolve().parent
 policy = runpy.run_path(str(HERE / 'supervised.py'))
@@ -132,9 +134,62 @@ class Packaging(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'reserved HIVE'):
                 stage(None)
 
+    def test_explicit_stop_only(self):
+        supervise = policy["supervise"]
+        for status in (0, 130, 1, -15, subprocess.TimeoutExpired("fixture", 12)):
+            child = Mock(pid=111)
+            child.poll.return_value = None
+            child.wait.side_effect = [status]
+            check = Mock(return_value="/user.slice/hexgenie-t3.service")
+            release = Mock()
+            with patch.dict(supervise.__globals__, check_peer=check, released=release), \
+                    patch("os.killpg", create=True) as kill:
+                receive = Mock(side_effect=[None, SimpleNamespace(si_pid=222)])
+                if status in (0, 130):
+                    supervise(child, receive)
+                    release.assert_called_once_with(check.return_value, 222)
+                else:
+                    with self.assertRaises((ValueError, subprocess.TimeoutExpired)):
+                        supervise(child, receive)
+                    release.assert_not_called()
+                check.assert_called_once_with(222, "stop")
+                kill.assert_called_once_with(111, policy["signal"].SIGTERM)
+                child.wait.assert_called_once_with(timeout=12)
+
+    def test_spontaneous_exit_and_stop_race_fail(self):
+        supervise = policy["supervise"]
+        for polls in ([130], [1], [0], [None, 130]):
+            child = Mock(pid=111)
+            child.poll.side_effect = polls
+            with patch.dict(supervise.__globals__, check_peer=Mock()), patch("os.killpg", create=True) as kill:
+                with self.assertRaises(ValueError):
+                    supervise(child, lambda: SimpleNamespace(si_pid=222))
+                kill.assert_not_called()
+
+    def test_stop_rejects_unrecognized_sender(self):
+        supervise = policy["supervise"]
+        child = Mock(pid=111)
+        child.poll.return_value = None
+        with patch.dict(supervise.__globals__, check_peer=Mock(side_effect=ValueError)), \
+                patch("os.killpg", create=True) as kill:
+            with self.assertRaises(ValueError):
+                supervise(child, lambda: SimpleNamespace(si_pid=222))
+            kill.assert_not_called()
+
+    def test_release_requires_no_leftovers(self):
+        members = f"{os.getpid()} 222"
+        occupied = "header\n0: 0100007F:0EBD remote 0A"
+        for data in ([members+" 333"], [members, occupied], [members, "header", occupied]):
+            with patch.object(Path, "read_text", side_effect=data), self.assertRaises(ValueError):
+                policy["released"]("/fixture", 222)
+        with patch.object(Path, "read_text", side_effect=[members, "header", "header"]):
+            policy["released"]("/fixture", 222)
+
     def test_service(self):
         service = (HERE / 'hexgenie-t3.service').read_text()
         self.assertNotIn('/usr/lib/hexgenie/', service)
+        self.assertNotIn('SuccessExitStatus', service)
+        self.assertIn('ExecStop=/usr/bin/python3 -IB /usr/lib/hexgenie-t3/supervised.py stop', service)
         for target in ('node/bin', 'supervised.py'):
             self.assertIn('/usr/lib/hexgenie-t3/' + target, service)
         self.assertIn('/usr/lib/hexgenie-t3/t3/t3',policy['BINARY'])
