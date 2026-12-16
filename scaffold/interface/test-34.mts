@@ -7,7 +7,7 @@ import {golden} from './verify.mts'
 import {capture} from './capture.mts'
 import {direct,stepCursor} from './director.mts'
 golden('widgets.txt',capture)
-assert.throws(()=>golden('widgets.txt',capture.replace('G1','G2')))
+assert.throws(()=>golden('widgets.txt',capture.replace('G1','G2')), {code:'ERR_ASSERTION'})
 const device={cols:62,rows:20,kind:'desktop',plain:false,showsPrivate:true}
 const snap=structuredClone(sample.final)
 snap.tasks.push({...snap.tasks[0],attempt:1})

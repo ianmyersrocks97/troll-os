@@ -10,6 +10,7 @@ export class Grid {
   }
   put(x:number,y:number,c:Cell){
     if(x<0||x>=this.cols||y<0||y>=this.rows||!Number.isInteger(x)||!Number.isInteger(y))return
+    if(![c.id,c.fg,c.bg,c.flags,c.weight].every(Number.isSafeInteger)||c.id<15||c.id>109)throw Error('Invalid cell')
     this.cells[y*this.cols+x]={...c};this.changed.add(y)
   }
   text(x:number,y:number,s:string,style:Partial<Cell>={}){
@@ -31,10 +32,12 @@ export function bar(a:number,b:number,c:number){
   return '['+'#'.repeat(a)+'+'.repeat(b)+'.'.repeat(c)+']'
 }
 export function widget(scene:ReturnType<typeof direct>,width:number) {
-  const lines=[scene.panels[0].label+' / '+scene.truth,'Age '+(scene.ageMs===null?'unknown':scene.ageMs+' ms')]
+  if(!Number.isInteger(width)||width<8||width>512||!scene.panels.length)throw Error('Invalid panel')
+  const lines=[scene.panels[0].label+' / '+scene.truth,'Age '+(scene.ageMs===null||!Number.isFinite(scene.ageMs)||scene.ageMs<0?'unknown':scene.ageMs+' ms')]
   for(const r of scene.rows){
-    lines.push('['+r.id+'] '+r.state+' !'+r.urgency,r.worker+' / '+r.location+' / '+r.truth)
-    if(r.checks)lines.push('Gate '+r.checks.passed+'/'+r.checks.total+' '+ring(r.checks.passed,r.checks.total))
+    lines.push('['+r.id+'] '+r.state+' !'+(Number.isFinite(r.urgency)?r.urgency:'?'),r.worker+' / '+r.location+' / '+r.truth)
+    if(r.checks && (!Number.isFinite(r.checks.passed)||!Number.isFinite(r.checks.total)))lines.push('Gate unknown')
+    else if(r.checks)lines.push('Gate '+r.checks.passed+'/'+r.checks.total+' '+ring(r.checks.passed,r.checks.total))
     if(r.reason)lines.push(r.reason)
     if(r.artifact)lines.push(r.artifact)
   }

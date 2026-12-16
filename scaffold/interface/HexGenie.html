@@ -23,7 +23,7 @@ input{accent-color:#acffce;max-width:100%}
 <div class="row" id="tools"><label><input type="checkbox" id="plain"> Plain list</label></div>
 <nav aria-label="Commands"></nav>
 <article><header><h2 id="title"></h2><span id="pose">(&bull;) Butler</span></header>
-<pre id="detail" tabindex="0" aria-live="polite"></pre>
+<small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
 <div id="actions" class="row"></div></article>
 <footer><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
 </main><script>const run={"caption":"REPLAY | synthetic-15 | simulated | 2026-12-16T09:00:03.000Z | 2000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":0,"eventId":"[\"G1\",0]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":1,"eventId":"check","ts":1797411601000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":2,"eventId":"wait","ts":1797411602000,"role":"plan","kind":"wait","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":2000,"pendingSnapshot":false}};
@@ -112,6 +112,7 @@ class Grid {
   }
   put(x       ,y       ,c     ){
     if(x<0||x>=this.cols||y<0||y>=this.rows||!Number.isInteger(x)||!Number.isInteger(y))return
+    if(![c.id,c.fg,c.bg,c.flags,c.weight].every(Number.isSafeInteger)||c.id<15||c.id>109)throw Error('Invalid cell')
     this.cells[y*this.cols+x]={...c};this.changed.add(y)
   }
   text(x       ,y       ,s       ,style              ={}){
@@ -133,10 +134,12 @@ function bar(a       ,b       ,c       ){
   return '['+'#'.repeat(a)+'+'.repeat(b)+'.'.repeat(c)+']'
 }
 function widget(scene                          ,width       ) {
-  const lines=[scene.panels[0].label+' / '+scene.truth,'Age '+(scene.ageMs===null?'unknown':scene.ageMs+' ms')]
+  if(!Number.isInteger(width)||width<8||width>512||!scene.panels.length)throw Error('Invalid panel')
+  const lines=[scene.panels[0].label+' / '+scene.truth,'Age '+(scene.ageMs===null||!Number.isFinite(scene.ageMs)||scene.ageMs<0?'unknown':scene.ageMs+' ms')]
   for(const r of scene.rows){
-    lines.push('['+r.id+'] '+r.state+' !'+r.urgency,r.worker+' / '+r.location+' / '+r.truth)
-    if(r.checks)lines.push('Gate '+r.checks.passed+'/'+r.checks.total+' '+ring(r.checks.passed,r.checks.total))
+    lines.push('['+r.id+'] '+r.state+' !'+(Number.isFinite(r.urgency)?r.urgency:'?'),r.worker+' / '+r.location+' / '+r.truth)
+    if(r.checks && (!Number.isFinite(r.checks.passed)||!Number.isFinite(r.checks.total)))lines.push('Gate unknown')
+    else if(r.checks)lines.push('Gate '+r.checks.passed+'/'+r.checks.total+' '+ring(r.checks.passed,r.checks.total))
     if(r.reason)lines.push(r.reason)
     if(r.artifact)lines.push(r.artifact)
   }
@@ -148,6 +151,7 @@ function widget(scene                          ,width       ) {
   grid.text(0,wrapped.length+1,edge)
   return grid.lines().join('\n')
 }
+
 
 
 
@@ -164,13 +168,55 @@ function resource(s       ) {
   const b=total?Math.floor(width*(free??0)/total):0
   const remainder=total!==null&&used!==null&&free!==null&&used+free===total?'#':'?'
   const timeline=s.history.map(n=>n===null||!total?'?':'._-+=#'[Math.min(5,Math.floor(n*6/total))]).join('')
-  return [s.name+' ['+'#'.repeat(a)+remainder.repeat(width-a-b)+'.'.repeat(b)+'] '+timeline,
+  return [s.name+' ['+'#'.repeat(a)+remainder.repeat(width-a-b)+'.'.repeat(b)+'] Free history '+timeline,
     'Used '+(used??'unknown')+' / Free '+(free??'unknown')+' / Total '+(total??'unknown')+' '+s.unit,
-    'Owner '+(s.owner??'unknown')+' / Cost '+(s.cost??'unknown')+' / Options '+(s.options?.join(', ')||'none recorded')].join('\n')
+    'Owner '+(s.owner??'unknown')+' / Cost '+(Number.isFinite(s.cost)?s.cost:'unknown')+' / Options '+(s.options?.join(', ')||'none recorded')].map(ascii).join('\n')
 }
 const resourceCaption='REPLAY / 2026-12-16 02:20:41 local / historical sample / age unknown'
 
+const journeys={
+ wait:'Waiting for a slot', download:'Downloading assets', load:'Loading tools',
+ generate:'Generating a draft', render:'Rendering a preview', verify:'Checking the result'
+}
+
+
+
+class View {
+ revision=0
+ selected=''
+ status                          ={controls:'ready',data:'pending',provider:'unavailable',result:'pending'}
+ blocker=''
+ effect                                                            =null
+ caption=''
+ select(id       ) {
+   if(id===this.selected)return this.revision
+   this.selected=id; this.revision++;this.effect=null;this.caption='';this.blocker=''
+   this.status={controls:'ready',data:'pending',provider:'unavailable',result:'pending'}
+   return this.revision
+ }
+ report(revision       ,key            ,state      ,reason=''){
+   if(revision!==this.revision)return false
+   this.status[key]=state
+   if(state==='failed'||state==='unavailable'||(key==='result'&&state==='ready')){
+     this.effect=null; this.blocker=reason;this.caption=reason||state
+   }
+   return true
+ }
+ can(...needs              ){return needs.every(key=>this.status[key]==='ready')}
+ show(stage      ,now       ,motion=false,priority=1){
+   if(this.effect && now<this.effect.until && priority<this.effect.priority)return
+   const from=this.pose(now)
+   this.caption=journeys[stage]
+   this.effect=motion?{stage,from,until:now+240,priority}:null
+ }
+ pose(now       ){
+   if(this.effect && now>=this.effect.until)this.effect=null
+   return this.blocker?'error':this.effect?.stage??(this.caption?'busy':'idle')
+ }
+}
+
 const $=id=>document.getElementById(id)
+const lifecycle=new View()
 const timeline=$('time')
 timeline.max=run.frames.length-1
 timeline.value=timeline.max
@@ -178,6 +224,12 @@ let active='Map',cursor=cursorOf(run.final.tasks[0])
 const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
 function draw(){
   const frame=run.frames[Number(timeline.value)]
+  const revision=lifecycle.select(active)
+  lifecycle.report(revision,'data','ready')
+  const stage=frame.tasks[0].kind
+  if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,0)
+  else lifecycle.caption='Order recorded'
+  $('stage').textContent=lifecycle.caption
   const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
   const view=direct(frame,cursor,active==='Work orders'?3:0,
     {cols,rows:24,plain:$('plain').checked,kind:'desktop',showsPrivate:true})

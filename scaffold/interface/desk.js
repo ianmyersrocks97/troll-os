@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id)
+const lifecycle=new View()
 const timeline=$('time')
 timeline.max=run.frames.length-1
 timeline.value=timeline.max
@@ -6,6 +7,12 @@ let active='Map',cursor=cursorOf(run.final.tasks[0])
 const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
 function draw(){
   const frame=run.frames[Number(timeline.value)]
+  const revision=lifecycle.select(active)
+  lifecycle.report(revision,'data','ready')
+  const stage=frame.tasks[0].kind
+  if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,0)
+  else lifecycle.caption='Order recorded'
+  $('stage').textContent=lifecycle.caption
   const cols=Math.max(24,Math.min(80,Math.floor($('detail').clientWidth/9.4)))
   const view=direct(frame,cursor,active==='Work orders'?3:0,
     {cols,rows:24,plain:$('plain').checked,kind:'desktop',showsPrivate:true})
