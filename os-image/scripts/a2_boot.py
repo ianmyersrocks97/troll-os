@@ -131,10 +131,15 @@ if len(sys.argv)>2:
    total+=entry.size
    assert total<=1073741824
  assert ('probe.py' if sandbox else 'run.sh') in names
+# Only the reviewed gateway archive on a clean model run needs more time for
+# rootless OCI import. All media hashes and input ceilings are checked above.
+gateway=(bool(model) and not dirty
+         and payload==p.parent/'integration/artifacts/pantheon-gateway/gw3.tar'
+         and payload_hash=='c2ed68818e33243a8f0967f19fe125ad24dcd9b8260d25eff76460f56477e0fa')
 probe=p/'os-image/scripts/a2_guest_probe.py'
 assert probe.is_file() and probe.resolve()==probe
 challenge=secrets.token_hex(16)
-code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nbuilder={builder}\naudit={audit}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\n" + probe.read_text())
+code=(f"challenge={challenge!r}\npayload_hash={payload_hash!r}\npayload_size={payload_size}\nbuilder={builder}\naudit={audit}\nservice={service}\nsandbox={sandbox}\nmodel_mode={bool(model)}\ngateway={gateway}\n" + probe.read_text())
 config="""#cloud-config
 users:
   - name: fedora

@@ -206,7 +206,7 @@ ExecStart=/usr/bin/python3 -IB /run/hx/probe.py
                                "LANG":"C.UTF-8","NO_PROXY":"*","DO_NOT_TRACK":"1",
                                **({"TMPDIR":"/opt/hx/work"} if builder else {}),
                                **({"XDG_RUNTIME_DIR":"/run/user/1000"} if service else {})},
-                          timeout=250 if audit else 230 if builder else 120)
+                          timeout=420 if gateway and model_mode else 250 if audit else 230 if builder else 120)
     data = dict(exit=proc.returncode, stderr_sha256=hashlib.sha256(proc.stderr).hexdigest())
     if proc.returncode:
         # Only fixed diagnostics may leave the guest, never raw stdout or stderr.
