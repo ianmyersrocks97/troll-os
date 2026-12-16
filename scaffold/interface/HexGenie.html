@@ -20,13 +20,29 @@ input{accent-color:#acffce;max-width:100%}
 </style>
 <main>
 <header><h1>HexGenieOS <small>/ offline desk</small></h1><strong id="tag">SIMULATED &middot; OFFLINE</strong></header>
-<div class="row" id="tools"><label><input type="checkbox" id="plain"> Plain list</label></div>
+<div class="row" id="tools"><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
 <nav aria-label="Commands"></nav>
 <article><header><h2 id="title"></h2><span id="pose">(&bull;) Butler</span></header>
 <small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
 <div id="actions" class="row"></div></article>
 <footer><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
 </main><script>const run={"caption":"REPLAY | synthetic-15 | simulated | 2026-12-16T09:00:03.000Z | 2000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":0,"eventId":"[\"G1\",0]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":1,"eventId":"check","ts":1797411601000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":2,"eventId":"wait","ts":1797411602000,"role":"plan","kind":"wait","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":2000,"pendingSnapshot":false}};
+const roles = {
+ craft:['Hephaestus','Craft','[=T=]'],image:['Poseidon','Image','~^^^~'],
+ model3d:['Daedalus','3D','< ><>'],plan:['Athena','Plan','(oVo)'],
+ device:['Hermes','Devices','<(o)>'],sound:['Apollo','Sound','(III)']
+}
+const profiles={
+ butler:{name:'Butler',bodyText:'name',voice:'one',maxLobes:1,canMorph:false,canSplit:false},
+ genie:{name:'Genie',bodyText:'live',voice:'one',maxLobes:4,canMorph:true,canSplit:true},
+ pantheon:{name:'Pantheon',bodyText:'own-name',voice:'per-character',maxLobes:6,canMorph:true,canSplit:true}
+}
+function presenter(level                      ,role                   ,home=false){
+ const own=level==='pantheon'&&!home
+ return {id:own?role:'self',name:own?roles[role][0]:profiles[level].name,
+  pose:own?roles[role][2]:level==='butler'?'( o )':'((o))'}
+}
+
 const commands = ['Map','Forge','Skills','Resources','Work orders','Controls']
 
 
@@ -216,6 +232,10 @@ class View {
 }
 
 const $=id=>document.getElementById(id)
+for(const [id,p] of Object.entries(profiles))$('level').add(new Option(p.name,id))
+for(const [id,[name,skill]] of Object.entries(roles))$('role').add(new Option(skill+' / '+name,id))
+$('level').onchange=draw
+$('role').onchange=()=>{active='Skills';draw()}
 const lifecycle=new View()
 const timeline=$('time')
 timeline.max=run.frames.length-1
@@ -224,7 +244,11 @@ let active='Map',cursor=cursorOf(run.final.tasks[0])
 const update=mirror(document.querySelector('nav'),cmd=>{active=cmd;draw()})
 function draw(){
   const frame=run.frames[Number(timeline.value)]
-  const revision=lifecycle.select(active)
+  const role=$('role').value
+  const level=$('level').value
+  const face=presenter(level,role,active==='Map')
+  $('pose').textContent=face.pose+' '+face.name
+  const revision=lifecycle.select([active,level,role].join('/'))
   lifecycle.report(revision,'data','ready')
   const stage=frame.tasks[0].kind
   if(Object.hasOwn(journeys,stage)) lifecycle.show(stage,0)
@@ -242,7 +266,8 @@ function draw(){
     'Resources':[resourceCaption,...resources.map(resource)].join('\n\n'),
     'Controls':'Arrow keys move between commands. Enter selects.\n[ and ] change task. Use Replay to scrub.\nProvider offline. No work can be submitted.',
     'Forge':'Fixture only / execution unavailable',
-    'Skills':'Butler / provider offline'
+    'Skills':['Role preview / provider offline','',...Object.entries(roles).map(([id,[name,skill,pose]])=>
+      (id===role?'> ':'  ')+pose+' '+name+' / '+skill),'','Installed unknown / Loaded unknown','Permitted no / Routable no / Verified unknown'].join('\n')
   }
   $('detail').textContent=views[active]
 }
