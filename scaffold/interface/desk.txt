@@ -1,0 +1,157 @@
+REPLAY | synthetic-forge | simulated | 2026-12-16T09:00:06.000Z | 1000 ms old | effects off
+{"id":"self","name":"Butler","pose":"( o )"}
+{"id":"self","name":"Butler","pose":"( o )"}
+{"id":"self","name":"Butler","pose":"( o )"}
+{"id":"self","name":"Butler","pose":"( o )"}
+{"id":"self","name":"Butler","pose":"( o )"}
+{"id":"self","name":"Butler","pose":"( o )"}
+{"id":"self","name":"Genie","pose":"((o))"}
+{"id":"self","name":"Genie","pose":"((o))"}
+{"id":"self","name":"Genie","pose":"((o))"}
+{"id":"self","name":"Genie","pose":"((o))"}
+{"id":"self","name":"Genie","pose":"((o))"}
+{"id":"self","name":"Genie","pose":"((o))"}
+{"id":"craft","name":"Hephaestus","pose":"[=T=]"}
+{"id":"image","name":"Poseidon","pose":"~^^^~"}
+{"id":"model3d","name":"Daedalus","pose":"< ><>"}
+{"id":"plan","name":"Athena","pose":"(oVo)"}
+{"id":"device","name":"Hermes","pose":"<(o)>"}
+{"id":"sound","name":"Apollo","pose":"(III)"}
+     _===_
+    / o o \
+    | ### |
+ ___/|___|\___
+ \___     ___/
+     |___|
+   /\ /\ /\
+  /  V  V  \
+  |  o  o  |
+  \  ~~~~  /
+   )~(  )~(
+  (___\/___)
+      /\
+ /|  /__\  |\
+/ | |<  >| | \
+\ |  \  /  | /
+ \|__/\/\__|/
+    /____\
+  \   ___   /
+   \ /   \ /
+  ( (o) (o) )
+   \   V   /
+    \_   _/
+      \_/
+___  .---.  ___
+\  \/     \/  /
+ \=|  o o  |=/
+  \=\     /=/
+     '---'
+    --===--
+   _       _
+  ( )----- ( )
+   \ | | | /
+    \| | |/
+     \___/
+      ===
+     .---.
+   .'     '.
+  (   o o   )
+   '.  -  .'
+     '---'
+      >o<
+    .-~~-.
+   /  *   \
+  (  o   o )
+   \  ___ /
+    '._  )
+       ~~
+( o )
+( - )
+( ? )
+( > )
+( ! )
+Waiting for a slot
+Downloading assets
+Loading tools
+Generating a draft
+Rendering a preview
+Checking the result
+VRAM [????????????????????????] Free history ?.
+Used unknown / Free 211 / Total 16303 MiB
+Owner unknown / Cost unknown / Options none recorded
+RAM [????????????????????????] Free history ?
+Used unknown / Free unknown / Total unknown MiB
+Owner unknown / Cost unknown / Options none recorded
+CPU [????????????????????????] Free history ?
+Used unknown / Free unknown / Total unknown %
+Owner unknown / Cost unknown / Options none recorded
+Storage [????????????????????????] Free history ?
+Used unknown / Free unknown / Total unknown MiB
+Owner unknown / Cost unknown / Options none recorded
+INVENTORY / simulated availability
+
+[Mesh import] Ready here
+  Fixture mesh reader
+
+[Remote render] Ready elsewhere
+  Fixture render station
+
+[Alpha export] One part missing
+  Fixture RGB writer
+
+[Publish] Needs permission
+  Fixture publisher
+
+[Batch resize] Untested
+  Fixture resampler
+
+[HDR output] Incompatible
+  Fixture SDR writer
+
+WORKBENCH / simulated / no execution
+Original / RGB writer
+[Mesh:mesh] --- compatible -> [Render:mesh]
+[Render:RGBA] -+- convertible / Drop alpha / cost unknown -> [Still:RGB]
+[Render:RGBA] --- compatible -> [Writer:RGBA]
+[Writer:RGB] -X- incompatible / Expected RGBA, received RGB -> [Alpha:RGBA]
+[Profile:?] ? ? missing / requires ICC -> [HDR:ICC]
+[Still:PNG] ! ! unauthorized / permission required -> [Publish:PNG]
+Socket compatibility alone does not verify output.
+RECIPE BOOK / simulated alpha export
+Ranked by fit, compatibility, local readiness, cost
+
+1. Replace exporter
+   Fit 2 / compatible yes / local yes / cost unknown
+2. Convert frames
+   Fit 2 / compatible no / local no / cost unknown
+3. Still image only
+   Fit 1 / compatible yes / local yes / cost 2 ms
+REGIONS / simulated dependencies
+[0] Start -> G1  planned
+[1] G1 -> Forge  planned
+[2] Forge -> Still  planned
+[3] Forge -> Alpha  #1 failed 1/2 / Expected RGBA, received RGB | #2 done 2/2
+
+Simulated milestones / Alpha #2
+Failed attempts / 1
+Learning cycles / unknown
+No station recorded
+[survey] > assemble > trial > encounter > repair > unlock
+Attempt 1 / running
+Parts / Input mesh
+survey > [assemble] > trial > encounter > repair > unlock
+Attempt 1 / running
+Parts / Camera and lighting
+survey > assemble > [trial] > encounter > repair > unlock
+Attempt 1 / running
+Parts / RGBA test frame
+survey > assemble > trial > [encounter] > repair > unlock
+STOP / Expected RGBA, received RGB
+Parts / RGB export
+survey > assemble > trial > encounter > [repair] > unlock
+Attempt 2 / running
+Parts / RGBA exporter
+survey > assemble > trial > encounter > repair > [unlock]
+Attempt 2 / done
+Parts / Transparent preview
+[{"fg":7,"bg":0,"weight":0,"flags":2,"id":74},{"fg":7,"bg":0,"weight":0,"flags":2,"id":26},{"fg":7,"bg":0,"weight":0,"flags":2,"id":76}]

@@ -19,20 +19,89 @@ input{accent-color:#acffce;max-width:100%}
 @media(max-width:520px){dialog button{font-size:11px;padding:6px 4px}nav{grid-template-columns:repeat(2,1fr)}pre{font-size:12px}main{margin:8px auto}}
 dialog{background:#0d2020;color:#ecfff3;border:1px solid #527772;border-radius:50%;width:min(94vw,430px);aspect-ratio:1;padding:0}
 dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:translate(-50%,-50%);top:50%;left:50%;font-size:13px;padding:9px 6px}
+#portrait{font-size:12px;line-height:1.05;min-height:0;color:#ffcb74;margin:0;overflow:hidden}
 #pose{touch-action:none;user-select:none;position:relative}#pose.press{color:#ffcb74;box-shadow:inset 0 3px 6px #000}
 #pose.press:after{content:"";position:absolute;inset:-4px;border-radius:5px;border:2px solid #ffcb74;animation:fill 1s linear}
 @keyframes fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-@media(prefers-reduced-motion:reduce){#pose.press:after{animation:none}}
+#pose:active{border-style:inset}body:has(#plain:checked) #pose.press:after{animation:none}@media(prefers-reduced-motion:reduce){#pose.press:after{animation:none}}
 </style>
 <main>
 <header><h1>HexGenieOS <small>/ offline desk</small></h1><strong id="tag">SIMULATED &middot; OFFLINE</strong></header>
 <div class="row" id="tools"><label><input type="checkbox" id="eight"> 8-way</label><button id="menu">Menu (F2)</button><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
 <button id="start" style="margin-top:10px">Start guided tour</button><nav aria-label="Commands"></nav>
-<aside id="guide" hidden><strong id="hint"></strong><div class="row"><button id="back">Previous</button><button id="next">Next</button><button id="exit">End tour</button></div></aside><article><header><h2 id="title"></h2><button id="pose" title="Hold one second, then drag">Butler</button></header>
+<aside id="guide" hidden><strong id="hint"></strong><div class="row"><button id="back">Previous</button><button id="next">Next</button><button id="exit">End tour</button></div></aside><article><header><h2 id="title"></h2><div class="row"><pre id="portrait" role="img"></pre><button id="pose" title="Hold one second, then drag">Butler</button></div></header>
 <div id="depths" class="row"><label>Depth <select id="depth"><option>Minimap</option><option>Campaign</option><option>Object</option><option>Thread</option></select></label><label id="illustrate"><input id="template" type="checkbox"> Illustration</label></div><div id="bench" class="row"><label>Forge <select id="tab"><option>Inventory</option><option>Station route</option><option>Recipe book</option><option>Inspector</option><option>Workbench</option></select></label><label id="filters">Filter <select id="filter"><option>All parts</option></select></label></div><div class="row" id="graph"><label>Output <select id="target"><option>All</option><option>Alpha</option><option>Still</option><option>HDR</option><option>Publish</option></select></label><label><input id="collapse" type="checkbox"> Collapse</label><label><input id="replace" type="checkbox"> Try RGBA writer in copy</label></div><small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
 <div id="actions" class="row"><button id="route">Jump to encounter</button><select aria-label="Station" id="station"></select></div></article>
 <footer><label>Recording <select id="recording"><option>G1 admission</option><option>Alpha export</option><option>Guided tour</option></select></label><label>Replay <input id="time" type="range" min="0" value="0"></label><small id="source"></small></footer>
 <dialog id="wheel" aria-label="Action wheel"><button data-cancel>Cancel</button></dialog></main><script>const meta={"id":"HIVE-437","version":"1.0.0","scope":"private-synthetic-development","seconds":20,"steps":["site.audit / styles","site.preview / package"]};const recordings=[{"caption":"REPLAY | synthetic-15 | simulated | 2026-12-16T09:00:03.000Z | 2000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":0,"eventId":"[\"G1\",0]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":1,"eventId":"check","ts":1797411601000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":2,"eventId":"wait","ts":1797411602000,"role":"plan","kind":"wait","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":0,"total":2},"progress":{"done":0,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-15","task":"G1","attempt":0,"seq":3,"eventId":"partial","ts":1797411603000,"role":"plan","kind":"verify","truth":"simulated","state":"blocked","blocker":"CPU admission evidence missing","checks":{"passed":1,"total":2},"progress":{"done":1,"total":2},"urgency":2}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":2000,"pendingSnapshot":false}},{"caption":"REPLAY | synthetic-forge | simulated | 2026-12-16T09:00:06.000Z | 1000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":0,"eventId":"[\"Alpha\",1]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"Waiting for fixture inputs"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":1,"eventId":"alpha-0","ts":1797411601000,"role":"craft","kind":"survey","truth":"simulated","state":"running","artifact":"Input mesh"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":2,"eventId":"alpha-1","ts":1797411602000,"role":"craft","kind":"assemble","truth":"simulated","state":"running","artifact":"Camera and lighting"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":3,"eventId":"alpha-2","ts":1797411603000,"role":"craft","kind":"trial","truth":"simulated","state":"running","artifact":"RGBA test frame"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":4,"ts":1797411604000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":5,"ts":1797411605000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}},{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":2,"role":"craft","kind":"repair","truth":"simulated","seq":5,"ts":1797411605000,"eventId":"alpha-4","state":"running","artifact":"RGBA exporter"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":6,"ts":1797411606000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}},{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":2,"role":"craft","kind":"unlock","truth":"simulated","seq":6,"ts":1797411606000,"eventId":"alpha-5","state":"done","artifact":"Transparent preview","checks":{"passed":2,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":6,"ts":1797411606000,"tasks":[{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":1,"seq":4,"eventId":"alpha-3","ts":1797411604000,"role":"craft","kind":"encounter","truth":"simulated","state":"failed","artifact":"RGB export","blocker":"Expected RGBA, received RGB","checks":{"passed":1,"total":2,"failed":"Alpha channel missing"}},{"source":"overseer","run":"synthetic-forge","task":"Alpha","attempt":2,"role":"craft","kind":"unlock","truth":"simulated","seq":6,"ts":1797411606000,"eventId":"alpha-5","state":"done","artifact":"Transparent preview","checks":{"passed":2,"total":2}}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":1000,"pendingSnapshot":false}},{"caption":"REPLAY | synthetic-tour | simulated | 2026-12-16T09:00:06.000Z | 1000 ms old | effects off","requests":[],"frames":[{"seq":0,"ts":1797411600000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":0,"eventId":"[\"Tour\",1]","ts":1797411600000,"role":"plan","kind":"order","truth":"simulated","state":"blocked","blocker":"Start the walkthrough"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":1,"ts":1797411601000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":1,"eventId":"tour-0","ts":1797411601000,"role":"plan","kind":"wait","truth":"simulated","state":"running","artifact":"Plan the route"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":2,"ts":1797411602000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":2,"eventId":"tour-1","ts":1797411602000,"role":"device","kind":"download","truth":"simulated","state":"running","artifact":"Check device status"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":3,"ts":1797411603000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":3,"eventId":"tour-2","ts":1797411603000,"role":"craft","kind":"load","truth":"simulated","state":"running","artifact":"Inspect the recipe"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":4,"ts":1797411604000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":4,"eventId":"tour-3","ts":1797411604000,"role":"model3d","kind":"generate","truth":"simulated","state":"running","artifact":"Review the mesh"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":5,"ts":1797411605000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":5,"eventId":"tour-4","ts":1797411605000,"role":"image","kind":"render","truth":"simulated","state":"running","artifact":"Compare exports"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false},{"seq":6,"ts":1797411606000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":6,"eventId":"tour-5","ts":1797411606000,"role":"sound","kind":"verify","truth":"simulated","state":"done","artifact":"Check audio"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":0,"pendingSnapshot":false}],"final":{"seq":6,"ts":1797411606000,"tasks":[{"source":"overseer","run":"synthetic-tour","task":"Tour","attempt":1,"seq":6,"eventId":"tour-5","ts":1797411606000,"role":"sound","kind":"verify","truth":"simulated","state":"done","artifact":"Check audio"}],"level":{"shown":"butler","active":[],"expandedCrew":false},"ageMs":1000,"pendingSnapshot":false}}];
+const portraits={
+  "craft": [
+    "     _===_     ",
+    "    / o o \\    ",
+    "    | ### |    ",
+    " ___/|___|\\___ ",
+    " \\___     ___/ ",
+    "     |___|     "
+  ],
+  "image": [
+    "   /\\ /\\ /\\    ",
+    "  /  V  V  \\   ",
+    "  |  o  o  |   ",
+    "  \\  ~~~~  /   ",
+    "   )~(  )~(    ",
+    "  (___\\/___)   "
+  ],
+  "model3d": [
+    "      /\\       ",
+    " /|  /__\\  |\\  ",
+    "/ | |<  >| | \\ ",
+    "\\ |  \\  /  | / ",
+    " \\|__/\\/\\__|/  ",
+    "    /____\\     "
+  ],
+  "plan": [
+    "  \\   ___   /  ",
+    "   \\ /   \\ /   ",
+    "  ( (o) (o) )  ",
+    "   \\   V   /   ",
+    "    \\_   _/    ",
+    "      \\_/      "
+  ],
+  "device": [
+    "___  .---.  ___",
+    "\\  \\/     \\/  /",
+    " \\=|  o o  |=/ ",
+    "  \\=\\     /=/  ",
+    "     '---'     ",
+    "    --===--    "
+  ],
+  "sound": [
+    "   _       _   ",
+    "  ( )----- ( ) ",
+    "   \\ | | | /   ",
+    "    \\| | |/    ",
+    "     \\___/     ",
+    "      ===      "
+  ],
+  "butler": [
+    "     .---.     ",
+    "   .'     '.   ",
+    "  (   o o   )  ",
+    "   '.  -  .'   ",
+    "     '---'     ",
+    "      >o<      "
+  ],
+  "genie": [
+    "    .-~~-.     ",
+    "   /  *   \\    ",
+    "  (  o   o )   ",
+    "   \\  ___ /    ",
+    "    '._  )     ",
+    "       ~~      "
+  ]
+}
+const reactions={idle:'( o )',pressed:'( - )',listening:'( ? )',busy:'( > )',error:'( ! )'}
+
 
 
 const guide={
@@ -534,7 +603,12 @@ function draw(){
   const role=$('role').value
   const level=$('level').value
   const face=presenter(level,role,active==='Map')
-  $('pose').textContent=face.pose+' '+face.name
+  const reaction=selected.state==='failed'||selected.state==='blocked'?'error':selected.state==='running'?'busy':'idle'
+  const symbol=level==='butler'?reactions[reaction]:face.pose
+  $('pose').textContent=symbol+' '+face.name
+  $('portrait').textContent=portraits[face.id==='self'?(level==='genie'?'genie':'butler'):role].join('\n')
+  $('portrait').hidden=$('plain').checked
+  $('portrait').setAttribute('aria-label',face.name+' / '+reaction)
   const revision=lifecycle.select([active,level,role,timeline.value,JSON.stringify(cursor)].join('/'))
   lifecycle.report(revision,'data','ready')
   const stage=selected.kind

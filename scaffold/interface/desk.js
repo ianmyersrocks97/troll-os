@@ -43,7 +43,12 @@ function draw(){
   const role=$('role').value
   const level=$('level').value
   const face=presenter(level,role,active==='Map')
-  $('pose').textContent=face.pose+' '+face.name
+  const reaction=selected.state==='failed'||selected.state==='blocked'?'error':selected.state==='running'?'busy':'idle'
+  const symbol=level==='butler'?reactions[reaction]:face.pose
+  $('pose').textContent=symbol+' '+face.name
+  $('portrait').textContent=portraits[face.id==='self'?(level==='genie'?'genie':'butler'):role].join('\n')
+  $('portrait').hidden=$('plain').checked
+  $('portrait').setAttribute('aria-label',face.name+' / '+reaction)
   const revision=lifecycle.select([active,level,role,timeline.value,JSON.stringify(cursor)].join('/'))
   lifecycle.report(revision,'data','ready')
   const stage=selected.kind
