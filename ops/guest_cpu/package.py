@@ -29,8 +29,10 @@ def package():
     blobs = {'probe.py': (HERE / 'probe.py').read_bytes().replace(b'\r\n', b'\n'),
              'run.sh': b'exec /usr/bin/python3 -IB /opt/hx/probe.py\n',
              'template.jinja': (OUT / 'nanbeige.jinja').read_bytes(),
+             'official.json': (OUT / 'official-prompt.json').read_bytes(),
              'vectors.json': (OUT / 'probe-vectors.json').read_bytes()}
     require(sha(blobs['template.jinja']) == TEMPLATE and sha(blobs['vectors.json']) == pin['probes_sha256'], 'probe')
+    require(sha(blobs['official.json']) == pin['reference_sha256'], 'official prompt vector')
     files = {'LICENSE', 'llama-server', 'libllama-server-impl.so', 'libggml-base.so.1.2.0',
              'libggml.so.1.2.0', 'libllama-common.so.1.1.1', 'libllama.so.1.1.1', 'libmtmd.so.1.1.1'}
     with tarfile.open(source) as t:
@@ -43,7 +45,7 @@ def package():
                 blobs[dest] = t.extractfile(m).read()
                 files.discard(name)
     require(not files and 'libggml-cpu-x64.so' in blobs, 'incomplete binary set')
-    dst = OUT / 'cpu-probe2.tar'
+    dst = OUT / 'cpu-probe3.tar'
     with tarfile.open(dst, 'w') as output:
         for name, data in sorted(blobs.items()):
             entry = tarfile.TarInfo(name)
@@ -56,6 +58,6 @@ def package():
 
 if __name__ == '__main__':
     record = package()
-    (OUT / 'cpu-probe2.json').write_text(json.dumps(record, indent=2))
+    (OUT / 'cpu-probe3.json').write_text(json.dumps(record, indent=2))
     print(record['payload_sha256'], record['size'])
 
