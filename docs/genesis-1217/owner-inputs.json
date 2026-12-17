@@ -1,0 +1,42 @@
+[
+  {
+    "name": "01-word-engine.png",
+    "bytes": 3491853,
+    "sha256": "d697ed65312c839e026aa0bf80a61090ea2cb470725cde1a24240615e14dce30"
+  },
+  {
+    "name": "02-genie-core.png",
+    "bytes": 2440907,
+    "sha256": "fe9650bd02ba90dbfc2074129bf67c2a5f897ab837146434ecabe5bab96075fb"
+  },
+  {
+    "name": "03-launch-menus.png",
+    "bytes": 2322339,
+    "sha256": "527b0d13eeaf5a693699b8c47f5dc18da81a0f1147794093735d5550a7502471"
+  },
+  {
+    "name": "04-work-surface.png",
+    "bytes": 2352221,
+    "sha256": "d65258c694d12ec16c5f94efe81133d1709b0ee0ef38fe3351e3de76d23c452a"
+  },
+  {
+    "name": "05-materials.png",
+    "bytes": 2402593,
+    "sha256": "a8c2b7478e9ab869293de21f4f1d882098bb543dab96b4eb5fbaeb0623065259"
+  },
+  {
+    "name": "HexGenieOS-Interface-Spec.md",
+    "bytes": 47106,
+    "sha256": "486dd8e0423a2986545cd82138ef4e1916853c14313c1b45a766e8132d8671b7"
+  },
+  {
+    "name": "HexGenieOS-Board-Prompts.md",
+    "bytes": 22024,
+    "sha256": "8af91b2422ae615ab956a856299e96db7ea2168e519727b5717effdd08351358"
+  },
+  {
+    "name": "Hex_Genesis_OS_Unified_Vision_and_Sourcebook.pdf",
+    "bytes": 49368634,
+    "sha256": "2499e23a3d9b5eb5482a44d5ec428cf102e18aae78b61412f84649a35a765f34"
+  }
+]
