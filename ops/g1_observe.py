@@ -9,12 +9,12 @@ import json
 from pathlib import Path
 import sys
 
-TRIAL = Path("D:/hive-work/genesis-cpu-1217")
+TRIAL = Path("D:/hive-work/genesis-cpu-v2-1217")
 SCRIPT = TRIAL / "ops/g1_dispatch.py"
 WORK = TRIAL.parent / "genesis-checks-1217"
-LEASE = WORK / "idle-diagnostic.json"
-DIAGNOSTIC = WORK / "orchard-comparison.json"
-EXPECTED = "a59ba869d7e8136ca87960b6736747d36864f775"
+LEASE = WORK / "idle-orchard-v2.json"
+DIAGNOSTIC = WORK / "orchard-v2-comparison.json"
+EXPECTED = "809e1c74e6ffb4d260d60cc50ec212543b67adb1"
 LAUNCHER = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
 
 
@@ -24,12 +24,17 @@ def comparison(scope):
     reply = scope.get("reply")
     expected = result if type(result) is dict else {}
     actual = reply if type(reply) is dict else {}
-    usage = actual.get("usage") or {}
+    usage = actual.get("usage") if type(actual.get("usage")) is dict else {}
     def count(n):
         return n if type(n) is int and 0 <= n <= 65536 else None
     return dict(
         route={"nanbeige":"primary","incumbent":"alternate"}.get(scope.get("name"),"unknown"),
         error_absent=node.error is None, connection_ended=node.error == "connection ended",
+        mode=scope.get("mode") if scope.get("mode") in ("disabled", "complete") else "unknown",
+        catalogue_denials=count(getattr(node, "denied_catalogues", None)),
+        catalogue_disconnects=count(getattr(node, "closed_catalogues", None)),
+        pre_http_resets=count(getattr(node, "unstarted_resets", None)),
+        transport_ok=getattr(node, "fault", None) is None,
         hits=count(node.hits), result_present=result is not None,
         finish_stop=actual.get("finish_reason") == "stop",
         text_equal=type(actual.get("text")) is str and
@@ -60,7 +65,7 @@ def diagnosis(error):
 def observe():
     if not (Path.cwd() == TRIAL.resolve(strict=True) == TRIAL and Path(sys.executable) == LAUNCHER
             and sys.flags.isolated and sys.dont_write_bytecode and __debug__
-            and sys.argv[1:] == ["--diagnose-orchard"] and LEASE.resolve(strict=True) == LEASE
+            and sys.argv[1:] == ["--verify-orchard-v2"] and LEASE.resolve(strict=True) == LEASE
             and not DIAGNOSTIC.exists()):
         raise SystemExit("Wrong diagnostic context")
     lease = json.loads(LEASE.read_bytes())

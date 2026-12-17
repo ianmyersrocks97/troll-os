@@ -43,13 +43,37 @@ class Observe(unittest.TestCase):
                 host.restore("before")
             invoke.assert_not_called()
 
+    def test_checked_frame_and_malformed_usage(self):
+        def run():
+            # Observe a disposable frame bearing the same filename and locals.
+            def invoke():
+                node=SimpleNamespace(error=None,hits=1,denied_catalogues=2,closed_catalogues=1,unstarted_resets=1)
+                mode="complete"
+                reply={"usage":"content sentinel"}
+                raise ValueError("fault sentinel")
+            invoke.__code__=invoke.__code__.replace(co_filename=str(obs.SCRIPT))
+            invoke()
+        try:
+            run()
+        except ValueError as exc:
+            row=obs.diagnosis(exc)
+        self.assertNotIn("sentinel",str(row))
+        self.assertEqual(row["check"]["mode"],"complete")
+        self.assertEqual(row["check"]["catalogue_disconnects"],1)
+        self.assertEqual(row["check"]["pre_http_resets"],1)
+        self.assertFalse(row["check"]["usage_equal"])
+
     def test_diagnostic_is_distinct_and_anchored(self):
+        self.assertNotEqual(host.OUTPUT,host.WORK/"orchard-diagnostic.log")
+        self.assertNotEqual(host.LEASE,host.WORK/"idle-diagnostic.json")
+        self.assertNotEqual(obs.DIAGNOSTIC,host.WORK/"orchard-comparison.json")
         self.assertNotEqual(host.OUTPUT,host.WORK/"orchard-failover.log")
         self.assertNotEqual(host.LEASE,host.WORK/"idle-window.json")
         self.assertEqual(obs.LEASE, host.LEASE)
         self.assertEqual(obs.EXPECTED, host.BASE)
         for name,pin in (("harbor_primary",host.PRIMARY),("orchard_attempt1",host.FAILED),
-                         ("orchard_recovery1",host.RECOVERY)):
+                         ("orchard_recovery1",host.RECOVERY),("orchard_attempt2",host.PREVIOUS),
+                         ("orchard_failure2",host.TRANSPORT)):
             self.assertEqual(host.sha(host.ROOT/f"receipts/g1_{name}.json"),pin)
         self.assertEqual(host.sha(host.OBSERVER),host.OBSERVER_SHA)
 

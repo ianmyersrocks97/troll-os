@@ -10,14 +10,14 @@ import time
 import psutil
 
 ROOT = Path(__file__).resolve().parents[1]
-TRIAL = ROOT.parent / "genesis-cpu-1217"
+TRIAL = ROOT.parent / "genesis-cpu-v2-1217"
 WORK = ROOT.parent / "genesis-checks-1217"
 PY = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
 LMS = Path.home() / ".lmstudio/bin/lms.exe"
 LMS_SHA = "ad871109a0f04ee09afd6960d01303368bc1817394c4586853143f7d8da264cb"
 PRIMARY = "b3eecba9fafa27d460c577659324e6be66180df2a832bda965453e63ef5052a5"
-BASE = "a59ba869d7e8136ca87960b6736747d36864f775"
-ANCHOR = "cd2c46dd84d1b02a2c3597730e6d9bff462c227644e73c0415495dadabcd2803"
+BASE = "809e1c74e6ffb4d260d60cc50ec212543b67adb1"
+ANCHOR = "e745150f2d5014e139256dfaa02a197a8d7b6710be3bc31fd3f08245a8e16228"
 MODEL = "openai/gpt-oss-20b"
 VARIANT = MODEL+"@mxfp4"
 EXPECTED = dict(type="llm", modelKey=MODEL, format="gguf", selectedVariant=VARIANT, identifier=MODEL,
@@ -29,12 +29,14 @@ LIVE_PORTS = {1234,4000,8080,4318}
 GIB = 1<<30
 MINIMUM = 23*GIB
 PREFERRED = MINIMUM+int(1.3*GIB)  # leave room for LiteLLM and control process
-OUTPUT = WORK / "orchard-diagnostic.log"
-LEASE = WORK / "idle-diagnostic.json"
+OUTPUT = WORK / "orchard-v2.log"
+LEASE = WORK / "idle-orchard-v2.json"
 OBSERVER = ROOT / "ops/g1_observe.py"
-OBSERVER_SHA = "2ee003804cb2123ef532e56144025d4b6fb3438bb57a6ca612c7d663575821f5"
+OBSERVER_SHA = "811c1b58ec466fc2ebfce0796644644640b4198d2be54e5ff4c5117108955528"
 FAILED = "9cba186697bf935674d038e7a8bb793a78891dffb546784b1778abd46e285fed"
 RECOVERY = "a7377115f3dbf7dcc9fd406485bf9a1bb4e09acf922cc395c199e647caccefb9"
+PREVIOUS = "8dc6066c530e25af3eb4c49a6643eee8911a379dc2dc5b3e846d04aa8b8cbe02"
+TRANSPORT = "9193577a7bd64f6c12ab41cf65126e782e34f215a6c44a0e286fd9b4f00ee137"
 
 
 def require(ok,why):
@@ -107,6 +109,8 @@ def guard():
     require(sha(ROOT/"receipts/g1_harbor_primary.json")==PRIMARY,"missing primary pass")
     require(sha(ROOT/"receipts/g1_orchard_attempt1.json")==FAILED and
             sha(ROOT/"receipts/g1_orchard_recovery1.json")==RECOVERY and
+            sha(ROOT/"receipts/g1_orchard_attempt2.json")==PREVIOUS and
+            sha(ROOT/"receipts/g1_orchard_failure2.json")==TRANSPORT and
             sha(OBSERVER)==OBSERVER_SHA,"prior result, restoration or observer drift")
     require(subprocess.check_output(["git","rev-parse","HEAD"],cwd=TRIAL,text=True).strip()==BASE
             and sha(TRIAL/"ops/g1_trial_release.py")==ANCHOR,"unreviewed trial base")
@@ -127,16 +131,18 @@ def restore(before):
 
 def main():
     guard()
-    require(not OUTPUT.exists() and not LEASE.exists() and not (WORK/"orchard-comparison.json").exists(),
+    require(not OUTPUT.exists() and not LEASE.exists() and not (WORK/"orchard-v2-comparison.json").exists(),
             "trial already recorded")
+    require(not (WORK/"builder6-running").exists(),"a builder is in use")
     before=snapshot(True)
     record=dict(review_base=BASE,anchor=ANCHOR,observer_sha256=OBSERVER_SHA,prior_failure=FAILED,
+                prior_diagnostic=TRANSPORT,prior_restored=PREVIOUS,
                 model=MODEL,started=datetime.now(timezone.utc).isoformat(),
                 before_available=free(),settings=before[1],temporary_unload=False,restored=False)
     if sys.argv[1:]==["--check"]:
         print(json.dumps(record,sort_keys=True))
         return
-    require(sys.argv[1:]==["--diagnose-orchard"],"use --check or --diagnose-orchard")
+    require(sys.argv[1:]==["--verify-orchard-v2"],"use --check or --verify-orchard-v2")
     time.sleep(4)
     require(before==snapshot(True),"model or owner stack changed")
     guard()
@@ -153,7 +159,7 @@ def main():
         require(record["trial_available"]>PREFERRED,"insufficient RAM for two-model trial")
         guard()
         with OUTPUT.open("xb") as f:
-            p=subprocess.run([str(PY),"-IB",str(OBSERVER),"--diagnose-orchard"],
+            p=subprocess.run([str(PY),"-IB",str(OBSERVER),"--verify-orchard-v2"],
                              cwd=TRIAL,stdin=subprocess.DEVNULL,stdout=f,timeout=2100)
         record["exit"]=p.returncode
         require(p.returncode in (0,2),"trial failed")
