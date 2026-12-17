@@ -1,0 +1,42 @@
+{
+  "scope": "Static Debian CPython 3.13.5 DBOS wheel review only",
+  "disposition": "EXTEND",
+  "target": "amd64 trixie",
+  "windows_three": {
+    "admission": "NOT_RUN",
+    "bundled_libraries": 14,
+    "closure_sha256": "d329e88ee01985b1b8a7aa26b81e3d7afda341cccfe325755d50e36c46439872",
+    "compressed_bytes": 5383328,
+    "marker_edges": 13,
+    "regular_files": 149,
+    "runtime": "NOT_RUN",
+    "static": "PASS",
+    "supplement_sha256": "9259536f14db6925c685241cd2cc709b9ea1c9c1d80504b98947529703399bc8",
+    "system_libraries": 9,
+    "version_namespace_checks": 124,
+    "wheel_files_read": 3
+  },
+  "wsl_all": {
+    "admission": "NOT_RUN",
+    "bundled_libraries": 14,
+    "closure_sha256": "d329e88ee01985b1b8a7aa26b81e3d7afda341cccfe325755d50e36c46439872",
+    "compressed_bytes": 8359647,
+    "marker_edges": 13,
+    "regular_files": 643,
+    "runtime": "NOT_RUN",
+    "static": "PASS",
+    "supplement_sha256": "9259536f14db6925c685241cd2cc709b9ea1c9c1d80504b98947529703399bc8",
+    "system_libraries": 9,
+    "version_namespace_checks": 124,
+    "wheel_files_read": 11
+  },
+  "tests": {"windows": {"passed": 16, "skipped": 0}, "wsl": {"passed": 16, "skipped": 0}},
+  "single_shared_environment": "BLOCKED",
+  "separate_environment": "NOT_RUN",
+  "reason": "CMP manifest pins PyYAML 6.0.3, the DBOS wheel selection pins 6.0.4, and Debian python3-yaml is 6.0.2-1+b2.",
+  "installation": "NOT_RUN",
+  "imports": "NOT_RUN",
+  "guest": "NOT_RUN",
+  "license_review": "NOT_RUN",
+  "native_vulnerability_review": "NOT_RUN"
+}

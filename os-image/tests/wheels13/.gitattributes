@@ -1,0 +1,3 @@
+# Preserve the bytes checked by verify.py across Windows and WSL.
+dbos-cp313.lock text eol=lf
+supplement.lock.json text eol=lf

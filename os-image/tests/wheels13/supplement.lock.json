@@ -1,0 +1,422 @@
+{
+  "closure_sha256": "d329e88ee01985b1b8a7aa26b81e3d7afda341cccfe325755d50e36c46439872",
+  "inert_windows_resources": {
+    "greenlet/platform/setup_switch_x64_masm.cmd": "6690a5509794d2e8c43d24d63527a93f45b67fd5e2610280f10292a15a2ef045",
+    "greenlet/platform/switch_arm64_masm.obj": "0e62e7201fe2728107033d676ae7bfa493d366047d12533bf8d9b3b6bfa8f7f5",
+    "greenlet/platform/switch_x64_masm.obj": "18db5337161da3b89d15462c42ffa6ad75a0c93e4427ddfef6af7494deacbed4"
+  },
+  "libraries": {
+    "greenlet/_greenlet.cpython-313-x86_64-linux-gnu.so": {
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libstdc++.so.6"
+      ],
+      "paths": [],
+      "sha256": "8ff8068805bf2060d0f813448e06d033a0b171c10606578206cea51c3899e0b9"
+    },
+    "greenlet/tests/_test_extension.cpython-313-x86_64-linux-gnu.so": {
+      "needed": [
+        "libc.so.6",
+        "libpthread.so.0"
+      ],
+      "paths": [],
+      "sha256": "ccece93b87ef1ea355379c3ce29fe2b907dd264c97c38b28e714241c3cadf2a1"
+    },
+    "greenlet/tests/_test_extension_cpp.cpython-313-x86_64-linux-gnu.so": {
+      "needed": [
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libstdc++.so.6"
+      ],
+      "paths": [],
+      "sha256": "ff5e812183e04777018488877ca35290af81269a9d2d6fbbe6e39ac1e31cf682"
+    },
+    "psycopg_binary.libs/libcom_err-2abe824b.so.2.1": {
+      "needed": [
+        "ld-linux-x86-64.so.2",
+        "libc.so.6",
+        "libpthread.so.0"
+      ],
+      "paths": [],
+      "sha256": "5426dcb54dd01c9eedda05e2179f0e47114e8b48a534ffe9e94916e79471b257"
+    },
+    "psycopg_binary.libs/libcom_err-55c5739a.so.3.0": {
+      "needed": [
+        "libc.so.6",
+        "libkeyutils-dfe70bd6.so.1.5",
+        "libkrb5support-93fbab13.so.0.1",
+        "libresolv.so.2"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "c4455194ec84307401ae1dc0049e53703d383c1f1094e613e4a54b19f90094e3"
+    },
+    "psycopg_binary.libs/libcrypt-bc2db45e.so.1": {
+      "needed": [
+        "libc.so.6"
+      ],
+      "paths": [],
+      "sha256": "e2a6f6ff300e287a60dfc0c6fdb76ee01e333068df7c60b4e87453d942ccda65"
+    },
+    "psycopg_binary.libs/libcrypto-68d0580c.so.3": {
+      "needed": [
+        "libc.so.6",
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libz.so.1"
+      ],
+      "paths": [],
+      "sha256": "d51b9316bcdaed684fc8e7f852ffa1efc18aad73ffe20d58c7b42690c58b2f82"
+    },
+    "psycopg_binary.libs/libgssapi_krb5-923083ce.so.2.2": {
+      "needed": [
+        "libc.so.6",
+        "libcom_err-55c5739a.so.3.0",
+        "libdl.so.2",
+        "libk5crypto-459efceb.so.3.1",
+        "libkeyutils-dfe70bd6.so.1.5",
+        "libkrb5-f18b4d11.so.3.3",
+        "libkrb5support-93fbab13.so.0.1",
+        "libresolv.so.2"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "7355c441d02abe41d34959c6f51caa5fac17014799935673ad3cb987b03226e4"
+    },
+    "psycopg_binary.libs/libk5crypto-459efceb.so.3.1": {
+      "needed": [
+        "libc.so.6",
+        "libkeyutils-dfe70bd6.so.1.5",
+        "libkrb5support-93fbab13.so.0.1",
+        "libresolv.so.2"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "f4901987c99506969fb156c455d3774fad5aad7bff950fd572dfab8a59a901a6"
+    },
+    "psycopg_binary.libs/libkeyutils-dfe70bd6.so.1.5": {
+      "needed": [
+        "libc.so.6",
+        "libdl.so.2"
+      ],
+      "paths": [],
+      "sha256": "c29e41b03cf4b2dffbfb4960946e2b42f82c0ca5d53d231d3f0fc597ba274488"
+    },
+    "psycopg_binary.libs/libkrb5-f18b4d11.so.3.3": {
+      "needed": [
+        "libc.so.6",
+        "libcom_err-55c5739a.so.3.0",
+        "libk5crypto-459efceb.so.3.1",
+        "libkeyutils-dfe70bd6.so.1.5",
+        "libkrb5support-93fbab13.so.0.1",
+        "libresolv.so.2"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "066e6f8c94967fa3f91f0c723834bde429a18a387e8ec791d34ac56c05bf975b"
+    },
+    "psycopg_binary.libs/libkrb5support-93fbab13.so.0.1": {
+      "needed": [
+        "libc.so.6",
+        "libdl.so.2",
+        "libkeyutils-dfe70bd6.so.1.5",
+        "libresolv.so.2"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "3404c3db9216ffbbe10f13e5b65b122e1ac6744082c639891f69f0ef28711a2f"
+    },
+    "psycopg_binary.libs/liblber-7b3e3cc5.so.2.0.200": {
+      "needed": [
+        "libc.so.6",
+        "libresolv.so.2"
+      ],
+      "paths": [],
+      "sha256": "42e1b323980f325b3fc45b888d026a8fd8cb669997b54885f863f50e48f8f6ef"
+    },
+    "psycopg_binary.libs/libldap-fb847fea.so.2.0.200": {
+      "needed": [
+        "libc.so.6",
+        "libcrypto-68d0580c.so.3",
+        "liblber-7b3e3cc5.so.2.0.200",
+        "libpthread.so.0",
+        "libresolv.so.2",
+        "libsasl2-84219a89.so.3.0.0",
+        "libssl-aac218c3.so.3"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "555d2a4db01a81672a64b186e4850af4ce9fde08ebd1e18e55f2b12fe69ea777"
+    },
+    "psycopg_binary.libs/libpq-2d6290c1.so.5.18": {
+      "needed": [
+        "libc.so.6",
+        "libcrypto-68d0580c.so.3",
+        "libgssapi_krb5-923083ce.so.2.2",
+        "libldap-fb847fea.so.2.0.200",
+        "libm.so.6",
+        "libpthread.so.0",
+        "libssl-aac218c3.so.3"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "4850256b2fbc553e29412691183f26a895a9066aa08cc89efd9a82a9bd667ad6"
+    },
+    "psycopg_binary.libs/libsasl2-84219a89.so.3.0.0": {
+      "needed": [
+        "libc.so.6",
+        "libcom_err-2abe824b.so.2.1",
+        "libcrypt-bc2db45e.so.1",
+        "libdl.so.2",
+        "libgssapi_krb5-923083ce.so.2.2",
+        "libk5crypto-459efceb.so.3.1",
+        "libkrb5-f18b4d11.so.3.3",
+        "libkrb5support-93fbab13.so.0.1",
+        "libresolv.so.2"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "a01821d4716316892f28751616ad586f679ec66bc18a775205e1a0fab579f00b"
+    },
+    "psycopg_binary.libs/libssl-aac218c3.so.3": {
+      "needed": [
+        "libc.so.6",
+        "libcrypto-68d0580c.so.3",
+        "libdl.so.2",
+        "libpthread.so.0",
+        "libz.so.1"
+      ],
+      "paths": [
+        "$ORIGIN"
+      ],
+      "sha256": "76db0a81056fb461eac2de9da90c3e0da5334c605b5bef4d46fcfcb7703bac92"
+    },
+    "psycopg_binary/_psycopg.cpython-313-x86_64-linux-gnu.so": {
+      "needed": [
+        "libc.so.6",
+        "libpq-2d6290c1.so.5.18",
+        "libpthread.so.0"
+      ],
+      "paths": [
+        "$ORIGIN/../psycopg_binary.libs"
+      ],
+      "sha256": "6ef7ad5abf76ee73999cbbd423a42ed50271efb2ebc095c85ae44e4f44735370"
+    },
+    "psycopg_binary/pq.cpython-313-x86_64-linux-gnu.so": {
+      "needed": [
+        "libc.so.6",
+        "libpq-2d6290c1.so.5.18",
+        "libpthread.so.0"
+      ],
+      "paths": [
+        "$ORIGIN/../psycopg_binary.libs"
+      ],
+      "sha256": "b5a70bc65365fe9d25669b4465330336c886f0c0c3ecc3bf5b31dd6ba184026e"
+    },
+    "yaml/_yaml.cpython-313-x86_64-linux-gnu.so": {
+      "needed": [
+        "libc.so.6",
+        "libpthread.so.0"
+      ],
+      "paths": [],
+      "sha256": "e5c555e8a563534a4e7bb8fd5d4eab8bb454b40949b08b83eb5c312d50f6b2b4"
+    }
+  },
+  "linkage": {
+    "bundled": [
+      "libcom_err-2abe824b.so.2.1",
+      "libcom_err-55c5739a.so.3.0",
+      "libcrypt-bc2db45e.so.1",
+      "libcrypto-68d0580c.so.3",
+      "libgssapi_krb5-923083ce.so.2.2",
+      "libk5crypto-459efceb.so.3.1",
+      "libkeyutils-dfe70bd6.so.1.5",
+      "libkrb5-f18b4d11.so.3.3",
+      "libkrb5support-93fbab13.so.0.1",
+      "liblber-7b3e3cc5.so.2.0.200",
+      "libldap-fb847fea.so.2.0.200",
+      "libpq-2d6290c1.so.5.18",
+      "libsasl2-84219a89.so.3.0.0",
+      "libssl-aac218c3.so.3"
+    ],
+    "extensions": 6,
+    "system": [
+      "ld-linux-x86-64.so.2",
+      "libc.so.6",
+      "libdl.so.2",
+      "libgcc_s.so.1",
+      "libm.so.6",
+      "libpthread.so.0",
+      "libresolv.so.2",
+      "libstdc++.so.6",
+      "libz.so.1"
+    ],
+    "version_checks": 124
+  },
+  "project_count": 11,
+  "providers": {
+    "ld-linux-x86-64.so.2": {
+      "archive_sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+      "package": "libc6",
+      "sha256": "b2df024c2ba0a5885e975534a53531a4af5294a1427deb5518ceea2280e8fdd5",
+      "version": "2.41-12+deb13u6"
+    },
+    "libc.so.6": {
+      "archive_sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+      "package": "libc6",
+      "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde",
+      "version": "2.41-12+deb13u6"
+    },
+    "libdl.so.2": {
+      "archive_sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+      "package": "libc6",
+      "sha256": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872",
+      "version": "2.41-12+deb13u6"
+    },
+    "libgcc_s.so.1": {
+      "archive_sha256": "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150",
+      "package": "libgcc-s1",
+      "sha256": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af",
+      "version": "14.2.0-19"
+    },
+    "libm.so.6": {
+      "archive_sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+      "package": "libc6",
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+      "version": "2.41-12+deb13u6"
+    },
+    "libpthread.so.0": {
+      "archive_sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+      "package": "libc6",
+      "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
+      "version": "2.41-12+deb13u6"
+    },
+    "libresolv.so.2": {
+      "archive_sha256": "e9bb3497fa0def62266ef6300d07ce830ef52d52922352723417d3719ef87f0e",
+      "package": "libc6",
+      "sha256": "4e4dacbfc4a346b8ec1ac2a5ebed3899a00352824a3b6a703ff695053c7c1078",
+      "version": "2.41-12+deb13u6"
+    },
+    "libstdc++.so.6": {
+      "archive_sha256": "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0",
+      "package": "libstdc++6",
+      "sha256": "972bb2a18b71140dab0240f8a1f68ab3fb1d56bcd4c4f824a91b70888faf5a00",
+      "version": "14.2.0-19"
+    },
+    "libz.so.1": {
+      "archive_sha256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+      "package": "zlib1g",
+      "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+    }
+  },
+  "resolved_edges": 13,
+  "root": "dbos==3.7.0",
+  "runtime": "NOT_RUN",
+  "schema": "debian-cp313-wheel-supplement-v1",
+  "scope": "static-proposal",
+  "sources": {
+    "debian": "08c0b66afaa539e0fc72cc9717a13117f700707eaee371b70b1c6538d72e7c59",
+    "markers": "3013e9158a8ecc054b0886a9d6c0b389f55dcbf4dbcb323010b5b9ff169c2b5b",
+    "pins_lf": "99662a1760e057ca8d574213dcc67e9155423685c5e0babfa01454dc6d9a65b6",
+    "projection": "967fdac2658aae92823eeab21444e2f5b6688d8ccf46fd145b2ea5b040792f71",
+    "requirements": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
+    "tags": "46de08611d933fd09e26f28fd3988cea7dcfba37da747ab3cc27b5869a21eb76"
+  },
+  "target": "Debian trixie amd64 CPython 3.13.5 glibc 2.41",
+  "wheels": {
+    "greenlet": {
+      "blake2b_256": "85cbab0c123c514ed4e94c0dc9ee2e86362633e6b998cfc05de7fc9ac2eb9690",
+      "filename": "greenlet-3.5.6-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+      "license": "MIT AND PSF-2.0",
+      "license_files": {
+        "LICENSE": "769831d6e5dfaf2c20802faccff1fafb4c2025dd8f6253dfa47fcad59d4d0979",
+        "LICENSE.PSF": "e5ff3c23c110e494cd7d736c10fd96d462457bafeca310840db6527298c7d46b"
+      },
+      "metadata_sha256": "b9b4cbbc1f3165e50fbc4696c433fe82b8a151fde65eede28fb6ec5efb3e1fab",
+      "regular_files": 99,
+      "release": "https://pypi.org/pypi/greenlet/3.5.6/json",
+      "release_sha256": "c7dc3bdf600092ea1294ae9fac80198bb2b463943668f410f5174c16a4761d74",
+      "requires_dist": [
+        "Sphinx; extra == \"docs\"",
+        "furo; extra == \"docs\"",
+        "objgraph; extra == \"test\"",
+        "psutil; extra == \"test\"",
+        "setuptools; extra == \"test\""
+      ],
+      "requires_python": ">=3.10",
+      "sbom": [],
+      "sha256": "f98e8215e172f567ce80eeaed9107fb4d32b6c44f26983d9b8334658136a205a",
+      "size": 623779,
+      "tags": [
+        "cp313-cp313-manylinux_2_24_x86_64",
+        "cp313-cp313-manylinux_2_28_x86_64"
+      ],
+      "url": "https://files.pythonhosted.org/packages/85/cb/ab0c123c514ed4e94c0dc9ee2e86362633e6b998cfc05de7fc9ac2eb9690/greenlet-3.5.6-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl"
+    },
+    "psycopg-binary": {
+      "blake2b_256": "7e4956885ae7a1596d3de285da9857058a5213d53b4bc2a68f7f162d48c07de6",
+      "filename": "psycopg_binary-3.3.10-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "license": "LGPL-3.0-only",
+      "license_files": {
+        "LICENSE.txt": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+      },
+      "metadata_sha256": "b1283b3fa049c5e737e77d62dc4e0db59f8d41d74d6433ddb1b6a423e3be50d0",
+      "regular_files": 26,
+      "release": "https://pypi.org/pypi/psycopg-binary/3.3.10/json",
+      "release_sha256": "18e8a9b472f88434a9ae79c4cfc17962116555fe32ab19ae81397138ee149efc",
+      "requires_dist": [],
+      "requires_python": ">=3.10",
+      "sbom": [
+        "cyrus-sasl-lib@2.1.26-24.el7_9",
+        "keyutils-libs@1.5.8-3.el7",
+        "libcom_err@1.42.9-19.el7",
+        "psycopg_binary@3.3.10"
+      ],
+      "sha256": "af0800674809826be11e4889307d910e8a668debbcf0fbbb5e27d815e2ad1595",
+      "size": 3921090,
+      "tags": [
+        "cp313-cp313-manylinux2014_x86_64",
+        "cp313-cp313-manylinux_2_17_x86_64"
+      ],
+      "url": "https://files.pythonhosted.org/packages/7e/49/56885ae7a1596d3de285da9857058a5213d53b4bc2a68f7f162d48c07de6/psycopg_binary-3.3.10-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+    },
+    "pyyaml": {
+      "blake2b_256": "70f2f280d52f22f6d9853517d02495c02fbf4c80214fae8ca498efa8605013da",
+      "filename": "pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "license": "MIT",
+      "license_files": {
+        "LICENSE": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4"
+      },
+      "metadata_sha256": "ad52ca347a4edcd0d4e10b51cd2e6e7107842313fa10c9206a70ce44ed65a760",
+      "regular_files": 24,
+      "release": "https://pypi.org/pypi/pyyaml/6.0.4/json",
+      "release_sha256": "12cf6f404345ffafedf1acb544a6a09e7708df4c42fb62c36aef1435521d539c",
+      "requires_dist": [],
+      "requires_python": ">=3.10",
+      "sbom": [],
+      "sha256": "50588147ab2c6a59b5f990a4905db80899a6c2bd197e046a6201f1e67587e794",
+      "size": 838459,
+      "tags": [
+        "cp313-cp313-manylinux2014_x86_64",
+        "cp313-cp313-manylinux_2_17_x86_64",
+        "cp313-cp313-manylinux_2_28_x86_64"
+      ],
+      "url": "https://files.pythonhosted.org/packages/70/f2/f280d52f22f6d9853517d02495c02fbf4c80214fae8ca498efa8605013da/pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl"
+    }
+  }
+}
