@@ -17,6 +17,11 @@ SCOPE = "offline-project-documents-v1"
 COMPARE = "Using only these local notes, what changed between the two versions? Cite each change and save an editable summary."
 ORIGINAL = "Using only these local notes, what changed in the booking deadline?"
 
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import resolve_hive_root  # noqa: E402
+
 
 def alive():
     assert not any(os.path.lexists(p) for p in (ROOT / "STOP", ROOT / "ledger/overseer/STOP"))
@@ -224,7 +229,7 @@ def main():
     assert sys.flags.isolated and sys.dont_write_bytecode and not sys.flags.optimize and os.getuid() == 1000
     alive()
     parser = argparse.ArgumentParser()
-    parser.add_argument("--cmp", type=Path, default=Path("/mnt/c/hive-work/cmp"))
+    parser.add_argument("--cmp", type=Path, default=resolve_hive_root(os_name="posix"))
     parser.add_argument("--security", action="store_true")
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT / "os-image/hive"))

@@ -14,8 +14,12 @@ import uuid
 from PIL import Image, ImageOps, _imaging, __version__
 
 ROOT = Path(__file__).resolve().parents[2]
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_SRC  # noqa: E402
 HOME = ROOT / "runtime/poseidon"
-SOURCE = Path("C:/hive-work/cmp/src")
+SOURCE = HIVE_SRC
 LIMIT = 16 * 1024 * 1024
 PROVIDER = "Pillow 12.3.0 / LANCZOS / exif-transpose / v1"
 SCOPE = "poseidon.selected-stills.local-review.v1"

@@ -9,7 +9,7 @@
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 # the owner repo is read-only through the Windows mount; the bridge pins its sha256 and import closure
-export HIVE_EXECUTOR_SRC=${HIVE_EXECUTOR_SRC:-/mnt/c/hive-work/cmp/scripts/project_run.py}
+export HIVE_EXECUTOR_SRC=${HIVE_EXECUTOR_SRC:-/mnt/d/Repos/hive-ai/scripts/project_run.py}
 V=${HIVE_LINUX_VENV:-/home/hexgenie/s0-06/venv-r2}/bin/python
 mkdir -p /home/hexgenie/s0-06
 W=$(mktemp -d /home/hexgenie/s0-06/work-XXXXXXXX)

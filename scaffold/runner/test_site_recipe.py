@@ -16,7 +16,11 @@ BASE = Path("D:/hive-work/hx-resume-20261213/integration")
 LEDGER = BASE / "ledger/overseer"
 PACKET = LEDGER / "packets/W11/a1"
 PYTHON = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
-OWNER = Path("C:/hive-work/cmp")
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_ROOT  # noqa: E402
+OWNER = HIVE_ROOT
 CLOSURE = BASE / "scaffold/durable/executor_dependencies.json"
 START = time.monotonic()
 GROUPS = {"test": ("original", "transfer", "resume"), "contract": ("contract",), "security": ("security",)}

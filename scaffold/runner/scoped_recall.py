@@ -7,9 +7,15 @@ import os
 import re
 import sqlite3
 import stat
+import sys
 from pathlib import Path
 
 from scaffold.runner import stage_receipt as w04
+
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_SRC  # noqa: E402
 
 LEDGER = Path("D:/hive-work/hx-resume-20261213/integration/ledger/overseer")
 PACKET = LEDGER / "packets/HI-03-SCOPE/a1"
@@ -128,7 +134,7 @@ class Trial:
         self.authority = w04.ReceiptHost(root)
         from hive import memory_store, storage
         for mod in (memory_store, storage):
-            require(Path(mod.__file__) == Path("C:/hive-work/cmp/src") / (mod.__name__.replace(".", "/") + ".py"))
+            require(Path(mod.__file__).resolve() == (HIVE_SRC / (mod.__name__.replace(".", "/") + ".py")).resolve())
         require(seal(root) == checkpoint["seal"])
         self.store = storage.Store(self.destination.parent)
         self.memory = memory_store.MemoryStore(self.store)

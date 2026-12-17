@@ -6,6 +6,7 @@ import json
 import os
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import dataclass
@@ -16,12 +17,17 @@ from types import MappingProxyType
 from scaffold.runner import file_primitives as files, media_primitives as media, stage_receipt as stage
 from scaffold.runner.file_primitives import _require
 
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_PKG  # noqa: E402
+
 ROOT = Path("D:/hive-work/hx-resume-20261213/integration")
 LEDGER = ROOT / "ledger/overseer"
 PACKET = LEDGER / "packets/W13-FILE/a1"
 SHELL = Path("C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")
 LIB = Path("C:/Windows/Microsoft.NET/assembly/GAC_MSIL/System.Speech/v4.0_4.0.0.0__31bf3856ad364e35/System.Speech.dll")
-HELPER = Path("C:/hive-work/cmp/src/hive/windows_speech.ps1")
+HELPER = HIVE_PKG / "windows_speech.ps1"
 PINS = MappingProxyType({
     SHELL: "95ce2acbc6cd9d7f4a22759d39a8d40fc2a53ceeecf068ef856849f0d2076961",
     LIB: "a5824a64a0e976fe257503c9c603e2bb04db47e42f99c2ea4ad8f44e3daefe38",

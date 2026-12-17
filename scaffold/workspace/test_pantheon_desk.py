@@ -21,7 +21,11 @@ PACKET = LEDGER / "packets/W15-WORKSPACE/a1"
 UI = LEDGER / "packets/W15/a1"
 PYTHON = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
 SITE = PYTHON.parents[1] / "Lib/site-packages"
-OWNER = Path("C:/hive-work/cmp")
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_ROOT  # noqa: E402
+OWNER = HIVE_ROOT
 SOURCE = BASE / "scaffold/workspace/pantheon_desk.py"
 CLOSURE = BASE / "scaffold/durable/executor_dependencies.json"
 START = time.monotonic()

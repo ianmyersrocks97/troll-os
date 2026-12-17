@@ -13,6 +13,11 @@ from unittest.mock import patch
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+_ROOT = Path(__file__).resolve().parents[2]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+from scaffold.hive_root import HIVE_PKG  # noqa: E402
+
 from ops.typed_genie import genie, host, proof
 
 JOB = "wo-0123456789abcdef"
@@ -132,7 +137,7 @@ class Source(unittest.TestCase):
 class Boundaries(unittest.TestCase):
     def hook(self, worker):
         home = host.WORK / "trial-a1b2c3d4"
-        w28 = SimpleNamespace(HIVE=Path("C:/hive-work/cmp/src/hive"))
+        w28 = SimpleNamespace(HIVE=HIVE_PKG)
         with patch.object(sys, "addaudithook") as add:
             active = host.restrict(home, w28, worker=worker)
             return home, add.call_args.args[0], active
@@ -166,7 +171,7 @@ class Boundaries(unittest.TestCase):
         home, worker, active = self.hook(True)
         _, owner, _ = self.hook(False)
         command = subprocess.list2cmdline(host.worker_argv(home))
-        adapter = Path("C:/hive-work/cmp/src/hive")
+        adapter = HIVE_PKG
         rank = subprocess.list2cmdline([str(host.PYTHON), "-I", str(adapter / "pantheon_operator_adapter.py"),
                                        "run", "pantheon.lexrank", str(adapter / "pantheon_operators.py")])
         with patch.object(host, "stopped", return_value=False):

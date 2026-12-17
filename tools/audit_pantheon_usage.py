@@ -13,8 +13,13 @@ import json
 from pathlib import Path
 import sys
 
+_HIVE = Path(__file__).resolve().parents[1]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_PKG  # noqa: E402
 
-SOURCE = Path("C:/hive-work/cmp/src/hive")
+
+SOURCE = HIVE_PKG
 CONSOLE = "f93c9ae3dc2e056548f49a3aba7695fd2aff4006c68c1b5d2fc13ae8a33380cd"
 RUNTIME = "8401c851e78fe9c2f0777a074035a4a2d07b47c8a02f10c1d9e9819411b03782"
 

@@ -35,7 +35,10 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SRC = Path(os.environ.get("HIVE_EXECUTOR_SRC", "C:/hive-work/cmp/scripts/project_run.py"))
+if str(HERE.parents[1]) not in sys.path:
+    sys.path.insert(0, str(HERE.parents[1]))
+from scaffold.hive_root import HIVE_EXECUTOR_SRC  # noqa: E402
+SRC = HIVE_EXECUTOR_SRC
 FROZEN_SHA256 = "94baaf9b1bb7c604055e42a89940963c9fd28d52ec5995a40ecc34756964d978"
 FROZEN_FROM = "C:/hive-work/cmp @ e0b88cd5a23fcb83edca30934b4fef0b2c393f94 (build/prototype)"
 MANIFEST = HERE / "executor_dependencies.json"

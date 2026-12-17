@@ -13,9 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from scaffold.runner import pantheon_memory as m
 
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_PKG  # noqa: E402
+
 
 def pinned_store():
-    path = Path("C:/hive-work/cmp/src/hive/storage.py")
+    path = HIVE_PKG / "storage.py"
     pins = json.loads((ROOT / "scaffold/durable/executor_dependencies.json").read_bytes())
     source = path.read_bytes()
     m.require(sha256(source).hexdigest() == pins["files"]["src/hive/storage.py"])

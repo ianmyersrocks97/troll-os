@@ -15,9 +15,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT))
 from scaffold.creative.build import BLENDER, TOOLS, approved, require, run, sha
+from scaffold.hive_root import HIVE_SRC  # noqa: E402
 
 FIXTURE = ROOT / "artifacts/notes-film-yg1u6gfk"
-STORE = Path("C:/hive-work/cmp/src")
+STORE = HIVE_SRC
 PYTHON = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
 SCRIPT = HERE/"inspect_scene.py"
 

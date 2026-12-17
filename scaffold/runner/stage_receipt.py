@@ -18,6 +18,11 @@ from threading import Event
 
 from scaffold.durable import executor_bridge, receipt_effect
 
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_ROOT  # noqa: E402
+
 
 @dataclass(frozen=True, slots=True, repr=False)
 class Grant:
@@ -39,7 +44,7 @@ class Grant:
 
 
 def _gateway_module():
-    owner = Path("C:/hive-work/cmp")
+    owner = HIVE_ROOT
     bridge = executor_bridge.load(src=owner / "scripts/project_run.py")
     loaded = bridge.info["owner_modules_loaded_with_sha256"]
     for name, digest in (
@@ -48,7 +53,7 @@ def _gateway_module():
     ):
         rel = f"src/hive/{name}.py"
         module = sys.modules[f"hive.{name}"]
-        if loaded.get(rel) != digest or Path(module.__file__).resolve() != owner / rel:
+        if loaded.get(rel) != digest or Path(module.__file__).resolve() != (owner / rel).resolve():
             raise ValueError("unverified gateway")
     gateway = sys.modules["hive.decision_gateway"]
     if gateway.ContextPolicy is not sys.modules["hive.context_policy"].ContextPolicy:

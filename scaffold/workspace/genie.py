@@ -17,7 +17,11 @@ BASE = ROOT / "runtime/w28-genie"
 PACKETS = ROOT / "ledger/overseer/packets"
 PYTHON = Path("D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe")
 HERE = ROOT / "scaffold/workspace/genie.py"
-OWNER = Path("C:/hive-work/cmp")
+_HIVE = Path(__file__).resolve().parents[2]
+if str(_HIVE) not in sys.path:
+    sys.path.insert(0, str(_HIVE))
+from scaffold.hive_root import HIVE_ROOT  # noqa: E402
+OWNER = HIVE_ROOT
 RUNNER = ROOT / "scaffold/runner"
 HIVE = OWNER / "src/hive"
 
