@@ -1,0 +1,175 @@
+{
+ "what": "Stage 1A frame times, hold page, view sweeping and two jelly presses, 4 s per row",
+ "where": "software Chrome, --disable-gpu, this PC; phone: unknown (no phone attached)",
+ "when": "2026-12-17T10:15:17.116Z",
+ "rows": [
+  {
+   "viewport": "1180x900",
+   "chosen": "full3d",
+   "activeAtEnd": "full3d",
+   "stepsDown": 0,
+   "grid": "80x54",
+   "targetFPS": 60,
+   "frameGapMs": {
+    "n": 240,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 241,
+    "p50": 3.3,
+    "p95": 4,
+    "p99": 5
+   },
+   "poses": 0
+  },
+  {
+   "viewport": "1180x900",
+   "chosen": "lean3d",
+   "activeAtEnd": "lean3d",
+   "stepsDown": 0,
+   "grid": "80x54",
+   "targetFPS": 60,
+   "frameGapMs": {
+    "n": 240,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 241,
+    "p50": 3.1,
+    "p95": 3.9,
+    "p99": 4.2
+   },
+   "poses": 0
+  },
+  {
+   "viewport": "1180x900",
+   "chosen": "authored25d",
+   "activeAtEnd": "authored25d",
+   "stepsDown": 0,
+   "grid": "80x54",
+   "targetFPS": 60,
+   "frameGapMs": {
+    "n": 240,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 241,
+    "p50": 2.1,
+    "p95": 3,
+    "p99": 3.9
+   },
+   "poses": 39
+  },
+  {
+   "viewport": "1180x900",
+   "chosen": "still",
+   "activeAtEnd": "still",
+   "stepsDown": 0,
+   "grid": "80x54",
+   "targetFPS": 60,
+   "frameGapMs": {
+    "n": 241,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null
+   },
+   "poses": 0
+  },
+  {
+   "viewport": "390x844",
+   "chosen": "full3d",
+   "activeAtEnd": "full3d",
+   "stepsDown": 0,
+   "grid": "35x23",
+   "targetFPS": 30,
+   "frameGapMs": {
+    "n": 240,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 240,
+    "p50": 0.8,
+    "p95": 1.1,
+    "p99": 1.4
+   },
+   "poses": 0
+  },
+  {
+   "viewport": "390x844",
+   "chosen": "lean3d",
+   "activeAtEnd": "lean3d",
+   "stepsDown": 0,
+   "grid": "35x23",
+   "targetFPS": 30,
+   "frameGapMs": {
+    "n": 240,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 241,
+    "p50": 0.7,
+    "p95": 1,
+    "p99": 1.2
+   },
+   "poses": 0
+  },
+  {
+   "viewport": "390x844",
+   "chosen": "authored25d",
+   "activeAtEnd": "authored25d",
+   "stepsDown": 0,
+   "grid": "35x23",
+   "targetFPS": 30,
+   "frameGapMs": {
+    "n": 240,
+    "p50": 16.7,
+    "p95": 16.8,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 240,
+    "p50": 0.5,
+    "p95": 0.8,
+    "p99": 1.1
+   },
+   "poses": 36
+  },
+  {
+   "viewport": "390x844",
+   "chosen": "still",
+   "activeAtEnd": "still",
+   "stepsDown": 0,
+   "grid": "35x23",
+   "targetFPS": 30,
+   "frameGapMs": {
+    "n": 241,
+    "p50": 16.7,
+    "p95": 16.7,
+    "p99": 16.8
+   },
+   "drawMs": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null
+   },
+   "poses": 0
+  }
+ ]
+}

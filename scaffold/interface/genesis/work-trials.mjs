@@ -2,7 +2,7 @@
 import {el,p} from './controls.mjs'
 
 export function checkedTrial(history,id){
-  const sequence={harbor:'primary',orchard:'failover'}[id]
+  const sequences={harbor:'primary',orchard:'failover'},sequence=Object.hasOwn(sequences,id)?sequences[id]:null
   const found=Array.isArray(history)&&history.filter(row=>row?.fixture===id)
   if(!sequence||!found||found.length!==1)throw Error('Missing trial')
   const record=found[0]

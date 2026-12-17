@@ -1,0 +1,25 @@
+{
+ "id": "low-confidence",
+ "label": "Low then high confidence (mock)",
+ "mock": true,
+ "events": [
+  {
+   "at": 100,
+   "event": {
+    "type": "progress",
+    "label": "Guessing (mock)",
+    "value": 0.3,
+    "confidence": 0.1
+   }
+  },
+  {
+   "at": 1000,
+   "event": {
+    "type": "progress",
+    "label": "Sure (mock)",
+    "value": 0.3,
+    "confidence": 0.95
+   }
+  }
+ ]
+}

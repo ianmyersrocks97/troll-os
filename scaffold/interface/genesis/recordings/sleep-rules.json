@@ -1,0 +1,35 @@
+{
+ "id": "sleep-rules",
+ "label": "Sleep refuses work until waking (mock)",
+ "mock": true,
+ "events": [
+  {
+   "at": 100,
+   "event": {
+    "type": "sleeping",
+    "label": "Resting (mock)"
+   }
+  },
+  {
+   "at": 700,
+   "event": {
+    "type": "explain",
+    "label": "Refused while asleep (mock)"
+   }
+  },
+  {
+   "at": 1300,
+   "event": {
+    "type": "waking",
+    "label": "Awake (mock)"
+   }
+  },
+  {
+   "at": 1900,
+   "event": {
+    "type": "explain",
+    "label": "Explaining again (mock)"
+   }
+  }
+ ]
+}

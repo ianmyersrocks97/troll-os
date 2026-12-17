@@ -1,11 +1,13 @@
 import {createHash} from 'node:crypto'
 import {readFileSync, writeFileSync, readdirSync} from 'node:fs'
-import {resolve,join} from 'node:path'
+import {resolve,join,relative} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {cityRequire,pinned} from '../grid05a/build.mjs'
 import {loadShape} from './words.mjs'
+import {readShapeFile,readScript} from './genie-core.mjs'
 import {buildHeads} from './heads.mjs'
-import {stageFont} from './glyphs.mjs'
+import {stageFont,expand} from './glyphs.mjs'
+import {inkAreas} from './font-ink.mjs'
 
 const here=import.meta.dirname.replaceAll('\\','/')
 const root=resolve(process.env.CITY_ROOT||'C:/Repos/hexgenie-city').replaceAll('\\','/')
@@ -17,6 +19,13 @@ function verified(path,hash){
   return bytes
 }
 
+// SF-5: the extended ramp order comes from the pinned font's outlines, so
+// every load orders the same glyphs the same way.
+async function staged(font){
+  const out=await stageFont(font)
+  out.a=inkAreas(font,expand(out).cps)
+  return out
+}
 export async function build({desktop=false}={}){
   pinned('package-lock.json')
   const vite=await import(pathToFileURL(cityRequire.resolve('vite')))
@@ -36,18 +45,24 @@ export async function build({desktop=false}={}){
   if(sha(trials)!=='8f2d3234aefa47fdc3bf54b64504de490199b9da4ddcf2bc2178573f5971ec4f')throw Error('Unverified model history')
   const result=await vite.build({
     configFile:false,envFile:false,root:here,publicDir:false,logLevel:'error',
-    define:{__NOTES_DESKTOP__:JSON.stringify(desktop),__GLYPHS__:JSON.stringify(await stageFont(font)),__NOTES__:notes,__TRIALS__:trials,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds),__PORTRAITS__:JSON.stringify(portraits)},
+    define:{__NOTES_DESKTOP__:JSON.stringify(desktop),__GLYPHS__:JSON.stringify(await staged(font)),__NOTES__:notes,__TRIALS__:trials,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds),__PORTRAITS__:JSON.stringify(portraits)},
     resolve:{alias:{city:root+'/src'}},
     plugins:[{name:'city-inputs',enforce:'pre',load(id){
       if(id.startsWith(root+'/src/'))return pinned(id.slice(root.length+1).split('?')[0]).toString('utf8')
     }}],
     build:{write:false,minify:false,lib:{entry:here+'/main.mjs',formats:['iife'],name:'HexGenesis'}}
   })
+  // Rollup labels each module with its path from here. The City checkout can
+  // sit anywhere (another drive gives an absolute path), so name it city/.
   const code=[result].flat()[0].output.find(item=>item.type==='chunk').code
-  const shapes=readdirSync(here+'/shapes').filter(name=>name.endsWith('.json')).sort().map(name=>loadShape(JSON.parse(read('shapes/'+name))))
-  const styles=['surface.css','instruments.css','work.css',...(desktop?['notes-live.css']:[]),'tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css'].map(read).join('\n')
+    .replaceAll('\t// '+root+'/','\t// city/').replaceAll('\t// '+relative(here,root).replaceAll('\\','/')+'/','\t// city/')
+  if(code.includes(root))throw Error('Build output names the City checkout path')
+  const files=dir=>readdirSync(here+'/'+dir).filter(name=>name.endsWith('.json')).sort().map(name=>JSON.parse(read(dir+'/'+name)))
+  const shapes=files('shapes').map(raw=>{readShapeFile(raw);return loadShape(raw)})
+  const recordings=files('recordings').map(raw=>{readScript(raw);return raw})
+  const styles=['surface.css','instruments.css','work.css',...(desktop?['notes-live.css']:[]),'tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css','orb-hold.css'].map(read).join('\n')
   return read('shell.html').replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64')))
-    .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
+    .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\nconst builtinRecordings='+JSON.stringify(recordings)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
     .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))
 }
 if(process.argv[1]===import.meta.filename){

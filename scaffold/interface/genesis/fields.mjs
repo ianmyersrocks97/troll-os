@@ -5,31 +5,91 @@ const soft=(distance,radius)=>max(0,min(1,(radius-distance)*10))
 const orb=(x,y,r)=>soft(d(x,y),r)*(.55+.45*max(0,1-d(x+.15*r,y+.35*r)/r))
 const ridge=(x,w)=>max(0,1-abs(x)/w)
 const turn=PI*2
-export const lobes=[['settings',.5,.185],['messages',.218,.5],['phone',.782,.5],['clock',.5,.815]]
+// MENU-07 [P]: at most seven lobes per ring; items eight to fourteen form a
+// second, wider ring offset by half a step. Positions are screen fractions.
+export const RING=7
+export function ringLayout(keys){
+  if(keys.length>RING*2)throw Error('At most '+RING*2+' places fit on two rings.')
+  return keys.map((key,i)=>{
+    const ring=i<RING?0:1,count=ring?keys.length-RING:min(RING,keys.length),j=ring?i-RING:i
+    const a=-PI/2+(ring?PI/count:0)+j*turn/count
+    const rx=ring?.43:.282,ry=ring?.43:.315
+    return [key,.5+cos(a)*rx,.5+sin(a)*ry,ring,count]
+  })
+}
+// Launch set in arrow order (Up, Left, Right, Down), laid out clockwise from the top.
+const launch=ringLayout(['settings','phone','clock','messages'])
+export const lobes=['settings','messages','phone','clock'].map(k=>launch.find(l=>l[0]===k))
 
-export function buds(u,v,t,ratio,filter,opening){
+export function buds(u,v,t,ratio,filter,opening,items=lobes){
   const k=.16+.84*opening
   const x=u-.5,y=v-.5
   let intensity=orb(x*ratio,y,.12+.03*sin(t*2)+.19*(1-k))
-  for(const [id,cx,cy] of lobes){
+  for(const [id,cx,cy,ring=0,count=4] of items){
     const X=(cx-.5)*k,Y=(cy-.5)*k
-    const s=filter&&id.startsWith(filter)?1.12:1
-    const rx=(X?.179:.159)*s,ry=(Y?.13:.137)*s
+    const across=abs(X)/(d(X,Y)||1),small=min(1,sqrt(4/count))*(ring?.8:1)
+    const s=(filter&&id.startsWith(filter)?1.12:1)*small
+    const rx=(.159+.02*across)*s,ry=(.137-.007*across)*s
     const dx=(x-X)/rx,dy=(y-Y)/ry
     const z=d(dx,dy)+.025*sin(atan2(dy,dx)*6+t*3)
     const w=sin(t*3+z*9)*.08
     const rim=(.33+ridge(z-.86,.22)*.63+w)*soft(z,1)
-    const tube=X?abs(y)/.039:abs(x)*ratio/.039
-    const along=X?x/X:y/Y
+    // Neck along the segment from the heart to the lobe, in aspect-true space.
+    const L=X*X*ratio*ratio+Y*Y
+    const along=L?(x*X*ratio*ratio+y*Y)/L:0
+    const tube=L?abs(x*ratio*Y-y*X*ratio)/sqrt(L)/.039:9
     const neck=along>=0&&along<1?max(0,1-tube*(.65+sin(PI*along))):0
     intensity=max(intensity,(filter&&!id.startsWith(filter)?.26:1)*rim,.68*neck)
   }
   return intensity
 }
 
+// Every field name a shape file may use with source "field".
+export const FIELDS=Object.freeze(['blob','orbit','weave','timepiece','keypad','graph','pair','line','ring','path',
+  'compass','window','play','spiral','sleep','perk','shrug','wave','buds','portrait','split'])
+
+// REN-04 glyph motion modes, ported from the City glyph pass (shaders.ts pick):
+// which glyph of a material level a cell shows. Returns 0..k-1.
+const mix32=(a,b,c)=>{let h=Math.imul(a^0x9e3779b9,0x85ebca6b)^Math.imul(b+0x632be5ab,0xc2b2ae35)^Math.imul(c|0,0x27d4eb2f);h^=h>>>15;h=Math.imul(h,0x2c1b3c6d);return ((h^h>>>13)>>>0)/4294967296}
+export function motionPick(motion,k,n,t,col,row,a,b){
+  const hp=min(k-1,Math.floor(n*k))
+  const mod=(v,m)=>((v%m)+m)%m
+  switch(motion){
+    case 'normal':return mix32(col,row,41)<.25?hp:min(abs(b)>abs(a)?0:a<0?1:2,k-1)
+    case 'flow':return mod(Math.floor(row*.8+col*.15+n*1.5-t*2),k)
+    case 'wind':return min(Math.floor((.5+.5*sin(t*1.7+col*.6+row*.4+n))*k),k-1)
+    case 'ripple':return mod(Math.floor(col*.7+row*.45+t*.8+n*.5),k)
+    case 'pulse':return mod(hp+(sin(t*2.4+n)>.6?1:0),k)
+    case 'glitch':{
+      const e=Math.floor(t*5+n*3)
+      return mix32(col,row,200+e)<.12?min(k-1,Math.floor(mix32(col,row,900+e)*k)):hp
+    }
+    default:return hp
+  }
+}
+// Shape files with source "frames": rows of density characters, one frame per tick.
+const FRAME_INK=' .:-=+*#%@'
+export function frameField(shape,x,y,t){
+  const frame=shape.frames[Math.floor(t*shape.fps)%shape.frames.length]
+  const rows=frame.length,cols=Math.max(...frame.map(r=>r.length))
+  const i=Math.floor((x+1)/2*cols),j=Math.floor((y+1)/2*rows)
+  const c=frame[j]?.[i]
+  return c?FRAME_INK.indexOf(c)/(FRAME_INK.length-1):0
+}
+// BLOB-15: one lobe per active position, on a ring, each a small body.
+export function split(x,y,t,count){
+  let q=0
+  for(let i=0;i<count;i++){
+    const a=-PI/2+i*turn/count+.06*sin(t*.7)
+    q=max(q,orb(x-cos(a)*.6,y-sin(a)*.6,.27+.015*sin(t*1.6+i)))
+  }
+  return q
+}
+
 export function field(kind,x,y,t,n,power,amount,seed){
   let q=x,r=y
   switch(kind){
+    case 'split':return split(x,y,t,amount)
     case 'orbit': {
       const c=cos(t*.5),s=sin(t*.5)
       const X=x*c+y*s,Y=y*c-x*s

@@ -56,7 +56,7 @@ function crossing(value,signal){
     signal('game',state.won?'Lantern Crossing complete.':counter.textContent)
   }
   stage.onkeydown=e=>{
-    const key={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',' ':'wait'}[e.key]
+    const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',' ':'wait'},key=Object.hasOwn(keys,e.key)?keys[e.key]:null
     if(!key||e.metaKey||e.ctrlKey||e.altKey)return
     e.preventDefault();e.stopPropagation();move(key)
   }

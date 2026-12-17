@@ -1,0 +1,11 @@
+/* Stage 1A · Hold the orb. Cards carry real text; borders are text-weight lines. */
+.hold-cards{display:flex;flex-wrap:wrap;gap:.6em;margin:.6em 0;touch-action:none}
+#surface .hold-card{display:grid;gap:.15em;text-align:left;min-width:9em;padding:.6em .75em;border:1px dashed var(--edge);background:var(--panel);color:var(--ink);will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none}
+.hold-card b{color:var(--accent)}
+.hold-card span{color:var(--muted)}
+.hold-frame{border:1px solid var(--line);margin:.6em 0;padding:.4em .8em}
+.hold-frame input{width:5em;border-bottom:1px solid var(--edge)}
+/* Target size is independent of text size, contrast and motion (ability 9). */
+html[data-hg-target=large] :is(button,select,input,summary){min-height:3.5em;min-width:3.5em}
+html[data-hg-target=largest] :is(button,select,input,summary){min-height:4.25em;min-width:4.25em;padding:.6em .9em}
+html[data-hg-motion=reduce] .hold-card{will-change:auto}

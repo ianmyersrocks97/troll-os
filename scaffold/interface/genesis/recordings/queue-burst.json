@@ -1,0 +1,28 @@
+{
+ "id": "queue-burst",
+ "label": "Burst of three (mock, queue test)",
+ "mock": true,
+ "events": [
+  {
+   "at": 100,
+   "event": {
+    "type": "explain",
+    "label": "First (mock)"
+   }
+  },
+  {
+   "at": 110,
+   "event": {
+    "type": "compare",
+    "label": "Replaced in the queue (mock)"
+   }
+  },
+  {
+   "at": 120,
+   "event": {
+    "type": "sequence",
+    "label": "Queued (mock)"
+   }
+  }
+ ]
+}

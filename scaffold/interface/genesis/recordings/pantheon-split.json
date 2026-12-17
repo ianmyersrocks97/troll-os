@@ -1,0 +1,22 @@
+{
+ "id": "pantheon-split",
+ "label": "Positions split and merge (mock)",
+ "mock": true,
+ "events": [
+  {
+   "at": 100,
+   "event": {
+    "type": "split",
+    "label": "Five positions at work (mock)",
+    "value": 5
+   }
+  },
+  {
+   "at": 1000,
+   "event": {
+    "type": "idle",
+    "label": "Back to one body (mock)"
+   }
+  }
+ ]
+}

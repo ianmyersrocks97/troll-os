@@ -1,7 +1,8 @@
 import {layoutGrid,atlas,stableGlyph,variantOf,ditherOf,edgeId,h01} from 'city/renderer/grid.ts'
 import {palette} from 'city/tokens/index.ts'
 import {Contact,materials,MaterialField} from './touch.mjs'
-import {field,buds} from './fields.mjs'
+import {field,buds,motionPick,frameField,lobes} from './fields.mjs'
+import {readShapeFile} from './genie-core.mjs'
 import {scene} from './scenery.mjs'
 import {flight,sentence,progress,formation,formationMix} from './words.mjs'
 import {inkPage,STRIDE} from './ink-page.mjs'
@@ -18,7 +19,8 @@ function portraitField(p,x,y){
   return v>0?.3+.7*v/9:0
 }
 
-const kinds=Object.fromEntries(forms.map(s=>[s.on,s]))
+// A null-prototype table: an event named after an Object.prototype key finds nothing (SF-1).
+const kinds=Object.assign(Object.create(null),Object.fromEntries(forms.map(s=>[s.on,readShapeFile(s)])))
 const {abs,min,max,round,cos,sin,PI}=Math
 const clamp=x=>max(0,min(1,x))
 const letters='iltrxuvncoaeMWHQ'
@@ -32,6 +34,17 @@ const colors={
   greek:['#261627','#443022','#72521d','#ae7a27','#df9f38','#ffc95d','#f4dc9c','#fff3d9']
 }
 const remap={water:'space',fire:'fire',paper:'paper',crystal:'space'}
+// B-1: menu labels take a colour no lobe glyph uses. In high contrast the lobe
+// tops go white, so labels go yellow; otherwise pick the candidate farthest
+// from the theme's bright tones. Labels sit in a cleared dark band.
+const LABEL_HIGH='#ffff00',LABEL_CANDIDATES=['#ffd166','#7ff0ff','#ff9de2','#b8ff6b']
+const rgbOf=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))
+function labelColour(tones,contrast){
+  if(contrast)return LABEL_HIGH
+  const far=c=>Math.min(...tones.slice(3).map(t=>rgbOf(t).reduce((s,v,i)=>s+(v-rgbOf(c)[i])**2,0)))
+  return LABEL_CANDIDATES.reduce((a,b)=>far(b)>far(a)?b:a)
+}
+const LABEL_CSS_PX=12 // [P] smallest label glyph height in CSS pixels before it is drawn larger
 function sizeGrid(canvas,compact){
   const w=max(1,canvas.clientWidth),h=max(1,canvas.clientHeight)
   const dpr=min(2,max(compact?1.5:1,devicePixelRatio||1))
@@ -80,7 +93,12 @@ const literal=g=>g.charCodeAt(0)-17
 function item(g,shade){return g+STRIDE*min(7,max(0,shade))}
 const toText=g=>g<11?atlas.ramp[g]:g<15?atlas.edges[g-11]:String.fromCharCode(g+17)
 
-export async function engine(canvas,settings,done){
+// BLOB-10: every morph finishes inside 600 ms.
+// [P] listen 115 -> 85 ms (review N-1): headroom under the 150 ms interrupt budget.
+const duration=m=>m.field==='buds'?305:m===kinds.listen?85:460
+// clock: a fixed animation time in ms (REN-14), so the cell buffer can be
+// snapshot-tested. Transitions still run on real time and settle.
+export async function engine(canvas,settings,done,{clock=null,hold=null}={}){
   const mask=await ink()
   const ctx=canvas.getContext('2d',{alpha:false})
   const contact=new Contact(),surface=new MaterialField(),events=[],sample={}
@@ -91,6 +109,10 @@ export async function engine(canvas,settings,done){
   let lastActivity=performance.now(),needs=true,raf=0,draws=0
   let selected=null,mediaMode='',pressKey='',inkClock='',clockRows=[],detail=1,slow=0
   let extended=null,disposed=false,wordShape,form,wordInk=[],overlay=[],pageState='measuring'
+  let queued=null,fray=0,lobeCount=0,labels=[],labelSheet=null,labelKey='',labelInk=''
+  // Every queued touch event carries the generation its gesture began in;
+  // cancel() bumps it, so nothing from an interrupted gesture is ever applied.
+  let generation=0
   function wordPlan(){
     const {cols,rows}=layout
     marks=sentence(sentenceText,cols,rows,{shape:wordShape})
@@ -119,9 +141,19 @@ export async function engine(canvas,settings,done){
     needs=true
     if(!raf)raf=requestAnimationFrame(loop)
   }
-  function signal(type,data={}){
+  // queue: automatic events wait for a running morph; at most one waits and
+  // the newest replaces it. Direct input never queues and clears the queue.
+  // onStart runs when the shape actually starts: at once, or when a queued
+  // event leaves the queue. A replaced queued event never runs it (SF-3).
+  function signal(type,data={},{queue=false,onStart=null}={}){
     const next=type==='custom'?data.shape:kinds[type]
     if(!next)return false
+    if(queue&&!settings().reduced&&performance.now()-transition<duration(mode)){queued={type,data,onStart};wake();return 'queued'}
+    queued=null
+    if(type==='split'){
+      if(!Number.isInteger(data.value)||data.value<2||data.value>12)return false
+      lobeCount=data.value
+    }
     if(type==='progress'||type==='steps'){
       if(progress(data.value)===null)return false
       amount=data.value
@@ -133,10 +165,12 @@ export async function engine(canvas,settings,done){
       selected=portraits[data.index]
     }
     mediaMode=type
-    if(type==='custom')wordShape=data.shape
+    if(type==='custom'&&data.shape.points)wordShape=data.shape
     else if(!['listen','materialize'].includes(type))wordShape=undefined
     if(marks&&type!=='materialize'){marks=null;form=null;sentenceText='';wordInk=[];overlay=[]}
     if(type==='menu')filter=data.filter||''
+    // BLOB-12 [P]: below confidence 0.5 the edges fray, more as it falls.
+    fray=Number.isFinite(data.confidence)?clamp((.5-data.confidence)/.5):0
     if(next!==mode){
       previous=mode;mode=next;transition=performance.now()
       history.fill(-1)
@@ -153,8 +187,11 @@ export async function engine(canvas,settings,done){
   function frame(now){
     const {width,height,cols,rows,cw,ch}=layout
     const {look,contrast,reduced,meaning,page}=settings()
-    const {mood,ramp}=look
-    const material=meaning?.active&&page!=='forge'?
+    if(queued&&(reduced||now-transition>=duration(mode))){const q=queued;queued=null;if(signal(q.type,q.data))q.onStart?.()}
+    const {mood}=look
+    // A shape file's ramp applies on the mixed surface; a chosen ramp wins.
+    const ramp=look.ramp==='mixed'?mode.ramp||'mixed':look.ramp
+    const material=hold&&page==='hold'?'jelly':meaning?.active&&page!=='forge'?
       meaning.links[({progress:'saved',acting:'busy',think:'busy',speak:'stream',sleep:'private',
         code:'document',rest:'idle'})[mediaMode]]||look.material:look.material
     const theme=remap[material]||mood
@@ -165,11 +202,17 @@ export async function engine(canvas,settings,done){
       sheet=tint(mask,tones,cw,ch);key=stamp;sceneTime=-1
     }
     extended?.resize(cw,ch,tones)
-    const t=reduced?0:now/1000
-    const dt=last?max(0,(now-last)/1000):0
-    const inputs=events.splice(0)
+    const t=reduced?0:hold?hold.time((clock??now)/1000):(clock??now)/1000
+    // A fixed clock is a pure function of time: no physics steps, no hysteresis carried between frames.
+    const dt=clock===null&&last?max(0,(now-last)/1000):0
+    // Reduced motion draws a still: like a fixed clock, it is a pure function
+    // of the scene, with no glyph hysteresis carried in from moving frames.
+    if(clock!==null||reduced)history.fill(-1)
+    const inputs=events.splice(0).filter(e=>e.gen===generation)
     contact.step(dt,inputs,material,reduced)
-    const bgTime=mood==='city'?Math.floor(t*3):0
+    hold?.input(inputs)
+    // Lean 3D freezes the moving backdrop first (motion-modes.mjs).
+    const bgTime=mood==='city'&&!hold?.lean?Math.floor(t*3):0
     if(bgTime!==sceneTime){
       sceneTime=bgTime;background.fill(0)
       scene(cols,rows,mood,t,(x,y,g,s)=>{
@@ -181,7 +224,8 @@ export async function engine(canvas,settings,done){
     const midX=cols*.5,midY=rows*.5
     const scale=ch/cw
     const drawShape=mode.id,shape=mode.field,menu=shape==='buds'
-    const phase=reduced?1:clamp((now-transition)/(menu?305:mode===kinds.listen?115:460))
+    const phase=reduced?1:clamp((now-transition)/duration(mode))
+    const motion=mode.motion,arg=f=>f==='split'?lobeCount:amount
     const step=phase*phase*(3-2*phase)
     const h=headSizes[mode.head]
     if(shape==='timepiece'){
@@ -198,24 +242,30 @@ export async function engine(canvas,settings,done){
     const activeWord=wordInk
     const minY=menu||mix?0:max(0,Math.floor(midY-radius*1.6/scale))
     const maxY=menu||mix?rows:min(rows,Math.ceil(midY+radius*1.6/scale))
-    for(let row=minY;row<maxY;row++){
+    // Authored 2.5D replays a pose baked from this same pass (orb-hold.mjs).
+    const bake=hold?.bake({shape:drawShape,action:mediaMode,material,ramp,mood,contrast,cols,rows,t,
+      lobes:lobeCount,fray,portrait:portraits.indexOf(selected),amount,key:pressKey,speaking,live:contact.down||!!marks||menu||phase<1||!!queued||!!activeWord.length})
+    const baked=bake&&hold.poses.get(bake)
+    if(baked)cells.set(baked)
+    for(let row=baked?maxY:minY;row<maxY;row++){
       const y=(row+.5-midY)*scale/radius
       for(let col=0;col<cols;col++){
         const x=(col+.5-midX)/radius
         if(!menu&&!mix&&abs(x)>1.6)continue
         const i=col+row*cols,n=noise[i]
         if(body)surface.sample(i,x,y,sample)
-        else if(detail===1||!(col%2)||!col||contact.down||menu)contact.sample(x,y,t,material,sample)
+        else if(detail===1||!(col%2)||!col||contact.down||menu){contact.sample(x,y,t,material,sample);if(hold&&material==='jelly'&&!menu)hold.displace(x,y,sample)}
         else sample.x+=1/radius
         const a=sample.x,b=sample.y
         let q
         if(menu)q=buds((col+.5)/cols,(row+.5)/rows,t,ratio,filter,step)
         else if(points)q=0
         else if(shape==='portrait')q=portraitField(selected,a,b+.055*sin(t*1.4))
+        else if(shape==='frames')q=frameField(mode,a,b,t)
         else{
-          q=body?sample.q:field(shape,a,b,t,n,speaking,amount,seed)
+          q=body?sample.q:field(shape,a,b,t,n,speaking,arg(shape),seed)
           if(step<1&&previous.field!=='buds'&&!previous.points){
-            const old=field(previous.field,a,b,t,n,speaking,amount,seed)
+            const old=previous.frames?frameField(previous,a,b,t):field(previous.field,a,b,t,n,speaking,arg(previous.field),seed)
             q=q*step+old*(1-step)
           }
         }
@@ -233,6 +283,7 @@ export async function engine(canvas,settings,done){
         }
         if(!menu&&!points&&sample.exterior>0)q=max(q,sample.exterior)
         if(mix)q=q*(1-mix)+form[i]*mix
+        if(fray&&q<.62&&(n*7.31+t*.7)%1<fray*.85)q=0
         if(q<.045){history[i]=-1;continue}
         const light=clamp(Math.pow(q,.88)*(.94+.2*n+sample.density))
         const id=stableGlyph(light*10+dither[i]*.49,n,history[i])
@@ -246,11 +297,30 @@ export async function engine(canvas,settings,done){
           if(activeWord.length&&light>.4)glyph=activeWord[(col+row*7)%activeWord.length]
           else if(extended&&material==='jelly'&&n<.22)glyph=extended.choose(n<.08?'symbols':'letters',light,n*4.5)||id
           else if(light<.25&&n>.28)glyph=edgeId(a,-b)
-          else if(material!=='jelly'||n<.46)glyph=literal(band[Math.floor(n*band.length)])
+          else if(material!=='jelly'||n<.46)glyph=literal(band[motionPick(motion,band.length,n,t,col,row,a,b)])
           else if(n>.72)glyph=literal('HEXiGENieOS'[Math.floor(n*110)%11])
         }
         if(ramp==='mixed'&&!menu&&!points&&!activeWord.length&&sample.glyph)glyph=literal(sample.glyph)
         cells[i]=item(glyph,Math.floor(light*7.8))
+      }
+    }
+    // MENU-04: each lobe's label is spelled in glyphs once it has budded. B-1:
+    // the label sits in a cleared band (one empty cell on every side, a clear
+    // row above and below, then room for focus brackets), is drawn larger when
+    // cells are small, and focus is a pair of glyph brackets, not a CSS box.
+    labels=[]
+    if(menu&&step>.6){
+      const cssCh=ch*(canvas.clientHeight||height)/height
+      const s=max(1,min(3,Math.ceil(LABEL_CSS_PX/cssCh)))
+      for(const [key,x,y] of lobes){
+        const label=key.toUpperCase(),w=label.length*s,g=s
+        const c0=max(g+s+1,min(cols-w-g-s-1,round(x*cols-w/2))),r0=max(1,min(rows-s-1,round(y*rows-s/2)))
+        // PA-SF1: only the focused label clears room for its brackets, so a
+        // small grid keeps the lobe's round edge round.
+        const focus=settings().focusPlace===key,pad=focus?g+s+1:1,band=[max(0,c0-pad),min(cols-1,c0+w+pad-1)]
+        for(let r=max(0,r0-1);r<=min(rows-1,r0+s);r++)
+          for(let c=band[0];c<=band[1];c++)cells[c+r*cols]=0
+        labels.push({key,label,col:c0,row:r0,scale:s,width:w,gap:g,band,lit:!filter||key.startsWith(filter),focus})
       }
     }
     if(points){
@@ -261,6 +331,9 @@ export async function engine(canvas,settings,done){
         }
       }
     }
+    if(bake&&!baked)hold.poses.set(bake,cells)
+    hold?.paint(cells,{cols,rows,cw,midX,midY,radius,scale,now,reduced,stride:STRIDE,item,literal,textOf:c=>c%STRIDE>=110?extended?.text(c%STRIDE):toText(c%STRIDE)})
+    const shift=reduced?null:hold?.shifter({cols,width,midX,midY,radius,scale,now})
     if(!contrast&&mood==='violet'){
       // Cache opaque underpaint only on desktop. Bound the extra RGBA
       // surface to 16 MiB and release it on resize, theme or contrast change.
@@ -283,13 +356,28 @@ export async function engine(canvas,settings,done){
       ctx.fillStyle=contrast?'#000':palette.void;ctx.fillRect(0,0,width,height)
     }
     for(let i=0;i<cells.length;i++){
-      const cell=cells[i],id=cell%STRIDE,shade=Math.floor(cell/STRIDE)
+      const cell=cells[i],id=cell%STRIDE
+      let shade=Math.floor(cell/STRIDE)
       if(!cell||id===15)continue
       const x=i%cols,y=Math.floor(i/cols)
       const fly=step<1&&!menu&&cell!==background[i]?sin(step*PI):0
-      const dx=round((x+fly*(noise[i]-.5)*9)*cw),dy=round((y+fly*dither[i]*3)*ch)
+      let dx=round((x+fly*(noise[i]-.5)*9)*cw),dy=round((y+fly*dither[i]*3)*ch)
+      if(shift){const o=shift(i,cell!==background[i],shade);dx+=round(o.dx);dy+=round(o.dy);shade=min(7,shade+o.shade)}
       if(id>=110)extended.paint(ctx,id,shade,dx,dy,cw,ch)
       else ctx.drawImage(sheet,id%10*cw,(Math.floor(id/10)+11*shade)*ch,cw,ch,dx,dy,cw,ch)
+    }
+    if(labels.length){
+      // Tinted at the drawn size, so a larger label stays as crisp as a cell.
+      const colour=labelColour(tones,contrast),S=labels[0].scale,lw=cw*S,lh=ch*S,stampL=colour+'/'+lw+'/'+lh
+      if(stampL!==labelKey){labelSheet=tint(mask,[colour],lw,lh);labelKey=stampL}
+      labelInk=colour
+      const glyph=(g,c,r)=>{const id=literal(g);ctx.drawImage(labelSheet,id%10*lw,Math.floor(id/10)*lh,lw,lh,c*cw,r*ch,lw,lh)}
+      for(const L of labels){
+        ctx.globalAlpha=L.lit?1:.5
+        for(let j=0;j<L.label.length;j++)glyph(L.label[j],L.col+j*L.scale,L.row)
+        if(L.focus){glyph('[',L.col-L.gap-L.scale,L.row);glyph(']',L.col+L.width+L.gap,L.row)}
+      }
+      ctx.globalAlpha=1
     }
     if(marks){
       ctx.font='bold '+ch+'px JetBrains,monospace'
@@ -318,8 +406,10 @@ export async function engine(canvas,settings,done){
       frame(now)
       const spent=lastDrawMs=performance.now()-tick
       slow=spent>1000/fps*.88?min(12,slow+1):max(0,slow-.25)
-      if(slow>=6)detail=2
+      if(slow>=6&&clock===null)detail=2
       if(!slow)detail=1
+      if(hold?.lean&&clock===null)detail=2
+      hold?.frame(spent,now)
     }
     if(!raf&&(!reduced||needs||events.length||marks))raf=requestAnimationFrame(loop)
   }
@@ -331,10 +421,19 @@ export async function engine(canvas,settings,done){
     if(marks)wordPlan()
     wake(false)
   }).catch(()=>{pageState='core'})
-  return {signal,words,wake,contact(e){events.push(e);wake()},
+  return {signal,words,wake,contact(e,gen=generation){events.push({...e,gen});wake()},
+    // An interrupted gesture: the contact lets go at once, queued events are
+    // dropped, and any event still to come from that gesture is stale.
+    // The glyph hysteresis goes too: it would keep glyphs chosen while bent.
+    cancel(){generation++;events.length=0;contact.clear();history?.fill(-1);wake()},
+    get generation(){return generation},
+    get touch(){return {down:contact.down,queued:events.length,generation}},
     get shape(){return mode.id},
+    get current(){return mode},
     get stats(){return {cols:layout.cols,rows:layout.rows,draws,lastDrawMs,lastDrawShape,lastDrawPhase,targetFPS,shape:mode.id,physicsStride:detail,
-      glyphPage:pageState,extended:extended?.size||0,owners:overlay.length}},
+      glyphPage:pageState,extended:extended?.size||0,
+      labels:labels.map(({key,col,row,scale,width,gap,band,lit,focus})=>({key,col,row,scale,width,gap,band,lit,focus})),labelColour:labels.length?labelInk:null,cw:layout.cw,ch:layout.ch,owners:overlay.length,
+      queued:queued?(queued.type==='custom'?queued.data.shape.id:kinds[queued.type].id):null,fray,lobes:mode.field==='split'?lobeCount:0,motion:mode.motion,clock,scene:sceneTime}},
     get portraits(){return portraits.length},
     text(){
       const {cols,rows}=layout
@@ -344,6 +443,13 @@ export async function engine(canvas,settings,done){
         const i=round(m.x)+round(m.y)*cols
         raw[i]=m.g
         if(m.w===2)raw[i+1]=''
+      }
+      // A label drawn s times larger reads as one word in its top row.
+      for(const L of labels){
+        const at=L.row*cols+L.col
+        for(let c=0;c<L.width;c++)raw[at+c]=''
+        raw[at]=L.label+' '.repeat(L.width-L.label.length) // same row width, word left-aligned
+        if(L.focus){raw[at-L.gap-L.scale]='[';raw[at+L.width+L.gap]=']'}
       }
       return Array.from({length:rows},(_,y)=>raw.slice(y*cols,(y+1)*cols).join('').trimEnd()).join('\n')
     },

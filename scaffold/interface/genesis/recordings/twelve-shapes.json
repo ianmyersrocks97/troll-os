@@ -1,0 +1,106 @@
+{
+ "id": "twelve-shapes",
+ "label": "Twelve shapes (mock)",
+ "mock": true,
+ "events": [
+  {
+   "at": 100,
+   "event": {
+    "type": "listening",
+    "label": "Listening (mock)"
+   }
+  },
+  {
+   "at": 800,
+   "event": {
+    "type": "thinking",
+    "label": "Thinking it over (mock)",
+    "confidence": 0.9
+   }
+  },
+  {
+   "at": 1500,
+   "event": {
+    "type": "unsure",
+    "label": "Not sure about that (mock)",
+    "confidence": 0.3
+   }
+  },
+  {
+   "at": 2200,
+   "event": {
+    "type": "speaking",
+    "label": "Here is a reply (mock)",
+    "value": 18
+   }
+  },
+  {
+   "at": 2900,
+   "event": {
+    "type": "explain",
+    "label": "Three steps (mock)",
+    "position": "operator"
+   }
+  },
+  {
+   "at": 3600,
+   "event": {
+    "type": "compare",
+    "label": "Two options (mock)"
+   }
+  },
+  {
+   "at": 4300,
+   "event": {
+    "type": "sequence",
+    "label": "What happened first (mock)"
+   }
+  },
+  {
+   "at": 5000,
+   "event": {
+    "type": "progress",
+    "label": "Indexing sample photos (mock)",
+    "value": 0.42,
+    "position": "overseer",
+    "confidence": 0.9
+   }
+  },
+  {
+   "at": 5700,
+   "event": {
+    "type": "steps",
+    "label": "Step 2 of 4 (mock)",
+    "value": 0.5
+   }
+  },
+  {
+   "at": 6400,
+   "event": {
+    "type": "direction",
+    "label": "Next: open Work (mock)"
+   }
+  },
+  {
+   "at": 7100,
+   "event": {
+    "type": "preview.code",
+    "label": "This code draws a window (mock)"
+   }
+  },
+  {
+   "at": 7800,
+   "event": {
+    "type": "preview.game",
+    "label": "A small platform game (mock)"
+   }
+  },
+  {
+   "at": 8500,
+   "event": {
+    "type": "idle",
+    "label": "Done (mock)"
+   }
+  }
+ ]
+}

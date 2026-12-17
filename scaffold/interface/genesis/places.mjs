@@ -1,4 +1,4 @@
-import {fileButton,$,el,p,h,row,line,choice,button,input,say,store,restored,upload,download,simpleClock} from './controls.mjs'
+import {fileButton,$,el,p,h,row,line,choice,button,input,say,store,restored,upload,uploadFolder,download,simpleClock} from './controls.mjs'
 import {themes,makeLook,readLook,moods,materials,ramps} from './world.mjs'
 import {createMap} from './pantheon.mjs'
 import {loadShape} from './words.mjs'
@@ -11,8 +11,8 @@ import {createPacks} from './pack-track.mjs'
 import {createRest} from './rest.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
-export const pageTitle=k=>names[k]
+const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',hold:'Hold the orb',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
   c.onchange=()=>fn(c.checked)
@@ -25,7 +25,8 @@ const readText=s=>{
 }
 
 export function places(api){
-  const {state,refresh,navigate,signal,home,engine}=api
+  const {state,refresh,navigate,signal,home,engine,library,saveShapes,recordings,mockPlay,mockStop}=api
+  let recording=recordings[0]?.id
   const work=editor()
   const studio=createForgeStudio(api)
   const rest=createRest({navigate,appendToWork:work.appendRest})
@@ -48,7 +49,8 @@ export function places(api){
       choice('Motion',state.motion,[['auto','Use system'],['full','Full'],['reduce','Reduced']],v=>pref('motion',v)),
       check('High contrast',state.contrast,v=>pref('contrast',v)),
       choice('Text size',String(state.size),[['1','Standard'],['1.15','Large'],['1.3','Largest']],v=>pref('size',+v)),
-      h('Appearance'),row(link('forge'),link('map'),link('packs'),link('text')),
+      ...api.hold.accessControls(),
+      h('Appearance'),row(link('hold'),link('forge'),link('map'),link('packs'),link('text')),
       h('On this device'),row(link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
       p('No external accounts, microphone or background scans. Only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
@@ -76,6 +78,20 @@ export function places(api){
         upload('Load shape','.json',65536,s=>{
           try{const shape=loadShape(JSON.parse(s));signal('custom','Showing '+shape.id+'.',{shape})}
           catch(e){signal('failure','Shape rejected. Choose a valid point file.');throw e}
+        })),
+      // BLOB-08: shape files added at run time, no rebuild. They persist on this device.
+      p('A shape folder holds shape files (spec §5). Each file is checked; accepted shapes stay on this device.','quiet'),
+      row(...library.added().map(s=>button(keyOf(s.id),()=>signal('custom','Showing '+s.id+'.',{shape:s}))),
+        uploadFolder('Load shape folder',65536,files=>{
+          const refused=[]
+          let added=0
+          for(const {name,text} of files){
+            try{if(text===null)throw Error('File is too large.');library.add(JSON.parse(text));added++}
+            catch(e){refused.push(name+': '+e.message)}
+          }
+          if(added&&!saveShapes())refused.push('Saved for this session only.')
+          re()
+          say('Shape folder: '+added+' added, '+refused.length+' refused.'+(refused.length?' '+refused.join(' '):''))
         })),
       studio(),
       h('Save a look'),
@@ -105,6 +121,7 @@ export function places(api){
     if(key==='settings')return settings()
     if(key==='tiers')return tierPanel(api)
     if(key==='forge')return forge()
+    if(key==='hold')return api.hold.panel()
     if(key==='map')return map()
     if(key==='packs')return packs()
     if(key==='work')return work(api)
@@ -130,6 +147,10 @@ export function places(api){
       h('Try a sentence'),p('Type a phrase below. Watch the letters gather and return. Tap the Genie to interrupt.'),
       h('Local commands'),p('Hold or press F2 for the menu. Type the name of a place or select one here. Escape returns home.'),
       row(...Object.keys(names).filter(k=>!['help','sleep','inbox','text'].includes(k)).map(k=>link(k))),
+      h('Mock coordinator'),
+      p('Recorded events from a mock coordinator drive the Genie the way HIVE events will. HIVE is not connected: nothing here is a real result.','quiet'),
+      choice('Recording',recording,recordings.map(r=>[r.id,r.label]),v=>{recording=v}),
+      row(button('Play mock events',()=>mockPlay(recording)),button('Stop mock events',mockStop)),
       h('What is connected'),p('The editor, appearance tools and local packs work here. HIVE generated the sample reports from fixed test files without a model. Live AI, calls and message delivery are off.'),
       p('Type “compare”, “history”, “code” or “game” for a glyph illustration. No program will be executed.','quiet')]
   }

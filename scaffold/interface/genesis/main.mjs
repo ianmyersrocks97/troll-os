@@ -2,10 +2,13 @@ import {engine as createEngine} from './engine.mjs'
 import {lobes} from './fields.mjs'
 import {places,pageTitle} from './places.mjs'
 import {makeLook,readLook} from './world.mjs'
-import {$,button,restored,simpleClock} from './controls.mjs'
+import {$,button,restored,simpleClock,store} from './controls.mjs'
 import {progress} from './words.mjs'
 import {savedMeaning,vibrate} from './material-controls.mjs'
-import {selectedTier} from './tiers.mjs'
+import {selectedTier,selectedTierId} from './tiers.mjs'
+import {createLibrary,createBus,readScript,play,splitAllowed,toFile} from './genie-core.mjs'
+import forms from './shapes.json'
+import {createHold} from './orb-hold.mjs'
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -17,6 +20,17 @@ const state={look:restored('look',readLook,makeLook()),page:'',menu:false,meanin
     return {motion:a.motion,contrast:a.contrast,size:a.size}
   },fallback)}
 let engine,panels
+// One shape library: built-ins plus shape files the person loaded (BLOB-08).
+const library=createLibrary(forms,restored('shapes',s=>JSON.parse(s),[]))
+const saveShapes=()=>store('shapes',library.added().map(toFile))
+const hold=createHold()
+// interact() shadows `hold` with its long-press timer.
+const holdTap=()=>hold.tap(),holdPointer=(e,gen)=>hold.pointer(e,gen)
+const bus=createBus(library,{allow:e=>e.type==='split'&&!splitAllowed(selectedTierId())?'One body at this tier.':null})
+const recordings=builtinRecordings.map(readScript)
+const stateLabel={idle:'Ready',listening:'Listening',thinking:'Thinking',speaking:'Speaking',acting:'Working',showing:'Showing',
+  unsure:'Unsure',error:'Check input',sleeping:'Resting',waking:'Welcome back'}
+const clockParam=new URLSearchParams(location.search).get('clock')
 const heart=$('heart'),cmd=$('command'),buds=$('buds'),meter=$('meter')
 const mode={rest:'Ready',listen:'Listening',speak:'Speaking',unknown:'Unsure',progress:'Saved',steps:'Steps',explain:'Explaining',compare:'Comparing',code:'Preview',game:'Preview',materialize:'Word engine',history:'History',navigate:'Guide',menu:'Menu',sleep:'Resting',wake:'Welcome back',failure:'Check input',custom:'Shape'}
 Object.assign(mode,{show:'Showing',think:'Thinking',acting:'Working',watch:'Clock',dial:'Keypad'})
@@ -49,7 +63,7 @@ function transit(from,to,text){
   Promise.allSettled(promises).then(()=>layer.remove())
 }
 function refresh(){
-  state.reduced=state.motion==='reduce'||state.motion==='auto'&&reduced.matches
+  state.reduced=hold.still||state.motion==='reduce'||state.motion==='auto'&&reduced.matches
   html.dataset.hgMotion=state.reduced?'reduce':'full'
   html.dataset.hgContrast=state.contrast?'high':'normal'
   html.dataset.mood=state.look.mood
@@ -57,16 +71,52 @@ function refresh(){
   $('face').textContent=panels?.name||'Butler'
   $('offline').textContent='Local tools · '+selectedTier()
   if(state.reduced)flightLayer?.remove()
+  hold.sync()
   engine?.wake()
 }
-function signal(type,message,data={}){
+function signal(type,message,data={},{queue=false,mock=false,state}={}){
   if(type==='steps'&&data.value===undefined)data={value:panels.step/4}
-  if(!engine.signal(type,data))return
-  meter.hidden=type!=='progress'
-  if(!meter.hidden)meter.textContent=progress(data.value)+'%'
-  $('action').textContent=mode[type]
-  $('response').textContent=message
+  // SF-3: captions, state and meter change when the shape starts, not when it
+  // is only queued; a queued event that gets replaced never shows its text.
+  const show=()=>{
+    meter.hidden=type!=='progress'
+    // G-12: a number from a recording says it is mock.
+    if(!meter.hidden)meter.textContent=progress(data.value)+'%'+(mock?' · mock':'')
+    $('action').textContent=state?stateLabel[state]:mode[type]
+    $('response').textContent=message
+  }
+  const started=engine.signal(type,data,{queue,onStart:show})
+  if(!started)return false
+  if(started!=='queued')show()
+  return true
 }
+// Events from the bus drive the blob. Mock events queue behind a running morph.
+bus.on(e=>{
+  const mock=e.origin==='mock'
+  const text=(mock?'Mock coordinator · ':'')+(e.label||stateLabel[e.state])
+  if(!e.shape){$('action').textContent=stateLabel[e.state];$('response').textContent=text;return}
+  const built=library.builtin(e.shape.id)
+  const data={value:e.value,confidence:e.confidence,shape:e.shape,rate:e.type==='speaking'?e.value:undefined}
+  signal(built?e.shape.on:'custom',text,data,{queue:mock,mock,state:e.state})
+})
+let replay=null
+function mockPlay(id){
+  replay?.stop()
+  const script=recordings.find(r=>r.id===id)
+  if(!script)return
+  document.body.dataset.mock='playing'
+  const run=replay=play(script,(event,origin)=>bus.emit(event,origin))
+  run.done.then(results=>{
+    if(replay!==run)return
+    replay=null;document.body.dataset.mock='done'
+    const refused=results.filter(r=>!r.ok)
+    $('notice').textContent='Mock recording finished · '+results.length+' events, '+refused.length+' refused'+
+      (refused.length?' ('+[...new Set(refused.map(r=>r.reason))].join(' ')+')':'')+'.'
+  })
+}
+// SF-4: stopping a recording ends its session; the bus does not stay asleep.
+function mockStop(){replay?.stop();replay=null;document.body.dataset.mock='stopped';bus.reset()}
+let forgeTap=0
 function panelState(key){
   state.page=key
   document.body.dataset.page=key
@@ -81,6 +131,8 @@ function panelState(key){
   heart.setAttribute('aria-expanded','false')
   heart.setAttribute('aria-label',key==='forge'?'Press the material':key?'Return home':'Open the Genie menu')
   cmd.placeholder='Type a sentence or a command'
+  clearTimeout(forgeTap);forgeTap=0
+  hold.sync()
 }
 function home(){
   const origin=state.page?$('surface').getBoundingClientRect():null
@@ -105,6 +157,7 @@ function navigate(key,focus=true){
     inbox:['wake','Here’s what happened while you were away.'],
     packs:['speak','Your local collection.'],
     forge:['rest','Try a material and pull the letters.'],
+    hold:['rest','Tilt, press and pull the orb.'],
     phone:['dial','Offline dial pad.'],
     clock:['watch','Your local time.']
   })[key]||['navigate','Choose a setting or a place.']
@@ -138,14 +191,22 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,hold:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1},key))return navigate(key)
   if(state.menu){
     const matches=lobes.filter(([place])=>place.startsWith(key))
     if(matches.length===1)return navigate(matches[0][0])
     if(!key)return home()
     cmd.value=typed;signal('menu','Try Settings, Messages, Phone or Clock.',{filter:key});return
   }
-  if(['game','code','compare','history','explain','think','acting','unknown'].includes(key))return signal(key,'Glyph illustration · '+key)
+  // SF-2: an own-property lookup, so "constructor" reaches the word engine.
+  const typedEvents={game:'preview.game',code:'preview.code',compare:'compare',history:'sequence',explain:'explain',think:'thinking',acting:'acting',unknown:'unsure'}
+  if(Object.hasOwn(typedEvents,key)){
+    // SF-4: the person typing is awake; a stale mock sleep does not swallow it.
+    if(!replay&&bus.state==='sleeping')bus.reset()
+    const r=bus.emit({type:typedEvents[key],label:'Glyph illustration · '+key},'device')
+    if(!r.ok)signal('failure','Not now: '+r.reason)
+    return
+  }
   if(!key)return signal('unknown','Type a phrase or “?” for the guide.')
   if(state.page)panelState('')
   $('action').textContent=mode.materialize
@@ -162,7 +223,14 @@ function interact(){
     return {x:(e.clientX-rect.left-rect.width/2)/unit,y:(e.clientY-rect.top-rect.height/2)/unit,t:e.timeStamp}
   }
   const distance=()=>{const [a,b]=points.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+  // gesture: the engine generation this pointer gesture began in. After an
+  // exit (orb-hold rest() moves the generation on) its events are stale and
+  // dropped. On Hold every Genie event goes through the hold's one owner.
+  let gesture=0
+  const send=e=>state.page==='hold'?holdPointer(e,gesture):engine.contact(e,gesture)
   heart.onpointerdown=e=>{
+    // A pointer from an interrupted gesture is not a second finger.
+    if(gesture!==engine.generation)points.clear()
     if(e.button!==0||points.size>=2)return
     e.preventDefault()
     // Android accessibility can activate a button without an active pointer.
@@ -174,9 +242,12 @@ function interact(){
       clearTimeout(hold);multi=moved=true;separation=distance();return
     }
     held=moved=multi=false;velocity={};start=last=p
-    engine.contact({...p,type:'down'})
-    vibrate(state)
-    if(!state.page&&!state.menu)hold=setTimeout(()=>{held=true;engine.contact({type:'cancel'});menu()},560)
+    gesture=engine.generation
+    send({...p,type:'down'})
+    // The hold page ticks once, on snap-back, from the jelly board.
+    if(state.page!=='hold')vibrate(state)
+    // The long press opens the menu only if its gesture is still current.
+    if(!state.page&&!state.menu)hold=setTimeout(()=>{if(gesture!==engine.generation)return;held=true;send({type:'cancel'});menu()},560)
   }
   heart.onpointermove=e=>{
     if(!points.has(e.pointerId)||held)return
@@ -186,16 +257,16 @@ function interact(){
     velocity={vx:(p.x-last.x)/dt,vy:(p.y-last.y)/dt};last=p
     const [a,b]=points.values()
     const axisX=b?b.x-a.x:p.x-start.x,axisY=b?b.y-a.y:p.y-start.y
-    engine.contact({...p,type:'move',axisX,axisY,pinch:b?distance()-separation:e.shiftKey?Math.hypot(axisX,axisY):0})
+    send({...p,type:'move',axisX,axisY,pinch:b?distance()-separation:e.shiftKey?Math.hypot(axisX,axisY):0})
   }
   const release=e=>{
     if(!points.delete(e.pointerId))return
     lastRelease=performance.now()
     clearTimeout(hold)
     if(points.size)return
-    engine.contact({type:e.type==='pointercancel'?'cancel':'up',...velocity})
-    if(held||moved||multi||e.type==='pointercancel')return
-    if(state.page==='forge')return
+    send({type:e.type==='pointercancel'?'cancel':'up',...velocity})
+    if(held||moved||multi||e.type==='pointercancel'||gesture!==engine.generation)return
+    if(state.page==='forge'||state.page==='hold')return
     if(state.page||state.menu)return home()
     if(!['breathe','perk'].includes(engine.shape))return signal('listen','Ready. Type a sentence below.')
     menu()
@@ -205,10 +276,14 @@ function interact(){
     // On Android a tap can deliver pointerup and then a click with detail=0.
     // Consume that one echo, while retaining a stand-alone accessibility click.
     if(performance.now()-lastRelease<650){lastRelease=-Infinity;return}
-    if(state.page==='forge'){
+    // A pointer click that ends an interrupted gesture is stale like its other events.
+    if(e.detail&&gesture!==engine.generation)return
+    if(state.page==='hold')holdTap()
+    else if(state.page==='forge'){
       engine.contact({type:'down',x:0,y:-.24})
       vibrate(state)
-      setTimeout(()=>{if(!points.size)engine.contact({type:'up',vy:2})},230)
+      const gen=engine.generation
+      clearTimeout(forgeTap);forgeTap=setTimeout(()=>{if(!points.size)engine.contact({type:'up',vy:2},gen)},230)
     }else if(state.menu||state.page)home();else menu()
   }
   heart.onkeydown=()=>{lastRelease=-Infinity}
@@ -238,13 +313,21 @@ function interact(){
 }
 async function start(){
   refresh()
-  engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text))
-  panels=places({state,refresh,navigate,signal,home,engine})
+  engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
+    {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
+  panels=places({state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,heart})
+  hold.bind({engine,state,refresh,navigate,signal,heart})
   refresh()
   for(const [key,x,y] of lobes){
     const b=button(key.toUpperCase(),()=>navigate(key))
     b.dataset.place=key;b.style.left=x*100+'%';b.style.top=y*100+'%';buds.append(b)
   }
+  // B-1: the blob draws glyph brackets around the focused or hovered label.
+  const aim=key=>{if(state.focusPlace!==key){state.focusPlace=key;engine.wake()}}
+  buds.addEventListener('focusin',e=>aim(e.target.dataset.place||null))
+  buds.addEventListener('focusout',()=>aim(document.activeElement?.parentElement===buds?document.activeElement.dataset.place:null))
+  buds.addEventListener('pointerover',e=>aim(e.target.dataset?.place||null))
+  buds.addEventListener('pointerleave',()=>aim(buds.contains(document.activeElement)?document.activeElement.dataset.place:null))
   $('prompt').onsubmit=e=>{e.preventDefault();run()}
   $('close').onclick=$('return').onclick=home
   interact()
@@ -254,6 +337,9 @@ async function start(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();engine.wake()}})
   document.body.dataset.ready='true'
   // Public diagnostics expose counts only. Never include user-entered text.
-  Object.defineProperty(window,'genieStats',{get:()=>engine.stats})
+  Object.defineProperty(window,'genieStats',{get:()=>({...engine.stats,state:bus.state})})
+  // Stage 1A diagnostics: counts and settings only, never content.
+  Object.defineProperty(window,'genieHold',{get:()=>hold.stats})
+  Object.defineProperty(window,'genieHoldText',{get:()=>hold.text})
 }
 start().catch(error=>{$('response').textContent='The local glyph engine could not start.';throw error})

@@ -45,6 +45,7 @@ export function tierPreview(id){
 const readTier=raw=>tierPreview(JSON.parse(raw)).id
 let selected=restored('tier',readTier,'butler')
 export const selectedTier=()=>profiles[selected].name
+export const selectedTierId=()=>selected
 
 // G1 tests strict available RAM > (reserve + process budget). HIVE's resident
 // GPU check uses >= for both dimensions. Neither check grants a resource lease.

@@ -58,6 +58,18 @@ export function upload(label,accept,limit,fn){
   }
   return row(button(label,()=>pick.click()),pick)
 }
+// A folder of small text files, read once on the person's choice.
+export function uploadFolder(label,limit,fn){
+  if(!fileActionsAllowed())return row(fileButton(label),p(fileNote,'quiet'))
+  const pick=el('input',{type:'file',multiple:true,webkitdirectory:true,'aria-label':label,hidden:true})
+  pick.onchange=async()=>{
+    const files=[...pick.files||[]].filter(f=>f.name.endsWith('.json')).slice(0,64)
+    try{await fn(await Promise.all(files.map(async f=>({name:f.name,text:f.size>limit?null:await f.text()}))))}
+    catch(e){say(e.message)}
+    finally{pick.value=''}
+  }
+  return row(button(label,()=>pick.click()),pick)
+}
 export function store(key,value){
   try{localStorage.setItem('hexgenie.v1.'+key,JSON.stringify(value));return true}
   catch{return false}

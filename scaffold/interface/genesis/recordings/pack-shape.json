@@ -1,0 +1,21 @@
+{
+ "id": "pack-shape",
+ "label": "Shape from a loaded file (mock)",
+ "mock": true,
+ "events": [
+  {
+   "at": 100,
+   "event": {
+    "type": "celebrate",
+    "label": "A loaded shape file fires (mock)"
+   }
+  },
+  {
+   "at": 1000,
+   "event": {
+    "type": "idle",
+    "label": "Done (mock)"
+   }
+  }
+ ]
+}
