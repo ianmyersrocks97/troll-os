@@ -1,0 +1,157 @@
+{
+  "work_id": "G1-TOKEN-FRAMED",
+  "status": "FRAMED_IDS_MATCH",
+  "activation": false,
+  "runtime_zip_sha256": "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e",
+  "date_fixture": "2026-12-17",
+  "models": {
+    "nanbeige": {
+      "zero_tensor_sha256": "1343400387f2e5600c54c6368cdf1a7ca35567c24af8496f9b25d3784ed0ac81",
+      "opening_ids": [
+        13,
+        166104,
+        13,
+        13
+      ],
+      "eos": 166101,
+      "distinct": 54,
+      "full_sequences": 162,
+      "recipes": {
+        "harbor-compare": {
+          "candidates": 27,
+          "tokens": 21,
+          "ids_sha256": "b6256beda005c67728ff28cbc7dae79b7866a88235df39f5b940e21718e67675"
+        },
+        "harbor-checklist-c1-c2": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "830c65344cbf4c7df7f55e1b329429e81d7eab57b35b3e9998dc38b49b353949"
+        },
+        "harbor-checklist-c1-c3": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "9548a465531112fbcf8086802fb3aa9794c67beb01abf0a2e5a93cd8bd0536a8"
+        },
+        "harbor-checklist-c2-c3": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "8a3ee143f40655db4931edcdb442ade79a100b7670cc75466599538f66b0b320"
+        },
+        "orchard-compare": {
+          "candidates": 27,
+          "tokens": 21,
+          "ids_sha256": "b6256beda005c67728ff28cbc7dae79b7866a88235df39f5b940e21718e67675"
+        },
+        "orchard-checklist-c1-c2": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "830c65344cbf4c7df7f55e1b329429e81d7eab57b35b3e9998dc38b49b353949"
+        },
+        "orchard-checklist-c1-c3": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "9548a465531112fbcf8086802fb3aa9794c67beb01abf0a2e5a93cd8bd0536a8"
+        },
+        "orchard-checklist-c2-c3": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "8a3ee143f40655db4931edcdb442ade79a100b7670cc75466599538f66b0b320"
+        },
+        "atlas-compare": {
+          "candidates": 27,
+          "tokens": 21,
+          "ids_sha256": "b6256beda005c67728ff28cbc7dae79b7866a88235df39f5b940e21718e67675"
+        },
+        "atlas-checklist-c1-c2": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "830c65344cbf4c7df7f55e1b329429e81d7eab57b35b3e9998dc38b49b353949"
+        },
+        "atlas-checklist-c1-c3": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "9548a465531112fbcf8086802fb3aa9794c67beb01abf0a2e5a93cd8bd0536a8"
+        },
+        "atlas-checklist-c2-c3": {
+          "candidates": 9,
+          "tokens": 16,
+          "ids_sha256": "8a3ee143f40655db4931edcdb442ade79a100b7670cc75466599538f66b0b320"
+        }
+      }
+    },
+    "incumbent": {
+      "zero_tensor_sha256": "f8922999b8129b99a137077661eaa1554e2c6be3f04ed5006e2d3fa9b4771279",
+      "opening_ids": [
+        200005,
+        17196,
+        200008
+      ],
+      "eos": 200002,
+      "distinct": 54,
+      "full_sequences": 162,
+      "recipes": {
+        "harbor-compare": {
+          "candidates": 27,
+          "tokens": 20,
+          "ids_sha256": "b957bb8ddfecbbb0d9739a2bfa8d48292d47b4ef6865fb0cdb106a6a360dd864"
+        },
+        "harbor-checklist-c1-c2": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "39d681bccd71cbf8ff10e56fc336f2a938d9a6f094f37f5a7d1a60b5fe046938"
+        },
+        "harbor-checklist-c1-c3": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "d72aa66f6b729e30e5d8210551f79fc30d592f9eae8603704eaf9c3cf1529a57"
+        },
+        "harbor-checklist-c2-c3": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "ab01bc7f0053fb292de86ae8348d8c0e218b4019a39ca39e96da42041c0bc580"
+        },
+        "orchard-compare": {
+          "candidates": 27,
+          "tokens": 20,
+          "ids_sha256": "b957bb8ddfecbbb0d9739a2bfa8d48292d47b4ef6865fb0cdb106a6a360dd864"
+        },
+        "orchard-checklist-c1-c2": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "39d681bccd71cbf8ff10e56fc336f2a938d9a6f094f37f5a7d1a60b5fe046938"
+        },
+        "orchard-checklist-c1-c3": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "d72aa66f6b729e30e5d8210551f79fc30d592f9eae8603704eaf9c3cf1529a57"
+        },
+        "orchard-checklist-c2-c3": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "ab01bc7f0053fb292de86ae8348d8c0e218b4019a39ca39e96da42041c0bc580"
+        },
+        "atlas-compare": {
+          "candidates": 27,
+          "tokens": 20,
+          "ids_sha256": "b957bb8ddfecbbb0d9739a2bfa8d48292d47b4ef6865fb0cdb106a6a360dd864"
+        },
+        "atlas-checklist-c1-c2": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "39d681bccd71cbf8ff10e56fc336f2a938d9a6f094f37f5a7d1a60b5fe046938"
+        },
+        "atlas-checklist-c1-c3": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "d72aa66f6b729e30e5d8210551f79fc30d592f9eae8603704eaf9c3cf1529a57"
+        },
+        "atlas-checklist-c2-c3": {
+          "candidates": 9,
+          "tokens": 15,
+          "ids_sha256": "ab01bc7f0053fb292de86ae8348d8c0e218b4019a39ca39e96da42041c0bc580"
+        }
+      }
+    }
+  },
+  "limits": "Finite vocabulary-only checks. No weights, scoring, generation or activation."
+}

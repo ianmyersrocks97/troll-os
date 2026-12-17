@@ -54,3 +54,5 @@ Containerfile* text eol=lf
 /ops/g1*.cs text eol=lf
 /ops/g1*.json text eol=lf
 /receipts/g1*.json text eol=lf
+/ops/g1*.cpp text eol=lf
+/ops/g1*.md text eol=lf

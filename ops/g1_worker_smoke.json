@@ -1,0 +1,52 @@
+{
+  "activation": false,
+  "appcontainer": true,
+  "archive_sha256": "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e",
+  "binary_sha256": "c554b508dc556806b99f85db0e443f73b565290fa30fc8a8dbf0137a3a0d75ca",
+  "build": "b12977",
+  "cancel": {
+    "cancel_ms": 0.0,
+    "peak_bytes": 19148800
+  },
+  "capabilities": 0,
+  "child_launch": "denied",
+  "completion_sha256": "7d5290b1ae82c6f5ce0979d66ec9d87c27897c305dde675f5bb3b8f89e1de010",
+  "cpu_rate_percent": 20,
+  "gateway": "NOT_RUN",
+  "ggml_cpu_add": [
+    8,
+    -1,
+    7,
+    5
+  ],
+  "ggml_threads": 1,
+  "handles": "stdin and merged stdout pipes only",
+  "handoff": {
+    "bytes": 689,
+    "schema": "g1-notes-input-v1",
+    "sha256": "06e388b28116b4dc6387cf24b0d982e2e0765ef078306a61f3e8c8149928bcdd"
+  },
+  "input_write": "denied",
+  "llama_gpu_offload": false,
+  "lpac": false,
+  "memory_limit": 268435456,
+  "model_loaded": false,
+  "outside_read": "denied",
+  "outside_write": "denied",
+  "parent_connections": 2,
+  "probe": {
+    "peak_bytes": 20008960
+  },
+  "process_limit": 1,
+  "profile_deleted": true,
+  "scope": "Only tested fixture paths and one TCP loopback socket. No general egress claim.",
+  "server": {
+    "peak_bytes": 3891200
+  },
+  "server_available_accelerators": [],
+  "source_sha256": "d56efca593fd937b65d9899d1be1bb073c64a0fef6f4dc18fc042333c88aa232",
+  "status": "CPU_SMOKE_ONLY",
+  "tcp_loopback": "WSAETIMEDOUT",
+  "work_removed": true,
+  "worker_connections": 0
+}
