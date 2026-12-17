@@ -1,0 +1,107 @@
+{
+  "activation": false,
+  "cleaned": true,
+  "console_sha256": "75792032389c8204fa2531b9a310be60cb95ed0968f60ac49d4227a6a83a29e4",
+  "desk_sha256": "e962df0da9cf3e6f4fae04f5274cc0bff857e870a099e0653d9a19a13f53267b",
+  "diagnostics": {
+    "error:": 1,
+    "failed to start": 1,
+    "hx_b6:": 1,
+    "hx_b7:": 1,
+    "kernel panic": 0,
+    "traceback": 0
+  },
+  "elapsed_seconds": 186.889,
+  "ended": "2026-12-17T07:09:08.066284+00:00",
+  "execution": "BUILT",
+  "expires": "2026-12-22T14:12:13+00:00",
+  "host_inventory": {
+    "checked_bytes": 444579912,
+    "disk_sha256": "5da14947e1903db8f2cd0d2725c40d274e3e21ecded6b6a7fa0139455e2ed352",
+    "entries": 14582,
+    "initrd_sha256": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
+    "kernel_sha256": "1d041a799fbe403db42d6f7f5b446bf8f8ae61266b7884690fab0d84dcb144b0",
+    "media_sha256": "622f571e60490c3c156ea638867474b9b5a422a48e6f5178e6d3609bebddcdfb",
+    "newc_sha256": "6a19b2640475597d9361c006240e27bd1edb39e9098fab18af6d0ceff3180ea9",
+    "overlay_files": 781,
+    "overlay_index_sha256": "c3eb23c7549ea36ecbbb3b3b01b4e777e0b48de2b0af94e197d189827da9990e",
+    "static": "PASS"
+  },
+  "image": {
+    "entries": 14582,
+    "initrd_bytes": 244764674,
+    "initrd_sha256": "9dd0a1e9154ecd0e943992a86ca0931289581fdc25a62b5101def028c3c66bce",
+    "kernel_bytes": 12195776,
+    "kernel_sha256": "1d041a799fbe403db42d6f7f5b446bf8f8ae61266b7884690fab0d84dcb144b0",
+    "newc_bytes": 444579912,
+    "newc_sha256": "6a19b2640475597d9361c006240e27bd1edb39e9098fab18af6d0ceff3180ea9"
+  },
+  "image_id": "hexgenie-debian13-boot13-v1",
+  "notes": "NOT_RUN",
+  "package_count": 111,
+  "packages": {
+    "counts": {
+      "base": 78,
+      "install": 40,
+      "target": 111,
+      "upgraded": 7
+    },
+    "initrd": {
+      "compress": "gzip",
+      "entries": 1537,
+      "modules": [
+        "virtio_blk",
+        "ext4"
+      ],
+      "plain": 1134,
+      "sha256": "c56de7c6013d84565bf107f0ceb5f84693782d596c7d334465ebabd7e502c54e",
+      "size": 37145593
+    },
+    "installed_sha256": "8447a10dc674f5f80c0915a830162573ac097b20de365b58be55dac9ec9e88c4",
+    "kernel": "6.12.121+deb13-amd64",
+    "md5": {
+      "bytes": 281908780,
+      "files": 9904,
+      "nomd5": 0,
+      "pkgs": 111
+    },
+    "payload_files": 29,
+    "smoke": {
+      "audit": "e3b0c44298fc1c14",
+      "python": "py 3.13 sqlite 3.46.1",
+      "udev": "257"
+    }
+  },
+  "payload": {
+    "assigned_on_boot": true,
+    "bytes": 35049702,
+    "files": 781,
+    "index_sha256": "c3eb23c7549ea36ecbbb3b3b01b4e777e0b48de2b0af94e197d189827da9990e"
+  },
+  "policy_verified": true,
+  "preserved": true,
+  "release": "NOT_RUN",
+  "result": "PASS",
+  "review": "1f7269dbe4c53e18ebf00a54d81bc2a74f07e1aabb7f2da7860e0c6209095006",
+  "signed": {
+    "errors": [],
+    "expected": 391,
+    "files": 391,
+    "signature": "verified"
+  },
+  "source_evidence_sha256": "7909e07a71450c851bc23f9b884f4d76ae91bec2726e6bfcb06c2cc356a6625d",
+  "system_boot": false,
+  "target_stages": [
+    "plan",
+    "mirror",
+    "preflight",
+    "install",
+    "audit",
+    "done"
+  ],
+  "transfer": {
+    "disk_sha256": "5da14947e1903db8f2cd0d2725c40d274e3e21ecded6b6a7fa0139455e2ed352",
+    "media_sha256": "622f571e60490c3c156ea638867474b9b5a422a48e6f5178e6d3609bebddcdfb",
+    "verified_bytes": 444579912
+  }
+}
