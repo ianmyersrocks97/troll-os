@@ -1,0 +1,90 @@
+[
+  {
+    "schema": "g1-notes-host-observation-v1",
+    "controller_sha256": "53f050925559bb43c57ec3f45e12c14b6b673e5caf1c7a10adf5cf501964acb2",
+    "scope": "Disposable A2 notes only",
+    "observed_at": "2026-12-17T04:19:40.458537+00:00",
+    "deterministic": "PASS",
+    "model": "NOT_RUN",
+    "backend_failover": "NOT_RUN",
+    "cpu_admission": false,
+    "result": {
+      "job": "wo-656b804fe536468c",
+      "artifact": "6fc765ca1b8802e251796777ecf737d2584856907922ba7c385aeca8dcb782ea",
+      "model_calls": 0,
+      "workflow": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+      "recoveries": 1,
+      "dbos_steps": [
+        "rank",
+        "rank",
+        "seal",
+        "deliver"
+      ],
+      "acceptances": 1,
+      "members": {
+        "evidence.json": "c85c29494c79f03843affd3b7cb565bce525e05384a1afd2e90aac1611dabbca",
+        "report.html": "855a5967b2a0de0c724828bf214c378b17e9f207092bc84cf66c8ede4f681e2a",
+        "report.md": "854689fc817cbf4ea81f2b7e750d57c86ebc849bc3776e7a729697ceaa63e316",
+        "report.pdf": "11b989814a025652301f2ec1bc3bfe2aed78bd587724136ebab61685ea1db046"
+      },
+      "receipt_sha256": "48876c9b30cf7ccb07db39370e9abcdf0f970a4de889467f5aa193c01e9eaaf0",
+      "barrier": "before",
+      "pair": "harbor",
+      "interruption": 83,
+      "staged_open": "DENIED",
+      "request_id": "6aa4eecc9094cb46c3dfac50608ff40e9240c5213eb30c1afc6a7c092c90b5da",
+      "handoff_bytes": 689,
+      "handoff_sha256": "fe7fa0058c1e3d323f8d7d4af13dc19feec1c95b70070c34ad519fbd1e623b56",
+      "answer_source": "SYNTHETIC",
+      "duplicate_receipts": 0,
+      "edited_open": "DENIED",
+      "edited_file_preserved": true,
+      "withdrawn_open": "DENIED",
+      "final_state": "WITHDRAWN"
+    }
+  },
+  {
+    "schema": "g1-notes-host-observation-v1",
+    "controller_sha256": "53f050925559bb43c57ec3f45e12c14b6b673e5caf1c7a10adf5cf501964acb2",
+    "scope": "Disposable A2 notes only",
+    "observed_at": "2026-12-17T04:21:50.535055+00:00",
+    "deterministic": "PASS",
+    "model": "NOT_RUN",
+    "backend_failover": "NOT_RUN",
+    "cpu_admission": false,
+    "result": {
+      "job": "wo-cb0f6663a22a76b2",
+      "artifact": "5ba4263c6db65c67cb8c6de09fe58bee809d7a49e9614e4c02ee2d31b69c3e7a",
+      "model_calls": 0,
+      "workflow": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+      "recoveries": 1,
+      "dbos_steps": [
+        "rank",
+        "rank",
+        "seal",
+        "deliver"
+      ],
+      "acceptances": 1,
+      "members": {
+        "evidence.json": "82ff3aefc448241226e2b669034b42c63f2f71717e3fdabd564eabab35c64907",
+        "report.html": "2668fc1d8d7a29c0f84c71d8b79d546d33a68afe65bd7292b2176abd19f4a0f7",
+        "report.md": "3155298c4c5d4c4e6126b3d60c516934c6517569428c7ad8325439e375a45f1b",
+        "report.pdf": "62468390d3200daaa01c4ff7550caff75b4a457d7e86b536518a342162846490"
+      },
+      "receipt_sha256": "52f44321d92f3856e58c3fd7ec842d1e7e61c772c24a5ce147f80955c0ab8280",
+      "barrier": "after",
+      "pair": "orchard",
+      "interruption": 84,
+      "staged_open": "DENIED",
+      "request_id": "b682312950915cf95d7097f12b6893e3f28680dd345f4d31019234331786caa1",
+      "handoff_bytes": 666,
+      "handoff_sha256": "8154be14a09e4232467b2a6e4ee1e429c87f7f10e92430a0af501f245fbb3504",
+      "answer_source": "SYNTHETIC",
+      "duplicate_receipts": 0,
+      "edited_open": "DENIED",
+      "edited_file_preserved": true,
+      "withdrawn_open": "DENIED",
+      "final_state": "WITHDRAWN"
+    }
+  }
+]

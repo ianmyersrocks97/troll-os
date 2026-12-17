@@ -1,0 +1,102 @@
+{
+  "schema": "g1-notes-proof-v1",
+  "controller_sha256": "53f050925559bb43c57ec3f45e12c14b6b673e5caf1c7a10adf5cf501964acb2",
+  "observed_at": "2026-12-17T04:25:48.762537+00:00",
+  "fixture_manifest": "bd0cc7c5c58a17809a42ef633545635dd7b087bd4b7dbb3ecf30eac8979b67be",
+  "source": "scaffold/workspace/genie.py",
+  "model": "NOT_RUN",
+  "jobs": {
+    "harbor": [
+      {
+        "job": "wo-5624aa9a4b9cb361",
+        "artifact": "c906eeffc0d429dd02c2baac0d0e6a9b8aef82e8554ea0d04d3b0724b9182939",
+        "model_calls": 0,
+        "workflow": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+        "recoveries": 0,
+        "dbos_steps": [
+          "rank",
+          "rank",
+          "seal",
+          "deliver"
+        ],
+        "acceptances": 1,
+        "members": {
+          "evidence.json": "b8cfbbe83c5f9516aea19979705e9c1225aa321dd851e92bf1e652a4628ef3a6",
+          "report.html": "f21d3998fd23f2a3bfb8ba66c89f5b7df07d9a3bcd2a1e96349d436796974471",
+          "report.md": "ee6b4a944f9e30327848708b03de679454e0b35a124440d3290cc41f793f9929",
+          "report.pdf": "d2e9e889db5e6e2e33c79d257e2cdf77bb549d7487d594b15edf0e4ddbbfd6b3"
+        },
+        "receipt_sha256": "4b37d26aab2a421cd11a22c21815e7d69b49d2e3479b97859d7baa9352c5d551",
+        "request_id": "c68b390ee21734e8efcc6c6ec7466fb01929416378ee39b4bf061c437fee4c1e"
+      },
+      {
+        "job": "wo-6b0dab245916ed07",
+        "artifact": "42f2ed1b4d93dcff61ca09f8b94536130f7c44d6cc6637a18aad403af559fc5f",
+        "model_calls": 0,
+        "workflow": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+        "recoveries": 0,
+        "dbos_steps": [
+          "rank",
+          "rank",
+          "seal",
+          "deliver"
+        ],
+        "acceptances": 1,
+        "members": {
+          "evidence.json": "7931dfee7cab09f2cb3298c9809d5c3445b032670dba06dd2f8ae2a48d962c33",
+          "report.html": "534549859f5e6558c6eab18356406f7a7dec3146f86be78bf7a5686a3a01814a",
+          "report.md": "15b9e8930ba42eb0e2fa33d5099df37e339f285a45e251cc352afc6fe50df980",
+          "report.pdf": "f60a3360200b3e5206beaa39e213bb62b062c52ee4e6103ee8f191dec7d30a4c"
+        },
+        "receipt_sha256": "3059d45efffbeafd72a3da89679ec221b3a653255e55c664221fd2e8e9a7ff8d",
+        "request_id": "1f59c8e3b53eae5f9aaf309252dd5547bd913adb47f5d7ef8b86d09e4642cf69"
+      }
+    ],
+    "orchard": [
+      {
+        "job": "wo-8962c2fb14adb2a3",
+        "artifact": "58a1e6e071f0afa1dc53a5a60c35b21d025222ade2ef1397b08ee42232a8c28a",
+        "model_calls": 0,
+        "workflow": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+        "recoveries": 0,
+        "dbos_steps": [
+          "rank",
+          "rank",
+          "seal",
+          "deliver"
+        ],
+        "acceptances": 1,
+        "members": {
+          "evidence.json": "fe2e7b9daf1446c3958dea055ad17b91f0518e32dad1fe85e6cd99e9b6ec030a",
+          "report.html": "9c08e3de4f3a6ac91030226a023088f02074415439345360f35e0c7a393746f7",
+          "report.md": "4c7db278b069d3ec4f0d1f14f2913e8d2e96d5c530c72827f3f1ad645459e0cd",
+          "report.pdf": "e3b3eeb823e36ab129f64be1638869189159c79d0de95622579c1e779cf8a2ae"
+        },
+        "receipt_sha256": "174227489bd4f087fa75f78d77a6cc5380f59e7c60af7779350b60481b4a1e01",
+        "request_id": "cf24a5cd8e7be32fd873b99cc9d56d1fbd82123de650795f2ce05fc13ebfc5ef"
+      },
+      {
+        "job": "wo-aded35d52996226a",
+        "artifact": "07aede088bd8a5dff9fd308078a36bd1168233acac648ee5839b1c8c8838e760",
+        "model_calls": 0,
+        "workflow": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17",
+        "recoveries": 0,
+        "dbos_steps": [
+          "rank",
+          "rank",
+          "seal",
+          "deliver"
+        ],
+        "acceptances": 1,
+        "members": {
+          "evidence.json": "fd7cb0f75ce7febdde78ffc8a804276aefe5ae711c2a1edd4791129b0ca81807",
+          "report.html": "cbb2f344890ed162846d4e7d91a6152a4d0193114aa5397015f33e53c0f36884",
+          "report.md": "67198fee29137d07b70e98e29ba4a3d6aa73cf8b01509b6da6e32cf371360893",
+          "report.pdf": "9098e9289952b0aec61e10b72d2ba46443e0d8e56b719d14063fe6571b39cb19"
+        },
+        "receipt_sha256": "6c29069f53d04f0c7bd1b035915ef715873ccca579acc75bf8590dcf7244a442",
+        "request_id": "cc8a5edc7486d1a0e77dacf1151fec2b150a13fc8a2845840ecb60153a53431b"
+      }
+    ]
+  }
+}

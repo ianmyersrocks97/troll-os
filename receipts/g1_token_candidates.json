@@ -1,0 +1,97 @@
+{
+  "work_id": "G1-TOKEN-CANDIDATES",
+  "status": "CANDIDATE_IDS_MATCH",
+  "activation": false,
+  "runtime_zip_sha256": "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e",
+  "models": {
+    "nanbeige": {
+      "zero_tensor_sha256": "1343400387f2e5600c54c6368cdf1a7ca35567c24af8496f9b25d3784ed0ac81",
+      "tokenizer_sha256": "1d858a0fc007f22af6ae18bfa1ae52d30e398aa9cd1ea06e7777176869346a3f",
+      "combinations": 54,
+      "groups": [
+        {
+          "keys": [
+            "C1",
+            "C2"
+          ],
+          "candidates": 9,
+          "tokens": 11,
+          "ids_sha256": "4456da7569aaebd27adb47dfe1f26e8e62025bbb25684496203a3dfe3afabb7e"
+        },
+        {
+          "keys": [
+            "C1",
+            "C2",
+            "C3"
+          ],
+          "candidates": 27,
+          "tokens": 16,
+          "ids_sha256": "595769c2e5d6d50319041d9b0eaefbe419f9ab56ded075c765b3ad4a4f863aa4"
+        },
+        {
+          "keys": [
+            "C1",
+            "C3"
+          ],
+          "candidates": 9,
+          "tokens": 11,
+          "ids_sha256": "6170f843b346a27a2bf7c51c9d7dddce869de3545ffd57c294b36524072fad01"
+        },
+        {
+          "keys": [
+            "C2",
+            "C3"
+          ],
+          "candidates": 9,
+          "tokens": 11,
+          "ids_sha256": "07674fdd78c4259703663e42f6382ac37d919ad291dd1cf3edbb496554d55cb9"
+        }
+      ]
+    },
+    "incumbent": {
+      "zero_tensor_sha256": "f8922999b8129b99a137077661eaa1554e2c6be3f04ed5006e2d3fa9b4771279",
+      "tokenizer_sha256": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3",
+      "combinations": 54,
+      "groups": [
+        {
+          "keys": [
+            "C1",
+            "C2"
+          ],
+          "candidates": 9,
+          "tokens": 11,
+          "ids_sha256": "301c443411bccbcb75b6398fc300cb53a51c8e838c677f1c0679f6443ca918a3"
+        },
+        {
+          "keys": [
+            "C1",
+            "C2",
+            "C3"
+          ],
+          "candidates": 27,
+          "tokens": 16,
+          "ids_sha256": "686ec728a69de0d30bd5e1d16df1c4b1f7cd74a4bf1f2372d4ddb845ef122012"
+        },
+        {
+          "keys": [
+            "C1",
+            "C3"
+          ],
+          "candidates": 9,
+          "tokens": 11,
+          "ids_sha256": "2d55898beacc8fac389b0aba799c2eb4e27eeb8c77a6efe1cfee2c9a7b2b3cb2"
+        },
+        {
+          "keys": [
+            "C2",
+            "C3"
+          ],
+          "candidates": 9,
+          "tokens": 11,
+          "ids_sha256": "17f0b3d31fbdd865efaecb9833b3e665e110e045367837f84d6d3a4ede12a755"
+        }
+      ]
+    }
+  },
+  "limits": "Finite response grammar only. No weights, model scoring or completion."
+}

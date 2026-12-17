@@ -1,0 +1,136 @@
+{
+  "schema": "g1-notes-view-v1",
+  "source": "receipts/g1-notes-proof.json",
+  "truth": "verified-fixture",
+  "model_calls": 0,
+  "pairs": [
+    {
+      "id": "harbor",
+      "title": "Harbor workshop",
+      "compare": {
+        "artifact": "c906eeffc0d429dd02c2baac0d0e6a9b8aef82e8554ea0d04d3b0724b9182939",
+        "markdown": "# Harbor / Compare\n\nSynthetic fixture. Deterministic comparison. No model summary.\n\n## C1 Changed\n\n    Before  Booking deadline is 2027-01-12.\n\n    harbor-v1.txt L2 / byte 33 + 31\n    SHA-256 9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a\n\n    After  Booking deadline is 2027-01-19.\n\n    harbor-v2.txt L2 / byte 33 + 31\n    SHA-256 43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6\n\n## C2 Removed\n\n    Before  Collect badges at the east entrance.\n\n    harbor-v1.txt L7 / byte 216 + 36\n    SHA-256 9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a\n\n## C3 Added\n\n    After  Reserve the accessible shuttle.\n\n    harbor-v2.txt L7 / byte 216 + 31\n    SHA-256 43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6\n",
+        "changes": [
+          {
+            "id": "C1",
+            "kind": "Changed",
+            "before": {
+              "file": "harbor-v1.txt",
+              "line": 2,
+              "offset": 33,
+              "length": 31,
+              "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+              "text": "Booking deadline is 2027-01-12."
+            },
+            "after": {
+              "file": "harbor-v2.txt",
+              "line": 2,
+              "offset": 33,
+              "length": 31,
+              "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+              "text": "Booking deadline is 2027-01-19."
+            }
+          },
+          {
+            "id": "C2",
+            "kind": "Removed",
+            "before": {
+              "file": "harbor-v1.txt",
+              "line": 7,
+              "offset": 216,
+              "length": 36,
+              "sha256": "9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a",
+              "text": "Collect badges at the east entrance."
+            },
+            "after": null
+          },
+          {
+            "id": "C3",
+            "kind": "Added",
+            "before": null,
+            "after": {
+              "file": "harbor-v2.txt",
+              "line": 7,
+              "offset": 216,
+              "length": 31,
+              "sha256": "43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6",
+              "text": "Reserve the accessible shuttle."
+            }
+          }
+        ]
+      },
+      "checklist": {
+        "artifact": "42f2ed1b4d93dcff61ca09f8b94536130f7c44d6cc6637a18aad403af559fc5f",
+        "markdown": "# Harbor / Checklist\n\nSynthetic fixture. Deterministic comparison. No model summary.\n\n- [ ] C1 Changed\n\n    Before  Booking deadline is 2027-01-12.\n\n    harbor-v1.txt L2 / byte 33 + 31\n    SHA-256 9f00ff758e8d34e9edc98816c868099000b569c698488ff4e6e9848b527a126a\n\n    After  Booking deadline is 2027-01-19.\n\n    harbor-v2.txt L2 / byte 33 + 31\n    SHA-256 43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6\n\n- [ ] C3 Added\n\n    After  Reserve the accessible shuttle.\n\n    harbor-v2.txt L7 / byte 216 + 31\n    SHA-256 43717161e3b3a68ddf10dd6c5cdbdeb1ad458838089f440cb38033d9ff8b0aa6\n",
+        "selected": [
+          "C1",
+          "C3"
+        ]
+      }
+    },
+    {
+      "id": "orchard",
+      "title": "Orchard field day",
+      "compare": {
+        "artifact": "58a1e6e071f0afa1dc53a5a60c35b21d025222ade2ef1397b08ee42232a8c28a",
+        "markdown": "# Orchard / Compare\n\nSynthetic fixture. Deterministic comparison. No model summary.\n\n## C1 Changed\n\n    Before  Booking deadline is 2027-04-03.\n\n    orchard-v1.txt L2 / byte 34 + 31\n    SHA-256 64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4\n\n    After  Booking deadline is 2027-04-08.\n\n    orchard-v2.txt L2 / byte 34 + 31\n    SHA-256 d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e\n\n## C2 Removed\n\n    Before  Bring empty baskets.\n\n    orchard-v1.txt L7 / byte 218 + 20\n    SHA-256 64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4\n\n## C3 Added\n\n    After  Order compostable trays.\n\n    orchard-v2.txt L7 / byte 218 + 24\n    SHA-256 d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e\n",
+        "changes": [
+          {
+            "id": "C1",
+            "kind": "Changed",
+            "before": {
+              "file": "orchard-v1.txt",
+              "line": 2,
+              "offset": 34,
+              "length": 31,
+              "sha256": "64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4",
+              "text": "Booking deadline is 2027-04-03."
+            },
+            "after": {
+              "file": "orchard-v2.txt",
+              "line": 2,
+              "offset": 34,
+              "length": 31,
+              "sha256": "d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e",
+              "text": "Booking deadline is 2027-04-08."
+            }
+          },
+          {
+            "id": "C2",
+            "kind": "Removed",
+            "before": {
+              "file": "orchard-v1.txt",
+              "line": 7,
+              "offset": 218,
+              "length": 20,
+              "sha256": "64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4",
+              "text": "Bring empty baskets."
+            },
+            "after": null
+          },
+          {
+            "id": "C3",
+            "kind": "Added",
+            "before": null,
+            "after": {
+              "file": "orchard-v2.txt",
+              "line": 7,
+              "offset": 218,
+              "length": 24,
+              "sha256": "d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e",
+              "text": "Order compostable trays."
+            }
+          }
+        ]
+      },
+      "checklist": {
+        "artifact": "07aede088bd8a5dff9fd308078a36bd1168233acac648ee5839b1c8c8838e760",
+        "markdown": "# Orchard / Checklist\n\nSynthetic fixture. Deterministic comparison. No model summary.\n\n- [ ] C1 Changed\n\n    Before  Booking deadline is 2027-04-03.\n\n    orchard-v1.txt L2 / byte 34 + 31\n    SHA-256 64e5b41377f65c683223ea9f5387a8c191d1256f079ef507af7535581b7812f4\n\n    After  Booking deadline is 2027-04-08.\n\n    orchard-v2.txt L2 / byte 34 + 31\n    SHA-256 d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e\n\n- [ ] C3 Added\n\n    After  Order compostable trays.\n\n    orchard-v2.txt L7 / byte 218 + 24\n    SHA-256 d39e002330b01e6b5d0e22e5d91e05d610ac6de8ee30768cbe3382fd2df14b5e\n",
+        "selected": [
+          "C1",
+          "C3"
+        ]
+      }
+    }
+  ]
+}
