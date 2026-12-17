@@ -20,6 +20,7 @@ profile hexgenie-emitter flags=(attach_disconnected) {
   /dev/urandom r,
   # guest_emit walks each ancestor with lstat before opening final paths.
   # Only the directories themselves may be inspected here.
+  / r,
   /proc/ r,
   owner /proc/[0-9]*/ r,
   owner /proc/[0-9]*/attr/ r,
@@ -40,6 +41,7 @@ profile hexgenie-emitter flags=(attach_disconnected) {
   /run/ r,
   /STOP r,
   /ledger/overseer/STOP r,
+  /run/hexgenie-product-probe/STOP r,
   /proc/cmdline r,
   /proc/sys/kernel/random/boot_id r,
   owner /proc/[0-9]*/status r,
@@ -52,6 +54,8 @@ profile hexgenie-emitter flags=(attach_disconnected) {
   /usr/lib/hexgenie-boot13/stamp.py r,
   /usr/libexec/hexgenie-product-probe/ r,
   /usr/libexec/hexgenie-product-probe/** r,
+  # SQLite still needs a shared lock when mode=ro.
+  /usr/libexec/hexgenie-product-probe/fixture/shop.sqlite rk,
   /usr/share/applications/ r,
   /usr/share/applications/hexgenie-*.desktop r,
   /usr/lib/systemd/user/ r,

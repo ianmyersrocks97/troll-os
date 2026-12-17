@@ -36,7 +36,11 @@ class EmitterPolicy(unittest.TestCase):
                 p = p.parent
         for suffix in ("", "attr/", "attr/apparmor/"):
             self.assertIn("owner /proc/[0-9]*/"+suffix+" r,", rules)
+        self.assertIn("/ r,", rules)  # comparison_fixture inspects every parent, including /
         self.assertIn("/STOP r,", rules)
+        self.assertIn("/run/hexgenie-product-probe/STOP r,", rules)
+        locks = [s for s in rules if s.endswith("k,") and s.startswith("/usr/")]
+        self.assertEqual(locks, ["/usr/libexec/hexgenie-product-probe/fixture/shop.sqlite rk,"])
         self.assertIn("/ledger/overseer/STOP r,", rules)
 
     def test_emitter_is_not_a_general_reader(self):
