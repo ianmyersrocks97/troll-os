@@ -9,9 +9,11 @@ executed during development. Product release remains blocked.
 ## Inputs and identity
 
 The sealed overlay lives at
-`D:\hive-work\genesis-checks-1217\boot13\boot13.tar`. It contains 12
-regular USTAR entries, 81,920 bytes, SHA-256
-`18a66096f0ea13fc0b4396dbde490a006cdebe6169ec2f8e2fa5217f4529cb9f`.
+`D:\hive-work\genesis-checks-1217\boot13\boot13-fix2.tar`. It contains 12
+regular USTAR entries, 92,160 bytes, SHA-256
+`acc7b87915a2c1ed58e29f3c551d18dccc5570fd9fd9519129d0dbf4068c06d7`
+(overlay `d3b30e7a257aaf84c86094a3b9743201e9e05f9d1824ce279f344a9893da2ea9`).
+The earlier `boot13.tar` is the spent first-boot overlay and is kept unchanged.
 `boot.lock.json` pins the individual files and companion media hashes.
 It includes both systemd units, the guest supervisor and marker helpers,
 a compact package measurement, the original six product-emitter files
@@ -120,6 +122,27 @@ the Markdown, HTML, citations, ZIP and proposal hashes. Only an explicit
 without the product line. Any Notes refusal or missing result precludes
 combined acceptance.
 
+Before any early exit the supervisor writes one line to `/dev/ttyS0`:
+`HX_BOOT13_STAGE:<phase>:<code>`. Both fields come from the fixed
+`frames.PHASES` / `frames.CODES` vocabulary (guard names and errno
+names; anything else becomes `other`). It never carries a path, value
+or message. A passing console never contains it. The host records the
+pairs as enums in `serial_check.stages`, and any such line is a guest
+failure marker, also for direct callers of `verify.py`. If `/dev/ttyS0`
+cannot be opened, the line goes to fd 1 when that is a character device.
+A failed module import writes `HX_BOOT13_STAGE:import:other`.
+
+For failures before Python runs, the check unit's privileged
+`ExecStopPost=` runs `/usr/bin/dash` and maps `$SERVICE_RESULT` and
+`$EXIT_STATUS` through a fixed `case` to one `HX_BOOT13_STAGE:exec:<code>`
+line on its stdout (`TTYPath=/dev/ttyS0`). The codes are `frames.EXEC`:
+`chdir` 200, `exec` 203, `limits` 205, `stdout` 209, `group` 216, `user`
+217, `caps` 218, `nnp` 227, `seccomp` 228, `lib` 126/127, `usage` 2,
+`timeout`, `signal`, `oom` and `other`. It is silent on success and on
+exit status 1, so passing runs and Notes-only diagnostics stay clean.
+Kernel arguments and `systemd.show_status=0` are unchanged. No stage
+line at all now means systemd could not attach stdout to `/dev/ttyS0`.
+
 ## Offline replay
 
 From `D:\hive-work\genesis-1217`, the Windows and WSL commands below
@@ -137,10 +160,11 @@ wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB -S os-image/tests/bo
 
 Only if the target is absent, `bundle.py --build` creates the fixed file
 exclusively and verifies the complete readback. The controls reject a
-changed approval, lock or STOP marker. Both platforms passed 13 tests,
-including synthetic positive and negative records, membership, package
-state, replay, challenge mismatch, stamp, content, role separation and
-refusal behavior. `verification.json` separates that evidence from the
+changed approval, lock or STOP marker. WSL passed 21 tests; Windows
+passed 20 and skipped the one that runs the exec hook under the Linux
+`dash`. They cover synthetic positive and negative records, membership,
+package state, replay, challenge mismatch, stamp, content, role
+separation, refusal behavior and every stage marker path. `verification.json` separates that evidence from the
 outstanding real-boot checks. AppArmor transitions, systemd-owned append
 output, complete serial transport, physical package state, the actual
 Notes lifecycle and clean guest shutdown all require a live trial.

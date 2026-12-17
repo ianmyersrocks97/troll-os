@@ -7,6 +7,7 @@ import stat
 import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main, skipUnless
+from types import SimpleNamespace
 from unittest.mock import Mock
 import uuid
 
@@ -91,6 +92,45 @@ class Receipt(TestCase):
         self.assertEqual(self.witness["serial_check"]["counts"]["panic"],1)
         with self.assertRaises(ValueError):
             t.diagnostics(bytes(t.LIMIT+1))
+
+    def test_stop_marker_is_recorded_as_fixed_enums(self):
+        # The boot13 serial shape: PID 1 console reset, then only the kernel power-down line.
+        tail=b"\x1b[!p\x1b]104\x07\x1b[?7h[    8.901234] reboot: Power down\r\n"
+        self.verifier.f=SimpleNamespace(PHASES=("identity",),CODES=frozenset({"network"}),EXEC=frozenset())
+        for line,want in ((b"\nHX_BOOT13_STAGE:identity:network\n",["identity","network"]),
+                          (b"\nHX_BOOT13_STAGE:secret:customer-text\r\n",["other","other"])):
+            with self.assertRaisesRegex(ValueError,"boot identifier"):
+                self.consume(line+tail)
+            self.assertEqual(self.witness["serial_check"]["stages"],[want])
+            self.assertEqual(self.witness["serial_check"]["counts"]["stage"],1)
+        self.assertNotIn("customer",str(self.witness))
+        with self.assertRaisesRegex(ValueError,"failure marker"):
+            self.consume(self.console+b"HX_BOOT13_STAGE:identity:network\n")
+        self.assertFalse(self.verifier.verify.called)
+
+    def test_exec_and_import_markers_are_fixed_pairs(self):
+        """The unit hook and the import guard add phases with their own codes; nothing else crosses over."""
+        tail=b"[    8.901234] reboot: Power down\r\n"
+        sys.path.insert(0,str(HERE.parent/"boot13"))
+        try:
+            import frames
+        finally:
+            sys.path.pop(0)
+        self.verifier.f=frames
+        for line,want in ((b"\nHX_BOOT13_STAGE:exec:stdout\n",["exec","stdout"]),
+                          (b"\nHX_BOOT13_STAGE:exec:lib\r\n",["exec","lib"]),
+                          (b"\nHX_BOOT13_STAGE:import:other\n",["import","other"]),
+                          (b"\nHX_BOOT13_STAGE:exec:network\n",["exec","other"]),
+                          (b"\nHX_BOOT13_STAGE:import:EACCES\n",["import","other"]),
+                          (b"\nHX_BOOT13_STAGE:identity:caps\n",["identity","other"]),
+                          (b"\nHX_BOOT13_STAGE:nowhere:exec\n",["other","other"])):
+            with self.assertRaisesRegex(ValueError,"boot identifier"):
+                self.consume(line+tail)
+            self.assertEqual(self.witness["serial_check"]["stages"],[want])
+        with self.assertRaisesRegex(ValueError,"failure marker"):
+            self.consume(self.console+b"HX_BOOT13_STAGE:exec:timeout\n")
+        self.assertFalse(self.verifier.verify.called)
+        self.assertFalse(self.verifier.verify_notes_only.called)
 
     def test_busy_and_changed_ledger(self):
         for value in ["../../escape","x"*64,None,"A"*32,"","0"*33,1]:

@@ -1,12 +1,12 @@
 {
   "image_id": "hexgenie-debian13-boot13-v1",
-  "media_bytes": 81920,
-  "media_sha256": "18a66096f0ea13fc0b4396dbde490a006cdebe6169ec2f8e2fa5217f4529cb9f",
+  "media_bytes": 92160,
+  "media_sha256": "acc7b87915a2c1ed58e29f3c551d18dccc5570fd9fd9519129d0dbf4068c06d7",
   "members": {
-    "etc/systemd/system/hexgenie-check.service": "7b6fa003ad81085e049c86ce5e2b5d38335976a48031d359b0d82067d184bbfb",
+    "etc/systemd/system/hexgenie-check.service": "bbbca4c375004b89a992142a0694fc564be09bfb57994d9d5cff1ae750d61fd5",
     "etc/systemd/system/hexgenie-emitter.service": "5b555d894db870ae2f1575b8cd758c939e8c1c7e10be04c8644278fb2f2786e1",
-    "usr/lib/hexgenie-boot13/accept.py": "0cd0b41c8a5dcfbb2d8e5715fb232c29ee994fc57442b7309d6e141ba6507454",
-    "usr/lib/hexgenie-boot13/frames.py": "12b9d424c16c15ef799adee3016bd5f96e19b1ec2008b0197dbe6e63df39129d",
+    "usr/lib/hexgenie-boot13/accept.py": "4773fb93239618a36cb52d294a164098a74ff67be963a77a8048cb68b2d21ecb",
+    "usr/lib/hexgenie-boot13/frames.py": "081209e3cffe7cdd2c86649724277ecd51b4a7fc89a2a37ef4289d70e36e9542",
     "usr/lib/hexgenie-boot13/measure.json": "55260339e9ccf0037410523dd871cf10d32d15dffa6dab54de833c5ed1fd80bf",
     "usr/lib/hexgenie-boot13/stamp.py": "c980e9e99bb3437e55549c5779872ae9a3a005c7624bf05990c2ddab6b6ef4d3",
     "usr/libexec/hexgenie-product-probe/fixture/cases.json": "3de9d461156ee49a183318752bd03fadbd602b541e4d5f803a9cb90d31a96ec5",
@@ -17,7 +17,7 @@
     "usr/libexec/hexgenie-product-probe/image-id": "dcbb8e8f41b573cca85c57e0350ea0a1bb5ffda415af4e5745436b6a61f217ea"
   },
   "notes_media_sha256": "f86b643e1e23661446b0c476a6c7a2955c5144936f3757737894f18ae29c65f9",
-  "overlay_sha256": "f2044f17c357fe2a6a82d1c68c0fdb4b4e8baab3940b551bb508facb79e98fbb",
+  "overlay_sha256": "d3b30e7a257aaf84c86094a3b9743201e9e05f9d1824ce279f344a9893da2ea9",
   "package_plan_sha256": "7e43425b58ba965bbd331977b623d4350977b28cb40b0836646f7a1a7946ed22",
   "prefix": "image/",
   "runtime_media_sha256": "586c37d7e753d20b660f9dc5250c411e07100340472ccbe3a4a511f98cfa97e2",

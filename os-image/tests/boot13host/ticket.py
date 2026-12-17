@@ -11,6 +11,7 @@ import uuid
 
 LIMIT = 4194304
 FRAMES = (b"HIVE_PRODUCT_V1:", b"HIVE_NOTES13_V1:")
+STAGE = b"HX_BOOT13_STAGE:"
 
 
 def need(ok, why):
@@ -104,14 +105,29 @@ def diagnostics(console):
         "traceback": b"Traceback (most recent call last)", "oom": b"out of memory", "avc": b"apparmor=\"denied\"",
         "unpack": b"initramfs unpacking failed", "no_init": b"failed to execute", "error": b"error:",
         "service_failed": b"failed to start", "poweroff": b"power down", "emergency": b"emergency mode",
+        "stage": STAGE,
     }
     lower = console.lower()
     return dict(bytes=len(console),sha256=sha256(console).hexdigest(),
                 counts={k:lower.count(p.lower()) for k,p in flags.items()})
 
 
+def stages(console, vocab):
+    """Guest stop markers as fixed enum pairs only. Anything outside the vocabulary is recorded as 'other'.
+    The unit's exec hook has its own codes; the import guard only ever says 'other'."""
+    found = re.findall(rb"(?m)^"+STAGE+rb"([a-z]{1,12}):([A-Za-z0-9-]{1,24})\r?$", console)[:4]
+    pairs = []
+    for p, c in found:
+        p = p.decode() if p.decode() in vocab.PHASES else "other"
+        allowed = vocab.EXEC if p == "exec" else {"other"} if p in ("import", "other") else vocab.CODES
+        pairs.append([p, c.decode() if c.decode() in allowed else "other"])
+    return pairs
+
+
 def consume(console,issued,expected,now,seen,verifier,witness):
     diag = witness["serial_check"] = diagnostics(console)
+    if STAGE in console:
+        diag["stages"] = stages(console, verifier.f)
     observed = observed_ids(console)
     # This is also done for diagnostics, noncanonical records, or replies to a wrong challenge.
     for value in sorted(observed):
@@ -119,7 +135,7 @@ def consume(console,issued,expected,now,seen,verifier,witness):
     need(len(observed)==1,"guest boot identifier missing or ambiguous")
     boot = next(iter(observed))
     witness["boot_id_sha256"] = key(boot)
-    need(not any(diag["counts"][k] for k in ("panic","stock","oom","unpack","traceback","emergency")),
+    need(not any(diag["counts"][k] for k in ("panic","stock","oom","unpack","traceback","emergency","stage")),
          "guest failure marker")
     if diag["counts"]["product_refusal"]:
         diagnostic = verifier.verify_notes_only(issued,expected,console,now,seen)

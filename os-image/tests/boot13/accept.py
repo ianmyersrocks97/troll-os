@@ -1,18 +1,50 @@
 """Entry for a sealed disposable Debian root. PID 1 owns shutdown and the emitter unit."""
 import os
-from pathlib import Path
-import re
-import selectors
-import signal
-import sqlite3
-import stat
-import subprocess
-import sys
-import time
 
-if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-import frames as f
+CONSOLE = "/dev/ttyS0"  # Opened directly so a wrong stdout cannot hide the stop marker.
+
+
+def emit(line):
+    """Best effort, os only: write one whole line to the serial device, else to fd 1 if that is a
+    character device (a root without CAP_DAC_OVERRIDE may be refused the node PID 1 opened). Never raises."""
+    try:
+        try:
+            fd = os.open(CONSOLE, os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOCTTY", 0))  # absent on Windows
+        except OSError:
+            if os.fstat(1).st_mode & 0o170000 != 0o020000:  # S_IFCHR, without importing stat
+                return
+            fd = None
+        try:
+            data = memoryview(line)
+            while data:
+                wrote = os.write(1 if fd is None else fd, data)
+                if wrote <= 0:
+                    break
+                data = data[wrote:]
+        finally:
+            if fd is not None:
+                os.close(fd)
+    except Exception:
+        pass
+
+
+try:
+    from pathlib import Path
+    import re
+    import selectors
+    import signal
+    import sqlite3
+    import stat
+    import subprocess
+    import sys
+    import time
+
+    if __name__ == "__main__":
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import frames as f
+except Exception:
+    emit(b"\nHX_BOOT13_STAGE:import:other\n")
+    raise
 
 ROOT = Path("/")
 CONTROL = ROOT / "usr/lib/hexgenie-boot13"
@@ -202,28 +234,45 @@ def notes():
         child.stdout.close()
 
 
+def stop(phase, error):
+    """Best effort: one fixed-vocabulary serial line before an early exit. Never raises."""
+    try:
+        emit(f.stage(phase, error))
+    except Exception:
+        pass
+
+
 def main():
-    token, boot_id = identity()
-    os.umask(0o077)
-    os.environ.clear()
-    overlay = measure()
-    claim(token)
+    phase = "identity"
     try:
-        line = staged(read(STAGED, f.MAX_PRODUCT + 128), token, boot_id)
-    except (OSError, ValueError):
-        line = None
-        deliver(f.REFUSED + b"product\n")
-    else:
-        deliver(line)
-    try:
+        token, boot_id = identity()
+        os.umask(0o077)
+        os.environ.clear()
+        phase = "measure"
+        overlay = measure()
+        phase = "claim"
+        claim(token)
+        phase = "product"
+        try:
+            line = staged(read(STAGED, f.MAX_PRODUCT + 128), token, boot_id)
+        except (OSError, ValueError):
+            line = None
+            deliver(f.REFUSED + b"product\n")
+        else:
+            deliver(line)
+        phase = "notes"
         raw = notes()
+        phase = "postflight"
         f.need(identity() == (token, boot_id) and measure() == overlay
                and read(USED, 32) == token.encode("ascii"), "postflight")
         record = f.binding(token, boot_id, overlay, line, raw)
         deliver(f.encode(f.NOTES, record))
-    except Exception:
-        deliver(f.REFUSED + b"notes\n")
-        return 1
+    except Exception as error:
+        stop(phase, error)
+        if phase in ("notes", "postflight"):
+            deliver(f.REFUSED + b"notes\n")
+            return 1
+        raise
     return int(line is None)
 
 

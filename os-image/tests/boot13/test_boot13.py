@@ -1,13 +1,21 @@
 """Offline host tests. No guest entry point, system manager or privileged operation is run."""
+import ast
 import base64
+import builtins
 import configparser
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import io
 import json
+import os
 from pathlib import Path
+import re
+import shlex
+import subprocess
 import sys
 import tarfile
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -130,6 +138,18 @@ class Host(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify.verify_notes(data, self.record, MEDIA)
 
+    def test_stage_line_is_never_a_pass(self):
+        """Direct host API callers reject a guest stop marker, as boot13host/ticket.py does."""
+        for marker in (f.STAGE + b"identity:network\n", f.STAGE.lower() + b"exec:stdout\r\n",
+                       b"x" + f.STAGE + b"import:other\n"):
+            with self.subTest(marker=marker):
+                with self.assertRaisesRegex(ValueError, "serial"):
+                    verify.verify(self.issued, MEDIA, self.console + marker, NOW)
+                with self.assertRaisesRegex(ValueError, "serial"):
+                    verify.verify_notes(marker + self.console, self.record, MEDIA)
+                with self.assertRaisesRegex(ValueError, "serial"):
+                    verify.verify_notes_only(self.issued, MEDIA, self.refused + marker, NOW)
+
     def test_service_exit_stamp(self):
         suffix = f.STAMP + TOKEN.encode() + b"\n"
         self.assertEqual(accept.staged(self.line + suffix, TOKEN, BOOT), self.line)
@@ -171,6 +191,114 @@ class GuestContract(unittest.TestCase):
                     data + b"\n\n" + data, data.split(b"\n\n", 1)[1], data + b"\nStatus: install ok installed"):
             with self.assertRaises(ValueError):
                 accept.packages(bad, packages)
+
+    def test_every_early_exit_names_one_fixed_stage(self):
+        """boot13 powered off with no line from the supervisor. Each exit must now name its stage."""
+        sent = []
+        ok = dict(identity=lambda: (TOKEN, BOOT), measure=lambda: "a" * 64, claim=lambda token: None,
+                  read=lambda *a, **k: (_ for _ in ()).throw(FileNotFoundError(2, "x")), deliver=sent.append)
+        cases = (
+            (dict(identity=lambda: f.need(False, "network")), ValueError, b"identity:network"),
+            (dict(measure=lambda: (_ for _ in ()).throw(PermissionError(13, "secret /usr/lib"))),
+             PermissionError, b"measure:EACCES"),
+            (dict(claim=lambda token: f.need(False, "free text " + token)), ValueError, b"claim:other"),
+            (dict(notes=lambda: f.need(False, "notes-exit")), 1, b"notes:notes-exit"),
+            (dict(deliver=lambda line: (_ for _ in ()).throw(OSError(5, "serial"))), OSError, b"product:EIO"),
+            (dict(identity=iter(((TOKEN, BOOT), (TOKEN, "changed"))).__next__, notes=lambda: b"raw\n"), 1,
+             b"postflight:postflight"),
+        )
+        with TemporaryDirectory() as tmp:
+            serial = Path(tmp) / "ttyS0"
+            for changes, outcome, marker in cases:
+                serial.write_bytes(b"")
+                sent.clear()
+                with self.subTest(marker=marker), patch.object(accept, "CONSOLE", str(serial)), \
+                        patch.multiple(accept, **{**ok, **changes}), patch.dict(accept.os.environ), \
+                        patch.object(accept.os, "umask"):
+                    if outcome == 1:
+                        self.assertEqual(accept.main(), 1)
+                        self.assertEqual(sent, [f.REFUSED + b"product\n", f.REFUSED + b"notes\n"])
+                    else:
+                        with self.assertRaises(outcome):
+                            accept.main()
+                        self.assertEqual(sent, [])
+                    got = serial.read_bytes()  # The Windows host opens files in text mode; Linux is exact.
+                    self.assertEqual(got.replace(b"\r\n", b"\n") if os.name == "nt" else got,
+                                     b"\n" + f.STAGE + marker + b"\n")
+        self.assertEqual(f.stage("elsewhere", KeyError("x")), b"\n" + f.STAGE + b"other:other\n")
+
+    def test_passing_and_notes_only_runs_write_no_stage(self):
+        sent = []
+        used = lambda path, *a, **k: TOKEN.encode() if path == accept.USED else b"staged"
+        refuse = lambda path, *a, **k: TOKEN.encode() if path == accept.USED else (
+            _ for _ in ()).throw(FileNotFoundError(2, "x"))
+        common = dict(identity=lambda: (TOKEN, BOOT), measure=lambda: "a" * 64, claim=lambda token: None,
+                      notes=lambda: b"raw\n", deliver=sent.append)
+        with TemporaryDirectory() as tmp:
+            serial = Path(tmp) / "ttyS0"
+            for read, staged, code, frames in ((used, lambda *a: b"LINE\n", 0, [b"LINE\n"]),
+                                               (refuse, None, 1, [f.REFUSED + b"product\n"])):
+                serial.write_bytes(b"")
+                sent.clear()
+                extra = dict(staged=staged) if staged else {}
+                with self.subTest(code=code), patch.object(accept, "CONSOLE", str(serial)), \
+                        patch.multiple(accept, read=read, **common, **extra), patch.dict(accept.os.environ), \
+                        patch.object(accept.os, "umask"), patch.object(accept.f, "binding", lambda *a: {"ok": 1}):
+                    self.assertEqual(accept.main(), code)
+                self.assertEqual(sent, frames + [f.encode(f.NOTES, {"ok": 1})])
+                self.assertEqual(serial.read_bytes(), b"")
+
+    def test_stop_marker_survives_a_refused_device_and_never_masks(self):
+        """Finding 2: no CAP_DAC_OVERRIDE may refuse /dev/ttyS0 although PID 1 opened it as fd 1."""
+        line = f.stage("identity", ValueError("network"))
+        tty = SimpleNamespace(st_mode=0o020620)
+        for fd1, want in ((tty, line), (SimpleNamespace(st_mode=0o100644), b"")):
+            writes = []
+            def short(fd, data):
+                writes.append((fd, bytes(data[:5])))
+                return min(5, len(data))
+            with self.subTest(mode=oct(fd1.st_mode)), \
+                    patch.object(accept.os, "open", side_effect=PermissionError(13, "denied")), \
+                    patch.object(accept.os, "fstat", return_value=fd1), patch.object(accept.os, "write", short), \
+                    patch.multiple(accept, identity=lambda: f.need(False, "network")):
+                with self.assertRaisesRegex(ValueError, "^network$"):
+                    accept.main()
+            self.assertEqual({fd for fd, _ in writes} | {1}, {1})
+            self.assertEqual(b"".join(chunk for _, chunk in writes), want)
+        for broken in (RuntimeError("write"), OSError(5, "io")):
+            with patch.object(accept.os, "write", side_effect=broken), \
+                    patch.object(accept, "CONSOLE", os.devnull):
+                self.assertIsNone(accept.stop("claim", ValueError("claim")))
+        with patch.object(accept.f, "stage", side_effect=TypeError("errno")):
+            self.assertIsNone(accept.stop("claim", OSError()))
+
+    def test_import_failure_names_its_stage(self):
+        """A missing libsqlite3 or frames.py used to die on StandardError=null with no line at all."""
+        real = builtins.__import__
+        def broken(name, *args, **kwargs):
+            if name == "sqlite3":
+                raise ImportError("libsqlite3.so.0: cannot open /secret/path")
+            return real(name, *args, **kwargs)
+        source = (HERE / "accept.py").read_text()
+        with TemporaryDirectory() as tmp:
+            serial = Path(tmp) / "ttyS0"
+            serial.write_bytes(b"")
+            text = source.replace('CONSOLE = "/dev/ttyS0"', "CONSOLE = " + repr(str(serial)), 1)
+            self.assertNotEqual(text, source)
+            with patch.object(builtins, "__import__", broken), self.assertRaises(ImportError):
+                exec(compile(text, "accept.py", "exec"), {"__name__": "probe"})
+            got = serial.read_bytes()
+        self.assertEqual(got.replace(b"\r\n", b"\n") if os.name == "nt" else got,
+                         b"\n" + f.STAGE + b"import:other\n")
+        self.assertIn("import", f.PHASES)
+
+    def test_stage_vocabulary_covers_every_guard(self):
+        for name in ("accept.py", "frames.py"):
+            for node in ast.walk(ast.parse((HERE / name).read_text())):
+                if isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) == "need":
+                    if isinstance(node.args[1], ast.Constant) and node.args[1].value != "missing-success-stamp":
+                        self.assertIn(node.args[1].value, f.CODES)
+        self.assertTrue(all(len(f.stage(p, ValueError(c))) <= 64 for p in f.PHASES for c in f.CODES))
 
     def test_no_side_effects_without_correct_guest(self):
         with self.assertRaises((ValueError, AttributeError)):
@@ -227,6 +355,54 @@ class Overlay(unittest.TestCase):
         self.assertEqual(manager["Service"]["TTYPath"], "/dev/ttyS0")
         self.assertEqual(manager["Service"]["ExecStart"],
                          "/usr/bin/python3 -IB -S /usr/lib/hexgenie-boot13/accept.py")
+        self.assertNotIn("ExecStopPost", probe["Service"])
+
+    def hook(self):
+        config = configparser.ConfigParser(strict=False, interpolation=None)
+        config.read_string((HERE / "hexgenie-check.service").read_text())
+        hook = config["Service"]["ExecStopPost"]
+        self.assertTrue(hook.startswith("+/usr/bin/dash -c '") and hook.endswith("'"))
+        # systemd expands every lone $ and % itself; only $$ and %% reach the shell as $ and %.
+        self.assertNotRegex(hook.replace("$$", "").replace("%%", ""), "[$%]")
+        argv = shlex.split(hook[1:])
+        self.assertEqual(argv[:2], ["/usr/bin/dash", "-c"])
+        self.assertEqual(len(argv), 3)
+        return argv[2].replace("$$", "$").replace("%%", "%")
+
+    def test_exec_hook_vocabulary(self):
+        script = self.hook()
+        self.assertEqual(set(re.findall(r"\bc=([a-z]+);", script)), set(f.EXEC))
+        self.assertIn('"$SERVICE_RESULT" != success ] && [ "$EXIT_STATUS" != 1 ]', script)
+        self.assertEqual(script.count("HX_BOOT13_STAGE:exec:"), 1)
+        self.assertIn("exec", f.PHASES)
+        self.assertTrue(f.EXEC.isdisjoint(f.CODES - {"other"}))
+        self.assertTrue(all(len(b"\n" + f.STAGE + b"exec:" + c.encode() + b"\n") <= 64 for c in f.EXEC))
+        transport = (HERE.parent / "boot13host/transport.py").read_text()
+        self.assertIn("quiet loglevel=3 systemd.show_status=0 hexgenie.challenge=", transport)
+
+    @unittest.skipUnless(os.name == "posix" and os.path.exists("/usr/bin/dash"), "needs the Linux dash")
+    def test_exec_hook_names_pre_python_failures(self):
+        script = self.hook()
+        cases = (("success", "exited", "0", None), ("exit-code", "exited", "1", None),
+                 ("exit-code", "exited", "203", "exec"), ("exit-code", "exited", "209", "stdout"),
+                 ("exit-code", "exited", "127", "lib"), ("exit-code", "exited", "126", "lib"),
+                 ("exit-code", "exited", "2", "usage"), ("exit-code", "exited", "218", "caps"),
+                 ("exit-code", "exited", "228", "seccomp"), ("exit-code", "exited", "42", "other"),
+                 ("timeout", "killed", "TERM", "timeout"), ("signal", "killed", "SEGV", "signal"),
+                 ("core-dump", "dumped", "ABRT", "signal"), ("oom-kill", "killed", "KILL", "oom"),
+                 ("resources", "exited", "0", "other"), ("exit-code", "exited", "203;touch x", "other"),
+                 ("$(touch y)", "`touch z`", "1 ]", "other"))
+        # systemd may pass \n either C-unescaped or literal; both must print the same line.
+        for body in (script, script.replace("\\n", "\n")):
+            for result, code, status, want in cases:
+                with self.subTest(result=result, status=status), TemporaryDirectory() as tmp:
+                    run = subprocess.run(["/usr/bin/dash", "-c", body], cwd=tmp, stdin=subprocess.DEVNULL,
+                                         capture_output=True, timeout=10,
+                                         env={"PATH": "/usr/bin:/bin", "SERVICE_RESULT": result,
+                                              "EXIT_CODE": code, "EXIT_STATUS": status})
+                    self.assertEqual((run.returncode, run.stderr, os.listdir(tmp)), (0, b"", []))
+                    self.assertEqual(run.stdout, b"" if want is None else
+                                     b"\n" + f.STAGE + b"exec:" + want.encode() + b"\n")
 
 
 if __name__ == "__main__":

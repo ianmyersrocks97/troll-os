@@ -11,10 +11,10 @@ from types import ModuleType
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PRODUCT = HERE.parent / "product_probe.py"
-LOCK_PIN = "3abd57358091103257140cda6f6378c857a0732028ec527bf915b696b8a414c4"
+LOCK_PIN = "5ab717fbb4c78a60e72d01d3879f23229856d0184f88e78b76b350b1f77d7945"
 NOTES = HERE.parent / "linux_notes13"
-MEDIA = "18a66096f0ea13fc0b4396dbde490a006cdebe6169ec2f8e2fa5217f4529cb9f"
-OVERLAY = "f2044f17c357fe2a6a82d1c68c0fdb4b4e8baab3940b551bb508facb79e98fbb"
+MEDIA = "acc7b87915a2c1ed58e29f3c551d18dccc5570fd9fd9519129d0dbf4068c06d7"
+OVERLAY = "d3b30e7a257aaf84c86094a3b9743201e9e05f9d1824ce279f344a9893da2ea9"
 
 
 def checked(path, pin):
@@ -38,7 +38,7 @@ def trusted(path, pin):
         sys.path[:] = old
 
 
-f = trusted(HERE / "frames.py", "12b9d424c16c15ef799adee3016bd5f96e19b1ec2008b0197dbe6e63df39129d")
+f = trusted(HERE / "frames.py", "081209e3cffe7cdd2c86649724277ecd51b4a7fc89a2a37ef4289d70e36e9542")
 probe = trusted(PRODUCT, "1690a9becb17e2f836bfe8a7509fdad36e62efde28f12e6582dee239595f1e70")
 
 
@@ -88,7 +88,8 @@ def parse(console, product, expected):
     guard()
     media(expected)
     f.need(type(console) is bytes and len(console) <= f.MAX_CONSOLE and console.count(b"HIVE_NOTES") == 1
-           and b"HIVE_W14_" not in console and f.STAMP not in console, "serial")
+           and b"HIVE_W14_" not in console and f.STAMP not in console
+           and f.STAGE.lower() not in console.lower(), "serial")  # A stage line is always a guest failure.
     notes_line, notes_at = line(console, f.NOTES, f.MAX_NOTES)
     value = f.decode(notes_line, f.NOTES)
     token = f.challenge(value["challenge"])

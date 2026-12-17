@@ -63,7 +63,7 @@ def preflight():
     boot = helper("boot13/bundle.py","--verify")
     need(policy["static"]=="PASS" and policy["guest_enforcement"]=="NOT_RUN"
          and policy["media_sha256"]==media.PINNED["policy13/policy-a.tar"][1]
-         and boot["media_sha256"]==media.PINNED["boot13/boot13.tar"][1]
+         and boot["media_sha256"]==media.PINNED["boot13/boot13-fix2.tar"][1]
          and boot["image_id"]=="hexgenie-debian13-boot13-v1","supplement revalidation")
     payload = media.attach(seed,disk)
     witness.update(scope="Debian 13 disposable KVM build, unbooted direct-kernel test medium",

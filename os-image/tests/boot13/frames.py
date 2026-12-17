@@ -1,5 +1,6 @@
 """Pure serial framing and expected Debian guest facts. No service operations."""
 import base64
+import errno
 from hashlib import sha256
 import json
 import re
@@ -38,9 +39,38 @@ FILES = (
 )
 
 
+# A supervisor exit names its phase and one fixed code on serial, never a path, value or message.
+STAGE = b"HX_BOOT13_STAGE:"
+PHASES = ("identity", "measure", "claim", "product", "notes", "postflight", "import", "exec")
+# Written only by the check unit's ExecStopPost hook for a failure before Python ran (one fixed word each).
+EXEC = frozenset(("usage", "lib", "chdir", "exec", "limits", "stdout", "group", "user", "caps", "nnp",
+                  "seccomp", "timeout", "signal", "oom", "other"))
+CODES = frozenset((
+    "STOP", "alternate-boot", "boot-command", "capabilities", "challenge-channel", "claim", "claim-readback",
+    "cmdline", "console", "debian-guest", "dpkg", "dpkg-fields", "dpkg-state", "file-kind", "file-race",
+    "image-id", "init", "measurement-lock", "network", "notes-exit", "notes-overflow", "notes-supervisor",
+    "notes-timeout", "overlay-mode", "ownership", "package-data", "package-link", "package-set", "path-lock",
+    "postflight", "privileges", "read", "serial", "serial-write", "base64", "boot-id", "canonical", "challenge",
+    "comparison", "digest", "frame", "frame-length", "message", "notes-header", "notes-length",
+    "product-header", "product-inventory", "EPERM", "ENOENT", "ESRCH", "EINTR", "EIO", "ENXIO", "E2BIG",
+    "EBADF", "ECHILD", "EAGAIN", "ENOMEM", "EACCES", "EBUSY", "EEXIST", "ENODEV", "ENOTDIR", "EISDIR",
+    "EINVAL", "ENFILE", "EMFILE", "ENOTTY", "EFBIG", "ENOSPC", "EROFS", "ELOOP", "ENAMETOOLONG", "ENOSYS",
+    "os", "other"))
+
+
 def need(ok, why):
     if not ok:
         raise ValueError(why)
+
+
+def stage(phase, error):
+    """One bounded LF line. Unknown phases or codes collapse to fixed words; error text never leaves."""
+    if isinstance(error, OSError):
+        code = errno.errorcode.get(error.errno, "os")
+        code = code if code in CODES else "os"
+    else:
+        code = str(error) if type(error) is ValueError and str(error) in CODES else "other"
+    return b"\n" + STAGE + (phase if phase in PHASES else "other").encode("ascii") + b":" + code.encode("ascii") + b"\n"
 
 
 def sha(data):

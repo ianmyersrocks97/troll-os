@@ -33,3 +33,6 @@ LimitCORE=0
 LimitFSIZE=96M
 LimitNOFILE=1024
 ExecStart=/usr/bin/python3 -IB -S /usr/lib/hexgenie-boot13/accept.py
+# Only for a failure before the supervisor could speak (exec setup 2xx, loader 126/127, signal, timeout).
+# Passing runs (success) and supervisor refusals (exit 1) stay silent. stdout is TTYPath=/dev/ttyS0.
+ExecStopPost=+/usr/bin/dash -c 'if [ "$$SERVICE_RESULT" != success ] && [ "$$EXIT_STATUS" != 1 ]; then case "$$SERVICE_RESULT" in timeout) c=timeout;; signal|core-dump) c=signal;; oom-kill) c=oom;; exit-code) case "$$EXIT_STATUS" in 2) c=usage;; 126|127) c=lib;; 200) c=chdir;; 203) c=exec;; 205) c=limits;; 209) c=stdout;; 216) c=group;; 217) c=user;; 218) c=caps;; 227) c=nnp;; 228) c=seccomp;; *) c=other;; esac;; *) c=other;; esac; printf "\nHX_BOOT13_STAGE:exec:%%s\n" "$$c"; fi'
