@@ -35,7 +35,18 @@ html[data-hg-contrast=high] .packTrack :is(.ptCrate,.ptKind pre){text-shadow:non
 .packTrack .ptReveal{min-height:2.75em;color:var(--alt)}
 .packTrack .ptFlight{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:2}
 .packTrack .ptFlight span{position:absolute;color:var(--gold);white-space:pre;line-height:1.38;will-change:transform,opacity}
-.packTrack .ptConfirm{padding:.5em 0;border-top:1px dashed var(--edge);width:100%}
+.packTrack .ptConfirm{padding:.5em .6em;border:1px dashed var(--gold);width:100%;min-width:0;margin-block:.4em;box-sizing:border-box}
+.packTrack .ptConfirm:focus-within{outline:2px solid var(--gold);outline-offset:1px}
+.packTrack .ptConfirm p{margin:.3em 0}
+.packTrack .ptLoss{margin:.4em 0;padding-left:2ch}
+.packTrack .ptLoss li{margin:.25em 0;min-width:0}
+.packTrack .ptConfirm .row>button{flex:1 1 12ch}
+.packTrack .ptUndo{margin-block:.9em;padding:.4em .8em .5em;border:2px solid var(--alt);min-width:0;box-sizing:border-box;
+  background:color-mix(in srgb,var(--void) 42%,var(--panel))}
+.packTrack .ptUndo:focus,.packTrack .ptUndo:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.packTrack .ptUndo p{margin:.3em 0}
+.packTrack .ptUndo .row>button{flex:1 1 12ch}
+.packTrack .ptOwner .ptUndo{margin-block:.6em}
 .packTrack .ptSize{min-height:2.8em}
 .packTrack .ptCount{color:var(--alt)}
 .packTrack .ptPath{list-style:none;margin:.6em 0;padding:0}
@@ -60,6 +71,9 @@ html[data-hg-contrast=high] .packTrack :is(.ptCrate,.ptKind pre){text-shadow:non
   .packTrack .ptFacts{grid-template-columns:minmax(0,1fr);gap:0}
   .packTrack .ptFacts dd{margin-bottom:.4em}
   .packTrack .ptPack{padding-inline:.55em}
+  .packTrack .ptConfirm,.packTrack .ptUndo{padding-inline:.4em}
+  .packTrack .ptConfirm .row>button,.packTrack .ptUndo .row>button{flex:1 1 100%}
+  .packTrack .ptLoss{padding-left:1.4ch}
   .packTrack .ptNode{grid-template-columns:3ch minmax(0,1fr);gap:.4em}
 }
 @media(prefers-reduced-motion:reduce){.packTrack .ptFlight{display:none}}

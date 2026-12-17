@@ -480,7 +480,9 @@ desk('Packs honor selection limits and restore only unchanged appearance setting
   await select(p,'Material','cloth')
   await click(p,'Packs')
   await button(p,'Remove').first().click()
+  await click(p,'Yes, remove item')
   await click(p,'Remove')
+  await click(p,'Yes, remove item')   // last item: the pack goes too
   assert.match(await p.textContent('#content'),/Shelf empty/)
   await click(p,'Create local pack')
   assert.ok(await button(p,'Open local pack').isVisible())

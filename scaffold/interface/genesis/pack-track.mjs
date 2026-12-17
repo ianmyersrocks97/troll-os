@@ -11,7 +11,7 @@ const SAMPLE_NAMES={'mood.space':'Space colors','material.crystal':'Crystal touc
 const SHELF_MAX=8,LOG_MAX=60
 const PACK_ID=/^pack\.(skill|community|cosmetic|local)\.[a-z0-9][a-z0-9-]{0,47}$/
 const STEPS=['opened','kept','removed','imported']
-const HEADS={mood:'Mood',material:'Material',ramp:'Glyphs',shape:'Shape',theme:'Theme',skill:'Skill',sound:'Sound'}
+const HEADS={__proto__:null,mood:'Mood',material:'Material',ramp:'Glyphs',shape:'Shape',theme:'Theme',skill:'Skill',sound:'Sound'}
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):s
 const count=(n,noun)=>n+' '+noun+(n===1?'':'s')
 
@@ -99,6 +99,33 @@ export function restProgress(raw){
   }catch{return null}
 }
 
+// ---- What removing a sample item does to your look. Pure. Only the included sample ever changes the look. ----
+// items: item ids about to go. look: current look. before: look saved when the sample was kept (or null).
+// restore: you still have the kept value, so it goes back. same: it already matches the earlier value.
+// kept: you changed it since keeping, so your own choice stays.
+export function restorePlan(items,look,before){
+  const base=before||makeLook()
+  return items.map(item=>{
+    const [key,value]=item.split('.')
+    const now=look[key],to=base[key]
+    return {item,key,value,now,to,label:HEADS[key]??cap(key),saved:!!before,
+      action:now!==value?'kept':to===value?'same':'restore'}
+  })
+}
+export function planText(plan){
+  return plan.map(s=>s.action==='restore'?s.label+': goes back from '+s.now+' to '+s.to+(s.saved?'.':' (the desk default, because your earlier look was not saved).'):
+    s.action==='same'?s.label+': already '+s.now+', so it does not change.':
+    s.label+': you changed it to '+s.now+' after keeping, so it stays.')
+}
+// What clearing the log forgets, and which steps stop showing as done. Pure.
+export function historyLoss({packs,log,rest}){
+  const by=step=>log.filter(e=>e[1]===step).length
+  const a=trackModel({packs,log,rest}).nodes,b=trackModel({packs,log:[],rest}).nodes
+  return {events:log.length,opened:by('opened'),kept:by('kept'),removed:by('removed'),imported:by('imported'),
+    lost:a.filter((n,i)=>n.done&&!b[i].done).map(n=>n.title),
+    detail:a.filter((n,i)=>n.done&&b[i].done&&n.detail!==b[i].detail).map(n=>n.title)}
+}
+
 // ---- The track. Every state comes from your packs, your logged choices or your saved Rest choices. ----
 export function trackModel({packs,log,rest}){
   const sum=(step,i)=>log.filter(e=>e[1]===step).reduce((n,e)=>n+e[i],0)
@@ -139,7 +166,7 @@ export function createPacks(api,hooks={}){
   let before=restored('beforePack',readLook,null)
   let shelf=restored('packshelf',readShelf,[])
   let log=restored('packtrack',readLog,[])
-  let flying='',confirming='',offline=false
+  let flying='',confirming='',offline=false,undo=null,ownerOpen=false
   const reduced=()=>state.reduced===true||document.documentElement.dataset.hgMotion==='reduce'||!Element.prototype.animate
   const write=(key,value)=>{const ok=store(key,value);if(!ok)offline=true;return ok}
   const note=(step,id,a=0,b=0)=>{
@@ -157,13 +184,19 @@ export function createPacks(api,hooks={}){
     re()
   }
   const focusLater=sel=>requestAnimationFrame(()=>document.querySelector(sel)?.focus({preventScroll:false}))
-  const unapply=item=>{
-    const [key,v]=item.split('.')
-    if(state.look[key]===v)change({...state.look,[key]:(before||makeLook())[key]})
-  }
+  // Focus a control by its stable key (data-pt-focus). Keys are ids and items that already passed strict readers.
+  const focusKey=k=>requestAnimationFrame(()=>[...document.querySelectorAll('[data-pt-focus]')].find(n=>n.dataset.ptFocus===k)?.focus({preventScroll:false}))
+  const keyed=(node,k)=>{node.dataset.ptFocus=k;return node}
   const isSample=x=>x.id===SAMPLE_ID
+  // Apply the restore half of a plan in one look change (one step in Undo look). Returns what really changed.
+  const applyPlan=plan=>{
+    const done=plan.filter(s=>s.action==='restore')
+    if(done.length){const look={...state.look};for(const s of done)look[s.key]=s.to;change(look)}
+    return done
+  }
 
   function open(x){
+    undo=null;confirming=''
     const next=openPack(x)
     note('opened',x.id,x.items.length)
     flying=x.id
@@ -174,6 +207,7 @@ export function createPacks(api,hooks={}){
   }
   function keep(x,selection){
     if(x.kind==='local'&&(selection.size<1||selection.size>2))return say('Choose one or two items.')
+    undo=null;confirming=''
     if(isSample(x)){before=state.look;write('beforePack',before)}
     const next=x.kind==='local'?keepItems(x,[...selection]):keepItems(x)
     note('kept',x.id,next.kept.length,x.items.length-next.kept.length)
@@ -186,17 +220,43 @@ export function createPacks(api,hooks={}){
     if(isSample(x))signal('progress','Your selection is applied.',{value:1})
     else signal('rest','Choice saved on this device. Nothing was installed.')
   }
-  function removeOne(x,item){
-    if(isSample(x))unapply(item)
-    note('removed',x.id,1)
-    commit(removeItem(x,item))
-  }
-  function removeAll(x){
-    if(isSample(x))for(const item of x.kind==='local'?x.kept:[])unapply(item)
-    note('removed',x.id,x.kept.length)
+  // One removal path for one kept item or the whole pack. It remembers what it changed so Undo can put it back.
+  function removal(x,item){
+    const whole=item===undefined
+    const items=whole?(isSample(x)?x.kept:[]):[item]
+    const prev={pack:x,log,index:shelf.findIndex(s=>s.id===x.id)}
+    const restored=applyPlan(isSample(x)?restorePlan(items,state.look,before):[])
+    const next=whole?removePack(x):removeItem(x,item)
+    note('removed',x.id,whole?x.kept.length:1)
     confirming=''
-    commit(removePack(x))
-    say('Pack removed from this device.')
+    const what=whole?'Pack removed':itemName(item)+' removed'
+    undo={kind:'pack',prev,restored,text:what+' from this device.'+(next.state==='removed'&&!whole?' It was the last kept item, so the pack is gone too.':'')+
+      (restored.length?' '+restored.map(s=>s.label+' went back from '+s.now+' to '+s.to+'.').join(' '):'')+' Undo puts it back'+(restored.length?', including your look':'')+'.'}
+    commit(next)
+    say(what+'. Undo is available at the top of this panel.')
+    focusKey('undo')
+  }
+  function undoNow(){
+    const u=undo;undo=null
+    if(!u)return
+    confirming=''
+    log=u.prev?u.prev.log:u.log
+    write('packtrack',{format:'pack-track-v1',events:log})
+    if(u.kind==='history'){ownerOpen=true;say('Track history restored.');re();focusKey('history');return}
+    const x=u.prev.pack
+    if(isSample(x)){sample=x;write('pack',sample)}
+    else{
+      shelf=shelf.some(s=>s.id===x.id)?shelf.map(s=>s.id===x.id?x:s):[...shelf.slice(0,u.prev.index),x,...shelf.slice(u.prev.index)]
+      write('packshelf',{format:'pack-shelf-v1',packs:shelf})
+    }
+    // Put the look back only where it still holds the value removal set. A later edit of yours is left alone.
+    const look={...state.look},kept=[],skipped=[]
+    for(const s of u.restored)(state.look[s.key]===s.to?kept:skipped).push(s)
+    for(const s of kept)look[s.key]=s.value
+    if(kept.length)change(look)
+    say('Restored '+(isSample(x)?'Local · First light':packTitle(x))+'.'+(skipped.length?' '+skipped.map(s=>s.label).join(' and ')+' was changed since, so it was left as you set it.':''))
+    re()
+    focusKey('rmpack:'+x.id)
   }
   function importPack(text){
     let x
@@ -204,6 +264,7 @@ export function createPacks(api,hooks={}){
     if(x.state!=='sealed')throw Error('Import a sealed pack. Opening and keeping stay your choice.')
     if(x.id===SAMPLE_ID||shelf.some(s=>s.id===x.id))throw Error('That pack is already on your shelf.')
     if(shelf.length>=SHELF_MAX)throw Error('The shelf is full. Remove a pack first.')
+    undo=null;confirming=''
     shelf=[...shelf,x]
     note('imported',x.id,x.items.length)
     if(!write('packshelf',{format:'pack-shelf-v1',packs:shelf}))say('Packs are available in this session only.')
@@ -313,26 +374,65 @@ export function createPacks(api,hooks={}){
         root.querySelector('.ptReveal').textContent='Revealed '+count(x.items.length,'item')+' from the crate.'
       }
     }else if(x.state==='kept'){
-      root.append(h('Kept on this device'),
-        ...x.kept.map(item=>line(itemName(item),button('Remove',()=>removeOne(x,item)))))
+      root.append(h('Kept on this device'),...x.kept.flatMap((item,i)=>keptRow(x,item,i)))
       if(f.discarded.length)root.append(p('Left behind: '+f.discarded.map(itemName).join(' · ')+'. They are not stored.','quiet'))
       root.append(facts(x),row(removeWhole(x)))
     }
     return root
   }
+  // ---- Confirmations. One at a time. Each says what is lost, Escape or the Keep button cancels, focus comes back. ----
+  const trackNote='The track notes one removal. Undo takes that note back too.'
+  const undoNote='Undo is offered right after, until you change another pack, clear history or reload.'
+  function confirmBox({label,title,lines,yes,no,go,back,key}){
+    const cancel=()=>{confirming='';re();focusKey(back)}
+    const box=el('div',{className:'ptConfirm',role:'group','aria-label':label,
+      onkeydown:e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel()}}},
+      p(title),el('ul',{className:'ptLoss'},...lines.map(t=>el('li',{},t))),
+      p('Nothing changes until you choose "'+yes+'". Escape also cancels.','quiet'),
+      row(Object.assign(button(yes,go,'primary'),{id:'pt-yes'}),button(no,cancel)))
+    box.dataset.key=key
+    return box
+  }
+  function askRemove(key){confirming=key;re();focusLater('#pt-yes')}
+  function keptRow(x,item,i){
+    const key='item:'+x.id+':'+item,nameId='pt-n-'+x.id.replaceAll('.','-')+'-'+i
+    const name=el('span',{id:nameId},itemName(item))
+    if(confirming!==key){
+      const b=keyed(button('Remove',()=>askRemove(key)),'rm:'+x.id+':'+item)
+      b.setAttribute('aria-describedby',nameId)
+      return [line(name,b)]
+    }
+    const last=x.kept.length===1
+    const lines=[]
+    if(isSample(x))lines.push(...planText(restorePlan([item],state.look,before)))
+    else lines.push('Nothing on your desk changes. This file lists names only.')
+    lines.push(last?'It is the last kept item, so the whole pack is removed with it. '+(isSample(x)?'You can create the local pack again.':'You can add the file again from your own copy.'):
+      'Still kept: '+x.kept.filter(k=>k!==item).map(itemName).join(' · ')+'.',trackNote,undoNote)
+    return [line(name),confirmBox({label:'Confirm removing '+itemName(item),title:'Remove '+itemName(item)+' from this pack?',lines,
+      yes:'Yes, remove item',no:'Keep item',go:()=>removal(x,item),back:'rm:'+x.id+':'+item,key})]
+  }
   function removeWhole(x){
-    if(confirming!==x.id)return button('Remove whole pack',()=>{confirming=x.id;re();focusLater('#pt-yes')})
-    const wrap=el('div',{className:'ptConfirm',role:'group','aria-label':'Confirm removal'},
-      p('Remove this whole pack from this device? '+(isSample(x)&&x.state==='kept'?'Your earlier look comes back if you have not changed it.':'Nothing else is touched.')),
-      row(Object.assign(button('Yes, remove pack',()=>removeAll(x),'primary'),{id:'pt-yes'}),
-        button('Keep pack',()=>{confirming='';re()})))
-    return wrap
+    const key='pack:'+x.id,back='rmpack:'+x.id
+    if(confirming!==key)return keyed(button('Remove whole pack',()=>askRemove(key)),back)
+    const kept=x.state==='kept'
+    const lines=[kept?'Kept items that go: '+x.kept.map(itemName).join(' · ')+'.':
+      x.state==='open'?'The pack is open and nothing is kept yet.':'The pack is sealed and nothing is kept.']
+    if(isSample(x)&&kept)lines.push(...planText(restorePlan(x.kept,state.look,before)))
+    else if(!isSample(x))lines.push('Nothing on your desk changes. This file lists names only.')
+    lines.push(isSample(x)?'You can create the local pack again.':'You can add the file again from your own copy.',trackNote,undoNote)
+    return confirmBox({label:'Confirm removal',title:'Remove this whole pack from this device? '+(isSample(x)&&kept?'Your earlier look comes back if you have not changed it.':'Nothing else is touched.'),
+      lines,yes:'Yes, remove pack',no:'Keep pack',go:()=>removal(x),back,key})
+  }
+  function undoView(...kinds){
+    if(!undo||!kinds.includes(undo.kind))return []
+    const box=el('div',{className:'ptUndo',role:'status',tabIndex:-1},p(undo.text),row(keyed(button(undo.kind==='history'?'Undo clear':'Undo removal',undoNow,'primary'),'undo-button')))
+    return [keyed(box,'undo')]
   }
   function sampleView(){
     if(sample.state!=='removed')return [card(sample)]
     return [el('article',{className:'ptPack','data-origin':'sample','data-state':'removed'},
       h(shelf.length?'Sample removed':'Shelf empty'),p('Your local pack was removed.'),
-      button('Create local pack',()=>{sample=initial();confirming='';commit(sample)}))]
+      button('Create local pack',()=>{sample=initial();confirming='';undo=null;commit(sample)}))]
   }
 
   function track(){
@@ -365,16 +465,40 @@ export function createPacks(api,hooks={}){
     }
     return [h('Four crates'),grid]
   }
+  function clearHistory(){
+    const key='history'
+    const row0=keyed(button('Clear track history',()=>{
+      if(!log.length)return say('Track history is already empty.')
+      askRemove(key)
+    }),'history')
+    if(confirming!==key)return row0
+    const m=historyLoss({packs:[sample,...shelf],log,rest:restProgress((()=>{try{return localStorage.getItem('hexgenie.v1.rest')}catch{return null}})())})
+    const lines=['This forgets '+count(m.events,'logged event')+': opened '+m.opened+', kept '+m.kept+', removed '+m.removed+', imported '+m.imported+'.',
+      m.lost.length?'These steps would show as not done: '+m.lost.join(' · ')+'.':'No step goes back to not done, because your packs still show them.']
+    if(m.detail.length)lines.push('Counts would no longer show (times opened, items kept and left behind) for: '+m.detail.join(' · ')+'.')
+    lines.push('Your packs, kept items and look are not changed.','Undo is offered right after, until you change a pack or reload.')
+    return confirmBox({label:'Confirm clearing track history',title:'Clear the whole track history?',lines,yes:'Yes, clear history',no:'Keep history',back:'history',key,
+      go:()=>{
+        undo={kind:'history',log,text:'Track history cleared: '+count(m.events,'event')+' forgotten. Your packs are unchanged. Undo puts them back.'}
+        log=[];confirming=''
+        write('packtrack',{format:'pack-track-v1',events:log})
+        say('Track history cleared. Your packs are unchanged.')
+        re();focusKey('undo')
+      }})
+  }
   function owner(){
-    return el('details',{className:'ptOwner'},el('summary',{},'Who owns these'),
+    const box=el('details',{className:'ptOwner'},el('summary',{},'Who owns these'),
       p('You do. Packs, your choices and this track live only in this browser on this device. There is no account, sync, purchase, donation or upload.'),
       p('Keys: hexgenie.v1.pack · hexgenie.v1.packshelf · hexgenie.v1.packtrack · hexgenie.v1.beforePack. '+(offline?'Storage failed, so this session only is kept.':''),'quiet'),
-      button('Clear track history',()=>{log=[];write('packtrack',{format:'pack-track-v1',events:log});say('Track history cleared. Your packs are unchanged.');re()}))
+      ...undoView('history'),clearHistory())
+    box.open=ownerOpen||confirming==='history'||undo?.kind==='history'
+    box.addEventListener('toggle',()=>{ownerOpen=box.open})
+    return box
   }
 
   function show(){
     const root=el('div',{className:'packTrack'},
-      ...sampleView(),...shelf.map(card),
+      ...undoView('pack'),...sampleView(),...shelf.map(card),
       h('Add a pack'),
       p('A pack file is a small list of names. It carries no code, links or permissions. Nothing here buys, downloads or turns on anything.','quiet'),
       upload('Import pack file','.json',8192,importPack),

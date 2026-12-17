@@ -1,0 +1,28 @@
+/* Portable Forge. Uses the page's own colour variables, so mood and high contrast carry over. */
+.pf-status{min-height:1.5em;color:var(--alt);overflow-wrap:anywhere;white-space:pre-wrap}
+.pf-status:empty{display:none}
+.pf-report{margin:.2em 0 .6em;padding-inline-start:1.2em;color:var(--ink);overflow-wrap:anywhere}
+.pf-report:empty{display:none}
+.pf-review{container:pf / inline-size;margin:.8em 0;padding:.8em;border:1px dashed var(--edge);background:var(--panel);overflow-wrap:anywhere}
+.pf-review[hidden]{display:none}
+.pf-review h4{margin:0 0 .4em;color:var(--accent)}
+.pf-sections{list-style:none;margin:.6em 0;padding:0;display:grid;gap:.6em}
+.pf-sections>li{border-inline-start:3px solid var(--line);padding-inline-start:.6em}
+.pf-sections ul{margin:.2em 0 0;padding-inline-start:1.1em}
+/* State is also spelled out in the heading text; colour and border are only a second cue. */
+.pf-changed{border-inline-start-color:var(--gold)!important}
+.pf-blocked{border-inline-start-style:dotted!important}
+.pf-review .row,.pf-undo{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.6em}
+.pf-review button,.pf-undo button{min-height:2.75em;min-width:2.75em;flex:1 1 9em}
+.pf-review:focus-visible,.pf-review button:focus-visible,.pf-undo button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+html[data-hg-contrast=high] .pf-review{border:2px solid var(--edge)}
+html[data-hg-contrast=high] .pf-sections>li{border-inline-start-width:5px;border-inline-start-color:var(--ink)}
+html[data-hg-contrast=high] .pf-status,html[data-hg-contrast=high] .pf-report{color:var(--ink)}
+html[data-hg-contrast=high] .pf-review button:focus-visible,html[data-hg-contrast=high] .pf-undo button:focus-visible,html[data-hg-contrast=high] .pf-review:focus-visible{outline-width:4px;outline-color:var(--gold)}
+@container pf (max-width:22rem){.pf-review button{flex-basis:100%}}
+@media (forced-colors:active){
+  .pf-review{border:2px solid CanvasText;background:Canvas}
+  .pf-sections>li{border-inline-start:5px solid CanvasText}
+  .pf-review:focus-visible,.pf-review button:focus-visible,.pf-undo button:focus-visible{outline:3px solid Highlight}
+}
+@media (prefers-reduced-motion:no-preference){.pf-review{scroll-margin-top:5rem}}

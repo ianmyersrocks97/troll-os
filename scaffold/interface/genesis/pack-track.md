@@ -31,7 +31,38 @@ function packs(){return packTrack.show()}      // returns an array of DOM childr
 - **Size.** Disk and graphics memory are what the file declares, for the whole pack, and the desk says it does not test hardware and that the file gives no per-item sizes. The one measured number is the exact byte length of the record stored in this browser, now and (for local packs, live as you tick) after keeping.
 - **Milestones.** Open/keep/import/remove come from the pack records plus a bounded local log (`hexgenie.v1.packtrack`: pack id, step, two counts; no text, no times). **Review in Rest** reads `hexgenie.v1.rest` through Rest's own `readRest` and counts decided sample changes. It is labelled "Saved Rest choices on this device. Not rechecked here." It is read, never written. **Work notes** and **Model learning** are shown as `[-] Not tracked` / `Not measured` with the reason: Work drafts are private, and no model is connected.
 - A removed pack is not treated as proof it was opened.
-- **Clear track history** empties the log only. Packs are untouched. Storage failures are reported in a notice and in the ownership section.
+- **Clear track history** empties the log only, after a question (see Destructive actions). Packs are untouched. Storage failures are reported in a notice and in the ownership section.
+
+## Destructive actions (WORK-11)
+
+Removing one kept item, removing a whole pack and clearing track history all ask first. Nothing is written until you choose the "Yes" button.
+
+- **The question** sits where the button was (one at a time) and lists what is lost: the item or kept items, what happens to your look (sample only), whether the pack goes with its last item, what the track will note, and that Undo is offered. Imported packs say "Nothing on your desk changes. This file lists names only."; their items are inert and never touch the look, whatever they are called. History says how many events are forgotten (opened/kept/removed/imported), which steps would stop showing as done, and for which steps counts such as times opened or items kept would disappear.
+- **Cancel.** "Keep item", "Keep pack", "Keep history" or **Escape** (it stops at the question, so the desk's own Escape-goes-home does not fire). Focus returns to the button that asked.
+- **Keyboard.** Opening a question puts focus on its "Yes" button (`#pt-yes`); Tab reaches the Keep button.
+- **Appearance (sample only).** A kept item goes back to the look saved when you kept (or the desk default if that was not saved) only if that value is still the one the pack set. If you changed it in Forge since, your value stays and the question says so. Other Forge edits are never touched. Whole-pack removal does this per kept item in one look change (one step in Undo look).
+- **Undo.** After a removal or a history clear a notice at the top of the panel (inside "Who owns these" for history) takes focus and offers "Undo removal" / "Undo clear". Undo restores the pack record (same shelf position), the exact previous track log, and re-applies the look only for keys that still hold the value removal set. A later edit of yours is left alone and named in the notice. It is memory only: any later pack change (open, keep, import, create local pack, another removal), or a reload, drops it. No timer.
+- **Notes.** `hexgenie.v1.beforePack` is kept after removal so Undo and the next removal use the same saved look. It is overwritten the next time the sample is kept.
+
+## Existing checks that must change
+
+`browser.test.mjs` ("Packs honor selection limits…") clicks `Remove` twice and expects the pack gone. Each click now only asks. Replace
+
+```js
+await button(p,'Remove').first().click()
+await click(p,'Remove')
+```
+
+with
+
+```js
+await button(p,'Remove').first().click()
+await click(p,'Yes, remove item')
+await click(p,'Remove')
+await click(p,'Yes, remove item')   // last item: the pack goes too
+```
+
+Item buttons keep the exact accessible name `Remove` (their item name is attached with `aria-describedby`). No other file in `scaffold/` clicks pack Remove, Remove whole pack or Clear track history.
 
 ## Storage
 
@@ -46,13 +77,13 @@ Readers reject anything that is not byte-for-byte what the module would have wri
 
 ## Exports
 
-`createPacks(api,{change,re})` → `{show(), sample, shelf, log}`; pure and testable: `trackModel`, `sizeFacts`, `diskText`, `gpuText`, `itemName`, `crateArt`, `kinds`, `readLog`, `readShelf`, `restProgress`, `SAMPLE_ID`, `SAMPLE_ITEMS`.
+`createPacks(api,{change,re})` → `{show(), sample, shelf, log}`; pure and testable: `trackModel`, `sizeFacts`, `diskText`, `gpuText`, `itemName`, `crateArt`, `kinds`, `readLog`, `readShelf`, `restProgress`, `restorePlan`, `planText`, `historyLoss`, `SAMPLE_ID`, `SAMPLE_ITEMS`.
 
 ## Checks
 
 ```powershell
-node --test scaffold/interface/genesis/pack-track.test.mjs   # 20 tests: 6 pure, 14 offline Chromium
+node --test scaffold/interface/genesis/pack-track.test.mjs   # 29 tests: 8 pure, 21 offline Chromium
 $env:HG_PACK_SHOTS='D:/somewhere'                            # optional full-page screenshots
 ```
 
-The browser tests cover keyboard use, reduced and full motion, skip, import and every refusal, removal with confirmation, persistence across reload, no writes on mount, no network, no page errors, and widths 240, 320, 390, 1180 and 1800 with high contrast and 130% text (no sideways scroll, 44 px targets, crate art not clipped).
+The browser tests cover keyboard use, reduced and full motion, skip, import and every refusal, removal with confirmation, cancel, focus return, Undo, preserved Forge edits, inert imports, persistence across reload, no writes on mount, no network, no page errors, and widths 240, 320, 390, 1180 and 1800 with high contrast and 130% text (no sideways scroll, 44 px targets, crate art not clipped).

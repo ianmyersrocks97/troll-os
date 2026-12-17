@@ -87,7 +87,7 @@ export async function engine(canvas,settings,done){
   let layout,sheet,tones,background,history,cells,noise,dither,backdrop
   let mode=kinds.rest,previous=mode,transition=0,last=0,sceneTime=-1
   let key='',sentenceText='',marks=null,started=0,amount=0,filter='',speaking=0
-  let activeFPS=60,targetFPS=60,lastDrawMs=0
+  let activeFPS=60,targetFPS=60,lastDrawMs=0,lastDrawShape=null,lastDrawPhase=0
   let lastActivity=performance.now(),needs=true,raf=0,draws=0
   let selected=null,mediaMode='',pressKey='',inkClock='',clockRows=[],detail=1,slow=0
   let extended=null,disposed=false,wordShape,form,wordInk=[],overlay=[],pageState='measuring'
@@ -180,7 +180,7 @@ export async function engine(canvas,settings,done){
     const radius=min(cols*.385,rows*ch/cw*.44)
     const midX=cols*.5,midY=rows*.5
     const scale=ch/cw
-    const shape=mode.field, menu=shape==='buds'
+    const drawShape=mode.id,shape=mode.field,menu=shape==='buds'
     const phase=reduced?1:clamp((now-transition)/(menu?305:mode===kinds.listen?115:460))
     const step=phase*phase*(3-2*phase)
     const h=headSizes[mode.head]
@@ -304,6 +304,8 @@ export async function engine(canvas,settings,done){
         marks=null;form=null;overlay=[];wordInk=[];sentenceText='';done(final)
       }
     }
+    // A completed word flight can signal a different mode inside this frame.
+    lastDrawShape=drawShape;lastDrawPhase=phase
     last=now;draws++
   }
   function loop(now){
@@ -331,7 +333,7 @@ export async function engine(canvas,settings,done){
   }).catch(()=>{pageState='core'})
   return {signal,words,wake,contact(e){events.push(e);wake()},
     get shape(){return mode.id},
-    get stats(){return {cols:layout.cols,rows:layout.rows,draws,lastDrawMs,targetFPS,shape:mode.id,physicsStride:detail,
+    get stats(){return {cols:layout.cols,rows:layout.rows,draws,lastDrawMs,lastDrawShape,lastDrawPhase,targetFPS,shape:mode.id,physicsStride:detail,
       glyphPage:pageState,extended:extended?.size||0,owners:overlay.length}},
     get portraits(){return portraits.length},
     text(){
