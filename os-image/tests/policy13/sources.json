@@ -1,0 +1,54 @@
+{
+  "schema": "policy13-sources-v1",
+  "suite": "trixie",
+  "origin": "Debian",
+  "debian_version": "13.8",
+  "w14_lock_sha256": "08c0b66afaa539e0fc72cc9717a13117f700707eaee371b70b1c6538d72e7c59",
+  "keyring_sha256": "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017",
+  "gpgv_sha256": "f14d026b9eae172c432e015bce227483293b4966f2f3fdcfa582f71d3dbb2ae8",
+  "inrelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+  "packages_xz_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+  "packages_sha256": "2efd6103f013081f8118f4c9f228739bc97bff2e4e1de496f80458c7e72a24ac",
+  "plan_sha256": "7e43425b58ba965bbd331977b623d4350977b28cb40b0836646f7a1a7946ed22",
+  "expires": "2026-12-22T14:12:13+00:00",
+  "archive": {
+    "name": "apparmor",
+    "version": "4.1.0-1",
+    "arch": "amd64",
+    "suite": "trixie",
+    "installed_kib": 3068,
+    "path": "debian/pool/main/a/apparmor/apparmor_4.1.0-1_amd64.deb",
+    "size": 710236,
+    "sha256": "a08bf026cde3895f76d27cb5f9ba3d31d0ecf8b5b00cab9b70edaa7473d4b0a1"
+  },
+  "depends": "debconf, debconf (>= 0.5) | debconf-2.0, libc6 (>= 2.38)",
+  "control_sha256": "ee64ca5c471e62946fdfddb64aaacad8b58367cd218a42eecfe9be803f35115b",
+  "licenses": {
+    "*": "GPL-2+",
+    "libraries/libapparmor/* parser/libapparmor_re/*": "LGPL-2.1+"
+  },
+  "common_license_sha256": {
+    "GPL-2": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+    "LGPL-2.1": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
+  },
+  "interpreter": "/lib64/ld-linux-x86-64.so.2",
+  "libc6": "2.41-12+deb13u6",
+  "provider_sha256": {
+    "ld-linux-x86-64.so.2": "b2df024c2ba0a5885e975534a53531a4af5294a1427deb5518ceea2280e8fdd5",
+    "libc.so.6": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde"
+  },
+  "entries": {
+    "image/usr/sbin/apparmor_parser": {
+      "mode": "0555",
+      "size": 1671072,
+      "sha256": "4a7dda265275dd26cd8d771b54d78c2958c842933fc698286581d4230811386d"
+    },
+    "image/usr/share/doc/apparmor/copyright": {
+      "mode": "0444",
+      "size": 6065,
+      "sha256": "52b7cf37d674ca47296cf6270a95ecda0ecbef976cc090d702acbd741e36b3b4"
+    }
+  },
+  "media_sha256": "4601a16bb8e4fc997bfca8af18274df442993572846002f88e680822ec2cbf5b",
+  "media_bytes": 1679360
+}

@@ -1,0 +1,19 @@
+{
+  "application": "d2f36188e7c32c572227c54772ec7f6fc85689f632fe2a64747dc65264ab0abd",
+  "code": "5e46d8258584c7de5a404392a4e4251a609046d8ca811b0206771330f7e1cfe3",
+  "inventory": "1dc39da5b419f9ed8f3fa125bab15623f424176152358ddb6574efbcb5c978f4",
+  "media_bytes": 40960,
+  "media_sha256": "f86b643e1e23661446b0c476a6c7a2955c5144936f3757737894f18ae29c65f9",
+  "members": {
+    "contract.py": "7d89819f312bb6c39efbef3ce556ff06df207d69375c03d6b1079acd46d466ef",
+    "guest_env.py": "0da7c9c10a5d2004773294b8cf8d065fca6818662ff18cd52a468fb576a79133",
+    "guest_test.py": "e21607a1cb38fe85dde25b5a17b23a293df8aab339b26f52317f4cbc4a347fb7",
+    "hive_phase.py": "195edee47106d0913c210f5a0f77a765db58890f023b04441654ee7798ec910f",
+    "recovery.py": "b445517dc7f233a081866c78884431bcff3b895e29700cf489e676a27f4fe417",
+    "workflow.py": "2bcfbcdc681a73b9cd1888c2c7d0097b5e1c3c3e0c32a410f87b4f5566bd72ea"
+  },
+  "payload": "409aaf96383232fa67215e4328c38790ad0585ee3278850230254ff1f2f06d10",
+  "prefix": "image/usr/lib/hexgenie-linux-notes13/",
+  "runtime_media_sha256": "586c37d7e753d20b660f9dc5250c411e07100340472ccbe3a4a511f98cfa97e2",
+  "schema": "notes13-media-v1"
+}

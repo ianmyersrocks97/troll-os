@@ -1,0 +1,35 @@
+[Unit]
+Description=HexGenie disposable Debian boot and Notes acceptance
+DefaultDependencies=no
+ConditionVirtualization=vm
+ConditionKernelCommandLine=rdinit=/lib/systemd/systemd
+ConditionKernelCommandLine=systemd.unit=hexgenie-check.service
+ConditionKernelCommandLine=hexgenie.challenge
+ConditionPathExists=/usr/lib/hexgenie-boot13/measure.json
+Wants=hexgenie-emitter.service
+After=hexgenie-emitter.service
+SuccessAction=poweroff
+FailureAction=poweroff
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_KILL CAP_SETGID CAP_SETUID
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+WorkingDirectory=/
+StandardInput=null
+StandardOutput=tty
+TTYPath=/dev/ttyS0
+StandardError=null
+KillMode=control-group
+TimeoutStartSec=620
+TimeoutStopSec=5
+LimitCORE=0
+LimitFSIZE=96M
+LimitNOFILE=1024
+ExecStart=/usr/bin/python3 -IB -S /usr/lib/hexgenie-boot13/accept.py

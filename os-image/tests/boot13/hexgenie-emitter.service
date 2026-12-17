@@ -1,0 +1,35 @@
+[Unit]
+Description=HexGenie disposable product acceptance
+DefaultDependencies=no
+ConditionVirtualization=vm
+ConditionKernelCommandLine=rdinit=/lib/systemd/systemd
+ConditionKernelCommandLine=systemd.unit=hexgenie-check.service
+ConditionKernelCommandLine=hexgenie.challenge
+Requires=hexgenie-policy.service
+After=hexgenie-policy.service
+Before=hexgenie-check.service
+
+[Service]
+Type=oneshot
+User=nobody
+Group=nogroup
+AppArmorProfile=hexgenie-emitter
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+RuntimeDirectory=hexgenie-product-probe
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+WorkingDirectory=/
+StandardInput=null
+StandardOutput=append:/run/hexgenie-product-v1.frame
+StandardError=null
+TimeoutStartSec=60
+LimitCORE=0
+LimitFSIZE=1M
+KillMode=control-group
+ExecStart=/usr/bin/python3 -IB -S /usr/libexec/hexgenie-product-probe/guest_emit.py
+ExecStartPost=/usr/bin/python3 -IB -S /usr/lib/hexgenie-boot13/stamp.py

@@ -1,0 +1,35 @@
+{
+  "apparmor": "NOT_RUN",
+  "guest": "NOT_RUN",
+  "host_sources_lf_sha256": {
+    "boot.lock.json": "3abd57358091103257140cda6f6378c857a0732028ec527bf915b696b8a414c4",
+    "bundle.py": "67cb003692490c0031e6a44be5dd84fccf487c004372d34835050ce48a3db803",
+    "test_boot13.py": "983e83b907acb29bb920b0f672acf08ffcc782f5e3f021ae6c454c03f123b72f",
+    "verify.py": "4c2081129c09792e32a7e6aad51cbdc4cf63d40c0db17d72e8742d137d9a031f"
+  },
+  "media_bytes": 81920,
+  "media_sha256": "18a66096f0ea13fc0b4396dbde490a006cdebe6169ec2f8e2fa5217f4529cb9f",
+  "members": 12,
+  "overlay_sha256": "f2044f17c357fe2a6a82d1c68c0fdb4b4e8baab3940b551bb508facb79e98fbb",
+  "package_plan_sha256": "7e43425b58ba965bbd331977b623d4350977b28cb40b0836646f7a1a7946ed22",
+  "release": "BLOCKED",
+  "schema": "boot13-offline-evidence-v1",
+  "status": "OFFLINE_CHECKS_ONLY",
+  "synthetic": {
+    "image_id": "hexgenie-debian13-boot13-v1",
+    "notes_line_bytes": 4837,
+    "product_line_bytes": 15209
+  },
+  "systemd": "NOT_RUN",
+  "vm": "NOT_RUN",
+  "host_checks": {
+    "win": {
+      "passed": 13,
+      "skipped": 0
+    },
+    "wsl": {
+      "passed": 13,
+      "skipped": 0
+    }
+  }
+}

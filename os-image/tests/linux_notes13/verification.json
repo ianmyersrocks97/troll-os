@@ -1,0 +1,60 @@
+{
+  "schema": "linux-notes13-trial-v1",
+  "host_files_lf_sha256": {
+    "bundle.py": "2b0489d97a8b786510572aba7da6afc14ad23aea06bdc7edb801be60c45bf882",
+    "check.py": "6797f47cdc651c48c4ebf89360f9739b4d1d2aecb4a8bc88a0bf50f3fcfe5761",
+    "test_linux_notes13.py": "c7e406e1838212abe6378820aaa4f3e41c0d9754bbd7240b6834a378fd6cc398",
+    "trusted_312.py": "f30b3808e7057e207eb22d33f25fb403ca6b4782a0a6b701494d055fae2228bb",
+    "bridge.lock.json": "95938e2706ee40694b04939b2b995768d2d012591100210d3fe4f1c193bb30c8"
+  },
+  "supplement_sha256": "f86b643e1e23661446b0c476a6c7a2955c5144936f3757737894f18ae29c65f9",
+  "supplement_bytes": 40960,
+  "guest_programs": 6,
+  "test_results": {
+    "windows_python_3_11_9": {
+      "passed": 25,
+      "skipped": 0
+    },
+    "wsl_python_3_12_3": {
+      "passed": 25,
+      "skipped": 0
+    }
+  },
+  "dbos_only": {
+    "checks": [
+      {
+        "attempts": 1,
+        "callbacks": [
+          "rank1",
+          "rank2",
+          "seal",
+          "deliver"
+        ],
+        "durable_steps": 3,
+        "status": "PENDING"
+      },
+      {
+        "attempts": 2,
+        "callbacks": [
+          "deliver"
+        ],
+        "durable_steps": 4,
+        "status": "SUCCESS"
+      }
+    ],
+    "dbos": "3.7.0",
+    "fixture_sha256": "fa2dcc238152c8737597858b6adb4e6e93e1a84feddfad3be60575c982846a4d",
+    "guest": "NOT_RUN",
+    "hive": "NOT_RUN",
+    "network": "seccomp-denied",
+    "package_source": "pinned-s0-06",
+    "python": "3.12.3",
+    "result": "PASS",
+    "site_sha256": "1248735dc3a0238b3ea1704328aab917d15f6565b46196afe695bb55028f87f1",
+    "static_files": 648
+  },
+  "hive_integration": "NOT_RUN",
+  "python_313": "NOT_RUN",
+  "builder8": "NOT_RUN",
+  "boot_validated": false
+}

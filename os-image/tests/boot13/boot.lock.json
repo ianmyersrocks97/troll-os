@@ -1,0 +1,25 @@
+{
+  "image_id": "hexgenie-debian13-boot13-v1",
+  "media_bytes": 81920,
+  "media_sha256": "18a66096f0ea13fc0b4396dbde490a006cdebe6169ec2f8e2fa5217f4529cb9f",
+  "members": {
+    "etc/systemd/system/hexgenie-check.service": "7b6fa003ad81085e049c86ce5e2b5d38335976a48031d359b0d82067d184bbfb",
+    "etc/systemd/system/hexgenie-emitter.service": "5b555d894db870ae2f1575b8cd758c939e8c1c7e10be04c8644278fb2f2786e1",
+    "usr/lib/hexgenie-boot13/accept.py": "0cd0b41c8a5dcfbb2d8e5715fb232c29ee994fc57442b7309d6e141ba6507454",
+    "usr/lib/hexgenie-boot13/frames.py": "12b9d424c16c15ef799adee3016bd5f96e19b1ec2008b0197dbe6e63df39129d",
+    "usr/lib/hexgenie-boot13/measure.json": "55260339e9ccf0037410523dd871cf10d32d15dffa6dab54de833c5ed1fd80bf",
+    "usr/lib/hexgenie-boot13/stamp.py": "c980e9e99bb3437e55549c5779872ae9a3a005c7624bf05990c2ddab6b6ef4d3",
+    "usr/libexec/hexgenie-product-probe/fixture/cases.json": "3de9d461156ee49a183318752bd03fadbd602b541e4d5f803a9cb90d31a96ec5",
+    "usr/libexec/hexgenie-product-probe/fixture/comparison_fixture.py": "2c45773a531ecee1f61fcfd6a9c345fb10ea7c7714976b0cccb4ba236088cfd0",
+    "usr/libexec/hexgenie-product-probe/fixture/shop.sqlite": "ddfc5b95960cdd83ff0e11d534a63225a613704443792fb8ef2ebed6d265a392",
+    "usr/libexec/hexgenie-product-probe/fixture/sqlcheck.py": "f238c18a5785de9ac762baa4a0c853e315d2a9da8e712b7316678bd08ad840ac",
+    "usr/libexec/hexgenie-product-probe/guest_emit.py": "ed60dc62b1c5980ae70f1fba951f6dd6b75d4445be4c8f6a58bfd0ba49e68d4f",
+    "usr/libexec/hexgenie-product-probe/image-id": "dcbb8e8f41b573cca85c57e0350ea0a1bb5ffda415af4e5745436b6a61f217ea"
+  },
+  "notes_media_sha256": "f86b643e1e23661446b0c476a6c7a2955c5144936f3757737894f18ae29c65f9",
+  "overlay_sha256": "f2044f17c357fe2a6a82d1c68c0fdb4b4e8baab3940b551bb508facb79e98fbb",
+  "package_plan_sha256": "7e43425b58ba965bbd331977b623d4350977b28cb40b0836646f7a1a7946ed22",
+  "prefix": "image/",
+  "runtime_media_sha256": "586c37d7e753d20b660f9dc5250c411e07100340472ccbe3a4a511f98cfa97e2",
+  "schema": "hexgenie-boot13-overlay-v1"
+}
