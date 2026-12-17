@@ -424,3 +424,19 @@ offline('The offline Android origin disables every Work picker and download whil
   }
   assert.equal(requests,0)
 },390,'reduce',true)
+offline('Model history follows the selected sample without editing or contacting a model',async p=>{
+  const before=await draft(p)
+  for(const id of ['harbor','orchard']){
+    await p.getByLabel('Sample',{exact:true}).selectOption(id)
+    const card=p.locator('#workTrial')
+    if(!await card.evaluate(node=>node.open))await card.locator('summary').click()
+    const text=await card.textContent()
+    assert.match(text,id==='harbor'?/1 verified answer · 152 input tokens · 21 output tokens/:/2 verified answers · 320 input tokens · 41 output tokens/)
+    assert.equal(await card.locator('li').count(),id==='harbor'?3:4)
+    assert.equal(text.includes('Backup'),id==='orchard')
+    assert.match(text,/No model is connected to your draft/)
+    assert.doesNotMatch(text,/request_id|[a-f0-9]{64}|https?:|job_id|tokenizer/i)
+    assert.equal(before,await draft(p))
+    assert.ok(await card.evaluate(node=>node.scrollWidth<=node.clientWidth+1))
+  }
+},320)

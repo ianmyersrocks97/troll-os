@@ -1,0 +1,86 @@
+/* Glyph-only drawing bench. The pane's width decides when the rack fits. */
+.forge-studio{container:forge / inline-size;margin:1em 0;border-block:1px dashed var(--edge)}
+.forge-studio>summary{color:var(--accent);font-size:1.04em;letter-spacing:.035em}
+.forge-studio>summary small{color:var(--alt);float:right}
+.forge-studio[open]{padding-bottom:1em}
+.forge-studio .fs-workshop{display:grid;grid-template-areas:"pad" "bench" "patterns";gap:1em}
+.forge-studio .fs-workshop>*{min-width:0}
+.fs-pad{grid-area:pad;min-width:0}
+.fs-bench{grid-area:bench;border-top:1px dashed var(--line);padding-top:.5em}
+.fs-patterns{grid-area:patterns}
+.fs-patterns h3{margin:.32em 0 .8em}
+/* Reserve the widest count so a stroke never shifts the grid under the pointer. */
+.fs-count{color:var(--gold);font-size:.85em;min-inline-size:9ch;white-space:nowrap;text-align:end}
+.fs-line,.fs-tools,.fs-actions,.fs-tools label,.fs-import,.fs-name{display:flex;align-items:center;flex-wrap:wrap;gap:.4em}
+.fs-line,.fs-name{justify-content:space-between}
+.fs-tools button,.fs-actions button{font-size:.93em}
+.fs-tools label{cursor:pointer;gap:.15em;min-height:2.75em}
+.fs-name input{flex:1;min-width:8em}
+.fs-name input[aria-invalid=true]{outline:1px dashed var(--gold)}
+.fs-import{gap:.5em}
+.fs-import .row{margin:0}
+.fs-import small{flex:1;min-width:min(100%,15ch)}
+.fs-status{color:var(--alt);min-height:1.5em}
+.fs-status:empty,.fs-saved+p:empty{display:none}
+.fs-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.5em 0 .55em}
+.fs-zoom{display:flex;align-items:center;gap:.4em;font-size:.88em}
+.fs-zoom select{padding:.35em}
+.fs-compare[open]{width:100%}
+.fs-actions button{padding-inline:.2em}
+#surface .fs-name input{border:1px dashed var(--edge);padding-inline:.8em}
+.fs-compare>div{display:flex;align-items:center;justify-content:space-evenly;gap:1ch;color:var(--gold);text-align:center}
+.fs-grid{display:grid;grid-template-rows:repeat(var(--fs-size,13),minmax(0,1fr));margin:.55em auto .45em;
+  width:min(100%,25rem);aspect-ratio:1;touch-action:none;overflow:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  background:var(--void);outline:1px solid var(--edge);cursor:crosshair}
+.fs-grid>[role=row]{display:grid;grid-template-columns:repeat(var(--fs-size,13),minmax(0,1fr));min-height:0}
+.fs-grid [role=gridcell]{min-width:0;min-height:0}
+#surface .fs-grid button{display:grid;place-items:center;color:var(--muted);border:none;
+  min-height:0;padding:0;line-height:1;cursor:crosshair;width:100%;height:100%;
+  font-size:clamp(12px,4.8cqi,21px);background:transparent;outline-offset:-2px}
+#surface .fs-grid button[aria-pressed=true]{color:var(--accent);background:var(--panel)}
+#surface .fs-grid [role=row]:nth-child(3n+1) button[aria-pressed=true]{color:var(--ink)}
+#surface .fs-grid button:focus-visible{color:var(--gold);outline:2px solid var(--gold)}
+@media(hover:hover){
+  #surface .fs-grid button:enabled:hover{background:var(--accent);color:var(--void)}
+}
+.fs-rack,.fs-saved{display:grid;gap:.55em;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fs-saved{grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))}
+.fs-saved>p{grid-column:1/-1}
+.fs-saved>div{display:grid;gap:.25em;min-width:0}
+.fs-saved button:not(.fs-tile){font-size:.9em}
+#surface .fs-tile{display:grid;align-content:center;justify-items:center;gap:.4em;padding:.6em .25em .43em;
+  border-style:dashed;text-align:center;line-height:1.15;font-size:.88em;overflow-wrap:anywhere}
+#surface .fs-tile[aria-pressed=true]{background:var(--void);border:1px solid var(--gold);color:var(--gold)}
+#surface .fs-tile[aria-pressed=true]>span::before{content:'> '}
+#surface .fs-tile:enabled:hover{color:var(--void);background:var(--accent)}
+.fs-mini{font:normal clamp(6px,2cqi,8px)/.83 var(--font);white-space:pre;letter-spacing:.15em;
+  text-align:center;color:var(--alt);user-select:none}
+.fs-compare .fs-mini{font-size:clamp(8px,3cqi,12px);color:var(--accent);margin:.5em auto}
+.fs-compare>div>div{min-width:0}
+.fs-tile[aria-pressed=true] .fs-mini{color:var(--gold)}
+#surface .fs-tile:enabled:hover .fs-mini{color:var(--void)}
+@container forge (min-width:39rem){
+  .forge-studio .fs-workshop{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);
+    grid-template-areas:"pad patterns" "bench bench";gap:1em 1.6em;align-items:start}
+}
+@container forge (min-width:51rem){
+  .forge-studio .fs-workshop{grid-template-columns:minmax(0,25rem) minmax(0,1fr);
+    grid-template-areas:"pad patterns" "pad bench";grid-template-rows:auto 1fr}
+  .fs-rack{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container forge (max-width:17rem){
+  .fs-rack,.fs-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fs-compare>div{flex-wrap:wrap}
+}
+@media(pointer:coarse){
+  .forge-studio button,.fs-tools label,.fs-zoom select{min-height:44px}
+}
+@media(forced-colors:active){
+  #surface .fs-grid button[aria-pressed=true]{color:Highlight}
+  #surface .fs-grid button:focus-visible{outline-color:Highlight}
+  #surface .fs-tile[aria-pressed=true]{outline:2px solid Highlight}
+}
+.fs-grid[aria-readonly=true]{touch-action:pan-y pinch-zoom;cursor:ns-resize;outline:1px dashed var(--alt)}
+.fs-grid[aria-readonly=true] button{pointer-events:none}
+.fs-tools button{min-width:5ch}

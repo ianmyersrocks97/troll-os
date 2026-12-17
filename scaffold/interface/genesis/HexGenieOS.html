@@ -59,7 +59,7 @@ footer{margin:1.1em auto 1.2em;width:min(88vw,74ch)}
 #go{white-space:nowrap}
 .lower{padding-top:.7em;letter-spacing:0}
 body.open main{grid-template-columns:minmax(17em,29%) minmax(0,1fr);gap:3vw;padding:1.5em 3.3vw;align-items:start}
-.open #figure{position:sticky;top:1em;margin:auto 0}
+.open #figure{position:sticky;top:max(1em,calc(47svh - 16vw));margin:0;align-self:start}
 .open #stage{height:clamp(14rem,27vw,48vh)}
 .open #heart{width:75%}
 .open #response{font-size:.9em}
@@ -144,6 +144,24 @@ summary{cursor:pointer;padding:.7em 0}
   #response{font-size:.76em}
   .identity{display:none}
   body{font-size:12px}
+}
+/* Keep the touch surface and the selected material together while drawing. */
+body[data-page=forge] #heart{width:95%;height:95%}
+@media(max-width:850px) and (min-width:286px){
+  body[data-page=forge] #figure{
+    --pad:min(52vw,clamp(10rem,25svh,15rem));
+    grid-template-columns:var(--pad) minmax(0,1fr);
+    background:var(--void);
+    padding-block:.35rem;
+  }
+  body[data-page=forge] #stage{width:var(--pad);height:var(--pad)}
+  body[data-page=forge] #state{line-height:1.6;letter-spacing:.08em;overflow-wrap:anywhere}
+  body[data-page=forge] #response{font-size:.88em}
+  body[data-page=forge] #surface :is(select,button,summary):not(.fs-grid button){min-height:44px}
+}
+@media(max-width:850px) and (min-width:286px) and (min-height:640px){
+  html:has(body[data-page=forge]){scroll-padding-top:calc(min(52vw,clamp(10rem,25svh,15rem)) + 1.6rem)}
+  body[data-page=forge] #figure{position:sticky;top:0;z-index:5;border-bottom:1px dashed var(--line)}
 }
 
 #dial{width:min(100%,26em);gap:clamp(.16em,1vw,.65em);margin:.6em auto}
@@ -346,6 +364,12 @@ summary{cursor:pointer;padding:.7em 0}
   #surface:has(#workDesk){padding-inline:.75em}
   #workDesk :is(input,select,textarea,#draft,#workFlare,#workSyntax){font-size:max(1em,16px)}
 }
+#workTrial ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24ch,100%),1fr));padding:0;gap:.9em;list-style:none}
+#workTrial li{border-top:1px dashed var(--edge);padding-block:.55em;min-width:0}
+#workTrial strong{color:var(--alt);font-size:.95em}
+#workTrial li:first-child strong{color:var(--gold)}
+#workTrial li:last-child strong{color:var(--accent)}
+#workTrial li p{margin:.5em 0 0}
 
 /* The tier preview always uses the active desk palette and type scale. */
 .tierPanel{min-width:0;container-type:inline-size;overflow-wrap:anywhere}
@@ -552,6 +576,93 @@ html[data-hg-contrast=high] .packTrack :is(.ptCrate,.ptKind pre){text-shadow:non
 }
 @media(prefers-reduced-motion:reduce){.packTrack .ptFlight{display:none}}
 html[data-hg-motion=reduce] .packTrack .ptFlight{display:none}
+
+/* Glyph-only drawing bench. The pane's width decides when the rack fits. */
+.forge-studio{container:forge / inline-size;margin:1em 0;border-block:1px dashed var(--edge)}
+.forge-studio>summary{color:var(--accent);font-size:1.04em;letter-spacing:.035em}
+.forge-studio>summary small{color:var(--alt);float:right}
+.forge-studio[open]{padding-bottom:1em}
+.forge-studio .fs-workshop{display:grid;grid-template-areas:"pad" "bench" "patterns";gap:1em}
+.forge-studio .fs-workshop>*{min-width:0}
+.fs-pad{grid-area:pad;min-width:0}
+.fs-bench{grid-area:bench;border-top:1px dashed var(--line);padding-top:.5em}
+.fs-patterns{grid-area:patterns}
+.fs-patterns h3{margin:.32em 0 .8em}
+/* Reserve the widest count so a stroke never shifts the grid under the pointer. */
+.fs-count{color:var(--gold);font-size:.85em;min-inline-size:9ch;white-space:nowrap;text-align:end}
+.fs-line,.fs-tools,.fs-actions,.fs-tools label,.fs-import,.fs-name{display:flex;align-items:center;flex-wrap:wrap;gap:.4em}
+.fs-line,.fs-name{justify-content:space-between}
+.fs-tools button,.fs-actions button{font-size:.93em}
+.fs-tools label{cursor:pointer;gap:.15em;min-height:2.75em}
+.fs-name input{flex:1;min-width:8em}
+.fs-name input[aria-invalid=true]{outline:1px dashed var(--gold)}
+.fs-import{gap:.5em}
+.fs-import .row{margin:0}
+.fs-import small{flex:1;min-width:min(100%,15ch)}
+.fs-status{color:var(--alt);min-height:1.5em}
+.fs-status:empty,.fs-saved+p:empty{display:none}
+.fs-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:.5em 0 .55em}
+.fs-zoom{display:flex;align-items:center;gap:.4em;font-size:.88em}
+.fs-zoom select{padding:.35em}
+.fs-compare[open]{width:100%}
+.fs-actions button{padding-inline:.2em}
+#surface .fs-name input{border:1px dashed var(--edge);padding-inline:.8em}
+.fs-compare>div{display:flex;align-items:center;justify-content:space-evenly;gap:1ch;color:var(--gold);text-align:center}
+.fs-grid{display:grid;grid-template-rows:repeat(var(--fs-size,13),minmax(0,1fr));margin:.55em auto .45em;
+  width:min(100%,25rem);aspect-ratio:1;touch-action:none;overflow:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
+  background:var(--void);outline:1px solid var(--edge);cursor:crosshair}
+.fs-grid>[role=row]{display:grid;grid-template-columns:repeat(var(--fs-size,13),minmax(0,1fr));min-height:0}
+.fs-grid [role=gridcell]{min-width:0;min-height:0}
+#surface .fs-grid button{display:grid;place-items:center;color:var(--muted);border:none;
+  min-height:0;padding:0;line-height:1;cursor:crosshair;width:100%;height:100%;
+  font-size:clamp(12px,4.8cqi,21px);background:transparent;outline-offset:-2px}
+#surface .fs-grid button[aria-pressed=true]{color:var(--accent);background:var(--panel)}
+#surface .fs-grid [role=row]:nth-child(3n+1) button[aria-pressed=true]{color:var(--ink)}
+#surface .fs-grid button:focus-visible{color:var(--gold);outline:2px solid var(--gold)}
+@media(hover:hover){
+  #surface .fs-grid button:enabled:hover{background:var(--accent);color:var(--void)}
+}
+.fs-rack,.fs-saved{display:grid;gap:.55em;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fs-saved{grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr))}
+.fs-saved>p{grid-column:1/-1}
+.fs-saved>div{display:grid;gap:.25em;min-width:0}
+.fs-saved button:not(.fs-tile){font-size:.9em}
+#surface .fs-tile{display:grid;align-content:center;justify-items:center;gap:.4em;padding:.6em .25em .43em;
+  border-style:dashed;text-align:center;line-height:1.15;font-size:.88em;overflow-wrap:anywhere}
+#surface .fs-tile[aria-pressed=true]{background:var(--void);border:1px solid var(--gold);color:var(--gold)}
+#surface .fs-tile[aria-pressed=true]>span::before{content:'> '}
+#surface .fs-tile:enabled:hover{color:var(--void);background:var(--accent)}
+.fs-mini{font:normal clamp(6px,2cqi,8px)/.83 var(--font);white-space:pre;letter-spacing:.15em;
+  text-align:center;color:var(--alt);user-select:none}
+.fs-compare .fs-mini{font-size:clamp(8px,3cqi,12px);color:var(--accent);margin:.5em auto}
+.fs-compare>div>div{min-width:0}
+.fs-tile[aria-pressed=true] .fs-mini{color:var(--gold)}
+#surface .fs-tile:enabled:hover .fs-mini{color:var(--void)}
+@container forge (min-width:39rem){
+  .forge-studio .fs-workshop{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);
+    grid-template-areas:"pad patterns" "bench bench";gap:1em 1.6em;align-items:start}
+}
+@container forge (min-width:51rem){
+  .forge-studio .fs-workshop{grid-template-columns:minmax(0,25rem) minmax(0,1fr);
+    grid-template-areas:"pad patterns" "pad bench";grid-template-rows:auto 1fr}
+  .fs-rack{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container forge (max-width:17rem){
+  .fs-rack,.fs-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fs-compare>div{flex-wrap:wrap}
+}
+@media(pointer:coarse){
+  .forge-studio button,.fs-tools label,.fs-zoom select{min-height:44px}
+}
+@media(forced-colors:active){
+  #surface .fs-grid button[aria-pressed=true]{color:Highlight}
+  #surface .fs-grid button:focus-visible{outline-color:Highlight}
+  #surface .fs-tile[aria-pressed=true]{outline:2px solid Highlight}
+}
+.fs-grid[aria-readonly=true]{touch-action:pan-y pinch-zoom;cursor:ns-resize;outline:1px dashed var(--alt)}
+.fs-grid[aria-readonly=true] button{pointer-events:none}
+.fs-tools button{min-width:5ch}
 </style>
 <body>
 <header>
@@ -1185,7 +1296,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 	// touch-waves.mjs
 	var { min: min$6, max: max$6, round: round$5, floor: floor$4, abs: abs$6, sin: sin$6 } = Math;
 	var clip$2 = (n, limit) => max$6(-limit, min$6(limit, n));
-	var side = 25;
+	var side$1 = 25;
 	var stride = 24;
 	var cells = 625;
 	var scale = stride / 3.2;
@@ -1202,7 +1313,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			const u = x * scale + stride * .5, v = y * scale + stride * .5;
 			const i = round$5(u), j = round$5(v);
 			for (let a = max$6(1, i - 1); a <= min$6(23, i + 1); a++) for (let b = max$6(1, j - 1); b <= min$6(23, j + 1); b++) {
-				const index = a + b * side;
+				const index = a + b * side$1;
 				const weight = max$6(0, 1 - ((a - u) ** 2 + (b - v) ** 2) * .44);
 				this.speed[index] = clip$2(this.speed[index] + amount * weight, 24);
 			}
@@ -1214,15 +1325,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			const tx = cloth ? 135 : 475, ty = cloth ? 325 : 475;
 			const drag = 1 - h * (cloth ? 5.6 : 3.8);
 			for (let y = 1; y < 24; y++) {
-				const stop = (y + 1) * side - 1;
-				for (let i = y * side + 1; i < stop; i++) {
+				const stop = (y + 1) * side$1 - 1;
+				for (let i = y * side$1 + 1; i < stop; i++) {
 					const xForce = z[i - 1] + z[i + 1] - 2 * z[i];
-					const yForce = z[i - side] + z[i + side] - 2 * z[i];
+					const yForce = z[i - side$1] + z[i + side$1] - 2 * z[i];
 					v[i] = clip$2(v[i] * drag + h * (tx * xForce + ty * yForce - z[i] * 11), 24);
 				}
 			}
 			let energy = 0;
-			for (let i = side; i < 600; i++) {
+			for (let i = side$1; i < 600; i++) {
 				z[i] = clip$2(z[i] + v[i] * h, 1.3);
 				energy = max$6(energy, abs$6(z[i]), abs$6(v[i]) * .05);
 			}
@@ -1232,16 +1343,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		read(x, y) {
 			if (!this.energy || abs$6(x) >= 1.6 || abs$6(y) >= 1.6) return 0;
 			const u = x * scale + stride * .5, v = y * scale + stride * .5;
-			const i = min$6(23, floor$4(u)), j = min$6(23, floor$4(v)), index = i + j * side;
+			const i = min$6(23, floor$4(u)), j = min$6(23, floor$4(v)), index = i + j * side$1;
 			const a = u - i, b = v - j, z = this.height;
-			return (1 - b) * (z[index] * (1 - a) + z[index + 1] * a) + b * (z[index + side] * (1 - a) + z[index + side + 1] * a);
+			return (1 - b) * (z[index] * (1 - a) + z[index + 1] * a) + b * (z[index + side$1] * (1 - a) + z[index + side$1 + 1] * a);
 		}
 	};
 	var inkSide = 65;
 	var mid = 32;
 	var step = 20;
-	var count$2 = 12;
-	var dots = () => new Float32Array(count$2);
+	var count$3 = 12;
+	var dots = () => new Float32Array(count$3);
 	var Flecks = class {
 		x = dots();
 		y = dots();
@@ -1263,7 +1374,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			const amount = water ? 10 : fire ? 7 : 5;
 			for (let n = 0; n < amount; n++) {
 				const i = this.cursor;
-				this.cursor = (i + 1) % count$2;
+				this.cursor = (i + 1) % count$3;
 				const sign = n % 2 ? 1 : -1;
 				const variety = (n * 7 + i * 3) % 13 / 13;
 				const spread = sign * (.35 + .85 * variety);
@@ -1279,7 +1390,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			if (!this.active) return;
 			const fire = kind === "fire";
 			const gravity = fire ? -.75 : kind === "water" ? 6.9 : 4.6;
-			for (let i = 0; i < count$2; i++) {
+			for (let i = 0; i < count$3; i++) {
 				if (this.life[i] <= 0) continue;
 				this.life[i] -= h;
 				this.vy[i] += gravity * h;
@@ -1292,7 +1403,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			this.active = false;
 			const pixels = this.ink, crystal = kind === "crystal", fire = kind === "fire";
 			pixels.fill(0);
-			for (let i = 0; i < count$2; i++) {
+			for (let i = 0; i < count$3; i++) {
 				if (this.life[i] <= 0) continue;
 				this.active = true;
 				const x = mid + this.x[i] * step, y = mid + this.y[i] * step;
@@ -2821,7 +2932,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			for (let i = 0; i <= half; i++) both(i, h - levels + j, pattern[i % pattern.length], j === 0 || j === levels - 1 ? 4 : 5);
 		}
 	}
-	function miniature(board, mood) {
+	function miniature$1(board, mood) {
 		const { w, h, put, text } = board;
 		if (mood === "city") {
 			for (let x = 0; x < w; x += 4) {
@@ -2849,7 +2960,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		const b = layer(w, h);
 		if (mood === "violet") stars(b, .014, false);
 		else if (mood === "greek") greek(b);
-		else if (w < 36 || h < 18) miniature(b, mood);
+		else if (w < 36 || h < 18) miniature$1(b, mood);
 		else if (mood === "city") city(b);
 		else if (mood === "neighborhood") neighborhood(b);
 		else space(b);
@@ -2937,17 +3048,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 	});
 	var plans = /* @__PURE__ */ new WeakMap();
 	var approved = /* @__PURE__ */ new WeakSet();
-	var own$1 = (o, k) => Object.getOwnPropertyDescriptor(o, k)?.value;
+	var own$2 = (o, k) => Object.getOwnPropertyDescriptor(o, k)?.value;
 	function loadShape(value) {
 		if (approved.has(value)) return value;
-		const id = value && typeof value === "object" && own$1(value, "id");
-		const raw = id && own$1(value, "points");
+		const id = value && typeof value === "object" && own$2(value, "id");
+		const raw = id && own$2(value, "points");
 		if (typeof id !== "string" || !/^[-a-z0-9]{1,32}$/.test(id) || !Array.isArray(raw) || !raw.length || raw.length > 2048) throw Error("Choose a shape with 1 to 2048 points.");
 		const points = [];
 		for (let i = 0; i < raw.length; i++) {
-			const point = own$1(raw, i);
+			const point = own$2(raw, i);
 			if (!Array.isArray(point) || point.length !== 2) throw Error("Each point needs two coordinates between -1 and 1.");
-			const x = own$1(point, 0), y = own$1(point, 1);
+			const x = own$2(point, 0), y = own$2(point, 1);
 			if (!Number.isFinite(x) || !Number.isFinite(y) || abs$1(x) > 1 || abs$1(y) > 1) throw Error("Each point needs two coordinates between -1 and 1.");
 			points.push(Object.freeze([x, y]));
 		}
@@ -4307,9 +4418,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		paper: "paper",
 		crystal: "space"
 	};
-	function sizeGrid(canvas) {
+	function sizeGrid(canvas, compact) {
 		const w = max(1, canvas.clientWidth), h = max(1, canvas.clientHeight);
-		const dpr = min(2, max(1.5, devicePixelRatio || 1));
+		const dpr = min(2, max(compact ? 1.5 : 1, devicePixelRatio || 1));
 		const base = layoutGrid(w, h, dpr, 1);
 		const preferred = w < 170 ? 2.6 : w < 340 ? 3.7 : w < 600 ? 4.9 : Math.min(8, Math.max(5.2, h / 80));
 		const g = layoutGrid(w, h, dpr, Math.max(1, dpr * preferred / base.cw));
@@ -4359,9 +4470,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		const mask = await ink();
 		const ctx = canvas.getContext("2d", { alpha: false });
 		const contact = new Contact(), surface = new MaterialField(), events = [], sample = {};
-		let layout, sheet, tones, background, history, cells, noise, dither;
+		let layout, sheet, tones, background, history, cells, noise, dither, backdrop;
 		let mode = kinds$1.rest, previous = mode, transition = 0, last = 0, sceneTime = -1;
 		let key = "", sentenceText = "", marks = null, started = 0, amount = 0, filter = "", speaking = 0;
+		let activeFPS = 60, targetFPS = 60, lastDrawMs = 0;
 		let lastActivity = performance.now(), needs = true, raf = 0, draws = 0;
 		let selected = null, mediaMode = "", pressKey = "", inkClock = "", clockRows = [], detail = 1, slow = 0;
 		let extended = null, disposed = false, wordShape, form, wordInk = [], overlay = [], pageState = "measuring";
@@ -4373,9 +4485,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			wordInk = marks.map((m) => /^[!-~]$/.test(m.g) ? literal(m.g) : extended?.id(m.g)).filter(Boolean);
 		}
 		function resize() {
-			const g = sizeGrid(canvas);
+			activeFPS = matchMedia("(max-width: 850px)").matches ? 30 : 60;
+			const g = sizeGrid(canvas, activeFPS === 30);
 			if (layout && g.width === layout.width && g.height === layout.height) return;
 			layout = g;
+			backdrop = null;
 			canvas.width = g.width;
 			canvas.height = g.height;
 			const n = g.cols * g.rows;
@@ -4572,13 +4686,31 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 				const cx = round(midX + x * radius), cy = round(midY + y * radius / scale);
 				for (let j = -1; j < 2; j++) for (let i = -2; i < 3; i++) if (cx + i >= 0 && cx + i < cols && cy + j >= 0 && cy + j < rows) cells[cx + i + (cy + j) * cols] = item(literal(i === 0 ? "@" : "*"), 7 - abs(i) - abs(j));
 			}
-			ctx.fillStyle = contrast ? "#000" : palette.void;
-			ctx.fillRect(0, 0, width, height);
 			if (!contrast && mood === "violet") {
-				const air = ctx.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, min(width, height) * .73);
-				air.addColorStop(0, "#25102f");
-				air.addColorStop(1, palette.void);
-				ctx.fillStyle = air;
+				const cache = activeFPS === 60 && width * height <= 4194304;
+				if (!cache || !backdrop) {
+					let base = ctx;
+					if (cache) {
+						backdrop = document.createElement("canvas");
+						backdrop.width = width;
+						backdrop.height = height;
+						base = backdrop.getContext("2d", { alpha: false });
+						if (!base) {
+							backdrop = null;
+							base = ctx;
+						}
+					}
+					const air = base.createRadialGradient(width / 2, height / 2, 0, width / 2, height / 2, min(width, height) * .5);
+					air.addColorStop(0, "#291134");
+					air.addColorStop(.6, "#180d21");
+					air.addColorStop(1, palette.void);
+					base.fillStyle = air;
+					base.fillRect(0, 0, width, height);
+				}
+				if (cache && backdrop) ctx.drawImage(backdrop, 0, 0);
+			} else {
+				backdrop = null;
+				ctx.fillStyle = contrast ? "#000" : palette.void;
 				ctx.fillRect(0, 0, width, height);
 			}
 			for (let i = 0; i < cells.length; i++) {
@@ -4615,12 +4747,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		function loop(now) {
 			raf = 0;
 			const { reduced } = settings();
-			const fps = now - lastActivity > 3e4 ? 15 : layout.width < 900 ? 30 : 60;
+			const fps = targetFPS = now - lastActivity > 3e4 ? 15 : activeFPS;
 			if (needs || now - last >= 1e3 / fps - 1) {
 				needs = false;
 				const tick = performance.now();
 				frame(now);
-				slow = performance.now() - tick > 1e3 / fps * .88 ? min(12, slow + 1) : max(0, slow - .25);
+				slow = (lastDrawMs = performance.now() - tick) > 1e3 / fps * .88 ? min(12, slow + 1) : max(0, slow - .25);
 				if (slow >= 6) detail = 2;
 				if (!slow) detail = 1;
 			}
@@ -5208,6 +5340,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 					cols: layout.cols,
 					rows: layout.rows,
 					draws,
+					lastDrawMs,
+					targetFPS,
 					shape: mode.id,
 					physicsStride: detail,
 					glyphPage: pageState,
@@ -5441,9 +5575,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		"letters",
 		"symbols"
 	]);
-	var own = (o, k) => Object.hasOwn(o, k);
+	var own$1 = (o, k) => Object.hasOwn(o, k);
 	var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v));
-	var exactKeys = (o, keys) => isObj(o) && Object.keys(o).length === keys.length && keys.every((k) => own(o, k));
+	var exactKeys = (o, keys) => isObj(o) && Object.keys(o).length === keys.length && keys.every((k) => own$1(o, k));
 	var pick = (v, list, what) => {
 		if (!list.includes(v)) throw Error(`Bad ${what}`);
 		return v;
@@ -5476,7 +5610,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		"places"
 	];
 	function makeLook(themeId = "greek") {
-		if (typeof themeId !== "string" || !own(themes, themeId)) throw Error("Unknown theme");
+		if (typeof themeId !== "string" || !own$1(themes, themeId)) throw Error("Unknown theme");
 		const t = themes[themeId];
 		return {
 			theme: themeId,
@@ -7113,6 +7247,60 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			preview.replaceChildren(p("Preview paused", "workWarning"), p(error.message));
 		}
 	}
+	// work-trials.mjs
+	function checkedTrial(history, id) {
+		const sequence = {
+			harbor: "primary",
+			orchard: "failover"
+		}[id];
+		const found = Array.isArray(history) && history.filter((row) => row?.fixture === id);
+		if (!sequence || !found || found.length !== 1) throw Error("Missing trial");
+		const record = found[0];
+		const calls = sequence === "primary" ? 1 : 2;
+		const counts = [record.input_tokens, record.output_tokens];
+		if (record.schema !== "g1-trial-view-v1" || record.sequence !== sequence || record.status !== "VERIFIED" || record.model_calls !== calls || record.verified_completions !== calls || record.refused_controls !== 1 || record.notes_model_calls !== 0 || record.paid_usd !== 0 || record.production_admission !== "BLOCKED" || record.activation !== false || record.release_gate !== "NOT_RUN" || record.labels_per_completion !== 3 || record.candidate_count !== 27 || !counts.every((value, i) => Number.isSafeInteger(value) && value > 0 && value <= calls * (i ? 128 : 2048))) throw Error("Unverified trial");
+		return record;
+	}
+	function trialCard(pair) {
+		const r = checkedTrial([{
+			"activation": false,
+			"candidate_count": 27,
+			"fixture": "harbor",
+			"input_tokens": 152,
+			"labels_per_completion": 3,
+			"model_calls": 1,
+			"notes_model_calls": 0,
+			"output_tokens": 21,
+			"paid_usd": 0,
+			"production_admission": "BLOCKED",
+			"refused_controls": 1,
+			"release_gate": "NOT_RUN",
+			"schema": "g1-trial-view-v1",
+			"sequence": "primary",
+			"status": "VERIFIED",
+			"verified_completions": 1
+		}, {
+			"activation": false,
+			"candidate_count": 27,
+			"fixture": "orchard",
+			"input_tokens": 320,
+			"labels_per_completion": 3,
+			"model_calls": 2,
+			"notes_model_calls": 0,
+			"output_tokens": 41,
+			"paid_usd": 0,
+			"production_admission": "BLOCKED",
+			"refused_controls": 1,
+			"release_gate": "NOT_RUN",
+			"schema": "g1-trial-view-v1",
+			"sequence": "failover",
+			"status": "VERIFIED",
+			"verified_completions": 2
+		}], pair.id);
+		const failover = r.sequence === "failover";
+		const step = (label, text) => el("li", {}, el("strong", {}, label), p(text));
+		return el("details", { id: "workTrial" }, el("summary", {}, "Past model test · " + pair.title), p("This desk runs offline. The report above came from local rules. A separate test asked a model to classify the same changes."), el("ol", { "aria-label": "Verified test sequence" }, step("01  Refused", "The main model was turned off. The request stopped."), ...failover ? [step("02  Backup", "The backup model matched all " + r.labels_per_completion + " expected labels.")] : [], step((failover ? "03" : "02") + "  Restored", "The main model came back and matched all " + r.labels_per_completion + " labels."), step((failover ? "04" : "03") + "  Reopened", "After restart, the original report was unchanged.")), p(r.verified_completions + (failover ? " verified answers" : " verified answer") + " · " + r.input_tokens + " input tokens · " + r.output_tokens + " output tokens · $" + r.paid_usd + " spent", "quiet"), p("Each answer had " + r.candidate_count + " possible label combinations. Only successful test runs are counted. No model is connected to your draft.", "quiet"));
+	}
 	// rest.mjs
 	var pins = {
 		harbor: "c3ef65b00534a2565e12cc5d654d03bd9aa2394e3beab0f54f299cf199980eed",
@@ -7134,7 +7322,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		"rejected"
 	];
 	var trusted = /* @__PURE__ */ new WeakSet();
-	var key = "hexgenie.v1.rest";
+	var key$1 = "hexgenie.v1.rest";
 	var fail = () => {
 		throw Error("The sample did not pass verification.");
 	};
@@ -7370,7 +7558,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			}
 		};
 	}
-	var count$1 = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
+	var count$2 = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
 	var phases = {
 		ready: "Ready",
 		running: "Checking",
@@ -7392,7 +7580,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 		function changed() {
 			const data = session.record();
 			if (data) try {
-				localStorage.setItem(key, JSON.stringify(data));
+				localStorage.setItem(key$1, JSON.stringify(data));
 				warning = "";
 			} catch {
 				warning = "Could not update local storage. Results here may be newer than the saved review.";
@@ -7530,7 +7718,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			}, changed, idle, () => !document.hidden);
 			let raw = null;
 			try {
-				raw = localStorage.getItem(key);
+				raw = localStorage.getItem(key$1);
 			} catch {
 				warning = "Local storage unavailable. This review stays in this page.";
 			}
@@ -7564,7 +7752,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 				cap = 6;
 				remember = false;
 				try {
-					localStorage.removeItem(key);
+					localStorage.removeItem(key$1);
 				} catch {
 					warning = "Cleared this page only. Saved data could not be removed.";
 				}
@@ -7582,7 +7770,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 				cap = Math.min(cap, scope === "both" ? 6 : 3);
 				paint();
 			});
-			const budget = choice("Check at most", String(cap), Array.from({ length: max }, (_, i) => [String(i + 1), count$1(i + 1, "change")]), (v) => {
+			const budget = choice("Check at most", String(cap), Array.from({ length: max }, (_, i) => [String(i + 1), count$2(i + 1, "change")]), (v) => {
 				cap = Number(v);
 			});
 			chooseScope.querySelector("select").id = "rest-scope";
@@ -7601,7 +7789,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			const root = el("div", { className: "restProgress" });
 			if (s.phase === "ready") return root;
 			if (s.phase === "saved") {
-				root.append(p("A saved review has " + count$1(s.target, "result") + ". Verify the sample sources again to see your decisions. Nothing has resumed."), press("Verify saved results", "verify", () => {
+				root.append(p("A saved review has " + count$2(s.target, "result") + ". Verify the sample sources again to see your decisions. Nothing has resumed."), press("Verify saved results", "verify", () => {
 					if (!document.hidden) session.recheck();
 				}, "primary"));
 				return root;
@@ -7627,7 +7815,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 				"cancelled"
 			].includes(s.phase);
 			const card = (title, text) => el("section", {}, h(title), p(text));
-			const body = el("div", { id: "restReport" }, el("div", { className: "restReport" }, card("Learned", done ? count$1(done, "sample change") + " checked against " + count$1(refs, "cited line") + ". No model was trained." : "No verified overnight results."), card("Improved", done ? "Prepared " + count$1(verified, "to-do") + " and " + count$1(done - verified, "retirement note") + ". Nothing is applied automatically." : "No changes have been applied."), card("Needs you", s.phase === "blocked" ? "Clear this review to start again." : s.rechecking ? "Verify your saved choices to reopen them." : !done ? "No decisions are waiting." : !available ? "Finish or pause the review before deciding." : count$1(pending.length, "decision") + " waiting · " + kept.length + " kept · " + s.votes.filter((x) => x === "rejected").length + " rejected.")));
+			const body = el("div", { id: "restReport" }, el("div", { className: "restReport" }, card("Learned", done ? count$2(done, "sample change") + " checked against " + count$2(refs, "cited line") + ". No model was trained." : "No verified overnight results."), card("Improved", done ? "Prepared " + count$2(verified, "to-do") + " and " + count$2(done - verified, "retirement note") + ". Nothing is applied automatically." : "No changes have been applied."), card("Needs you", s.phase === "blocked" ? "Clear this review to start again." : s.rechecking ? "Verify your saved choices to reopen them." : !done ? "No decisions are waiting." : !available ? "Finish or pause the review before deciding." : count$2(pending.length, "decision") + " waiting · " + kept.length + " kept · " + s.votes.filter((x) => x === "rejected").length + " rejected.")));
 			if (!done || !available) return body;
 			const tools = row();
 			if (pending.length > 1) tools.append(press("Keep remaining", "keep-all", () => session.decide(pending, "kept")), press("Reject remaining", "reject-all", () => session.decide(pending, "rejected")));
@@ -8174,7 +8362,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			].map(([label, node]) => button(label, () => {
 				node.scrollIntoView({ block: "center" });
 				node.focus({ preventScroll: true });
-			}))), ...notes ? [sample] : [p(mode === "game" ? "Map key   @ runner   # ledge   * lantern   ^ spikes   > exit   . air" : "Edit the ticket below. Save on device to reopen your version.", "quiet")], el("div", { id: "editGrid" }, talkPanel, editPanel, viewPanel), handoff.shell, routeHead, route, el("details", {}, el("summary", {}, "Edit history"), history), ...notes ? [reference, provenance] : [], p("Local rules only. Imported text never runs as code. T3 Code runs separately.", "quiet"));
+			}))), ...notes ? [sample] : [p(mode === "game" ? "Map key   @ runner   # ledge   * lantern   ^ spikes   > exit   . air" : "Edit the ticket below. Save on device to reopen your version.", "quiet")], el("div", { id: "editGrid" }, talkPanel, editPanel, viewPanel), handoff.shell, routeHead, route, el("details", {}, el("summary", {}, "Edit history"), history), ...notes ? [
+				reference,
+				provenance,
+				trialCard(pair)
+			] : [], p("Local rules only. Imported text never runs as code. T3 Code runs separately.", "quiet"));
 			desk.dataset.file = mode;
 			if (!doc.talk.length) push(doc.talk, {
 				text: notes ? "Tell me a line to add with “append”, or load a sample and build a brief." : help[mode],
@@ -8702,6 +8894,638 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 			["World map", "map"]
 		].map(([label, key]) => button(label, () => navigate(key)))), h("Closed here"), p("Local AI needs a verified model and an approved host connection.", "quiet"), p("Live handoffs need an authorized HIVE job. A tier selection never starts one.", "quiet"));
 		return [panel];
+	}
+	var half = 6;
+	var area = 169;
+	var capacity = 12;
+	var historyLimit = 40;
+	var key = "forgeShapes";
+	var empty = ".".repeat(area);
+	var valid = (id) => typeof id === "string" && /^[-a-z0-9]{1,32}$/.test(id);
+	var hasInk = (mask) => mask.includes("#");
+	var count$1 = (mask) => area - mask.replaceAll("#", "").length;
+	var cell = (x, y) => y * 13 + x;
+	var col = (i) => i % 13;
+	var rowOf = (i) => Math.floor(i / 13);
+	var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+	var exact = (o, keys) => o !== null && typeof o === "object" && !Array.isArray(o) && Object.keys(o).length === keys.length && keys.every((k) => own(o, k));
+	var need = (ok, message) => {
+		if (!ok) throw Error(message);
+	};
+	function drawing(id, mask) {
+		need(valid(id), "Use 1–32 lowercase letters, digits or hyphens for the shape ID.");
+		need(typeof mask === "string" && mask.length === area && !/[^.#]/.test(mask), "Invalid drawing grid.");
+		return Object.freeze({
+			id,
+			mask
+		});
+	}
+	function stamp(id, ...lines) {
+		const center = (line, n) => ".".repeat(n - line.length >> 1) + line + ".".repeat(n - line.length + 1 >> 1);
+		const top = 13 - lines.length >> 1;
+		return drawing(id, Array.from({ length: 13 }, (_, r) => center(lines[r - top] || "", 13)).join(""));
+	}
+	var stamps = Object.freeze([
+		stamp("star", "#", "#", "###", "###", "#############", ".###########.", "..#########..", "#######", "###.###", "##...##", "#.....#", "#.......#"),
+		stamp("heart", "###...###", "#####.#####", "#############", "#############", "#############", "###########", "#########", "#######", "#####", "###", "#"),
+		stamp("crown", "#.....#.....#", "##...###...##", ".##.#####.##.", "###########", "###########", "##.##.##.##", "###########", "#########"),
+		stamp("moth", "#...#", ".#..#.#..#.", "##..###..##", "###..#..###", "#############", "#####.#####", "###.#.###", "#########", "##..#..##", "#...#...#"),
+		stamp("lotus", "#", "#..###..#", "##.###.##", "#########", "#.#######.#", "###.#####.###", "#####.#.#####", "###########", "#######", "###", "#"),
+		stamp("kite", "#", "###", "##.##", "###.###", "#########", "###.###", "##.##", "###", "#", "...#.", "##..#..", "..#..", "....###"),
+		stamp("eye", "#####", "###...###", "##..###..##", "##..#####..##", "#...##.##...#", "##..#####..##", "##..###..##", "###...###", "#####"),
+		stamp("orbit", ".......###", ".....##..#..", "..###...#..", "..#####.#..", "#######..##", "###########", "##..#######", "..#.#####..", "..#...###..", "..#..##.....", "###......."),
+		stamp("wave", "..#####....", "..########...", ".###....##...", ".##......#...", ".###.........", "..#####......", "#...######..#", "###..########", "#############", "##..######..#"),
+		stamp("moon", "....#####....", "...####......", "..###........", ".###.........", ".###.........", ".####........", "..####.....##", "...#########.", "....#######..", "......###...."),
+		stamp("owl", "#.......#", "##.....##", "#########", "##...#...##", "#.#.#.#.#.#", "##...#...##", "#########", "###.#.###", "#######", "#####", "#...#"),
+		stamp("gem", "#######", "##..#..##", "##..###..##", "#############", ".##.###.##.", "##.###.##", "##.#.##", "#####", "###", "#")
+	]);
+	function toShape(sheet) {
+		const { id, mask } = drawing(sheet.id, sheet.mask);
+		need(hasInk(mask), "Draw at least one cell first.");
+		const points = [];
+		const axis = (i) => Number(((i - half) / half).toFixed(6));
+		for (let i = 0; i < area; i++) if (mask[i] === "#") points.push([axis(col(i)), axis(rowOf(i))]);
+		return loadShape({
+			id,
+			points
+		});
+	}
+	function shapeFile(sheet) {
+		const { id, points } = toShape(sheet);
+		return JSON.stringify({
+			id,
+			points
+		}) + "\n";
+	}
+	function readDrawing(text) {
+		need(typeof text === "string" && text.length <= 65536, "Choose a shape under 64 KiB.");
+		let data;
+		try {
+			data = JSON.parse(text);
+		} catch {
+			throw Error("Choose a JSON shape file.");
+		}
+		need(exact(data, ["id", "points"]), "A shape file contains only an ID and points.");
+		const { id, points } = loadShape(data);
+		const mask = empty.split("");
+		for (const [x, y] of points) mask[cell(Math.round((x + 1) * half), Math.round((y + 1) * half))] = "#";
+		return drawing(id, mask.join(""));
+	}
+	function readShelf$1(text) {
+		need(typeof text === "string" && text.length < 8192, "Invalid saved shape rack.");
+		const data = JSON.parse(text);
+		need(exact(data, ["version", "items"]) && data.version === 1 && Array.isArray(data.items) && data.items.length <= capacity, "Invalid saved shape rack.");
+		const ids = /* @__PURE__ */ new Set();
+		const items = data.items.map((item) => {
+			need(exact(item, ["id", "mask"]), "Invalid saved drawing.");
+			const shape = drawing(item.id, item.mask);
+			need(!ids.has(shape.id) && hasInk(shape.mask), "Empty or duplicate saved drawing.");
+			ids.add(shape.id);
+			return shape;
+		});
+		return Object.freeze(items);
+	}
+	function saveDrawing(shelf, sheet) {
+		const fresh = drawing(sheet.id, sheet.mask);
+		need(hasInk(fresh.mask), "Draw at least one cell first.");
+		const at = shelf.findIndex((x) => x.id === fresh.id);
+		need(at >= 0 || shelf.length < capacity, "Rack full. Export your shape or remove an older one.");
+		const next = shelf.slice();
+		if (at < 0) next.push(fresh);
+		else next[at] = fresh;
+		return readShelf$1(JSON.stringify({
+			version: 1,
+			items: next
+		}));
+	}
+	function address(i) {
+		need(Number.isInteger(i) && i >= 0 && i < area, "Cell outside the drawing.");
+		return i;
+	}
+	var ShapeDraft = class {
+		past = [];
+		future = [];
+		stroke = null;
+		constructor(source = stamps[0]) {
+			const sheet = drawing(source.id, source.mask);
+			this.view = {
+				sheet,
+				source: sheet
+			};
+		}
+		get sheet() {
+			return this.view.sheet;
+		}
+		get source() {
+			return this.view.source;
+		}
+		get canUndo() {
+			return this.past.length > 0;
+		}
+		get canRedo() {
+			return this.future.length > 0;
+		}
+		record(view) {
+			if (this.view.sheet.id === view.sheet.id && this.view.sheet.mask === view.sheet.mask && this.view.source.id === view.source.id && this.view.source.mask === view.source.mask) return;
+			this.past.push(view);
+			if (this.past.length > historyLimit) this.past.shift();
+			this.future.length = 0;
+		}
+		apply(sheet, resetSource = false) {
+			const next = drawing(sheet.id, sheet.mask);
+			this.finish();
+			const prev = this.view;
+			this.view = {
+				sheet: next,
+				source: resetSource ? next : prev.source
+			};
+			this.record(prev);
+		}
+		open(sheet) {
+			this.apply(sheet, true);
+		}
+		blank(id = "my-shape") {
+			this.open(drawing(id, empty));
+		}
+		reset() {
+			this.apply(this.source);
+		}
+		rename(id) {
+			this.apply(drawing(id, this.sheet.mask));
+		}
+		turn(flip = false) {
+			const mask = empty.split("");
+			for (let i = 0; i < area; i++) {
+				const x = col(i), y = rowOf(i);
+				mask[flip ? cell(12 - x, y) : cell(12 - y, x)] = this.sheet.mask[i];
+			}
+			this.apply(drawing(this.sheet.id, mask.join("")));
+		}
+		undo() {
+			this.finish();
+			if (this.canUndo) {
+				this.future.push(this.view);
+				this.view = this.past.pop();
+			}
+		}
+		redo() {
+			this.finish();
+			if (this.canRedo) {
+				this.past.push(this.view);
+				this.view = this.future.pop();
+			}
+		}
+		start(i, erase = false, mirror = false) {
+			address(i);
+			this.finish();
+			this.stroke = {
+				view: this.view,
+				last: i,
+				ink: erase ? "." : "#",
+				mirror
+			};
+			this.extend(i);
+		}
+		extend(i) {
+			address(i);
+			if (!this.stroke) return;
+			const pen = this.stroke;
+			const ox = col(pen.last), oy = rowOf(pen.last), dx = col(i) - ox, dy = rowOf(i) - oy;
+			const n = Math.max(1, Math.abs(dx), Math.abs(dy));
+			const mask = this.sheet.mask.split("");
+			for (let j = 0; j <= n; j++) {
+				const x = ox + Math.round(j * dx / n), y = oy + Math.round(j * dy / n);
+				mask[cell(x, y)] = pen.ink;
+				if (pen.mirror) mask[cell(12 - x, y)] = pen.ink;
+			}
+			pen.last = i;
+			this.view = {
+				sheet: drawing(this.sheet.id, mask.join("")),
+				source: this.source
+			};
+		}
+		finish(cancel = false) {
+			if (!this.stroke) return;
+			if (cancel) this.view = this.stroke.view;
+			else this.record(this.stroke.view);
+			this.stroke = null;
+		}
+	};
+	var title = (id) => id[0].toUpperCase() + id.slice(1);
+	function miniature(sheet) {
+		const lines = [];
+		for (let y = 0; y < 13; y++) lines.push(sheet.mask.slice(y * 13, (y + 1) * 13).replaceAll(".", " ").replaceAll("#", y % 3 ? "#" : "@"));
+		if (!hasInk(sheet.mask)) lines[half] = "    blank    ";
+		return el("pre", {
+			className: "fs-mini",
+			"aria-hidden": "true"
+		}, lines.join("\n"));
+	}
+	function builtTile(sheet, fn, verb) {
+		const b = button(miniature(sheet), fn, "fs-tile");
+		b.append(el("span", {}, title(sheet.id)));
+		b.setAttribute("aria-label", verb + " " + sheet.id);
+		return b;
+	}
+	function gridControl(draft, onEdit) {
+		const grid = el("div", {
+			className: "fs-grid",
+			role: "grid",
+			"aria-label": "Shape drawing",
+			"aria-rowcount": 13,
+			"aria-colcount": 13,
+			"aria-describedby": "fs-hint"
+		});
+		const cells = [];
+		let erase = false, selected = cell(half, half), pointer = null, originX = 0, originY = 0, visible = 13;
+		const mirror = el("input", { type: "checkbox" });
+		const inkBtn = button("Draw", () => tool(false)), rubber = button("Erase", () => tool(true));
+		const scroll = button("Scroll", () => tool(null));
+		scroll.title = "Swipe across the drawing to move the page";
+		const tools = el("div", { className: "fs-tools" }, inkBtn, rubber, scroll, el("label", {}, mirror, " Mirror"));
+		const areaSelect = el("select", { "aria-label": "Drawing area" });
+		for (const [id, text] of [
+			["all", "Full grid"],
+			["nw", "Top left"],
+			["ne", "Top right"],
+			["mid", "Center"],
+			["sw", "Bottom left"],
+			["se", "Bottom right"]
+		]) areaSelect.add(new Option(text, id));
+		const zoom = el("label", { className: "fs-zoom" }, "Zoom", areaSelect);
+		areaSelect.onchange = () => viewport(areaSelect.value);
+		function viewport(value) {
+			stop(true);
+			visible = value === "all" ? 13 : 7;
+			originX = value === "mid" ? 3 : value.endsWith("e") ? half : 0;
+			originY = value === "mid" ? 3 : value.startsWith("s") ? half : 0;
+			areaSelect.value = value;
+			grid.style.setProperty("--fs-size", visible);
+			for (let y = 0; y < 13; y++) {
+				grid.children[y].hidden = y < originY || y >= originY + visible;
+				for (let x = 0; x < 13; x++) cells[cell(x, y)].parentElement.hidden = x < originX || x >= originX + visible;
+			}
+			const inside = (v, o) => Math.min(o + visible - 1, Math.max(o, v));
+			choose(cell(inside(col(selected), originX), inside(rowOf(selected), originY)), false);
+		}
+		function tool(value) {
+			stop(true);
+			erase = value;
+			inkBtn.setAttribute("aria-pressed", erase === false);
+			rubber.setAttribute("aria-pressed", erase === true);
+			scroll.setAttribute("aria-pressed", erase === null);
+			grid.setAttribute("aria-readonly", erase === null);
+		}
+		tool(false);
+		function choose(i, focus = true) {
+			cells[selected].tabIndex = -1;
+			selected = i;
+			cells[selected].tabIndex = 0;
+			if (focus) cells[selected].focus({ preventScroll: true });
+		}
+		function single(i, clear = erase) {
+			if (pointer !== null || erase === null) return;
+			choose(i);
+			draft.start(i, clear, mirror.checked);
+			draft.finish();
+			onEdit();
+		}
+		for (let y = 0; y < 13; y++) {
+			const strip = el("div", {
+				role: "row",
+				"aria-rowindex": y + 1
+			});
+			for (let x = 0; x < 13; x++) {
+				const i = cell(x, y);
+				const b = el("button", {
+					type: "button",
+					tabIndex: i === selected ? 0 : -1,
+					"aria-label": "Row " + (y + 1) + ", column " + (x + 1)
+				});
+				b.onfocus = () => choose(i, false);
+				b.onclick = (e) => {
+					if (e.detail === 0) single(i);
+				};
+				cells.push(b);
+				strip.append(el("div", {
+					role: "gridcell",
+					"aria-colindex": x + 1
+				}, b));
+			}
+			grid.append(strip);
+		}
+		function render() {
+			const mask = draft.sheet.mask;
+			for (let i = 0; i < area; i++) {
+				const on = mask[i] === "#";
+				const mark = on ? rowOf(i) % 3 ? "#" : "@" : col(i) === half || rowOf(i) === half ? "+" : "·";
+				if (cells[i].textContent === mark) continue;
+				cells[i].textContent = mark;
+				cells[i].setAttribute("aria-pressed", on);
+			}
+		}
+		function at(e) {
+			const r = grid.getBoundingClientRect();
+			const pos = (v) => Math.min(visible - 1, Math.max(0, Math.floor(v * visible)));
+			return cell(originX + pos((e.clientX - r.left) / r.width), originY + pos((e.clientY - r.top) / r.height));
+		}
+		grid.onpointerdown = (e) => {
+			if (erase === null || e.button !== 0 || pointer !== null || !e.isPrimary) return;
+			try {
+				grid.setPointerCapture(e.pointerId);
+			} catch {
+				return;
+			}
+			e.preventDefault();
+			pointer = e.pointerId;
+			const i = at(e);
+			choose(i);
+			draft.start(i, erase, mirror.checked);
+			onEdit();
+		};
+		grid.onpointermove = (e) => {
+			if (e.pointerId !== pointer || !draft.stroke) return;
+			const i = at(e);
+			if (draft.stroke.last !== i) {
+				choose(i, false);
+				draft.extend(i);
+				onEdit();
+			}
+		};
+		function stop(cancel = false) {
+			if (pointer === null) return;
+			const id = pointer;
+			pointer = null;
+			if (grid.hasPointerCapture(id)) grid.releasePointerCapture(id);
+			draft.finish(cancel);
+			onEdit();
+		}
+		grid.onpointerup = (e) => {
+			if (e.pointerId === pointer) {
+				grid.onpointermove(e);
+				stop();
+			}
+		};
+		grid.onlostpointercapture = grid.onpointercancel = (e) => {
+			if (e.pointerId === pointer) stop(true);
+		};
+		grid.oncontextmenu = (e) => e.preventDefault();
+		grid.onkeydown = (e) => {
+			if (e.isComposing || e.altKey) return;
+			const x = col(selected), y = rowOf(selected), mod = e.ctrlKey || e.metaKey;
+			let i = selected;
+			if (pointer !== null) {
+				if (e.key === "Escape") {
+					stop(true);
+					e.preventDefault();
+					e.stopPropagation();
+				}
+				return;
+			}
+			if (mod && ["z", "y"].includes(e.key.toLowerCase())) {
+				if (e.shiftKey || e.key.toLowerCase() === "y") draft.redo();
+				else draft.undo();
+				onEdit();
+			} else if (e.key === "Home") i = mod ? 0 : cell(0, y);
+			else if (e.key === "End") i = mod ? 168 : cell(12, y);
+			else if (e.key === "ArrowLeft") i = cell(Math.max(0, x - 1), y);
+			else if (e.key === "ArrowRight") i = cell(Math.min(12, x + 1), y);
+			else if (e.key === "ArrowUp") i = cell(x, Math.max(0, y - 1));
+			else if (e.key === "ArrowDown") i = cell(x, Math.min(12, y + 1));
+			else if (e.key === "Backspace" || e.key === "Delete") single(i, true);
+			else if (e.key === " " || e.key === "Enter") single(i);
+			else return;
+			e.preventDefault();
+			e.stopPropagation();
+			if (i !== selected) {
+				if (col(i) < originX || rowOf(i) < originY || col(i) >= originX + visible || rowOf(i) >= originY + visible) viewport("all");
+				choose(i);
+			}
+		};
+		return {
+			grid,
+			tools,
+			zoom,
+			render,
+			full: () => viewport("all"),
+			cancel: () => stop(true)
+		};
+	}
+	function createForgeStudio({ state, signal, engine }) {
+		const draft = new ShapeDraft();
+		let shelf = [], volatile = false, warning = "";
+		try {
+			const saved = localStorage.getItem("hexgenie.v1." + key);
+			if (saved !== null) shelf = readShelf$1(saved);
+		} catch {
+			volatile = true;
+			warning = "Saved shapes are unavailable. New saves last only for this session.";
+		}
+		return function studio() {
+			const section = el("details", { className: "forge-studio" }, el("summary", {}, el("span", {}, "Shape studio"), el("small", { "aria-hidden": "true" }, "13 × 13")));
+			let editor = null;
+			section.ontoggle = () => {
+				if (!section.open) {
+					editor?.close();
+					return;
+				}
+				if (!editor) editor = mount(section);
+				editor.show();
+			};
+			return section;
+		};
+		function mount(section) {
+			draft.finish(true);
+			let frame = 0, lastShown = "";
+			const available = () => section.isConnected && section.open && state.page === "forge";
+			const countLabel = el("span", { className: "fs-count" });
+			const message = el("p", {
+				role: "status",
+				className: "fs-status"
+			});
+			const name = el("input", {
+				value: draft.sheet.id,
+				maxLength: 32,
+				spellcheck: false,
+				autocapitalize: "off",
+				autocomplete: "off",
+				"aria-label": "Shape ID",
+				"aria-describedby": "fs-format"
+			});
+			const format = el("small", { id: "fs-format" }, "1–32 lowercase letters, digits or hyphens");
+			const edit = gridControl(draft, refresh);
+			const apply = (fn) => () => {
+				edit.cancel();
+				fn();
+				name.value = draft.sheet.id;
+				refresh();
+			};
+			const undo = button("Undo", apply(() => draft.undo()));
+			const redo = button("Redo", apply(() => draft.redo()));
+			const reset = button("Reset drawing", apply(() => draft.reset()));
+			const fresh = button("New blank", apply(() => {
+				let id = "my-shape", n = 2;
+				while (shelf.some((item) => item.id === id)) id = "my-shape-" + n++;
+				edit.full();
+				draft.blank(id);
+			}));
+			function select(sheet) {
+				edit.full();
+				apply(() => draft.open(sheet))();
+				if (edit.grid.getBoundingClientRect().top < 0) edit.tools.scrollIntoView({ block: "start" });
+			}
+			const rack = el("div", { className: "fs-rack" });
+			const tiles = stamps.map((sheet) => builtTile(sheet, () => select(sheet), "Start with"));
+			rack.append(...tiles);
+			const before = el("div", {}), after = el("div", {});
+			const compare = el("details", { className: "fs-compare" }, el("summary", {}, "Before / after"), el("div", {}, before, el("span", { "aria-hidden": "true" }, "──>"), after));
+			compare.ontoggle = () => {
+				if (compare.open) comparison();
+			};
+			function comparison() {
+				before.replaceChildren(miniature(draft.source), el("small", {}, "Original · " + count$1(draft.source.mask)));
+				after.replaceChildren(miniature(draft.sheet), el("small", {}, "Current · " + count$1(draft.sheet.mask)));
+			}
+			const save = button("Save shape", saveCurrent, "primary");
+			const downloadBtn = fileButton("Export shape", () => {
+				if (!canUse()) return;
+				download("HexGenie-" + name.value + ".json", shapeFile({
+					id: name.value,
+					mask: draft.sheet.mask
+				}), "application/json");
+			});
+			const disabledByHost = downloadBtn.disabled;
+			const importBtn = upload("Edit shape file", ".json", 65536, (text) => {
+				if (!available()) return;
+				try {
+					const sheet = readDrawing(text);
+					edit.full();
+					apply(() => draft.open(sheet))();
+					message.textContent = "Snapped a copy to " + count$1(sheet.mask) + " cells. The source file is unchanged.";
+				} catch {
+					message.textContent = "Could not edit that shape. Choose a JSON file with a valid ID and 1–2048 points.";
+				}
+			});
+			const use = button("Use for words", () => {
+				if (!canUse()) return;
+				show();
+				message.textContent = state.reduced ? "Shape selected. Full motion shows the word flight." : "Type a sentence below to form this shape.";
+				$("command")?.focus();
+			});
+			const saved = el("div", { className: "fs-saved" });
+			const storage = el("p", { className: "quiet" }, warning);
+			const rackTitle = el("h3");
+			function canUse() {
+				return valid(name.value) && hasInk(draft.sheet.mask);
+			}
+			function persist(next) {
+				shelf = next;
+				if (!volatile && !store(key, {
+					version: 1,
+					items: shelf
+				})) volatile = true;
+				if (volatile && !warning) warning = "Device storage is unavailable. Shapes last only for this session.";
+				storage.textContent = warning;
+				shelfView();
+				controls();
+			}
+			function saveCurrent() {
+				if (!canUse()) return;
+				try {
+					const sheet = drawing(name.value, draft.sheet.mask);
+					persist(saveDrawing(shelf, sheet));
+					message.textContent = title(sheet.id) + (volatile ? " saved for this session." : " saved on this device.");
+				} catch (error) {
+					message.textContent = error.message;
+				}
+			}
+			function shelfView() {
+				rackTitle.textContent = "My shapes · " + shelf.length + " / 12";
+				saved.replaceChildren();
+				if (!shelf.length) {
+					saved.append(p("Save a shape to keep it here.", "quiet"));
+					return;
+				}
+				for (const sheet of shelf) {
+					const remove = button("Remove", () => {
+						apply(() => draft.open(sheet))();
+						persist(shelf.filter((x) => x.id !== sheet.id));
+						message.textContent = title(sheet.id) + " removed. Save the open copy to restore it.";
+						save.focus();
+					});
+					remove.setAttribute("aria-label", "Remove " + sheet.id);
+					saved.append(el("div", {}, builtTile(sheet, () => select(sheet), "Edit saved"), remove));
+				}
+			}
+			let lastId = draft.sheet.id;
+			function controls() {
+				const ready = canUse() && !draft.stroke;
+				const id = name.value, known = shelf.some((item) => item.id === id);
+				name.setAttribute("aria-invalid", !valid(id));
+				save.textContent = known ? "Update saved shape" : "Save shape";
+				save.disabled = use.disabled = !ready;
+				downloadBtn.disabled = disabledByHost || !ready;
+				undo.disabled = !!draft.stroke || !draft.canUndo;
+				redo.disabled = !!draft.stroke || !draft.canRedo;
+				reset.disabled = !!draft.stroke || draft.sheet.id === draft.source.id && draft.sheet.mask === draft.source.mask;
+				const n = count$1(draft.sheet.mask);
+				countLabel.textContent = n + (n === 1 ? " cell" : " cells");
+				for (let i = 0; i < tiles.length; i++) tiles[i].setAttribute("aria-pressed", draft.source.mask === stamps[i].mask);
+			}
+			function show() {
+				cancelAnimationFrame(frame);
+				frame = 0;
+				if (!available()) return;
+				const { id, mask } = draft.sheet;
+				if (!hasInk(mask)) return signal("rest", "Draw a shape in the Forge.");
+				const shape = toShape({
+					id: valid(name.value) ? name.value : id,
+					mask
+				});
+				lastShown = shape.id;
+				signal("custom", "Drawing " + shape.id + ".", { shape });
+			}
+			function refresh() {
+				if (draft.sheet.id !== lastId) name.value = draft.sheet.id;
+				lastId = draft.sheet.id;
+				edit.render();
+				controls();
+				if (compare.open) comparison();
+				if (!draft.stroke) message.textContent = !valid(name.value) ? "Check the shape ID." : !hasInk(draft.sheet.mask) ? "Draw at least one cell to save or export." : "";
+				if (!frame && available()) frame = requestAnimationFrame(show);
+			}
+			name.oninput = () => {
+				controls();
+				message.textContent = valid(name.value) ? "" : "Check the shape ID.";
+			};
+			name.onchange = () => {
+				if (valid(name.value)) {
+					draft.rename(name.value);
+					refresh();
+				}
+			};
+			name.onkeydown = (e) => {
+				if (e.key === "Enter") {
+					e.preventDefault();
+					name.blur();
+				}
+			};
+			const pad = el("div", { className: "fs-pad" }, el("div", { className: "fs-line" }, edit.tools, countLabel), edit.grid, el("div", { className: "fs-line" }, edit.zoom, compare), el("div", { className: "fs-actions" }, undo, redo, button("Rotate", apply(() => draft.turn())), button("Flip", apply(() => draft.turn(true))), fresh, reset), el("small", { id: "fs-hint" }, "Drag to draw. Choose Scroll to swipe across the grid without editing. Move with arrows, press Space to mark or Delete to erase."));
+			const bench = el("div", { className: "fs-bench" }, el("label", { className: "fs-name" }, "Shape ID", name), format, row(save, downloadBtn, use), el("div", { className: "fs-import" }, importBtn, el("small", {}, "Edit a copy on the 13 × 13 grid. Fine details may merge.")), message);
+			const patterns = el("div", { className: "fs-patterns" }, el("h3", {}, "Starter rack"), rack);
+			section.append(el("div", { className: "fs-workshop" }, pad, bench, patterns), rackTitle, saved, storage);
+			shelfView();
+			refresh();
+			return {
+				show,
+				close() {
+					edit.cancel();
+					cancelAnimationFrame(frame);
+					frame = 0;
+					if (section.isConnected && state.page === "forge" && lastShown && engine?.shape === lastShown) signal("rest", "Try a material and pull the letters.");
+				}
+			};
+		}
 	}
 	// pack-track.mjs
 	var SAMPLE_ID = "pack.local.genesis";
@@ -9306,6 +10130,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 	function places(api) {
 		const { state, refresh, navigate, signal, home, engine } = api;
 		const work = editor();
+		const studio = createForgeStudio(api);
 		const rest = createRest({
 			navigate,
 			appendToWork: work.appendRest
@@ -9396,6 +10221,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 						throw e;
 					}
 				})),
+				studio(),
 				h("Save a look"),
 				row(button("Undo look", () => {
 					if (back.length) {

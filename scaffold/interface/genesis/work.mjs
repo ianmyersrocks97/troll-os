@@ -3,6 +3,7 @@ import {files,limit,review,difference,editRule,toggleTask,readDrafts} from './wo
 import {copyPicker,editorHandoff} from './work-handoff.mjs'
 import {paper,fly} from './work-ink.mjs'
 import {previewInto} from './work-preview.mjs'
+import {trialCard} from './work-trials.mjs'
 import {restMarkdown} from './rest.mjs'
 
 const source=__NOTES__
@@ -264,7 +265,7 @@ export function editor(){
     ]),el('div',{id:'editGrid'},talkPanel,editPanel,viewPanel),
       handoff.shell,
       routeHead,route,el('details',{},el('summary',{},'Edit history'),history),
-      ...(notes?[reference,provenance]:[]),
+      ...(notes?[reference,provenance,trialCard(pair)]:[]),
       p('Local rules only. Imported text never runs as code. T3 Code runs separately.','quiet'))
 
     desk.dataset.file=mode

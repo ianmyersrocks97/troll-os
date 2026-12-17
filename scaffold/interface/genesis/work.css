@@ -142,3 +142,9 @@
   #surface:has(#workDesk){padding-inline:.75em}
   #workDesk :is(input,select,textarea,#draft,#workFlare,#workSyntax){font-size:max(1em,16px)}
 }
+#workTrial ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(24ch,100%),1fr));padding:0;gap:.9em;list-style:none}
+#workTrial li{border-top:1px dashed var(--edge);padding-block:.55em;min-width:0}
+#workTrial strong{color:var(--alt);font-size:.95em}
+#workTrial li:first-child strong{color:var(--gold)}
+#workTrial li:last-child strong{color:var(--accent)}
+#workTrial li p{margin:.5em 0 0}

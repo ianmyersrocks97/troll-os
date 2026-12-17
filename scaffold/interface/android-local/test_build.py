@@ -101,6 +101,11 @@ class OfflineProof(unittest.TestCase):
         self.assertEqual(java.count("shouldOverrideUrlLoading("), 2)
         self.assertEqual(java.count("shouldInterceptRequest("), 3)
         self.assertEqual(java.count("loadDataWithBaseURL("), 1)
+        # A single empty Chromium document placeholder may reach local WebView.
+        self.assertEqual(java.count("return null;"), 1)
+        self.assertIn('request.isForMainFrame() && "GET".equals(request.getMethod())', java)
+        self.assertIn('"data:text/html;charset=utf-8;base64,".equals(request.getUrl().toString())', java)
+        self.assertEqual(java.count("return blocked();"), 3)
 
 
 if __name__ == "__main__":

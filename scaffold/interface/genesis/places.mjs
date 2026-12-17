@@ -6,6 +6,7 @@ import {editor} from './work.mjs'
 import {phoneKeys,clockFace} from './instruments.mjs'
 import {materialPanel} from './material-controls.mjs'
 import {tierPanel} from './tiers.mjs'
+import {createForgeStudio} from './forge-studio.mjs'
 import {createPacks} from './pack-track.mjs'
 import {createRest} from './rest.mjs'
 
@@ -26,6 +27,7 @@ const readText=s=>{
 export function places(api){
   const {state,refresh,navigate,signal,home,engine}=api
   const work=editor()
+  const studio=createForgeStudio(api)
   const rest=createRest({navigate,appendToWork:work.appendRest})
   const back=[]
   let number='',message=restored('message',readText,'')
@@ -75,6 +77,7 @@ export function places(api){
           try{const shape=loadShape(JSON.parse(s));signal('custom','Showing '+shape.id+'.',{shape})}
           catch(e){signal('failure','Shape rejected. Choose a valid point file.');throw e}
         })),
+      studio(),
       h('Save a look'),
       row(button('Undo look',()=>{if(back.length){change(back.pop(),false);re()}else say('No earlier look in this session.')}),
         button('Reset to stock',()=>{change(makeLook());re()}),

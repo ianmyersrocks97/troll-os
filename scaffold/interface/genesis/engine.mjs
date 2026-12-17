@@ -32,9 +32,9 @@ const colors={
   greek:['#261627','#443022','#72521d','#ae7a27','#df9f38','#ffc95d','#f4dc9c','#fff3d9']
 }
 const remap={water:'space',fire:'fire',paper:'paper',crystal:'space'}
-function sizeGrid(canvas){
+function sizeGrid(canvas,compact){
   const w=max(1,canvas.clientWidth),h=max(1,canvas.clientHeight)
-  const dpr=min(2,max(1.5,devicePixelRatio||1))
+  const dpr=min(2,max(compact?1.5:1,devicePixelRatio||1))
   // The stage is a cropped window, not a landscape phone. Keep glyphs legible.
   const base=layoutGrid(w,h,dpr,1)
   const preferred=w<170?2.6:w<340?3.7:w<600?4.9:Math.min(8,Math.max(5.2,h/80))
@@ -84,9 +84,10 @@ export async function engine(canvas,settings,done){
   const mask=await ink()
   const ctx=canvas.getContext('2d',{alpha:false})
   const contact=new Contact(),surface=new MaterialField(),events=[],sample={}
-  let layout,sheet,tones,background,history,cells,noise,dither
+  let layout,sheet,tones,background,history,cells,noise,dither,backdrop
   let mode=kinds.rest,previous=mode,transition=0,last=0,sceneTime=-1
   let key='',sentenceText='',marks=null,started=0,amount=0,filter='',speaking=0
+  let activeFPS=60,targetFPS=60,lastDrawMs=0
   let lastActivity=performance.now(),needs=true,raf=0,draws=0
   let selected=null,mediaMode='',pressKey='',inkClock='',clockRows=[],detail=1,slow=0
   let extended=null,disposed=false,wordShape,form,wordInk=[],overlay=[],pageState='measuring'
@@ -98,9 +99,10 @@ export async function engine(canvas,settings,done){
     wordInk=marks.map(m=>/^[!-~]$/.test(m.g)?literal(m.g):extended?.id(m.g)).filter(Boolean)
   }
   function resize(){
-    const g=sizeGrid(canvas)
+    activeFPS=matchMedia('(max-width: 850px)').matches?30:60
+    const g=sizeGrid(canvas,activeFPS===30)
     if(layout&&g.width===layout.width&&g.height===layout.height)return
-    layout=g
+    layout=g;backdrop=null
     canvas.width=g.width;canvas.height=g.height
     const n=g.cols*g.rows
     background=new Uint16Array(n);cells=new Uint16Array(n)
@@ -259,11 +261,26 @@ export async function engine(canvas,settings,done){
         }
       }
     }
-    ctx.fillStyle=contrast?'#000':palette.void;ctx.fillRect(0,0,width,height)
     if(!contrast&&mood==='violet'){
-      const air=ctx.createRadialGradient(width/2,height/2,0,width/2,height/2,min(width,height)*.73)
-      air.addColorStop(0,'#25102f');air.addColorStop(1,palette.void)
-      ctx.fillStyle=air;ctx.fillRect(0,0,width,height)
+      // Cache opaque underpaint only on desktop. Bound the extra RGBA
+      // surface to 16 MiB and release it on resize, theme or contrast change.
+      const cache=activeFPS===60&&width*height<=4194304
+      if(!cache||!backdrop){
+        let base=ctx
+        if(cache){
+          backdrop=document.createElement('canvas')
+          backdrop.width=width;backdrop.height=height
+          base=backdrop.getContext('2d',{alpha:false})
+          if(!base){backdrop=null;base=ctx}
+        }
+        const air=base.createRadialGradient(width/2,height/2,0,width/2,height/2,min(width,height)*.50)
+        air.addColorStop(0,'#291134');air.addColorStop(.6,'#180d21');air.addColorStop(1,palette.void)
+        base.fillStyle=air;base.fillRect(0,0,width,height)
+      }
+      if(cache&&backdrop)ctx.drawImage(backdrop,0,0)
+    }else{
+      backdrop=null
+      ctx.fillStyle=contrast?'#000':palette.void;ctx.fillRect(0,0,width,height)
     }
     for(let i=0;i<cells.length;i++){
       const cell=cells[i],id=cell%STRIDE,shade=Math.floor(cell/STRIDE)
@@ -292,12 +309,12 @@ export async function engine(canvas,settings,done){
   function loop(now){
     raf=0
     const {reduced}=settings()
-    const fps=now-lastActivity>30000?15:layout.width<900?30:60
+    const fps=targetFPS=now-lastActivity>30000?15:activeFPS
     if(needs||now-last>=1000/fps-1){
       needs=false
       const tick=performance.now()
       frame(now)
-      const spent=performance.now()-tick
+      const spent=lastDrawMs=performance.now()-tick
       slow=spent>1000/fps*.88?min(12,slow+1):max(0,slow-.25)
       if(slow>=6)detail=2
       if(!slow)detail=1
@@ -314,7 +331,7 @@ export async function engine(canvas,settings,done){
   }).catch(()=>{pageState='core'})
   return {signal,words,wake,contact(e){events.push(e);wake()},
     get shape(){return mode.id},
-    get stats(){return {cols:layout.cols,rows:layout.rows,draws,shape:mode.id,physicsStride:detail,
+    get stats(){return {cols:layout.cols,rows:layout.rows,draws,lastDrawMs,targetFPS,shape:mode.id,physicsStride:detail,
       glyphPage:pageState,extended:extended?.size||0,owners:overlay.length}},
     get portraits(){return portraits.length},
     text(){

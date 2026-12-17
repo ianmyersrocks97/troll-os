@@ -33,7 +33,7 @@ SHELL = {
     "AndroidManifest.xml": "083b6ed9e1eb8462c9be85e5ed0e449d45d2fe3237d7276bcb89c101e6a10e6b",
     "res/xml/deny_transfer.xml": "757f2049fb0d70af338a3e505fca6fa81f3f5bf62bf313ca34d75a64b7a3cd1e",
     "resources.arsc": "d605368663b4e8ff6c039242940a5bdffa73cad99492477917717d34c6b19bb7",
-    "classes.dex": "df41f7ba058d32175cde5b814738420e8dce87943bf9e1bba3c9cc7a5fe9b110",
+    "classes.dex": "8d54bc32ae351446639f2167de011b752197dd3d7e1e4fff1acd4d62821fab24",
 }
 JAR = TOOLS / "lib/apksigner.jar"
 JAVA = JDK / "bin/java.exe"

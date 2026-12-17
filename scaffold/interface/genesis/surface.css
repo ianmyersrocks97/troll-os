@@ -53,7 +53,7 @@ footer{margin:1.1em auto 1.2em;width:min(88vw,74ch)}
 #go{white-space:nowrap}
 .lower{padding-top:.7em;letter-spacing:0}
 body.open main{grid-template-columns:minmax(17em,29%) minmax(0,1fr);gap:3vw;padding:1.5em 3.3vw;align-items:start}
-.open #figure{position:sticky;top:1em;margin:auto 0}
+.open #figure{position:sticky;top:max(1em,calc(47svh - 16vw));margin:0;align-self:start}
 .open #stage{height:clamp(14rem,27vw,48vh)}
 .open #heart{width:75%}
 .open #response{font-size:.9em}
@@ -138,4 +138,22 @@ summary{cursor:pointer;padding:.7em 0}
   #response{font-size:.76em}
   .identity{display:none}
   body{font-size:12px}
+}
+/* Keep the touch surface and the selected material together while drawing. */
+body[data-page=forge] #heart{width:95%;height:95%}
+@media(max-width:850px) and (min-width:286px){
+  body[data-page=forge] #figure{
+    --pad:min(52vw,clamp(10rem,25svh,15rem));
+    grid-template-columns:var(--pad) minmax(0,1fr);
+    background:var(--void);
+    padding-block:.35rem;
+  }
+  body[data-page=forge] #stage{width:var(--pad);height:var(--pad)}
+  body[data-page=forge] #state{line-height:1.6;letter-spacing:.08em;overflow-wrap:anywhere}
+  body[data-page=forge] #response{font-size:.88em}
+  body[data-page=forge] #surface :is(select,button,summary):not(.fs-grid button){min-height:44px}
+}
+@media(max-width:850px) and (min-width:286px) and (min-height:640px){
+  html:has(body[data-page=forge]){scroll-padding-top:calc(min(52vw,clamp(10rem,25svh,15rem)) + 1.6rem)}
+  body[data-page=forge] #figure{position:sticky;top:0;z-index:5;border-bottom:1px dashed var(--line)}
 }

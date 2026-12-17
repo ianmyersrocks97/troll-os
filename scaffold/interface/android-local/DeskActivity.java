@@ -117,6 +117,12 @@ public final class DeskActivity extends Activity {
                 return true;
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                // Chromium represents loadDataWithBaseURL's in-memory document by
+                // this empty placeholder. Only this frame can fall through to it.
+                if (request.isForMainFrame() && "GET".equals(request.getMethod())
+                        && "data:text/html;charset=utf-8;base64,".equals(request.getUrl().toString())) {
+                    return null;
+                }
                 return blocked();
             }
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {

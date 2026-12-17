@@ -43,10 +43,17 @@ try{
   for(const place of ['menu','settings','phone','clock','map','tiers','forge','packs','setup','sleep','inbox']){
     await cmd(place);await shot(place)
   }
+  await cmd('packs');await click('Open local pack');await shot('pack-open')
+  await cmd('forge');await p.locator('.forge-studio summary').first().click()
+  await p.locator('.fs-workshop').evaluate(el=>el.scrollIntoView({block:'center'}))
+  await shot('shape-studio')
   for(const mode of ['think','acting','explain','compare','unknown']){
     await cmd('home');await cmd(mode);await shot(mode)
   }
   await cmd('work');await click('Load sample');await shot('work')
+  await p.locator('#workTrial summary').click()
+  await p.locator('#workTrial').evaluate(el=>el.scrollIntoView({block:'center'}))
+  await shot('work-model-history')
   await click('App code');await shot('app')
   await click('Game level');await shot('game')
   for(const mood of ['city','neighborhood','space','greek','violet']){

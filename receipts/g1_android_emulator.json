@@ -1,0 +1,32 @@
+{
+  "apk_sha256": "f396a13ebf1f6876ed1a9bcb2939f8dca4d3c23d46264e29539954a70d680508",
+  "device": "HexGenie_Genesis35",
+  "dex_sha256": "8d54bc32ae351446639f2167de011b752197dd3d7e1e4fff1acd4d62821fab24",
+  "html_sha256": "f61e3a39e3531c8949eeb10b747647964b3ceeb43dc64e8105175fefdcd39e02",
+  "limits": "Synthetic sample only. This observation does not measure physical frame delivery or exercise native phone actions.",
+  "observations": [
+    "Test-only in-place install succeeded. Relaunch opened the local desk.",
+    "Entered forge in Local command. Opened Shape studio with Draw selected and 62 cells.",
+    "Tapped row 1 column 1. Count increased to 63.",
+    "Selected Scroll. A swipe across the grid exposed Save shape and Undo.",
+    "One Undo disabled Undo and enabled Redo. Swiping back showed 62 cells.",
+    "My shapes showed 1 / 12. Edit saved star-patch restored 63 cells from the earlier install."
+  ],
+  "observed_utc_day": "2026-12-17",
+  "package": "dev.hexgenie.offlineproof",
+  "permissions": [],
+  "physical": "NOT_RUN",
+  "previous_apk_sha256": "9412ea9456809282de01635e716c44003f39d9c7e71b3d3895ba3c8f4bb92d47",
+  "publication": "NOT_RUN",
+  "result": "PASS",
+  "schema": "genesis-android-observation-v1",
+  "scope": "Observed from T3 Device panel accessibility snapshots and input actions on the dedicated Android emulator",
+  "signature_schemes": [
+    2,
+    3
+  ],
+  "signing_certificate_sha256": "9a6bd6124a760d58b06f89b1d5bb076a7039cc2d11e53a52575c426f14853310",
+  "target_sdk": 35,
+  "test_only": true,
+  "uninstall": "NOT_RUN"
+}
