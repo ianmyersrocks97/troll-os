@@ -56,3 +56,4 @@ Containerfile* text eol=lf
 /receipts/g1*.json text eol=lf
 /ops/g1*.cpp text eol=lf
 /ops/g1*.md text eol=lf
+/os-image/tests/builder6/** text eol=lf
