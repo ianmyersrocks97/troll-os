@@ -1,0 +1,525 @@
+{
+ "gascity": {
+  "commit_v1.5.2_verified": true,
+  "commit_v1.5.3_verified": true,
+  "files": {
+   "LICENSE": {
+    "blob_v152": "8c700075d94c4d4a4494dc096c745bdf7a36e9b4",
+    "blob_v153": "8c700075d94c4d4a4494dc096c745bdf7a36e9b4",
+    "bytes": 1078,
+    "repo_sha256": "8bab40f7557b5ed6936f146436bb10d07f7688c1b1cb83e009ef0376565e31dc",
+    "sha256": "8bab40f7557b5ed6936f146436bb10d07f7688c1b1cb83e009ef0376565e31dc"
+   },
+   "contrib/mayor-chat/package-lock.json": {
+    "blob_v152": "a20264353a32581ec1f6b81683d8587a5974628f",
+    "blob_v153": "a20264353a32581ec1f6b81683d8587a5974628f",
+    "bytes": 73564,
+    "repo_sha256": "08cd81f6faea34b0ac5c19a171f579823f24241347b59524ea79f286b729f558",
+    "sha256": "08cd81f6faea34b0ac5c19a171f579823f24241347b59524ea79f286b729f558"
+   },
+   "contrib/mayor-chat/package.json": {
+    "blob_v152": "ef27f5199571e84ec2720a9b909f91dac77c2d5e",
+    "blob_v153": "ef27f5199571e84ec2720a9b909f91dac77c2d5e",
+    "bytes": 311,
+    "repo_sha256": "e19701af9c5ea6406af099c2d0be4c38b59149b46559ce1afd6e601dd76f4250",
+    "sha256": "e19701af9c5ea6406af099c2d0be4c38b59149b46559ce1afd6e601dd76f4250"
+   },
+   "contrib/openclaw-bridge/package-lock.json": {
+    "blob_v152": "818055ea5985772b8b99892225996b355c50f104",
+    "blob_v153": "818055ea5985772b8b99892225996b355c50f104",
+    "bytes": 133137,
+    "repo_sha256": "1c923cecca78340fb48af93709062109110d8ec3a4db03eeb0ebedb7547d511f",
+    "sha256": "1c923cecca78340fb48af93709062109110d8ec3a4db03eeb0ebedb7547d511f"
+   },
+   "contrib/openclaw-bridge/package.json": {
+    "blob_v152": "739271c1accd56c2736e12a7a490024d85a828b0",
+    "blob_v153": "739271c1accd56c2736e12a7a490024d85a828b0",
+    "bytes": 348,
+    "repo_sha256": "7b33ce88ad540e5019c2e7669cc95eac6f8cf7d036a491b9b5725044fa87032e",
+    "sha256": "7b33ce88ad540e5019c2e7669cc95eac6f8cf7d036a491b9b5725044fa87032e"
+   },
+   "go.mod": {
+    "blob_v152": "6c5ca4812ae8f49617a516d2e32dce546f96a225",
+    "blob_v153": "b55370abfe67dff6925e6e74d605319ceaf379d3",
+    "bytes": 13484,
+    "repo_sha256": "32f7b7c810e01678ed26e5520d1a5416811c5b51258fd7bca9a6eb38a68a88ae",
+    "sha256": "32f7b7c810e01678ed26e5520d1a5416811c5b51258fd7bca9a6eb38a68a88ae"
+   },
+   "go.sum": {
+    "blob_v152": "40218aebf70431ea5065015a4ae22b9f71096341",
+    "blob_v153": "477f1a2c89eb915bca9948ad61bd7e82bb5356fb",
+    "bytes": 174196,
+    "repo_sha256": "6ab8f02a594a088b6139fcf05c817c9d347efb266d870588651ae22f4be6326b",
+    "sha256": "6ab8f02a594a088b6139fcf05c817c9d347efb266d870588651ae22f4be6326b"
+   },
+   "internal/api/dashboardspa/web/frontend/package.json": {
+    "blob_v152": "9cb3d56a3e43b20c36e197569a7df2ffa79d208f",
+    "blob_v153": "9cb3d56a3e43b20c36e197569a7df2ffa79d208f",
+    "bytes": 1585,
+    "repo_sha256": "e99c562fab60246632df3a679a0afab6c944780f4f808675d6ce1f13844fa1f0",
+    "sha256": "e99c562fab60246632df3a679a0afab6c944780f4f808675d6ce1f13844fa1f0"
+   },
+   "internal/api/dashboardspa/web/package-lock.json": {
+    "blob_v152": "53b4a34f6469f9a76a550a40eabff9a0414a58eb",
+    "blob_v153": "53b4a34f6469f9a76a550a40eabff9a0414a58eb",
+    "bytes": 283348,
+    "repo_sha256": "779a7e8c49c2c9f464d08e2dc085b7f164da48e52d2852986bfe9ac7e2df2369",
+    "sha256": "779a7e8c49c2c9f464d08e2dc085b7f164da48e52d2852986bfe9ac7e2df2369"
+   },
+   "internal/api/dashboardspa/web/package.json": {
+    "blob_v152": "79a419d3f2b18ccaad4a9064acb060d44911987a",
+    "blob_v153": "79a419d3f2b18ccaad4a9064acb060d44911987a",
+    "bytes": 1519,
+    "repo_sha256": "d617fa57487e604d26380533716fabf64969bc7b646360bbedd28309b741b82e",
+    "sha256": "d617fa57487e604d26380533716fabf64969bc7b646360bbedd28309b741b82e"
+   },
+   "internal/api/dashboardspa/web/shared/package.json": {
+    "blob_v152": "a87693d9f2f9de8dae4806d71406e65b02dae370",
+    "blob_v153": "a87693d9f2f9de8dae4806d71406e65b02dae370",
+    "bytes": 910,
+    "repo_sha256": "649b2dffd4ea35f2000a5c02febb7d371f79706fc1c0a948a330fd4f45d71819",
+    "sha256": "649b2dffd4ea35f2000a5c02febb7d371f79706fc1c0a948a330fd4f45d71819"
+   },
+   "internal/productmetrics/notice.go": {
+    "blob_v152": "ea89e2d7fd6b60acf6a98ce37b0e9e180ca2ea7f",
+    "blob_v153": "ea89e2d7fd6b60acf6a98ce37b0e9e180ca2ea7f",
+    "bytes": 9387,
+    "repo_sha256": "86c22d352de9c1a879324561d7090f7a58eabdcdb1ce3ab087df97a214564336",
+    "sha256": "86c22d352de9c1a879324561d7090f7a58eabdcdb1ce3ab087df97a214564336"
+   },
+   "internal/productmetrics/notice_content.go": {
+    "blob_v152": "ad88900c6d489ffb50e0fb4959431df0d79fe228",
+    "blob_v153": "ad88900c6d489ffb50e0fb4959431df0d79fe228",
+    "bytes": 1669,
+    "repo_sha256": "eb9fa72db3baf59c800e2db68cfb8526ecf527a9d49ce07329f0dd8914a17786",
+    "sha256": "eb9fa72db3baf59c800e2db68cfb8526ecf527a9d49ce07329f0dd8914a17786"
+   },
+   "internal/productmetrics/notice_state_unix_test.go": {
+    "blob_v152": "2d95bfdb8c9d54f5f3b78c6e02262e02b8281c1f",
+    "blob_v153": "2d95bfdb8c9d54f5f3b78c6e02262e02b8281c1f",
+    "bytes": 22021,
+    "repo_sha256": "35547e3714c9be53768c91998c41e2b9beea5290b52884bd167e81cbac5e5150",
+    "sha256": "35547e3714c9be53768c91998c41e2b9beea5290b52884bd167e81cbac5e5150"
+   },
+   "internal/rollout/notice.go": {
+    "blob_v152": "fd72a9e53c9983bf46c4b3c0f147ac889132c730",
+    "blob_v153": "fd72a9e53c9983bf46c4b3c0f147ac889132c730",
+    "bytes": 1960,
+    "repo_sha256": "30047e90cf70052a2d99164b10606cb6f55415f6107b78e6bc7852227683aa12",
+    "sha256": "30047e90cf70052a2d99164b10606cb6f55415f6107b78e6bc7852227683aa12"
+   }
+  },
+  "releases": {
+   "v1.5.2": {
+    "prerelease": false,
+    "published_at": "2026-12-10T09:34:55Z"
+   },
+   "v1.5.3": {
+    "prerelease": false,
+    "published_at": "2026-12-16T20:26:09Z"
+   }
+  },
+  "repo_license_spdx": "MIT",
+  "tag_object_v1.5.2": "071c49d7a1a88b17c393a0b892c010c467eac49c",
+  "tag_v1.5.2_commit": "bdce367a8a79f7496765a3744ba92f0c2ed1b469",
+  "tag_v1.5.2_reason": "unsigned",
+  "tag_v1.5.2_verified": false,
+  "tag_v1.5.3_commit": "586ec41cd57f17de6108a925c30deb3ca81d5366",
+  "tag_v1.5.3_verified": false
+ },
+ "method": "Anonymous unauthenticated GET of public GitHub REST and registry.npmjs.org JSON; no keys, no installs, no package or source execution. Gas City files read as data from the existing local object store.",
+ "raw_response_sha256": {
+  "att__claude-flow_2fcli_3.87.0.json": "beb413faef2b26b89501bf01e56f761c274471c3a26d18efed03f5132ed4cb30",
+  "att__claude-flow_2fcli_3.88.0.json": "9cd4e8348a565c791348b0c7f3ded0ecd4f086b0319c9f8e0816781360651565",
+  "att_ruflo_3.87.0.json": "a484332060dac17acb78ba734042ef17ca822dba8f2c6b10093dac985038617f",
+  "att_ruflo_3.88.0.json": "3bd510d0d29a1e986de2d3ce694d922541db11825e1958c66d41ddb2b829d580",
+  "gc_tree152.json": "7fdcdfdb8e685a3d9f0ba197f6cc5ce8b2a4af377ac35997e3bf4558def461df",
+  "gc_tree153.json": "586794ad5e5389add89cf50d964163c003d9cdd3fbe7bc892af14883923e9bb7",
+  "gh_bs3_rel.json": "fbc93357437d79187ec1f94a365aca2d6ae18b25a5b86456e355ff5c701ff911",
+  "gh_gc_c152.json": "7d98e6cde19394fbdf947db13ae76005a8957ea7c0089117f4cd1223c44b6ea1",
+  "gh_gc_c153.json": "45d84ccc3d1ef7c7b88819a76d2b7369f9d8f83b4ec9fdf2572a10c836404684",
+  "gh_gc_rel.json": "8421a1f596295e9dee0030b31f881fded2b3a194be2329d64408987fdddc981e",
+  "gh_gc_repo.json": "6f16006c6a4d794836b3d586abcfbacc9ced8aad8ff28113de56af94d0e48df6",
+  "gh_gc_tag.json": "d98a0ada2aed31fd30fc391b0f0b1ea83ca247591619bd41ec2e642a2cefc8b8",
+  "gh_gc_tag153.json": "43ea029e8fc568224681380edaa5c0cc94e561225e93ed2761367c88cf04f048",
+  "gh_gc_tagobj.json": "83b07856e44c28d3d3e811fdc4df2656490c6940e24e3cab0f3705f703a8dbac",
+  "gh_gc_tagobj153.json": "2884ac52e709aeb29d40564a00c205909d02e2c107557679c76eb3959c5a3344",
+  "gh_ruflo_rel.json": "2f9df336f5b684b75aa6bffd3387002feeade25ed66b88011ae4dad5ec81b906",
+  "gh_ruflo_repo.json": "21573ae36d6d8b9219a33e9aa6abaeb7a249c10a2024af74b6e2363c44c50185",
+  "gh_ruflo_tag387.json": "93db03b9ce7df328aa4198a7136bb60347557f5379ec6264e23c13fc25d03dc8",
+  "gh_ruflo_tag388.json": "9b167c680de4a1cc7113a46992eded7147cc0eeb0ae1bded919fad0afe530acb",
+  "npm_bs3.json": "00e1404337cd84db1c715270fb32551d8c057caea3860ab959bb5c5b186ccff8",
+  "npm_cf_mcp.json": "9b3ed6a06d0f78fc0070e088ee9ed7c469bc9cb0a35c3bd47b237a19651c6a57",
+  "npm_cf_memory.json": "2a89c1207a5adade44b4d8416bfcf45a5f943404f8cb29c7054fb687971c976c",
+  "npm_cf_security.json": "f19b992a0529b469de669ab91efa904168167aeb6e21e95827764d9e0cb5c27c",
+  "npm_cf_shared.json": "98a0191bf24f04724bb3a99def5daa3bc9c642630e6d13279bd1a1cd946fe265",
+  "npm_cli_387.json": "59e9ca4bbb9c5ac8f18cc819436ec0378aa863b875de02487dcae0e257a835ae",
+  "npm_cli_388.json": "97997f19c9c21a256695b1158bc326ef4879c7932c0ab6f7e69611e8a068387a",
+  "npm_keys.json": "faf23d8753d5bb79df250f10391ac89b63ecf7743e48487a544a99c847f9c8df",
+  "npm_ruflo_387.json": "b99f32ebb684cf29d49f09f64076ee58f4dfaec4ba5225f4efebdf9da3e448da",
+  "npm_ruflo_388.json": "ed7a05c3b9dee9bbe2ca73b4385ee8e9bf6522de47279790f78471114ac6f704"
+ },
+ "retrieved_utc": "2026-12-16T21:20:00+00:00",
+ "ruflo": {
+  "attestations": {
+   "@claude-flow/cli@3.87.0": {
+    "git_commit": "c509778f9c44eae601d848232682de4aa850a4b1",
+    "repository": "https://github.com/ruvnet/ruflo",
+    "sha512_hex": "d3d7f7bf05ffd1ecfdce4fb5cb7b1598b567107b356367d93845eae47024b5003a1ab063f35009cfca5eabc1e05c82169e91f70433afecd61574490d77ffd636",
+    "subject": "pkg:npm/%40claude-flow/cli@3.87.0",
+    "workflow": ".github/workflows/stable-npm-release.yml"
+   },
+   "@claude-flow/cli@3.88.0": {
+    "git_commit": "9c032d260830b225d9c75e995d664b1a8cdfe625",
+    "repository": "https://github.com/ruvnet/ruflo",
+    "sha512_hex": "b7d9f3838ccc193c3ebd3606c55299102c98a1722707af8c8e4e06aeb95a46400fd54bd103e56316da72a141d3c237469e466028be7455d4a36a5fd18a9e1890",
+    "subject": "pkg:npm/%40claude-flow/cli@3.88.0",
+    "workflow": ".github/workflows/stable-npm-release.yml"
+   },
+   "ruflo@3.87.0": {
+    "git_commit": "c509778f9c44eae601d848232682de4aa850a4b1",
+    "repository": "https://github.com/ruvnet/ruflo",
+    "sha512_hex": "3166732b27ef4e4709c2229eb819998e8810c8c94b097a635f9245b028b279b0f2d509050274228d52ffd7476847aa935a0004ee532c83fa781ac55f2889b468",
+    "subject": "pkg:npm/ruflo@3.87.0",
+    "workflow": ".github/workflows/stable-npm-release.yml"
+   },
+   "ruflo@3.88.0": {
+    "git_commit": "9c032d260830b225d9c75e995d664b1a8cdfe625",
+    "repository": "https://github.com/ruvnet/ruflo",
+    "sha512_hex": "b6de531a00e48db27f9bbd3973358d6037d73082b7237697fa12db2d70a9713b2a2de194468dca36231cbb59774f9ca77a4332fa02c3f12dc8042f3272d024cd",
+    "subject": "pkg:npm/ruflo@3.88.0",
+    "workflow": ".github/workflows/stable-npm-release.yml"
+   }
+  },
+  "better_sqlite3": {
+   "asset": "better-sqlite3-v12.11.1-node-v137-win32-x64.tar.gz",
+   "asset_bytes": 1039428,
+   "asset_sha256": "4ee5e653174d6ddd301605d351798cdae2613da06c4f37ecdce263021fcf1255",
+   "install_script": "prebuild-install || node-gyp rebuild --release",
+   "license": "MIT",
+   "version": "12.11.1"
+  },
+  "no_license_field_latest": {
+   "mcp": {
+    "license": null,
+    "version": "3.1.9"
+   },
+   "memory": {
+    "license": null,
+    "version": "3.4.3"
+   },
+   "security": {
+    "license": null,
+    "version": "3.0.8"
+   },
+   "shared": {
+    "license": null,
+    "version": "3.0.11"
+   }
+  },
+  "npm": {
+   "@claude-flow/cli@3.87.0": {
+    "bundled": [
+     "@claude-flow/codex",
+     "@claude-flow/mcp",
+     "@claude-flow/plugin-agent-federation",
+     "@claude-flow/security"
+    ],
+    "dependencies": {
+     "@claude-flow/cli-core": "3.7.8",
+     "@claude-flow/codex": "3.0.10",
+     "@claude-flow/mcp": "3.1.9",
+     "@claude-flow/memory": "3.4.3",
+     "@claude-flow/neural": "3.1.2",
+     "@claude-flow/plugin-agent-federation": "1.0.8",
+     "@claude-flow/security": "3.0.8",
+     "@claude-flow/shared": "3.0.11",
+     "@electron/asar": "^4.3.1",
+     "@iarna/toml": "^2.2.5",
+     "@metaharness/darwin": "~0.16.0",
+     "@noble/ed25519": "2.3.0",
+     "@noble/hashes": "2.0.1",
+     "@noble/post-quantum": "0.8.0",
+     "@ruvector/rabitq-wasm": "0.1.2",
+     "agentic-flow": "^3.0.0",
+     "ajv": "^8.20.0",
+     "bcryptjs": "^3.0.3",
+     "chalk": "^5.3.0",
+     "commander": "^12.0.0",
+     "cors": "^2.8.5",
+     "express": ">=4.22.2",
+     "express-rate-limit": ">=8.4.1",
+     "fast-uri": "^3.1.6",
+     "fs-extra": "^11.2.0",
+     "helmet": "^7.2.0",
+     "inquirer": "^9.2.0",
+     "semver": "7.7.3",
+     "sql.js": "^1.13.0",
+     "typescript": "^5.3.0",
+     "ws": "^8.21.0",
+     "yaml": "^2.8.0",
+     "zod": "^4.6.7"
+    },
+    "engines": null,
+    "fileCount": 2903,
+    "has_provenance": true,
+    "integrity": "sha512-09f3vwX/0ez9zk+1y3sVmLVnEHs1Y2fZOEXq5HAktQA6GrBj81AJz8peq8HgXIIWnpH3BDOv7NYVdEkNd//WNg==",
+    "license": "MIT",
+    "name": "@claude-flow/cli",
+    "optionalDependencies": {
+     "@agntcy/slim-bindings": "2.1.1",
+     "@claude-flow/aidefence": "3.2.2",
+     "@claude-flow/memory": "3.4.3",
+     "@metaharness/flywheel": "~0.1.10",
+     "@metaharness/radio": "~0.1.0",
+     "@metaharness/turn-credit": "~0.1.0",
+     "@napi-rs/keyring": "1.3.0",
+     "@ruvector/learning-wasm": "0.1.29",
+     "agent-booster": "^0.2.2",
+     "agentdb": "^3.10.0",
+     "better-sqlite3": "^12.9.0",
+     "nostr-tools": "^2.7.0",
+     "ruv-fann-wsp": "0.2.0",
+     "ruv-fann-wsp-invariants": "0.1.0",
+     "ruv-fann-wsp-lifecycle": "0.1.0",
+     "ruvector": "^0.3.13"
+    },
+    "scripts": [
+     "build",
+     "check:metaharness-pins",
+     "postinstall",
+     "prepublishOnly",
+     "publish:all",
+     "release",
+     "release:alpha",
+     "test",
+     "test:pattern-store",
+     "test:plugin-store",
+     "test:real-binary"
+    ],
+    "shasum": "16791d0b7515267f66f8ea667b80963968df6e2a",
+    "signatures": [
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEUCIDb9ycjS3mT1EvA20xNHYp0ZpupFkfR0BvVh6grTm8gVAiEA4huvYk6Pwj1fwRRF3M2uxSqRqcL4fBu1iFFyXfuTrj4="
+     },
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEQCIGQO/ByrepEq+IA79RUv9MKS/Tksv3qzOuOnXz9YWlFCAiApEAJVqQAy600BzvTHN6LYViBcHGzBP/LV2SaSeR1O1Q=="
+     }
+    ],
+    "unpackedSize": 28592806,
+    "version": "3.87.0"
+   },
+   "@claude-flow/cli@3.88.0": {
+    "bundled": [
+     "@claude-flow/codex",
+     "@claude-flow/mcp",
+     "@claude-flow/plugin-agent-federation",
+     "@claude-flow/security"
+    ],
+    "dependencies": {
+     "@claude-flow/cli-core": "3.7.8",
+     "@claude-flow/codex": "3.0.10",
+     "@claude-flow/mcp": "3.1.9",
+     "@claude-flow/memory": "3.4.3",
+     "@claude-flow/neural": "3.1.2",
+     "@claude-flow/plugin-agent-federation": "1.0.8",
+     "@claude-flow/security": "3.0.8",
+     "@claude-flow/shared": "3.0.11",
+     "@electron/asar": "^4.3.1",
+     "@iarna/toml": "^2.2.5",
+     "@metaharness/darwin": "~0.16.0",
+     "@noble/ed25519": "2.3.0",
+     "@noble/hashes": "2.0.1",
+     "@noble/post-quantum": "0.8.0",
+     "@ruvector/rabitq-wasm": "0.1.2",
+     "agentic-flow": "^3.0.0",
+     "ajv": "^8.20.0",
+     "bcryptjs": "^3.0.3",
+     "chalk": "^5.3.0",
+     "commander": "^12.0.0",
+     "cors": "^2.8.5",
+     "express": ">=4.22.2",
+     "express-rate-limit": ">=8.4.1",
+     "fast-uri": "^3.1.6",
+     "fs-extra": "^11.2.0",
+     "helmet": "^7.2.0",
+     "inquirer": "^9.2.0",
+     "semver": "7.7.3",
+     "sql.js": "^1.13.0",
+     "typescript": "^5.3.0",
+     "ws": "^8.21.0",
+     "yaml": "^2.8.0",
+     "zod": "^4.6.7"
+    },
+    "engines": null,
+    "fileCount": 2903,
+    "has_provenance": true,
+    "integrity": "sha512-t9nzg4zMGTw+vTYGxVKZECyYoXInB6+Mjk4GrrlaRkAP1UvRA+VjFtpyoUHTwjdGnkZgKL50VdSjal/Rip4YkA==",
+    "license": "MIT",
+    "name": "@claude-flow/cli",
+    "optionalDependencies": {
+     "@agntcy/slim-bindings": "2.1.1",
+     "@claude-flow/aidefence": "3.2.2",
+     "@claude-flow/memory": "3.4.3",
+     "@metaharness/flywheel": "~0.1.10",
+     "@metaharness/radio": "~0.1.0",
+     "@metaharness/turn-credit": "~0.1.0",
+     "@napi-rs/keyring": "1.3.0",
+     "@ruvector/learning-wasm": "0.1.29",
+     "agent-booster": "^0.2.2",
+     "agentdb": "^3.10.0",
+     "better-sqlite3": "^12.9.0",
+     "nostr-tools": "^2.7.0",
+     "ruv-fann-wsp": "0.2.0",
+     "ruv-fann-wsp-invariants": "0.1.0",
+     "ruv-fann-wsp-lifecycle": "0.1.0",
+     "ruvector": "^0.3.13"
+    },
+    "scripts": [
+     "build",
+     "check:metaharness-pins",
+     "postinstall",
+     "prepublishOnly",
+     "publish:all",
+     "release",
+     "release:alpha",
+     "test",
+     "test:pattern-store",
+     "test:plugin-store",
+     "test:real-binary"
+    ],
+    "shasum": "c57c0bfad7100c6133f069dd324cac201f3d4091",
+    "signatures": [
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEUCIQC9wwCjKOZGoHFxICAkhNkwtoRf1M7lTfh5fbA5JQz2zwIgDm4xte3WLETapeMa197zQ3w2c9cpTViRMf8kR1XNPIw="
+     },
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEYCIQDUOL90jGrJEn9eMrMJn9qeegyl4RSzXqKqpdDrcE8LXQIhAOcxQhSGGm34AkLN18hwtyXzqZr8Bhs7OyGIaWlBQxu0"
+     }
+    ],
+    "unpackedSize": 28598861,
+    "version": "3.88.0"
+   },
+   "ruflo@3.87.0": {
+    "bundled": [],
+    "dependencies": {
+     "@claude-flow/cli": "3.87.0"
+    },
+    "engines": {
+     "node": ">=20.0.0"
+    },
+    "fileCount": 3,
+    "has_provenance": true,
+    "integrity": "sha512-MWZzKyfvTkcJwiKeuBmZjogQyMlLCXpjX5JFsCiyebDy1QkFAnQijVL/10doR6qTWgAE7lMsg/p4GsVfKIm0aA==",
+    "license": "MIT",
+    "name": "ruflo",
+    "optionalDependencies": {},
+    "scripts": [
+     "deploy",
+     "dev",
+     "dev:bridge",
+     "dev:test",
+     "docker:build",
+     "docker:down",
+     "docker:logs",
+     "docker:up",
+     "generate:config",
+     "generate:welcome",
+     "install:bridge",
+     "package:rvf",
+     "prepublishOnly",
+     "start"
+    ],
+    "shasum": "30df3ae59575ecb97a4541168ecf35a8bcab9dba",
+    "signatures": [
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEQCIGF0JjWrafT14I6HhH4lNY/ZCVvBahGZQl6Pqx46b2f2AiBPSUgK7LCojjhMMZP2jMtpaKFzhrR3yDsIdKs9nMv1hg=="
+     },
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEYCIQCmpueswl21hDBqJ6BpV8wPB4UKPEZDHq0rB70M4xFTQwIhAMWUSOkF500rswT4HLp0QknphhxXWwsBY07/9Eq3xzo0"
+     }
+    ],
+    "unpackedSize": 55432,
+    "version": "3.87.0"
+   },
+   "ruflo@3.88.0": {
+    "bundled": [],
+    "dependencies": {
+     "@claude-flow/cli": "3.88.0"
+    },
+    "engines": {
+     "node": ">=20.0.0"
+    },
+    "fileCount": 3,
+    "has_provenance": true,
+    "integrity": "sha512-tt5TGgDkjbJ/m705czWNYDfXMIK3I3aX+hLbLXCpcTsqLeGURo3KNiMcu1l3T5ynekMy+gLD8S3IBC8yctAkzQ==",
+    "license": "MIT",
+    "name": "ruflo",
+    "optionalDependencies": {},
+    "scripts": [
+     "deploy",
+     "dev",
+     "dev:bridge",
+     "dev:test",
+     "docker:build",
+     "docker:down",
+     "docker:logs",
+     "docker:up",
+     "generate:config",
+     "generate:welcome",
+     "install:bridge",
+     "package:rvf",
+     "prepublishOnly",
+     "start"
+    ],
+    "shasum": "97c6c185b3f9c30b69066c2382be8518e96a5f86",
+    "signatures": [
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEUCICFQCjQxUbRgPyGvfJwTWxcw0Yk2TeqGijqcGp7h4JjrAiEAmdzevpS1gEUKpZGm0N1mfO9lssxEPWJaX3gAKD35a/U="
+     },
+     {
+      "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U",
+      "sig": "MEQCICOKkwPbClUo5StPQHGGQQJ2gg0rd2SwturiS4g7JRNoAiBo9bdTGZAsUjCfQGsZkEP4t7xHYbBKtZIcS5QlpeDyKQ=="
+     }
+    ],
+    "unpackedSize": 55432,
+    "version": "3.88.0"
+   }
+  },
+  "registry_keys": {
+   "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U": {
+    "expires": null,
+    "keytype": "ecdsa-sha2-nistp256",
+    "spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY6Ya7W++7aUPzvMTrezH6Ycx3c+HOKYCcNGybJZSCJq/fd7Qa8uuAKtdIkUQtQiEKERhAmE5lMMJhP8OkDOa2g=="
+   },
+   "SHA256:jl3bwswu80PjjokCgh0o2w5c2U4LhQAE57gj9cz1kzA": {
+    "expires": "2025-01-29T00:00:00.000Z",
+    "keytype": "ecdsa-sha2-nistp256",
+    "spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Olb3zMAFFxXKHiIkQO5cJ3Yhl5i6UPp+IhuteBJbuHcA5UogKo0EWtlWwW6KSaKoTNEYL7JlCQiVnkhBktUgg=="
+   }
+  },
+  "releases": {
+   "v3.87.0": {
+    "prerelease": false,
+    "published_at": "2026-12-11T18:12:35Z"
+   },
+   "v3.88.0": {
+    "prerelease": false,
+    "published_at": "2026-12-14T02:50:29Z"
+   }
+  },
+  "repo_license_spdx": "MIT",
+  "tags": {
+   "v3.87.0": "c509778f9c44eae601d848232682de4aa850a4b1",
+   "v3.88.0": "9c032d260830b225d9c75e995d664b1a8cdfe625"
+  }
+ },
+ "schema": 1
+}

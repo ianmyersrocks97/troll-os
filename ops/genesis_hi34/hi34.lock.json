@@ -1,0 +1,19 @@
+{
+ "expected": {
+  "cli_unpacked_delta": 6055
+ },
+ "files": {
+  "ledger/overseer/OWNER_QUEUE.md": "2a963ec98383005f6d38d1dc7e738a6f22b89bef5849f3d3a6cb01992c6322a0",
+  "ledger/overseer/packets/HX-MASTER/a2/owner-inputs.md": "6bc82c4d805e13e4b8fb5cc67351bf813d2fc5a40dc8efae7c159c5a9063248b",
+  "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-preflight.json": "ab40c62e89eca4d7f6937498707ba17f539068a29d70b6d893285ac5d8212452",
+  "ledger/overseer/packets/HX-NEXT-06/a1/ruflo-3.88-reconciliation-s8.json": "d01e9fd68631f7341b2e899577efebbadef85b6165512a47512723e7f651abb7",
+  "ledger/overseer/packets/HX-NEXT-06/a1/s9-manifest-reconciliation.json": "458fe0fffe177040c832c5e19e691bd81c49c17123efa8f855c933ebfe7e7802",
+  "ledger/overseer/packets/HX-NEXT-06/a1/s9-optional-peers.json": "91cde1ade9c600dd775b9a1dd2d7e6cc0344d6c1331b43ac5fed982185794182",
+  "ledger/overseer/packets/HX-NEXT-06/a1/s9-windows-advisories.json": "346c73fcd4da67a06cead0894ad15ac201fee54f55ad31094dc2ac278b140ccb",
+  "ledger/overseer/packets/W28/a1/hi-locks.json": "e3a1ce3dc0df0f6676ab46dc020f6bb012dc78b7575dbccf7764d14871c6eefc",
+  "receipts/targets/TGT-02.json": "19ded1600369c228c7ba5049df61f4f7ec9f43777060767689b81d07841d3dc2",
+  "receipts/targets/TGT-09.json": "7aa2949d0e30f445a97310d91cb6504356b4fdb79118ec81db4799e9c1865ab0"
+ },
+ "note": "Hash pins for evidence read by check_hi34.py. Re-seal only after reviewing why a file changed.",
+ "snapshot_sha256": "79bda753b56b0a039b5a0518d7fc02d7bdb5e5fcb60f53b8a2c62107562853f8"
+}
