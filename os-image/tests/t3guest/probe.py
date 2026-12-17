@@ -300,7 +300,8 @@ def preflight(s, r, o):
                    and py["impl"] == "cpython" and py["executable"] == PYTHON and py["argv"] == [PROBE_PATH]
                    and py["file"] == PROBE_PATH)
     i = s.ids()
-    r["identity"] = (i["uids"] == (NOBODY,) * 3 and i["gids"] == (NOBODY,) * 3 and i["groups"] == [] and i["ppid"] == 1)
+    r["identity"] = (i["uids"] == (NOBODY,) * 3 and i["gids"] == (NOBODY,) * 3
+                     and i["groups"] in ([], [NOBODY]) and i["ppid"] == 1)
     r["caps"] = caps_ok(s.read("/proc/self/status", 32768))
     r["serial"] = s.serial_ok()
     r["network"] = network_ok(s.listdir("/sys/class/net"), s.read("/sys/class/net/lo/flags", 32).decode("ascii"),

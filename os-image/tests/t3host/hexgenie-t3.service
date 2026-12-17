@@ -1,0 +1,72 @@
+[Unit]
+Description=HexGenie disposable T3 loopback acceptance
+DefaultDependencies=no
+ConditionVirtualization=vm
+ConditionKernelCommandLine=rdinit=/lib/systemd/systemd
+ConditionKernelCommandLine=systemd.unit=hexgenie-t3.service
+ConditionKernelCommandLine=hexgenie.challenge
+Conflicts=serial-getty@ttyS0.service
+Before=serial-getty@ttyS0.service
+SuccessAction=poweroff
+FailureAction=poweroff
+
+[Service]
+Type=oneshot
+Restart=no
+User=65534
+Group=65534
+SupplementaryGroups=
+SetLoginEnvironment=no
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+WorkingDirectory=/
+RuntimeDirectory=hexgenie-t3
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=no
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+DevicePolicy=closed
+DeviceAllow=/dev/ttyS0 w
+PrivateNetwork=yes
+PrivateIPC=yes
+TemporaryFileSystem=/run:ro,nosuid,nodev,mode=0755
+TemporaryFileSystem=/tmp:ro,nosuid,nodev,mode=1777 /var/tmp:ro,nosuid,nodev,mode=1777
+BindPaths=/run/hexgenie-t3
+ReadWritePaths=/run/hexgenie-t3
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SocketBindDeny=any
+SocketBindAllow=ipv4:tcp:3773
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1/32
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@mount @module @swap @reboot @raw-io @clock @debug
+SystemCallErrorNumber=EPERM
+StandardInput=null
+StandardOutput=tty
+TTYPath=/dev/ttyS0
+StandardError=null
+TTYReset=no
+TTYVHangup=no
+KillMode=control-group
+SendSIGKILL=yes
+TimeoutStartSec=340
+TimeoutStopSec=5
+LimitCORE=0
+LimitFSIZE=1G
+LimitNOFILE=4096
+MemoryMax=2G
+MemorySwapMax=0
+TasksMax=128
+ExecStart=/usr/bin/python3 -IB -S /usr/lib/hexgenie-t3/probe.py

@@ -471,6 +471,16 @@ class Trial(unittest.TestCase):
                 self.assertTrue(v.startswith(p.RUN + "/"), k)
         self.assertEqual(fake.mkdirs[:3], [p.RUN + "/home", p.RUN + "/t3", p.RUN + "/tmp"])
 
+    def test_group_list_cannot_add_a_distinct_group(self):
+        for groups in ([], [65534], [0], [65534, 4], [65534, 65534]):
+            with self.subTest(groups=groups):
+                guest = Fake()
+                guest.idinfo["groups"] = groups
+                _, report = trial(guest)
+                allowed = groups in ([], [65534])
+                self.assertIs(report["checks"]["identity"], allowed)
+                self.assertEqual(len(guest.spawned), 2 if allowed else 0)
+
     def test_environment_is_a_whitelist_without_ambient_state(self):
         env = p.child_env()
         self.assertEqual(sorted(env), sorted(["PATH", "HOME", "T3CODE_HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",

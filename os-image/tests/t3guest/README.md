@@ -21,7 +21,7 @@ wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB -S os-image/tests/t3
 ## What the guest must provide (the unit is supplied separately)
 
 * Program `/usr/lib/hexgenie-t3/probe.py`, run as `python3 -IB -S /usr/lib/hexgenie-t3/probe.py` (argv is exactly that one path),
-  `User=65534 Group=65534`, no supplementary groups, parent PID 1, **after** `lo` is up.
+  `User=65534 Group=65534`, no group beyond the primary group (65534 may also appear once in the supplementary list), parent PID 1, **after** `lo` is up.
 * `CapabilityBoundingSet=` (empty), `AmbientCapabilities=` empty, `NoNewPrivileges=yes`: the probe requires all five `Cap*` sets
   to be zero and `NoNewPrivs: 1` in `/proc/self/status`. `PrivateDevices=yes`, `RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6`
   (it needs loopback TCP), `RestrictSUIDSGID`, `LockPersonality`, `StandardInput=null`, `StandardOutput=tty` + `TTYPath=/dev/ttyS0`
