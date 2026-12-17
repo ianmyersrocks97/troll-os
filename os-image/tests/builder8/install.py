@@ -1,5 +1,4 @@
 """Builder8 guest functions. Injected after builder6 and builder7; b8_install(plan) follows b7_run(keep=True)."""
-import gzip
 import hashlib
 import json
 import lzma
@@ -267,51 +266,105 @@ def b8_apt_ok(res):
                "apt", dict(code=res["code"], fail=res["fail"], flags=res["flags"], e=errs[:2]))
 
 
-def b8_initrd(path, kernel):
-    """Gzip stream holding a newc cpio with init and the boot modules. Nothing is executed or unpacked."""
+def b8_initrd(path, kernel, payload=None):
+    """Read Debian's optional plain module cpio and exactly one gzip main cpio, without extracting."""
     st = os.lstat(path)
     b8_require(stat.S_ISREG(st.st_mode) and B8_INITRD_MIN <= st.st_size <= B8_INITRD_MAX, "initrd file", st.st_size)
-    pats = {m: re.compile(r"(?:^|/)lib/modules/%s/(?:.*/)?%s\.ko(?:\.[a-z0-9]+)?$" % (re.escape(kernel), m))
+    pats = {m: re.compile(r"(?:usr/)?lib/modules/%s/(?:.*/)?%s\.ko(?:\.[a-z0-9]+)?$" % (re.escape(kernel), m))
             for m in B8_MODULES}
+    required = {m: [(p, d) for p, d in (payload or {}).items() if pat.fullmatch(p[1:])]
+                for m, pat in pats.items()}
+    found = dict.fromkeys(B8_MODULES, False)
+    total = entries = plain = 0
+    has_init = False
     with open(path, "rb") as f:
-        b8_require(f.read(2) == b"\x1f\x8b", "initrd not gzip")
-        f.seek(0)
         digest = hashlib.file_digest(f, "sha256").hexdigest()
         f.seek(0)
-        gz, total = gzip.GzipFile(fileobj=f, mode="rb"), [0]
 
-        def take(n):
-            try:
-                data = gz.read(n)
-            except (EOFError, OSError, zlib.error):
-                data = b""
-            total[0] += n
-            b8_require(len(data) == n and total[0] <= B8_CPIO_MAX, "initrd stream")
+        def read_cpio(read, main):
+            nonlocal total, entries, has_init
+            seen = set()
+            start = total
+
+            def take(n):
+                nonlocal total
+                total += n
+                b8_require(total <= B8_CPIO_MAX, "initrd stream")
+                data = read(n)
+                b8_require(len(data) == n, "initrd stream")
+                return data
+
+            while True:
+                head = take(110)
+                b8_require(head[:6] == b"070701", "initrd cpio")
+                b8_require(re.fullmatch(b"[0-9a-fA-F]{104}", head[6:]) and int(head[-8:], 16) == 0, "initrd header")
+                mode, size, nlen = (int(head[i:i + 8], 16) for i in (14, 54, 94))
+                b8_require(1 < nlen <= 4096, "initrd name")
+                raw = take(nlen)
+                b8_require(raw.endswith(b"\0") and b"\0" not in raw[:-1], "initrd name")
+                name = os.fsdecode(raw[:-1])
+                b8_require(not any(take((-(110 + nlen)) % 4)), "initrd padding")
+                if name == "TRAILER!!!":
+                    b8_require(size == 0, "initrd trailer")
+                    return (start - total) % 512
+                name = name[2:] if name.startswith("./") else name
+                b8_require(name == "." or not {"", "..", "."}.intersection(name.split("/")), "initrd path")
+                b8_require(name not in seen, "initrd duplicate")
+                seen.add(name)
+                entries += 1
+                b8_require(entries <= B8_CPIO_ENTRIES, "initrd entries")
+                # mkinitramfs 0.148.4 places pre-compressed files and their parent directories first.
+                b8_require(main or (stat.S_ISDIR(mode) and not size) or
+                           (stat.S_ISREG(mode) and name.endswith((".xz", ".zst"))), "initrd prefix")
+                if name == "init":
+                    has_init = main and stat.S_ISREG(mode) and size > 0
+                module = next((m for m, p in pats.items() if p.fullmatch(name)), None)
+                h = hashlib.sha256() if module else None
+                left = size
+                while left:
+                    data = take(min(left, 1 << 20))
+                    left -= len(data)
+                    if h:
+                        h.update(data)
+                b8_require(not any(take((-size) % 4)), "initrd padding")
+                if module:
+                    b8_require(not found[module] and stat.S_ISREG(mode) and size > 0, "initrd module")
+                    if required[module]:
+                        [(expected, pin)] = required[module]
+                        b8_require(expected in ("/" + name, "/usr/" + name) and pin["size"] == size
+                                   and pin["sha256"] == h.hexdigest(), "initrd module digest", module)
+                    found[module] = True
+
+        if f.peek(6)[:6] == b"070701":
+            pad = read_cpio(f.read, False)
+            b8_require(entries and f.read(pad) == bytes(pad), "initrd alignment")
+            total += pad
+            plain = entries
+        signature = f.peek(6)[:6]
+        b8_require(signature.startswith(b"\x1f\x8b"), "initrd not gzip", signature.hex())
+        # Limit both the decoder's output per call and total consumption. Check CRC and reject extra members.
+        gz = zlib.decompressobj(31)
+        buf = bytearray()
+
+        def read_gzip(n):
+            while len(buf) < n and not gz.eof:
+                block = gz.unconsumed_tail or f.read(65536)
+                b8_require(block, "initrd stream")
+                try:
+                    buf.extend(gz.decompress(block, 65536))
+                except zlib.error:
+                    b8_require(False, "initrd stream")
+            data = bytes(buf[:n])
+            del buf[:n]
             return data
 
-        found, entries, has_init = dict.fromkeys(B8_MODULES, False), 0, False
-        while True:
-            head = take(110)
-            try:
-                b8_require(head[:6] == b"070701", "initrd cpio")
-                size, nlen = int(head[54:62], 16), int(head[94:102], 16)
-            except ValueError:
-                b8_require(False, "initrd header")
-            b8_require(0 < nlen <= 4096, "initrd name")
-            name = take(nlen)[:-1].decode("utf-8", "replace")
-            take((-(110 + nlen)) % 4)
-            left = size + (-size) % 4
-            while left:
-                left -= len(take(min(left, 1 << 20)))
-            if name == "TRAILER!!!":
-                break
-            entries += 1
-            b8_require(entries <= B8_CPIO_ENTRIES, "initrd entries")
-            name = name[2:] if name.startswith("./") else name
-            has_init = has_init or name == "init"
-            for m, pat in pats.items():
-                found[m] = found[m] or bool(pat.search(name))
-    return dict(size=st.st_size, sha256=digest, entries=entries, init=has_init, raw=total[0], **found)
+        pad = read_cpio(read_gzip, True)
+        tail = read_gzip(pad + 1)
+        b8_require(tail in (b"", bytes(pad)) and gz.eof and not gz.unused_data and not f.read(1),
+                   "initrd tail")
+        total += len(tail)
+        b8_require(total <= B8_CPIO_MAX, "initrd stream")
+    return dict(size=st.st_size, sha256=digest, entries=entries, plain=plain, init=has_init, raw=total, **found)
 
 
 def b8_after(spec, root="/"):
@@ -344,7 +397,7 @@ def b8_after(spec, root="/"):
     out["payload"] = [len(spec["payload"]), bad[:8]]
     out["boot"] = sorted(os.listdir(at("boot")))[:16]
     try:
-        out["initrd"] = b8_initrd(at("boot/initrd.img-" + kernel), kernel)
+        out["initrd"] = b8_initrd(at("boot/initrd.img-" + kernel), kernel, spec["payload"])
     except (B7Error, OSError) as exc:
         out["initrd"] = dict(error="%s %s" % (getattr(exc, "code", type(exc).__name__), getattr(exc, "detail", "")))
     left = []
@@ -433,7 +486,7 @@ def b8_judge(survey, extra, info):
         counts=dict(base=len(info["base"]), install=len(inst), target=len(target), upgraded=len(info["upgraded"])),
         kernel=kernel, vmlinuz=dict(size=boot_p["size"], sha256=boot_p["sha256"]),
         initrd=dict(size=ini["size"], sha256=ini["sha256"], entries=ini["entries"], compress="gzip",
-                    modules=list(B8_MODULES)),
+                    plain=ini["plain"], modules=list(B8_MODULES)),
         md5=dict(pkgs=md5["pkgs"], files=md5["files"], bytes=md5["bytes"], nomd5=md5["nnomd5"]),
         usr_tree_sha256=survey["usr_tree"], tree=dict(survey["kinds"]),
         archives_sha256=hashlib.sha256("".join("%s\0%s\n" % (k, v[1]) for k, v in sorted(cache.items()))

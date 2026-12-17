@@ -1,0 +1,32 @@
+{
+  "activation": false,
+  "builder_evidence_sha256": "bb6283725421fda8333fb84eece05fdd070ec695bafa0894cfd690600a1bbb57",
+  "checked": "2026-12-17T06:41:04.423609+00:00",
+  "cleaned": true,
+  "console_sha256": "b7c80eafe62812027cd9312ed85ff6335e4d852d06521d70cec12c84f2a2a597",
+  "elapsed_seconds": 170.364,
+  "ended": "2026-12-17T06:44:32.723742+00:00",
+  "guest_detail": "stage=audit b8_require:48 {'initrd': ['b8-initrd not gzip None', 'virtio_blk', 'ext4']}",
+  "guest_error": "b8-verification",
+  "media_exported": false,
+  "outcome": "FAILED",
+  "package_count": 111,
+  "preserved": true,
+  "result_sha256": "3a84bbb47b12f29cd5c67314d2e21055decb5855ffaf60e24cb2a421af71ab31",
+  "review": "7b7f171e428fa2047b7b0d57df96adccedef4c5854f1453ac1ce5bc9f3d0734f",
+  "signed": {
+    "errors": [],
+    "expected": 391,
+    "files": 391,
+    "signature": "verified"
+  },
+  "system_boot": false,
+  "target_sha256": "8447a10dc674f5f80c0915a830162573ac097b20de365b58be55dac9ec9e88c4",
+  "target_stages": [
+    "plan",
+    "mirror",
+    "preflight",
+    "install",
+    "audit"
+  ]
+}

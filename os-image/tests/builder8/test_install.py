@@ -578,6 +578,56 @@ class Initrd(unittest.TestCase):
         self.assertEqual((got["init"], got["virtio_blk"], got["ext4"], got["entries"], got["size"], got["sha256"]),
                          (True, True, True, 4, len(data), sha(data)))
 
+    def split_archive(self):
+        name = "usr/lib/modules/%s/kernel/drivers/block/virtio_blk.ko.xz" % KERNEL
+        ext = "usr/lib/modules/%s/kernel/fs/ext4/ext4.ko.xz" % KERNEL
+        raw = cpio([("./" + name, b"xz module"), (ext, b"xz ext4")])
+        return name, raw + bytes(-len(raw) % 512), initrd_bytes(modules=())
+
+    def test_real_layout(self):
+        name, early, main = self.split_archive()
+        rec = self.check(early + main)
+        self.assertEqual([rec[k] for k in ("plain", "entries", "virtio_blk", "ext4", "init")],
+                         [2, 4, True, True, True])
+        self.assertEqual(rec["raw"], len(early) + len(gzip.decompress(main)))
+        self.assertEqual(rec["sha256"], sha(early + main))
+        self.assertEqual(self.code(early + main, B8_CPIO_ENTRIES=3), "b8-initrd entries")
+        self.assertEqual(self.code(early + main, B8_CPIO_MAX=rec["raw"]-1), "b8-initrd stream")
+        self.assertEqual(self.code(early + initrd_bytes()), "b8-initrd module")
+        self.assertEqual(self.code(early[:-1] + b"x" + main), "b8-initrd alignment")
+        self.assertEqual(self.code(early + early + main), "b8-initrd not gzip")
+        self.assertEqual(self.code(early), "b8-initrd not gzip")
+
+    def test_required_module_payloads(self):
+        name, early, main = self.split_archive()
+        self.path.write_bytes(early + main)
+        pin = dict(size=9, sha256=sha(b"xz module"))
+        self.assertTrue(self.ns.b8_initrd(self.path, KERNEL, {"/" + name: pin})["virtio_blk"])
+        self.path.write_bytes(early.replace(b"xz module", b"xx module") + main)
+        with self.assertRaises(self.ns.B7Error) as cm:
+            self.ns.b8_initrd(self.path, KERNEL, {"/" + name: pin})
+        self.assertEqual(cm.exception.code, "b8-initrd module digest")
+
+    def test_end_of_stream_and_padding(self):
+        data = gzip.decompress(initrd_bytes())
+        padded = data + bytes(-len(data) % 512)
+        self.assertTrue(self.check(gzip.compress(padded))["init"])
+        for extra in (b"x", initrd_bytes(), gzip.compress(b"")):
+            self.assertEqual(self.code(initrd_bytes() + extra), "b8-initrd tail")
+        self.assertEqual(self.code(gzip.compress(padded + b"x")), "b8-initrd tail")
+        self.assertEqual(self.code(gzip.compress(data + b"junk")), "b8-initrd tail")
+        main = initrd_bytes()
+        self.assertEqual(self.code(main[:-8] + bytes([main[-8] ^ 1]) + main[-7:]), "b8-initrd stream")
+
+    def test_bad_early_names_and_headers(self):
+        for name, reason in (("init", "prefix"), ("a/../b.xz", "path"), ("/etc/passwd.xz", "path"),
+                             ("a\0a.xz", "name"), ("a//b.xz", "path")):
+            data = cpio([(name, b"x")])
+            self.assertEqual(self.code(data + bytes(-len(data) % 512) + initrd_bytes()), "b8-initrd " + reason)
+        dup = cpio([("init", b"one"), ("init", b"two")])
+        self.assertEqual(self.code(gzip.compress(dup)), "b8-initrd duplicate")
+        self.assertEqual(self.code(gzip.compress(dup.replace(b"one\0", b"one1"))), "b8-initrd padding")
+
     def test_rejections(self):
         self.assertEqual(self.code(b"\x28\xb5\x2f\xfd" + b"\0" * 200), "b8-initrd not gzip")        # zstd frame
         self.assertEqual(self.code(b"\xfd7zXZ\0" + b"\0" * 200), "b8-initrd not gzip")
