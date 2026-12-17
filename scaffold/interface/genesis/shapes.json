@@ -1,0 +1,19 @@
+[
+  {"id":"breathe","on":"rest","field":"blob","head":"blob-1","motion":"normal"},
+  {"id":"perk","on":"listen","field":"perk","head":"wisp-1","motion":"pulse"},
+  {"id":"shrug","on":"unknown","field":"shrug","head":"blob-2","motion":"glitch"},
+  {"id":"laugh-ripple","on":"speak","field":"wave","head":"genie-1","motion":"ripple"},
+  {"id":"node-graph","on":"explain","field":"graph","motion":"flow"},
+  {"id":"split-compare","on":"compare","field":"pair","motion":"wind"},
+  {"id":"timeline","on":"history","field":"line","motion":"flow"},
+  {"id":"ring","on":"progress","field":"ring","motion":"pulse"},
+  {"id":"path","on":"steps","field":"path","motion":"flow"},
+  {"id":"compass","on":"navigate","field":"compass","motion":"normal"},
+  {"id":"mini-window","on":"code","field":"window","motion":"hash"},
+  {"id":"mini-playfield","on":"game","field":"play","motion":"pulse"},
+  {"id":"star-whorl","on":"materialize","field":"spiral","motion":"flow"},
+  {"id":"sleep","on":"sleep","field":"sleep","motion":"wind"},
+  {"id":"awake","on":"wake","field":"perk","motion":"pulse"},
+  {"id":"broken","on":"failure","field":"shrug","motion":"glitch"},
+  {"id":"constellation","on":"menu","field":"buds","motion":"pulse"}
+]

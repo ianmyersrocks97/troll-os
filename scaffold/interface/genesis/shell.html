@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-hg-contrast="normal" data-hg-motion="full">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'">
+<title>HexGenieOS · Local desk</title>
+<style>/*STYLE*/</style>
+<body>
+<header>
+  <h1><span aria-hidden="true">[ # ]</span> HEXGENIE<span>OS</span></h1>
+  <div id="place">HOME</div>
+  <div class="identity"><span class="on">* LOCAL</span> <time id="clock"></time></div>
+</header>
+<main>
+  <section id="figure" aria-label="Genie">
+    <div id="stage">
+      <canvas aria-hidden="true"></canvas>
+      <button id="heart" aria-label="Open the Genie menu" aria-expanded="false"></button>
+      <div id="buds" aria-label="Launch menus" hidden></div>
+      <div id="meter" hidden></div>
+    </div>
+    <p id="state"><span id="face">Butler</span> <span id="action">Ready</span></p>
+    <div id="response" aria-live="polite">Hold the Genie or type “menu” to begin.</div>
+    <button id="return" hidden>↖ Return home</button>
+  </section>
+  <section id="surface" aria-label="Workspace" hidden>
+    <div class="panelTitle"><h2 tabindex="-1" id="title"></h2><button id="close" aria-label="Close panel">[ Esc ]</button></div>
+    <div id="content"></div>
+    <div id="notice" role="status"></div>
+  </section>
+</main>
+<footer>
+  <form id="prompt" autocomplete="off">
+    <label for="command" id="prefix" aria-label="Local command">&gt;_</label>
+    <input id="command" maxlength="480" autocomplete="off" spellcheck="false" placeholder="Type a sentence or a command" aria-label="Type a sentence or a command">
+    <button type="submit" id="go" aria-label="Run local command">[ Enter ]</button>
+  </form>
+  <div class="lower"><span id="keyHelp">F2 Menu · ? Help</span><span id="offline">Offline · Local tools</span></div>
+</footer>
+<template id="license">FONT_LICENSE</template>
+<noscript>This local interface needs JavaScript. The text-only reference is available in desk.txt.</noscript>
+<script>/*APP*/</script>
+</body></html>

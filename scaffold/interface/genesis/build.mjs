@@ -1,0 +1,52 @@
+import {createHash} from 'node:crypto'
+import {readFileSync, writeFileSync, readdirSync} from 'node:fs'
+import {resolve,join} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {cityRequire,pinned} from '../grid05a/build.mjs'
+import {loadShape} from './words.mjs'
+
+const here=import.meta.dirname.replaceAll('\\','/')
+const root=resolve(process.env.CITY_ROOT||'C:/Repos/hexgenie-city').replaceAll('\\','/')
+const read=name=>readFileSync(join(here,name),'utf8').replaceAll('\r','')
+const sha=data=>createHash('sha256').update(data).digest('hex')
+function verified(path,hash){
+  const bytes=readFileSync(path)
+  if(sha(bytes)!==hash)throw Error('Input changed: '+path)
+  return bytes
+}
+
+export async function build(){
+  pinned('package-lock.json')
+  const vite=await import(pathToFileURL(cityRequire.resolve('vite')))
+  const atlas=pinned('src/renderer/atlas.png')
+  const font=verified(process.env.HG_FONT||'C:/lbf-work/lb016/tools/materials/fonts/JetBrainsMono-Bold.ttf',
+    '5590990c82e097397517f275f430af4546e1c45cff408bde4255dad142479dcb')
+  const notice=verified(join(root,'src/renderer/atlas-OFL.txt'),'3d5fbb2d0e83919c8d9c6aa7a30e9554ef3448b0270f52a7520d49cc9ffa588f').toString().replaceAll('\r','')
+  const heads=JSON.parse(verified(join(root,'src/scenes/characters/heads.json'),
+    '4f14003b7de9829b3b4ecc7914968195e86ac84ba707a7eb32379eb85e602cac')).heads
+  if(heads.length!==48)throw Error('Character catalog mismatch')
+  const seeds=Object.fromEntries(heads.map(({file,size})=>[file.split('/').pop().split('.')[0],size]))
+  const notes=read('../../../receipts/g1-notes-view.json')
+  if(sha(notes)!=='a740eae5a24bba9428e26755d5b9aab37fa72a9a4d2409af7020eac45e5b8abb')throw Error('Unverified Notes view')
+  const result=await vite.build({
+    configFile:false,envFile:false,root:here,publicDir:false,logLevel:'error',
+    define:{__NOTES__:notes,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds)},
+    resolve:{alias:{city:root+'/src'}},
+    plugins:[{name:'city-inputs',enforce:'pre',load(id){
+      if(id.startsWith(root+'/src/'))return pinned(id.slice(root.length+1).split('?')[0]).toString('utf8')
+    }}],
+    build:{write:false,minify:false,lib:{entry:here+'/main.mjs',formats:['iife'],name:'HexGenesis'}}
+  })
+  const code=[result].flat()[0].output.find(item=>item.type==='chunk').code
+  const shapes=readdirSync(here+'/shapes').filter(name=>name.endsWith('.json')).sort().map(name=>loadShape(JSON.parse(read('shapes/'+name))))
+  return read('shell.html').replace('/*STYLE*/',()=>read('surface.css').replace('FONT_DATA',()=>font.toString('base64')))
+    .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
+    .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))
+}
+if(process.argv[1]===import.meta.filename){
+  const html=await build()
+  if(process.argv.includes('--check')){
+    if(read('HexGenieOS.html')!==html)throw Error('Rebuild HexGenieOS.html')
+  }else writeFileSync(join(here,'HexGenieOS.html'),html)
+  console.log('HexGenieOS.html',Buffer.byteLength(html),'bytes',sha(html))
+}
