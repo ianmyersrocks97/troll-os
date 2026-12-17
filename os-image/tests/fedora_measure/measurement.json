@@ -1,0 +1,379 @@
+{
+ "candidate": {
+  "candidate_json_sha256": "sha256:40d0901038d4a1e361911415eaa11bd5378a0565cd9c4204e6369590a7822ba8",
+  "kernel_core_sbom": "7.3.8-200.fc44",
+  "manifest": "sha256:1f8cdde337f8cb5d15b6cb7a715250b473be06a43d8d31390e59c746b4f9ff5d",
+  "repo": "quay.io/bootc-devel/fedora-bootc-44-minimal"
+ },
+ "checked_on": "2026-12-16",
+ "estimate": {
+  "assumptions": {
+   "block_bytes": 4096,
+   "factor": 2,
+   "factor_meaning": "one extracted copy in the builder + one installed copy; ostree hardlink dedup not credited",
+   "per_entry_overhead_bytes": 256,
+   "target_bytes": 10737418240
+  },
+  "breakeven_factor_milli_with_bib": 304,
+  "builder_1x_vs_overlay_5GiB": {
+   "basis": "fedora_min REPORT: measured expanded size must fit inside the overlay",
+   "fits": true,
+   "free_bytes": 4572545280
+  },
+  "expanded_1x_bytes": 796163840,
+  "expanded_conservative_bytes": 1592327680,
+  "fit_global_cap": {
+   "with_bib": {
+    "deficit_bytes": 1349926127,
+    "fits": false,
+    "margin_bytes": -1349926127,
+    "max_target_bytes": 9387492113,
+    "staged_compressed_bytes": 648687343,
+    "total_with_staging_and_expanded": 61349926127
+   },
+   "with_bib_1x_only": {
+    "deficit_bytes": 553762287,
+    "fits": false,
+    "margin_bytes": -553762287,
+    "max_target_bytes": 10183655953,
+    "staged_compressed_bytes": 648687343,
+    "total_with_staging_and_expanded": 60553762287
+   },
+   "without_bib": {
+    "deficit_bytes": 1141012200,
+    "fits": false,
+    "margin_bytes": -1141012200,
+    "max_target_bytes": 9596406040,
+    "staged_compressed_bytes": 439773416,
+    "total_with_staging_and_expanded": 61141012200
+   }
+  },
+  "installed_1x_vs_10GiB_target": {
+   "fits": true,
+   "free_bytes": 9941254400
+  },
+  "merged_1x_bytes": 796155136
+ },
+ "fetch": {
+  "credentials": "none",
+  "extraction": "none",
+  "method": "anonymous HTTPS GET; the public pull grant went to quay.io only, never to the CDN; blobs by pinned digest",
+  "redirect_host": "cdn01.quay.io"
+ },
+ "layers": [
+  {
+   "block_footprint_bytes": 790331392,
+   "compressed_bytes": 437929773,
+   "diff_id": "sha256:967be1527afd644882c7c5dda915fbaf3de3bc8562e4ae5751f993ddd6b56499",
+   "digest": "sha256:f042817b1d1c4db29a150f563e0465e944ef24ad929788e2800f55ab8c8fa1e8",
+   "entries_after_whiteout_markers": 22715,
+   "hazards": {
+    "abs_symlink": 352,
+    "absolute_name": 0,
+    "device_or_fifo": 0,
+    "dotdot_link": 1261,
+    "dotdot_name": 0,
+    "long_name": 0,
+    "nul_or_surrogate_name": 0,
+    "setuid_setgid": 8
+   },
+   "index": 0,
+   "kinds": {
+    "dir": 4463,
+    "hard": 582,
+    "reg": 14760,
+    "sym": 2910
+   },
+   "largest_files": [
+    [
+     "usr/lib/modules/7.3.8-200.fc44.x86_64/initramfs.img",
+     68501367
+    ],
+    [
+     "usr/bin/podman",
+     45416024
+    ],
+    [
+     "usr/bin/skopeo",
+     26205808
+    ],
+    [
+     "usr/lib/sysimage/rpm-ostree-base-db/rpmdb.sqlite",
+     20099072
+    ],
+    [
+     "usr/lib/modules/7.3.8-200.fc44.x86_64/vmlinuz",
+     19274088
+    ],
+    [
+     "usr/bin/bootc",
+     17914152
+    ],
+    [
+     "etc/udev/hwdb.bin",
+     13843333
+    ],
+    [
+     "usr/lib/modules/7.3.8-200.fc44.x86_64/System.map",
+     12877605
+    ],
+    [
+     "usr/share/misc/magic.mgc",
+     10794816
+    ],
+    [
+     "usr/libexec/podman/netavark",
+     9263264
+    ],
+    [
+     "usr/lib64/libpodman_sequoia.so.0",
+     7282216
+    ],
+    [
+     "usr/lib/modules/7.3.8-200.fc44.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.xz",
+     6524328
+    ],
+    [
+     "usr/share/hwdata/oui.txt",
+     6382842
+    ],
+    [
+     "usr/lib64/libcrypto.so.3.5.9",
+     5783496
+    ],
+    [
+     "usr/lib64/systemd/libsystemd-shared-259.10-1.fc44.so",
+     5689728
+    ],
+    [
+     "usr/lib/modules/7.3.8-200.fc44.x86_64/kernel/kernel/kheaders.ko.xz",
+     4897792
+    ],
+    [
+     "usr/lib/udev/hwdb.d/20-pci-vendor-model.hwdb",
+     4279083
+    ],
+    [
+     "usr/lib/efi/grub2/1:2.12-66.fc44/EFI/fedora/grubx64.efi",
+     4153768
+    ],
+    [
+     "usr/lib64/libdnf5.so.2",
+     3891376
+    ],
+    [
+     "etc/selinux/targeted/policy/policy.35",
+     3805990
+    ]
+   ],
+   "opaque_dirs_sample": [],
+   "opaque_markers": 0,
+   "regular_file_bytes_all_members": 737944846,
+   "tar_members": 22715,
+   "uncompressed_sha256": "sha256:967be1527afd644882c7c5dda915fbaf3de3bc8562e4ae5751f993ddd6b56499",
+   "uncompressed_tar_bytes": 753402368,
+   "whiteout_markers": 0,
+   "whiteout_targets_sample": []
+  },
+  {
+   "block_footprint_bytes": 16384,
+   "compressed_bytes": 443,
+   "diff_id": "sha256:da52c9448c9675ed2b33b484198285b8910c13611129a9c053d932dc1c760dfd",
+   "digest": "sha256:08072ed35329b54eaecc91278e63fe3ed78d87c2554d43882ce28714841995aa",
+   "entries_after_whiteout_markers": 4,
+   "hazards": {
+    "abs_symlink": 0,
+    "absolute_name": 0,
+    "device_or_fifo": 0,
+    "dotdot_link": 0,
+    "dotdot_name": 0,
+    "long_name": 0,
+    "nul_or_surrogate_name": 0,
+    "setuid_setgid": 0
+   },
+   "index": 1,
+   "kinds": {
+    "dir": 3,
+    "reg": 1
+   },
+   "largest_files": [
+    [
+     "usr/share/buildinfo/labels.json",
+     616
+    ]
+   ],
+   "opaque_dirs_sample": [],
+   "opaque_markers": 0,
+   "regular_file_bytes_all_members": 616,
+   "tar_members": 4,
+   "uncompressed_sha256": "sha256:da52c9448c9675ed2b33b484198285b8910c13611129a9c053d932dc1c760dfd",
+   "uncompressed_tar_bytes": 4096,
+   "whiteout_markers": 0,
+   "whiteout_targets_sample": []
+  }
+ ],
+ "merged": {
+  "block_footprint_bytes": 790339584,
+  "block_footprint_removed_by_whiteouts_bytes": 0,
+  "boot_artifacts": {
+   "classes": {
+    "boot_dir": {
+     "bytes": 0,
+     "entries": 1,
+     "paths": []
+    },
+    "bootupd_metadata": {
+     "bytes": 3854,
+     "entries": 13,
+     "paths": []
+    },
+    "efi_binaries": {
+     "bytes": 6183534,
+     "entries": 7,
+     "paths": [
+      "usr/lib/efi/grub2/1:2.12-66.fc44/EFI/fedora/grubx64.efi",
+      "usr/lib/efi/shim/16.1-7/EFI/BOOT/BOOTX64.EFI",
+      "usr/lib/efi/shim/16.1-7/EFI/BOOT/fbx64.efi",
+      "usr/lib/efi/shim/16.1-7/EFI/fedora/BOOTX64.CSV",
+      "usr/lib/efi/shim/16.1-7/EFI/fedora/mmx64.efi",
+      "usr/lib/efi/shim/16.1-7/EFI/fedora/shim.efi",
+      "usr/lib/efi/shim/16.1-7/EFI/fedora/shimx64.efi"
+     ]
+    },
+    "grub_files": {
+     "bytes": 5853506,
+     "entries": 312,
+     "paths": []
+    },
+    "kernel_initramfs": {
+     "bytes": 87775455,
+     "entries": 3,
+     "paths": [
+      "usr/lib/modules/7.3.8-200.fc44.x86_64/initramfs.img",
+      "usr/lib/modules/7.3.8-200.fc44.x86_64/vmlinuz"
+     ]
+    }
+   }
+  },
+  "entries": 22717,
+  "file_bytes": 737945462,
+  "module_dirs_file_bytes": {
+   "7.3.8-200.fc44.x86_64": 247221258
+  },
+  "top_level": {
+   "bin": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "boot": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "dev": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "etc": {
+    "block_footprint_bytes": 44797952,
+    "entries": 3099,
+    "file_bytes": 36665497
+   },
+   "home": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "lib": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "lib64": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "media": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "mnt": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "opt": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "ostree": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "proc": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "root": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "run": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "sbin": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "srv": {
+    "block_footprint_bytes": 0,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "sys": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "sysroot": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "tmp": {
+    "block_footprint_bytes": 4096,
+    "entries": 1,
+    "file_bytes": 0
+   },
+   "usr": {
+    "block_footprint_bytes": 745492480,
+    "entries": 19595,
+    "file_bytes": 701279965
+   },
+   "var": {
+    "block_footprint_bytes": 16384,
+    "entries": 5,
+    "file_bytes": 0
+   }
+  }
+ },
+ "schema_version": 1,
+ "trust_gap": [
+  "Layer bytes are verified against the registry-served manifest digest only (TLS + pinned sha256). The upstream cosign signature remains UNVERIFIED (no public key published); RPM signatures were not checked (no rpmdb read).",
+  "Only tar headers were parsed. File contents, the RPM database, SELinux labels/xattrs and executable behaviour were not inspected, so package identity and licence status are unchanged from fedora_min (no clearance).",
+  "Sizes are for candidate A's two layers only. bootc-image-builder expanded size, the application payload, container-storage and ostree-repo overhead and any boot/disk image are unmeasured; factor 2 is an assumption.",
+  "Candidate A is a development-registry artifact; tag location/naming may change. fedora_min files are not committed to Git (untracked), so the pin set is frozen here by sha256 of candidate.json only."
+ ],
+ "work": "fedora_measure: expanded size of candidate A (data only, inert scan)"
+}

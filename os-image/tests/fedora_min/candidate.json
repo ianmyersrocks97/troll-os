@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "work": "fedora-min metadata candidate (research only; no pull, no boot, no signing)",
+  "checked_at": "2026-12-17",
+  "meta_dir_default": "D:/hive-work/genesis-checks-1217/fedora-min",
+  "dev_minimal": {
+    "repo": "quay.io/bootc-devel/fedora-bootc-44-minimal",
+    "signed_repo": "quay.io/konflux-fedora/bootc-tenant/fedora-bootc-44-minimal",
+    "index": {"file": "devmin-index.json", "digest": "sha256:ab9dc30a567cf8f3173e7a3ec9e86883dbd7425fc05e471abd77af218cc27a4b"},
+    "manifest": {"file": "devmin-manifest-amd64.json", "digest": "sha256:1f8cdde337f8cb5d15b6cb7a715250b473be06a43d8d31390e59c746b4f9ff5d"},
+    "config": {"file": "devmin-config-amd64.json", "digest": "sha256:2691a32d34069a806b49ff9871e6d4fc3defff0486a83c129bd259d73aeb6c89"},
+    "layers": [
+      {"digest": "sha256:f042817b1d1c4db29a150f563e0465e944ef24ad929788e2800f55ab8c8fa1e8", "size": 437929773},
+      {"digest": "sha256:08072ed35329b54eaecc91278e63fe3ed78d87c2554d43882ce28714841995aa", "size": 443}
+    ],
+    "diff_ids": [
+      "sha256:967be1527afd644882c7c5dda915fbaf3de3bc8562e4ae5751f993ddd6b56499",
+      "sha256:da52c9448c9675ed2b33b484198285b8910c13611129a9c053d932dc1c760dfd"
+    ],
+    "compressed_layer_bytes": 437930216,
+    "revision": "c880c9dc9036d70f28adee67b90e0f886f28ca9c",
+    "version_label": "44",
+    "sig_manifest": {"file": "devmin-sig.json", "digest": "sha256:e2046574eb2e7b734d0fe23571337b7b75adca488794ecd580c7f21f4ff0921e"},
+    "sig_payload": {"file": "devmin-sig-payload.json", "digest": "sha256:9938423dea96d3020aa0774db470c40955df23a6bf3c4dae1a862dcb351ff17b"},
+    "att_manifest": {"file": "devmin-att.json", "digest": "sha256:773f7c294a5ae056b2bd5c92026ffa3b117576ef54e4c58af820b0bd1949b729"},
+    "att_blob": {"file": "devmin-att-dsse.json", "digest": "sha256:8104f950f20d42128b21f9e820048823f39ec4d52837e222d2b1b960406fc2e1"},
+    "att_key_id": "SHA256:3+PomDaRt4L952Jh/EljmSu11AMZ6TRWPmbzMpV50BA",
+    "sbom_manifest": {"file": "devmin-sbom-manifest.json", "digest": "sha256:e8159e5fe66a76b2bb35c9ddad584a72ce9615e3a5b4f761b6618013b907e504"},
+    "sbom_blob": {"file": "devmin-sbom.spdx.json", "digest": "sha256:9d834ecb9c9d81195c10bd408f9b5d47aae3d30ae7ef047cb3f35dc01a51f95b"},
+    "sbom_counts": {"rpm": 240, "golang": 182, "generic": 4789, "oci": 3},
+    "kernel_core": "7.3.8-200.fc44",
+    "unresolved_classes": {"licenseref:generic": 1329, "licenseref:rpm": 10, "noassertion:generic": 1, "noassertion:golang": 180, "noassertion:oci": 3},
+    "required_rpms": ["bootc", "bootupd", "ostree", "kernel-core", "systemd", "dnf5", "fedora-gpg-keys", "selinux-policy-targeted"]
+  },
+  "official_standard": {
+    "repo": "quay.io/fedora/fedora-bootc",
+    "mirror": "registry.fedoraproject.org/fedora-bootc",
+    "index": {"file": "index-44.json", "digest": "sha256:4156140fab1f29007e4ab10bc892aab39ceac7517963e5b25a388fe2c563b02e"},
+    "manifest": {"file": "manifest-amd64.json", "digest": "sha256:3ba51eda4de9d8fff84fecff3e93af2ff0c134927c76ff0022968f53c681f3db"},
+    "config": {"file": "config-amd64.json", "digest": "sha256:2081f1f998fa43d9927e85dadcb052eff926c7419370ef75690688178d483838"},
+    "layer_count": 65,
+    "compressed_layer_bytes": 1055242124,
+    "kernel_label": "7.3.9-200.fc44.x86_64",
+    "version_label": "44.20261216.0",
+    "referrers": ["referrers-index.json", "referrers-amd.json"]
+  },
+  "fedora_key": {
+    "file": "keys/RPM-GPG-KEY-fedora-44-primary",
+    "sha256": "93642aec521a1e5e96dd715f7ae0ec0850ebc9de09a94ce03cae5263f26cc18a",
+    "fingerprint": "36F612DCF27F7D1A48A835E4DBFCF71C6D9F90A6",
+    "uid_contains": "fedora-44-primary@fedoraproject.org"
+  },
+  "budget": {
+    "cap": 60000000000,
+    "preserved_old": 43002783744,
+    "overlay": 5368709120,
+    "target": 12884901888,
+    "context": 1843200,
+    "bib_compressed": 208913927,
+    "old_recipe_staged": 4092720192,
+    "old_recipe_total_before_staging": 61256394752,
+    "old_recipe_excess": 1256394752,
+    "old_recipe_deficit_with_staging": 5349114944,
+    "count_once_before_staging_diagnostic": 55303956480
+  }
+}
