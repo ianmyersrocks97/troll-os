@@ -14,6 +14,7 @@ sys.path[:0] = [str(PREV), str(HERE)]
 import run as base
 import proof
 import virtual
+import volatile
 from proof import need, canonical
 
 PARENT = "79a409f57c1f01fa53801ac632d6b3b627ca7627d705f8a45ee977ba4a685797"
@@ -29,7 +30,7 @@ def review():
     need(earlier["review"] == parent and earlier["status"] == "resolver-verified" and earlier["cleaned"]
          and earlier["preserved"] and earlier["exit"] == 0, "prior verification")
     pins = dict(resolver=parent, source_trial=RESULT)
-    for name in ("launch.py", "proof.py", "virtual.py", "guest.py"):
+    for name in ("launch.py", "proof.py", "virtual.py", "guest.py", "volatile.py"):
         path = HERE/name
         need(base.stamp(path)["size"] < 125000, "source size")
         pins[name] = base.sha(path.read_bytes())
@@ -44,6 +45,7 @@ def guard(trial=None):
 
 def preflight():
     guard()
+    volatile.resources(4)
     version, hashes = review()
     witness, seed, names, host = base.preflight()
     need(witness["review"] == PARENT and witness["media_sha256"] == base.b6.B6_MEDIA, "unverified input")
@@ -121,24 +123,21 @@ def execute(witness,seed,names,host,authorization):
     trial.mkdir(mode=0o700)
     need(trial.resolve(strict=True) == trial and trial.parent == base.CHECKS, "trial path")
     print("Evidence directory",trial,flush=True)
-    scratch = trial/"tmp"
-    scratch.mkdir(mode=0o700)
     witness.update(result="FAIL",cleaned=False,preserved=False)
     try:
         try:
-            env = dict(base.SAFE_ENV,TMPDIR=str(scratch),HOME=str(scratch),XDG_CACHE_HOME=str(scratch),
-                       LD_LIBRARY_PATH=":".join(str(base.QROOT/x) for x in
-                                                ("usr/lib/x86_64-linux-gnu","lib/x86_64-linux-gnu")))
-            witness["seed_medium_sha256"] = base.prepare(scratch,seed,env)
-            base.resources(host)
-            need(authorization == review()[0] and base.disks() == witness["before"]
-                 and base.toolchain(host) == witness["library_update"], "input changed")
-            raw = virtual.monitor(base,scratch,env,witness,guard,drives(scratch),args(scratch))
-            guard(trial)
-            observations(witness,raw,names,trial)
+            with volatile.fresh(base,trial,guard,witness) as (scratch,check):
+                env = dict(base.SAFE_ENV,TMPDIR=str(scratch),HOME=str(scratch),XDG_CACHE_HOME=str(scratch),
+                           LD_LIBRARY_PATH=":".join(str(base.QROOT/x) for x in
+                                                    ("usr/lib/x86_64-linux-gnu","lib/x86_64-linux-gnu")))
+                witness["seed_medium_sha256"] = base.prepare(scratch,seed,env)
+                base.resources(host)
+                need(authorization == review()[0] and base.disks() == witness["before"]
+                     and base.toolchain(host) == witness["library_update"], "input changed")
+                raw = virtual.monitor(base,scratch,env,witness,check,drives(scratch),args(scratch))
+                guard(trial)
+                observations(witness,raw,names,trial)
         finally:
-            base.clean(scratch,trial)
-            witness["cleaned"] = True
             need(base.disks() == witness["before"] and authorization == review()[0]
                  and base.toolchain(host) == witness["library_update"], "postflight change")
             witness["preserved"] = True

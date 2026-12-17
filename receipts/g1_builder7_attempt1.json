@@ -1,0 +1,45 @@
+{
+  "activation": false,
+  "cleaned": true,
+  "discarded_overlay_sha256": "f5a3826c146ec59fffb26b8cca51a6317786d30a4fba44669e37cbbfb22d6515",
+  "elapsed": 422.0,
+  "elapsed_seconds": 531.941,
+  "ended": "2026-12-17T06:00:21.096196+00:00",
+  "evidence_commit": "310ec85",
+  "exit": 0,
+  "expected_count": 78,
+  "files_sha256": {
+    "diagnostic-status.json": "341f53e189567144d12a0cf5bdde5507c728ed866c85556b5033220534cb94fd",
+    "diagnostic.json": "4de41e018fe860b9e5048fa0074e396a2df1c69db8e7c216aa6da6a267e4441e",
+    "evidence.json": "04324b1a791a9d9bba9082ede26317f5504e4810d81f882ab6d2c71106f8b049"
+  },
+  "media_sha256": "814cda2f81d0a26f9195d4e561f9e5ca0e142508eb596e0a867792ee86bec45a",
+  "overlay_bytes": 1152057344,
+  "package_sha256": "f1b2c678586af74bec0f4a8bc099b90495d3d21a6b9a2d43e1902b6990618021",
+  "policy": "SIGKILL timed-out guest process group. Disposable overlay removed after guest shutdown.",
+  "preserved": true,
+  "reason": "install-timeout",
+  "review": "fd72bbec6209795babf64c3e229fb9121eaa1b1a46df4a3b5debea9eafacd310",
+  "seed_sha256": "b1fcda575005979d41da7471ebe575a33bd7a7c226489fb5724ebb4e5685868a",
+  "signed": {
+    "errors": [],
+    "expected": 391,
+    "files": 391,
+    "signature": "verified"
+  },
+  "stage": "install",
+  "stages": [
+    "layout",
+    "expect",
+    "tools",
+    "prepare",
+    "probe",
+    "install",
+    "clean"
+  ],
+  "started": "2026-12-17T05:51:16.725299+00:00",
+  "status": "FAILED",
+  "system_boot": false,
+  "target_removed": true,
+  "wall_limit_seconds": 420
+}
