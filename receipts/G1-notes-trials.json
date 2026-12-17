@@ -1,0 +1,176 @@
+{
+  "trials": {
+    "gw7": {
+      "revision": "6317c26db0c302b98777201f04176657cd2dd5aa",
+      "payload": "92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34",
+      "elapsed_seconds": 445.375,
+      "observed": false,
+      "serial_valid": null,
+      "pause_status": {
+        "continued": "running",
+        "paused": "paused"
+      },
+      "qmp_events": [
+        "STOP",
+        "RESUME",
+        "SHUTDOWN"
+      ],
+      "shutdown": [
+        {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      ],
+      "exit": 0,
+      "observation_sha256": "caba2e6bd3d51cc604f76402a46c399d1161a4cd3950a9896f2ef396c5a7b475",
+      "payload_exit": null,
+      "checks": null,
+      "published": false
+    },
+    "gw8": {
+      "revision": "d55dea8cb254db24e8ff5b08ac827f7d2c9ed835",
+      "payload": "92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34",
+      "elapsed_seconds": 374.617,
+      "observed": true,
+      "serial_valid": 3,
+      "pause_status": {
+        "continued": "running",
+        "paused": "paused"
+      },
+      "qmp_events": [
+        "STOP",
+        "RESUME",
+        "SHUTDOWN"
+      ],
+      "shutdown": [
+        {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      ],
+      "exit": 0,
+      "observation_sha256": "906bc10eeebc8c8f16319dc57a9c574f3d470311e0777143f537ccfbd087a6cc",
+      "payload_exit": 2,
+      "checks": {
+        "after_import_free": 2925461504,
+        "backend_named": true,
+        "bad_field": false,
+        "before_import_free": 4073689088,
+        "database": true,
+        "direct_alias": 3,
+        "direct_answer": true,
+        "direct_generated": 2,
+        "direct_header": 2,
+        "direct_http": 200,
+        "direct_model": true,
+        "direct_ms": 6379,
+        "direct_output": 2,
+        "direct_tokens": 36,
+        "disabled": 500,
+        "duplicate_denied": true,
+        "error_code": -1,
+        "failed_line": 255,
+        "fallback_alias": 1,
+        "fallback_answer": true,
+        "fallback_generated": 2,
+        "fallback_header": 2,
+        "fallback_http": 200,
+        "fallback_model": true,
+        "fallback_ms": 498,
+        "fallback_output": 2,
+        "fallback_tokens": 36,
+        "file_denied": true,
+        "hashes": true,
+        "http": 200,
+        "image_verified": true,
+        "info_ms": 6408,
+        "invalid": 401,
+        "missing": 401,
+        "models_http": 200,
+        "no_gpu": true,
+        "no_key": true,
+        "note0_date": 20270119,
+        "note0_inputs": 81,
+        "note0_ms": 6765,
+        "note0_outputs": 11,
+        "note1_date": 20270408,
+        "note1_inputs": 81,
+        "note1_ms": 5682,
+        "note1_outputs": 11,
+        "offline": true,
+        "pod_exit": 0,
+        "policy_bound": true,
+        "pull_ms": 206532,
+        "remaining_root": 2925461504,
+        "reopened": true,
+        "rootless": true,
+        "stage": 12,
+        "success": false,
+        "timed_out": true,
+        "total_ms": 275882,
+        "url_denied": true
+      },
+      "published": false
+    },
+    "gw9": {
+      "revision": "f281e87cd2ef87a13b15f85f826ced80909fd160",
+      "payload": "3b6eb2e3d570259f430b710fa96dd4adff2701cd0c519e554f5202c073f1662f",
+      "elapsed_seconds": 281.624,
+      "observed": true,
+      "serial_valid": 3,
+      "pause_status": {
+        "continued": "running",
+        "paused": "paused"
+      },
+      "qmp_events": [
+        "STOP",
+        "RESUME",
+        "SHUTDOWN"
+      ],
+      "shutdown": [
+        {
+          "guest": true,
+          "reason": "guest-shutdown"
+        }
+      ],
+      "exit": 0,
+      "observation_sha256": "45d6c0f83ac885d5c34bcc7af84a25005ea2d35050746f4f4ea365328e0dc646",
+      "payload_exit": 2,
+      "checks": {
+        "after_import_free": 2881830912,
+        "bad_field": false,
+        "before_import_free": 4074700800,
+        "database": true,
+        "error_code": -1,
+        "failed_line": 201,
+        "file_denied": true,
+        "hashes": true,
+        "http": 503,
+        "image_verified": true,
+        "info_ms": 4468,
+        "invalid": 401,
+        "missing": 401,
+        "models_http": 200,
+        "no_gpu": true,
+        "no_key": true,
+        "offline": true,
+        "pod_exit": 0,
+        "proxy_exit": 0,
+        "pull_ms": 168224,
+        "remaining_root": 2881830912,
+        "rootless": true,
+        "stage": 9,
+        "stop_exit": 0,
+        "success": false,
+        "timed_out": true,
+        "total_ms": 207598,
+        "url_denied": true
+      },
+      "published": false
+    }
+  },
+  "admission": false,
+  "production": false,
+  "host_sleep": false,
+  "readiness_fix_guest_tested": false
+}

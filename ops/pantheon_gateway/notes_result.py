@@ -16,10 +16,10 @@ from review_job import MEDIA, MODEL, collect, require, validate
 from scaffold.runner.genie_documents import read, encode, sha
 from scaffold.durable import receipt_effect
 
-REVISION = "d55dea8cb254db24e8ff5b08ac827f7d2c9ed835"
-DIGEST = "92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34"
+REVISION = "f281e87cd2ef87a13b15f85f826ced80909fd160"
+DIGEST = "3b6eb2e3d570259f430b710fa96dd4adff2701cd0c519e554f5202c073f1662f"
 STORE = ROOT / "runtime/notes-cpu"
-TAG = "gw8"
+TAG = "gw9"
 
 
 def guard():
@@ -30,7 +30,7 @@ def guard():
 
 def verify_guest():
     guard()
-    payload = MEDIA / "integration/artifacts/pantheon-gateway/gw7.tar"
+    payload = MEDIA / "integration/artifacts/pantheon-gateway/gw9.tar"
     require(payload.resolve() == payload and payload.stat().st_nlink == 1)
     with payload.open("rb") as stream:
         require(hashlib.file_digest(stream, "sha256").hexdigest() == DIGEST)
@@ -46,6 +46,7 @@ def verify_guest():
     require(obs["mode"] == "nanbeige" and obs["payload_exit"] == 0)
     checks = host["guest"]["payload"]["checks"]
     validate(checks)
+    require(type(checks.get("stop_exit")) is int and checks["stop_exit"] == 0)
     require(host["serial_valid"] in (2, 3))
     require(host["pause_status"] == {"paused":"paused", "continued":"running"})
     require(host["pause_end"] - host["pause_start"] >= 2 and

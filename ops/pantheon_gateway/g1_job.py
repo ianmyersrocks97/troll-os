@@ -5,12 +5,30 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 JOB = "HX-G1-CPU"
 QUESTION = "What is 2 + 2? Reply with only the digit."
 BACKENDS = ("a2-nanbeige", "openai/a2-nanbeige")
 ALIASES = BACKENDS + ("local-second", "hive-default")
 DECISION = "3dd0d07358fe34f1474da429aeb5f5e146eabbe434754e2daaa29afa9d46e534"
+
+
+def wait_for_backend(backend, query, token, window):
+    """Retry only transient failures of the read-only health probe during cold start."""
+    deadline = time.monotonic() + window
+    while backend.poll() is None:
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise TimeoutError("CPU readiness window exhausted")
+        try:
+            result = query("/health", key=token, timeout=min(5, left))
+        except (ConnectionRefusedError, ConnectionResetError, TimeoutError):
+            result = {}
+        if result.get("status") == "ok" and time.monotonic() < deadline:
+            return
+        time.sleep(min(.1, max(0, deadline - time.monotonic())))
+    raise RuntimeError("CPU backend exited during startup")
 
 
 def validate(data, alias, *, measured=None):

@@ -194,17 +194,7 @@ def run(scratch):
                 need(state[marker] in (401,403))
             state["stage"] = 9
             backend = cpu(auth, token)
-            deadline = time.monotonic() + remaining(85)
-            while time.monotonic() < deadline:
-                need(backend.poll() is None)
-                try:
-                    if probe.query("/health", key=token).get("status") == "ok":
-                        break
-                except (ConnectionRefusedError, ConnectionResetError):
-                    pass
-                time.sleep(.1)
-            else:
-                raise TimeoutError
+            g1_job.wait_for_backend(backend, probe.query, token, remaining(85))
             props = probe.query("/props", key=token)
             need(props["total_slots"] == 1 and props["default_generation_settings"]["n_ctx"] == 4096)
             state["stage"] = 10
