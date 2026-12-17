@@ -1,0 +1,830 @@
+{
+  "archive_sha256": "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e",
+  "build": "b12977",
+  "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+  "constants": {
+    "GGML_BACKEND_DEVICE_TYPE_CPU": 0,
+    "GGML_STATUS_SUCCESS": 0,
+    "GGML_TYPE_F32": 0,
+    "LLAMA_LAZY_MODE_OFF": 0,
+    "LLAMA_LOAD_MODE_NONE": 0,
+    "LLAMA_SPLIT_MODE_NONE": 0,
+    "O_BINARY": 32768,
+    "O_RDONLY": 0
+  },
+  "convention": "cdecl",
+  "functions": {
+    "_fdopen": {
+      "dll": "ucrtbase.dll",
+      "managed": {
+        "Completion": "IntPtr(Int32, String)"
+      },
+      "native": "FILE*(int, const char*)"
+    },
+    "_open_osfhandle": {
+      "dll": "ucrtbase.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr, Int32)"
+      },
+      "native": "int(intptr_t, int)"
+    },
+    "fclose": {
+      "dll": "ucrtbase.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr)"
+      },
+      "native": "int(FILE*)"
+    },
+    "ggml_add": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Worker": "IntPtr(IntPtr, IntPtr, IntPtr)"
+      },
+      "native": "ggml_tensor*(ggml_context*, ggml_tensor*, ggml_tensor*)"
+    },
+    "ggml_backend_dev_count": {
+      "dll": "ggml.dll",
+      "managed": {
+        "Completion": "UIntPtr()",
+        "Worker": "UIntPtr()"
+      },
+      "native": "size_t(void)"
+    },
+    "ggml_backend_dev_get": {
+      "dll": "ggml.dll",
+      "managed": {
+        "Completion": "IntPtr(UIntPtr)",
+        "Worker": "IntPtr(UIntPtr)"
+      },
+      "native": "ggml_backend_dev_t(size_t)"
+    },
+    "ggml_backend_dev_type": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr)",
+        "Worker": "Int32(IntPtr)"
+      },
+      "native": "enum ggml_backend_dev_type(ggml_backend_dev_t)"
+    },
+    "ggml_backend_load": {
+      "dll": "ggml.dll",
+      "managed": {
+        "Completion": "IntPtr(String)",
+        "Worker": "IntPtr(String)"
+      },
+      "native": "ggml_backend_reg_t(const char*)"
+    },
+    "ggml_build_forward_expand": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Worker": "Void(IntPtr, IntPtr)"
+      },
+      "native": "void(ggml_cgraph*, ggml_tensor*)"
+    },
+    "ggml_free": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Worker": "Void(IntPtr)"
+      },
+      "native": "void(ggml_context*)"
+    },
+    "ggml_get_data_f32": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Worker": "IntPtr(IntPtr)"
+      },
+      "native": "float*(const ggml_tensor*)"
+    },
+    "ggml_graph_compute_with_ctx": {
+      "dll": "ggml-cpu-x64.dll",
+      "managed": {
+        "Worker": "Int32(IntPtr, IntPtr, Int32)"
+      },
+      "native": "enum ggml_status(ggml_context*, ggml_cgraph*, int)"
+    },
+    "ggml_init": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Worker": "IntPtr(Init)"
+      },
+      "native": "ggml_context*(ggml_init_params)"
+    },
+    "ggml_log_set": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Completion": "Void(Logger, IntPtr)"
+      },
+      "native": "void(ggml_log_callback, void*)"
+    },
+    "ggml_new_graph_custom": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Worker": "IntPtr(IntPtr, UIntPtr, Byte)"
+      },
+      "native": "ggml_cgraph*(ggml_context*, size_t, bool)"
+    },
+    "ggml_new_tensor_1d": {
+      "dll": "ggml-base.dll",
+      "managed": {
+        "Worker": "IntPtr(IntPtr, Int32, Int64)"
+      },
+      "native": "ggml_tensor*(ggml_context*, enum ggml_type, int64_t)"
+    },
+    "llama_backend_free": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Void()",
+        "Worker": "Void()"
+      },
+      "native": "void(void)"
+    },
+    "llama_backend_init": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Void()",
+        "Worker": "Void()"
+      },
+      "native": "void(void)"
+    },
+    "llama_context_default_params": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "ContextParams()"
+      },
+      "native": "llama_context_params(void)"
+    },
+    "llama_decode": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr, Batch)"
+      },
+      "native": "int32_t(llama_context*, llama_batch)"
+    },
+    "llama_free": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Void(IntPtr)"
+      },
+      "native": "void(llama_context*)"
+    },
+    "llama_get_logits_ith": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "IntPtr(IntPtr, Int32)"
+      },
+      "native": "float*(llama_context*, int32_t)"
+    },
+    "llama_init_from_model": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "IntPtr(IntPtr, ContextParams)"
+      },
+      "native": "llama_context*(llama_model*, llama_context_params)"
+    },
+    "llama_log_set": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Void(Logger, IntPtr)"
+      },
+      "native": "void(ggml_log_callback, void*)"
+    },
+    "llama_model_default_params": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "ModelParams()"
+      },
+      "native": "llama_model_params(void)"
+    },
+    "llama_model_free": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Void(IntPtr)"
+      },
+      "native": "void(llama_model*)"
+    },
+    "llama_model_get_vocab": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "IntPtr(IntPtr)"
+      },
+      "native": "const llama_vocab*(const llama_model*)"
+    },
+    "llama_model_load_from_file_ptr": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "IntPtr(IntPtr, ModelParams)"
+      },
+      "native": "llama_model*(FILE*, llama_model_params)"
+    },
+    "llama_n_ctx": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "UInt32(IntPtr)"
+      },
+      "native": "uint32_t(const llama_context*)"
+    },
+    "llama_n_ctx_seq": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "UInt32(IntPtr)"
+      },
+      "native": "uint32_t(const llama_context*)"
+    },
+    "llama_n_seq_max": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "UInt32(IntPtr)"
+      },
+      "native": "uint32_t(const llama_context*)"
+    },
+    "llama_n_threads": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr)"
+      },
+      "native": "int32_t(llama_context*)"
+    },
+    "llama_n_threads_batch": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr)"
+      },
+      "native": "int32_t(llama_context*)"
+    },
+    "llama_supports_gpu_offload": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Byte()",
+        "Worker": "Boolean:I1()"
+      },
+      "native": "bool(void)"
+    },
+    "llama_tokenize": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr, Byte[], Int32, out Int32[], Int32, Byte, Byte)"
+      },
+      "native": "int32_t(const llama_vocab*, const char*, int32_t, llama_token*, int32_t, bool, bool)"
+    },
+    "llama_vocab_bos": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr)"
+      },
+      "native": "llama_token(const llama_vocab*)"
+    },
+    "llama_vocab_eos": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr)"
+      },
+      "native": "llama_token(const llama_vocab*)"
+    },
+    "llama_vocab_n_tokens": {
+      "dll": "llama.dll",
+      "managed": {
+        "Completion": "Int32(IntPtr)"
+      },
+      "native": "int32_t(const llama_vocab*)"
+    }
+  },
+  "header_sha256": {
+    "ggml-alloc.h": "d114067f9099c4a0e2bbc0625c676d4894d9cf0ea27168ee072c7de0e71bb51d",
+    "ggml-backend.h": "31879e16308b7894f2156d34d0fb4fbf62e919c11799ebe656e5f9b2d2415052",
+    "ggml-cpu.h": "316279e004cdeb8e6ef78599acb602bf79a8abdf897fed9fd1914808c1518c6e",
+    "ggml-opt.h": "3586de1bc8a934b5c72339e2b6937b0641e8f149b512231e666f67de0736eea2",
+    "ggml.h": "b9d78326a718c78caadb2d64663026853f3995587bbce6faf1a35baf1057cbc1",
+    "gguf.h": "108cb431b4e2c04e1ff1f1f21a8588a019da7d1f24ceca610d0d1ff0e24769fa",
+    "llama.h": "c959c06ffe64453f92101420bcd152dae5874a7751232b84679bb637322580a0"
+  },
+  "layouts": {
+    "Batch": {
+      "alignment": 8,
+      "fields": {
+        "count": {
+          "managed": "Int32",
+          "native": "n_tokens",
+          "offset": 0,
+          "size": 4,
+          "type": "int32_t"
+        },
+        "embeddings": {
+          "managed": "IntPtr",
+          "native": "embd",
+          "offset": 16,
+          "size": 8,
+          "type": "float*"
+        },
+        "logits": {
+          "managed": "IntPtr",
+          "native": "logits",
+          "offset": 48,
+          "size": 8,
+          "type": "int8_t*"
+        },
+        "positions": {
+          "managed": "IntPtr",
+          "native": "pos",
+          "offset": 24,
+          "size": 8,
+          "type": "llama_pos*"
+        },
+        "seqCounts": {
+          "managed": "IntPtr",
+          "native": "n_seq_id",
+          "offset": 32,
+          "size": 8,
+          "type": "int32_t*"
+        },
+        "seqIds": {
+          "managed": "IntPtr",
+          "native": "seq_id",
+          "offset": 40,
+          "size": 8,
+          "type": "llama_seq_id**"
+        },
+        "tokens": {
+          "managed": "IntPtr",
+          "native": "token",
+          "offset": 8,
+          "size": 8,
+          "type": "llama_token*"
+        }
+      },
+      "native": "llama_batch",
+      "size": 56
+    },
+    "ContextParams": {
+      "alignment": 8,
+      "fields": {
+        "abort": {
+          "managed": "IntPtr",
+          "native": "abort_callback",
+          "offset": 128,
+          "size": 8,
+          "type": "ggml_abort_callback"
+        },
+        "abortData": {
+          "managed": "IntPtr",
+          "native": "abort_callback_data",
+          "offset": 136,
+          "size": 8,
+          "type": "void*"
+        },
+        "attention": {
+          "managed": "Int32",
+          "native": "attention_type",
+          "offset": 48,
+          "size": 4,
+          "type": "enum llama_attention_type"
+        },
+        "attn": {
+          "managed": "Single",
+          "native": "yarn_attn_factor",
+          "offset": 68,
+          "size": 4,
+          "type": "float"
+        },
+        "batch": {
+          "managed": "UInt32",
+          "native": "n_batch",
+          "offset": 4,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "batchThreads": {
+          "managed": "Int32",
+          "native": "n_threads_batch",
+          "offset": 32,
+          "size": 4,
+          "type": "int32_t"
+        },
+        "cache": {
+          "managed": "UIntPtr",
+          "native": "moe_cache_size",
+          "offset": 112,
+          "size": 8,
+          "type": "size_t"
+        },
+        "callback": {
+          "managed": "IntPtr",
+          "native": "cb_eval",
+          "offset": 88,
+          "size": 8,
+          "type": "ggml_backend_sched_eval_callback"
+        },
+        "context": {
+          "managed": "UInt32",
+          "native": "n_ctx",
+          "offset": 0,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "embeddings": {
+          "managed": "Byte",
+          "native": "embeddings",
+          "offset": 144,
+          "size": 1,
+          "type": "bool"
+        },
+        "ext": {
+          "managed": "Single",
+          "native": "yarn_ext_factor",
+          "offset": 64,
+          "size": 4,
+          "type": "float"
+        },
+        "fast": {
+          "managed": "Single",
+          "native": "yarn_beta_fast",
+          "offset": 72,
+          "size": 4,
+          "type": "float"
+        },
+        "flash": {
+          "managed": "Int32",
+          "native": "flash_attn_type",
+          "offset": 52,
+          "size": 4,
+          "type": "enum llama_flash_attn_type"
+        },
+        "frequency": {
+          "managed": "Single",
+          "native": "rope_freq_base",
+          "offset": 56,
+          "size": 4,
+          "type": "float"
+        },
+        "keyType": {
+          "managed": "Int32",
+          "native": "type_k",
+          "offset": 104,
+          "size": 4,
+          "type": "enum ggml_type"
+        },
+        "kind": {
+          "managed": "Int32",
+          "native": "ctx_type",
+          "offset": 36,
+          "size": 4,
+          "type": "enum llama_context_type"
+        },
+        "maxOut": {
+          "managed": "UInt32",
+          "native": "n_outputs_max",
+          "offset": 20,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "maxSeq": {
+          "managed": "UInt32",
+          "native": "n_seq_max",
+          "offset": 12,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "noPerf": {
+          "managed": "Byte",
+          "native": "no_perf",
+          "offset": 146,
+          "size": 1,
+          "type": "bool"
+        },
+        "offloadKV": {
+          "managed": "Byte",
+          "native": "offload_kqv",
+          "offset": 145,
+          "size": 1,
+          "type": "bool"
+        },
+        "offloadOps": {
+          "managed": "Byte",
+          "native": "op_offload",
+          "offset": 147,
+          "size": 1,
+          "type": "bool"
+        },
+        "originalContext": {
+          "managed": "UInt32",
+          "native": "yarn_orig_ctx",
+          "offset": 80,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "other": {
+          "managed": "IntPtr",
+          "native": "ctx_other",
+          "offset": 168,
+          "size": 8,
+          "type": "llama_context*"
+        },
+        "outPerSeq": {
+          "managed": "UInt32",
+          "native": "n_outputs_max_per_seq",
+          "offset": 24,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "pooling": {
+          "managed": "Int32",
+          "native": "pooling_type",
+          "offset": 44,
+          "size": 4,
+          "type": "enum llama_pooling_type"
+        },
+        "rope": {
+          "managed": "Int32",
+          "native": "rope_scaling_type",
+          "offset": 40,
+          "size": 4,
+          "type": "enum llama_rope_scaling_type"
+        },
+        "rsSeq": {
+          "managed": "UInt32",
+          "native": "n_rs_seq",
+          "offset": 16,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "samplerCount": {
+          "managed": "UIntPtr",
+          "native": "n_samplers",
+          "offset": 160,
+          "size": 8,
+          "type": "size_t"
+        },
+        "samplers": {
+          "managed": "IntPtr",
+          "native": "samplers",
+          "offset": 152,
+          "size": 8,
+          "type": "llama_sampler_seq_config*"
+        },
+        "scale": {
+          "managed": "Single",
+          "native": "rope_freq_scale",
+          "offset": 60,
+          "size": 4,
+          "type": "float"
+        },
+        "share": {
+          "managed": "Single",
+          "native": "moe_cache_cpu_share",
+          "offset": 120,
+          "size": 4,
+          "type": "float"
+        },
+        "slow": {
+          "managed": "Single",
+          "native": "yarn_beta_slow",
+          "offset": 76,
+          "size": 4,
+          "type": "float"
+        },
+        "swa": {
+          "managed": "Byte",
+          "native": "swa_full",
+          "offset": 148,
+          "size": 1,
+          "type": "bool"
+        },
+        "threads": {
+          "managed": "Int32",
+          "native": "n_threads",
+          "offset": 28,
+          "size": 4,
+          "type": "int32_t"
+        },
+        "ubatch": {
+          "managed": "UInt32",
+          "native": "n_ubatch",
+          "offset": 8,
+          "size": 4,
+          "type": "uint32_t"
+        },
+        "unified": {
+          "managed": "Byte",
+          "native": "kv_unified",
+          "offset": 149,
+          "size": 1,
+          "type": "bool"
+        },
+        "userdata": {
+          "managed": "IntPtr",
+          "native": "cb_eval_user_data",
+          "offset": 96,
+          "size": 8,
+          "type": "void*"
+        },
+        "valueType": {
+          "managed": "Int32",
+          "native": "type_v",
+          "offset": 108,
+          "size": 4,
+          "type": "enum ggml_type"
+        }
+      },
+      "native": "llama_context_params",
+      "size": 176
+    },
+    "Init": {
+      "alignment": 8,
+      "fields": {
+        "buffer": {
+          "managed": "IntPtr",
+          "native": "mem_buffer",
+          "offset": 8,
+          "size": 8,
+          "type": "void*"
+        },
+        "noAllocate": {
+          "managed": "Byte",
+          "native": "no_alloc",
+          "offset": 16,
+          "size": 1,
+          "type": "bool"
+        },
+        "size": {
+          "managed": "UIntPtr",
+          "native": "mem_size",
+          "offset": 0,
+          "size": 8,
+          "type": "size_t"
+        }
+      },
+      "native": "ggml_init_params",
+      "size": 24
+    },
+    "ModelParams": {
+      "alignment": 8,
+      "fields": {
+        "checkTensors": {
+          "managed": "Byte",
+          "native": "check_tensors",
+          "offset": 73,
+          "size": 1,
+          "type": "bool"
+        },
+        "devices": {
+          "managed": "IntPtr",
+          "native": "devices",
+          "offset": 0,
+          "size": 8,
+          "type": "ggml_backend_dev_t*"
+        },
+        "extraBufts": {
+          "managed": "Byte",
+          "native": "use_extra_bufts",
+          "offset": 74,
+          "size": 1,
+          "type": "bool"
+        },
+        "gpuLayers": {
+          "managed": "Int32",
+          "native": "n_gpu_layers",
+          "offset": 16,
+          "size": 4,
+          "type": "int32_t"
+        },
+        "kvOverrides": {
+          "managed": "IntPtr",
+          "native": "kv_overrides",
+          "offset": 64,
+          "size": 8,
+          "type": "const llama_model_kv_override*"
+        },
+        "lazy": {
+          "managed": "Int32",
+          "native": "lazy_mode",
+          "offset": 28,
+          "size": 4,
+          "type": "enum llama_lazy_mode"
+        },
+        "load": {
+          "managed": "Int32",
+          "native": "load_mode",
+          "offset": 24,
+          "size": 4,
+          "type": "enum llama_load_mode"
+        },
+        "mainGpu": {
+          "managed": "Int32",
+          "native": "main_gpu",
+          "offset": 32,
+          "size": 4,
+          "type": "int32_t"
+        },
+        "mtp": {
+          "managed": "Byte",
+          "native": "load_mtp",
+          "offset": 77,
+          "size": 1,
+          "type": "bool"
+        },
+        "noAlloc": {
+          "managed": "Byte",
+          "native": "no_alloc",
+          "offset": 76,
+          "size": 1,
+          "type": "bool"
+        },
+        "noHost": {
+          "managed": "Byte",
+          "native": "no_host",
+          "offset": 75,
+          "size": 1,
+          "type": "bool"
+        },
+        "overrides": {
+          "managed": "IntPtr",
+          "native": "tensor_buft_overrides",
+          "offset": 8,
+          "size": 8,
+          "type": "const llama_model_tensor_buft_override*"
+        },
+        "progress": {
+          "managed": "IntPtr",
+          "native": "progress_callback",
+          "offset": 48,
+          "size": 8,
+          "type": "llama_progress_callback"
+        },
+        "split": {
+          "managed": "Int32",
+          "native": "split_mode",
+          "offset": 20,
+          "size": 4,
+          "type": "enum llama_split_mode"
+        },
+        "tensorSplit": {
+          "managed": "IntPtr",
+          "native": "tensor_split",
+          "offset": 40,
+          "size": 8,
+          "type": "const float*"
+        },
+        "userdata": {
+          "managed": "IntPtr",
+          "native": "progress_callback_user_data",
+          "offset": 56,
+          "size": 8,
+          "type": "void*"
+        },
+        "vocabOnly": {
+          "managed": "Byte",
+          "native": "vocab_only",
+          "offset": 72,
+          "size": 1,
+          "type": "bool"
+        }
+      },
+      "native": "llama_model_params",
+      "size": 80
+    }
+  },
+  "libraries": {
+    "ggml-base.dll": {
+      "matched": 9,
+      "sha256": "1197154fccbceb288ef002e27b5901b034c9c3cb2ce488e125ba26599aae6636"
+    },
+    "ggml-cpu-x64.dll": {
+      "matched": 1,
+      "sha256": "781d113b75a4c09ae71fbca659fd34122b4eb350ca5df6cc257f007f80c3a9ee"
+    },
+    "ggml.dll": {
+      "matched": 3,
+      "sha256": "8d9e6adfdc1487c62e729402cf6f4647f2a6adf323f7fd96aaf77ff3a2b2112e"
+    },
+    "llama.dll": {
+      "matched": 22,
+      "sha256": "cb05b45b711db2a108badc576c64f27252e4ad8d570c5f83487c6728f3a18a8d"
+    },
+    "ucrtbase.dll": {
+      "matched": 3,
+      "sha256": "451c810612d344d6727d165bf859ac11b5519cd0b771d6adbad38abea30d06a2"
+    }
+  },
+  "logger": "void(enum ggml_log_level, const char*, void*) -> Void(Int32, IntPtr, IntPtr)",
+  "managed_probe_sha256": "150571a9943d243f649912ef37fda1d1127b955387a899603e3a063c18a7bb64",
+  "model_calls": 0,
+  "msvc": "14.44.35207",
+  "platform": "windows-x64",
+  "proof_sha256": "2c1459f949511978116ccdf8480ab1363e1acc8e9831e076964cf94cb8f3aff9",
+  "schema": "g1-abi-v1",
+  "sources": {
+    "g1_abi_probe.cpp": "fd65fd85c5812211acb3a991720bc0981cfdbe98ac67829d40663ce956e5858a",
+    "g1_worker.cs": "d56efca593fd937b65d9899d1be1bb073c64a0fef6f4dc18fc042333c88aa232",
+    "g1_worker_completion.cs": "7d5290b1ae82c6f5ce0979d66ec9d87c27897c305dde675f5bb3b8f89e1de010"
+  },
+  "tool_sha256": {
+    "c1xx.dll": "b96238e05dcc5fd9aa2614ab5e29ee2f9d3fd775fe41ce0a2202875956f383ed",
+    "c2.dll": "b057a18570f712ffb535e227825a291706620f3337e5b13d896d6586fb6b3cec",
+    "cl.exe": "fe251ef50a1545b1b0835ee17b1e785459712b38d79e45b5c1d3d28970a36619",
+    "csc.exe": "eca02e6b15cde93009a59a3d129d5a77fb5008f2e1cf62cf573b6737c747ecc3",
+    "link.exe": "a364af801a8539e4324d9489313dbf001d959128451fc99a27b24676bbac058f",
+    "python.exe": "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082"
+  },
+  "verdict": "PASS",
+  "windows_sdk": "10.0.26100.0",
+  "worker_entry_executed": false
+}
