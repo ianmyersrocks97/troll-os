@@ -159,6 +159,19 @@ def environment(scratch):
                                          ("usr/lib/x86_64-linux-gnu","lib/x86_64-linux-gnu")))
 
 
+def safe_reason(text):
+    """A plain host reason, or ticket.consume's 'guest stage' line made only of known enum pairs (at most 4,
+    as stages() keeps, so it stays short). Anything else, such as exception text, is never recorded."""
+    if re.fullmatch("[a-zA-Z0-9 _/.-]{1,90}",text):
+        return True
+    if not text.startswith("guest stage "):
+        return False
+    pairs = [pair.split(":") for pair in text[len("guest stage "):].split(",")]
+    codes = verify.f.CODES | verify.f.EXEC | {"other"}
+    return 0<len(pairs)<=4 and all(len(pair)==2 and pair[0] in verify.f.PHASES+("other",) and pair[1] in codes
+                                    for pair in pairs)
+
+
 def boot_once(compared,witness,check,host,root,plan):
     need(compared==witness["boot_review"],"review mismatch")
     # Use a create-only directory per reviewed attempt. A failed run remains spent.
@@ -202,7 +215,7 @@ def boot_once(compared,witness,check,host,root,plan):
         witness.update(system_boot="PASS",product="PASS",notes="PASS",result="PASS")
     except BaseException as error:
         witness["error"]=type(error).__name__
-        if isinstance(error,ValueError) and re.fullmatch("[a-zA-Z0-9 _/.-]{1,90}",str(error)):
+        if isinstance(error,ValueError) and safe_reason(str(error)):
             witness["reason"]=str(error)
         raise
     finally:

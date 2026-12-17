@@ -224,6 +224,20 @@ class Trial(TestCase):
         self.assertNotIn("reason",report)
         self.assertTrue(report["preserved"])
 
+    def test_guest_stage_reason_recorded(self):
+        self.console=b"x\n"+c.ticket.STAGE+b"identity:cap-prm-missing\n"+c.ticket.STAGE+b"notes:EPERM\n"
+        why="guest stage identity:cap-prm-missing,notes:EPERM"
+        self.assertEqual(self.reject(why)["reason"],why)
+        self.confirm.assert_not_called()
+
+    def test_stage_reason_outside_vocabulary_dropped(self):
+        pair="identity:cap-prm-missing"
+        for text in ("guest stage identity:"+TOKEN,"guest stage identity:EPERM:x","guest stage "+",".join([pair]*5),
+                     "guest stage :EPERM","guest stage identity:EPERM,"):
+            with self.subTest(text=text):
+                self.assertFalse(c.safe_reason(text))
+        self.assertTrue(c.safe_reason("guest stage "+",".join([pair]*4)))
+
 
 if __name__=="__main__":
     main()
