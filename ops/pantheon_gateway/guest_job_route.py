@@ -252,10 +252,12 @@ def run(scratch):
                 backend.terminate()
                 backend.wait(timeout=3)
             if proxy.poll() is None:
-                subprocess.run(POD+["stop","-t","1","hx-gw"],env=env,capture_output=True,timeout=5)
-            if proxy.poll() is None:
-                proxy.terminate()
-            state["proxy_exit"] = proxy.wait(timeout=3)
+                # Give rootless Podman time to flush overlay metadata after the server exits.
+                stopped = subprocess.run(POD+["stop","-t","10","hx-gw"], env=env,
+                                         capture_output=True, timeout=remaining(30))
+                state["stop_exit"] = stopped.returncode
+                need(stopped.returncode == 0)
+            state["proxy_exit"] = proxy.wait(timeout=remaining(12))
             log.seek(0)
             diagnostic(log.read(262144))
 

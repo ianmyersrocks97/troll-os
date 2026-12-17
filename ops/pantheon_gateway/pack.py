@@ -22,7 +22,7 @@ def build(tag, *, job=False):
     if job:
         from g1_policy import authorize
         import json
-        if tag == "gw7":
+        if tag in ("gw7", "gw9"):
             from notes_policy import requests
             rows = requests()
             decision, grants = authorize(tuple(r["work_id"] for r in rows), combined=True)
@@ -59,7 +59,7 @@ def build(tag, *, job=False):
         compile(route, "guest_route.py", "exec")
         add("guest_route.py", route)
         if job:
-            if tag == "gw7":
+            if tag in ("gw7", "gw9"):
                 add("notes.json", json.dumps(batch, sort_keys=True).encode())
                 add("guest_notes.py", (HERE / "guest_notes.py").read_text().encode())
             add("decision.json", json.dumps(decision, sort_keys=True).encode())

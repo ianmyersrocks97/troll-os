@@ -136,6 +136,8 @@ if len(sys.argv)>2:
 gateway=(bool(model) and not dirty and (payload,payload_hash) in (
          (p.parent/'integration/artifacts/pantheon-gateway/gw3.tar',
           'c2ed68818e33243a8f0967f19fe125ad24dcd9b8260d25eff76460f56477e0fa'),
+         (p.parent/'integration/artifacts/pantheon-gateway/gw9.tar',
+          '3b6eb2e3d570259f430b710fa96dd4adff2701cd0c519e554f5202c073f1662f'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw7.tar',
           '92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw6.tar',
@@ -144,7 +146,7 @@ gateway=(bool(model) and not dirty and (payload,payload_hash) in (
           'ba1320f531848d43e43cbd01ce6679f09b14d0cea8da115bcac9d6d3aef2ac3d'),
          (p.parent/'integration/artifacts/pantheon-gateway/gw4.tar',
           'd6ab64fe7f8da2d2095393548ba4c98985d257bc4494887548cb864efc381070')))
-framed=gateway and tag=="gw8" and payload_hash=="92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34"
+framed=gateway and (tag,payload_hash) in (("gw8","92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34"),("gw9","3b6eb2e3d570259f430b710fa96dd4adff2701cd0c519e554f5202c073f1662f"))
 probe=Path(__file__).resolve().with_name("a2_guest_probe.py") if framed else p/'os-image/scripts/a2_guest_probe.py'
 assert probe.is_file() and probe.resolve()==probe
 challenge=secrets.token_hex(16)
