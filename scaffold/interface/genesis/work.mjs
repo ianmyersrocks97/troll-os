@@ -4,6 +4,7 @@ import {copyPicker,editorHandoff} from './work-handoff.mjs'
 import {paper,fly} from './work-ink.mjs'
 import {previewInto} from './work-preview.mjs'
 import {trialCard} from './work-trials.mjs'
+import {liveNotes} from './notes-live.mjs'
 import {restMarkdown} from './rest.mjs'
 
 const source=__NOTES__
@@ -268,6 +269,18 @@ export function editor(){
       ...(notes?[reference,provenance,trialCard(pair)]:[]),
       p('Local rules only. Imported text never runs as code. T3 Code runs separately.','quiet'))
 
+    if(__NOTES_DESKTOP__&&notes&&typeof window.hexGenieSample==='function'){
+      const insert=text=>area.isConnected&&run('Add checked sample to draft',before=>({
+        next:before+(before?'\n\n':'')+text,
+        action:'Added an editable copy of the checked sample'
+      }),'explain')
+      const local=liveNotes({send:window.hexGenieSample,insert,signal})
+      desk.querySelector('#editGrid').after(local)
+      jump.append(button('Run samples',()=>{
+        local.scrollIntoView({block:'start'})
+        local.querySelector('button')?.focus({preventScroll:true})
+      }))
+    }
     desk.dataset.file=mode
     if(!doc.talk.length)push(doc.talk,{text:notes?'Tell me a line to add with “append”, or load a sample and build a brief.':help[mode],user:false})
     for(const entry of doc.talk)logLine(entry.text,entry.user)

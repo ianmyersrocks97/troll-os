@@ -1,0 +1,91 @@
+/* The Notes section uses Work's palette, reading size and existing controls. */
+#workNotesLive{
+  container:live-notes/inline-size;
+  padding:.85em 0;
+  margin:.75em 0 1em;
+  border-block:1px dashed var(--edge);
+  overflow-wrap:anywhere;
+  min-width:0
+}
+#workNotesLive>div.row:first-child{justify-content:space-between}
+#workNotesLive .liveTag{font-size:.83em;letter-spacing:.045em;color:var(--alt)}
+#workNotesLive .liveTag::before{content:'[ '}
+#workNotesLive .liveTag::after{content:' ]'}
+#workNotesLive :is(p,h4){margin:.32em 0;line-height:1.5}
+#workNotesLive :is(fieldset,ul){min-width:0;border:0;padding:0;margin:0}
+#workNotesLive fieldset[aria-busy=true] button{cursor:wait}
+#workNotesLive :is(.liveMessage,.liveLine){color:var(--alt)}
+#workNotesLive .liveMessage:empty,#workNotesLive .liveCitation:empty{display:none}
+#workNotesLive .liveMessage::before{content:'> '}
+#workNotesLive .liveProblem{color:var(--gold)}
+#workNotesLive .liveDisplay:not(:empty){margin-top:.7em;padding-top:.6em;border-top:1px dotted var(--edge)}
+#workNotesLive h4{font-size:1em;color:var(--ink)}
+#workNotesLive :is(button,label,summary){
+  min-height:44px;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere
+}
+#workNotesLive button{border:1px solid var(--edge)}
+#workNotesLive button:enabled.primary{border-color:var(--accent)}
+#workNotesLive :is(button,summary):focus-visible,
+#workNotesLive [tabindex="-1"]:focus{outline:2px dashed var(--gold);outline-offset:2px}
+#workNotesLive :is([tabindex="-1"],label){scroll-margin-block:4em 1em}
+#workNotesLive button:disabled{cursor:not-allowed;opacity:.78}
+#workNotesLive .liveChanges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(27ch,100%),1fr));gap:.75em;margin:.7em 0}
+#workNotesLive .liveChange{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  border-top:2px solid var(--accent);
+  background:var(--work-pane,var(--panel));
+  padding:.65em
+}
+#workNotesLive .liveChange:nth-child(2){border-color:var(--gold)}
+#workNotesLive .liveChange:nth-child(3){border-color:var(--alt)}
+#workNotesLive .liveChange:has(input:checked){outline:1px solid var(--gold);outline-offset:1px}
+#workNotesLive .liveChange label{display:flex;align-items:center;gap:.5em}
+#workNotesLive .liveChange input{flex-shrink:0;margin:0}
+#workNotesLive .liveChange input:disabled{opacity:.6}
+#workNotesLive .liveChange :is(label:has(input:disabled),.liveSide){color:var(--muted)}
+#workNotesLive .liveChange .liveSide{font-size:.82em;margin:.5em 0 0;letter-spacing:.06em}
+#workNotesLive .liveChange .liveQuote{white-space:pre-wrap;margin:.1em 0 .65em}
+#workNotesLive .liveChange>.row{margin-top:auto}
+#workNotesLive .liveChange button{flex:1 1 11ch}
+#workNotesLive .liveCitation{border-top:1px dotted var(--edge);margin-top:.5em;padding-top:.4em}
+#workNotesLive .liveJobs{list-style:none}
+#workNotesLive .liveJobs li{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  column-gap:.6em;
+  border-top:1px dotted var(--edge);
+  padding-block:.5em
+}
+#workNotesLive .liveJobs li>*{min-width:0}
+#workNotesLive details{margin:.35em 0;min-width:0}
+#workNotesLive summary{padding:.7em 0;line-height:1.5}
+#workNotesLive pre{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font:inherit;
+  margin:.4em 0;
+  padding:.6em;
+  max-height:16em;
+  overflow:auto;
+  color:var(--ink);
+  background:var(--work-pane,var(--panel))
+}
+#workNotesLive details p{max-width:76ch}
+@container live-notes (max-width:43ch){
+  #workNotesLive fieldset>.row button,#workNotesLive .liveDisplay>.row button{flex:1 1 100%}
+  #workNotesLive .liveJobs li>button{width:100%}
+  #workNotesLive .liveChanges{grid-template-columns:minmax(0,1fr)}
+}
+@media(forced-colors:active){
+  #workNotesLive button{border-color:ButtonText}
+  #workNotesLive button:disabled{border-color:GrayText;opacity:1}
+  #workNotesLive .liveChange:has(input:checked){outline-color:Highlight}
+  #workNotesLive .liveChange{border-color:CanvasText}
+}

@@ -17,7 +17,7 @@ function verified(path,hash){
   return bytes
 }
 
-export async function build(){
+export async function build({desktop=false}={}){
   pinned('package-lock.json')
   const vite=await import(pathToFileURL(cityRequire.resolve('vite')))
   const atlas=pinned('src/renderer/atlas.png')
@@ -36,7 +36,7 @@ export async function build(){
   if(sha(trials)!=='8f2d3234aefa47fdc3bf54b64504de490199b9da4ddcf2bc2178573f5971ec4f')throw Error('Unverified model history')
   const result=await vite.build({
     configFile:false,envFile:false,root:here,publicDir:false,logLevel:'error',
-    define:{__GLYPHS__:JSON.stringify(await stageFont(font)),__NOTES__:notes,__TRIALS__:trials,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds),__PORTRAITS__:JSON.stringify(portraits)},
+    define:{__NOTES_DESKTOP__:JSON.stringify(desktop),__GLYPHS__:JSON.stringify(await stageFont(font)),__NOTES__:notes,__TRIALS__:trials,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds),__PORTRAITS__:JSON.stringify(portraits)},
     resolve:{alias:{city:root+'/src'}},
     plugins:[{name:'city-inputs',enforce:'pre',load(id){
       if(id.startsWith(root+'/src/'))return pinned(id.slice(root.length+1).split('?')[0]).toString('utf8')
@@ -45,13 +45,25 @@ export async function build(){
   })
   const code=[result].flat()[0].output.find(item=>item.type==='chunk').code
   const shapes=readdirSync(here+'/shapes').filter(name=>name.endsWith('.json')).sort().map(name=>loadShape(JSON.parse(read('shapes/'+name))))
-  const styles=['surface.css','instruments.css','work.css','tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css'].map(read).join('\n')
+  const styles=['surface.css','instruments.css','work.css',...(desktop?['notes-live.css']:[]),'tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css'].map(read).join('\n')
   return read('shell.html').replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64')))
     .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
     .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))
 }
 if(process.argv[1]===import.meta.filename){
-  const html=await build()
+  const desktop=process.argv.includes('--desktop')
+  if(desktop&&process.argv.includes('--private-heads'))throw Error('Choose one build variant')
+  const html=await build({desktop})
+  if(desktop){
+    const target=resolve('D:/hive-work/genesis-checks-1217/HexGenieOS-desktop.html')
+    if(!html.includes('window.hexGenieSample')||!html.includes('workNotesLive'))throw Error('Desktop integration missing')
+    if(process.argv.includes('--check')){
+      if(readFileSync(target,'utf8')!==html)throw Error('Rebuild with --desktop')
+    }else writeFileSync(target,html)
+    console.log('Local sample desktop',target,sha(html))
+    process.exit(0)
+  }
+  if(html.includes('hexGenieSample')||html.includes('typed-bridge-v1'))throw Error('Unexpected desktop capability')
   if(process.argv.includes('--private-heads')){
     const target=resolve('D:/hive-work/genesis-checks-1217/HexGenieOS-private-heads.html')
     writeFileSync(target,html)

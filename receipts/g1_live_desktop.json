@@ -1,0 +1,58 @@
+{
+  "asserted": {
+    "blocked_requests": 0,
+    "checked_citations": 6,
+    "checklists": {
+      "harbor": [
+        "C1",
+        "C3"
+      ],
+      "orchard": [
+        "C1",
+        "C2"
+      ]
+    },
+    "comparison_pairs": [
+      "harbor",
+      "orchard"
+    ],
+    "contexts": 2,
+    "distinct_reports": 4,
+    "draft_only_edits": true,
+    "matching_reopens": 4,
+    "model_calls": 0,
+    "on_mount_commands": 0,
+    "page_errors": 0,
+    "restart_commands": 1,
+    "undo_redo": true
+  },
+  "data": "two public synthetic comparisons",
+  "desktop_sha256": "69de5e7d453a9e98fcfd3a0823cdd64f1d786c9a30902351b84696f8d953efd2",
+  "duration_ms": 500735.0783,
+  "offline_chrome": true,
+  "permanent_activation": false,
+  "persistent_chrome_profile": "NOT_RUN",
+  "production_admission": "BLOCKED",
+  "release_gate": "NOT_RUN",
+  "schema": "g1-desktop-notes-e2e-v1",
+  "scope": "Two fresh contexts and one persistent local sample worker profile",
+  "source_sha256": {
+    "ops/typed_bridge/contract.py": "d1ec27a52aa9b3693aa487b6edc3743616ac7602239d6119dfe92e978ef0e7fd",
+    "ops/typed_bridge/worker.py": "8b1f0c60fd4f2007d5cc0e96093b255f33c969e98bcde78654945fbb3f2c9c48",
+    "scaffold/interface/desktop-local/bridge.mjs": "a54fe9a13545537d94816f97ce1f705cb64804bca006ed0b3f7e3f38e5f319ef",
+    "scaffold/interface/desktop-local/bridge.test.mjs": "4d8924d6609793805cb95c647bffd19c6d553eeab20119891709b7ad1e406a81",
+    "scaffold/interface/desktop-local/experience.test.mjs": "90f4c567a3e1ee2ffb96d58b8911a27486e6ce209f365af203c82e53a0689fe7",
+    "scaffold/interface/desktop-local/host.mjs": "b37ea9666be891cd2b6fb0f074f6a22aa38007c8dfa7e14c9bc270320fd99760",
+    "scaffold/interface/genesis/build.mjs": "05607f6ddb4ae78e2d3f56da45aa61e6dc240004aae73f3f2e07429b3562ad04",
+    "scaffold/interface/genesis/controls.mjs": "f54a89f9c365c1a5db753b164a8fc073a4de1f90d6bd8570238d6c9b9ee5d552",
+    "scaffold/interface/genesis/notes-live.css": "0705e028d97f3002e7982a8436e6900000ae90c8ff2e85c809f4d6490f3f2260",
+    "scaffold/interface/genesis/notes-live.mjs": "53c4af5761bf5fbdbd15579584a751d93ed48b59b66e35e0f7aa6a7a99041a20",
+    "scaffold/interface/genesis/work.mjs": "4fffaaa8b93864a9cab50aad845819202f5b7f6c57f51e882e8bfa2a9df443f7"
+  },
+  "standalone_sha256": "f61e3a39e3531c8949eeb10b747647964b3ceeb43dc64e8105175fefdcd39e02",
+  "status": "PASS",
+  "tap_sha256": "42d21938423aa534c27691d7e811524ebe7e695feadffefa8768ed609b6a1d45",
+  "test": "opt-in local desktop",
+  "time_utc": "2026-12-17T07:38:16.776829+00:00",
+  "visible_window": "NOT_RUN"
+}
