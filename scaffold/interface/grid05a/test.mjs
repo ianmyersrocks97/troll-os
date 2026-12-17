@@ -1,6 +1,7 @@
 import {writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {buildCard,cityRequire} from './build.mjs'
+import {six,matchShape} from '../shape.mts'
+import {buildCard,cityRequire,pinned} from './build.mjs'
 const html=await buildCard()
 const browser=await cityRequire('playwright').chromium.launch({
   headless:!process.argv.includes('--demo'),args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-networking']
@@ -12,6 +13,30 @@ try {
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   await page.route('**/*',route=>{errors.push(route.request().url());return route.abort()})
   await page.setContent(html)
+  const atlas=JSON.parse(pinned('src/renderer/atlas.json'))
+  const ink=await page.evaluate(async data=>{
+    const image=new Image()
+    image.src='data:image/png;base64,'+data
+    await image.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=image.width;canvas.height=image.height
+    const ctx=canvas.getContext('2d')
+    ctx.drawImage(image,0,0)
+    return Array.from(ctx.getImageData(0,0,image.width,image.height).data.filter((_,i)=>i%4===0))
+  },pinned('src/renderer/atlas.png').toString('base64'))
+  const coverage=[...atlas.rampCoverage,...atlas.edgeCoverage,...atlas.literalCoverage]
+  const {cellW,cellH,gutter,cols,width}=atlas
+  const w=cellW-2*gutter,h=cellH-2*gutter
+  const table=coverage.map((mean,id)=>{
+    const start=(Math.floor(id/cols)*cellH+gutter)*width+id%cols*cellW+gutter
+    const shape=six(w,h,Array.from({length:w*h},(_,i)=>ink[start+Math.floor(i/w)*width+i%w]/255))
+    assert.ok(Math.abs(shape.reduce((a,b)=>a+b)/6-mean)<0.000051,'atlas coverage '+id)
+    return shape
+  })
+  assert.equal(table.length,110)
+  const edges=[11,12,13,14]
+  for(const id of edges)assert.equal(matchShape(table[id],table,edges,0),id)
+  console.log('PASS 110 City shapes | measured ink matches pinned coverage | four edge directions')
   const results=await page.evaluate(async()=>{
     const {driver,renderer,grid,layout,gl,box,show,draw}=await window.cardReady
     const {cols,rows,cw,ch}=layout

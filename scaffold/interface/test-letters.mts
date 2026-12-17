@@ -66,4 +66,35 @@ for (const n of [0,1,2,5]) {
   assert.equal(limited.result,'Apollo')
   assert.deepEqual(limited.copies,first.slice(0,n))
 }
-console.log('PASS CPU letters | public labels | repeats | overflow | replay | cancellation | motion off')
+const flight = new LetterPool()
+flight.start(1,a,b,true)
+const halfway = flight.sample(1,0.5,8,2)
+assert.deepEqual(halfway.map(q => q.x),[0,1,2,3,3.5,5])
+assert(Object.isFrozen(halfway) && Object.isFrozen(halfway[0]))
+flight.sample(1,0.75,8,2)
+assert.deepEqual(flight.sample(1,0.5,8,2),halfway)
+assert.deepEqual(flight.sample(1,NaN,8,2),[])
+assert.deepEqual(flight.sample(1,0.5,0,2),[])
+flight.start(2,layout('sound',[0,1]),layout('plan',[2,3]),true)
+assert.deepEqual(flight.sample(1,1,8,2),[]) // A stale landing cannot clear a new flight.
+assert.deepEqual(flight.sample(2,0.25,8,2).map(q=>[q.glyph,q.x,q.alpha]),
+  [['A',0.5,1],['p',1,0.75],['t',3,0.25]])
+assert.deepEqual(flight.sample(2,1,8,2),[])
+assert.equal(flight.copies.length,0)
+assert.equal(flight.result,'Athena')
+assert.deepEqual(flight.sample(2,0.5,8,2),[])
+
+const edges = {...a,positions:[{x:-0.25,y:-0.5},{x:1.5,y:1.75},{x:2,y:1},{x:-1,y:0}]}
+flight.start(3,edges,edges,true)
+assert.deepEqual(flight.sample(3,0.5,2,2),[
+  {slot:0,glyph:'A',alpha:1,x:0,y:0,width:0.75,height:0.5,u:0.25,v:0.5},
+  {slot:3,glyph:'p',alpha:1,x:1.5,y:1.75,width:0.5,height:0.25,u:0,v:0}
+])
+flight.release(3)
+assert.deepEqual(flight.sample(3,0.5,8,2),[])
+flight.start(4,a,b,false)
+assert.deepEqual(flight.sample(4,0.5,8,2),[])
+flight.start(5,a,b,true)
+flight.dispose()
+assert.deepEqual(flight.sample(5,0.5,8,2),[])
+console.log('PASS CPU letters | public labels | repeats | overflow | replay | clipping | fades | landing | cancellation | motion off')

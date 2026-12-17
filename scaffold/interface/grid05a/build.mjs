@@ -9,7 +9,7 @@ import hashes from './city-sha256.json' with {type:'json'}
 const root = resolve(process.env.CITY_ROOT || 'C:/Repos/hexgenie-city').replaceAll('\\','/')
 const here = import.meta.dirname.replaceAll('\\','/')
 export const cityRequire = createRequire(join(root,'package.json'))
-function pinned(path) {
+export function pinned(path) {
   const data = readFileSync(join(root,path))
   if(createHash('sha256').update(data).digest('hex')!==hashes[path]) throw Error('City source mismatch: '+path)
   return data

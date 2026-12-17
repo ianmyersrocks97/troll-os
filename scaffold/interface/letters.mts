@@ -7,6 +7,12 @@ type Point = Readonly<{x: number; y: number}>
 export type Layout = PublicLabel & {positions: readonly Point[]}
 type Mark = Point & {index: number; glyph: string}
 type Copy = Readonly<{slot: number; from: Mark|null; to: Mark|null; mode: 'move'|'fade-in'|'fade-out'}>
+// Cell units, top-left origin. u,v offset the glyph sample when a quad crosses an edge.
+export type LetterQuad = Readonly<{
+  slot:number; glyph:string; alpha:number
+  x:number; y:number; width:number; height:number; u:number; v:number
+}>
+const emptyFrame: readonly LetterQuad[] = Object.freeze([])
 
 // Only existing public UI labels. No fallback to the supplied key or a live transcript.
 const genieLabels = new Map([['name', profiles.genie.name], ['map','Map'], ['forge','Forge'],
@@ -74,6 +80,32 @@ export class LetterPool {
     for (const b of remaining) add(null,b)
     this.#copies = Object.freeze(copies)
     return true
+  }
+  // The caller supplies normalized replay time. No clock or previous frame is needed.
+  sample(revision:number, progress:number, cols:number, rows:number): readonly LetterQuad[] {
+    if (revision !== this.#revision || !this.#copies.length) return emptyFrame
+    if (!Number.isFinite(progress)) return emptyFrame
+    if (progress >= 1) {
+      this.release(revision)
+      return emptyFrame
+    }
+    if (!Number.isSafeInteger(cols) || !Number.isSafeInteger(rows) || cols <= 0 || rows <= 0)
+      return emptyFrame
+    const t = Math.max(0,progress)
+    const frame: LetterQuad[] = []
+    for (const {slot,from,to,mode} of this.#copies) {
+      const a = from ?? to!
+      const b = to ?? a
+      const alpha = mode === 'move' ? 1 : mode === 'fade-in' ? t : 1-t
+      if (alpha === 0) continue
+      const left = a.x*(1-t) + b.x*t
+      const top = a.y*(1-t) + b.y*t
+      const x = Math.max(0,left), y = Math.max(0,top)
+      const width = Math.min(cols,left+1)-x, height = Math.min(rows,top+1)-y
+      if (width <= 0 || height <= 0) continue
+      frame.push(Object.freeze({slot,glyph:a.glyph,alpha,x,y,width,height,u:x-left,v:y-top}))
+    }
+    return Object.freeze(frame)
   }
   // Landing, cancellation, resize and turning motion off all release the active slots.
   release(revision: number) {
