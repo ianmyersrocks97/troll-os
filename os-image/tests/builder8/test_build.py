@@ -99,6 +99,71 @@ class Orchestration(unittest.TestCase):
             self.assertTrue(buf.closed)
 
 
+@unittest.skipUnless(os.name=="posix","requires POSIX descriptor semantics")
+class Provision(unittest.TestCase):
+    def setUp(self):
+        d=TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.root=Path(d.name).resolve()
+        self.owner=self.root/"root"
+        self.owner.mkdir(mode=0o700)
+        self.slot=self.owner/".ssh"
+
+    def test_disposable_empty_slot_only(self):
+        p.hx_provision(self.root)
+        self.slot.mkdir(mode=0o700)
+        p.hx_provision(self.root)
+        self.assertTrue(self.owner.is_dir())
+        self.assertFalse(self.slot.exists())
+        self.slot.mkdir(mode=0o700)
+        (self.slot/".unexpected").write_bytes(SAMPLE)
+        with self.assertRaisesRegex(ValueError,"not empty"):
+            p.hx_provision(self.root)
+        self.assertEqual((self.slot/".unexpected").read_bytes(),SAMPLE)
+
+    def test_never_follows_or_removes_other_types(self):
+        self.slot.mkdir(mode=0o755)
+        self.slot.chmod(0o755)
+        with self.assertRaisesRegex(ValueError,"provisioning type"):
+            p.hx_provision(self.root)
+        self.slot.rmdir()
+        for kind in ("file","link"):
+            if kind=="file":
+                self.slot.write_bytes(SAMPLE)
+            else:
+                self.slot.symlink_to(self.root)
+            with self.assertRaisesRegex(ValueError,"provisioning type"):
+                p.hx_provision(self.root)
+            self.assertTrue(self.slot.exists())
+            self.slot.unlink()
+
+    def test_refuse_wrong_parent(self):
+        self.owner.rmdir()
+        other=self.root/"other"
+        (other/".ssh").mkdir(mode=0o700,parents=True)
+        self.owner.symlink_to(other)
+        with self.assertRaises(ValueError):
+            p.hx_provision(self.root)
+        self.assertTrue((other/".ssh").is_dir())
+
+    def test_refuse_wrong_owner_or_device(self):
+        self.slot.mkdir(mode=0o700)
+        for label in ("st_uid","st_gid","st_dev"):
+            with self.subTest(label=label):
+                actual=os.stat
+                def fake(path,*args,**kw):
+                    s=actual(path,*args,**kw)
+                    if path!=".ssh":
+                        return s
+                    from types import SimpleNamespace
+                    values=dict(st_mode=s.st_mode,st_uid=s.st_uid,st_gid=s.st_gid,st_dev=s.st_dev)
+                    values[label]+=1
+                    return SimpleNamespace(**values)
+                with patch.object(p.os,"stat",fake),self.assertRaisesRegex(ValueError,"provisioning type"):
+                    p.hx_provision(self.root)
+                self.assertTrue(self.slot.is_dir())
+
+
 class Projection(unittest.TestCase):
     def test_contract(self):
         imgs = fake_images()

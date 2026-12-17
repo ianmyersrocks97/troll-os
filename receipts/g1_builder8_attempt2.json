@@ -1,0 +1,33 @@
+{
+  "activation": false,
+  "builder_evidence_sha256": "e1cceb079803444084ff18bbdc61063d366e853ac4985931b579fecc12b01087",
+  "checked": "2026-12-17T06:57:08.725926+00:00",
+  "cleaned": true,
+  "console_sha256": "6b9350b1916ca4e3721255584d4a31d61b7bb8b3399170a3309ceb551f072f87",
+  "elapsed_seconds": 134.864,
+  "ended": "2026-12-17T07:00:12.856511+00:00",
+  "guest_detail": "b'root/.ssh'",
+  "guest_error": "b8 secret path",
+  "media_exported": false,
+  "outcome": "FAILED",
+  "package_count": 111,
+  "preserved": true,
+  "result_sha256": "22492ee163518df8f4cccb4caf1bec5bc053ee0c6b6a4f8a54c9f58666e275bc",
+  "review": "f727ae16e0cd66c5639e0d85a2b58789600284e98fb2a34e0c7fb7b39a0f854f",
+  "signed": {
+    "errors": [],
+    "expected": 391,
+    "files": 391,
+    "signature": "verified"
+  },
+  "system_boot": false,
+  "target_sha256": "8447a10dc674f5f80c0915a830162573ac097b20de365b58be55dac9ec9e88c4",
+  "target_stages": [
+    "plan",
+    "mirror",
+    "preflight",
+    "install",
+    "audit",
+    "done"
+  ]
+}

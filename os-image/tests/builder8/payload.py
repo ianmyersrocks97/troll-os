@@ -77,7 +77,35 @@ def hx_dir(root, relative, create=False):
     return location
 
 
+def hx_provision(root):
+    """Remove only Debian systemd's empty root provisioning directory inside the disposable target."""
+    if not os.path.lexists(root/"root"):
+        return
+    parent = hx_dir(root,"root")
+    flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_RDONLY
+    fd = os.open(parent,flags)
+    try:
+        top = os.fstat(fd)
+        hx_require(os.path.samestat(top,parent.lstat()) and top.st_dev == root.stat().st_dev
+                   and top.st_uid == os.getuid(),"provisioning parent")
+        try:
+            slot = os.stat(".ssh",dir_fd=fd,follow_symlinks=False)
+        except FileNotFoundError:
+            return
+        hx_require(stat.S_ISDIR(slot.st_mode) and stat.S_IMODE(slot.st_mode) == 0o700
+                   and slot.st_uid == os.getuid() and slot.st_gid == os.getgid()
+                   and slot.st_dev == top.st_dev,"provisioning type")
+        # rmdir is atomic and cannot follow symlinks or remove any entries, even hidden ones.
+        try:
+            os.rmdir(".ssh",dir_fd=fd)
+        except OSError:
+            raise ValueError("provisioning directory not empty or unavailable") from None
+    finally:
+        os.close(fd)
+
+
 def hx_pristine(root):
+    hx_provision(root)
     # Debian can create a transient builder machine-id during systemd postinst.
     # Ship an empty file so systemd assigns a fresh identity to each RAM root.
     path = hx_dir(root,"etc")/"machine-id"
