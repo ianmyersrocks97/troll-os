@@ -1,0 +1,623 @@
+"""$0 free / Class A subscription CLI bridge (D16, A6.3).
+
+Runs an installed coding-agent CLI (opencode, claude, codex, cursor) as a
+child process with Class B credentials stripped, then records the call in the
+canonical HIVE ``usage_ledger.UsageLedger`` at exactly $0.00.
+
+Rules enforced here:
+  * D16 fail-closed: a model absent from ``ZERO_COST_PRICING`` (or priced
+    above zero) raises ``PermissionError`` before the executable is resolved,
+    before any process is spawned and before the ledger path is created.
+  * A6.3 credential stripping: Class B API keys never reach the child env,
+    and no key value is ever printed, logged or returned.
+  * Every call - success, non-zero exit, timeout - records a ``UsageRecord``
+    in a ``finally`` block, appends a P05 ``normalize_usage`` observation,
+    then asserts the hash chain is intact and the recorded cost is 0.0.
+  * A free CLI that reports a non-zero cost is refused; a Class A subscription
+    CLI's notional list price is surfaced but never billed to the ledger.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+_HERE = Path(__file__).resolve().parent          # .../scaffold/gateway
+_SCAFFOLD_DIR = _HERE.parent                     # .../scaffold
+_REPO_ROOT = _SCAFFOLD_DIR.parent                # repo root (python -m scaffold...)
+for _path in (str(_REPO_ROOT), str(_SCAFFOLD_DIR), str(_HERE)):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+try:  # canonical package import when the repo root is importable
+    from scaffold import hive_root  # noqa: E402
+except ImportError:  # pragma: no cover - direct import from inside scaffold/
+    import hive_root  # type: ignore[no-redef]  # noqa: E402
+
+if str(hive_root.HIVE_SRC) not in sys.path:
+    sys.path.insert(0, str(hive_root.HIVE_SRC))
+
+from hive import usage_ledger  # noqa: E402
+
+_ZERO = {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0}
+
+FREE_CLASS_A_MODELS: tuple[str, ...] = (
+    # free opencode models
+    "opencode/nemotron-3.5-super-vl-free",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode/mimo-v2.6-flash-free",
+    "opencode/flint-v1.1-free",
+    "opencode/hy4-flash-free",
+    "opencode/iceman-free",
+    "opencode/muse-ember-1.1-free",
+    # Class A subscription models
+    "claudeAgent/claude-opus-5-5",
+    "claudeAgent/claude-sonnet-5-5",
+    "claudeAgent/claude-haiku-5-5",
+    "claudeAgent/claude-fable-5-2",
+    "codex/gpt-6.3-astra",
+    "cursor/grok-4.7",
+    "antigravity/gemini-pro-orchestrator-neon",
+    "antigravity/gemini-4-neon",
+    "claude-opus-5-5",
+    "claude-sonnet-5-5",
+    "claude-haiku-5-5",
+    "grok-4.7",
+    "gpt-6.3-astra",
+    # local models
+    "incumbent",
+    "local-second",
+    "hive-default",
+    "local-vlm",
+    "openai/gpt-oss-20b",
+    "nanbeige4.3-3b",
+    "qwen3.8-27b-vl",
+)
+
+ZERO_COST_PRICING: dict[str, dict[str, float]] = {m: dict(_ZERO) for m in FREE_CLASS_A_MODELS}
+
+CLASS_B_KEYS: frozenset[str] = frozenset(
+    {
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+        "OPENROUTER_API_KEY",
+        "XAI_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "TOGETHER_API_KEY",
+        "GROQ_API_KEY",
+        "MISTRAL_API_KEY",
+        "AZURE_OPENAI_API_KEY",
+        "COHERE_API_KEY",
+    }
+)
+
+PROVIDERS: dict[str, dict[str, Any]] = {
+    "opencode": {"candidates": ("opencode",), "profile": "opencode_native"},
+    "claude": {"candidates": ("claude",), "profile": "anthropic_messages"},
+    "codex": {"candidates": ("codex",), "profile": "openai_chat"},
+    "cursor": {"candidates": ("cursor-agent",), "profile": "openai_chat"},
+}
+
+# Class A subscription CLIs report a notional list price (claude's total_cost_usd);
+# that is not money spent and never changes the $0.00 row. A *free* CLI that reports
+# a non-zero cost is a real mismatch and is refused.
+SUBSCRIPTION_PROVIDERS: frozenset[str] = frozenset({"claude", "codex", "cursor"})
+
+TOKEN_BAG_KEYS = ("usage", "tokens", "total_token_usage", "last_token_usage")
+COST_KEYS = ("cost", "cost_usd", "total_cost_usd", "total_cost")
+
+
+def zero_cost_guard(model: str) -> None:
+    """Refuse any model that is not priced at exactly $0.00, before anything else happens."""
+    price = ZERO_COST_PRICING.get(model)
+    if price is None:
+        raise PermissionError("D16: model %r is not on the $0 free/Class A allowlist" % (model,))
+    if any(type(price.get(k)) not in (int, float) or price.get(k) != 0.0 for k in _ZERO):
+        raise PermissionError("D16: model %r is not priced at $0.00" % (model,))
+
+
+def sanitized_cli_env(base: dict[str, str] | None = None) -> dict[str, str]:
+    """Child environment with every Class B API key removed, case-insensitively (A6.3)."""
+    source = dict(os.environ if base is None else base)
+    return {k: v for k, v in source.items() if k.upper() not in CLASS_B_KEYS}
+
+
+def resolve_executable(provider: str) -> list[str]:
+    """Resolve the provider CLI to an argv prefix; .ps1 is never executed bare."""
+    if provider not in PROVIDERS:
+        raise ValueError("unknown provider %r; expected one of %s" % (provider, ", ".join(sorted(PROVIDERS))))
+    names = PROVIDERS[provider]["candidates"]
+    for name in names:
+        found = shutil.which(name)
+        if not found:
+            continue
+        path = Path(found)
+        if path.suffix.lower() == ".ps1":
+            for sibling in (path.with_suffix(".cmd"), path.with_suffix(".exe")):
+                if sibling.exists():
+                    return [str(sibling)]
+            return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(path)]
+        return [str(found)]
+    raise FileNotFoundError("%s CLI not found on PATH (tried: %s)" % (provider, ", ".join(names)))
+
+
+def build_argv(prefix: list[str], provider: str, model: str, prompt: str) -> list[str]:
+    if provider == "opencode":
+        return [*prefix, "run", "-m", model, "--format", "json", prompt]
+    if provider == "claude":
+        return [*prefix, "-p", prompt, "--output-format", "json"]
+    if provider == "codex":
+        return [*prefix, "exec", "--json", "--skip-git-repo-check", prompt]
+    if provider == "cursor":
+        return [*prefix, "--print", "--output-format", "json", prompt]
+    raise ValueError("unknown provider %r" % (provider,))
+
+
+def _is_int(value: Any) -> bool:
+    return type(value) is int and value >= 0
+
+
+def _dig_int(raw: Any, path: str) -> int | None:
+    cur = raw
+    for part in path.split("."):
+        if not isinstance(cur, dict) or part not in cur:
+            return None
+        cur = cur[part]
+    return cur if _is_int(cur) else None
+
+
+def _as_text(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return str(value)
+
+
+def _parse_objects(text: str) -> list[dict[str, Any]]:
+    if not text or not text.strip():
+        return []
+    stripped = text.strip()
+    try:
+        whole = json.loads(stripped)
+    except json.JSONDecodeError:
+        whole = None
+    if isinstance(whole, dict):
+        return [whole]
+    if isinstance(whole, list):
+        return [o for o in whole if isinstance(o, dict)]
+    objects: list[dict[str, Any]] = []
+    for line in stripped.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict):
+            objects.append(obj)
+    return objects
+
+
+def _walk(obj: Any, keys: tuple[str, ...], out: list[dict[str, Any]]) -> None:
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            if key in keys and isinstance(value, dict):
+                out.append(value)
+            _walk(value, keys, out)
+    elif isinstance(obj, list):
+        for value in obj:
+            _walk(value, keys, out)
+
+
+def _collect_costs(obj: Any, out: dict[str, float]) -> None:
+    """Collect scalar cost keys at any depth (``part.cost`` is a number, not a bag)."""
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            if key in COST_KEYS and type(value) in (int, float):
+                out[key] = float(value)
+            _collect_costs(value, out)
+    elif isinstance(obj, list):
+        for value in obj:
+            _collect_costs(value, out)
+
+
+def _raw_opencode(bags: list[dict[str, Any]]) -> dict[str, Any] | None:
+    for bag in reversed(bags):
+        if not any(k in bag for k in ("input", "output", "reasoning")):
+            continue
+        raw: dict[str, Any] = {}
+        for key in ("input", "output", "reasoning"):
+            if _is_int(bag.get(key)):
+                raw[key] = bag[key]
+        cache = bag.get("cache")
+        if isinstance(cache, dict):
+            kept = {k: cache[k] for k in ("read", "write") if _is_int(cache.get(k))}
+            if kept:
+                raw["cache"] = kept
+        if raw:
+            return raw
+    return None
+
+
+def _raw_anthropic(bags: list[dict[str, Any]]) -> dict[str, Any] | None:
+    names = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens")
+    for bag in reversed(bags):
+        if not any(k in bag for k in ("input_tokens", "output_tokens")):
+            continue
+        raw = {k: bag[k] for k in names if _is_int(bag.get(k))}
+        if raw:
+            return raw
+    return None
+
+
+def _raw_openai(bags: list[dict[str, Any]]) -> dict[str, Any] | None:
+    for bag in reversed(bags):
+        prompt = bag.get("prompt_tokens")
+        if not _is_int(prompt):
+            prompt = bag.get("input_tokens")
+        completion = bag.get("completion_tokens")
+        if not _is_int(completion):
+            completion = bag.get("output_tokens")
+        if not _is_int(prompt) and not _is_int(completion):
+            continue
+        raw: dict[str, Any] = {}
+        if _is_int(prompt):
+            raw["prompt_tokens"] = prompt
+        if _is_int(completion):
+            raw["completion_tokens"] = completion
+        cached = None
+        details = bag.get("prompt_tokens_details")
+        if isinstance(details, dict) and _is_int(details.get("cached_tokens")):
+            cached = details["cached_tokens"]
+        elif _is_int(bag.get("cached_input_tokens")):
+            cached = bag["cached_input_tokens"]
+        if cached is not None:
+            raw["prompt_tokens_details"] = {"cached_tokens": cached}
+        reasoning = None
+        out_details = bag.get("completion_tokens_details")
+        if isinstance(out_details, dict) and _is_int(out_details.get("reasoning_tokens")):
+            reasoning = out_details["reasoning_tokens"]
+        elif _is_int(bag.get("reasoning_tokens")):
+            reasoning = bag["reasoning_tokens"]
+        if reasoning is not None:
+            raw["completion_tokens_details"] = {"reasoning_tokens": reasoning}
+        if raw:
+            return raw
+    return None
+
+
+def extract_usage(provider: str, *texts: str) -> tuple[dict[str, Any] | None, bool, dict[str, float]]:
+    """Pull the profile-native raw usage and any cost the CLI itself reported."""
+    objects: list[dict[str, Any]] = []
+    for text in texts:
+        objects.extend(_parse_objects(text))
+    bags: list[dict[str, Any]] = []
+    _walk(objects, TOKEN_BAG_KEYS, bags)
+    costs: dict[str, float] = {}
+    _collect_costs(objects, costs)
+    if provider == "opencode":
+        raw = _raw_opencode(bags)
+    elif provider == "claude":
+        raw = _raw_anthropic(bags)
+    else:
+        raw = _raw_openai(bags)
+    return raw, raw is not None, costs
+
+
+def flat_counts(provider: str, raw: dict[str, Any] | None) -> tuple[int, int, int, int, bool]:
+    """Map profile-native raw usage onto a flat UsageRecord: (fresh, read, write, output, found)."""
+    if not isinstance(raw, dict):
+        return 0, 0, 0, 0, False
+    if provider == "opencode":
+        fresh, read, write = _dig_int(raw, "input"), _dig_int(raw, "cache.read"), _dig_int(raw, "cache.write")
+        out, reasoning = _dig_int(raw, "output"), _dig_int(raw, "reasoning")
+        output = None if out is None else out + (reasoning or 0)
+    elif provider == "claude":
+        fresh = _dig_int(raw, "input_tokens")
+        read = _dig_int(raw, "cache_read_input_tokens")
+        write = _dig_int(raw, "cache_creation_input_tokens")
+        output = _dig_int(raw, "output_tokens")
+    else:
+        prompt = _dig_int(raw, "prompt_tokens")
+        cached = _dig_int(raw, "prompt_tokens_details.cached_tokens")
+        fresh = None
+        if prompt is not None:
+            fresh = prompt - cached if cached is not None and cached <= prompt else prompt
+        read, write = (cached, 0) if cached is not None else (0, 0)
+        output = _dig_int(raw, "completion_tokens")
+    values = (fresh, read, write, output)
+    found = any(v is not None for v in values)
+    return tuple(v or 0 for v in values) + (found,)  # type: ignore[return-value]
+
+
+def _record_call(
+    ledger_path: str | Path,
+    *,
+    run_id: str,
+    task_id: str,
+    model: str,
+    provider: str,
+    raw: dict[str, Any] | None,
+    wall: float,
+    measured: bool,
+) -> usage_ledger.UsageRecord:
+    ledger = usage_ledger.UsageLedger(ledger_path, ZERO_COST_PRICING)  # zero_cost_guard ran before this
+    fresh, read, write, output, _found = flat_counts(provider, raw)
+    rec = usage_ledger.UsageRecord(
+        run_id=run_id,
+        parent_run_id=None,
+        task_id=task_id,
+        model=model,
+        fresh_input_tokens=fresh,
+        cached_read_tokens=read,
+        cache_write_tokens=write,
+        output_tokens=output,
+        wall_seconds=round(wall, 3),
+        measured=measured,
+        source="cli_bridge/" + provider,
+    )
+    obs = usage_ledger.normalize_usage(
+        raw,
+        endpoint_profile=PROVIDERS[provider]["profile"],
+        invocation_id=run_id,
+        request_id=run_id,
+        observation_id=run_id + "-obs",
+    )
+    with ledger.locked():
+        ledger.record(rec)
+        ledger.append_observation(obs)
+    if not ledger.verify_chain():
+        raise AssertionError("usage ledger hash chain is broken after %s" % run_id)
+    if ledger.cost_usd(rec) != 0.0:
+        raise AssertionError("non-zero ledger cost: %s" % ledger.cost_usd(rec))
+    return rec
+
+
+def run_cli(
+    ledger_path: str | Path,
+    provider: str,
+    model: str,
+    prompt: str,
+    *,
+    task_id: str | None = None,
+    timeout: float = 120.0,
+) -> dict[str, Any]:
+    """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on a non-$0 model."""
+    if provider not in PROVIDERS:
+        raise ValueError("unknown provider %r; expected one of %s" % (provider, ", ".join(sorted(PROVIDERS))))
+    zero_cost_guard(model)  # before spawn, before the ledger path exists
+    run_id = "cli-" + uuid.uuid4().hex[:16]
+    task = task_id or run_id
+    t0 = time.monotonic()
+    stdout = ""
+    stderr = ""
+    code: int | None = None
+    raw: dict[str, Any] | None = None
+    found = False
+    reported: dict[str, float] = {}
+    failure: BaseException | None = None
+    result: dict[str, Any] = {}
+    try:
+        try:
+            argv = build_argv(resolve_executable(provider), provider, model, prompt)
+            proc = subprocess.run(
+                argv,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout,
+                env=sanitized_cli_env(),
+            )
+            stdout = proc.stdout or ""
+            stderr = proc.stderr or ""
+            code = proc.returncode
+        except subprocess.TimeoutExpired as exc:
+            stdout, stderr = _as_text(exc.stdout), _as_text(exc.stderr)
+            failure = TimeoutError("child exceeded timeout of %ss" % timeout)
+        except OSError as exc:
+            failure = exc
+        raw, found, reported = extract_usage(provider, stdout, stderr)
+    finally:
+        wall = time.monotonic() - t0
+        fresh, read, write, output, _ = flat_counts(provider, raw)
+        _record_call(
+            ledger_path,
+            run_id=run_id,
+            task_id=task,
+            model=model,
+            provider=provider,
+            raw=raw,
+            wall=wall,
+            measured=found,
+        )
+        result.update(
+            run_id=run_id,
+            task_id=task,
+            provider=provider,
+            model=model,
+            returncode=code,
+            wall_seconds=round(wall, 3),
+            measured=found,
+            fresh_input_tokens=fresh,
+            cached_read_tokens=read,
+            cache_write_tokens=write,
+            output_tokens=output,
+            cost_usd=0.0,
+            reported_costs=reported,
+            reported_cost_nonzero=any(v > 0 for v in reported.values()),
+            stdout_tail=stdout[-500:],
+            stderr_tail=stderr[-500:],
+        )
+    if failure is not None:
+        raise failure
+    nonzero = {k: v for k, v in reported.items() if v > 0}
+    if nonzero and provider not in SUBSCRIPTION_PROVIDERS:
+        raise PermissionError(
+            "D16: free provider %s reported a non-zero cost %r for run %s; the ledger row stays priced $0.00"
+            % (provider, nonzero, run_id)
+        )
+    return result
+
+
+def log_run(
+    ledger_path: str | Path,
+    *,
+    run_id: str,
+    task_id: str,
+    model: str,
+    source: str,
+    wall_seconds: float = 0.0,
+    fresh_input_tokens: int = 0,
+    output_tokens: int = 0,
+    measured: bool = False,
+) -> dict[str, Any]:
+    """Append one $0.00 usage row for a call recorded elsewhere."""
+    zero_cost_guard(model)
+    ledger = usage_ledger.UsageLedger(ledger_path, ZERO_COST_PRICING)
+    rec = usage_ledger.UsageRecord(
+        run_id=run_id,
+        parent_run_id=None,
+        task_id=task_id,
+        model=model,
+        fresh_input_tokens=fresh_input_tokens,
+        cached_read_tokens=0,
+        cache_write_tokens=0,
+        output_tokens=output_tokens,
+        wall_seconds=round(wall_seconds, 3),
+        measured=measured,
+        source=source,
+    )
+    with ledger.locked():
+        ledger.record(rec)
+    if not ledger.verify_chain():
+        raise AssertionError("usage ledger hash chain is broken after %s" % run_id)
+    if ledger.cost_usd(rec) != 0.0:
+        raise AssertionError("non-zero ledger cost: %s" % ledger.cost_usd(rec))
+    return {
+        "run_id": run_id,
+        "task_id": task_id,
+        "model": model,
+        "source": source,
+        "wall_seconds": round(wall_seconds, 3),
+        "fresh_input_tokens": fresh_input_tokens,
+        "output_tokens": output_tokens,
+        "measured": measured,
+        "cost_usd": 0.0,
+    }
+
+
+def verify_ledger(ledger_path: str | Path) -> dict[str, Any]:
+    """Report chain validity, rows, models and $0.00 totals without writing anything."""
+    path = Path(ledger_path)
+    out: dict[str, Any] = {
+        "path": str(path),
+        "valid": False,
+        "rows": 0,
+        "models": [],
+        "usd_measured": 0.0,
+        "usd_estimated": 0.0,
+        "total_usd": 0.0,
+    }
+    if not path.exists():
+        out["error"] = "no such ledger"
+        return out
+    ledger = usage_ledger.UsageLedger(path, ZERO_COST_PRICING)
+    valid = ledger.verify_chain()
+    rows: list[dict[str, Any]] = []
+    try:
+        rows = ledger._iter_records()
+        totals = ledger.totals()
+    except (ValueError, OSError) as exc:  # a forged cost line or torn tail
+        valid = False
+        out["error"] = str(exc)
+        totals = {"usd_measured": 0.0, "usd_estimated": 0.0}
+    out.update(
+        valid=valid,
+        rows=len(rows),
+        models=sorted({r["model"] for r in rows if r.get("model")}),
+        usd_measured=float(totals["usd_measured"]),
+        usd_estimated=float(totals["usd_estimated"]),
+        total_usd=float(totals["usd_measured"]) + float(totals["usd_estimated"]),
+    )
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="cli_bridge", description="$0 free / Class A CLI bridge (D16)")
+    sub = parser.add_subparsers(dest="command", required=True)
+    p_run = sub.add_parser("run", help="run one CLI call and record it at $0.00")
+    p_run.add_argument("--ledger", required=True, help="UsageLedger JSONL path")
+    p_run.add_argument("--provider", required=True, choices=sorted(PROVIDERS))
+    p_run.add_argument("--model", required=True)
+    p_run.add_argument("--prompt", required=True)
+    p_run.add_argument("--task-id", default=None)
+    p_run.add_argument("--timeout", type=float, default=120.0)
+    p_log = sub.add_parser("log", help="append one $0.00 usage row")
+    p_log.add_argument("--ledger", required=True)
+    p_log.add_argument("--run-id", required=True)
+    p_log.add_argument("--task-id", required=True)
+    p_log.add_argument("--model", required=True)
+    p_log.add_argument("--source", required=True)
+    p_log.add_argument("--wall-seconds", type=float, default=0.0)
+    p_log.add_argument("--fresh-input-tokens", type=int, default=0)
+    p_log.add_argument("--output-tokens", type=int, default=0)
+    p_log.add_argument("--measured", action="store_true")
+    p_ver = sub.add_parser("verify", help="check the chain and the $0.00 total")
+    p_ver.add_argument("--ledger", required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "run":
+            result = run_cli(
+                args.ledger,
+                args.provider,
+                args.model,
+                args.prompt,
+                task_id=args.task_id,
+                timeout=args.timeout,
+            )
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0 if result["returncode"] == 0 else 1
+        if args.command == "log":
+            result = log_run(
+                args.ledger,
+                run_id=args.run_id,
+                task_id=args.task_id,
+                model=args.model,
+                source=args.source,
+                wall_seconds=args.wall_seconds,
+                fresh_input_tokens=args.fresh_input_tokens,
+                output_tokens=args.output_tokens,
+                measured=args.measured,
+            )
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+        report = verify_ledger(args.ledger)
+        print(json.dumps(report, indent=2, sort_keys=True))
+        return 0 if report["valid"] and report["total_usd"] == 0.0 else 1
+    except PermissionError as exc:
+        print("refused: %s" % exc, file=sys.stderr)
+        return 2
+    except FileNotFoundError as exc:
+        print("not found: %s" % exc, file=sys.stderr)
+        return 3
+    except (ValueError, AssertionError, TimeoutError, OSError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

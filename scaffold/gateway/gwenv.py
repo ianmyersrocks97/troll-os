@@ -9,8 +9,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RT = ROOT / "runtime"
-GW = RT / "gateway"
+_ENV_RT = os.environ.get("HEXGENIE_RUNTIME_ROOT", "").strip()
+# Pinned tools (python runtime, llama.cpp, llama-swap, tiktoken cache) live in a runtime tree.
+# Order: explicit HEXGENIE_RUNTIME_ROOT, then this checkout's runtime/ when its tools/ exist,
+# then the shared hexGenieOS runtime. GW stays under ROOT either way, so unified-v3's pids.json,
+# logs/, home/, tmp/ and cwd/ never collide with D:/Plans/hexGenieOS/runtime/gateway.
+RT = (Path(_ENV_RT) if _ENV_RT
+      else ROOT / "runtime" if (ROOT / "runtime" / "tools").exists()
+      else Path("D:/Plans/hexGenieOS/runtime"))
+GW = ROOT / "runtime" / "gateway"
 PY = RT / "python-no-build-s0-02-fix" / "Scripts"
 LLAMA = RT / "tools" / "llama.cpp" / "b12977"
 CUDART = RT / "tools" / "llama.cpp-cudart" / "b12977"

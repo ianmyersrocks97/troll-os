@@ -3,7 +3,7 @@
 # Pinned: llama-swap v282, llama.cpp b12977 (+ cudart b12977 on PATH set by the launcher).
 # Only admitted models appear here; the un-admitted qwen4 challenger placeholder was removed
 # (nothing runs a model that S0-02 has not admitted).
-healthCheckTimeout: 180
+healthCheckTimeout: 300
 logLevel: info
 
 models:
@@ -21,3 +21,17 @@ models:
     # ON, change this one flag and record it per comparison; max_tokens stays caller-controlled.
     ttl: 0                # stay resident: the reroute target must stay warm
     aliases: [local-second]
+
+  qwen3.8-27b-vl:
+    # Vision-language route: Qwen3.8-27B Q4_K_M + its BF16 multimodal projector, both on disk
+    # under D:/LMStudio (verified present). ttl 120: frees the 16 GB card after idle so the
+    # coordinator (vram_swap.py) can swap it out cleanly. One slot; --fit lets llama.cpp size
+    # the graph to the device instead of overcommitting.
+    cmd: >
+      D:/Plans/hexGenieOS/runtime/tools/llama.cpp/b12977/llama-server.exe
+      --host 127.0.0.1 --port ${PORT}
+      -m D:/LMStudio/models/lmstudio-community/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_M.gguf
+      --mmproj D:/LMStudio/models/lmstudio-community/Qwen3.8-27B-GGUF/mmproj-Qwen3.8-27B-BF16.gguf
+      --fit on --fit-target 1024 -c 4096 -np 1 --jinja --reasoning off --no-webui --alias qwen3.8-27b-vl
+    ttl: 120
+    aliases: [local-vlm]

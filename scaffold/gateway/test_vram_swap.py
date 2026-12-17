@@ -1,0 +1,289 @@
+"""Unit tests for vram_swap and the gwenv runtime-root resolution. No real nvidia-smi, lms or HTTP."""
+import contextlib
+import importlib
+import json
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import gwenv  # noqa: E402
+import vram_swap  # noqa: E402
+
+
+@contextlib.contextmanager
+def gwenv_with(runtime_root):
+    """Reload gwenv under a chosen HEXGENIE_RUNTIME_ROOT, then restore the real environment."""
+    saved = os.environ.pop("HEXGENIE_RUNTIME_ROOT", None)
+    try:
+        if runtime_root is not None:
+            os.environ["HEXGENIE_RUNTIME_ROOT"] = runtime_root
+        yield importlib.reload(gwenv)
+    finally:
+        os.environ.pop("HEXGENIE_RUNTIME_ROOT", None)
+        if saved is not None:
+            os.environ["HEXGENIE_RUNTIME_ROOT"] = saved
+        importlib.reload(gwenv)
+
+
+def smi(used, total, free):
+    return {"used_mib": used, "total_mib": total, "free_mib": free}
+
+
+class GwenvRuntimeRoot(unittest.TestCase):
+    def test_gateway_state_stays_under_root(self):
+        with gwenv_with(None) as g:
+            self.assertEqual(g.GW, g.ROOT / "runtime" / "gateway")
+            self.assertNotEqual(g.GW, Path("D:/Plans/hexGenieOS/runtime/gateway"))
+
+    def test_env_override_wins(self):
+        with gwenv_with(r"D:\custom\hexgenie-runtime") as g:
+            self.assertEqual(g.RT, Path(r"D:\custom\hexgenie-runtime"))
+            self.assertEqual(g.LLAMA, g.RT / "tools" / "llama.cpp" / "b12977")
+            self.assertEqual(g.GW, g.ROOT / "runtime" / "gateway")
+
+    def test_blank_env_is_ignored(self):
+        with gwenv_with("   ") as g:
+            expected = (g.ROOT / "runtime" if (g.ROOT / "runtime" / "tools").exists()
+                        else Path("D:/Plans/hexGenieOS/runtime"))
+            self.assertEqual(g.RT, expected)
+
+    def test_default_is_local_runtime_when_tools_exist_else_shared(self):
+        with gwenv_with(None) as g:
+            expected = (g.ROOT / "runtime" if (g.ROOT / "runtime" / "tools").exists()
+                        else Path("D:/Plans/hexGenieOS/runtime"))
+            self.assertEqual(g.RT, expected)
+
+
+class SampleVram(unittest.TestCase):
+    def test_parses_first_gpu_line(self):
+        proc = SimpleNamespace(returncode=0, stdout="1024, 16376, 15352\n", stderr="")
+        with mock.patch.object(vram_swap.subprocess, "run", return_value=proc) as run:
+            self.assertEqual(vram_swap.sample_vram_mib(), smi(1024, 16376, 15352))
+        run.assert_called_once_with(vram_swap.SMI_QUERY, capture_output=True, text=True, check=False)
+
+    def test_nonzero_exit_raises(self):
+        proc = SimpleNamespace(returncode=1, stdout="", stderr="driver gone")
+        with mock.patch.object(vram_swap.subprocess, "run", return_value=proc):
+            with self.assertRaises(RuntimeError) as ctx:
+                vram_swap.sample_vram_mib()
+        self.assertIn("driver gone", str(ctx.exception))
+
+    def test_malformed_output_raises(self):
+        for stdout in ("", "1, 2\n", "a, b, c\n"):
+            proc = SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+            with mock.patch.object(vram_swap.subprocess, "run", return_value=proc):
+                with self.assertRaises(RuntimeError):
+                    vram_swap.sample_vram_mib()
+
+
+class LmsCommands(unittest.TestCase):
+    def test_find_lms_prefers_path(self):
+        with mock.patch.object(vram_swap.shutil, "which", return_value=r"C:\tools\lms.exe"):
+            self.assertEqual(vram_swap.find_lms(), Path(r"C:\tools\lms.exe"))
+
+    def test_find_lms_falls_back_to_home(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / ".lmstudio" / "bin" / "lms.exe"
+            exe.parent.mkdir(parents=True)
+            exe.write_text("stub")
+            with mock.patch.object(vram_swap.shutil, "which", return_value=None), \
+                    mock.patch.object(vram_swap.Path, "home", return_value=Path(tmp)):
+                self.assertEqual(vram_swap.find_lms(), exe)
+
+    def test_find_lms_absent_returns_none(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(vram_swap.shutil, "which", return_value=None), \
+                mock.patch.object(vram_swap.Path, "home", return_value=Path(tmp)):
+            self.assertIsNone(vram_swap.find_lms())
+
+    def test_unload_all(self):
+        proc = SimpleNamespace(returncode=0, stdout="unloaded", stderr="")
+        with mock.patch.object(vram_swap, "find_lms", return_value=Path("lms.exe")), \
+                mock.patch.object(vram_swap.subprocess, "run", return_value=proc) as run:
+            vram_swap.unload_lmstudio()
+        run.assert_called_once_with([str(Path("lms.exe")), "unload", "--all"],
+                                    capture_output=True, text=True, check=False)
+
+    def test_restore_incumbent_exact_flags(self):
+        proc = SimpleNamespace(returncode=0, stdout="loaded", stderr="")
+        with mock.patch.object(vram_swap, "find_lms", return_value=Path("lms.exe")), \
+                mock.patch.object(vram_swap.subprocess, "run", return_value=proc) as run:
+            vram_swap.restore_lmstudio()
+        run.assert_called_once_with(
+            [str(Path("lms.exe")), "load", "openai/gpt-oss-20b", "-c", "8192", "--parallel", "4", "-y"],
+            capture_output=True, text=True, check=False)
+
+    def test_lms_failure_raises(self):
+        proc = SimpleNamespace(returncode=1, stdout="", stderr="boom")
+        with mock.patch.object(vram_swap, "find_lms", return_value=Path("lms.exe")), \
+                mock.patch.object(vram_swap.subprocess, "run", return_value=proc):
+            with self.assertRaises(RuntimeError):
+                vram_swap.unload_lmstudio()
+
+
+class LoopbackGuard(unittest.TestCase):
+    def test_rejects_remote_hosts_and_schemes(self):
+        for base in ("http://192.168.1.5:8080", "http://example.com", "https://10.0.0.1:8080",
+                     "https://127.0.0.1:8080", "https://localhost:8080",
+                     "ftp://127.0.0.1:8080", "http://127.0.0.1.evil.com:8080", "file:///etc/passwd"):
+            with mock.patch.object(vram_swap.urllib.request, "urlopen") as urlopen:
+                with self.assertRaises(PermissionError):
+                    vram_swap.unload_llama_swap(base)
+                urlopen.assert_not_called()
+
+    def test_allows_loopback_and_hits_unload(self):
+        resp = mock.MagicMock()
+        resp.__enter__.return_value.read.return_value = b"ok"
+        for base in ("http://127.0.0.1:8080", "http://localhost:8080/", "http://[::1]:8080"):
+            with mock.patch.object(vram_swap.urllib.request, "urlopen", return_value=resp) as urlopen:
+                self.assertEqual(vram_swap.unload_llama_swap(base), b"ok")
+            urlopen.assert_called_once_with(base.rstrip("/") + "/unload", timeout=60)
+
+
+class ExclusiveSession(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.evidence = Path(tmp.name)
+        self.calls = []
+
+        def lmstudio_unload():
+            self.calls.append("lmstudio-unload")
+            return ""
+
+        def swap_unload(base=vram_swap.SWAP_BASE):
+            self.calls.append("llama-swap-unload")
+            return b""
+
+        def lmstudio_restore(*args, **kwargs):
+            self.calls.append("lmstudio-restore")
+            return ""
+
+        self.patches = [
+            mock.patch.object(vram_swap, "unload_lmstudio", side_effect=lmstudio_unload),
+            mock.patch.object(vram_swap, "unload_llama_swap", side_effect=swap_unload),
+            mock.patch.object(vram_swap, "restore_lmstudio", side_effect=lmstudio_restore),
+        ]
+        for patch in self.patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def test_mutual_exclusion_order_and_evidence(self):
+        samples = [smi(15000, 16376, 1376), smi(900, 16376, 15476), smi(12000, 16376, 4376)]
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples):
+            with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", evidence_dir=self.evidence) as session:
+                self.assertEqual(session["target_model"], "qwen3.8-27b-vl")
+                self.assertEqual(session["after_unload_mib"]["free_mib"], 15476)
+                session["loaded_mib"] = smi(15900, 16376, 476)
+
+        self.assertEqual(self.calls, ["lmstudio-unload", "llama-swap-unload",
+                                      "llama-swap-unload", "lmstudio-restore"])
+        files = list(self.evidence.glob("vram-swap-*.json"))
+        self.assertEqual(len(files), 1)
+        data = json.loads(files[0].read_text(encoding="utf-8"))
+        self.assertEqual(data["baseline_mib"]["used_mib"], 15000)
+        self.assertEqual(data["after_unload_mib"]["free_mib"], 15476)
+        self.assertEqual(data["loaded_mib"]["used_mib"], 15900)
+        self.assertEqual(data["restored_mib"]["free_mib"], 4376)
+        self.assertNotIn("fail_closed", data)
+        self.assertEqual(data["evidence"], str(files[0]))
+
+    def test_fail_closed_when_vram_never_frees(self):
+        samples = [smi(15500, 16376, 876), smi(14500, 16376, 1876), smi(15000, 16376, 1376)]
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples), \
+                mock.patch.object(vram_swap, "POLL_TIMEOUT_S", 0.0):
+            with self.assertRaises(RuntimeError) as ctx:
+                with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", min_free_mib=10000,
+                                                     evidence_dir=self.evidence):
+                    self.fail("session body must not run when the card is not free")
+        self.assertIn("10000", str(ctx.exception))
+        self.assertEqual(self.calls, ["lmstudio-unload", "llama-swap-unload",
+                                      "llama-swap-unload", "lmstudio-restore"])
+        data = json.loads(next(self.evidence.glob("vram-swap-*.json")).read_text(encoding="utf-8"))
+        self.assertTrue(data["fail_closed"])
+        self.assertEqual(data["after_unload_mib"]["free_mib"], 1876)
+
+    def test_restores_even_when_body_raises(self):
+        samples = [smi(15000, 16376, 1376), smi(900, 16376, 15476), smi(12000, 16376, 4376)]
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples):
+            with self.assertRaises(ValueError):
+                with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", evidence_dir=self.evidence):
+                    raise ValueError("boom")
+        self.assertIn("lmstudio-restore", self.calls)
+        self.assertEqual(self.calls[-1], "lmstudio-restore")
+        data = json.loads(next(self.evidence.glob("vram-swap-*.json")).read_text(encoding="utf-8"))
+        self.assertIn("lmstudio-restored", data["events"])
+
+    def test_restore_skipped_when_disabled(self):
+        samples = [smi(15000, 16376, 1376), smi(900, 16376, 15476), smi(900, 16376, 15476)]
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples):
+            with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", restore_incumbent=False,
+                                                 evidence_dir=self.evidence):
+                pass
+        self.assertNotIn("lmstudio-restore", self.calls)
+
+    def test_restore_failure_is_recorded_not_raised(self):
+        samples = [smi(15000, 16376, 1376), smi(900, 16376, 15476), smi(900, 16376, 15476)]
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples), \
+                mock.patch.object(vram_swap, "restore_lmstudio", side_effect=RuntimeError("no lms")):
+            with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", evidence_dir=self.evidence):
+                pass
+        data = json.loads(next(self.evidence.glob("vram-swap-*.json")).read_text(encoding="utf-8"))
+        self.assertIn("no lms", data["restore_error"])
+
+    def test_default_evidence_dir(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        samples = [smi(15000, 16376, 1376), smi(900, 16376, 15476), smi(900, 16376, 15476)]
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples), \
+                mock.patch.object(vram_swap, "EVIDENCE_DIR", Path(tmp.name)):
+            with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl"):
+                pass
+        self.assertEqual(len(list(Path(tmp.name).glob("vram-swap-*.json"))), 1)
+
+    def test_rejects_bad_swap_base_before_unloading_lmstudio(self):
+        for bad_base in ("https://127.0.0.1:8080", "http://10.0.0.1:8080"):
+            with mock.patch.object(vram_swap, "sample_vram_mib") as sampler:
+                with self.assertRaises(PermissionError):
+                    with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", swap_base=bad_base,
+                                                         evidence_dir=self.evidence):
+                        self.fail("session body must not run for invalid swap_base")
+                sampler.assert_not_called()
+        self.assertEqual(self.calls, [])
+        self.assertEqual(list(self.evidence.glob("vram-swap-*.json")), [])
+
+
+class Status(unittest.TestCase):
+    def test_status_is_read_only_and_reports_vram(self):
+        proc = SimpleNamespace(returncode=0, stdout='[{"model": "openai/gpt-oss-20b"}]', stderr="")
+        with mock.patch.object(vram_swap, "sample_vram_mib", return_value=smi(1200, 16376, 15176)), \
+                mock.patch.object(vram_swap, "find_lms", return_value=Path("lms.exe")), \
+                mock.patch.object(vram_swap.subprocess, "run", return_value=proc) as run, \
+                mock.patch.object(vram_swap, "unload_lmstudio") as unload, \
+                mock.patch.object(vram_swap, "restore_lmstudio") as restore:
+            out = vram_swap.status()
+        self.assertEqual(out["vram"], smi(1200, 16376, 15176))
+        self.assertEqual(out["lmstudio"]["ps"], [{"model": "openai/gpt-oss-20b"}])
+        run.assert_called_once_with([str(Path("lms.exe")), "ps", "--json"],
+                                    capture_output=True, text=True, check=False)
+        unload.assert_not_called()
+        restore.assert_not_called()
+
+    def test_status_tolerates_missing_smi(self):
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=RuntimeError("no gpu")), \
+                mock.patch.object(vram_swap, "find_lms", return_value=None):
+            out = vram_swap.status()
+        self.assertIsNone(out["vram"])
+        self.assertIn("no gpu", out["vram_error"])
+        self.assertIsNone(out["lmstudio"]["lms"])
+
+
+if __name__ == "__main__":
+    unittest.main()

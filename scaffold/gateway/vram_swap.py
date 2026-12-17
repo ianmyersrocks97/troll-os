@@ -1,0 +1,224 @@
+"""Single-16-GB-GPU VRAM measurement and swap coordinator.
+
+Only one model fits at a time on this card, so a vision run must evict both the frozen LM Studio
+incumbent (:1234) and llama-swap's resident model (:8080) before it loads, and put the incumbent
+back afterwards. `exclusive_gpu_session` fails closed: if the card is not actually free after the
+unloads it raises instead of assuming co-load.
+
+CLI (read-only unless you ask for a change):
+  python -m scaffold.gateway.vram_swap status     # nvidia-smi + `lms ps`, no effects
+  python -m scaffold.gateway.vram_swap unload     # unload LM Studio + llama-swap
+  python -m scaffold.gateway.vram_swap restore    # reload the incumbent openai/gpt-oss-20b
+"""
+import contextlib
+import json
+import shutil
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+try:
+    from . import gwenv
+except ImportError:  # imported as a top-level module (tests, direct script)
+    import gwenv
+
+ROOT = gwenv.ROOT
+EVIDENCE_DIR = ROOT / "evidence" / "focus1-vram"
+SWAP_BASE = "http://127.0.0.1:8080"
+INCIDENT_MODEL = "openai/gpt-oss-20b"
+INCIDENT_CONTEXT = 8192
+INCIDENT_PARALLEL = 4
+POLL_TIMEOUT_S = 15.0
+POLL_INTERVAL_S = 0.5
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+SMI_QUERY = ["nvidia-smi", "--query-gpu=memory.used,memory.total,memory.free",
+             "--format=csv,noheader,nounits"]
+
+
+def sample_vram_mib():
+    """One nvidia-smi reading for the first GPU: {used_mib, total_mib, free_mib}."""
+    proc = subprocess.run(SMI_QUERY, capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"nvidia-smi failed ({proc.returncode}): {detail}")
+    line = next((ln for ln in proc.stdout.splitlines() if ln.strip()), "")
+    parts = [p.strip() for p in line.split(",")]
+    if len(parts) != 3:
+        raise RuntimeError(f"unexpected nvidia-smi output: {proc.stdout!r}")
+    try:
+        used, total, free = (int(p) for p in parts)
+    except ValueError as exc:
+        raise RuntimeError(f"non-numeric nvidia-smi output: {line!r}") from exc
+    return {"used_mib": used, "total_mib": total, "free_mib": free}
+
+
+def find_lms():
+    """Path to the LM Studio CLI, or None when it is not installed."""
+    found = shutil.which("lms")
+    if found:
+        return Path(found)
+    candidate = Path.home() / ".lmstudio" / "bin" / "lms.exe"
+    return candidate if candidate.exists() else None
+
+
+def _lms_or_raise():
+    lms = find_lms()
+    if lms is None:
+        raise RuntimeError("lms CLI not found (PATH or ~/.lmstudio/bin/lms.exe)")
+    return lms
+
+
+def _run_lms(*args):
+    proc = subprocess.run([str(_lms_or_raise()), *args], capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        raise RuntimeError(f"lms {' '.join(args)} failed ({proc.returncode}): {detail}")
+    return proc.stdout.strip()
+
+
+def unload_lmstudio():
+    """Evict every model LM Studio holds, so the incumbent no longer owns VRAM."""
+    return _run_lms("unload", "--all")
+
+
+def restore_lmstudio(model=INCIDENT_MODEL, context_length=INCIDENT_CONTEXT, parallel=INCIDENT_PARALLEL):
+    """Reload the frozen incumbent exactly as it was admitted (8192 ctx, 4 slots)."""
+    return _run_lms("load", model, "-c", str(context_length), "--parallel", str(parallel), "-y")
+
+
+def validate_swap_base(base=SWAP_BASE):
+    """Strict http-only loopback validation: never allow non-http or non-loopback swap bases."""
+    parsed = urllib.parse.urlparse(base)
+    if parsed.scheme != "http" or (parsed.hostname or "").lower() not in LOOPBACK_HOSTS:
+        raise PermissionError(f"refusing non-loopback or non-http swap base: {base!r}")
+    return parsed
+
+
+def unload_llama_swap(base=SWAP_BASE):
+    """GET <base>/unload, loopback only: never let a stray base evict a remote server."""
+    validate_swap_base(base)
+    url = base.rstrip("/") + "/unload"
+    with urllib.request.urlopen(url, timeout=60) as resp:
+        return resp.read()
+
+
+def _wait_for_free(min_free_mib, *, timeout=None, interval=None):
+    """Poll VRAM until free_mib >= min_free_mib or the deadline passes; return the last sample."""
+    timeout = POLL_TIMEOUT_S if timeout is None else timeout
+    interval = POLL_INTERVAL_S if interval is None else interval
+    deadline = time.monotonic() + timeout
+    while True:
+        sample = sample_vram_mib()
+        if sample["free_mib"] >= min_free_mib or time.monotonic() >= deadline:
+            return sample
+        time.sleep(interval)
+
+
+def _write_evidence(session, stamp, evidence_dir=None):
+    directory = Path(evidence_dir) if evidence_dir is not None else EVIDENCE_DIR
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"vram-swap-{stamp}.json"
+    session["evidence"] = str(path)
+    with path.open("w", encoding="utf-8") as f:
+        json.dump(session, f, indent=2)
+    return path
+
+
+@contextlib.contextmanager
+def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent=True,
+                          swap_base=SWAP_BASE, evidence_dir=None):
+    """Own the GPU for one target model: evict both servers, verify the card is free, restore after.
+
+    Yields the session dict; the caller may record loaded_mib / peak_mib on it. Evidence is
+    written on every exit path, including a fail-closed refusal and an exception in the body.
+    """
+    validate_swap_base(swap_base)
+    stamp = time.time_ns()
+    session = {
+        "target_model": target_model,
+        "swap_base": swap_base,
+        "min_free_mib": min_free_mib,
+        "restore_incumbent": restore_incumbent,
+        "started_ns": stamp,
+        "baseline_mib": sample_vram_mib(),
+        "after_unload_mib": None,
+        "loaded_mib": None,
+        "peak_mib": None,
+        "restored_mib": None,
+        "events": [],
+    }
+    try:
+        unload_lmstudio()
+        session["events"].append("lmstudio-unloaded")
+        unload_llama_swap(swap_base)
+        session["events"].append("llama-swap-unloaded")
+        after = _wait_for_free(min_free_mib)
+        session["after_unload_mib"] = after
+        if after["free_mib"] < min_free_mib:
+            session["fail_closed"] = True
+            raise RuntimeError(f"only {after['free_mib']} MiB free after unload, "
+                               f"need {min_free_mib} MiB for {target_model}")
+        yield session
+    finally:
+        try:
+            unload_llama_swap(swap_base)
+            session["events"].append("llama-swap-unloaded-finally")
+        except Exception as exc:  # noqa: BLE001 - record, never mask the body/fail-closed error
+            session["unload_error"] = repr(exc)
+        if restore_incumbent:
+            try:
+                restore_lmstudio()
+                session["events"].append("lmstudio-restored")
+            except Exception as exc:  # noqa: BLE001
+                session["restore_error"] = repr(exc)
+        try:
+            session["restored_mib"] = sample_vram_mib()
+        except Exception as exc:  # noqa: BLE001
+            session["sample_error"] = repr(exc)
+        session["finished_ns"] = time.time_ns()
+        _write_evidence(session, stamp, evidence_dir)
+
+
+def status():
+    """Read-only snapshot: VRAM plus what LM Studio currently holds."""
+    out = {"vram": None, "lmstudio": {"lms": None, "ps": None}}
+    try:
+        out["vram"] = sample_vram_mib()
+    except Exception as exc:  # noqa: BLE001 - status reports, it does not crash
+        out["vram_error"] = repr(exc)
+    lms = find_lms()
+    out["lmstudio"]["lms"] = str(lms) if lms else None
+    if lms is not None:
+        proc = subprocess.run([str(lms), "ps", "--json"], capture_output=True, text=True, check=False)
+        if proc.returncode == 0:
+            try:
+                out["lmstudio"]["ps"] = json.loads(proc.stdout)
+            except ValueError:
+                out["lmstudio"]["ps"] = proc.stdout.strip()
+        else:
+            out["lmstudio"]["ps_error"] = (proc.stderr or proc.stdout).strip()
+    return out
+
+
+def main(argv=None):
+    cmd = (argv if argv is not None else sys.argv[1:]) or ["status"]
+    command = cmd[0]
+    if command == "status":
+        print(json.dumps(status(), indent=2))
+        return 0
+    if command == "unload":
+        print(json.dumps({"lmstudio": unload_lmstudio(),
+                          "llama_swap": unload_llama_swap().decode("utf-8", "replace")}, indent=2))
+        return 0
+    if command == "restore":
+        print(json.dumps({"lmstudio": restore_lmstudio(), "vram": sample_vram_mib()}, indent=2))
+        return 0
+    print("usage: python -m scaffold.gateway.vram_swap [status|unload|restore]", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

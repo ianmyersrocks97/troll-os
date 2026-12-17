@@ -24,6 +24,15 @@ model_list:
       api_key: none
       timeout: 600
 
+  # Vision-language route: llama-swap -> llama-server b12977 -> Qwen3.8-27B Q4_K_M + mmproj.
+  # Same swap base as local-second; only one llama-swap model is resident at a time.
+  - model_name: local-vlm
+    litellm_params:
+      model: openai/qwen3.8-27b-vl
+      api_base: http://127.0.0.1:8080/v1
+      api_key: none
+      timeout: 600
+
   # What HIVE code calls: the incumbent, with the fallback below (proven in S0-05, not here).
   - model_name: hive-default
     litellm_params:
