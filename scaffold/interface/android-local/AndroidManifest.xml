@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.hexgenie.offlineproof" android:versionCode="1" android:versionName="0.1-local"
+    android:installLocation="internalOnly">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
+    <application android:label="HexGenieOS Test"
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:testOnly="true" android:debuggable="false"
+        android:allowBackup="false" android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/deny_transfer"
+        android:usesCleartextTraffic="false" android:allowTaskReparenting="false">
+        <activity android:name=".DeskActivity" android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
