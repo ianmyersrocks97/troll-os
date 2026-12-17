@@ -142,7 +142,17 @@ async function start() {
     event.preventDefault()
     cancel.click()
   })
-  let lastForge=0
+  let lastForge=0, lastText=''
+  function disconnectForge(){
+    canvas.style.display='none'
+    caption.textContent='Disconnected. Waiting for a verified Forge checkpoint.'
+    status.value='Disconnected'
+  }
+  function restoreForge(){
+    canvas.style.display=''
+    caption.textContent=lastText
+    status.value=lastForge?'Local Store / event '+lastForge:'Waiting for a Forge job'
+  }
   function forgeSnapshot(event){
     if(active || cursor>=0 || event.source!=='forge' || event.truth!=='live' || event.seq<=lastForge)return false
     // Every poll carries the whole checked snapshot, including after a gap or lease change.
@@ -151,12 +161,12 @@ async function start() {
     lastForge=event.seq
     const heading='POSEIDON / LIVE / CPU'
     guideCard(grid,box,[heading,...lines.slice(1)])
-    caption.textContent=[heading,...lines.slice(1),'Event '+lastForge+' / models off'].join('\n')
-    status.value='Local Store / event '+lastForge
+    lastText=[heading,...lines.slice(1),'Event '+lastForge+' / models off'].join('\n')
+    restoreForge()
     canvas.setAttribute('aria-label','Live Forge checkpoint over a synthetic city')
     draw()
     return true
   }
-  return {driver,renderer,grid,layout,gl,box,show,draw,attachGuide,forgeSnapshot}
+  return {driver,renderer,grid,layout,gl,box,show,draw,attachGuide,forgeSnapshot,disconnectForge,restoreForge}
 }
 window.cardReady=start().catch(e=>{document.querySelector('output').value=e.message; throw e})

@@ -50,12 +50,33 @@ export function snapshot(dir=home){
 }
 
 export async function connect(page,dir=home){
-  let previous=0
+  let previous=0, prior, offline=false
   return async()=>{
-    const event=snapshot(dir)
-    if(!event || event.seq<=previous)return false
-    const ok=await page.evaluate(async e=>(await window.cardReady).forgeSnapshot(e),event)
-    if(ok)previous=event.seq
-    return ok
+    try {
+      const event=snapshot(dir)
+      if (!event && !previous) {
+        if(offline)await page.evaluate(async()=>(await window.cardReady).restoreForge())
+        offline=false
+        return false
+      }
+      if (!event || event.seq<previous || event.seq===previous && !isDeepStrictEqual(event,prior))
+        throw Error('Missing or inconsistent checkpoint')
+      if(event.seq===previous && !offline)return false
+      const ok=await page.evaluate(async ({event,restore})=>{
+        const view=await window.cardReady
+        if(!restore && !view.forgeSnapshot(event))return false
+        if(restore) view.restoreForge()
+        return true
+      },{event,restore:offline && event.seq===previous})
+      if(!ok)throw Error('Invalid live checkpoint')
+      previous=event.seq
+      prior=event
+      offline=false
+      return true
+    }catch(error){
+      if(!offline && !page.isClosed())await page.evaluate(async()=>(await window.cardReady).disconnectForge())
+      offline=true
+      throw error
+    }
   }
 }

@@ -1,6 +1,10 @@
 # Pantheon on Windows
 
-Open [Pantheon.cmd](../Pantheon.cmd) from the a2 integration checkout. The launcher uses the installed Windows Python 3.11 and Pillow 12.3.0. W28 uses its own pinned interpreter. Keep the reviewed Session 15 tree and HIVE source checkout available. This is a machine-specific local development build.
+Open [Pantheon.cmd](../Pantheon.cmd) from the private gates checkout. The launcher uses the installed Windows Python 3.11 and Pillow 12.3.0. W28 uses its own pinned interpreter. Keep the original a2 integration checkout, reviewed Session 15 tree and HIVE source checkout available. This is a machine-specific local development build.
+
+## Prepare a meeting
+
+Choose **Meeting prep** beside Apply. Select a synthetic pair and two claims, then choose **Open draft**. Each combination has its own saved history. **Revise source** changes the private working copy. **Set date** applies a correction without changing that copy. Both preserve the frozen originals. **Build five slides** saves an offline deck. See [the desktop guide](G2_MEETING_DESKTOP.md) for withdrawal and reopening.
 
 ## Ask Hephaestus
 
@@ -13,6 +17,8 @@ Apply **Make a resize-and-export tool**, **Fit PNG inside 800 x 800** or **Resiz
 3. **Stop** or Escape keeps previously committed results. After reopening, **Resume** continues the frozen job. **Revoke** prevents an unfinished job from resuming. Exported copies and audit evidence remain.
 4. Select a result to preview it. **Export checked files** creates one file per successful effect in the review folder and rejects conflicting contents. A corrupt source keeps the batch failed. **History** reads prior jobs, parameters, checks, hashes and effect IDs.
 5. Edit the tile and select **Reuse inputs** to work from the saved snapshots. **Restore parent** and **Reuse inputs** restore the prior recipe without losing the later job. The editor keeps one active tile and one active batch. Decode and resize run off the UI thread. Stop discards pending work. Local snapshot writes and preview updates use the desktop thread.
+
+[Text view](../Pantheon-Text.cmd) shows the same checked progress and failure state in a screen-reader status region without a canvas or WebGL context. Both live views hide stale data on disconnect and restore the last checkpoint only after it verifies again.
 
 [City](../Pantheon-City.cmd) opens a separate read-only software-rendered view. The host checks the local Store event chain and snapshot digest. Only status, progress and opaque identity reach the page. The backdrop is synthetic. City requires the pinned local renderer and its installed Chromium. The [offline tour](../scaffold/interface/HexGenie.html) remains a replay.
 

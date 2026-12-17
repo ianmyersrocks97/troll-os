@@ -35,6 +35,7 @@ PREVIOUS_SOURCES = (
 ))
 
 SOURCES = PREVIOUS_SOURCES + (
+    "scaffold/interface/grid05a/text-view.mjs",
     "scaffold/runner/genie_documents.py", "scaffold/workspace/meeting_prep.py",
     "scaffold/workspace/meeting_sources.py", "scaffold/workspace/meeting_panel.py",
     "scaffold/creative/adapters.py", "scaffold/creative/build.py",

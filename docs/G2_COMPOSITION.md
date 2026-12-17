@@ -15,6 +15,4 @@ This private Windows check exercises the composition rows in [the build plan](..
 
 ## Desktop preview
 
-Run Pantheon.cmd in this checkout. Use **Meeting prep** beside Apply. It opens a saved Harbor draft with claims C1 and C3. Select C1, enter a date such as 2027-02-10 and click **Set date**. Select C3, enter the new task and click **Set task**. **Build five slides** saves the draft and displays Markdown. **Switch layout** alternates between the saved source/checklist layout and the slide layout. Close and reopen the panel to recover the last layout and edits. **Undo** restores the preceding revision as a new revision. A local stop blanks the panel. This preview uses the Forge private profile and a separate SQLite database.
-
-This is a synthetic desktop diagnostic. It does not admit personal documents, modify source files, export files, or run inference through the W28 controller. Permission checks cover views inside the diagnostic. The trusted profile holder can still read the local database. G1, independent review, an approved additional pair, an actual source-file revision, installed desktop tests and independent human evaluation remain separate.
+For the nine saved combinations, private source revisions and access withdrawal see [the current Meeting prep guide](G2_MEETING_DESKTOP.md). The original synthetic exercise above still runs against the pinned pair and separate SQLite profile. It does not establish admission for personal documents, installed OS acceptance or independent evaluation.
