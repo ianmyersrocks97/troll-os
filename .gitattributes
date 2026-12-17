@@ -78,3 +78,12 @@ Containerfile* text eol=lf
 /ops/typed_bridge/** text eol=lf
 /ops/model_publication/** text eol=lf
 /ops/g1_publication_trial/** text eol=lf
+/ops/g1_publication_source/** text eol=lf
+/ops/g1_successor/** text eol=lf
+/os-image/tests/fedora_trace/** text eol=lf
+/os-image/tests/fedora_trace/fixtures/** -text
+/os-image/tests/t3package/** text eol=lf
+/os-image/tests/t3layer/** text eol=lf
+/os-image/tests/t3guest/** text eol=lf
+/os-image/tests/t3host/** text eol=lf
+/scaffold/interface/desktop-local/** text eol=lf
