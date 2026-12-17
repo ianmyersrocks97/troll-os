@@ -1,0 +1,30 @@
+{
+  "after_available": 35351576576,
+  "anchor": "cd2c46dd84d1b02a2c3597730e6d9bff462c227644e73c0415495dadabcd2803",
+  "before_available": 24719585280,
+  "exit": 1,
+  "finished": "2026-12-17T05:17:14.360905+00:00",
+  "model": "openai/gpt-oss-20b",
+  "restored": false,
+  "review_base": "a59ba869d7e8136ca87960b6736747d36864f775",
+  "settings": {
+    "--cache-type-k": "f16",
+    "--cache-type-v": "f16",
+    "--ctx-size": "8192",
+    "--flash-attn": "on",
+    "--jinja": true,
+    "--kv-offload": true,
+    "--kv-unified": true,
+    "--load-mode": "mmap+mlock",
+    "--main-gpu": "0",
+    "--n-cpu-moe": "0",
+    "--n-gpu-layers": "24",
+    "--parallel": "4",
+    "--split-mode": "layer",
+    "--tensor-split": "0",
+    "--threads": "6"
+  },
+  "started": "2026-12-17T05:07:44.704003+00:00",
+  "temporary_unload": true,
+  "trial_available": 37330178048
+}

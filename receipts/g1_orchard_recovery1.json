@@ -1,0 +1,33 @@
+{
+  "activation": false,
+  "automatic_restore": false,
+  "checked": "2026-12-17T05:18:25.769214+00:00",
+  "committed_outputs": 0,
+  "manual_restore": true,
+  "model": "openai/gpt-oss-20b",
+  "original_listener_pids": true,
+  "original_receipt_sha256": "9cba186697bf935674d038e7a8bb793a78891dffb546784b1778abd46e285fed",
+  "reason": "vLLM-only engine-config flag",
+  "restored": true,
+  "runtime_flags_equal": true,
+  "selected_variant": "openai/gpt-oss-20b@mxfp4",
+  "settings": {
+    "--cache-type-k": "f16",
+    "--cache-type-v": "f16",
+    "--ctx-size": "8192",
+    "--flash-attn": "on",
+    "--jinja": true,
+    "--kv-offload": true,
+    "--kv-unified": true,
+    "--load-mode": "mmap+mlock",
+    "--main-gpu": "0",
+    "--n-cpu-moe": "0",
+    "--n-gpu-layers": "24",
+    "--parallel": "4",
+    "--split-mode": "layer",
+    "--tensor-split": "0",
+    "--threads": "6"
+  },
+  "trial_reason": "gateway reply mismatch",
+  "trial_status": "FAILED"
+}
