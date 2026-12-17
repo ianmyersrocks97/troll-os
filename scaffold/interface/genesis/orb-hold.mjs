@@ -11,12 +11,16 @@ import {createCards} from './card-springs.mjs'
 import {el,p,h,row,button,choice,store,restored,say} from './controls.mjs'
 
 const READING=['plain','standard'],TARGETS=['standard','large','largest']
-const fallback={mode:'full3d',reading:'standard',target:'standard',haptic:true,shift:HOLD.tilt.shift}
+const fallback={mode:'full3d',reading:'standard',target:'standard',haptic:true,shift:HOLD.tilt.shift,tilt:true}
 export function readHoldPrefs(s){
   const v=JSON.parse(s)
   if(!MODES.includes(v?.mode)||!READING.includes(v.reading)||!TARGETS.includes(v.target)||typeof v.haptic!=='boolean'||!HOLD.tilt.shifts.includes(v.shift))
     throw Error('Invalid hold settings')
-  return {mode:v.mode,reading:v.reading,target:v.target,haptic:v.haptic,shift:v.shift}
+  // tilt (Stage 1B, Local control): absent in settings saved before it existed.
+  if(Object.hasOwn(v,'tilt')&&typeof v.tilt!=='boolean')throw Error('Invalid hold settings')
+  const out={mode:v.mode,reading:v.reading,target:v.target,haptic:v.haptic,shift:v.shift}
+  if(Object.hasOwn(v,'tilt'))out.tilt=v.tilt
+  return out
 }
 // Reading level changes the words, never the controls.
 const COPY={
@@ -50,8 +54,8 @@ export function createHold({doc=globalThis.document,view=globalThis,skin:given=n
   const calm=()=>!!api?.state.reduced
   const active=()=>onHold()&&!calm()
   const arc=createArc(),scratch={}
-  const win=createLivingWindow({view,doc,onChange:()=>engine?.wake()})
-  const save=()=>{if(!store('hold',prefs))say('Hold settings apply to this session only.')}
+  const win=createLivingWindow({view,doc,onChange:()=>engine?.wake(),allow:()=>prefs.tilt!==false})
+  const save=()=>{const ok=store('hold',prefs);if(!ok)say('Hold settings apply to this session only.');return ok}
   const announce=text=>{if(live)live.textContent=text}
   function applyAccess(){
     const html=doc?.documentElement
@@ -390,6 +394,9 @@ export function createHold({doc=globalThis.document,view=globalThis,skin:given=n
       sync()
     },
     sync,tap,
+    // Local control (Stage 1B item 11): stop or allow reading the tilt sensor.
+    get tiltAllowed(){return prefs.tilt!==false},
+    allowTilt(on){prefs.tilt=!!on;const ok=save();if(!on&&win.source==='sensor'){win.recentre()}return ok},
     // main.mjs sends Genie pointer events here on Hold, with their gesture's generation.
     pointer:(e,gen)=>genie(e,'pointer',gen),
     get still(){return governor.chosen==='still'},

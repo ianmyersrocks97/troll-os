@@ -60,7 +60,7 @@ export async function build({desktop=false}={}){
   const files=dir=>readdirSync(here+'/'+dir).filter(name=>name.endsWith('.json')).sort().map(name=>JSON.parse(read(dir+'/'+name)))
   const shapes=files('shapes').map(raw=>{readShapeFile(raw);return loadShape(raw)})
   const recordings=files('recordings').map(raw=>{readScript(raw);return raw})
-  const styles=['surface.css','instruments.css','work.css',...(desktop?['notes-live.css']:[]),'tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css','orb-hold.css'].map(read).join('\n')
+  const styles=['surface.css','instruments.css','work.css',...(desktop?['notes-live.css']:[]),'tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css','orb-hold.css','photo-task.css'].map(read).join('\n')
   return read('shell.html').replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64')))
     .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\nconst builtinRecordings='+JSON.stringify(recordings)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
     .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))

@@ -9,6 +9,7 @@ import {selectedTier,selectedTierId} from './tiers.mjs'
 import {createLibrary,createBus,readScript,play,splitAllowed,toFile} from './genie-core.mjs'
 import forms from './shapes.json'
 import {createHold} from './orb-hold.mjs'
+import {createPhoto} from './photo-task.mjs'
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -24,6 +25,10 @@ let engine,panels
 const library=createLibrary(forms,restored('shapes',s=>JSON.parse(s),[]))
 const saveShapes=()=>store('shapes',library.added().map(toFile))
 const hold=createHold()
+// Stage 1B: the Photo task and Local control pages.
+const photo=createPhoto()
+// Home's long-press timer. Module level so a page change clears it (SF-G5-2).
+let longPress=0
 // interact() shadows `hold` with its long-press timer.
 const holdTap=()=>hold.tap(),holdPointer=(e,gen)=>hold.pointer(e,gen)
 const bus=createBus(library,{allow:e=>e.type==='split'&&!splitAllowed(selectedTierId())?'One body at this tier.':null})
@@ -72,6 +77,7 @@ function refresh(){
   $('offline').textContent='Local tools · '+selectedTier()
   if(state.reduced)flightLayer?.remove()
   hold.sync()
+  photo.sync()
   engine?.wake()
 }
 function signal(type,message,data={},{queue=false,mock=false,state}={}){
@@ -132,7 +138,9 @@ function panelState(key){
   heart.setAttribute('aria-label',key==='forge'?'Press the material':key?'Return home':'Open the Genie menu')
   cmd.placeholder='Type a sentence or a command'
   clearTimeout(forgeTap);forgeTap=0
+  clearTimeout(longPress);longPress=0
   hold.sync()
+  photo.sync()
 }
 function home(){
   const origin=state.page?$('surface').getBoundingClientRect():null
@@ -158,6 +166,8 @@ function navigate(key,focus=true){
     packs:['speak','Your local collection.'],
     forge:['rest','Try a material and pull the letters.'],
     hold:['rest','Tilt, press and pull the orb.'],
+    photo:['steps','Choose a photo. The original stays untouched.'],
+    control:['explain','What your tasks use, and how to take it back.'],
     phone:['dial','Offline dial pad.'],
     clock:['watch','Your local time.']
   })[key]||['navigate','Choose a setting or a place.']
@@ -191,7 +201,7 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,hold:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1},key))return navigate(key)
   if(state.menu){
     const matches=lobes.filter(([place])=>place.startsWith(key))
     if(matches.length===1)return navigate(matches[0][0])
@@ -214,7 +224,7 @@ function run(){
   meter.hidden=true;engine.words(typed)
 }
 function interact(){
-  let hold=0,held=false,moved=false,start,last,velocity={},multi=false
+  let held=false,moved=false,start,last,velocity={},multi=false
   const points=new Map()
   let separation=0,lastRelease=-Infinity
   const local=e=>{
@@ -239,7 +249,7 @@ function interact(){
     const p=local(e)
     points.set(e.pointerId,p)
     if(points.size===2){
-      clearTimeout(hold);multi=moved=true;separation=distance();return
+      clearTimeout(longPress);multi=moved=true;separation=distance();return
     }
     held=moved=multi=false;velocity={};start=last=p
     gesture=engine.generation
@@ -247,13 +257,15 @@ function interact(){
     // The hold page ticks once, on snap-back, from the jelly board.
     if(state.page!=='hold')vibrate(state)
     // The long press opens the menu only if its gesture is still current.
-    if(!state.page&&!state.menu)hold=setTimeout(()=>{if(gesture!==engine.generation)return;held=true;send({type:'cancel'});menu()},560)
+    // SF-G5-2: it also stands down if a page opened, the menu opened or the tab hid meanwhile.
+    if(!state.page&&!state.menu)longPress=setTimeout(()=>{longPress=0;if(gesture!==engine.generation||state.page||state.menu||document.hidden)return;held=true;send({type:'cancel'});menu()},560)
   }
   heart.onpointermove=e=>{
-    if(!points.has(e.pointerId)||held)return
+    // SF-G5-3: a stale pointer (its gesture was interrupted) moves nothing and wakes nothing.
+    if(!points.has(e.pointerId)||held||gesture!==engine.generation)return
     const p=local(e),dt=Math.max(.012,(p.t-last.t)/1000)
     points.set(e.pointerId,p)
-    if(Math.hypot(start.x-p.x,start.y-p.y)>.056){clearTimeout(hold);moved=true}
+    if(Math.hypot(start.x-p.x,start.y-p.y)>.056){clearTimeout(longPress);moved=true}
     velocity={vx:(p.x-last.x)/dt,vy:(p.y-last.y)/dt};last=p
     const [a,b]=points.values()
     const axisX=b?b.x-a.x:p.x-start.x,axisY=b?b.y-a.y:p.y-start.y
@@ -262,16 +274,18 @@ function interact(){
   const release=e=>{
     if(!points.delete(e.pointerId))return
     lastRelease=performance.now()
-    clearTimeout(hold)
+    clearTimeout(longPress)
     if(points.size)return
-    send({type:e.type==='pointercancel'?'cancel':'up',...velocity})
-    if(held||moved||multi||e.type==='pointercancel'||gesture!==engine.generation)return
+    // A capture lost with no pointerup (SF-G5-1) ends the gesture like a cancel.
+    const up=e.type==='pointerup'
+    send({type:up?'up':'cancel',...velocity})
+    if(held||moved||multi||!up||gesture!==engine.generation)return
     if(state.page==='forge'||state.page==='hold')return
     if(state.page||state.menu)return home()
     if(!['breathe','perk'].includes(engine.shape))return signal('listen','Ready. Type a sentence below.')
     menu()
   }
-  heart.onpointerup=heart.onpointercancel=release
+  heart.onpointerup=heart.onpointercancel=heart.onlostpointercapture=release
   heart.onclick=e=>{
     // On Android a tap can deliver pointerup and then a click with detail=0.
     // Consume that one echo, while retaining a stand-alone accessibility click.
@@ -315,8 +329,10 @@ async function start(){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,heart})
+  panels=places({state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart})
   hold.bind({engine,state,refresh,navigate,signal,heart})
+  photo.bind({engine,state,refresh,navigate,signal,hold})
+  const waiting=await photo.open()
   refresh()
   for(const [key,x,y] of lobes){
     const b=button(key.toUpperCase(),()=>navigate(key))
@@ -334,12 +350,16 @@ async function start(){
   reduced.addEventListener('change',refresh)
   document.addEventListener('hexgenie-tier-change',refresh)
   tick();setInterval(tick,1000)
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();engine.wake()}})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0}else{tick();engine.wake()}})
   document.body.dataset.ready='true'
+  if(waiting)signal('steps',waiting)
   // Public diagnostics expose counts only. Never include user-entered text.
   Object.defineProperty(window,'genieStats',{get:()=>({...engine.stats,state:bus.state})})
   // Stage 1A diagnostics: counts and settings only, never content.
   Object.defineProperty(window,'genieHold',{get:()=>hold.stats})
   Object.defineProperty(window,'genieHoldText',{get:()=>hold.text})
+  // Stage 1B diagnostics: counts, sizes and states, never photo content.
+  Object.defineProperty(window,'geniePhoto',{get:()=>photo.stats})
+  Object.defineProperty(window,'geniePhotoApi',{value:Object.freeze({blob:k=>photo.blob(k),records:()=>photo.records(),keys:k=>photo.keys(k)})})
 }
 start().catch(error=>{$('response').textContent='The local glyph engine could not start.';throw error})

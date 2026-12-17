@@ -2,7 +2,8 @@ export const $=id=>document.getElementById(id)
 export function el(tag,attr={},...kids){
   const node=document.createElement(tag)
   for(const [name,value] of Object.entries(attr)){
-    if(name.startsWith('aria-'))node.setAttribute(name,value)
+    // aria-* and data-* are attributes; a property of that name would do nothing.
+    if(name.startsWith('aria-')||name.startsWith('data-'))node.setAttribute(name,value)
     else node[name]=value
   }
   node.append(...kids)

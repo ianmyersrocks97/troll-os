@@ -670,3 +670,77 @@ test('SF-G3-1: after a resize the crop readout counts the letters of the re-plan
   assert.notEqual(s.tool.letters,before,'the resize changed the letter count')
   assert.match(await p.textContent('#holdTool'),new RegExp(' · '+s.tool.letters+' letters from the orb\\.$'))
 })
+
+// Stage 1B: the three should-fixes left by the Stage 1A gate 5 review.
+const REST_T={owner:'idle',contactDown:false,down:false}
+const genieRest=s=>({owner:s.transient.owner,contactDown:s.transient.contactDown,down:s.transient.down})
+test('SF-G5-1: losing pointer capture on the Genie with no pointerup ends the gesture (mouse, real release of capture)',async t=>{
+  const p=await hold(t)
+  await ready(p)
+  const [x,y]=await centre(p)
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+90,y,{steps:4});await frames(p,2)
+  assert.equal((await stats(p)).transient.owner,'pointer')
+  // The browser takes the capture away; no pointerup or pointercancel follows.
+  await p.evaluate(()=>document.getElementById('heart').releasePointerCapture(1))
+  // lostpointercapture is delivered with the next pointer event.
+  await p.mouse.move(x+92,y);await frames(p,2)
+  assert.deepEqual(genieRest(await stats(p)),REST_T,'the Genie is let go at once')
+  await p.mouse.up();await frames(p,2)
+  assert.deepEqual(genieRest(await stats(p)),REST_T)
+})
+test('SF-G5-1: on a touch screen a lost capture leaves no stale finger, so the next finger is not a pinch',async t=>{
+  const p=await hold(t,{viewport:phone})
+  await ready(p)
+  const [x,y]=await centre(p)
+  const cdp=await p.context().newCDPSession(p)
+  const touch=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts})
+  await p.evaluate(()=>document.getElementById('heart').addEventListener('pointerdown',e=>{window.touchId=e.pointerId},{once:true}))
+  await touch('touchStart',[{x,y,id:1}]);await touch('touchMove',[{x:x+40,y,id:1}]);await frames(p,2)
+  assert.equal((await stats(p)).transient.owner,'pointer')
+  // Capture lost with no pointerup or pointercancel, for the finger that is down.
+  await p.evaluate(()=>document.getElementById('heart').dispatchEvent(new PointerEvent('lostpointercapture',{pointerId:window.touchId,pointerType:'touch',bubbles:true})))
+  await frames(p,2)
+  assert.deepEqual(genieRest(await stats(p)),REST_T,'the lost finger let go')
+  await touch('touchEnd',[]);await frames(p,2)
+  // A new finger presses and lifts: one press, one snap, nothing left held.
+  const snaps=(await stats(p)).skin.snaps
+  await touch('touchStart',[{x,y,id:2}]);await frames(p,2)
+  assert.equal((await stats(p)).transient.owner,'pointer','the new finger owns the Genie (not a second finger of a pinch)')
+  await touch('touchEnd',[]);await frames(p,3)
+  const s=await stats(p)
+  assert.deepEqual(genieRest(s),REST_T);assert.equal(s.skin.snaps,snaps+1,'the new finger released and the skin snapped back')
+})
+const menuClosed=p=>p.evaluate(()=>document.getElementById('buds').hidden)
+test('SF-G5-2: Home\'s long press does not open the menu after a page change or while the tab is hidden',async t=>{
+  const p=await hold(t,{page:'home'})
+  const [x,y]=await centre(p)
+  // The long press still works when nothing interrupts it.
+  await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(700)
+  assert.equal(await menuClosed(p),false,'an uninterrupted long press opens the menu')
+  await p.mouse.up();await p.keyboard.press('Escape');await frames(p,3)
+  await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(100)
+  await p.evaluate(()=>{document.getElementById('command').value='settings';document.getElementById('prompt').requestSubmit()})
+  await p.waitForTimeout(650)
+  assert.equal(await p.evaluate(()=>document.body.dataset.page),'settings','still on Settings')
+  assert.equal(await menuClosed(p),true,'the menu did not open')
+  await p.mouse.up()
+  await p.keyboard.press('Escape');await frames(p,3)
+  await p.mouse.move(x,y);await p.mouse.down();await p.waitForTimeout(100)
+  await flip(p,true);await p.waitForTimeout(650)
+  assert.equal(await menuClosed(p),true,'no menu opened while hidden')
+  await flip(p,false);await p.waitForTimeout(100)
+  assert.equal(await menuClosed(p),true,'and none on return')
+  await p.mouse.up()
+})
+test('SF-G5-3: a stale held pointer moving on Home after Escape from Hold causes no redraws under reduced motion',async t=>{
+  const p=await hold(t,{motion:'reduce'})
+  await ready(p);await settle(p,600)
+  const [x,y]=await centre(p)
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+80,y,{steps:4})
+  await p.keyboard.press('Escape');await settle(p,600)
+  const before=await p.evaluate(()=>genieStats.draws)
+  for(let i=0;i<6;i++){await p.mouse.move(x+80-i*20,y+i*5);await frames(p,1)}
+  await frames(p,3)
+  assert.equal(await p.evaluate(()=>genieStats.draws),before,'no redraw from the stale pointer')
+  await p.mouse.up()
+})

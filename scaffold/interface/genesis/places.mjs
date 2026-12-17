@@ -11,7 +11,7 @@ import {createPacks} from './pack-track.mjs'
 import {createRest} from './rest.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',hold:'Hold the orb',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
 export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -51,7 +51,7 @@ export function places(api){
       choice('Text size',String(state.size),[['1','Standard'],['1.15','Large'],['1.3','Largest']],v=>pref('size',+v)),
       ...api.hold.accessControls(),
       h('Appearance'),row(link('hold'),link('forge'),link('map'),link('packs'),link('text')),
-      h('On this device'),row(link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
+      h('On this device'),row(link('photo'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
       p('No external accounts, microphone or background scans. Only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
         rest.settings(),
@@ -122,6 +122,8 @@ export function places(api){
     if(key==='tiers')return tierPanel(api)
     if(key==='forge')return forge()
     if(key==='hold')return api.hold.panel()
+    if(key==='photo')return api.photo.panel()
+    if(key==='control')return api.photo.control()
     if(key==='map')return map()
     if(key==='packs')return packs()
     if(key==='work')return work(api)

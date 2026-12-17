@@ -1,0 +1,20 @@
+/* Stage 1B · Photo tool and Local control. The photo is drawn inside a glyph
+   frame on its canvas (R1); everything else reuses the v1 panel controls. */
+.photo-view{display:block;width:100%;margin:.6em 0;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.photo-view:focus-visible{outline:2px dashed var(--gold);outline-offset:2px}
+.photo-cover{width:min(14em,100%);cursor:default;touch-action:auto}
+#photoMode{margin-top:.4em}
+.photo-tool,.photo-batch{padding:.6em 0;border-bottom:1px dashed var(--line)}
+.photo-lines,.photo-bar{color:var(--ink);font-size:.9em;overflow-wrap:anywhere;white-space:pre-wrap}
+.photo-bar{color:var(--alt)}
+.photo-task{border-bottom:1px solid var(--line);padding:.2em 0}
+.photo-task summary{color:var(--ink);overflow-wrap:anywhere}
+#photoBefore,#photoAfter,#photoEffects{overflow-wrap:anywhere}
+/* Gate 2: confirmations, folded tool inputs, names that fit. */
+.photo-confirm{margin:.5em 0;border-color:var(--gold)}
+.photo-confirm legend{color:var(--gold)}
+button.danger{color:var(--gold)}
+button.danger:enabled:hover,button.danger:focus-visible{color:var(--void);background:var(--gold)}
+.photo-name input{max-width:none;flex:1 1 60%}
+.photo-limit:empty{display:none}
+.photo-tool-edit summary,.photo-versions summary{color:var(--accent);cursor:pointer;padding:.3em 0}

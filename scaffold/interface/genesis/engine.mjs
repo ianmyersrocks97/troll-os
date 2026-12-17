@@ -421,7 +421,9 @@ export async function engine(canvas,settings,done,{clock=null,hold=null}={}){
     if(marks)wordPlan()
     wake(false)
   }).catch(()=>{pageState='core'})
-  return {signal,words,wake,contact(e,gen=generation){events.push({...e,gen});wake()},
+  // SF-G5-3: an event of an interrupted gesture is dropped here, before it
+  // is queued or wakes the engine; the drain still filters as a second guard.
+  return {signal,words,wake,contact(e,gen=generation){if(gen!==generation)return false;events.push({...e,gen});wake();return true},
     // An interrupted gesture: the contact lets go at once, queued events are
     // dropped, and any event still to come from that gesture is stale.
     // The glyph hysteresis goes too: it would keep glyphs chosen while bent.

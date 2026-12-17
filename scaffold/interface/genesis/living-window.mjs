@@ -11,7 +11,8 @@ const clamp=x=>min(1,max(-1,x))
 // Ease into full travel: smooth, not a hard ramp, near the end of the range.
 export const ease=v=>{const a=min(1,abs(v));return sign(v)*a*a*(3-2*a)}
 
-export function createLivingWindow({view=globalThis,doc=view?.document,onChange=()=>{},knobs=HOLD.tilt}={}){
+// allow(): whether the tilt sensor may be read (Local control can switch it off).
+export function createLivingWindow({view=globalThis,doc=view?.document,onChange=()=>{},knobs=HOLD.tilt,allow=()=>true}={}){
   const tilt=createTiltLook(view,{gain:1,maxDeg:knobs.maxDeg,deadDeg:knobs.deadDeg,recentreS:knobs.recentreS})
   const target={x:0,y:0},current={x:0,y:0}
   let source='none',sensorAt=-Infinity,frozen=false,running=false,last=null,recentres=0
@@ -21,6 +22,7 @@ export function createLivingWindow({view=globalThis,doc=view?.document,onChange=
     target.x=clamp(x);target.y=clamp(y);source=from;onChange()
   }
   const orientation=e=>{
+    if(!allow())return
     const r=tilt.read(e,stamp())
     if(!r)return
     sensorAt=stamp()

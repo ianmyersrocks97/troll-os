@@ -1,0 +1,23 @@
+# Binary files are stored byte-exact. The root rule "/scaffold/interface/genesis/** text eol=lf"
+# would otherwise strip 0x0d from them (it broke the PNG signature in Stage 1B gate 1).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.bmp binary
+*.avif binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.mp3 binary
+*.m4a binary
+*.wav binary
+*.ogg binary
+*.mp4 binary
+*.webm binary
+*.zip binary
+*.glb binary
+*.bin binary
