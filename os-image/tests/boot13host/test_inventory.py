@@ -101,7 +101,10 @@ def encode(tree):
 
 
 def wrap(data):
-    return zlib.compress(data, 6, 31)
+    # zlib writes a host-dependent OS byte. Match Builder8's fixed Linux
+    # gzip header on every test host without relaxing the archive verifier.
+    packed = zlib.compress(data, 6, 31)
+    return packed[:9] + b"\x03" + packed[10:]
 
 
 def receipt(raw, count, packed=None, kernel=KERNEL, disk=SMALL_DISK):

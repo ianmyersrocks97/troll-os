@@ -23,6 +23,34 @@ SAMPLE = b"verified sample"
 HEXD = sha256(SAMPLE).hexdigest()
 
 
+class EmitterPolicy(unittest.TestCase):
+    def test_checked_directories(self):
+        rules = {line.strip() for line in (HERE/"hexgenie-emitter.profile").read_text().splitlines()}
+        leaves = ("proc/sys/kernel/random", "sys/module/apparmor/parameters",
+                  "sys/class/net", "usr/lib/hexgenie", "usr/libexec/hexgenie-product-probe",
+                  "usr/share/applications", "usr/lib/systemd/user", "run")
+        for path in leaves:
+            p = Path(path)
+            while p.parts:
+                self.assertIn("/"+p.as_posix()+"/ r,", rules)
+                p = p.parent
+        for suffix in ("", "attr/", "attr/apparmor/"):
+            self.assertIn("owner /proc/[0-9]*/"+suffix+" r,", rules)
+        self.assertIn("/STOP r,", rules)
+        self.assertIn("/ledger/overseer/STOP r,", rules)
+
+    def test_emitter_is_not_a_general_reader(self):
+        lines = (HERE/"hexgenie-emitter.profile").read_text().splitlines()
+        rules = [s.strip() for s in lines if s.strip() and not s.strip().startswith("#")]
+        self.assertEqual([s for s in rules if "network" in s], ["deny network,"])
+        for rule in rules:
+            if rule.startswith(("/proc/", "/sys/", "/usr/", "/run/")) and rule.endswith("/ r,"):
+                self.assertNotIn("*", rule)
+            self.assertNotIn(rule.split()[0], ("/**", "/proc/**", "/sys/**", "/usr/**", "/run/**"))
+        self.assertEqual([s for s in rules if s.endswith(" rix,")],
+                         ["/usr/bin/python3 rix,", "/usr/bin/python3.13 rix,"])
+
+
 def line(label,doc):
     return b"HX_BUILD_"+label.encode()+b":"+b64encode(p.hx_json(doc))+b"\n"
 
