@@ -14,6 +14,34 @@ function frameAt(i){
  return run.frames.length && i===run.frames.length-1?run.final:run.frames[i]
 }
 let prior=null
+let cityOpen=false,streetIndex=0
+function drawCity(frame){
+  const available=run===recordings[3] && !!frame?.tasks.length
+  if(!available)cityOpen=false
+  $('city').hidden=!cityOpen
+  $('openCity').setAttribute('aria-expanded',String(cityOpen))
+  $('openCity').textContent=cityOpen?'Close City':'ASCII City / Session 15'
+  if(!cityOpen)return
+  const index=+timeline.value
+  const event=frame.tasks.at(-1)
+  const plain=$('plain').checked
+  $('skyline').hidden=$('cityStep').hidden=plain
+  if(!plain && $('skyline').src!==streets[streetIndex])$('skyline').src=streets[streetIndex]
+  $('cityPosition').textContent='SESSION 15 / '+(index+1)+' OF '+run.frames.length+' / '+event.task.toUpperCase()
+  $('cityBlocker').textContent=event.blocker
+  $('cityArtifact').textContent=event.artifact
+  $('cityStamp').textContent=new Date(frame.ts).toISOString()
+  $('cityBack').disabled=index===0
+  $('cityNext').disabled=index===run.frames.length-1
+}
+$('openCity').onclick=()=>{
+  if(run!==recordings[3])recording(3)
+  cityOpen=!cityOpen
+  draw()
+}
+$('cityBack').onclick=()=>seek(+timeline.value-1)
+$('cityNext').onclick=()=>seek(+timeline.value+1)
+$('cityStep').onclick=()=>{streetIndex=(streetIndex+1)%streets.length;drawCity(frameAt(+timeline.value))}
 function draw(){
   $('depths').hidden=!['Map','Work orders'].includes(active)
   if(active==='Work orders')$('depth').selectedIndex=3
@@ -25,6 +53,7 @@ function draw(){
   $('graph').hidden=active!=='Forge'||tab!=='Workbench'
   $('filters').hidden=tab!=='Inventory'
   const frame=frameAt(+timeline.value)
+  drawCity(frame)
   if(!frame?.tasks.length){
     for(const id of ['actions','guide','depths','bench','graph','portrait'])$(id).hidden=true
     $('start').hidden=false

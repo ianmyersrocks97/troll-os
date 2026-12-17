@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>HexGenieOS / Offline desk</title>
 <style>
 [hidden]{display:none!important}*{box-sizing:border-box}body{background:#0a1213;color:#d5e9e3;font:15px/1.5 Consolas,monospace;margin:0}
@@ -24,11 +24,28 @@ dialog::backdrop{background:#040d0dee}dialog button{position:absolute;transform:
 #pose.press:after{content:"";position:absolute;inset:-4px;border-radius:5px;border:2px solid #ffcb74;animation:fill 1s linear}
 @keyframes fill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 #pose:active{border-style:inset}body:has(#plain:checked) #pose.press:after{animation:none}@media(prefers-reduced-motion:reduce){#pose.press:after{animation:none}}
+#city{border:1px solid #385452;border-radius:8px;overflow:hidden;margin-top:14px;background:#101c20}
+#street{position:relative;isolation:isolate;min-height:clamp(240px,38vw,430px);padding:clamp(12px,3vw,30px)}
+#street img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+#receipt{background:#0a1019f5;border:1px solid #587b80;border-left:4px solid #70c9ce;padding:14px;width:fit-content;max-width:100%;overflow-wrap:anywhere}
+#receipt strong{color:#ffcb74;letter-spacing:.06em}
+#receipt p{margin:6px 0}
+#city .row{padding:10px}
+#city button:disabled{opacity:.5;cursor:default}
+#cityStep{margin-left:auto}
+@media(max-width:520px){#street{padding-bottom:105px}#cityStep{margin-left:0}}
 </style>
 <main>
 <header><h1>HexGenieOS <small>/ offline desk</small></h1><strong id="tag">SIMULATED &middot; OFFLINE</strong></header>
 <div class="row" id="tools"><label><input type="checkbox" id="eight"> 8-way</label><button id="menu">Menu (F2)</button><label>Form <select id="level"></select></label><label>Role <select id="role"></select></label><label><input type="checkbox" id="plain"> Plain list</label></div>
-<button id="start" style="margin-top:10px">Start guided tour</button><nav aria-label="Commands"></nav>
+<button id="start" style="margin-top:10px">Start guided tour</button> <button id="openCity" aria-controls="city" aria-expanded="false">ASCII City / Session 15</button>
+<section id="city" aria-label="Session 15 replay" hidden>
+<div id="street"><img id="skyline" alt=""><div id="receipt" role="status" aria-atomic="true">
+<strong id="cityPosition"></strong><p id="cityBlocker"></p><small id="cityArtifact"></small><br><small id="cityStamp"></small>
+</div></div>
+<div class="row"><button id="cityBack">Back</button><button id="cityNext">Next</button><button id="cityStep">Advance scene</button><small>Recorded events / synthetic street / effects off</small></div>
+</section>
+<nav aria-label="Commands"></nav>
 <aside id="guide" hidden><strong id="hint"></strong><div class="row"><button id="back">Previous</button><button id="next">Next</button><button id="exit">End tour</button></div></aside><article><header><h2 id="title"></h2><div class="row"><pre id="portrait" role="img"></pre><button id="pose" title="Hold one second, then drag">Butler</button></div></header>
 <div id="depths" class="row"><label>Depth <select id="depth"><option>Minimap</option><option>Campaign</option><option>Object</option><option>Thread</option></select></label><label id="illustrate"><input id="template" type="checkbox"> Illustration</label></div><div id="bench" class="row"><label>Forge <select id="tab"><option>Inventory</option><option>Station route</option><option>Recipe book</option><option>Inspector</option><option>Workbench</option></select></label><label id="filters">Filter <select id="filter"><option>All parts</option></select></label></div><div class="row" id="graph"><label>Output <select id="target"><option>All</option><option>Alpha</option><option>Still</option><option>HDR</option><option>Publish</option></select></label><label><input id="collapse" type="checkbox"> Collapse</label><label><input id="replace" type="checkbox"> Try RGBA writer in copy</label></div><small id="stage"></small><pre id="detail" tabindex="0" aria-live="polite"></pre>
 <div id="actions" class="row"><button id="route">Jump to encounter</button><select aria-label="Station" id="station"></select></div></article>

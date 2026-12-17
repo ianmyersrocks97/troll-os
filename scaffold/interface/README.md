@@ -53,4 +53,16 @@ This is a trusted synthetic input contract. No real history was replayed. Before
 
 From this directory run `node grid05a/test.mjs --demo` to open the offline Chromium demo with SwiftShader. Select **Session 15** to switch from the synthetic card to five verified, redacted observations. Move with **Back** and **Next**. **Advance scene** changes the synthetic city behind the recording. Toggle **Session 15** again to restore the test card. Closing the window ends the demo.
 
-Run `node grid05a/test.mjs` for headless verification. It requires the pinned City source and its installed dependencies at C:/Repos/hexgenie-city, or set CITY_ROOT to an identical checkout. No web server, model or live controller is involved. The [captured frame](grid05a/Session15.png) shows the first checkpoint. The canvas is a demonstration separate from the offline desk.
+Run `node grid05a/test.mjs` for headless verification. It requires the pinned City source and its installed dependencies at C:/Repos/hexgenie-city, or set CITY_ROOT to an identical checkout. No web server, model or live controller is involved. The [captured frame](grid05a/Session15.png) shows the first checkpoint. The full WebGL canvas runs in this test harness. The desk uses the same redacted observations with three offline street captures.
+
+## Integrated desk / EXTEND
+
+Open [HexGenie.html](HexGenie.html) directly and choose **ASCII City / Session 15**. Back and Next follow the desk timeline. Advance scene changes only the backdrop. Close City leaves the recording and position selected. Plain list hides the backdrop. [Desktop capture](DeskCity.png).
+
+The three embedded WebP images contain no receipt text. To reproduce them in a fresh output location, copy the interface checkout without street-*.webp and run node grid05a/capture-street.mjs using the pinned City installation. It refuses to overwrite existing captures. Run node build.mts after changes. For full verification in PowerShell with the default City location:
+
+    $env:NODE_PATH='C:/Repos/hexgenie-city/node_modules'
+    node verify-all.mts
+    node grid05a/test.mjs
+
+Letters now samples CPU transitions, including clipping, fades and release. The shape reference measures six equal areas per glyph on the existing 110-slot atlas. The WebGL harness checks those means against the pinned coverage values. The reference supports public word order and edge choices. Expanded pages, GPU shape matching, instanced animation and hardware acceptance remain open.

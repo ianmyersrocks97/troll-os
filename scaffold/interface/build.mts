@@ -17,7 +17,8 @@ const meta={id:yaml.match(/^id: (\S+)/m)![1],version:yaml.match(/^version: "([^"
 const modules=['poses','guide','graph','recipes','inventory','campaign','stations','regions','wheel','profiles','layout','director','widgets','resources','journeys']
 const script=modules.map(name=>stripTypeScriptTypes(read(name+'.mts'))
   .replace(/^import .*$/gm,'').replace(/^export /gm,'').replace(/[ \t]+$/gm,'')).join('\n')
-const code='const meta='+JSON.stringify(meta)+';const recordings='+JSON.stringify(run).replaceAll('<','\\u003c')+';\n'+script+'\n'+read('desk.js')
+const streets=[0,1,2].map(i=>'data:image/webp;base64,'+readFileSync(new URL('grid05a/street-'+i+'.webp',import.meta.url)).toString('base64'))
+const code='const streets='+JSON.stringify(streets)+';const meta='+JSON.stringify(meta)+';const recordings='+JSON.stringify(run).replaceAll('<','\\u003c')+';\n'+script+'\n'+read('desk.js')
 new Function(code)
 const html=read('desk.template.html').replace('/*INLINE*/',()=>code.replace(/<\/script/gi,'<\\/script'))
 if(process.argv.includes('--check')){
