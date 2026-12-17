@@ -1,0 +1,34 @@
+{
+  "checked": "2026-12-17T05:40:56.731327+00:00",
+  "expires": "2026-12-22T14:12:13+00:00",
+  "review": "8cda8f138addad604cfa06bfbd2a0fc025c55c7ef611046c84cdcbfe6394036b",
+  "sources": {
+    "resolver": "79a409f57c1f01fa53801ac632d6b3b627ca7627d705f8a45ee977ba4a685797",
+    "source_trial": "774d4344f65e5ba90742a11b82f0e2bfd804e6497453f01f99441c22d5040f13",
+    "launch.py": "2e5fa4bbfe33e9919d77d4cbc02a7e483bcb2552eb6ff37fb3f2ba717cffd6e6",
+    "proof.py": "b6ccfd67a9ec9add430525554c13cbc75eef0c06c7a52917318846111c0d135d",
+    "virtual.py": "cae0cd198dfa2748fe87996dc99171d1dd4255c64553b803fa68e75849a17841",
+    "guest.py": "5ac09559c2bd25e57e1e2ab1294a9abd1d8476dcd65563eceb3b7ce602912d32"
+  },
+  "signed": {
+    "errors": [],
+    "files": 391,
+    "expected": 391,
+    "signature": "verified"
+  },
+  "seed_bytes": 120389,
+  "library_update": {
+    "library": "/usr/lib/x86_64-linux-gnu/libbpf.so.1.3.0",
+    "old": "0e9998e17e38d78e5ce953f89a5e6a7c8b457d3e1bfe71e3ec5a1cfb05bbd1c3",
+    "current": "d0671e9adc6b6c74669a23a2242dae8011c711254ec46d4410a8aa82e21fcb0a",
+    "package": "libbpf1_1.3.0-2ubuntu0.1_amd64.deb",
+    "package_sha256": "1c0677a80d29c4b7c0a3c6904893bac922f60d1e4cc0d731024b4722a8d9d30b",
+    "release_sha256": "ec6be29b1c41304a09dfd82ec2090c74bcba6b277536dc259fbce96073a81599",
+    "packages_sha256": "c61241d6459fb95ef2b8a8b1ad309ee2a7b88fbff7df69d15672bb1b67204e87",
+    "signer": "F6ECB3762474EDA9D21B7022871920D1991BC93C"
+  },
+  "media_sha256": "814cda2f81d0a26f9195d4e561f9e5ca0e142508eb596e0a867792ee86bec45a",
+  "expected_count": 78,
+  "package_sha256": "f1b2c678586af74bec0f4a8bc099b90495d3d21a6b9a2d43e1902b6990618021",
+  "archives_sha256": "87f895c8f98c64009522a7046ac0df04315c65a09d9171cbd3f7c72219aa1ae9"
+}

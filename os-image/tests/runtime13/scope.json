@@ -1,0 +1,239 @@
+{
+  "desktop_external": [
+    "gi"
+  ],
+  "dynamic_loading_callers": [
+    "hive.goal_runner",
+    "hive.orchestrator",
+    "hive.pantheon_operator_adapter",
+    "hive.run_ledger",
+    "hive.site_tools",
+    "hive.source_workflow",
+    "scaffold.durable.executor_bridge"
+  ],
+  "linux_executes_dbos": false,
+  "operator": [
+    "pantheon.lexrank.run",
+    "pantheon.lexrank.verify"
+  ],
+  "outside_worker_missing_at_import": {
+    "hive.cap_history": [
+      "hive.goal_runner:12"
+    ],
+    "hive.capcontract": [
+      "hive.goal_runner:13"
+    ]
+  },
+  "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20",
+  "scope": "AST only. Dynamic code paths and imports untested.",
+  "static_import_roots": [
+    "__future__",
+    "argparse",
+    "array",
+    "ast",
+    "base64",
+    "binascii",
+    "calendar",
+    "collections",
+    "concurrent",
+    "contextlib",
+    "contextvars",
+    "copy",
+    "csv",
+    "ctypes",
+    "dataclasses",
+    "datetime",
+    "dbos",
+    "decimal",
+    "difflib",
+    "enum",
+    "fcntl",
+    "fnmatch",
+    "fractions",
+    "functools",
+    "gi",
+    "hashlib",
+    "hive",
+    "html",
+    "importlib",
+    "inspect",
+    "io",
+    "itertools",
+    "json",
+    "linux_genie",
+    "math",
+    "msvcrt",
+    "os",
+    "pathlib",
+    "posixpath",
+    "psutil",
+    "random",
+    "re",
+    "scaffold",
+    "secrets",
+    "shutil",
+    "signal",
+    "socket",
+    "sqlite3",
+    "stat",
+    "statistics",
+    "struct",
+    "subprocess",
+    "sys",
+    "tarfile",
+    "tempfile",
+    "textwrap",
+    "threading",
+    "time",
+    "types",
+    "typing",
+    "unicodedata",
+    "urllib",
+    "uuid",
+    "wave",
+    "xml",
+    "yaml",
+    "zipfile"
+  ],
+  "static_missing_in_functions": {
+    "hive.acquire": [
+      "hive.goal_runner.run_goal:992"
+    ],
+    "hive.adapter_learning": [
+      "hive.source_workflow.cli:1856"
+    ],
+    "hive.adapters.isolation": [
+      "hive.experiment_compare._run_container:142",
+      "hive.experiment_runner.execute:133",
+      "hive.lineage.register:29",
+      "hive.operator_runtime.readiness:636"
+    ],
+    "hive.bounded": [
+      "hive.operator_runtime.independent_verify:327"
+    ],
+    "hive.capability_registry": [
+      "hive.goal_runner.eligible_caps:168",
+      "hive.goal_runner._run_discovered:628",
+      "hive.goal_runner._attempt:729",
+      "hive.goal_runner._duplicate:795",
+      "hive.goal_runner._revoked_iface:811",
+      "hive.goal_runner._attempt:735"
+    ],
+    "hive.code_mission": [
+      "hive.experiment_runner._execute_builtin:23"
+    ],
+    "hive.code_verifier": [
+      "hive.verifier.verify:164"
+    ],
+    "hive.console": [
+      "hive.goal_runner.load_inputs:50"
+    ],
+    "hive.context_sources": [
+      "hive.task_context._cs:57"
+    ],
+    "hive.data_tasks": [
+      "hive.experiment_runner._execute_builtin:27",
+      "hive.verifier._task_ok:65",
+      "hive.verifier.verify:115"
+    ],
+    "hive.discovery": [
+      "hive.compositions.validate:108",
+      "hive.goal_runner.run_goal:1000",
+      "hive.side_tasks.routes:361",
+      "hive.source_workflow.contract_problems:122"
+    ],
+    "hive.harness_adapter": [
+      "hive.task_context.normalize_routes:229"
+    ],
+    "hive.harness_bridge": [
+      "hive.source_workflow.cli:1895",
+      "hive.source_workflow.reconcile_step:1579",
+      "hive.task_context._effects:335",
+      "hive.task_context.in_flight:487",
+      "hive.task_context.producing_basis:505",
+      "hive.workflow_graph.consume_hooks:637",
+      "hive.workflow_graph.host_wake:667",
+      "hive.workflow_graph.go:603"
+    ],
+    "hive.local_profile": [
+      "hive.compositions._call_current:322",
+      "hive.resource_leases._resident_memory:358",
+      "hive.resource_leases.reserve:924",
+      "hive.resource_leases.eligible:881",
+      "hive.resource_leases.reserve:955"
+    ],
+    "hive.m2_model": [
+      "hive.compositions._call_current:237",
+      "hive.compositions.validate:108",
+      "hive.resource_leases._resident_snapshot:276",
+      "hive.resource_leases._harness_snapshot:1116",
+      "hive.side_tasks._packet:282",
+      "hive.side_tasks.routes:361",
+      "hive.side_tasks._call:541",
+      "hive.side_tasks._run:563",
+      "hive.source_workflow._propose:1125",
+      "hive.source_workflow.contract_problems:122",
+      "hive.source_workflow.contract_problems:130"
+    ],
+    "hive.model_dispatch": [
+      "hive.source_workflow.cli:1922",
+      "hive.source_workflow.cli:1926"
+    ],
+    "hive.outcome_learning": [
+      "hive.selection_pipeline._outcome_module:677"
+    ],
+    "hive.pantheon_selection_bridge": [
+      "hive.selection_pipeline._pin_problems:96",
+      "hive.selection_pipeline.register_candidate:138",
+      "hive.selection_pipeline.freeze:244",
+      "hive.selection_pipeline._receipt_problem:292",
+      "hive.selection_pipeline.ingest:350",
+      "hive.selection_pipeline.evaluate:447",
+      "hive.selection_pipeline.ingest:357"
+    ],
+    "hive.research_tools": [
+      "hive.compositions._read:458",
+      "hive.compositions._tool_identity:577",
+      "hive.compositions._evidence_packet:925",
+      "hive.memory_store._passage_text:223",
+      "hive.memory_store.claim_version:236",
+      "hive.memory_store.refresh_claim:296"
+    ],
+    "hive.slot_registry": [
+      "hive.pantheon_contracts.validate_task_contract:177",
+      "hive.pantheon_contracts.validate_recipe:311",
+      "hive.pantheon_runtime.registry:121",
+      "hive.pantheon_runtime.interface:129"
+    ],
+    "hive.source_model_service": [
+      "hive.source_workflow._propose:1137",
+      "hive.source_workflow._recover_reply:1185"
+    ],
+    "hive.supervisor": [
+      "hive.source_workflow._control_paused:802",
+      "hive.source_workflow.cli:1849",
+      "hive.source_workflow.cli:1867",
+      "hive.source_workflow.cli:1877",
+      "hive.source_workflow.cli:1888",
+      "hive.source_workflow.cli:1932",
+      "hive.source_workflow.go:185"
+    ],
+    "hive.video_mission": [
+      "hive.experiment_runner._tool_baseline:70"
+    ],
+    "scaffold.runner.resource_window": [
+      "scaffold.durable.genie_workflow.execute:559"
+    ]
+  },
+  "worker_external": [
+    "yaml"
+  ],
+  "workflow_lazy": [
+    "dbos.DBOS",
+    "dbos.SetWorkflowID",
+    "dbos._serialization.DBOSPortableJSON",
+    "psutil",
+    "scaffold.runner.resource_window.CEILINGS",
+    "scaffold.runner.resource_window.FLOORS"
+  ]
+}

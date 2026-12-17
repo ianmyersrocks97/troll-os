@@ -1,0 +1,18 @@
+{
+  "dbos_site": 643,
+  "dependency_report_sha256": "b185323f3a311ce71a22aeecf554bd069b0ecd612f3f6451b7ac632c2e766a43",
+  "entries": 773,
+  "hive_site": 24,
+  "imports": "NOT_RUN",
+  "installation": "NOT_RUN",
+  "inventory_sha256": "1dc39da5b419f9ed8f3fa125bab15623f424176152358ddb6574efbcb5c978f4",
+  "media_bytes": 42250240,
+  "media_sha256": "586c37d7e753d20b660f9dc5250c411e07100340472ccbe3a4a511f98cfa97e2",
+  "payload_count": 89,
+  "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20",
+  "probe_sha256": "8e70b99ae4e0778dc969dd117962af3e1fd777dfcd14659ea4ea88adecffcf6d",
+  "roster_sha256": "fa89a93dda098f1f99f75a0a7103b135d4354f8c52ee6496357f9e7d035e7f96",
+  "static": "PASS",
+  "wheels": 12,
+  "workflow": "NOT_RUN"
+}

@@ -1,0 +1,159 @@
+{
+  "code_lf_sha256": {
+    "guest_entry.py": "a7328ad183f1a8caaf81946384625482b40542086ee7f3212c50d96523e737d8",
+    "inputs.py": "cd58f1b33e8b90ed0910c7a5b79acc7bff8bf7591bb5ece8efe4593852b21015",
+    "media.lock.json": "a56371df79b360f60fda1f2fe0f08f1888210717c79890f25d03b39557c7c7ab",
+    "media.py": "fbbee6ac8629a914bcedcd02a7e79a3405fc53dbae9a4633533857b414320bac",
+    "readback.py": "d3dc1c3d735fcb05406a603685f22844eb9754bf964fb4c0ef9bb46edd1dbef9",
+    "scope.json": "1975d220a9328d0b2e937e34c4976b1c2b9ccc615c0fb0d8319643cc99beaa86",
+    "scope.py": "06181e9c24fd57d56bfac588872df51395da57802a264f9eaa0c7a7036d95e5e",
+    "test_runtime13.py": "5c180133f3e925c67628964375c271f43d643b52d285a7763ff36cf4dc62314b",
+    "trace13.py": "43283690228081297cdb181226eb1e2118d1a7b9e666b9d95f4acbca1360b45d"
+  },
+  "dbos": {
+    "admission": "NOT_RUN",
+    "bundled_libraries": 14,
+    "closure_sha256": "d329e88ee01985b1b8a7aa26b81e3d7afda341cccfe325755d50e36c46439872",
+    "compressed_bytes": 8359647,
+    "marker_edges": 13,
+    "regular_files": 643,
+    "runtime": "NOT_RUN",
+    "static": "PASS",
+    "supplement_sha256": "9259536f14db6925c685241cd2cc709b9ea1c9c1d80504b98947529703399bc8",
+    "system_libraries": 9,
+    "version_namespace_checks": 124,
+    "wheel_files_read": 11
+  },
+  "dbos_source": {
+    "direct_roots": [
+      "click",
+      "croniter",
+      "dateutil",
+      "dbos",
+      "psycopg",
+      "six",
+      "sqlalchemy",
+      "typing_extensions",
+      "yaml"
+    ],
+    "directly_reachable": 281,
+    "import_roots": [
+      "click",
+      "croniter",
+      "dateutil",
+      "dbos",
+      "greenlet",
+      "psycopg",
+      "psycopg_binary",
+      "six",
+      "sqlalchemy",
+      "typing_extensions",
+      "yaml"
+    ],
+    "limitations": "Direct module statements only. Optional features and dynamic imports require guest checks.",
+    "optional_tools_excluded": [
+      "confluent_kafka",
+      "mypy",
+      "shapely"
+    ],
+    "required_api": [
+      "dbos.DBOS",
+      "dbos.SetWorkflowID",
+      "dbos._serialization.DBOSPortableJSON"
+    ],
+    "scanned": 412
+  },
+  "detached": {
+    "a": "PASS",
+    "b": "PASS"
+  },
+  "hive_direct_importers": {
+    "dbos": [
+      "scaffold.durable.genie_workflow"
+    ],
+    "gi": [
+      "scaffold.workspace.linux_pantheon"
+    ],
+    "psutil": [
+      "scaffold.durable.genie_workflow"
+    ],
+    "yaml": [
+      "hive.context_policy",
+      "hive.pantheon_contracts",
+      "hive.pantheon_verification",
+      "hive.roles",
+      "hive.task_budget"
+    ]
+  },
+  "hive_yaml": {
+    "extension": {
+      "exports": [],
+      "needed": [
+        "libc.so.6",
+        "libpthread.so.0"
+      ],
+      "paths": [],
+      "sha256": "3f91601d7da50f3d1521e807f04820be198ccaedc2a89094d69031cf8928d8af",
+      "soname": null,
+      "versions": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5"
+        ]
+      }
+    },
+    "index": "f5bce2e76717d2d7220960ac0e9455c69ae97df369205854352df4ce4693dd58",
+    "license": "MIT",
+    "metadata": "03c3b415ed38d09faedc49360e930769b40c58f68585e6de00e2e4916a858d34",
+    "sha256": "0f29edc409a6392443abf94b9cf89ce99889a1dd5376d94316ae5145dfedd5d6",
+    "size": 801626,
+    "tags": [
+      "cp313-cp313-manylinux2014_x86_64",
+      "cp313-cp313-manylinux_2_17_x86_64",
+      "cp313-cp313-manylinux_2_28_x86_64"
+    ],
+    "url": "https://files.pythonhosted.org/packages/74/27/e5b8f34d02d9995b80abcef563ea1f8b56d20134d8f4e5e81733b1feceb2/pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+    "version": "6.0.3"
+  },
+  "schema": "runtime13-static-v1",
+  "worker_external": [
+    "yaml"
+  ],
+  "worker_reachable_count": 61,
+  "media": {
+    "dbos_site": 643,
+    "dependency_report_sha256": "b185323f3a311ce71a22aeecf554bd069b0ecd612f3f6451b7ac632c2e766a43",
+    "entries": 773,
+    "hive_site": 24,
+    "imports": "NOT_RUN",
+    "installation": "NOT_RUN",
+    "inventory_sha256": "1dc39da5b419f9ed8f3fa125bab15623f424176152358ddb6574efbcb5c978f4",
+    "media_bytes": 42250240,
+    "media_sha256": "586c37d7e753d20b660f9dc5250c411e07100340472ccbe3a4a511f98cfa97e2",
+    "payload_count": 89,
+    "payload_sha256": "b4d9bc63e51a3a83eb41ff6f84621624db7ff0e0948472d3f36d7d30aa991c20",
+    "probe_sha256": "8e70b99ae4e0778dc969dd117962af3e1fd777dfcd14659ea4ea88adecffcf6d",
+    "roster_sha256": "fa89a93dda098f1f99f75a0a7103b135d4354f8c52ee6496357f9e7d035e7f96",
+    "static": "PASS",
+    "wheels": 12,
+    "workflow": "NOT_RUN"
+  },
+  "source_verification": {
+    "a": "PASS",
+    "b": "PASS"
+  },
+  "independent_builds_equal": true,
+  "tests": {
+    "windows_python_3_11_9": {
+      "passed": 23,
+      "skipped": 0
+    },
+    "hexgenie_wsl_python_3_12_3": {
+      "passed": 23,
+      "skipped": 0
+    }
+  },
+  "target": "Debian amd64 GIL CPython 3.13.5",
+  "guest": "NOT_RUN",
+  "approval": "REVIEW_REQUIRED"
+}
