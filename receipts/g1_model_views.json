@@ -1,0 +1,38 @@
+[
+  {
+    "activation": false,
+    "candidate_count": 27,
+    "fixture": "harbor",
+    "input_tokens": 152,
+    "labels_per_completion": 3,
+    "model_calls": 1,
+    "notes_model_calls": 0,
+    "output_tokens": 21,
+    "paid_usd": 0,
+    "production_admission": "BLOCKED",
+    "refused_controls": 1,
+    "release_gate": "NOT_RUN",
+    "schema": "g1-trial-view-v1",
+    "sequence": "primary",
+    "status": "VERIFIED",
+    "verified_completions": 1
+  },
+  {
+    "activation": false,
+    "candidate_count": 27,
+    "fixture": "orchard",
+    "input_tokens": 320,
+    "labels_per_completion": 3,
+    "model_calls": 2,
+    "notes_model_calls": 0,
+    "output_tokens": 41,
+    "paid_usd": 0,
+    "production_admission": "BLOCKED",
+    "refused_controls": 1,
+    "release_gate": "NOT_RUN",
+    "schema": "g1-trial-view-v1",
+    "sequence": "failover",
+    "status": "VERIFIED",
+    "verified_completions": 2
+  }
+]
