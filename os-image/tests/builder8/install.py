@@ -37,7 +37,7 @@ B8_SMOKE = (("audit", ("/usr/bin/dpkg", "--audit"), rb""),
             ("python", ("/usr/bin/python3", "-I", "-B", "-c",
                         "import sqlite3,ssl,sys;print('py','%d.%d'%sys.version_info[:2],'sqlite',sqlite3.sqlite_version)"),
              rb"py 3\.13 sqlite [0-9]+(?:\.[0-9]+)+\n"),
-            ("udev", ("/usr/bin/udevadm", "--version"), rb"[0-9]+(?:\.[0-9]+)*\n"))
+            ("udev", ("/usr/bin/udevadm", "--version"), rb"257(?:\.13(?:-1~deb13u1)?)?\n"))
 B8_TRIM = ("boot", "timing", "tree", "smoke", "limits", "mirror")
 B8_BOUND = 2000
 B8_STATE = {}

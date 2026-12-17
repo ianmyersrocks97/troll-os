@@ -198,7 +198,7 @@ def spawn_result(**kw):
     return dict(dict(code=0, init=5, fail=None, out=b"", err=b"", flags=[], wall=3.0), **kw)
 
 
-SMOKE_OUT = {"/usr/bin/dpkg": b"", "/usr/bin/python3": b"py 3.13 sqlite 3.46.1\n", "/usr/bin/udevadm": b"257\n"}
+SMOKE_OUT = {"/usr/bin/dpkg": b"", "/usr/bin/python3": b"py 3.13 sqlite 3.46.1\n", "/usr/bin/udevadm": b"257.13-1~deb13u1\n"}
 
 
 class World:
@@ -799,7 +799,7 @@ class Orchestration(unittest.TestCase):
         self.assertEqual(len(json.dumps(ev, sort_keys=True, separators=(",", ":"))), len(json.dumps(
             ev, sort_keys=True, separators=(",", ":"))))
         self.assertLessEqual(len(json.dumps(ev, sort_keys=True, separators=(",", ":"))), w.ns.B8_BOUND)
-        self.assertEqual((ev["smoke"]["python"], ev["smoke"]["udev"]), ("py 3.13 sqlite 3.46.1", "257"))
+        self.assertEqual((ev["smoke"]["python"], ev["smoke"]["udev"]), ("py 3.13 sqlite 3.46.1", "257.13-1~deb13u1"))
         self.assertEqual(ev["apt"]["rc"], 0)
         self.assertEqual(ev["limits"]["free_before"], 2400000000)
         # exactly one apt run, then three smoke checks, all inside the b7 target
@@ -865,7 +865,15 @@ class Orchestration(unittest.TestCase):
         w = self.world(apt=spawn_result(out=b"x" * 1000, err=b"W: a\nN: b\n", flags=["truncated"]))
         self.assertTrue(w.run()["ok"])
 
+    def test_supported_udev_forms(self):
+        for version in (b"257", b"257.13"):
+            with self.subTest(version=version), Guard():
+                self.assertEqual(self.world(smoke={"/usr/bin/udevadm": spawn_result(out=version + b"\n")}).run()["smoke"]["udev"],
+                                 version.decode())
+
     def test_smoke_failures(self):
+        for text in (b"258\n", b"257.13-1~deb13u2\n", b"257\nerror\n", b"257.130\n"):
+            self.fail("b8-smoke output", smoke={"/usr/bin/udevadm": spawn_result(out=text)})
         self.fail("b8-smoke output", smoke={"/usr/bin/python3": spawn_result(out=b"py 3.12 sqlite 3.1\n")})
         self.fail("b8-smoke output", smoke={"/usr/bin/dpkg": spawn_result(out=b"dpkg: problems\n")})
         self.fail("b8-smoke", smoke={"/usr/bin/udevadm": spawn_result(code=1)})

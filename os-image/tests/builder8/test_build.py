@@ -32,6 +32,73 @@ def fake_images():
             for name in (*p.HX_FIXED,*(name+"something" for name in p.HX_ROOTS))}
 
 
+class Orchestration(unittest.TestCase):
+    """Exercise guest control flow with no OS or mount calls and a memory-only block device."""
+    def trial(self,ok=True):
+        emitted=[]
+        space={"__name__":"test_guest_contract","b7_serial":emitted.append}
+        exec(compile((HERE/"payload.py").read_bytes(),"payload.py","exec"),space)
+        stages=[]
+        space.update(B6_ROOT=Path("/test"),B7_DIR="b7",B7_STATE={"target":str(Path("/test/b7/target"))},
+                     b7_layout=lambda final=False:stages.append("layout"),
+                     b7_run=lambda c,b,keep:dict(ok=ok and keep,target_removed=not keep),
+                     b7_finish=lambda r,keep:stages.append("cleanup") or not keep,
+                     hx_project=lambda root,data:{"projected":data==b"fake"},
+                     hx_output=lambda plan,root,write:write(root,plan,None))
+        source=m.pack_blobs([b"placeholder",b"{}",
+                    b"def b8_install(plan):return dict(ok=True,test='trial')",
+                    b"def b8_archive(r,p,s):return dict(archive=True)",b"fake"])
+        space["hx_run"]("abc","boot",source)
+        raw=b"".join(emitted)
+        self.assertIn("cleanup",stages)
+        self.assertEqual(stages[-1],"layout")
+        doc=v.stage(raw,"RESULT")
+        self.assertEqual(doc["source"],sha256(source).hexdigest())
+        self.assertTrue(doc["cleaned"])
+        return doc, raw
+
+    def test_entry_and_both_records(self):
+        doc,raw=self.trial()
+        self.assertEqual(v.stage(raw,"PACKAGES"),{"ok":True,"test":"trial"})
+        self.assertEqual(doc["stage"],"complete")
+        self.assertTrue(doc["ok"] and doc["payload"]["projected"] and doc["image"]["archive"])
+
+    def test_bootstrap_failure_produces_no_archive(self):
+        doc,raw=self.trial(False)
+        self.assertNotIn(b"HX_BUILD_PACKAGES",raw)
+        self.assertNotIn("image",doc)
+        self.assertEqual(doc["stage"],"base")
+        self.assertFalse(doc["ok"])
+
+    def test_transfer_checks_zero_fill_and_both_readbacks(self):
+        from unittest.mock import Mock
+        from types import SimpleNamespace
+        class Disk(io.BytesIO):
+            def fileno(self):
+                return 34
+        for mode in ("ok","occupied","corrupt"):
+            buf=Disk(bytes(1<<20))
+            if mode=="occupied":
+                buf.write(b"x")
+            fake=Mock(O_RDWR=1,O_NOFOLLOW=2,O_CLOEXEC=4,SEEK_END=2)
+            fake.path.samestat.return_value=True
+            fake.fdopen.return_value=buf
+            def writer(root,plan,sink):
+                sink.seek(0)  # b8_archive rewinds the previously checked transfer device.
+                sink.write(b"123456")
+                return dict(kernel_bytes=3,kernel_sha256=sha256(b"123").hexdigest(),
+                            initrd_bytes=3,initrd_sha256=sha256(b"456" if mode=="ok" else b"789").hexdigest())
+            scope=dict(b6_layout=lambda:None,Path=lambda _:Mock(),os=fake,
+                       stat=SimpleNamespace(S_ISBLK=lambda _:True),HX_ARCHIVE=1<<20)
+            with patch.dict(p.hx_output.__globals__,scope):
+                if mode=="ok":
+                    self.assertEqual(p.hx_output({},None,writer)["initrd_bytes"],3)
+                else:
+                    with self.assertRaisesRegex(ValueError,"output occupied|output readback"):
+                        p.hx_output({},None,writer)
+            self.assertTrue(buf.closed)
+
+
 class Projection(unittest.TestCase):
     def test_contract(self):
         imgs = fake_images()
