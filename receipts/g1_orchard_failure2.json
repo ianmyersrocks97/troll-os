@@ -1,0 +1,1 @@
+{"automatic_retry": false, "check": {"completion": [20, 20], "connection_ended": true, "error_absent": false, "finish_stop": true, "hits": 1, "prompt": [172, 172], "result_present": true, "route": "alternate", "text_equal": true, "usage_equal": true}, "completed_checks": ["REFUSED"], "receipt": false, "trial": "FAILED"}
