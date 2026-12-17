@@ -153,7 +153,8 @@ class Dispatch(unittest.TestCase):
 
     def test_receipt_changes_fail_before_launch(self):
         ok = dict(tree_gone=True,port_closed=True,scratch_removed=True,key_in_files=False)
-        rows = {n:[dict(model=n,status=s,model_loaded=False,backend_requests=1,other_backend_requests=0)
+        rows = {n:[dict(model=n,status=s,model_loaded=False,backend_requests=1,other_backend_requests=0,
+                        unstarted_resets=0,response_sent=True)
                  for s in ("REFUSED","VOCAB_ONLY")] for n in ("nanbeige","incumbent")}
         revision = self.release["base"]
         ev = self.release["evidence_sha256"]

@@ -15,7 +15,7 @@ SOURCES = (
     "tools/windows_isolation.py", "tools/admit_model.py", "scaffold/gateway/gwenv.py",
     "scaffold/runner/genie_notes.py",
 )
-REHEARSAL = ROOT / "receipts/g1_sidecar_rehearsal.json"
+REHEARSAL = ROOT / "receipts/g1_sidecar_rehearsal_v2.json"
 
 
 def require(condition, message):
@@ -64,6 +64,8 @@ def verify_rehearsal(expected, sha, revision):
         require(off["status"] == "REFUSED" and test["status"] == "VOCAB_ONLY"
                 and all(part["model"] == name and part["model_loaded"] is False
                         and part["backend_requests"] == 1 and part["other_backend_requests"] == 0
+                        and part["response_sent"] is True and type(part["unstarted_resets"]) is int
+                        and part["unstarted_resets"] >= 0
                         for part in (off, test)), "missing negative control or vocabulary result")
     exit_status = row["teardown"]
     require(exit_status["tree_gone"] and exit_status["port_closed"] and exit_status["scratch_removed"]

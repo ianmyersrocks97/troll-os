@@ -174,8 +174,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def send_error(self, code, message=None, explain=None):
+        # A malformed request line or unsupported method is always a protocol error.
+        self.server.fault = "rejected HTTP request"
+        return super().send_error(code, message, explain)
+
     def do_POST(self):
         server = self.server
+        validated = False
         try:
             peer_allowed(server, self.client_address)
             require(self.path == "/v1/chat/completions" and not self.headers.get_all("Transfer-Encoding")
@@ -185,8 +191,11 @@ class Handler(BaseHTTPRequestHandler):
             require(0 < n <= 8192, "oversize request")
             data = self.rfile.read(n)
             require(len(data) == n, "short read")
+            validated = True
             reply = server.run_once(data)
         except Exception as exc:
+            if not validated:
+                server.fault = "unverified HTTP request"
             server.error = str(exc)[:120] if type(exc) is ValueError else type(exc).__name__
             self.reply(503, {"error":{"message":"No eligible completion", "type":"unavailable"}})
             return
@@ -198,7 +207,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(data)
+        require(self.wfile.write(data) == len(data), "short response")
+        self.wfile.flush()
+        self.server.written = True
 
 
 class Endpoint(HTTPServer):
@@ -213,8 +224,25 @@ class Endpoint(HTTPServer):
         sock.settimeout(3)
         return sock, peer
 
+    def finish_request(self, request, client_address):
+        # TCP-only startup checks and abandoned connections carry no HTTP grant.
+        # Peek before constructing a handler. Once even one byte has been observed,
+        # all read, peer, grant, response and teardown errors are fatal as before.
+        try:
+            first = request.recv(1, socket.MSG_PEEK)
+        except (ConnectionResetError, ConnectionAbortedError):
+            self.unstarted_resets += 1
+            return
+        if not first:
+            return
+        self.written = False
+        super().finish_request(request, client_address)
+        if self.written:
+            self.sent.set()
+
     def handle_error(self, request, client_address):
         self.error = "connection ended"
+        self.fault = "connection ended"
 
     def run_once(self, data):
         slot, self.slot = self.slot, None
@@ -284,6 +312,7 @@ def service():
         for name in ("nanbeige","incumbent"):
             node = stack.enter_context(Endpoint((sc.LOOPBACK,0),Handler))
             node.name, node.slot, node.hits, node.error = name, None, 0, None
+            node.fault, node.unstarted_resets, node.sent = None, 0, threading.Event()
             nodes[name] = node
         backends = sc.g1_backends(*(node.server_port if hasattr(node,'server_port') else node.server_address[1]
                                   for node in nodes.values()))
@@ -323,6 +352,9 @@ def invoke(nodes, gateway, name, job, packet, mode, *, controller=None):
     node = nodes[name]
     before = {n:s.hits for n,s in nodes.items()}
     require(node.slot is None and gateway.audit_network()["ok"], "occupied or nonlocal")
+    require(all(s.fault is None for s in nodes.values()), "prior transport fault")
+    initial_resets = node.unstarted_resets
+    node.sent.clear()
     node.result = node.error = None
     node.disabled = False
     node.slot = dict(mode=mode, packet=packet, day=day, expiry=time.monotonic()+30,
@@ -341,11 +373,14 @@ def invoke(nodes, gateway, name, job, packet, mode, *, controller=None):
         reply = None
     finally:
         node.slot = None
-    require(gateway.audit_network()["ok"] and
-            all(s.hits == before[n]+int(n == name) for n,s in nodes.items()), "route escaped or retried")
-    trace.update(elapsed_s=round(time.monotonic()-start,3), backend_requests=1, other_backend_requests=0)
+    require(node.sent.wait(3) and gateway.audit_network()["ok"] and
+            all(s.fault is None and s.hits == before[n]+int(n == name) for n,s in nodes.items()),
+            "incomplete response, transport fault or route escaped or retried")
+    trace.update(elapsed_s=round(time.monotonic()-start,3), backend_requests=1, other_backend_requests=0,
+                 unstarted_resets=node.unstarted_resets-initial_resets, response_sent=True)
     if mode == "disabled":
-        require(reply is None and node.disabled, "disabled backend succeeded")
+        require(reply is None and node.disabled and node.error == "backend deliberately disabled",
+                "disabled backend succeeded or had an unexpected failure")
         trace.update(status="REFUSED",model_loaded=False)
         return trace,None
     result = node.result
