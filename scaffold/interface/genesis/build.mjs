@@ -43,7 +43,7 @@ export async function build(){
   })
   const code=[result].flat()[0].output.find(item=>item.type==='chunk').code
   const shapes=readdirSync(here+'/shapes').filter(name=>name.endsWith('.json')).sort().map(name=>loadShape(JSON.parse(read('shapes/'+name))))
-  const styles=['surface.css','instruments.css','work.css','tiers.css','pantheon.css','rest.css'].map(read).join('\n')
+  const styles=['surface.css','instruments.css','work.css','tiers.css','pantheon.css','rest.css','pack-track.css'].map(read).join('\n')
   return read('shell.html').replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64')))
     .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
     .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))

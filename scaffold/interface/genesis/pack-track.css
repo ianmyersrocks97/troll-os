@@ -1,0 +1,66 @@
+/* S10 · Pack track. Uses the desk palette only; shape and words carry meaning, never colour alone. */
+.packTrack{container:pt/inline-size;min-width:0;overflow-wrap:anywhere}
+.packTrack h3{margin-top:1.1em}
+.packTrack button{max-width:100%;white-space:normal;overflow-wrap:anywhere;min-height:max(44px,2.75em)}
+.packTrack .ptPack{position:relative;min-width:0;margin-block:.9em;padding:.2em .9em .8em;border:1px solid var(--edge);
+  background:color-mix(in srgb,var(--void) 42%,var(--panel))}
+.packTrack .ptPack[data-kind=skill]{--crate:var(--alt)}
+.packTrack .ptPack[data-kind=local],.packTrack .ptKind[data-kind=local]{--crate:var(--accent)}
+.packTrack .ptPack[data-kind=community]{--crate:var(--gold)}
+.packTrack .ptPack[data-kind=cosmetic]{--crate:color-mix(in srgb,var(--accent) 50%,var(--gold))}
+.packTrack .ptKind[data-kind=skill]{--crate:var(--alt)}
+.packTrack .ptKind[data-kind=community]{--crate:var(--gold)}
+.packTrack .ptKind[data-kind=cosmetic]{--crate:color-mix(in srgb,var(--accent) 50%,var(--gold))}
+.packTrack .ptPack[data-origin=imported]{border-style:dashed}
+.packTrack .ptBadge{color:var(--muted);font-size:.82em;letter-spacing:.06em;margin:.7em 0 0}
+.packTrack .ptCrate,.packTrack .ptKind pre{
+  white-space:pre;overflow:hidden;text-align:center;line-height:1.12;margin:.5em auto;
+  width:fit-content;max-width:100%;color:var(--crate,var(--accent));font-weight:700;
+  text-shadow:0 0 .7em color-mix(in srgb,var(--crate,var(--accent)) 55%,transparent)}
+/* the shelf crate is drawn larger than the legend crates */
+.packTrack .ptCrate{font-size:1.3em}
+html[data-hg-contrast=high] .packTrack :is(.ptCrate,.ptKind pre){text-shadow:none}
+.packTrack .ptPack[data-state=open] .ptCrate,.packTrack .ptPack[data-state=kept] .ptCrate{color:var(--gold)}
+.packTrack .ptFacts{display:grid;grid-template-columns:minmax(0,12ch) minmax(0,1fr);gap:.35em .8em;margin:.7em 0;
+  padding-block:.5em;border-block:1px dashed var(--edge)}
+.packTrack .ptFacts dt{color:var(--muted)}
+.packTrack .ptFacts dd{margin:0;min-width:0}
+.packTrack .ptItem{min-height:44px}
+.packTrack .ptItem input,.packTrack .ptList{accent-color:var(--accent)}
+.packTrack .ptItem input{width:1.2em;height:1.2em;flex-shrink:0}
+.packTrack .ptItem:focus-within{outline:2px dashed var(--gold);outline-offset:1px}
+.packTrack .ptList{margin:.4em 0;padding-left:2ch}
+.packTrack .ptName{color:var(--ink)}
+.packTrack .ptWait{color:transparent}
+.packTrack .ptReveal{min-height:2.75em;color:var(--alt)}
+.packTrack .ptFlight{position:absolute;inset:0;pointer-events:none;overflow:visible;z-index:2}
+.packTrack .ptFlight span{position:absolute;color:var(--gold);white-space:pre;line-height:1.38;will-change:transform,opacity}
+.packTrack .ptConfirm{padding:.5em 0;border-top:1px dashed var(--edge);width:100%}
+.packTrack .ptSize{min-height:2.8em}
+.packTrack .ptCount{color:var(--alt)}
+.packTrack .ptPath{list-style:none;margin:.6em 0;padding:0}
+.packTrack .ptNode{display:grid;grid-template-columns:3.4ch minmax(0,1fr);gap:.6em;position:relative;padding:.35em 0 .55em}
+.packTrack .ptNode:not(:last-child):before{content:'';position:absolute;left:1.5ch;top:2.1em;bottom:-.1em;border-left:2px dotted var(--edge)}
+.packTrack .ptMark{color:var(--muted);font-weight:700;white-space:pre}
+.packTrack .ptNode[data-state=done] .ptMark{color:var(--alt)}
+.packTrack .ptNode[data-state=next] .ptMark,.packTrack .ptNode[data-state=next] strong{color:var(--gold)}
+.packTrack .ptNode[data-state=off]{opacity:.9}
+.packTrack .ptNode[data-state=off] strong{font-style:italic}
+.packTrack .ptNode[data-state=off]:before{border-left-style:dashed}
+.packTrack .ptWord,.packTrack .ptSource{color:var(--muted)}
+.packTrack .ptNode p{margin:.15em 0}
+.packTrack .ptCrates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14ch),1fr));gap:.7em;margin-block:.6em}
+.packTrack .ptKind{margin:0;padding:.6em;min-width:0;border:1px solid var(--edge);
+  background:color-mix(in srgb,var(--void) 42%,var(--panel))}
+.packTrack .ptKind figcaption{min-width:0}
+.packTrack .ptKind strong{color:var(--crate)}
+.packTrack .ptOwner{margin-top:1em}
+.packTrack .ptOwner summary{min-height:44px}
+@container pt (max-width:34ch){
+  .packTrack .ptFacts{grid-template-columns:minmax(0,1fr);gap:0}
+  .packTrack .ptFacts dd{margin-bottom:.4em}
+  .packTrack .ptPack{padding-inline:.55em}
+  .packTrack .ptNode{grid-template-columns:3ch minmax(0,1fr);gap:.4em}
+}
+@media(prefers-reduced-motion:reduce){.packTrack .ptFlight{display:none}}
+html[data-hg-motion=reduce] .packTrack .ptFlight{display:none}

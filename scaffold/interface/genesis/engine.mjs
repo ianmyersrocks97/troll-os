@@ -1,6 +1,6 @@
 import {layoutGrid,atlas,stableGlyph,variantOf,ditherOf,edgeId,h01} from 'city/renderer/grid.ts'
 import {palette} from 'city/tokens/index.ts'
-import {Contact,materials} from './touch.mjs'
+import {Contact,materials,MaterialField} from './touch.mjs'
 import {field,buds} from './fields.mjs'
 import {scene} from './scenery.mjs'
 import {flight,sentence,progress,formation,formationMix} from './words.mjs'
@@ -83,7 +83,7 @@ const toText=g=>g<11?atlas.ramp[g]:g<15?atlas.edges[g-11]:String.fromCharCode(g+
 export async function engine(canvas,settings,done){
   const mask=await ink()
   const ctx=canvas.getContext('2d',{alpha:false})
-  const contact=new Contact(),events=[],sample={}
+  const contact=new Contact(),surface=new MaterialField(),events=[],sample={}
   let layout,sheet,tones,background,history,cells,noise,dither
   let mode=kinds.rest,previous=mode,transition=0,last=0,sceneTime=-1
   let key='',sentenceText='',marks=null,started=0,amount=0,filter='',speaking=0
@@ -188,6 +188,7 @@ export async function engine(canvas,settings,done){
     }
     const seed=h?h[1]/h[0]:.54
     const mat=materials[material]
+    const body=shape==='blob'&&material!=='jelly'&&surface.prepare(contact,material,t,cols,rows,radius,scale,detail)
     cells.set(background)
     const points=mode.points
     const p=reduced?1:clamp((now-started)/3400)
@@ -201,7 +202,8 @@ export async function engine(canvas,settings,done){
         const x=(col+.5-midX)/radius
         if(!menu&&!mix&&abs(x)>1.6)continue
         const i=col+row*cols,n=noise[i]
-        if(detail===1||!(col%2)||!col||contact.down||menu)contact.sample(x,y,t,material,sample)
+        if(body)surface.sample(i,x,y,sample)
+        else if(detail===1||!(col%2)||!col||contact.down||menu)contact.sample(x,y,t,material,sample)
         else sample.x+=1/radius
         const a=sample.x,b=sample.y
         let q
@@ -209,7 +211,7 @@ export async function engine(canvas,settings,done){
         else if(points)q=0
         else if(shape==='portrait')q=portraitField(selected,a,b+.055*sin(t*1.4))
         else{
-          q=field(shape,a,b,t,n,speaking,amount,seed)
+          q=body?sample.q:field(shape,a,b,t,n,speaking,amount,seed)
           if(step<1&&previous.field!=='buds'&&!previous.points){
             const old=field(previous.field,a,b,t,n,speaking,amount,seed)
             q=q*step+old*(1-step)

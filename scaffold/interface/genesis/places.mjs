@@ -1,28 +1,21 @@
 import {fileButton,$,el,p,h,row,line,choice,button,input,say,store,restored,upload,download,simpleClock} from './controls.mjs'
-import {themes,makeLook,readLook,moods,materials,ramps,createPack,readPack,openPack,keepItems,removeItem,packFacts} from './world.mjs'
+import {themes,makeLook,readLook,moods,materials,ramps} from './world.mjs'
 import {createMap} from './pantheon.mjs'
 import {loadShape} from './words.mjs'
 import {editor} from './work.mjs'
 import {phoneKeys,clockFace} from './instruments.mjs'
 import {materialPanel} from './material-controls.mjs'
 import {tierPanel} from './tiers.mjs'
+import {createPacks} from './pack-track.mjs'
 import {createRest} from './rest.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
 const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
-const describe=id=>({'mood.space':'Space colors','material.crystal':'Crystal touch','ramp.letters':'Letters only'})[id]
 export const pageTitle=k=>names[k]
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
   c.onchange=()=>fn(c.checked)
   return el('label',{className:'line'},label,c)
-}
-const items=['mood.space','material.crystal','ramp.letters']
-const initial=()=>createPack({id:'pack.local.genesis',items,needs:{vram_gb:0,disk_mb:0}})
-const readStock=s=>{
-  const a=readPack(s)
-  if(a.id!=='pack.local.genesis'||JSON.stringify(a.items)!==JSON.stringify(items))throw Error('Unexpected pack')
-  return a
 }
 const readText=s=>{
   const x=JSON.parse(s)
@@ -36,8 +29,6 @@ export function places(api){
   const rest=createRest({navigate,appendToWork:work.appendRest})
   const back=[]
   let number='',message=restored('message',readText,'')
-  let pack=restored('pack',readStock,initial())
-  let lookBeforePack=restored('beforePack',readLook,null)
   let step=restored('step',s=>{const n=JSON.parse(s);return Number.isInteger(n)&&n>=0&&n<=4?n:0},0)
   let avatar=restored('name',readText,'Butler')
   const link=(key,label=names[key])=>button(label,()=>navigate(key))
@@ -93,35 +84,8 @@ export function places(api){
     ]
   }
   const map=createMap(api,change,re)
-  function packs(){
-    const facts=packFacts(pack)
-    const keep=()=>{
-      if(!store('pack',pack))say('Packs are available in this session only.')
-      re()
-    }
-    const header=[h('Local · First light'),el('pre',{'aria-hidden':'true'},'    +---+---+\n   /___/___/|\n   |   #   ||\n   |___#___|/'),
-      p('Three included looks. Keep one or two. No download or dedicated GPU needed.'),
-      p(facts.changes.map(describe).join(' · '),'quiet')]
-    if(pack.state==='sealed')return [...header,button('Open local pack',()=>{pack=openPack(pack);keep();signal('speak','Choose your looks.',{rate:12})},'primary')]
-    if(pack.state==='open'){
-      const selection=new Set()
-      const keepBtn=button('Keep selected',()=>{
-        if(selection.size<1||selection.size>2)return say('Choose one or two items.')
-        lookBeforePack=state.look;store('beforePack',lookBeforePack)
-        pack=keepItems(pack,[...selection])
-        const look={...state.look}
-        for(const s of selection){const [key,v]=s.split('.');look[key]=v}
-        change(look);keep();signal('progress','Your selection is applied.',{value:1})
-      },'primary')
-      return [...header,...items.map(item=>check(describe(item),false,v=>v?selection.add(item):selection.delete(item))),keepBtn]
-    }
-    if(pack.state==='kept')return [...header,h('Kept on this device'),...pack.kept.map(item=>line(describe(item),button('Remove',()=>{
-      const [key,v]=item.split('.')
-      if(state.look[key]===v)change({...state.look,[key]:(lookBeforePack||makeLook())[key]})
-      pack=removeItem(pack,item);keep()
-    })))]
-    return [h('Shelf empty'),p('Your local pack was removed.'),button('Create local pack',()=>{pack=initial();keep()})]
-  }
+  const packTrack=createPacks(api,{change,re})
+  function packs(){return packTrack.show()}
   function setup(){
     const titles=['Welcome','Your guide','Your files','Your world','First task']
     const scenes=[
