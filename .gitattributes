@@ -70,3 +70,11 @@ Containerfile* text eol=lf
 /os-image/tests/linux_notes13/** text eol=lf
 /os-image/tests/policy13/** text eol=lf
 /os-image/tests/fedora_measure/** text eol=lf
+/os-image/tests/fedora_min/candidate.json -text
+/os-image/tests/fedora_inventory/** text eol=lf
+/os-image/tests/fedora_inventory/fixtures/** -text
+/ops/route_readiness/** text eol=lf
+/ops/typed_genie/** text eol=lf
+/ops/typed_bridge/** text eol=lf
+/ops/model_publication/** text eol=lf
+/ops/g1_publication_trial/** text eol=lf
