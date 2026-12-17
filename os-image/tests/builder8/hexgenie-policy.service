@@ -1,0 +1,14 @@
+[Unit]
+Description=Load HexGenie product verification policy
+After=local-fs.target
+Before=hexgenie-emitter.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/apparmor_parser -K -j 0 -a -b /etc/apparmor.d /etc/apparmor.d/hexgenie-emitter
+RemainAfterExit=yes
+TimeoutStartSec=20
+CapabilityBoundingSet=CAP_MAC_ADMIN
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0077
