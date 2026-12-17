@@ -1,103 +1,300 @@
-import {$,el,button,row,line,p,h,say,choice,upload,download,store,restored} from './controls.mjs'
+import {el,button,row,p,h,say,choice,fileButton,fileActionsAllowed,download,store,restored} from './controls.mjs'
+import {files,limit,review,difference,editRule,toggleTask,readDrafts} from './work-model.mjs'
+import {copyPicker,editorHandoff} from './work-handoff.mjs'
+import {paper,fly} from './work-ink.mjs'
+import {previewInto} from './work-preview.mjs'
+import {restMarkdown} from './rest.mjs'
+
 const source=__NOTES__
 if(source.schema!=='g1-notes-view-v1'||source.truth!=='verified-fixture'||source.model_calls!==0)throw Error('Unsupported Notes evidence')
-const max=32000
-function readDraft(raw){
-  const v=JSON.parse(raw)
-  if(typeof v!=='string'||v.length>max)throw Error('Bad draft')
-  return v
+
+const stages=[['Read','head','<##>'],['Edit','craft','{==}'],['Check','overseer','##+##'],['Report','messenger','-**-']]
+const help={
+  notes:'Try “append Pack a bag”, “title Friday”, “checklist” or “brief”. Brief replaces this draft with cited tasks from the selected sample.',
+  card:'Try “replace Night ferry -> Dawn ferry” or “restore example”. Edit the JSON directly to change the form.',
+  game:'Try “replace * -> .” or “restore example”. Edit the map directly to move the lanterns.',
 }
+
+function push(list,entry){
+  list.push(entry)
+  if(list.length>40)list.shift()
+}
+
+function createFile(text){
+  return {text,undo:[],redo:[],log:[],talk:[],route:[],lastEdit:-Infinity}
+}
+
 export function editor(){
-  let text=restored('draft',readDraft,''),undo=[],redo=[],log=[]
-  let index=0,view='compare',lastEdit=-Infinity
-  function remember(action){
-    log.unshift(action)
-    if(log.length>40)log.pop()
-  }
-  function replace(next,action,manual=false){
-    if(next===text)return
-    if(next.length>max){say('This draft can hold 32,000 characters.');return}
-    const now=performance.now()
-    if(!manual||now-lastEdit>600){
-      undo.push(text)
-      if(undo.length>40)undo.shift()
-      remember(action)
-    }
-    lastEdit=manual?now:-Infinity
-    redo=[];text=next
-  }
-  function render({signal,navigate}){
-    lastEdit=-Infinity
-    const pair=source.pairs[index]
-    const report=pair[view]
-    const area=el('textarea',{id:'draft',value:text,maxLength:max,'aria-label':'Working copy',placeholder:'Write here or load the verified sample.'})
+  let index=0,view='compare',selected='notes'
+  const docs=Object.fromEntries(Object.entries(files).map(([key,file])=>[key,createFile(file.start)]))
+  const saved=restored('draft',readDrafts,{})
+  for(const [key,value] of Object.entries(saved))docs[key].text=value
+  function render({state,signal,navigate}){
+    const mode=selected,doc=docs[mode],file=files[mode],notes=mode==='notes'
+    const pair=source.pairs[index],report=pair[view]
+    doc.lastEdit=-Infinity
+
+    const area=el('textarea',{id:'draft',value:doc.text,maxLength:limit,'aria-label':'Working copy',
+      placeholder:'Write here or load a sample.',spellcheck:false,autocapitalize:'off',autocomplete:'off'})
+    const ink=paper(area,mode==='card')
+    const cursor=el('output',{id:'workCursor','aria-label':'Cursor position'})
     const preview=el('div',{id:'preview',tabIndex:0,'aria-label':'Preview'})
     const history=el('div',{id:'activity'})
-    const undoBtn=button('Undo',()=>travel(undo,redo,'Undo'))
-    const redoBtn=button('Redo',()=>travel(redo,undo,'Redo'))
+    const talk=el('div',{id:'workTranscript',role:'log',tabIndex:0,'aria-label':'Local conversation','aria-live':'polite'})
+    const ask=el('input',{id:'workAsk','aria-label':'Ask for a local edit',maxLength:480,
+      autocomplete:'off',autocapitalize:'off',spellcheck:false,placeholder:notes?'append Call Alex':'replace old -> new'})
+    const route=el('ol',{id:'workRoute','aria-label':'Local work steps'})
+    const routeLabel=el('span',{id:'routeLabel'})
+    const undoBtn=button('Undo',()=>travel(doc.undo,doc.redo,'Undo'))
+    const redoBtn=button('Redo',()=>travel(doc.redo,doc.undo,'Redo'))
     const save=button('Save on device',()=>{
-      if(store('draft',text)){
-        remember('Saved locally');refresh()
+      const latest=restored('draft',readDrafts,{})
+      if(store('draft',{format:'work-drafts-v1',...latest,[mode]:doc.text})){
+        doc.lastEdit=-Infinity
+        remember('Saved locally')
         signal('progress','Saved on this device.',{value:1})
-        say('Saved. Reopen Work after a restart to read this draft.')
-      }else say('Storage unavailable. Export a copy to keep your work.')
+        say('Saved. Reopen '+file.label+' in Work to read this draft.')
+      }else say(fileActionsAllowed()?'Storage unavailable. Export a copy to keep your work.':
+        'Storage unavailable. Your draft is only in memory. File transfer is disabled.')
     },'primary')
-    function travel(from,to,label){
-      if(!from.length)return
-      lastEdit=-Infinity;to.push(text);text=from.pop()
-      remember(label);refresh();signal('history',label+' complete.')
+    const exportFile=fileButton('Export .'+file.name.split('.').pop(),()=>{
+      download(file.name,doc.text,file.mime)
+      remember('Requested export of '+file.name)
+    })
+
+    function remember(action){
+      if(action)push(doc.log,action)
+      history.replaceChildren(...doc.log.slice().reverse().map(s=>p('> '+s,'quiet')))
+      if(!doc.log.length)history.append(p('No edits yet.','quiet'))
+    }
+    function updateCursor(){
+      const lines=area.value.slice(0,area.selectionStart).split('\n')
+      cursor.textContent='Ln '+lines.length+' · Col '+(Array.from(lines.at(-1)).length+1)
     }
     function refresh(){
-      if(area.value!==text)area.value=text
-      undoBtn.disabled=!undo.length;redoBtn.disabled=!redo.length
-      history.replaceChildren(...log.map(s=>p('> '+s,'quiet')))
-      preview.replaceChildren()
-      if(!text)preview.append(p('The preview updates as you type.','quiet'))
-      // The preview is inert, even for HTML and scripts.
-      for(const s of text.split('\n').slice(0,160)){
-        const tag=s.startsWith('# ')?'h2':s.startsWith('## ')?'h3':'p'
-        preview.append(el(tag,{},s.replace(/^#{1,2} /,'')||' '))
+      if(area.value!==doc.text)area.value=doc.text
+      ink.tint()
+      undoBtn.disabled=!doc.undo.length
+      redoBtn.disabled=!doc.redo.length
+      handoff.refresh()
+      updateCursor()
+      previewInto(preview,mode,doc.text,signal,line=>{
+        const scroll=preview.scrollTop
+        run('Toggle task on line '+(line+1),value=>toggleTask(value,line))
+        preview.scrollTop=scroll
+        preview.querySelector('#task-'+line)?.focus({preventScroll:true})
+      })
+    }
+    function describe(){
+      const done=doc.route.filter(s=>!s.error).length
+      routeLabel.textContent=doc.route.length?'Last request · '+done+'/4':'Local rules · no model'
+      route.replaceChildren(...stages.map(([step,role,icon],i)=>{
+        const result=doc.route[i]
+        return el('li',{className:result?.error?'failed':result?'done':'waiting'},
+          el('strong',{},el('span',{'aria-hidden':'true'},icon+' '),step),
+          el('small',{},state.look.names[role]),
+          p(result?.detail||(doc.route.some(s=>s.error)?'Skipped':'Waiting'),'stepNote'))
+      }))
+    }
+    function logLine(text,user){
+      const entry=p('','workLine '+(user?'workUser':'workReply'))
+      entry.append(el('span',{'aria-hidden':'true'},user?'>> ':'> '),text)
+      talk.append(entry)
+      while(talk.childElementCount>40)talk.firstChild.remove()
+      talk.scrollTop=talk.scrollHeight
+      return entry
+    }
+    function converse(text,user=false){
+      push(doc.talk,{text,user})
+      const entry=logLine(text,user)
+      if(user)fly(text,entry,true)
+      else if(!state.reduced)setTimeout(()=>fly(text,entry,false),400)
+    }
+    function replace(next,action,manual=false){
+      if(next===doc.text)return false
+      if(next.length>limit)throw Error('This draft can hold 32,000 characters.')
+      const now=performance.now()
+      if(!manual||now-doc.lastEdit>600){
+        push(doc.undo,doc.text)
+        remember(action)
       }
-      if(text.split('\n').length>160)preview.append(p('Showing the first 160 lines.','quiet'))
+      doc.lastEdit=manual?now:-Infinity
+      doc.redo.length=0
+      doc.text=next
+      return true
     }
-    const apply=(v,label,type)=>{
-      replace(v,label);refresh();signal(type,label+'.');say('You can undo this edit.')
-      if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.hgMotion!=='reduce')
-        area.animate([{color:'#ffdf88'},{color:'inherit'}],{duration:1800})
+    function travel(from,to,label){
+      if(!from.length)return
+      ink.clear()
+      doc.lastEdit=-Infinity
+      push(to,doc.text)
+      doc.text=from.pop()
+      remember(label);refresh()
+      converse(label+' complete. The preview now follows the restored copy.')
+      signal('history',label+' complete.')
+      say(label+' complete.')
     }
-    area.oninput=()=>{replace(area.value,'Hand edit',true);refresh();signal('listen','Editing a local copy.')}
+
+    // Read, propose, check, then commit as one undoable change. Only completed
+    // work advances the signal. The route keeps the outcome of the last request.
+    function run(request,propose,type=notes?'explain':mode==='card'?'code':'game',sampleRead=false){
+      if(!area.isConnected)return
+      ink.clear()
+      doc.lastEdit=-Infinity
+      doc.route=[]
+      converse(request,true)
+      const step=detail=>{
+        doc.route.push({detail})
+        signal('steps',detail,{value:doc.route.length/4})
+      }
+      try{
+        const before=doc.text
+        const fromSource=notes&&(sampleRead||request.toLowerCase()==='brief')
+        step(fromSource?pair.title+' · HIVE fixture':file.name+' · '+Array.from(before).length+' characters')
+        const result=propose?propose(before):editRule(mode,before,request,pair)
+        const changed=result.next!==before
+        step(changed?result.action:'No edits needed')
+        const summary=review(mode,result.next)
+        step(summary)
+        if(changed){
+          replace(result.next,result.action)
+          refresh()
+          ink.highlight(result.ranges||difference(before,result.next))
+        }else remember(result.action+' · unchanged')
+        const status=changed?'Updated '+file.name:'Checked without editing'
+        step(status)
+        converse((changed?result.action+'. ':'')+summary)
+        say(changed?'You can undo this edit.':summary)
+        signal(type,status)
+      }catch(error){
+        doc.route.push({detail:error.message,error:true})
+        remember('Stopped at '+stages[doc.route.length-1][0]+' · '+error.message)
+        converse(error.message)
+        signal('failure','Draft unchanged.')
+        say(error.message)
+      }
+      describe()
+      return doc.route.length===4&&!doc.route.some(step=>step.error)
+    }
+    area.oninput=event=>{
+      ink.clear()
+      const manual=['insertText','deleteContentBackward','deleteContentForward','insertCompositionText'].includes(event.inputType)
+      replace(area.value,'Hand edit',manual)
+      refresh()
+      signal('listen','Editing a local copy.')
+      say('')
+    }
+    area.onselect=area.onkeyup=area.onclick=updateCursor
     area.onkeydown=e=>{
-      if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
-        e.preventDefault();(e.shiftKey||e.key.toLowerCase()==='y'?redoBtn:undoBtn).click()
+      ink.clear()
+      if(!(e.ctrlKey||e.metaKey))return
+      const key=e.key.toLowerCase()
+      if(key==='z'||key==='y'){
+        e.preventDefault()
+        ;(e.shiftKey||key==='y'?redoBtn:undoBtn).click()
       }
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();save.click()}
+      if(key==='s'){e.preventDefault();(notes||!fileActionsAllowed()?save:exportFile).click()}
     }
-    const format=button('Make checklist',()=>{
-      const result=text.split('\n').map(s=>s.trim()&&!/^\s*(#|[-*] \[)/.test(s)?'- [ ] '+s:s).join('\n')
-      if(!text.trim())return say('Write one task per line first.')
-      if(result===text)return say('These lines already have checkboxes.')
-      if(result.length>max)return say('This draft is too long for checkboxes.')
-      apply(result,'Added checkboxes with a local rule','explain')
-    })
+
+    const modes=row(...Object.entries(files).map(([key,item])=>{
+      const tab=button(item.label,()=>{
+        if(selected===key)return
+        selected=key
+        navigate('work')
+        if(key==='game')signal('game','Collect the lanterns. Edit the map to change the route.')
+      })
+      tab.setAttribute('aria-pressed',String(key===mode))
+      return tab
+    }))
+    modes.classList.add('workModes')
+    const sample=el('div',{className:'workSources'},
+      choice('Sample',pair.id,source.pairs.map(x=>[x.id,x.title]),v=>{index=source.pairs.findIndex(x=>x.id===v);navigate('work')}),
+      choice('Result',view,[['compare','Comparison'],['checklist','Checklist']],v=>{view=v;navigate('work')}),
+      button('Load sample',()=>run('Load '+pair.title+' '+view,
+        ()=>({next:report.markdown,action:'Loaded '+pair.title+' '+view}),view==='compare'?'compare':'explain',true)),
+      button('Build brief',()=>run('brief')))
     const reference=el('details',{},el('summary',{},'Read verified source and citations'),
       p('Saved HIVE fixture · Deterministic comparison · No model calls','quiet'),
       el('pre',{},report.markdown),p('Archive SHA-256 '+report.artifact,'quiet'))
-    const loaded=()=>apply(report.markdown,'Loaded '+pair.title+' '+view,view==='compare'?'compare':'steps')
-    const route=el('details',{},el('summary',{},'How this sample was made'),
+    const provenance=el('details',{},el('summary',{},'How this sample was made'),
       p('Read two files → local retrieval'),p('Compare changes → deterministic rules'),
       p('Check citations → independent byte checks'),p('Save and reopen → HIVE'),
-      p('The original receipt stays unchanged. Your edits affect a separate working copy.','quiet'))
-    refresh()
-    return [
-      choice('Sample',pair.id,source.pairs.map(x=>[x.id,x.title]),v=>{index=source.pairs.findIndex(x=>x.id===v);navigate('work')}),
-      choice('Result',view,[['compare','Comparison'],['checklist','Checklist']],v=>{view=v;navigate('work')}),
-      row(button('Load sample',loaded),upload('Open text file','.md,.txt,.json,.js,.css,.html',max,s=>apply(s,'Opened a text file','code'))),
-      reference,route,
-      el('div',{id:'editGrid'},el('div',{},h('Working copy'),area),el('div',{},h('Live preview'),preview)),
-      row(undoBtn,redoBtn,format,save,button('Export .md',()=>download('Genie-notes.md',text,'text/markdown'))),
-      el('details',{},el('summary',{},'Edit history'),history),
-      p('No code runs in this preview. Files stay on this device.','quiet')
-    ]
+      p('The original receipt stays unchanged. Build brief uses all changes in the selected pair.','quiet'))
+    const accept=notes?'.md,.txt,.json,.js,.css,.html':mode==='card'?'.json':'.txt'
+    const open=copyPicker('Open text file',accept,()=>{
+      const atRead=doc.text
+      return text=>{
+        if(atRead!==doc.text)return say('Your draft changed while opening the file. Choose it again to continue.')
+        run('Open text file',()=>({next:text,action:'Opened a text file'}),'code')
+      }
+    }).node
+    const handoff=editorHandoff({mode,doc,accept,run,remember})
+    const prompt=el('form',{id:'workPrompt',autocomplete:'off'},ask,el('button',{type:'submit'},'Run'))
+    prompt.onsubmit=e=>{
+      e.preventDefault()
+      const request=ask.value.trim()
+      if(!request)return ask.focus()
+      ask.value=''
+      if(request.toLowerCase()==='undo'||request.toLowerCase()==='redo'){
+        converse(request,true)
+        const target=request.toLowerCase()==='undo'?undoBtn:redoBtn
+        if(target.disabled)converse('Nothing to '+request.toLowerCase()+'.')
+        else target.click()
+      }else run(request)
+    }
+    const commands=el('details',{},el('summary',{},'Commands'),
+      p(help[mode]),p('Use “replace old -> new” for the first exact match. “check”, “undo” and “redo” work here too.'),
+      p('Only these rules run. This conversation stays in memory until reload.','quiet'))
+    const talkPanel=el('section',{className:'workTalk'},h('Conversation'),talk,prompt,
+      row(button('Check draft',()=>run('check')),notes?button('Make checklist',()=>run('checklist')):button('Restore example',()=>run('restore example'))),
+      commands)
+    const editPanel=el('section',{className:'workBody'},
+      el('div',{className:'workHead'},h(file.name),cursor),ink.frame,
+      row(undoBtn,redoBtn,save,exportFile,open),
+      ...(!fileActionsAllowed()?[p('File transfer is unavailable in this offline Android build.','quiet')]:[]))
+    const viewPanel=el('section',{className:'workView'},h('Live preview'),preview)
+    const routeHead=el('div',{className:'workHead'},h('Task routing'),routeLabel)
+    const jump=el('nav',{className:'workJump','aria-label':'Workspace shortcuts'},
+      ...[['Ask',ask],['Edit',area],['Preview',preview]].map(([label,node])=>button(label,()=>{
+        node.scrollIntoView({block:'center'})
+        node.focus({preventScroll:true})
+      })))
+    const desk=el('div',{id:'workDesk'},modes,jump,...(notes?[sample]:[
+      p(mode==='game'?'Map key   @ runner   # ledge   * lantern   ^ spikes   > exit   . air':'Edit the ticket below. Save on device to reopen your version.','quiet')
+    ]),el('div',{id:'editGrid'},talkPanel,editPanel,viewPanel),
+      handoff.shell,
+      routeHead,route,el('details',{},el('summary',{},'Edit history'),history),
+      ...(notes?[reference,provenance]:[]),
+      p('Local rules only. Imported text never runs as code. T3 Code runs separately.','quiet'))
+
+    desk.dataset.file=mode
+    if(!doc.talk.length)push(doc.talk,{text:notes?'Tell me a line to add with “append”, or load a sample and build a brief.':help[mode],user:false})
+    for(const entry of doc.talk)logLine(entry.text,entry.user)
+    requestAnimationFrame(()=>{talk.scrollTop=doc.talk.length===1?0:talk.scrollHeight})
+    describe();refresh();remember()
+    if(doc.reviewRange){
+      ink.highlight([doc.reviewRange])
+      doc.reviewRange=null
+      area.setSelectionRange(doc.text.length,doc.text.length)
+      area.scrollTop=area.scrollHeight
+    }
+    return [desk]
+  }
+  // Rest supplies only rechecked synthetic proposals. It never receives the
+  // draft, current cursor, edit history or saved contents from this editor.
+  render.appendRest=rows=>{
+    const text=restMarkdown(rows),doc=docs.notes
+    const at=doc.text.length+(doc.text.length?2:0)
+    if(at+text.length>limit)throw Error('Not enough room in Notes.')
+    push(doc.undo,doc.text)
+    doc.text+=(doc.text.length?'\n\n':'')+text
+    doc.reviewRange=[at,doc.text.length]
+    doc.redo.length=0
+    doc.lastEdit=-Infinity
+    doc.route=[]
+    push(doc.log,'Appended '+rows.length+' reviewed sample items')
+    push(doc.talk,{text:'Appended the kept sample items. Undo removes this addition.',user:false})
+    selected='notes'
   }
   return render
 }

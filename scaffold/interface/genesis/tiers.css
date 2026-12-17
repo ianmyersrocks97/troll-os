@@ -1,0 +1,48 @@
+/* The tier preview always uses the active desk palette and type scale. */
+.tierPanel{min-width:0;container-type:inline-size;overflow-wrap:anywhere}
+.tierPanel .tierLadder{padding:0;border:0;margin:.75em 0;min-width:0}
+.tierPanel legend{color:var(--gold);padding:0 0 .4em}
+.tierLadder label{
+  display:grid;grid-template-columns:1.3em 6ch 1fr auto;align-items:center;
+  gap:.5em;min-height:max(44px,3em);padding:.35em .4em;
+  border-bottom:1px solid var(--line);cursor:pointer
+}
+.tierLadder input{width:1.05em;height:1.05em;margin:0;accent-color:var(--accent)}
+.tierLadder label:focus-within{outline:2px dashed var(--gold);outline-offset:1px}
+.tierLadder label:has(input:checked){background:var(--void);color:var(--gold)}
+.tierLadder label span{color:var(--accent);text-align:center;white-space:nowrap}
+.tierStage{position:relative;padding:.3em 0}
+.tierSummary{display:grid}
+.tierSummary>div{grid-area:1/1;min-width:0}
+.tierSummary>[aria-hidden=true]{visibility:hidden}
+.tierSummary strong,.tierFit .tier-fit strong{color:var(--alt)}
+.tierBurst{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;gap:.6em;background:var(--void);color:var(--gold);text-align:center
+}
+.tierBurst span{width:15ch;white-space:nowrap;color:var(--accent);animation:tierWave 1.4s ease-out}
+.tierPanel .line :is(input,select){width:min(100%,22ch)}
+.tierPanel .tierJob{min-height:3em}
+.tierPanel .tierSaved{color:var(--muted);font-size:.9em;min-height:1.6em}
+.tierPanel .tierHardware{margin-top:.85em;border-block:1px dashed var(--edge);padding-bottom:.2em}
+.tierPanel summary{color:var(--accent);min-height:44px}
+.tierPanel button{min-height:max(44px,2.75em)}
+.tierNeed{padding:.6em 0 .2em;border-bottom:1px solid var(--line)}
+.tierNeed strong{color:var(--muted)}
+.tierPanel [aria-invalid=true]{outline:2px dotted var(--gold)}
+@keyframes tierWave{from{letter-spacing:0}50%{letter-spacing:.55ch}to{letter-spacing:.15ch}}
+@media(prefers-reduced-motion:reduce){.tierBurst span{animation:none}}
+html[data-hg-motion=reduce] .tierBurst span{animation:none}
+@container(max-width:30em){
+  .tierLadder label{grid-template-columns:1.2em 5ch minmax(0,1fr);gap:0 .45em}
+  .tierLadder small{grid-column:3}
+  .tierPanel .tierJob{min-height:4.5em}
+  .tierPanel .line{display:grid;grid-template-columns:minmax(0,1fr);gap:.15em}
+  .tierPanel .line :is(input,select){width:100%;max-width:100%;min-height:44px}
+}
+@container(max-width:16em){
+  .tierLadder label{grid-template-columns:1.2em minmax(0,1fr)}
+  .tierLadder label span,.tierBurst span{display:none}
+  .tierLadder small{grid-column:2}
+  .tierPanel .tierJob{min-height:6em}
+}

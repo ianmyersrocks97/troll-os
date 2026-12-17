@@ -106,6 +106,37 @@ async function download(p,label,filename){
 const notice=(p,s)=>p.locator('#notice').filter({hasText:s}).waitFor()
 const places={settings:'ArrowUp',messages:'ArrowLeft',phone:'ArrowRight',clock:'ArrowDown'}
 
+desk('One WebView tap opens once, standalone clicks and keyboard still toggle',async p=>{
+  const heart=p.locator('#heart')
+  await heart.evaluate(el=>{
+    // Substitute the accessibility click seen on API 35 for the compatibility mouse click.
+    el.addEventListener('click',e=>{
+      if(!e.isTrusted)return
+      e.stopImmediatePropagation()
+      el.click()
+    },{capture:true,once:true})
+  })
+  await heart.tap()
+  assert.equal(await heart.getAttribute('aria-expanded'),'true')
+  assert.equal(await bud(p,'messages').isVisible(),true)
+  await heart.evaluate(el=>el.click())
+  assert.equal(await heart.getAttribute('aria-expanded'),'false')
+  await heart.tap()
+  assert.equal(await heart.getAttribute('aria-expanded'),'true')
+  await heart.press('Enter')
+  assert.equal(await heart.getAttribute('aria-expanded'),'false')
+},phone)
+
+desk('The bundled glyph page finishes, with all 928 measured glyphs available',async p=>{
+  await p.waitForFunction(()=>window.genieStats.glyphPage!=='measuring',null,{timeout:23000})
+  const stats=await p.evaluate(()=>window.genieStats)
+  assert.equal(stats.glyphPage,'ready')
+  assert.equal(stats.extended,928)
+  await command(p,'Αθήνα Буквы Δ字')
+  await frames(p)
+  assert.equal(await p.evaluate(()=>window.genieStats.extended),928)
+})
+
 desk('Keyboard menu, focus, filtering and all four places',async p=>{
   await shape(p,'breathe')
   for(const [key,arrow] of Object.entries(places)){
@@ -162,6 +193,12 @@ for(const viewport of [phone,{width:320,height:568},{width:240,height:240}]){
       assert.equal((await p.textContent('#title')).toLowerCase(),key)
       await fits(p)
       if(key==='clock'){
+        if(viewport.width===240){
+          for(const selector of ['.timepiece','#localTime','#watch','#close']){
+            const rect=await p.locator(selector).boundingBox()
+            assert.ok(rect.y>=0&&rect.y+rect.height<=viewport.height+.01,'Watch fits '+selector)
+          }
+        }
         assert.equal((await p.textContent('#watch')).split('\n').length,5)
         assert.match(await p.textContent('#clock'),/^\d\d:\d\d$/)
       }
@@ -431,10 +468,10 @@ desk('Packs honor selection limits and restore only unchanged appearance setting
   await click(p,'Open local pack')
   await click(p,'Keep selected')
   await notice(p,'Choose one or two items')
-  for(const item of ['mood.space','material.crystal','ramp.letters'])await field(p,item).check()
+  for(const item of ['Space colors','Crystal touch','Letters only'])await field(p,item).check()
   await click(p,'Keep selected')
   assert.equal(await p.locator('#content input:checked').count(),3)
-  await field(p,'ramp.letters').uncheck()
+  await field(p,'Letters only').uncheck()
   await click(p,'Keep selected')
   assert.equal(await button(p,'Remove').count(),2)
   await reload(p)

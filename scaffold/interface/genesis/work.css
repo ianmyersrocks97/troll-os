@@ -1,0 +1,144 @@
+/* Board 04 uses one workspace. Keep the Genie visible beside each document. */
+@media(min-width:851px){
+  body.open:has(#workDesk) main{grid-template-columns:minmax(16ch,16%) minmax(0,1fr);gap:2ch;padding:1em 3ch;align-items:start}
+  .open:has(#workDesk) #figure{margin:4em 0 0;top:3em;overflow-wrap:anywhere}
+  .open:has(#workDesk) #stage{height:clamp(12rem,22vw,24rem)}
+}
+#surface:has(#workDesk){padding-inline:1.1em}
+#content:has(#workDesk){padding-top:.5em}
+#workDesk{container:work/inline-size;--work-pane:color-mix(in srgb,var(--void) 42%,var(--panel))}
+#workDesk :is(h3,.row){margin:0}
+#workDesk h3,#workDesk .workHead{letter-spacing:.055em;font-weight:600}
+#workDesk h3{font-size:.92em}
+#workDesk h3:before{content:'╭─ ';color:var(--edge)}
+#workDesk button{font-size:.92em;padding:.42em .62em}
+#workDesk :is(.row,.workSources,.workHead){display:flex;align-items:center;gap:.46em;flex-wrap:wrap}
+#workDesk .workModes{margin-bottom:.55em}
+#workDesk .workModes button{border-color:transparent;border-bottom:1px solid var(--edge);flex:0 1 auto}
+#workDesk .workModes button[aria-pressed=true]{font-weight:700}
+#workDesk .workSources{gap:.6em;margin:0 0 .9em}
+#workDesk .workSources .line{padding:0;gap:.5em;border:0;color:var(--muted)}
+#workDesk .workSources select{color:var(--ink)}
+#workDesk .workHead{justify-content:space-between}
+#workDesk :is(#workCursor,#routeLabel){color:var(--muted);font-weight:400;font-size:.82em}
+#workDesk #editGrid{grid-template-columns:minmax(20ch,.84fr) minmax(29ch,1.5fr) minmax(27ch,1.15fr);gap:1.25em;margin:1em 0 1.25em;align-items:start}
+#workDesk #editGrid>section{display:grid;gap:.6em;grid-template-columns:minmax(0,1fr)}
+#workDesk #editGrid>section>:first-child{align-content:end;min-height:1.7em}
+#workDesk .workPaper{position:relative;min-width:0;isolation:isolate}
+#workDesk #draft,#workDesk #workFlare,#workDesk #workSyntax{
+  display:block;white-space:pre-wrap;overflow-wrap:break-word;overflow:auto;tab-size:2;
+  width:100%;min-height:15em;height:23em;border:1px solid var(--edge);padding:.85em;
+  font:inherit;line-height:1.55;font-variant-ligatures:none;scrollbar-gutter:stable
+}
+#workDesk #draft{background:var(--work-pane);caret-color:var(--gold)}
+#workDesk[data-file=game] :is(#draft,#workFlare){white-space:pre;overflow-wrap:normal}
+#workDesk :is(#workFlare,#workSyntax){position:absolute;inset:0;height:100%;pointer-events:none;color:transparent;border-color:transparent;scrollbar-color:transparent transparent;user-select:none}
+#workDesk .workPaper:has(#workSyntax:not([hidden])) :is(#draft,#workFlare,#workSyntax){padding-left:4.25ch}
+#workDesk .workLn{position:absolute;width:2ch;text-align:right;color:var(--muted);transform:translateX(-3.25ch)}
+#workDesk .workKey{color:var(--accent)}
+#workDesk .workValue{color:var(--alt)}
+#workDesk #workFlare mark{color:var(--void);background:var(--gold);box-shadow:0 0 .45em var(--gold);animation:workGlow 2s ease-out forwards}
+@keyframes workGlow{0%,60%{opacity:1}100%{opacity:0}}
+#workDesk .workBody .row .row{display:contents}
+#workDesk #preview{height:23em;max-height:none;background:var(--work-pane);border:1px dashed var(--edge);padding:.8em;white-space:pre-wrap}
+#workDesk #preview>h2{color:var(--accent);font-size:1.13em}
+#workDesk #preview>h3{margin:.8em 0}
+#workDesk #preview>p{font-size:.93em}
+#workDesk .workTask{display:flex;align-items:baseline;gap:.45em;margin-top:.4em}
+#workDesk .workTask input{flex-shrink:0;margin:0}
+#workDesk .workTask input:checked+span{color:var(--muted);text-decoration:line-through}
+#workDesk #workTranscript{height:15em;overflow:auto;padding-right:.6em;scrollbar-width:thin}
+#workDesk #workTranscript p{margin:0 0 .7em;padding-bottom:.7em;border-bottom:1px dotted var(--edge);white-space:pre-wrap}
+#workDesk .workUser{text-align:right}
+#workDesk .workUser span{color:var(--alt)}
+#workDesk .workReply span{color:var(--accent)}
+#workDesk #workPrompt{display:flex;border-bottom:1px solid var(--edge);min-width:0}
+#workDesk #workAsk{width:0;flex:1;border:0;padding-inline:0}
+#workDesk #workPrompt button{border:0;color:var(--alt)}
+#workDesk #workPrompt button:hover{color:var(--void)}
+#workDesk .workTalk summary{padding:.15em 0}
+#workDesk details{font-size:.91em}
+#workDesk summary:hover{color:var(--ink)}
+#workDesk #workRoute{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:1em;padding:0;margin:.6em 0}
+#workDesk #workRoute li{min-width:0;padding:.5em 0;border-top:1px dashed currentColor;color:var(--accent)}
+#workDesk #workRoute li:nth-child(2){color:var(--gold)}
+#workDesk #workRoute li:nth-child(3){color:var(--alt)}
+#workDesk #workRoute li:nth-child(4),#workDesk #workRoute li.failed,#workDesk .workWarning,#workDesk .spikes{color:#fc86a4}
+#workDesk #workRoute strong{display:block;font-weight:600}
+#workDesk #workRoute small{color:var(--ink)}
+#workDesk #workRoute .stepNote{margin:.3em 0 0;font-size:.84em;color:var(--muted)}
+#workDesk #workRoute .done strong:after{content:' ✓'}
+#workDesk #workRoute .failed strong:after{content:' !'}
+#workDesk #workRoute .waiting{border-color:var(--line)}
+#workDesk .ticket{display:grid;gap:.85em;white-space:normal;text-align:center;padding:.6em .15em}
+#workDesk .ticket>input,#workDesk .ticket label{min-width:0;text-align:left}
+#workDesk .ticket input{display:block;width:100%;color:var(--ink)}
+#workDesk .ticket button{color:currentColor;border-color:currentColor}
+#workDesk .ticket button:hover{background:var(--ink);color:var(--void)}
+#workDesk .workStamp{white-space:pre;line-height:1.05}
+#workDesk .ticket output{display:block;border-top:1px dashed currentColor;padding-top:.6em}
+#workDesk .ticket output:empty{display:none}
+#workDesk .gold{color:var(--gold)}
+#workDesk .cyan{color:var(--alt)}
+#workDesk .violet{color:var(--accent)}
+#workDesk .crossingBox{container-type:inline-size;white-space:normal}
+#workDesk #crossing{margin:.9em auto;width:fit-content;max-width:100%;white-space:pre;font-size:min(1.25em,calc(162cqi / var(--tiles)));line-height:1.1;color:var(--ink)}
+#workDesk .platform{color:var(--accent)}
+#workDesk .runner{font-weight:800}
+#workDesk .ridges{color:var(--muted)}
+#workDesk .crossingBox .row{margin-top:.45em}
+#workDesk .crossingBox button{flex:1}
+#workDesk #preview:has(.crossingBox,.ticket){height:auto}
+.workFlight{position:fixed;top:0;left:0;max-width:42vw;overflow:hidden;white-space:nowrap;color:var(--gold);pointer-events:none;z-index:3}
+#workDesk .workJump{display:none}
+#workHandoff{border-block:1px dashed var(--edge);margin:0 0 1em}
+#workHandoff>summary{color:var(--alt);font-size:1.1em}
+#workHandoff[open]{padding-bottom:.85em}
+#workHandoff ol{margin:.5em 0 .85em;padding-left:2.35em;max-width:88ch}
+#workHandoff .row .row{display:contents}
+#workHandoff pre{margin:.35em 0 .55em;background:var(--work-pane);padding:.65em;max-height:15em;overflow:auto;white-space:pre-wrap;color:var(--ink);tab-size:2;unicode-bidi:plaintext}
+#workHandoff pre:empty:before{content:'Empty draft';color:var(--muted)}
+#workHandoff mark{color:var(--void);background:var(--alt)}
+#workHandoff #workComparison h3{margin:1em 0 .55em}
+#workHandoff .workChange{border-top:1px dotted var(--edge);padding:.7em 0}
+#workHandoff .workChange>strong{color:var(--alt)}
+#workHandoff .workConflicts .workChange>strong{color:var(--gold)}
+#workHandoff .workVersions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75em;margin-top:.65em}
+#workHandoff .workVersion strong{color:var(--muted);font-weight:400}
+#workHandoff .workVersion pre{max-height:9em}
+#workHandoff button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#workHandoff button[aria-pressed=true]:before{content:'✓ '}
+#workHandoff button:disabled{cursor:not-allowed;opacity:.68}
+#workDesk #workHandoff button{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@container work (max-width:65ch){
+  #workHandoff .workVersions{grid-template-columns:minmax(0,1fr);gap:.2em}
+  #workHandoff ol{padding-left:1.8em}
+}
+@container work (max-width:90ch){
+  #workDesk #editGrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #workDesk .workTalk{grid-column:1/-1}
+  #workDesk #workTranscript{height:auto;max-height:7em}
+  #workDesk .workTalk .row{align-self:start}
+  #workDesk #workRoute{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container work (max-width:58ch){
+  #workDesk .workJump{display:flex;position:sticky;top:0;z-index:2;background:var(--panel);border-block:1px dashed var(--edge);margin:.5em 0}
+  #workDesk .workJump button{flex:1;color:var(--alt);border:none}
+  #workDesk .workJump button:hover{color:var(--void)}
+  #workDesk :is(input,textarea,summary,button,select,#preview){scroll-margin-top:3.5em}
+  #workDesk #editGrid{grid-template-columns:minmax(0,1fr);gap:1.15em}
+  #workDesk #draft,#workDesk #preview{height:15em;min-height:11em}
+  #workDesk :is(#workFlare,#workSyntax){min-height:11em}
+  #workDesk .workSources .line{width:100%}
+  #workDesk .workSources select{flex:1;max-width:64%}
+  #workDesk button{min-height:44px}
+  #workDesk .workModes{gap:.2em}
+  #workDesk .workModes button{padding:.38em;flex:1 0 auto}
+}
+@container work (max-width:31ch){
+  #workDesk .workSources select{max-width:100%;flex:1 0 100%}
+}
+@media(max-width:600px){
+  #surface:has(#workDesk){padding-inline:.75em}
+  #workDesk :is(input,select,textarea,#draft,#workFlare,#workSyntax){font-size:max(1em,16px)}
+}

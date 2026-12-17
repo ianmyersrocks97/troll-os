@@ -29,13 +29,23 @@ export function input(label,value,fn,limit=32){
   field.onchange=()=>fn(field.value,field)
   return el('label',{className:'line'},label,field)
 }
+const fileNote='File transfer is unavailable in this offline Android build.'
+export function fileActionsAllowed(){
+  return globalThis.location?.hostname!=='hexgenie.invalid'
+}
+export function fileButton(label,fn,cls=''){
+  if(fileActionsAllowed())return button(label,fn,cls)
+  return el('button',{type:'button',disabled:true,title:fileNote},label+' · unavailable')
+}
 export function download(name,content,mime='text/plain'){
+  if(!fileActionsAllowed()){say(fileNote);return}
   const href=URL.createObjectURL(new Blob([content],{type:mime}))
   const link=el('a',{href,download:name})
   link.click()
   setTimeout(()=>URL.revokeObjectURL(href),2000)
 }
 export function upload(label,accept,limit,fn){
+  if(!fileActionsAllowed())return row(fileButton(label),p(fileNote,'quiet'))
   const pick=el('input',{type:'file',accept,'aria-label':label,hidden:true})
   pick.onchange=async()=>{
     const file=pick.files?.[0]

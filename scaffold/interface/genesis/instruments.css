@@ -1,0 +1,55 @@
+#dial{width:min(100%,26em);gap:clamp(.16em,1vw,.65em);margin:.6em auto}
+#dial button{display:grid;position:relative;place-items:center;container-type:inline-size;min-height:44px;aspect-ratio:1.18;width:100%;padding:0;color:var(--ink);background:transparent;font-size:1.65em}
+.keyArt,.rim{position:absolute;top:50%;left:50%;white-space:pre;line-height:1;pointer-events:none;letter-spacing:0;transform:translate(-50%,-50%);color:var(--accent);font-size:min(9cqi,1em);user-select:none}
+.keyArt{animation:condense .26s var(--delay) both ease-out}
+#dial button:hover .keyArt,#dial button:focus-visible .keyArt{color:var(--gold)}
+#dial button:active .keyArt{transform:translate(-50%,-50%) scale(.8);color:var(--alt)}
+#dial button:focus-visible{outline-offset:-2px}
+#digits{overflow-wrap:anywhere}
+.timepiece{display:grid;isolation:isolate;position:relative;margin:1em auto;max-width:31em;width:100%;aspect-ratio:1;align-content:center;justify-items:center;container-type:inline-size}
+.timepiece .rim{font-size:2.48cqi;line-height:1.07;animation:condense .31s ease-out both;color:var(--accent)}
+.timepiece #watch{margin:0;font-size:3.05cqi;white-space:pre;line-height:1;color:var(--ink);animation:revealTime .34s ease-out both}
+#localTime{position:absolute;left:50%;bottom:21%;font-size:clamp(12px,3.7cqi,17px);letter-spacing:.15em;color:var(--gold);transform:translateX(-50%)}
+@keyframes condense{0%{transform:translate(-50%,-50%) scale(.35);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes revealTime{0%{opacity:0;letter-spacing:.18em}100%{opacity:1;letter-spacing:0}}
+@media(max-width:285px){
+  .timepiece{margin:.2em auto}
+  #dial button{font-size:1.13em}
+  #localTime{bottom:18%;letter-spacing:0}
+}
+.travelling{position:fixed;inset:0;z-index:9;pointer-events:none;overflow:hidden;color:var(--accent);user-select:none}
+.travelling span{position:absolute;top:0;left:0;transform:translate(-2em,-2em);font-size:14px}
+.travelling span:nth-child(3n){color:var(--gold)}
+.travelling span:nth-child(5n){color:var(--ink)}
+#heart:focus-visible{outline-offset:-3px}
+@supports selector(:has(button)){
+  @media(min-width:286px){
+    #heart:focus-visible{outline:none}
+    #figure:has(#heart:focus-visible) #state{outline:2px dashed var(--gold);outline-offset:4px}
+  }
+}
+#response{white-space:pre-wrap}
+/* On a watch the face gets the first viewport. Keep the command line and
+   the date in reading order below it, reachable by tab or a swipe. */
+@media (max-width:285px) and (max-height:340px) {
+  body{display:block}
+  header,.lower{display:none}
+  body:not(.open) #stage{aspect-ratio:auto;height:max(132px,calc(100dvh - 73px));clip-path:none}
+  body:not(.open) #heart{width:66%;height:80%}
+  body:not(.open) #heart[aria-expanded=true]{width:17%;height:21%}
+  body:not(.open) #state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body:not(.open) #response{min-height:1.6em;margin:.2em auto;font-size:.76em}
+  #buds button{padding:.2em .3em;min-height:38px;font-size:.8em}
+  footer{margin:.2em auto}
+  #prompt{padding:0}
+  body[data-page=clock] #figure{display:none}
+  body[data-page=clock] main{padding:0}
+  body[data-page=clock] #surface{border:0;background:none;padding:0;text-align:center}
+  body[data-page=clock] #surface:before,body[data-page=clock] #surface:after{display:none}
+  body[data-page=clock] .panelTitle{position:absolute;z-index:2;inset:0 0 auto;align-items:flex-start;border:0;padding:0}
+  body[data-page=clock] #title{font-size:.86em;margin:.6em}
+  body[data-page=clock] #close{border:0;font-size:.85em;min-height:38px;min-width:42px;padding:0}
+  body[data-page=clock] #content{padding-top:0}
+  .timepiece{width:min(100vw,100dvh);height:100dvh;margin:0 auto}
+  .timepiece #localTime{top:74%;bottom:auto}
+}

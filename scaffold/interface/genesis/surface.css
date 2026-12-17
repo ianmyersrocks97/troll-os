@@ -87,7 +87,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.38;co
 #draft{min-height:18em}
 #preview{max-height:32em;overflow:auto;white-space:pre-wrap;word-break:break-word;padding:.75em;border-left:1px dashed var(--edge)}
 #activity{max-height:13em;overflow:auto}
-#mapArt{white-space:pre;line-height:1.14;font-size:clamp(.65em,1.15vw,1em)}
+#heart:focus-visible{border-radius:50%;outline-offset:-.35em}
 #plainArt{font-size:max(.45vw,4px);line-height:1;white-space:pre;overflow:auto}
 summary{cursor:pointer;padding:.7em 0}
 #fontInfo{font-size:.85em}

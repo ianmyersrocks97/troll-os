@@ -1,0 +1,29 @@
+/* S8 · readable progress, source lines and a decision stack. */
+.restPanel{container:rest/inline-size;min-width:0;overflow-wrap:anywhere}
+.restPanel .restPlan,.restPanel .restProgress,.restPanel .restNotice{margin-block:.7em;padding:.1em 0 .6em;border-block:1px dashed var(--edge)}
+.restPanel .restProgress pre{color:var(--alt);font-size:1.1em;letter-spacing:.15em;margin:.36em 0}
+.restPanel .restPlan select{max-width:100%}
+.restPanel .restPlan .line{gap:.65em}
+.restPanel .restPlan input[type=checkbox]{flex-shrink:0}
+.restPanel .restReport{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8em}
+.restPanel .restReport section,.restPanel .restItem{padding:.75em 1em;background:color-mix(in srgb,var(--void) 42%,var(--panel));border:1px solid var(--edge);min-width:0}
+.restPanel .restReport h3{margin:0;color:var(--accent)}
+.restPanel .restReport section:nth-child(2) h3{color:var(--alt)}
+.restPanel .restReport section:nth-child(3) h3,.restPanel .restDecision{color:var(--gold)}
+.restPanel .restReport h3:before,.restPanel .restItem>strong:before{content:'╭─ ';color:var(--edge)}
+.restPanel .restStack{display:grid;gap:.8em;grid-template-columns:minmax(0,1fr);margin-block:1em}
+.restPanel .restItem pre,.restPanel #restKept{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);margin:.5em 0}
+.restPanel .restItem summary{padding-block:.4em}
+.restPanel .restItem details{font-size:.9em}
+.restPanel .restItem[data-vote=kept]{border-color:var(--alt)}
+.restPanel .restItem[data-vote=rejected]{border-style:dashed}
+.restPanel button[aria-pressed=true]:before{content:'✓ '}
+.restPanel button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.restPanel .restAlert{color:#ff9db0}
+@container rest (max-width:56ch){
+  .restPanel .restReport{grid-template-columns:minmax(0,1fr)}
+  .restPanel .restPlan .line{flex-wrap:wrap}
+  .restPanel .restPlan select{flex-grow:1}
+  .restPanel button{min-height:44px}
+  .restPanel .restReport section,.restPanel .restItem{padding:.6em}
+}

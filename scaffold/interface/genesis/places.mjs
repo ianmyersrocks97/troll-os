@@ -1,10 +1,16 @@
-import {$,el,p,h,row,line,choice,button,input,say,store,restored,upload,download,simpleClock} from './controls.mjs'
-import {themes,roles,makeLook,readLook,mappingChoices,moods,materials,ramps,placeRole,createPack,readPack,openPack,keepItems,removeItem,packFacts} from './world.mjs'
+import {fileButton,$,el,p,h,row,line,choice,button,input,say,store,restored,upload,download,simpleClock} from './controls.mjs'
+import {themes,makeLook,readLook,moods,materials,ramps,createPack,readPack,openPack,keepItems,removeItem,packFacts} from './world.mjs'
+import {createMap} from './pantheon.mjs'
 import {loadShape} from './words.mjs'
 import {editor} from './work.mjs'
+import {phoneKeys,clockFace} from './instruments.mjs'
+import {materialPanel} from './material-controls.mjs'
+import {tierPanel} from './tiers.mjs'
+import {createRest} from './rest.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view'}
+const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+const describe=id=>({'mood.space':'Space colors','material.crystal':'Crystal touch','ramp.letters':'Letters only'})[id]
 export const pageTitle=k=>names[k]
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -27,8 +33,9 @@ const readText=s=>{
 export function places(api){
   const {state,refresh,navigate,signal,home,engine}=api
   const work=editor()
+  const rest=createRest({navigate,appendToWork:work.appendRest})
   const back=[]
-  let picked='settings',selectedRole='head',number='',message=restored('message',readText,'')
+  let number='',message=restored('message',readText,'')
   let pack=restored('pack',readStock,initial())
   let lookBeforePack=restored('beforePack',readLook,null)
   let step=restored('step',s=>{const n=JSON.parse(s);return Number.isInteger(n)&&n>=0&&n<=4?n:0},0)
@@ -49,9 +56,10 @@ export function places(api){
       check('High contrast',state.contrast,v=>pref('contrast',v)),
       choice('Text size',String(state.size),[['1','Standard'],['1.15','Large'],['1.3','Largest']],v=>pref('size',+v)),
       h('Appearance'),row(link('forge'),link('map'),link('packs'),link('text')),
-      h('On this device'),row(link('work'),link('setup'),link('inbox'),link('sleep'),link('help')),
+      h('On this device'),row(link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
       p('No external accounts, microphone or background scans. Only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
+        rest.settings(),
         p('Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself.'),
         button('Forget saved drafts',()=>{
           if(!confirm('Remove both saved message and work drafts from this browser? Open working copies will remain.'))return
@@ -68,7 +76,8 @@ export function places(api){
       choice('Material',l.material,materials,update('material')),
       choice('Mood',l.mood,moods,update('mood')),
       choice('Glyphs',l.ramp,ramps,update('ramp')),
-      p('Press the Genie, drag and release. Use two fingers to stretch.','quiet'),
+      p('Press the Genie, drag and release. Stretch with two fingers or hold Shift while dragging.','quiet'),
+      ...materialPanel(api),
       h('Shape rack'),
       row(...builtinPoints.map(s=>button(keyOf(s.id),()=>signal('custom','Showing '+s.id+'.',{shape:s}))),
         upload('Load shape','.json',65536,s=>{
@@ -78,48 +87,12 @@ export function places(api){
       h('Save a look'),
       row(button('Undo look',()=>{if(back.length){change(back.pop(),false);re()}else say('No earlier look in this session.')}),
         button('Reset to stock',()=>{change(makeLook());re()}),
-        button('Export look',()=>download('HexGenie-look.json',JSON.stringify(state.look,null,2),'application/json'),'primary'),
+        fileButton('Export look',()=>download('HexGenie-look.json',JSON.stringify(state.look,null,2),'application/json'),'primary'),
         upload('Import look','.json',16384,s=>{change(readLook(s));re();say('Look restored.')})),
       row(link('map','Edit places and names'),link('packs'))
     ]
   }
-  function map(){
-    const l=state.look
-    const labels=Object.keys(l.places)
-    const roleKeys=Object.keys(roles)
-    const picks=el('div',{})
-    const description=el('textarea',{maxLength:1000,'aria-label':'World description',placeholder:'Paste a short description with character names.'})
-    function rename(group,k,v,field){
-      try{change({...state.look,[group]:{...state.look[group],[k]:v}});re()}
-      catch(e){field.value=state.look[group][k];say(e.message)}
-    }
-    const places=labels.map(id=>button(l.places[id],()=>{picked=id;selectedRole=placeRole[id];re()}))
-    const world=el('pre',{id:'mapArt','aria-hidden':'true'},[
-      '       /\\        .      /\\      ',
-      '  ____/  \\___  /+\\  ___/  \\____ ',
-      '    [:]-------[ # ]-------[:]   ',
-      '     |         | |         |    ',
-      '   /===\\....../   \\....../===\\  ',
-      '   |...|     /_____\\     |...|  ',
-      '    ~~~~~~~  |||||||  ~~~~~~~   '].join('\n'))
-    return [
-      choice('World',l.theme,Object.keys(themes),v=>{const skin=makeLook(v);change({...l,theme:v,names:skin.names,places:skin.places});re()}),
-      world,row(...places),h(l.places[picked]),
-      p('Research · Practice · Experimentation','quiet'),
-      row(link(picked,'Enter '+names[picked])),
-      input('Place name',l.places[picked],(v,f)=>rename('places',picked,v,f)),
-      choice('Position',selectedRole,roleKeys.map(k=>[k,l.names[k]]),k=>{selectedRole=k;re()}),
-      input('Display name',l.names[selectedRole],(v,f)=>rename('names',selectedRole,v,f)),
-      p(roles[selectedRole]),p('Role preview · No model assigned or active.','quiet'),
-      el('details',{},el('summary',{},'Map a new story'),description,
-        button('Suggest names',()=>{
-          const list=mappingChoices(description.value)
-          picks.replaceChildren(...(list.length?roleKeys.map(k=>choice(keyOf(k),state.look.names[k],[...new Set([state.look.names[k],...list])],v=>{
-            change({...state.look,names:{...state.look.names,[k]:v}});say('Name changed. Undo from Forge.')
-          })):[p('No names found. Edit a display name directly.')]))
-        }),picks),row(link('forge'))
-    ]
-  }
+  const map=createMap(api,change,re)
   function packs(){
     const facts=packFacts(pack)
     const keep=()=>{
@@ -128,7 +101,7 @@ export function places(api){
     }
     const header=[h('Local · First light'),el('pre',{'aria-hidden':'true'},'    +---+---+\n   /___/___/|\n   |   #   ||\n   |___#___|/'),
       p('Three included looks. Keep one or two. No download or dedicated GPU needed.'),
-      p(facts.changes.join(' · '),'quiet')]
+      p(facts.changes.map(describe).join(' · '),'quiet')]
     if(pack.state==='sealed')return [...header,button('Open local pack',()=>{pack=openPack(pack);keep();signal('speak','Choose your looks.',{rate:12})},'primary')]
     if(pack.state==='open'){
       const selection=new Set()
@@ -140,9 +113,9 @@ export function places(api){
         for(const s of selection){const [key,v]=s.split('.');look[key]=v}
         change(look);keep();signal('progress','Your selection is applied.',{value:1})
       },'primary')
-      return [...header,...items.map(item=>check(item,false,v=>v?selection.add(item):selection.delete(item))),keepBtn]
+      return [...header,...items.map(item=>check(describe(item),false,v=>v?selection.add(item):selection.delete(item))),keepBtn]
     }
-    if(pack.state==='kept')return [...header,h('Kept on this device'),...pack.kept.map(item=>line(item,button('Remove',()=>{
+    if(pack.state==='kept')return [...header,h('Kept on this device'),...pack.kept.map(item=>line(describe(item),button('Remove',()=>{
       const [key,v]=item.split('.')
       if(state.look[key]===v)change({...state.look,[key]:(lookBeforePack||makeLook())[key]})
       pack=removeItem(pack,item);keep()
@@ -163,6 +136,7 @@ export function places(api){
   }
   function show(key){
     if(key==='settings')return settings()
+    if(key==='tiers')return tierPanel(api)
     if(key==='forge')return forge()
     if(key==='map')return map()
     if(key==='packs')return packs()
@@ -175,22 +149,21 @@ export function places(api){
     }
     if(key==='phone'){
       const out=el('div',{id:'digits',className:'center','aria-live':'polite'},number)
-      const press=k=>{number=(number+k).slice(0,24);out.textContent=number}
+      const press=k=>{number=(number+k).slice(0,24);out.textContent=number;signal('dial','Dial pad · On this device.',{key:k})}
       return [p('Offline dial pad. Calls are unavailable.'),out,
-        el('div',{id:'dial'},...[...'123456789*0#'].map(k=>button(k,()=>press(k)))),row(button('Backspace',()=>{number=number.slice(0,-1);press('')}),button('Clear',()=>{number='';press('')}))]
+        phoneKeys(press),row(button('Backspace',()=>{number=number.slice(0,-1);press('')}),button('Clear',()=>{number='';press('')}))]
     }
-    if(key==='clock')return [el('pre',{id:'watch',className:'center','aria-hidden':'true'},simpleClock(new Date())),p(new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}),'center'),p('Device time','quiet center')]
-    if(key==='sleep')return [p('Resting. No files are being read and no background job is scheduled.'),button('Wake',()=>navigate('inbox'),'primary')]
-    if(key==='inbox')return [h('Learned'),p('No verified overnight results.'),h('Improved'),p('No changes have been applied.'),h('Needs you'),p('No decisions are waiting.'),row(link('work'),link('packs'))]
+    if(key==='clock')return [clockFace(new Date()),p(new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'}),'center'),p('Device time','quiet center')]
+    if(key==='sleep'||key==='inbox')return rest.show(key)
     if(key==='text'){
       const snapshot=engine.text()
-      return [p('Current glyph buffer · selectable text'),el('pre',{id:'plainArt'},snapshot),button('Export text',()=>download('genie.txt',snapshot))]
+      return [p('Current glyph buffer · selectable text'),el('pre',{id:'plainArt'},snapshot),fileButton('Export text',()=>download('genie.txt',snapshot))]
     }
     return [
       h('Try a sentence'),p('Type a phrase below. Watch the letters gather and return. Tap the Genie to interrupt.'),
       h('Local commands'),p('Hold or press F2 for the menu. Type the name of a place or select one here. Escape returns home.'),
       row(...Object.keys(names).filter(k=>!['help','sleep','inbox','text'].includes(k)).map(k=>link(k))),
-      h('What is connected'),p('The editor, appearance tools and local packs work here. The sample reports came from verified HIVE runs. Live AI, calls and messaging transport are off.'),
+      h('What is connected'),p('The editor, appearance tools and local packs work here. HIVE generated the sample reports from fixed test files without a model. Live AI, calls and message delivery are off.'),
       p('Type “compare”, “history”, “code” or “game” for a glyph illustration. No program will be executed.','quiet')]
   }
   return {show,get name(){return avatar},get step(){return step}}

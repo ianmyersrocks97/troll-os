@@ -4,6 +4,8 @@ import {resolve,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {cityRequire,pinned} from '../grid05a/build.mjs'
 import {loadShape} from './words.mjs'
+import {buildHeads} from './heads.mjs'
+import {stageFont} from './glyphs.mjs'
 
 const here=import.meta.dirname.replaceAll('\\','/')
 const root=resolve(process.env.CITY_ROOT||'C:/Repos/hexgenie-city').replaceAll('\\','/')
@@ -26,11 +28,13 @@ export async function build(){
     '4f14003b7de9829b3b4ecc7914968195e86ac84ba707a7eb32379eb85e602cac')).heads
   if(heads.length!==48)throw Error('Character catalog mismatch')
   const seeds=Object.fromEntries(heads.map(({file,size})=>[file.split('/').pop().split('.')[0],size]))
+  // Raw GLBs and projected silhouettes remain out of the transferable build.
+  const portraits=process.argv.includes('--private-heads')?buildHeads(root):[]
   const notes=read('../../../receipts/g1-notes-view.json')
   if(sha(notes)!=='a740eae5a24bba9428e26755d5b9aab37fa72a9a4d2409af7020eac45e5b8abb')throw Error('Unverified Notes view')
   const result=await vite.build({
     configFile:false,envFile:false,root:here,publicDir:false,logLevel:'error',
-    define:{__NOTES__:notes,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds)},
+    define:{__GLYPHS__:JSON.stringify(await stageFont(font)),__NOTES__:notes,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds),__PORTRAITS__:JSON.stringify(portraits)},
     resolve:{alias:{city:root+'/src'}},
     plugins:[{name:'city-inputs',enforce:'pre',load(id){
       if(id.startsWith(root+'/src/'))return pinned(id.slice(root.length+1).split('?')[0]).toString('utf8')
@@ -39,12 +43,19 @@ export async function build(){
   })
   const code=[result].flat()[0].output.find(item=>item.type==='chunk').code
   const shapes=readdirSync(here+'/shapes').filter(name=>name.endsWith('.json')).sort().map(name=>loadShape(JSON.parse(read('shapes/'+name))))
-  return read('shell.html').replace('/*STYLE*/',()=>read('surface.css').replace('FONT_DATA',()=>font.toString('base64')))
+  const styles=['surface.css','instruments.css','work.css','tiers.css','pantheon.css','rest.css'].map(read).join('\n')
+  return read('shell.html').replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64')))
     .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
     .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))
 }
 if(process.argv[1]===import.meta.filename){
   const html=await build()
+  if(process.argv.includes('--private-heads')){
+    const target=resolve('D:/hive-work/genesis-checks-1217/HexGenieOS-private-heads.html')
+    writeFileSync(target,html)
+    console.log('Local-only silhouette build',target,sha(html))
+    process.exit(0)
+  }
   if(process.argv.includes('--check')){
     if(read('HexGenieOS.html')!==html)throw Error('Rebuild HexGenieOS.html')
   }else writeFileSync(join(here,'HexGenieOS.html'),html)

@@ -1,0 +1,59 @@
+/* S7 Pantheon Map. Include after surface.css. Every rule is scoped to .pan. */
+.pan{--pa:var(--gold);--pb:var(--ink);min-width:0;overflow-wrap:anywhere}
+.pan[data-theme=roman]{--pa:#fa7896}
+.pan[data-theme=egyptian]{--pb:var(--alt)}
+.pan[data-theme=chinese]{--pa:#fa7896;--pb:var(--gold)}
+.pan[data-theme=hindu]{--pb:var(--accent)}
+html[data-hg-contrast=high] .pan[data-theme]{--pa:var(--ink);--pb:var(--gold)}
+.pan .line :is(input,select){min-width:0;max-width:100%;min-height:44px}
+.pan button{min-height:44px}
+.pan ul{margin:.4em 0}
+.pan .panMap{container-type:inline-size;border:1px solid var(--line);margin:.8em 0;padding:.5em .3em}
+.pan .panScene{width:min(100%,18.2em);margin:0 auto}
+/* Art scales to the map's width so 30 columns always fit; names and cards keep the reader's text size. */
+.pan .panArt,.pan .panTile,.pan .panAura{font-size:min(1em,5cqw);line-height:1.2;white-space:pre;margin:0;text-align:left}
+.pan .panArt{color:var(--pa);opacity:.8;overflow:visible;width:max-content;margin-inline:auto}
+html[data-hg-contrast=high] .pan .panArt{opacity:1}
+.pan .panRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.pan .panRow[data-n="1"]{grid-template-columns:minmax(0,1fr);width:50%;margin-inline:auto}
+.pan button.panSite{display:flex;flex-direction:column;align-items:center;min-width:0;padding:.15em .1em;
+  color:var(--pb);background:none;text-align:center;border:1px solid transparent!important}
+.pan button.panSite:enabled:hover{color:var(--gold);background:var(--void)}
+.pan .panName{display:block;font-size:.88em;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
+.pan .panTile{display:block;width:max-content;color:var(--pa)}
+.pan .panAura{display:grid;color:var(--pb);visibility:hidden}
+.pan .panAura>span{grid-area:1/1}
+.pan .panAura .b{opacity:0}
+.pan button.panSite[aria-current=true]{border:3px double var(--pa)!important;background:var(--void)}
+.pan .panSite[aria-current=true] .panName:before{content:'> ';color:var(--pa)}
+.pan .panSite[aria-current=true] .panAura{visibility:visible}
+.pan .panSite[aria-current=true] .panAura .a{animation:panFlipA 1.2s steps(1,end) infinite}
+.pan .panSite[aria-current=true] .panAura .b{animation:panFlipB 1.2s steps(1,end) infinite}
+.pan .panSite[aria-current=true] .panTile{animation:panGlow 2.4s ease-in-out infinite}
+@keyframes panFlipA{50%{opacity:0}}
+@keyframes panFlipB{0%{opacity:0}50%{opacity:1}}
+@keyframes panGlow{50%{color:var(--pb);text-shadow:0 0 .55em var(--pa)}}
+.pan .panTraits{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.3em .8ch}
+.pan .panTraits li{border:1px solid var(--line);padding:.05em .7ch;color:var(--alt)}
+.pan .panPreview{padding-left:1.2em}
+.pan .panPreview li{margin:.25em 0}
+.pan .panWarn{color:var(--gold)}
+.pan details{margin:.6em 0}
+.pan details>.line,.pan details>textarea{margin:.4em 0}
+.pan button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+/* Frames stop flipping: the first frame stays and the selection shows in the border and > mark. */
+html[data-hg-motion=reduce] .pan .panAura .b{display:none}
+html[data-hg-motion=reduce] .pan .panAura .a,html[data-hg-motion=reduce] .pan .panTile{animation:none!important;opacity:1}
+@media(prefers-reduced-motion:reduce){
+  .pan .panAura .b{display:none}
+  .pan .panAura .a,.pan .panTile{animation:none!important;opacity:1}
+}
+@media(forced-colors:active){
+  .pan button.panSite[aria-current=true]{border-color:Highlight!important}
+  .pan .panArt,.pan .panTile{color:CanvasText;opacity:1}
+}
+@media(max-width:335px){
+  .pan .line{display:grid;grid-template-columns:minmax(0,1fr);gap:.15em}
+  .pan .line :is(input,select){width:100%;min-height:44px}
+  .pan .panName{font-size:.82em}
+}

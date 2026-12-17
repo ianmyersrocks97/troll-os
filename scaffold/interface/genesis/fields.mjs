@@ -30,6 +30,38 @@ export function buds(u,v,t,ratio,filter,opening){
 export function field(kind,x,y,t,n,power,amount,seed){
   let q=x,r=y
   switch(kind){
+    case 'orbit': {
+      const c=cos(t*.5),s=sin(t*.5)
+      const X=x*c+y*s,Y=y*c-x*s
+      const phi=atan2(Y,X),r=d(X,Y)
+      const ball=orb(X,Y,.55+.065*sin(6*phi+t*1.8)+.05*cos(4*phi-3*t))
+      if(ball>.01)return ball*(.88+.12*cos(17*X-11*Y+t))
+      const xx=.86*x,yy=.86*y
+      let rings=0
+      for(const k of [-1,1]){
+        const angle=atan2(yy+k*xx*.47,xx*.38)
+        const orbit=abs(d(xx,.1*xx+2.7*(yy+k*xx*.47))-1)
+        const satellite=.5+.5*cos(angle*k-t*1.14)
+        if(orbit<.056&&sin(angle*29+t)>.1)rings=max(rings,.36+satellite*.63)
+        if(satellite>.997)rings=max(rings,ridge(orbit,.14))
+      }
+      return rings
+    }
+    case 'weave': {
+      const r=d(x,y),a=atan2(y,x)+t
+      const winding=cos(3*a+7*r)
+      return max(orb(x,y,.36)*(1-.24*sin(t*3)),ridge(r-.64-.17*winding,.15)*(.77+.19*sin(9*a)))
+    }
+    case 'timepiece': {
+      const rad=d(x,y),a=atan2(y,x)
+      return max(ridge(rad-.87,.1)*(.65+.25*cos(a*3)),abs(sin(6*a))<.1?ridge(rad-.66,.13):0)
+    }
+    case 'keypad':{
+      const ix=Math.round(x/.59),iy=Math.round(y/.50+1.5)
+      if(abs(ix)>1||iy<0||iy>3)return 0
+      const r=d(x-ix*.59,y-(iy-1.5)*.50)
+      return ridge(r-.175,.075)*.82
+    }
     case 'graph': {
       const v=abs(x)
       const a=max(orb(x,y+.72,.24),orb(v-.7,y-.53,.24))
@@ -66,7 +98,13 @@ export function field(kind,x,y,t,n,power,amount,seed){
     }
     case 'sleep': q=x*.92;r=(y-.24)*2.1;break
     case 'perk':q=x*1.17;r=(y+.08)*.81;break
-    case 'shrug':q=x*.86;r=(y+.18*cos(4*x))*1.27+n*.1;break
+    case 'shrug':{
+      const fray=max(0,min(1,(d(x,y)-.46)*2))
+      q=x*(.86+fray*(n-.5)*.66)
+      r=(y+.18*cos(4*x))*1.27+(n-.5)*fray*.58+.06*sin(y*35+t*4)
+      if(fray>.6&&cos(x*21-4*y+2*t+n*21)>.43)return 0
+      break
+    }
     case 'wave':r=y/(.76+(.14+power*.47)*(.56+.44*sin(25*x+9*t))*(.3+n));break
   }
   const angle=atan2(r,q)
