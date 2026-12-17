@@ -46,3 +46,11 @@ Containerfile* text eol=lf
 /tools/finalize_s0_02.py -text
 /tools/finalize_s0_02_fix.py -text
 /receipts/G1-upstream.json -text
+
+# Keep Genesis inputs, offline bundles, and reviewed Windows/CPU evidence reproducible.
+/docs/genesis-1217/** text eol=lf
+/scaffold/interface/genesis/** text eol=lf
+/scaffold/interface/android-local/** text eol=lf
+/ops/g1*.cs text eol=lf
+/ops/g1*.json text eol=lf
+/receipts/g1*.json text eol=lf
