@@ -1,0 +1,2041 @@
+{
+  "archive": {
+    "checks": "no links, devices, pax/sparse headers, traversal, duplicates, case folds, overwrites or setid modes",
+    "directories": 286,
+    "file_bytes": 538983982,
+    "files": 4412,
+    "members": 4698,
+    "modes": {
+      "d0755": 286,
+      "f0644": 4371,
+      "f0755": 41
+    },
+    "owner_ids_distinct": 1,
+    "stream_bytes": 542639104,
+    "types": "regular files and directories only"
+  },
+  "content": {
+    "by_kind": {
+      "(none)": 32,
+      "LICENSE": 4,
+      "S": 8,
+      "asm": 3,
+      "bcmap": 34,
+      "bnf": 1,
+      "c": 1,
+      "cc": 22,
+      "cjs": 130,
+      "css": 12,
+      "cts": 124,
+      "def": 3,
+      "directory": 286,
+      "dll": 2,
+      "editorconfig": 2,
+      "elf": 33,
+      "eslintrc": 8,
+      "exe": 2,
+      "ggml": 1,
+      "glb": 5,
+      "gyp": 3,
+      "gypi": 3,
+      "h": 12,
+      "hh": 9,
+      "html": 8,
+      "ico": 1,
+      "inc": 3,
+      "js": 1897,
+      "json": 93,
+      "map": 314,
+      "md": 137,
+      "miniz": 1,
+      "mjs": 5,
+      "mp3": 4,
+      "mts": 1,
+      "nycrc": 5,
+      "pfb": 10,
+      "png": 14,
+      "ps1": 7,
+      "script": 19,
+      "silero_vad": 1,
+      "svg": 7,
+      "ts": 1304,
+      "ttf": 7,
+      "txt": 7,
+      "wasm": 16,
+      "webmanifest": 2,
+      "woff2": 8,
+      "yml": 8,
+      "zst": 79
+    },
+    "bytes_by_top_directory": {
+      "client": 161341513,
+      "lib": 73911,
+      "node_modules": 206243149,
+      "resource-monitor": 698736,
+      "t3": 170626673
+    },
+    "shebang_scripts": {
+      "node_modules/koffi/cnoke.cjs": "#!/usr/bin/env -S node --no-warnings",
+      "node_modules/koffi/src/koffi/src/trampolines.cjs": "#!/usr/bin/env node",
+      "node_modules/node-addon-api/tools/clang-format.js": "#!/usr/bin/env node",
+      "node_modules/node-addon-api/tools/conversion.js": "#! /usr/bin/env node",
+      "node_modules/node-addon-api/tools/eslint-format.js": "#!/usr/bin/env node",
+      "node_modules/playwright-core/bin/reinstall_chrome_beta_linux.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_chrome_beta_mac.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_chrome_stable_linux.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_chrome_stable_mac.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_msedge_beta_linux.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_msedge_beta_mac.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_msedge_dev_linux.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_msedge_dev_mac.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_msedge_stable_linux.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/bin/reinstall_msedge_stable_mac.sh": "#!/usr/bin/env bash",
+      "node_modules/playwright-core/cli.js": "#!/usr/bin/env node",
+      "node_modules/playwright-core/lib/xdg-open": "#!/bin/sh",
+      "node_modules/semver/bin/semver.js": "#!/usr/bin/env node",
+      "node_modules/speech-rule-engine/bin/sre": "#!/usr/bin/env node"
+    }
+  },
+  "debian13": {
+    "files_with_unmet": {
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-vulkan.so": [
+        "libvulkan.so.1"
+      ]
+    },
+    "glibc_max_required": "2.34",
+    "glibc_requirement_exceeds_plan": [],
+    "interpreter_provider": {
+      "/lib64/ld-linux-x86-64.so.2": "libc6"
+    },
+    "interpreters": [
+      "/lib64/ld-linux-x86-64.so.2"
+    ],
+    "libc6": "2.41-12+deb13u6",
+    "libstdcxx": "14.2.0-19",
+    "musl_files_not_for_debian": [
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/musl_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@yuuang/ffi-rs-linux-x64-musl/ffi-rs.linux-x64-musl.node"
+    ],
+    "needed_by_soname": {
+      "ld-linux-x86-64.so.2": "libc6",
+      "libatomic.so.1": "archive",
+      "libc.musl-x86_64.so.1": "unknown",
+      "libc.so.6": "libc6",
+      "libdl.so.2": "libc6",
+      "libgcc_s.so.1": "libgcc-s1",
+      "libggml-base.so": "archive",
+      "libggml.so": "archive",
+      "libm.so.6": "libc6",
+      "libonnxruntime.so.1": "archive",
+      "libpthread.so.0": "libc6",
+      "librt.so.1": "libc6",
+      "libstdc++.so.6": "libstdc++6",
+      "libutil.so.1": "libc6",
+      "libvulkan.so.1": "libvulkan1"
+    },
+    "plan_has": [
+      "bash",
+      "busybox",
+      "dash",
+      "python3"
+    ],
+    "plan_sha256": "7e43425b58ba965bbd331977b623d4350977b28cb40b0836646f7a1a7946ed22",
+    "provided_by_plan": [
+      "libc6",
+      "libgcc-s1",
+      "libstdc++6"
+    ],
+    "script_interpreters": [
+      "/bin/sh",
+      "bash",
+      "node"
+    ],
+    "symbol_ceilings": {
+      "provided": {
+        "CXXABI": "1.3.15",
+        "GLIBC": "2.41",
+        "GLIBCXX": "3.4.33"
+      },
+      "provided_note": "GLIBC from the plan's libc6 version; GLIBCXX and CXXABI from published GCC 14 tables (unverified in bytes).",
+      "required": {
+        "CXXABI": "1.3.11",
+        "GLIBC": "2.34",
+        "GLIBCXX": "3.4.22"
+      }
+    },
+    "unmet_in_plan": {
+      "libvulkan.so.1": [
+        "libvulkan1"
+      ]
+    }
+  },
+  "elf": {
+    "lib/libatomic.so.1": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.14",
+      "interpreter": null,
+      "needed": [
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "libatomic.so.1",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.4",
+          "GLIBC_2.4"
+        ]
+      }
+    },
+    "node_modules/@cursor/sdk-linux-x64/bin/cursorsandbox": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": null,
+      "interpreter": null,
+      "needed": [],
+      "rpath": [],
+      "runpath": [],
+      "soname": null,
+      "static": true,
+      "type": "exec",
+      "version_needs": {}
+    },
+    "node_modules/@cursor/sdk-linux-x64/bin/rg": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": null,
+      "interpreter": null,
+      "needed": [],
+      "rpath": [],
+      "runpath": [],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {}
+    },
+    "node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter-bash/binding.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.25",
+      "interpreter": null,
+      "needed": [
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "tree_sitter_bash_binding.node",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.17",
+          "GLIBC_2.2.5",
+          "GLIBC_2.25",
+          "GLIBC_2.3",
+          "GLIBC_2.4"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.2.5"
+        ]
+      }
+    },
+    "node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter/binding.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.25",
+      "interpreter": null,
+      "needed": [
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "tree_sitter_runtime_binding.node",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.17",
+          "GLIBC_2.2.5",
+          "GLIBC_2.25",
+          "GLIBC_2.3",
+          "GLIBC_2.4"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.2.5"
+        ]
+      }
+    },
+    "node_modules/@ff-labs/fff-bin-linux-x64-gnu/libfff_c.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.30",
+      "interpreter": null,
+      "needed": [
+        "libm.so.6",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2",
+        "libpthread.so.0",
+        "libdl.so.2"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.10",
+          "GLIBC_2.14",
+          "GLIBC_2.17",
+          "GLIBC_2.18",
+          "GLIBC_2.2.5",
+          "GLIBC_2.25",
+          "GLIBC_2.27",
+          "GLIBC_2.28",
+          "GLIBC_2.3",
+          "GLIBC_2.3.2",
+          "GLIBC_2.3.4",
+          "GLIBC_2.30",
+          "GLIBC_2.4",
+          "GLIBC_2.6",
+          "GLIBC_2.7",
+          "GLIBC_2.9"
+        ],
+        "libdl.so.2": [
+          "GLIBC_2.2.5"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.29"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.12",
+          "GLIBC_2.2.5"
+        ]
+      }
+    },
+    "node_modules/@koromix/koffi-linux-x64/linux_x64/koffi.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.25",
+      "interpreter": null,
+      "needed": [
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "koffi.node",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.16",
+          "GLIBC_2.17",
+          "GLIBC_2.2.5",
+          "GLIBC_2.25"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.11",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.14"
+        ]
+      }
+    },
+    "node_modules/@koromix/koffi-linux-x64/musl_x64/koffi.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": null,
+      "interpreter": null,
+      "needed": [
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "koffi.node",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-base.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": "libggml-base.so",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.17",
+          "GLIBC_2.2.5"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.2.5"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.5",
+          "CXXABI_1.3.8",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.18",
+          "GLIBCXX_3.4.20",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-alderlake.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cannonlake.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cascadelake.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cooperlake.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-haswell.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-icelake.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-ivybridge.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-piledriver.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sandybridge.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sapphirerapids.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.17",
+          "GLIBCXX_3.4.21",
+          "GLIBCXX_3.4.22"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-skylakex.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sse42.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-x64.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-zen4.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.7"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-vulkan.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libvulkan.so.1",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.17",
+          "GLIBC_2.2.5",
+          "GLIBC_2.4"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.11",
+          "CXXABI_1.3.5",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.14",
+          "GLIBCXX_3.4.15",
+          "GLIBCXX_3.4.18",
+          "GLIBCXX_3.4.19",
+          "GLIBCXX_3.4.21",
+          "GLIBCXX_3.4.22",
+          "GLIBCXX_3.4.9"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.17",
+      "interpreter": null,
+      "needed": [
+        "libggml-base.so",
+        "libdl.so.2",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": "libggml.so",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.17",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3",
+          "GLIBC_2.4",
+          "GLIBC_2.6"
+        ],
+        "libdl.so.2": [
+          "GLIBC_2.2.5"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.5",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.20",
+          "GLIBCXX_3.4.21"
+        ]
+      }
+    },
+    "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libtranscribe.so": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.27",
+      "interpreter": null,
+      "needed": [
+        "libdl.so.2",
+        "libggml.so",
+        "libggml-base.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": "libtranscribe.so",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.4",
+          "GLIBC_2.6"
+        ],
+        "libdl.so.2": [
+          "GLIBC_2.2.5"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.3",
+          "CXXABI_1.3.5",
+          "CXXABI_1.3.7",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.14",
+          "GLIBCXX_3.4.17",
+          "GLIBCXX_3.4.18",
+          "GLIBCXX_3.4.20",
+          "GLIBCXX_3.4.21",
+          "GLIBCXX_3.4.22",
+          "GLIBCXX_3.4.9"
+        ]
+      }
+    },
+    "node_modules/@yuuang/ffi-rs-linux-x64-gnu/ffi-rs.linux-x64-gnu.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.14",
+      "interpreter": null,
+      "needed": [
+        "libgcc_s.so.1",
+        "librt.so.1",
+        "libpthread.so.0",
+        "libdl.so.2",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3",
+          "GLIBC_2.3.4",
+          "GLIBC_2.7"
+        ],
+        "libdl.so.2": [
+          "GLIBC_2.2.5"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.2.5"
+        ],
+        "librt.so.1": [
+          "GLIBC_2.2.5"
+        ]
+      }
+    },
+    "node_modules/@yuuang/ffi-rs-linux-x64-musl/ffi-rs.linux-x64-musl.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": null,
+      "interpreter": null,
+      "needed": [
+        "libgcc_s.so.1",
+        "libc.musl-x86_64.so.1"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ]
+      }
+    },
+    "node_modules/node-pty/prebuilds/linux-x64/pty.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.28",
+      "interpreter": null,
+      "needed": [
+        "libutil.so.1",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": "pty.node",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.28",
+          "GLIBC_2.4",
+          "GLIBC_2.8"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.2.5"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.8",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.14",
+          "GLIBCXX_3.4.21",
+          "GLIBCXX_3.4.22"
+        ],
+        "libutil.so.1": [
+          "GLIBC_2.2.5"
+        ]
+      }
+    },
+    "node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.28",
+      "interpreter": null,
+      "needed": [
+        "libdl.so.2",
+        "librt.so.1",
+        "libpthread.so.0",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN"
+      ],
+      "soname": "libonnxruntime.so.1",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.3"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.16",
+          "GLIBC_2.17",
+          "GLIBC_2.2.5",
+          "GLIBC_2.25",
+          "GLIBC_2.26",
+          "GLIBC_2.28",
+          "GLIBC_2.3",
+          "GLIBC_2.3.3",
+          "GLIBC_2.3.4",
+          "GLIBC_2.4",
+          "GLIBC_2.6",
+          "GLIBC_2.7"
+        ],
+        "libdl.so.2": [
+          "GLIBC_2.2.5"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.4",
+          "GCC_4.0.0",
+          "GCC_4.3.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.27"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.3.4"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.11",
+          "CXXABI_1.3.2",
+          "CXXABI_1.3.3",
+          "CXXABI_1.3.5",
+          "CXXABI_1.3.7",
+          "CXXABI_1.3.8",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.14",
+          "GLIBCXX_3.4.15",
+          "GLIBCXX_3.4.17",
+          "GLIBCXX_3.4.18",
+          "GLIBCXX_3.4.19",
+          "GLIBCXX_3.4.20",
+          "GLIBCXX_3.4.21",
+          "GLIBCXX_3.4.22",
+          "GLIBCXX_3.4.9"
+        ]
+      }
+    },
+    "node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.14",
+      "interpreter": null,
+      "needed": [
+        "libonnxruntime.so.1",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN/"
+      ],
+      "soname": "onnxruntime_binding.node",
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.2.5",
+          "GLIBC_2.4"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0"
+        ],
+        "libonnxruntime.so.1": [
+          "VERS_1.31.1"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.2",
+          "CXXABI_1.3.5",
+          "CXXABI_1.3.8",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.18",
+          "GLIBCXX_3.4.20",
+          "GLIBCXX_3.4.21",
+          "GLIBCXX_3.4.9"
+        ]
+      }
+    },
+    "resource-monitor/linux-x64/t3-resource-monitor": {
+      "appended_bytes": 0,
+      "executable_stack": false,
+      "glibc_max": "2.34",
+      "interpreter": "/lib64/ld-linux-x86-64.so.2",
+      "needed": [
+        "libgcc_s.so.1",
+        "libc.so.6"
+      ],
+      "rpath": [],
+      "runpath": [],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "libc.so.6": [
+          "GLIBC_2.14",
+          "GLIBC_2.16",
+          "GLIBC_2.17",
+          "GLIBC_2.18",
+          "GLIBC_2.2.5",
+          "GLIBC_2.25",
+          "GLIBC_2.28",
+          "GLIBC_2.3",
+          "GLIBC_2.3.4",
+          "GLIBC_2.30",
+          "GLIBC_2.32",
+          "GLIBC_2.33",
+          "GLIBC_2.34"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ]
+      }
+    },
+    "t3": {
+      "appended_bytes": 1,
+      "executable_stack": false,
+      "glibc_max": "2.28",
+      "interpreter": "/lib64/ld-linux-x86-64.so.2",
+      "needed": [
+        "libatomic.so.1",
+        "libdl.so.2",
+        "libm.so.6",
+        "libstdc++.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "rpath": [],
+      "runpath": [
+        "$ORIGIN/lib"
+      ],
+      "soname": null,
+      "static": false,
+      "type": "dyn",
+      "version_needs": {
+        "ld-linux-x86-64.so.2": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.3"
+        ],
+        "libatomic.so.1": [
+          "LIBATOMIC_1.0"
+        ],
+        "libc.so.6": [
+          "GLIBC_2.10",
+          "GLIBC_2.12",
+          "GLIBC_2.14",
+          "GLIBC_2.15",
+          "GLIBC_2.16",
+          "GLIBC_2.17",
+          "GLIBC_2.18",
+          "GLIBC_2.2.5",
+          "GLIBC_2.25",
+          "GLIBC_2.27",
+          "GLIBC_2.28",
+          "GLIBC_2.3",
+          "GLIBC_2.3.2",
+          "GLIBC_2.3.4",
+          "GLIBC_2.4",
+          "GLIBC_2.5",
+          "GLIBC_2.6",
+          "GLIBC_2.7",
+          "GLIBC_2.9"
+        ],
+        "libdl.so.2": [
+          "GLIBC_2.2.5"
+        ],
+        "libgcc_s.so.1": [
+          "GCC_3.0",
+          "GCC_3.3",
+          "GCC_4.2.0"
+        ],
+        "libm.so.6": [
+          "GLIBC_2.2.5",
+          "GLIBC_2.23",
+          "GLIBC_2.27"
+        ],
+        "libpthread.so.0": [
+          "GLIBC_2.12",
+          "GLIBC_2.2.5",
+          "GLIBC_2.3.2",
+          "GLIBC_2.3.3",
+          "GLIBC_2.3.4"
+        ],
+        "libstdc++.so.6": [
+          "CXXABI_1.3",
+          "CXXABI_1.3.11",
+          "CXXABI_1.3.2",
+          "CXXABI_1.3.5",
+          "CXXABI_1.3.7",
+          "CXXABI_1.3.8",
+          "CXXABI_1.3.9",
+          "GLIBCXX_3.4",
+          "GLIBCXX_3.4.11",
+          "GLIBCXX_3.4.14",
+          "GLIBCXX_3.4.15",
+          "GLIBCXX_3.4.17",
+          "GLIBCXX_3.4.18",
+          "GLIBCXX_3.4.19",
+          "GLIBCXX_3.4.20",
+          "GLIBCXX_3.4.21",
+          "GLIBCXX_3.4.9"
+        ]
+      }
+    }
+  },
+  "guest": {
+    "bundled_library_dir": "t3-0.1.16-linux-x64/lib",
+    "directories": 286,
+    "elf_in_node_modules": [
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/bin/cursorsandbox",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/bin/rg",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter-bash/binding.node",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter/binding.node",
+      "t3-0.1.16-linux-x64/node_modules/@ff-labs/fff-bin-linux-x64-gnu/libfff_c.so",
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/linux_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/musl_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-base.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-alderlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cannonlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cascadelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cooperlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-haswell.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-icelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-ivybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-piledriver.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sandybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sapphirerapids.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-skylakex.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sse42.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-x64.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-zen4.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-vulkan.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libtranscribe.so",
+      "t3-0.1.16-linux-x64/node_modules/@yuuang/ffi-rs-linux-x64-gnu/ffi-rs.linux-x64-gnu.node",
+      "t3-0.1.16-linux-x64/node_modules/@yuuang/ffi-rs-linux-x64-musl/ffi-rs.linux-x64-musl.node",
+      "t3-0.1.16-linux-x64/node_modules/node-pty/prebuilds/linux-x64/pty.node",
+      "t3-0.1.16-linux-x64/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+      "t3-0.1.16-linux-x64/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node"
+    ],
+    "executable_mode_files": [
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/bin/cursorsandbox",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/bin/rg",
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/musl_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-base.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-alderlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cannonlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cascadelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cooperlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-haswell.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-icelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-ivybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-piledriver.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sandybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sapphirerapids.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-skylakex.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sse42.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-x64.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-zen4.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-vulkan.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libtranscribe.so",
+      "t3-0.1.16-linux-x64/node_modules/koffi/cnoke.cjs",
+      "t3-0.1.16-linux-x64/node_modules/koffi/src/koffi/src/trampolines.cjs",
+      "t3-0.1.16-linux-x64/node_modules/node-addon-api/tools/conversion.js",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_chrome_beta_linux.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_chrome_beta_mac.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_chrome_stable_linux.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_chrome_stable_mac.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_msedge_beta_linux.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_msedge_beta_mac.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_msedge_dev_linux.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_msedge_dev_mac.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_msedge_stable_linux.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/bin/reinstall_msedge_stable_mac.sh",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/cli.js",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/lib/webp_codec.wasm",
+      "t3-0.1.16-linux-x64/node_modules/playwright-core/lib/xdg-open",
+      "t3-0.1.16-linux-x64/node_modules/semver/bin/semver.js",
+      "t3-0.1.16-linux-x64/node_modules/speech-rule-engine/bin/sre",
+      "t3-0.1.16-linux-x64/resource-monitor/linux-x64/t3-resource-monitor",
+      "t3-0.1.16-linux-x64/t3"
+    ],
+    "file_bytes": 538983982,
+    "files": 4412,
+    "helper_binaries": [
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/bin/cursorsandbox",
+      "t3-0.1.16-linux-x64/resource-monitor/linux-x64/t3-resource-monitor"
+    ],
+    "largest": 170626673,
+    "main_binary": "t3-0.1.16-linux-x64/t3",
+    "native_addons": [
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter-bash/binding.node",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter/binding.node",
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/linux_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/musl_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@yuuang/ffi-rs-linux-x64-gnu/ffi-rs.linux-x64-gnu.node",
+      "t3-0.1.16-linux-x64/node_modules/@yuuang/ffi-rs-linux-x64-musl/ffi-rs.linux-x64-musl.node",
+      "t3-0.1.16-linux-x64/node_modules/node-pty/prebuilds/linux-x64/pty.node",
+      "t3-0.1.16-linux-x64/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node"
+    ],
+    "needs_exec_mapping": [
+      "t3-0.1.16-linux-x64/lib/libatomic.so.1",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/bin/cursorsandbox",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/bin/rg",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter-bash/binding.node",
+      "t3-0.1.16-linux-x64/node_modules/@cursor/sdk-linux-x64/vendor/tree-sitter/binding.node",
+      "t3-0.1.16-linux-x64/node_modules/@ff-labs/fff-bin-linux-x64-gnu/libfff_c.so",
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/linux_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@koromix/koffi-linux-x64/musl_x64/koffi.node",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-base.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-alderlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cannonlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cascadelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cooperlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-haswell.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-icelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-ivybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-piledriver.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sandybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sapphirerapids.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-skylakex.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sse42.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-x64.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-zen4.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-vulkan.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libtranscribe.so",
+      "t3-0.1.16-linux-x64/node_modules/@yuuang/ffi-rs-linux-x64-gnu/ffi-rs.linux-x64-gnu.node",
+      "t3-0.1.16-linux-x64/node_modules/@yuuang/ffi-rs-linux-x64-musl/ffi-rs.linux-x64-musl.node",
+      "t3-0.1.16-linux-x64/node_modules/node-pty/prebuilds/linux-x64/pty.node",
+      "t3-0.1.16-linux-x64/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1",
+      "t3-0.1.16-linux-x64/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/onnxruntime_binding.node",
+      "t3-0.1.16-linux-x64/resource-monitor/linux-x64/t3-resource-monitor",
+      "t3-0.1.16-linux-x64/t3"
+    ],
+    "ram_arithmetic": {
+      "compressed_source": 199321355,
+      "extracted_file_bytes": 538983982,
+      "note": "Sum of member sizes; page-cache, filesystem overhead and compressed copy are extra."
+    },
+    "root": "t3-0.1.16-linux-x64",
+    "shared_objects": [
+      "t3-0.1.16-linux-x64/lib/libatomic.so.1",
+      "t3-0.1.16-linux-x64/node_modules/@ff-labs/fff-bin-linux-x64-gnu/libfff_c.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-base.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-alderlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cannonlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cascadelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-cooperlake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-haswell.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-icelake.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-ivybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-piledriver.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sandybridge.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sapphirerapids.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-skylakex.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-sse42.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-x64.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-cpu-zen4.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml-vulkan.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libggml.so",
+      "t3-0.1.16-linux-x64/node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/libtranscribe.so",
+      "t3-0.1.16-linux-x64/node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime.so.1"
+    ],
+    "web_assets": "t3-0.1.16-linux-x64/client"
+  },
+  "license": {
+    "banner_files": 100,
+    "banner_markers": {
+      "apache-2.0": 9,
+      "banner": 48,
+      "bsd": 4,
+      "gpl": 2,
+      "isc": 3,
+      "lgpl": 1,
+      "mit": 37,
+      "spdx-tag": 48
+    },
+    "copyleft_declared": [
+      "@breezystack/lamejs@1.2.7"
+    ],
+    "declared": {
+      "(MIT OR CC0-1.0)": 1,
+      "(none declared)": 16,
+      "Apache-2.0": 2,
+      "BSD-3-Clause": 1,
+      "ISC": 3,
+      "LGPL-3.0": 1,
+      "MIT": 30,
+      "SEE LICENSE IN LICENSE.md": 2
+    },
+    "elf_license_markers": {
+      "node_modules/@cursor/sdk-linux-x64/bin/rg": {
+        "bsd": 1
+      },
+      "t3": {
+        "apache-2.0": 1,
+        "bsd": 23,
+        "isc": 1,
+        "mit": 46,
+        "spdx-tag": 10
+      }
+    },
+    "license_file_list": {
+      "client/assets/LICENSE_LIBERATION-DvFkOp_c": [
+        "gpl",
+        "lgpl"
+      ],
+      "client/assets/_chat.settings.open-source-licenses-CJKVPHnf.js": [],
+      "lib/libatomic.so.1.LICENSE": [
+        "gpl"
+      ],
+      "node_modules/@breezystack/lamejs/LICENSE": [],
+      "node_modules/@cursor/sdk/LICENSE.md": [],
+      "node_modules/@cursor/sdk/dist/cjs/250.js.LICENSE.txt": [],
+      "node_modules/@cursor/sdk/dist/cjs/288.js.LICENSE.txt": [
+        "bsd",
+        "spdx-tag"
+      ],
+      "node_modules/@cursor/sdk/dist/cjs/mcp-allowlist-notice.d.ts": [],
+      "node_modules/@cursor/sdk/dist/cjs/mcp-allowlist-notice.d.ts.map": [],
+      "node_modules/@cursor/sdk/dist/esm/250.js.LICENSE.txt": [],
+      "node_modules/@cursor/sdk/dist/esm/288.js.LICENSE.txt": [
+        "bsd",
+        "spdx-tag"
+      ],
+      "node_modules/@cursor/sdk/dist/esm/mcp-allowlist-notice.d.ts": [],
+      "node_modules/@cursor/sdk/dist/esm/mcp-allowlist-notice.d.ts.map": [],
+      "node_modules/@statsig/js-client/LICENSE": [
+        "isc"
+      ],
+      "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/licenses/LICENSE": [
+        "mit"
+      ],
+      "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/licenses/LICENSE.ggml": [
+        "mit"
+      ],
+      "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/licenses/LICENSE.miniz": [
+        "mit"
+      ],
+      "node_modules/@transcribe-cpp/linux-x64-cpu-vulkan/licenses/LICENSE.silero_vad": [
+        "mit"
+      ],
+      "node_modules/@xmldom/xmldom/LICENSE": [
+        "mit"
+      ],
+      "node_modules/adm-zip/LICENSE": [
+        "mit"
+      ],
+      "node_modules/commander/LICENSE": [
+        "mit"
+      ],
+      "node_modules/define-data-property/LICENSE": [
+        "mit"
+      ],
+      "node_modules/define-properties/LICENSE": [
+        "mit"
+      ],
+      "node_modules/es-define-property/LICENSE": [
+        "mit"
+      ],
+      "node_modules/es-errors/LICENSE": [
+        "mit"
+      ],
+      "node_modules/escape-string-regexp/license": [
+        "mit"
+      ],
+      "node_modules/ffi-rs/LICENSE": [
+        "mit"
+      ],
+      "node_modules/global-agent/LICENSE": [
+        "bsd"
+      ],
+      "node_modules/globalthis/LICENSE": [
+        "mit"
+      ],
+      "node_modules/gopd/LICENSE": [
+        "mit"
+      ],
+      "node_modules/has-property-descriptors/LICENSE": [
+        "mit"
+      ],
+      "node_modules/koffi/LICENSE.txt": [
+        "mit"
+      ],
+      "node_modules/koffi/vendor/node-addon-api/LICENSE.md": [
+        "mit"
+      ],
+      "node_modules/koffi/vendor/node-api-headers/LICENSE": [
+        "mit"
+      ],
+      "node_modules/matcher/license": [
+        "mit"
+      ],
+      "node_modules/node-addon-api/LICENSE.md": [
+        "mit"
+      ],
+      "node_modules/node-pty/LICENSE": [
+        "mit"
+      ],
+      "node_modules/object-keys/LICENSE": [
+        "mit"
+      ],
+      "node_modules/playwright-core/LICENSE": [
+        "apache-2.0"
+      ],
+      "node_modules/playwright-core/NOTICE": [],
+      "node_modules/playwright-core/lib/serverRegistry.js.LICENSE": [
+        "mit"
+      ],
+      "node_modules/playwright-core/lib/utilsBundle.js.LICENSE": [
+        "bsd",
+        "isc",
+        "mit"
+      ],
+      "node_modules/playwright-core/lib/webp_codec.LICENSE": [
+        "bsd",
+        "mit"
+      ],
+      "node_modules/semver/LICENSE": [
+        "isc"
+      ],
+      "node_modules/serialize-error/license": [
+        "mit"
+      ],
+      "node_modules/speech-rule-engine/LICENSE": [],
+      "node_modules/transcribe-cpp/LICENSE": [
+        "mit"
+      ],
+      "node_modules/type-fest/license": [
+        "mit"
+      ],
+      "node_modules/undici/LICENSE": [
+        "mit"
+      ],
+      "node_modules/undici/lib/milo/LICENSE.md": [
+        "isc"
+      ],
+      "node_modules/undici/lib/web/fetch/LICENSE": [
+        "mit"
+      ],
+      "node_modules/wicked-good-xpath/LICENSE": [
+        "mit"
+      ],
+      "node_modules/zod/LICENSE": [
+        "mit"
+      ]
+    },
+    "license_files": 53,
+    "lifecycle_scripts_declared": [
+      "koffi@3.3.6:install",
+      "node-pty@1.2.0-beta.15:install,postinstall,prepare",
+      "onnxruntime-common@1.31.1:prepare",
+      "onnxruntime-node@1.31.1:postinstall,prepare",
+      "undici@8.12.4:prepare"
+    ],
+    "package_json_files": 56,
+    "product_root_license_files": [],
+    "statement": "Descriptive evidence only. Not a license determination or clearance. Personal use only; never redistribute.",
+    "undeclared_or_nonstandard": [
+      "@cursor/sdk-linux-x64@1.5.5",
+      "@cursor/sdk@1.5.5",
+      "tree-sitter-bash@0.21.0",
+      "tree-sitter@0.21.1"
+    ]
+  },
+  "packages": [
+    "@breezystack/lamejs@1.2.7|LGPL-3.0",
+    "@cursor/sdk-linux-x64@1.5.5|SEE LICENSE IN LICENSE.md",
+    "@cursor/sdk@1.5.5|SEE LICENSE IN LICENSE.md",
+    "@ff-labs/fff-bin-linux-x64-gnu@0.11.0|MIT",
+    "@ff-labs/fff-node@0.11.0|MIT",
+    "@koromix/koffi-linux-x64@3.3.6|MIT",
+    "@statsig/client-core@3.31.0|ISC",
+    "@statsig/js-client@3.31.0|ISC",
+    "@transcribe-cpp/linux-x64-cpu-vulkan@0.6.0|MIT",
+    "@xmldom/xmldom@0.9.12|MIT",
+    "@yuuang/ffi-rs-linux-x64-gnu@1.3.2|MIT",
+    "@yuuang/ffi-rs-linux-x64-musl@1.3.2|MIT",
+    "adm-zip@0.6.1|MIT",
+    "commander@13.1.0|MIT",
+    "define-data-property@1.1.4|MIT",
+    "define-properties@1.2.1|MIT",
+    "es-define-property@1.0.1|MIT",
+    "es-errors@1.3.0|MIT",
+    "escape-string-regexp@4.0.0|MIT",
+    "ffi-rs@1.3.2|MIT",
+    "global-agent@4.1.8|BSD-3-Clause",
+    "globalthis@1.0.4|MIT",
+    "gopd@1.2.0|MIT",
+    "has-property-descriptors@1.0.2|MIT",
+    "koffi@3.3.6|MIT",
+    "matcher@4.0.0|MIT",
+    "node-addon-api@7.1.1|MIT",
+    "node-pty@1.2.0-beta.15|MIT",
+    "object-keys@1.1.1|MIT",
+    "onnxruntime-common@1.31.1|MIT",
+    "onnxruntime-node@1.31.1|MIT",
+    "playwright-core@1.64.1|Apache-2.0",
+    "semver@7.8.6|ISC",
+    "serialize-error@8.1.0|MIT",
+    "speech-rule-engine@4.1.5|Apache-2.0",
+    "transcribe-cpp@0.6.0|MIT",
+    "tree-sitter-bash@0.21.0|",
+    "tree-sitter@0.21.1|",
+    "type-fest@0.20.2|(MIT OR CC0-1.0)",
+    "undici@8.12.4|MIT",
+    "wicked-good-xpath@1.3.0|MIT",
+    "zod@4.6.7|MIT"
+  ],
+  "schema": "t3package-catalog-v1",
+  "source": {
+    "file_name": "wsl-runtime.tar.gz",
+    "index_note": "Validation digest of index.tsv only. Not a signature, authority or clearance.",
+    "index_rows": 4698,
+    "index_sha256": "8ea6e15547b74b9eee75cde106e7f9f1dde7252d2a99d4dcd016afc280b87cd1",
+    "sha256": "f1ba7ef3a640126cfdffd328e2ddbc3d634aa251189889f10b2242a481d413ca",
+    "size": 199321355,
+    "t3_member_sha256": "2b1bf68473172390ea36885fb73cb5ef1c93e1d5f8d6afcfc380ae607a1f3957"
+  }
+}

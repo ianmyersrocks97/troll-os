@@ -1,0 +1,3321 @@
+{
+ "absent_files": {
+  "by_class": {
+   "boot_tree_not_in_image": 1,
+   "policy_store_member_changed": 6,
+   "recipe_removal_explained": 9
+  },
+  "count": 16,
+  "files": [
+   {
+    "class": "boot_tree_not_in_image",
+    "config": true,
+    "evidence": [
+     {
+      "kind": "boot_tree_not_in_image",
+      "layer_entries_under_boot": 1,
+      "treefile_boot_location": "modules"
+     }
+    ],
+    "flags": 17,
+    "mode": "0o644",
+    "package": "grub2-efi-x64",
+    "path": "boot/grub2/grubenv",
+    "signed_sha256": "f64122858064885ef0733e42c6a3d2d3fd642671f714db0d974b880c0f087430",
+    "signed_size": 1024,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": true,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 1,
+    "mode": "0o755",
+    "package": "grub2-tools",
+    "path": "etc/grub.d/08_fallback_counting",
+    "signed_sha256": "19c2058fcc1cddba14671cd5764841acf29c28c73a8ed976c2438f68aa5ac8b3",
+    "signed_size": 925,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": true,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 1,
+    "mode": "0o755",
+    "package": "grub2-tools",
+    "path": "etc/grub.d/10_reset_boot_success",
+    "signed_sha256": "ff85b7b51bbc6f80fb85aa3c3f82bb0d3b844ad9819563a54d8e5ceaa8907d79",
+    "signed_size": 934,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": true,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 1,
+    "mode": "0o755",
+    "package": "grub2-tools",
+    "path": "etc/grub.d/12_menu_auto_hide",
+    "signed_sha256": "f5cbced4c4c868dba69b305006fb52fb85eed9e476278cb0a9889e2f66b63320",
+    "signed_size": 992,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": false,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 0,
+    "mode": "0o644",
+    "package": "grub2-tools",
+    "path": "usr/lib/systemd/system/grub-boot-indeterminate.service",
+    "signed_sha256": "a69dec093fc4996a167054bb5e5c805526bef3936a88a4b548ee524fb6b7b5ed",
+    "signed_size": 263,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": false,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 0,
+    "mode": "0o644",
+    "package": "grub2-tools",
+    "path": "usr/lib/systemd/system/grub2-systemd-integration.service",
+    "signed_sha256": "953e1508a90ceec0ca4a101e1ea29f0833e01bb9255593f5fdf6578288c5e3c7",
+    "signed_size": 263,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": false,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 0,
+    "mode": "0o644",
+    "package": "grub2-tools",
+    "path": "usr/lib/systemd/system/systemd-logind.service.d/10-grub2-logind-service.conf",
+    "signed_sha256": "e5c8a004aac6939a21f4c345f6bff88095afdefbd0e87c7bf761c7bb4db53a5b",
+    "signed_size": 62,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": false,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 0,
+    "mode": "0o644",
+    "package": "grub2-tools",
+    "path": "usr/lib/systemd/user/grub-boot-success.service",
+    "signed_sha256": "a362368fb87e725afe60c6184b34f17f5a76b5be7176232a5c79b02c2f34021a",
+    "signed_size": 119,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": false,
+    "evidence": [
+     {
+      "kind": "treefile_remove_from_packages_regex_match",
+      "package_name_matches_owner": true,
+      "package_named_by_recipe": "grub2-tools",
+      "signed_owner": "grub2-tools"
+     }
+    ],
+    "flags": 0,
+    "mode": "0o644",
+    "package": "grub2-tools",
+    "path": "usr/lib/systemd/user/grub-boot-success.timer",
+    "signed_sha256": "5d2f4fb30c7a3ed5f06335d15e04f5de6881192225daec4c6fb6519b81a51046",
+    "signed_size": 202,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "recipe_removal_explained",
+    "config": false,
+    "evidence": [
+     {
+      "kind": "recipe_postprocess_op",
+      "ops": [
+       "script 10: rm"
+      ]
+     }
+    ],
+    "flags": 0,
+    "mode": "0o644",
+    "package": "systemd",
+    "path": "usr/lib/tmpfiles.d/home.conf",
+    "signed_sha256": "fcc7434662a40ed081eec2c608dd1a3ac8c909440359a7890c08175fb685ff68",
+    "signed_size": 363,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "policy_store_member_changed",
+    "config": false,
+    "evidence": [
+     {
+      "equals_signed_digest": false,
+      "kind": "same_name_in_relocated_policy_store",
+      "path": "etc/selinux/targeted/active/commit_num",
+      "size": 32
+     }
+    ],
+    "flags": 0,
+    "mode": "0o600",
+    "package": "selinux-policy-targeted",
+    "path": "var/lib/selinux/targeted/active/commit_num",
+    "signed_sha256": "bab5ee4df3e95905a9287de62ed921465a107f2571992a977afc70ecd135ac39",
+    "signed_size": 32,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "policy_store_member_changed",
+    "config": false,
+    "evidence": [
+     {
+      "equals_signed_digest": false,
+      "kind": "same_name_in_relocated_policy_store",
+      "path": "etc/selinux/targeted/active/file_contexts",
+      "size": 418643
+     }
+    ],
+    "flags": 0,
+    "mode": "0o600",
+    "package": "selinux-policy-targeted",
+    "path": "var/lib/selinux/targeted/active/file_contexts",
+    "signed_sha256": "c148212e6fa9e949a3957771cec3340edd54659c6964a690b25c2c2ee88dca0d",
+    "signed_size": 406910,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "policy_store_member_changed",
+    "config": false,
+    "evidence": [
+     {
+      "equals_signed_digest": false,
+      "kind": "same_name_in_relocated_policy_store",
+      "path": "etc/selinux/targeted/active/file_contexts.homedirs",
+      "size": 16612
+     }
+    ],
+    "flags": 0,
+    "mode": "0o600",
+    "package": "selinux-policy-targeted",
+    "path": "var/lib/selinux/targeted/active/file_contexts.homedirs",
+    "signed_sha256": "5b77a1dfdbcbf09ff111f4f6ffa573082d43d54f22be9613dd5b89341100487e",
+    "signed_size": 15430,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "policy_store_member_changed",
+    "config": false,
+    "evidence": [
+     {
+      "equals_signed_digest": false,
+      "kind": "same_name_in_relocated_policy_store",
+      "path": "etc/selinux/targeted/active/homedir_template",
+      "size": 15051
+     }
+    ],
+    "flags": 0,
+    "mode": "0o600",
+    "package": "selinux-policy-targeted",
+    "path": "var/lib/selinux/targeted/active/homedir_template",
+    "signed_sha256": "f2255803a7f3158df5a13311864e373862a9b52fce0e6c94b74793620154ede4",
+    "signed_size": 13946,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "policy_store_member_changed",
+    "config": false,
+    "evidence": [
+     {
+      "equals_signed_digest": false,
+      "kind": "same_name_in_relocated_policy_store",
+      "path": "etc/selinux/targeted/active/modules_checksum",
+      "size": 72
+     }
+    ],
+    "flags": 0,
+    "mode": "0o600",
+    "package": "selinux-policy-targeted",
+    "path": "var/lib/selinux/targeted/active/modules_checksum",
+    "signed_sha256": "8ea8f7b61f811a3f45f9b1453562cb2acb56bc68d878e8c6da4eac0f7270595a",
+    "signed_size": 72,
+    "trust": "none (absent: nothing to verify)"
+   },
+   {
+    "class": "policy_store_member_changed",
+    "config": false,
+    "evidence": [
+     {
+      "equals_signed_digest": false,
+      "kind": "same_name_in_relocated_policy_store",
+      "path": "etc/selinux/targeted/active/policy.kern",
+      "size": 3805990
+     }
+    ],
+    "flags": 0,
+    "mode": "0o600",
+    "package": "selinux-policy-targeted",
+    "path": "var/lib/selinux/targeted/active/policy.kern",
+    "signed_sha256": "5f4db4c18957ea9f7004fbb1b1a925e2c5b8098b9f9d7486bb5c3bb624bbd438",
+    "signed_size": 3771809,
+    "trust": "none (absent: nothing to verify)"
+   }
+  ],
+  "relocated_by_prefix": {
+   "boot/grub2/fonts": 1,
+   "var/lib/dnf": 1,
+   "var/lib/selinux": 1278
+  },
+  "relocated_signed_content_present_elsewhere": 1280
+ },
+ "candidate": {
+  "candidate_json_sha256": "sha256:40d0901038d4a1e361911415eaa11bd5378a0565cd9c4204e6369590a7822ba8",
+  "manifest": "sha256:1f8cdde337f8cb5d15b6cb7a715250b473be06a43d8d31390e59c746b4f9ff5d",
+  "repo": "quay.io/bootc-devel/fedora-bootc-44-minimal"
+ },
+ "capabilities_left_open": [
+  "Offline package payloads: no .rpm file is available, so a changed (12) or regenerated file cannot be compared with Fedora's actual bytes. An offline build needs the exact signed .rpm set (PAYLOADDIGEST is in every header) staged by hash.",
+  "initramfs regeneration: dracut (dracut-install, bash, the module scripts) must run inside the isolated builder against the signed payloads to reproduce the unmatched generated files (ld.so.cache, modules.* from depmod, the dracut build record, fips/systemd configs, the rewritten openssl.cnf); the dracut configuration, module list and ordering are visible only through recipe text and the initramfs' own build record, not signed.",
+  "SELinux policy store rebuild: semodule/libsemanage run (priority-200 modules container, passt, pasta, pesto, passt-repair) is needed to regenerate policy.kern, file_contexts and the 1280 relocated store files; not executed here.",
+  "depmod output (modules.dep/alias/symbols and .bin forms) and ldconfig/iconvconfig caches are generated; reproduction needs kmod and glibc tools run in the builder.",
+  "rpm-ostree compose behaviour (passwd/group generation from check-passwd, rpmdb rewrite, relocation of the policy store, /var removal) is not signed and not reproduced.",
+  "Hard-link, xattr, SELinux label, owner/mode and ELF-equivalence comparisons (stripped or relinked binaries inside the initramfs) are not performed.",
+  "lz4 and legacy-lzma initramfs segments, zstd dictionaries and zstd frames above a 1 GiB window are not decodable by this scanner (reported as gaps, never skipped silently)."
+ ],
+ "changed_files": {
+  "by_class": {
+   "layer_equals_signed_plus_added_lines": 1,
+   "package_scriptlet_candidate": 5,
+   "recipe_edit_candidate": 1,
+   "recipe_reproduced": 1,
+   "store_rebuild_candidate": 3,
+   "unexplained": 1
+  },
+  "count": 12,
+  "files": [
+   {
+    "account_class": false,
+    "class": "store_rebuild_candidate",
+    "config_flag": false,
+    "evidence": [
+     {
+      "first_line": "FILE_CONTEXT=/etc/selinux/targeted/contexts/files/file_contexts;",
+      "kind": "signed_scriptlet_mentions_file",
+      "scriptlets": {
+       "POSTTRANS": 1,
+       "PREIN": 1
+      }
+     },
+     {
+      "kind": "layer_text_cites_rpm_ostree",
+      "lines": 2
+     },
+     {
+      "kind": "equals_active_policy_store_file",
+      "paths": [
+       "etc/selinux/targeted/active/file_contexts"
+      ]
+     }
+    ],
+    "layer_sha256": "77ae6ed841247488a9be1dfd6f1cd84bf3131fa3ffdb620f1f744ed4f2898fb7",
+    "layer_size": 418643,
+    "line_deletion_probe": {
+     "reason": "over probe bound (6528 lines, 418643 bytes)",
+     "restores_signed_digest": false,
+     "tested": false
+    },
+    "package": "selinux-policy-targeted",
+    "path": "etc/selinux/targeted/contexts/files/file_contexts",
+    "same_bytes_as_layer_paths": [
+     "etc/selinux/targeted/active/file_contexts"
+    ],
+    "signed_sha256": "c148212e6fa9e949a3957771cec3340edd54659c6964a690b25c2c2ee88dca0d",
+    "signed_size": 406910,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": false,
+    "class": "store_rebuild_candidate",
+    "config_flag": false,
+    "evidence": [
+     {
+      "kind": "equals_active_policy_store_file",
+      "paths": [
+       "etc/selinux/targeted/active/file_contexts.homedirs"
+      ]
+     }
+    ],
+    "layer_sha256": "62e3b85df4253cfd9c117bc3fafdcf0b4d41013033e43ab8373be22c6b8b3470",
+    "layer_size": 16612,
+    "line_deletion_probe": {
+     "reason": "over probe bound (242 lines, 16612 bytes)",
+     "restores_signed_digest": false,
+     "tested": false
+    },
+    "package": "selinux-policy-targeted",
+    "path": "etc/selinux/targeted/contexts/files/file_contexts.homedirs",
+    "same_bytes_as_layer_paths": [
+     "etc/selinux/targeted/active/file_contexts.homedirs"
+    ],
+    "signed_sha256": "5b77a1dfdbcbf09ff111f4f6ffa573082d43d54f22be9613dd5b89341100487e",
+    "signed_size": 15430,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": false,
+    "class": "unexplained",
+    "config_flag": false,
+    "evidence": [
+     {
+      "kind": "layer_text_cites_rpm_ostree",
+      "lines": 5
+     }
+    ],
+    "layer_sha256": "685967325e22bb9a33c3e089e773e3f7cef3cbfd8b51b9982ce0fb736c23c007",
+    "layer_size": 1530,
+    "line_deletion_probe": {
+     "lines": 48,
+     "restores_signed_digest": false,
+     "tested": true
+    },
+    "package": "selinux-policy-targeted",
+    "path": "etc/selinux/targeted/contexts/files/file_contexts.subs_dist",
+    "signed_sha256": "548ffd67f8310e8e6bd056d13721d4068ece8a03367358be8aa7841357aa7e77",
+    "signed_size": 1155,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": false,
+    "class": "store_rebuild_candidate",
+    "config_flag": false,
+    "evidence": [
+     {
+      "kind": "equals_active_policy_store_file",
+      "paths": [
+       "etc/selinux/targeted/active/policy.kern"
+      ]
+     }
+    ],
+    "layer_sha256": "e7534e06d1ded514e9fcee0e6dce6238adf10d68fd1d9f2d4fef5d135cd1c31b",
+    "layer_size": 3805990,
+    "line_deletion_probe": {
+     "reason": "over probe bound (25698 lines, 3805990 bytes)",
+     "restores_signed_digest": false,
+     "tested": false
+    },
+    "package": "selinux-policy-targeted",
+    "path": "etc/selinux/targeted/policy/policy.35",
+    "same_bytes_as_layer_paths": [
+     "etc/selinux/targeted/active/policy.kern"
+    ],
+    "signed_sha256": "5f4db4c18957ea9f7004fbb1b1a925e2c5b8098b9f9d7486bb5c3bb624bbd438",
+    "signed_size": 3771809,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": false,
+    "class": "recipe_reproduced",
+    "config_flag": false,
+    "evidence": [
+     {
+      "kind": "recipe_postprocess_op",
+      "ops": [
+       "script 4: tee"
+      ]
+     },
+     {
+      "equals_layer_bytes": true,
+      "kind": "recipe_writes_this_path",
+      "script": 4
+     },
+     {
+      "kind": "layer_text_cites_rpm_ostree",
+      "lines": 1
+     }
+    ],
+    "layer_sha256": "18b181f830bc99790ad3b56f17e80e96cbbf1b2b9a4793082964975806c2c0ea",
+    "layer_size": 221,
+    "line_deletion_probe": {
+     "lines": 5,
+     "restores_signed_digest": false,
+     "tested": true
+    },
+    "package": "systemd-udev",
+    "path": "usr/lib/kernel/install.conf",
+    "recipe_text_equals_layer": true,
+    "same_bytes_as_layer_paths": [
+     "usr/lib/kernel/install.conf.d/00-bootc-kernel-layout.conf"
+    ],
+    "signed_sha256": "cb18db75498358f8a861dfdffcbbaf483fcad1692cbdba9e7ae8198afcfd0ea5",
+    "signed_size": 407,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": false,
+    "class": "recipe_edit_candidate",
+    "config_flag": false,
+    "evidence": [
+     {
+      "kind": "recipe_postprocess_op",
+      "ops": [
+       "script 5: sed"
+      ]
+     }
+    ],
+    "layer_sha256": "f7b2706ad3e3592a953ab06cb962d461343bf672156304559d1ddf6eb6e7d02b",
+    "layer_size": 840,
+    "line_deletion_probe": {
+     "lines": 22,
+     "restores_signed_digest": false,
+     "tested": true
+    },
+    "package": "systemd",
+    "path": "usr/lib/tmpfiles.d/provision.conf",
+    "signed_sha256": "dbb85f57c2e24e703d2cc103b21634a4b53aa4d0f58dac59af74a3f12cddc73a",
+    "signed_size": 852,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": false,
+    "class": "package_scriptlet_candidate",
+    "config_flag": false,
+    "evidence": [
+     {
+      "first_line": "local iconv_cache = iconv_dir .. \"/gconv-modules.cache\"",
+      "kind": "signed_scriptlet_mentions_file",
+      "scriptlets": {
+       "POSTIN": 3
+      }
+     }
+    ],
+    "layer_sha256": "5614760fb63c07506736c38c65041bbdcdbeb8c5b4f43a984555370baf4a06eb",
+    "layer_size": 2258,
+    "line_deletion_probe": {
+     "lines": 5,
+     "restores_signed_digest": false,
+     "tested": true
+    },
+    "package": "glibc",
+    "path": "usr/lib64/gconv/gconv-modules.cache",
+    "signed_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "signed_size": 0,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": true,
+    "class": "package_scriptlet_candidate",
+    "config_flag": true,
+    "evidence": [
+     {
+      "first_line": "for i, name in ipairs({\"passwd\", \"shadow\", \"group\", \"gshadow\"}) do",
+      "kind": "signed_scriptlet_mentions_file",
+      "scriptlets": {
+       "POSTIN": 1
+      }
+     }
+    ],
+    "layer_sha256": null,
+    "layer_size": 74,
+    "package": "setup",
+    "path": "etc/group",
+    "signed_sha256": "b24694f744a1abc44388000f16309a1acd6efd06f3c44b2fb9402c2844fd1bab",
+    "signed_size": 336,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": true,
+    "class": "package_scriptlet_candidate",
+    "config_flag": true,
+    "evidence": [
+     {
+      "first_line": "for i, name in ipairs({\"passwd\", \"shadow\", \"group\", \"gshadow\"}) do",
+      "kind": "signed_scriptlet_mentions_file",
+      "scriptlets": {
+       "POSTIN": 1
+      }
+     }
+    ],
+    "layer_sha256": null,
+    "layer_size": 601,
+    "package": "setup",
+    "path": "etc/gshadow",
+    "signed_sha256": "36fc74ecf1a18f8bca2d9a3fb215181c198a71064a1c131945a8f05b03d77d01",
+    "signed_size": 308,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": true,
+    "class": "package_scriptlet_candidate",
+    "config_flag": true,
+    "evidence": [
+     {
+      "first_line": "for i, name in ipairs({\"passwd\", \"shadow\", \"group\", \"gshadow\"}) do",
+      "kind": "signed_scriptlet_mentions_file",
+      "scriptlets": {
+       "POSTIN": 1
+      }
+     }
+    ],
+    "layer_sha256": null,
+    "layer_size": 38,
+    "package": "setup",
+    "path": "etc/passwd",
+    "signed_sha256": "20f397fda486be2f4a6199cf39e7ce4e2a99abcecb571574bd1b375ea0d99228",
+    "signed_size": 575,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": false,
+    "class": "layer_equals_signed_plus_added_lines",
+    "config_flag": true,
+    "evidence": [
+     {
+      "kind": "layer_equals_signed_plus_added_lines",
+      "lines": [
+       "",
+       "store-root=/etc/selinux"
+      ]
+     }
+    ],
+    "layer_sha256": "d92aea1e67e7a8e8f1fb009550095d16d3322373ceb82dc9d721b4ec1e5086b5",
+    "layer_size": 2693,
+    "line_deletion_probe": {
+     "count": 2,
+     "deleted_lines": [
+      "",
+      "store-root=/etc/selinux"
+     ],
+     "first_line": 60,
+     "lines": 63,
+     "restores_signed_digest": true,
+     "tested": true
+    },
+    "package": "libsemanage",
+    "path": "etc/selinux/semanage.conf",
+    "signed_sha256": "8ba0df9a109dd136f1e8827343806ced9a0652c670c2572b4dd8642c67c27734",
+    "signed_size": 2668,
+    "trust": "none (changed data, not Fedora's bytes)"
+   },
+   {
+    "account_class": true,
+    "class": "package_scriptlet_candidate",
+    "config_flag": true,
+    "evidence": [
+     {
+      "first_line": "for i, name in ipairs({\"passwd\", \"shadow\", \"group\", \"gshadow\"}) do",
+      "kind": "signed_scriptlet_mentions_file",
+      "scriptlets": {
+       "POSTIN": 1
+      }
+     }
+    ],
+    "layer_sha256": null,
+    "layer_size": 826,
+    "package": "setup",
+    "path": "etc/shadow",
+    "signed_sha256": "e58f9d1179e56cdf6f17bd0f793234d8e258ea75a1b5ed79be855ae8ed1855c0",
+    "signed_size": 280,
+    "trust": "none (changed data, not Fedora's bytes)"
+   }
+  ]
+ },
+ "checked_on": "2026-12-17",
+ "initramfs": {
+  "build_text": {
+   "usr/lib/dracut/build-parameter.txt": " --reproducible -v --add 'ostree' --tmpdir '/tmp/dracut' -f --no-hostonly --kver '7.3.8-200.fc44.x86_64'\n",
+   "usr/lib/dracut/dracut-108-8.fc44": "dracut-108-8.fc44\n",
+   "usr/lib/dracut/modules.txt": "bash\nsystemd\nfips\nfips-crypto-policies\nsystemd-ask-password\nsystemd-battery-check\nsystemd-cryptsetup\nsystemd-initrd\nsystemd-journald\nsystemd-modules-load\nsystemd-pcrphase\nsystemd-sysctl\nsystemd-tmpfiles\nsystemd-udevd\ni18n\nostree\nbootc\nsystemd-sysusers\ncrypt\ndm\nfs-lib\nkernel-modules\nkernel-modules-extra\nnvdimm\nqemu\nfido2\npkcs11\ntpm2-tss\nhwdb\nlunmask\nresume\nrootfs-block\nterminfo\nudev-rules\nvirtiofs\ndracut-systemd\ninitqueue\nusrmount\nbase\nshell-interpreter\nshutdown\nopenssl\n"
+  },
+  "comparison": {
+   "bytes_by_class": {
+    "account_class_not_read": 3235,
+    "empty_file_unlisted": 0,
+    "equals_unsigned_image_file": 126220,
+    "no_signed_counterpart": 17826682,
+    "signed_digest_other_path": 160958,
+    "signed_exact_path": 92735167,
+    "signed_path_digest_differs": 4851
+   },
+   "classes": {
+    "account_class_not_read": 6,
+    "dir": 345,
+    "empty_file_unlisted": 4,
+    "equals_unsigned_image_file": 4,
+    "no_signed_counterpart": 18,
+    "signed_digest_other_path": 88,
+    "signed_exact_path": 2094,
+    "signed_path_digest_differs": 1,
+    "special_device_or_fifo": 2,
+    "sym_equal_signed": 121,
+    "sym_not_in_signed_headers": 28
+   },
+   "contributing_packages": {
+    "bash": {
+     "bytes": 1551104,
+     "files": 1
+    },
+    "bootc": {
+     "bytes": 1192096,
+     "files": 2
+    },
+    "composefs-libs": {
+     "bytes": 70032,
+     "files": 1
+    },
+    "coreutils": {
+     "bytes": 1586744,
+     "files": 23
+    },
+    "crypto-policies": {
+     "bytes": 989,
+     "files": 1
+    },
+    "cryptsetup-libs": {
+     "bytes": 666707,
+     "files": 2
+    },
+    "cyrus-sasl-lib": {
+     "bytes": 132712,
+     "files": 1
+    },
+    "device-mapper": {
+     "bytes": 159724,
+     "files": 4
+    },
+    "device-mapper-libs": {
+     "bytes": 395944,
+     "files": 1
+    },
+    "dosfstools": {
+     "bytes": 82000,
+     "files": 1
+    },
+    "dracut": {
+     "bytes": 118321,
+     "files": 51
+    },
+    "e2fsprogs": {
+     "bytes": 1494944,
+     "files": 4
+    },
+    "e2fsprogs-libs": {
+     "bytes": 523656,
+     "files": 2
+    },
+    "findutils": {
+     "bytes": 213448,
+     "files": 1
+    },
+    "glib2": {
+     "bytes": 3882624,
+     "files": 4
+    },
+    "glibc": {
+     "bytes": 4771884,
+     "files": 8
+    },
+    "grep": {
+     "bytes": 165528,
+     "files": 1
+    },
+    "gzip": {
+     "bytes": 99432,
+     "files": 1
+    },
+    "hwdata": {
+     "bytes": 884,
+     "files": 1
+    },
+    "json-c": {
+     "bytes": 79288,
+     "files": 1
+    },
+    "kbd": {
+     "bytes": 222040,
+     "files": 3
+    },
+    "kbd-legacy": {
+     "bytes": 627609,
+     "files": 316
+    },
+    "kbd-misc": {
+     "bytes": 2499621,
+     "files": 712
+    },
+    "kernel-core": {
+     "bytes": 220784,
+     "files": 2
+    },
+    "kernel-modules": {
+     "bytes": 8832380,
+     "files": 124
+    },
+    "kernel-modules-core": {
+     "bytes": 16757635,
+     "files": 637
+    },
+    "keyutils-libs": {
+     "bytes": 24192,
+     "files": 1
+    },
+    "kmod": {
+     "bytes": 181968,
+     "files": 1
+    },
+    "kmod-libs": {
+     "bytes": 115840,
+     "files": 1
+    },
+    "krb5-libs": {
+     "bytes": 1411144,
+     "files": 4
+    },
+    "libacl": {
+     "bytes": 40760,
+     "files": 1
+    },
+    "libattr": {
+     "bytes": 23992,
+     "files": 1
+    },
+    "libblkid": {
+     "bytes": 254296,
+     "files": 1
+    },
+    "libbrotli": {
+     "bytes": 195072,
+     "files": 2
+    },
+    "libcap": {
+     "bytes": 48976,
+     "files": 1
+    },
+    "libcbor": {
+     "bytes": 74464,
+     "files": 1
+    },
+    "libcom_err": {
+     "bytes": 19872,
+     "files": 1
+    },
+    "libcurl": {
+     "bytes": 1048440,
+     "files": 1
+    },
+    "libedit": {
+     "bytes": 236720,
+     "files": 1
+    },
+    "libevent": {
+     "bytes": 410528,
+     "files": 1
+    },
+    "libffi": {
+     "bytes": 65584,
+     "files": 1
+    },
+    "libfido2": {
+     "bytes": 235256,
+     "files": 1
+    },
+    "libgcc": {
+     "bytes": 186520,
+     "files": 1
+    },
+    "libgcrypt": {
+     "bytes": 1627208,
+     "files": 1
+    },
+    "libgpg-error": {
+     "bytes": 183008,
+     "files": 1
+    },
+    "libidn2": {
+     "bytes": 327296,
+     "files": 1
+    },
+    "libkcapi": {
+     "bytes": 70631,
+     "files": 3
+    },
+    "libkcapi-hasher": {
+     "bytes": 36433,
+     "files": 2
+    },
+    "libmount": {
+     "bytes": 375464,
+     "files": 1
+    },
+    "libnghttp2": {
+     "bytes": 168912,
+     "files": 1
+    },
+    "libnghttp3": {
+     "bytes": 164080,
+     "files": 1
+    },
+    "libpsl": {
+     "bytes": 77048,
+     "files": 1
+    },
+    "libselinux": {
+     "bytes": 209040,
+     "files": 1
+    },
+    "libsmartcols": {
+     "bytes": 166272,
+     "files": 1
+    },
+    "libssh": {
+     "bytes": 678832,
+     "files": 1
+    },
+    "libtasn1": {
+     "bytes": 94232,
+     "files": 1
+    },
+    "libunistring": {
+     "bytes": 1764096,
+     "files": 1
+    },
+    "libuuid": {
+     "bytes": 36680,
+     "files": 1
+    },
+    "libxcrypt": {
+     "bytes": 221689,
+     "files": 2
+    },
+    "libzstd": {
+     "bytes": 757160,
+     "files": 1
+    },
+    "lz4-libs": {
+     "bytes": 159664,
+     "files": 1
+    },
+    "ncurses-base": {
+     "bytes": 5689,
+     "files": 4
+    },
+    "ncurses-libs": {
+     "bytes": 187232,
+     "files": 1
+    },
+    "ngtcp2": {
+     "bytes": 331632,
+     "files": 1
+    },
+    "ngtcp2-crypto-ossl": {
+     "bytes": 52776,
+     "files": 1
+    },
+    "nss-altfiles": {
+     "bytes": 44296,
+     "files": 1
+    },
+    "openldap": {
+     "bytes": 501344,
+     "files": 2
+    },
+    "openssl-libs": {
+     "bytes": 9522840,
+     "files": 4
+    },
+    "ostree": {
+     "bytes": 58357,
+     "files": 2
+    },
+    "p11-kit": {
+     "bytes": 1753648,
+     "files": 1
+    },
+    "pcre2": {
+     "bytes": 732448,
+     "files": 1
+    },
+    "procps-ng": {
+     "bytes": 347432,
+     "files": 3
+    },
+    "sed": {
+     "bytes": 119888,
+     "files": 1
+    },
+    "systemd": {
+     "bytes": 5653349,
+     "files": 80
+    },
+    "systemd-libs": {
+     "bytes": 2543344,
+     "files": 5
+    },
+    "systemd-shared": {
+     "bytes": 5689728,
+     "files": 1
+    },
+    "systemd-udev": {
+     "bytes": 1578125,
+     "files": 90
+    },
+    "tpm2-tools": {
+     "bytes": 697288,
+     "files": 1
+    },
+    "tpm2-tss": {
+     "bytes": 1227574,
+     "files": 11
+    },
+    "tpm2-tss-fapi": {
+     "bytes": 931720,
+     "files": 2
+    },
+    "userspace-rcu": {
+     "bytes": 65048,
+     "files": 2
+    },
+    "util-linux": {
+     "bytes": 105376,
+     "files": 3
+    },
+    "util-linux-core": {
+     "bytes": 517104,
+     "files": 11
+    },
+    "xfsprogs": {
+     "bytes": 1801076,
+     "files": 4
+    },
+    "xz-libs": {
+     "bytes": 219768,
+     "files": 1
+    },
+    "zlib-ng-compat": {
+     "bytes": 169544,
+     "files": 1
+    }
+   },
+   "duplicate_path_count": 2,
+   "duplicate_paths": [
+    ".",
+    "dev"
+   ],
+   "listing": {
+    "account_class_not_read": [
+     {
+      "path": "etc/group",
+      "sha256": null,
+      "size": 275
+     },
+     {
+      "path": "etc/group-",
+      "sha256": null,
+      "size": 55
+     },
+     {
+      "path": "etc/gshadow",
+      "sha256": null,
+      "size": 34
+     },
+     {
+      "path": "etc/passwd",
+      "sha256": null,
+      "size": 199
+     },
+     {
+      "path": "usr/lib/group",
+      "sha256": null,
+      "size": 761
+     },
+     {
+      "path": "usr/lib/passwd",
+      "sha256": null,
+      "size": 1911
+     }
+    ],
+    "empty_file_unlisted": [
+     {
+      "path": "etc/.pwd.lock",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signed_dracut_files_mentioning": {
+       "files": [],
+       "tokens": [
+        ".pwd.lock"
+       ]
+      },
+      "size": 0
+     },
+     {
+      "path": "etc/fstab.empty",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/lib/dracut/modules.d/70fs-lib/fs-lib.sh",
+        "usr/lib/dracut/modules.d/70fs-lib/module-setup.sh"
+       ],
+       "tokens": [
+        "fstab.empty"
+       ]
+      },
+      "size": 0
+     },
+     {
+      "path": "etc/machine-id",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-initramfs-restore",
+        "usr/lib/dracut/modules.d/10systemd/module-setup.sh",
+        "usr/lib/dracut/modules.d/11fips/fips.sh"
+       ],
+       "tokens": [
+        "machine-id"
+       ]
+      },
+      "size": 0
+     },
+     {
+      "path": "usr/lib/dracut/need-initqueue",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/77initqueue/dracut-initqueue.service",
+        "usr/lib/dracut/modules.d/80base/module-setup.sh"
+       ],
+       "tokens": [
+        "need-initqueue"
+       ]
+      },
+      "size": 0
+     }
+    ],
+    "equals_unsigned_image_file": [
+     {
+      "layer_paths": [
+       "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.builtin.alias.bin"
+      ],
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.builtin.alias.bin",
+      "sha256": "bd2204d7f8de7db4899e24f93d7d25afcbefa5c38cc4035a22879dc4eaef8a26",
+      "size": 112246
+     },
+     {
+      "layer_paths": [
+       "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.builtin.bin"
+      ],
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.builtin.bin",
+      "sha256": "39588d16e94c4194346b19153310ebb9e64f3ec2b6a7df5f827e0b3543410eaa",
+      "size": 13867
+     },
+     {
+      "layer_paths": [
+       "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.weakdep"
+      ],
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.weakdep",
+      "sha256": "a1fffe1059d8150b5d402b3f284f507025a8d4b5881810cb17b3fda8b8ab9304",
+      "size": 55
+     },
+     {
+      "layer_paths": [
+       "usr/lib/ostree/prepare-root.conf"
+      ],
+      "path": "usr/lib/ostree/prepare-root.conf",
+      "sha256": "06e212012ede5dfecf598f8cdb57bdb17450bb2a3e957598d2e0d23effff10d7",
+      "size": 52
+     }
+    ],
+    "no_signed_counterpart": [
+     {
+      "path": "early_cpio",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut"
+       ],
+       "tokens": [
+        "early_cpio"
+       ]
+      },
+      "size": 2
+     },
+     {
+      "path": "kernel/x86/microcode/GenuineIntel.bin",
+      "sha256": "2eb45f5c30c9ebf8e5ee5a8a665253eaca3cca54931b0c9b2624399b8855769b",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut"
+       ],
+       "tokens": [
+        "GenuineIntel.bin"
+       ]
+      },
+      "size": 16778240
+     },
+     {
+      "path": "etc/conf.d/systemd.conf",
+      "sha256": "95b4142a4c799a4730048a79b738748b27a042fb59e311add41734b65bbd329d",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/modules.d/10systemd/module-setup.sh",
+        "usr/lib/dracut/modules.d/11systemd-tmpfiles/module-setup.sh"
+       ],
+       "tokens": [
+        "systemd.conf"
+       ]
+      },
+      "size": 169
+     },
+     {
+      "path": "etc/fips.conf",
+      "sha256": "e0e876e2fb6a44b726678c5ae864dfa56198180aa583038fb987187962e6446d",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/lib/dracut/modules.d/11fips/fips.sh",
+        "usr/lib/dracut/modules.d/11fips/module-setup.sh"
+       ],
+       "tokens": [
+        "fips.conf"
+       ]
+      },
+      "size": 489
+     },
+     {
+      "path": "etc/fipsmodules",
+      "sha256": "9e8c90212daa79ae368d170283a5a196283997275928113152180ffd011c78b2",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/lib/dracut/modules.d/11fips/fips.sh",
+        "usr/lib/dracut/modules.d/11fips/module-setup.sh"
+       ],
+       "tokens": [
+        "fipsmodules"
+       ]
+      },
+      "size": 189
+     },
+     {
+      "path": "etc/ld.so.cache",
+      "sha256": "328a1ee0f3d83c343665d9a7fc7b704abc7cc31cc7d4c882dc0f4c9bb079aae4",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-functions.sh",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-ldconfig/module-setup.sh"
+       ],
+       "tokens": [
+        "ldconfig"
+       ]
+      },
+      "size": 4135
+     },
+     {
+      "path": "usr/lib/dracut/build-parameter.txt",
+      "sha256": "ab9b9ec1345bca07339a4ca349b86a18c36440b19871e8623ae84634789a0adc",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut"
+       ],
+       "tokens": [
+        "build-parameter.txt"
+       ]
+      },
+      "size": 105
+     },
+     {
+      "path": "usr/lib/dracut/dracut-108-8.fc44",
+      "sha256": "8539cea75e5f51b73c34818334b4b57bd00227d15042cbf941bb74d36b36bcef",
+      "signed_dracut_files_mentioning": {
+       "files": [],
+       "tokens": [
+        "dracut-108-8.fc44"
+       ]
+      },
+      "size": 18
+     },
+     {
+      "path": "usr/lib/dracut/modules.txt",
+      "sha256": "b597a29bb778d86ecaac1cf0611864c39f5b3612a5e37b7d6f069864a2446d4b",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 474
+     },
+     {
+      "path": "usr/lib/initrd-release",
+      "sha256": "af41f94c760d38dfe77c53728ef4110fb9ec350b9f7a2e777c1a1d07e702ddb9",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/lib/dracut/modules.d/11systemd-ac-power/initrd-on-ac-power.target",
+        "usr/lib/dracut/modules.d/11systemd-ac-power/initrd-on-battery-power.target",
+        "usr/lib/dracut/modules.d/11systemd-initrd/module-setup.sh",
+        "usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline-ask.service"
+       ],
+       "tokens": [
+        "initrd-release"
+       ]
+      },
+      "size": 705
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.alias",
+      "sha256": "4890d35f634c54b1b032f6e5cec40370a8677f5705c6e137302da17e2a8a0813",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 244569
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.alias.bin",
+      "sha256": "43226572352f0261c8cd0a8a0ee4d8515b55a0fe011d7ec431cf04089191f2ad",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 226518
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.dep",
+      "sha256": "26d3d9a68cb5e4490a7032b1a5008b96f9a2326bc9861138c6bbc31b7d87df7e",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 52712
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.dep.bin",
+      "sha256": "0ef45acfcd25d7d96ed31538892928a3e700e450c671090f64432265e8fff0f1",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 85204
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.devname",
+      "sha256": "72eb86116cf274929d200c3ac5ec1a6035d0641d0be803aa6f59ccfba13ab8e9",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 136
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.softdep",
+      "sha256": "e293331108d193d0e999340ad3fb5e73905d3db047cbb8b33d0087d4c401101b",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 378
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.symbols",
+      "sha256": "e39aad9fb246b979c42a7701d3567c1168583d4371dd9825843f7ae8d62d2333",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 197320
+     },
+     {
+      "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.symbols.bin",
+      "sha256": "52f25e50faf8b0a1fd5d4686ab21958c4c822d16ae7588cc952721a6df1f50d9",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/bin/dracut",
+        "usr/lib/dracut/dracut-init.sh",
+        "usr/lib/dracut/modules.d/11systemd-modules-load/module-setup.sh",
+        "usr/lib/dracut/modules.d/70kernel-modules-extra/module-setup.sh"
+       ],
+       "tokens": [
+        "depmod"
+       ]
+      },
+      "size": 235319
+     }
+    ],
+    "signed_digest_other_path": [
+     {
+      "path": "etc/udev/rules.d/11-dm.rules",
+      "sha256": "7a42ae0582bec603f18aa490e21550088680481f15206213718a6b8b84f610bf",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/70dm/11-dm.rules"
+      ],
+      "size": 142
+     },
+     {
+      "path": "etc/udev/rules.d/59-persistent-storage.rules",
+      "sha256": "b588882cd9d2b749ec2719aa9d22b5aa4e41d1b655706a8a1dc2945c857d30eb",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/74rootfs-block/59-persistent-storage.rules"
+      ],
+      "size": 297
+     },
+     {
+      "path": "etc/udev/rules.d/61-persistent-storage.rules",
+      "sha256": "6592192c2ad641cfdc475d31c9f56b23a76d458a95157c2343bbadd36c455775",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/74rootfs-block/61-persistent-storage.rules"
+      ],
+      "size": 1030
+     },
+     {
+      "path": "shutdown",
+      "sha256": "4c69b763abcd2be7a10599de4a4c3b9b960f62d7557afac6ecffbebeb5c51fec",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/86shutdown/shutdown.sh"
+      ],
+      "size": 4817
+     },
+     {
+      "path": "usr/bin/crypt-run-generator",
+      "sha256": "0c229b0723471c1d9db1e12fae4956a8be3c6468fecd0039586fc3e755632300",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/70crypt/crypt-run-generator.sh"
+      ],
+      "size": 842
+     },
+     {
+      "path": "usr/bin/dracut-cmdline",
+      "sha256": "0a413461229a25b808a4e83808c6f357913ecc91d1b69a3ad362af877ec28d0f",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline.sh"
+      ],
+      "size": 2339
+     },
+     {
+      "path": "usr/bin/dracut-cmdline-ask",
+      "sha256": "94c3a8b222dfcccea2b41c2352fb9e9d7c0b66a9b8548806cdf7e22547684301",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline-ask.sh"
+      ],
+      "size": 518
+     },
+     {
+      "path": "usr/bin/dracut-emergency",
+      "sha256": "19de25ea207e16844c687697dde77590d65661128fc2c5ad1359955899bbf809",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-emergency.sh"
+      ],
+      "size": 1688
+     },
+     {
+      "path": "usr/bin/dracut-initqueue",
+      "sha256": "aafadc551711afd21103029f5461d2b29af139c17292c57fa93ef4d145490037",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77initqueue/dracut-initqueue.sh"
+      ],
+      "size": 2642
+     },
+     {
+      "path": "usr/bin/dracut-mount",
+      "sha256": "f7c56fb6c09832bb2e8d077c5b931ad2c62e58242da1cef1d7dfb8d5005ddda7",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-mount.sh"
+      ],
+      "size": 1086
+     },
+     {
+      "path": "usr/bin/dracut-pre-mount",
+      "sha256": "0e97aaf01ca262b1402bd92b270ecb4cd9a4b85097d57a1a79b1ddb7933a086a",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-mount.sh"
+      ],
+      "size": 497
+     },
+     {
+      "path": "usr/bin/dracut-pre-pivot",
+      "sha256": "9bf6f836d2537a1db7f781bc5ddaf0a941a97d67048637d73d0b1223e17a54b3",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-pivot.sh"
+      ],
+      "size": 871
+     },
+     {
+      "path": "usr/bin/dracut-pre-trigger",
+      "sha256": "9d79b47b4746dd928bea8ca7e01c574d6950c5b0937c6684a93556e69eae67ec",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-trigger.sh"
+      ],
+      "size": 461
+     },
+     {
+      "path": "usr/bin/dracut-pre-udev",
+      "sha256": "a13a45fb5c0656bdb471c0c00d917cb65cf06708b607cecc9b7177b41d7e258c",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-udev.sh"
+      ],
+      "size": 1169
+     },
+     {
+      "path": "usr/bin/dracut-util",
+      "sha256": "4d00ec86e5323793731f99d18414cef0b557c734e1b7c44a8811719a60cdc5ed",
+      "signed_paths": [
+       "usr/lib/dracut/dracut-util"
+      ],
+      "size": 11576
+     },
+     {
+      "path": "usr/bin/fips.sh",
+      "sha256": "4c3d3ddfeaf650eb92a7b24bca19b34edeb3acbcd99884f269b3cc8d9665241b",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/11fips/fips.sh"
+      ],
+      "size": 8552
+     },
+     {
+      "path": "usr/bin/initqueue",
+      "sha256": "3fd394d9778d9e6702a072192ae1c7e9911b84073d76061b4d02e87c0efde2ac",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77initqueue/initqueue.sh"
+      ],
+      "size": 1346
+     },
+     {
+      "path": "usr/bin/insmodpost.sh",
+      "sha256": "6b105975f86ab31fd40eee9a86b3bd1edb76f72958da43cd3924655fd780dd6b",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/80base/insmodpost.sh"
+      ],
+      "size": 216
+     },
+     {
+      "path": "usr/bin/loginit",
+      "sha256": "0aa01fa87793247c74c538ae3d9aa90bc72e5fd22b594b12e7212258a4502163",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/80base/loginit.sh"
+      ],
+      "size": 537
+     },
+     {
+      "path": "usr/bin/rdsosreport",
+      "sha256": "d79e473d3c3b8946dfab60f0478047c19355167ac81f71e3d8ee4a7ad9aedae2",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/80base/rdsosreport.sh"
+      ],
+      "size": 1512
+     },
+     {
+      "path": "usr/lib/dracut-crypt-lib.sh",
+      "sha256": "3aeee72f0801fd7a577562ac4be943010f514e4f5d821693d41e1f361a1f3793",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/70crypt/crypt-lib.sh"
+      ],
+      "size": 8181
+     },
+     {
+      "path": "usr/lib/dracut-dev-lib.sh",
+      "sha256": "3e6b45d9f193d7149f677e7ccb01f4dc0a8a3a3be2f3d72b90a7ea92ba33ee6d",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/80base/dracut-dev-lib.sh"
+      ],
+      "size": 4103
+     },
+     {
+      "path": "usr/lib/dracut-lib.sh",
+      "sha256": "3fbdb7cc337e3a2fb0719a230cda055f32158c5bd5e00c64e5d65edadcc4d621",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/80base/dracut-lib.sh"
+      ],
+      "size": 27154
+     },
+     {
+      "path": "usr/lib/fs-lib.sh",
+      "sha256": "06bb91e0b13ae1925fb6f81e5afc234975755ce0d3ed56359e0182b9c0feb0e0",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/70fs-lib/fs-lib.sh"
+      ],
+      "size": 6398
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/i386/qwerty/ara.map.gz",
+      "sha256": "21195799af6acaee32476fc4f9a40b81723bf05b7b396eea58fa1abb402145f3",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/i386/qwerty/fa.map.gz"
+      ],
+      "size": 1812
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/i386/qwerty/sr-latin.map.gz",
+      "sha256": "288e312496ea6009321a68668557f18c9865a37125afa95bae2d0f7938327c4b",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/i386/qwerty/sr-cy.map.gz"
+      ],
+      "size": 3307
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/i386/qwerty/ko.map.gz",
+      "sha256": "78ee672a323147c49a65af5402b80829a1fdc904f1795b7e14d7804e09336774",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/i386/qwerty/us.map.gz"
+      ],
+      "size": 666
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/i386/qwertz/sr-latin.map.gz",
+      "sha256": "f6c46a3b03fe6447d0c5390a050489770d368befb453980961da6dd31d333f05",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/i386/qwertz/slovene.map.gz"
+      ],
+      "size": 1191
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/apple-a1048-sv.map.gz",
+      "sha256": "625d4cb141952eef590dc4e7db23061f1eb543b6112175637645b8ce9abc1109",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/apple-a1048-sv.map.gz"
+      ],
+      "size": 1307
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/apple-a1243-sv-fn-reverse.map.gz",
+      "sha256": "73211e5ca8ffd84c5eedd3c23291adb8422e0df1efbec61f22d63136ace54ce8",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/apple-a1243-sv-fn-reverse.map.gz"
+      ],
+      "size": 323
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/apple-a1243-sv.map.gz",
+      "sha256": "d565b19502d5a9ab6428007a4503c0c30b85e58c79817a0f9569b7dbe53055cf",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/apple-a1243-sv.map.gz"
+      ],
+      "size": 406
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/apple-internal-0x0253-sv-fn-reverse.map.gz",
+      "sha256": "15c5259dcc3c460342510ea4474167b39bf2f8eaf75c9512be538b326c874626",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/apple-internal-0x0253-sv-fn-reverse.map.gz"
+      ],
+      "size": 352
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/apple-internal-0x0253-sv.map.gz",
+      "sha256": "828628734b912be9daa687d3d555cd8520b73d3e3011cd3dfbfb113438e205e0",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/apple-internal-0x0253-sv.map.gz"
+      ],
+      "size": 347
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-be.map.gz",
+      "sha256": "2c453abeed8043683bd41383d42b66728cd7f4c2c9b968bff0d8cbd2ae6beb9f",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-be.map.gz"
+      ],
+      "size": 501
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-de-latin1-nodeadkeys.map.gz",
+      "sha256": "30eababd06c1606b4971801a88657865de8db88ab8319ee39e9afc266dd0e2b5",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-de-latin1-nodeadkeys.map.gz"
+      ],
+      "size": 288
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-de-latin1.map.gz",
+      "sha256": "863c9ea16bfea811aa21d84a441bd7ff4e7595443442e5901904dc7303ac4ca1",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-de-latin1.map.gz"
+      ],
+      "size": 904
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-de_CH.map.gz",
+      "sha256": "f7925db65f9417b9287aa820a38b37f679202e112c07c38080abf58c571b2e97",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-de_CH.map.gz"
+      ],
+      "size": 767
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-dk-latin1.map.gz",
+      "sha256": "c252a615d3096aae6d4c130f78f5f77e8d6979c189d7d58ca511faddd2f84594",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-dk-latin1.map.gz"
+      ],
+      "size": 639
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-dvorak.map.gz",
+      "sha256": "34e9719af38db9f8fe23ddd455db27f8670fb3db25fe69e01de9099de46bf785",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-dvorak.map.gz"
+      ],
+      "size": 799
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-es.map.gz",
+      "sha256": "2df324e3fdc46557b53df753ca19a53a3df7bace8523e357da6e9429bd55713f",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-es.map.gz"
+      ],
+      "size": 490
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-fi-latin1.map.gz",
+      "sha256": "518f2a817141791ca6bab3951ea16cbf6d44b14ac85ffb1ecaf2b305c920a073",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-fi-latin1.map.gz"
+      ],
+      "size": 893
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-fr-legacy.map.gz",
+      "sha256": "a2fae81a25a71ce04116fec3ac87f44251a60dd2158b1a2b96e06b8ac05f37fb",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-fr-legacy.map.gz"
+      ],
+      "size": 1108
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-fr.map.gz",
+      "sha256": "99187a527a557d1a2cf1cddca32223f4ad113136af834bc309a796d892bfef86",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-fr.map.gz"
+      ],
+      "size": 5714
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-fr_CH-latin1.map.gz",
+      "sha256": "5042e11faee08640ad58ada1f801a8804b8559c4c37705753639bb299c54f323",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-fr_CH-latin1.map.gz"
+      ],
+      "size": 786
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-it.map.gz",
+      "sha256": "1a24be8af6a9e38ec8c84ff748a792d61695c3116e2f9c5de0f1bd88935a7750",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-it.map.gz"
+      ],
+      "size": 658
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-no-latin1.map.gz",
+      "sha256": "1f2dc51e85dd0efb016bc37168b3c854a87b11560db39c05777286dd9a7a7c68",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-no-latin1.map.gz"
+      ],
+      "size": 1568
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-pl.map.gz",
+      "sha256": "1dfd69a15b3e5bc4b5678ed272a4bf282732a5ae171c2bce0e4efbc6025b6919",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-pl.map.gz"
+      ],
+      "size": 1160
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-pt-latin1.map.gz",
+      "sha256": "449290d959193d7d05db5723681ef0abb9e77ad518f968df75a652b5530d08eb",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-pt-latin1.map.gz"
+      ],
+      "size": 431
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-se.map.gz",
+      "sha256": "60dabbba6f90b89c330ebf20cc95ba67d48cafd8292fff9dc2e3c8acccd34460",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-se.map.gz"
+      ],
+      "size": 508
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-template.map.gz",
+      "sha256": "a91593e2f78a06479704e8172ecc7cbb534e57129d4bab0f288af92e44c8c3d3",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-template.map.gz"
+      ],
+      "size": 264
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-uk.map.gz",
+      "sha256": "966a7d83c668230e50c60eea9862c3b3ddb0fb27e4315b336cfe1fd481ceeb3f",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-uk.map.gz"
+      ],
+      "size": 760
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/all/mac-us.map.gz",
+      "sha256": "5dca68fbc6dfd6e79482dcf74e16fee6a79d1f281b31f40610c1b87a9c3a16bd",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/all/mac-us.map.gz"
+      ],
+      "size": 900
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/apple-a1048-base.inc",
+      "sha256": "356b408bf0931a0133687df226b28051d59c2cf446156e4312d2db9f9355c8cb",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/apple-a1048-base.inc"
+      ],
+      "size": 2627
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/apple-a1243-fn-reverse.inc",
+      "sha256": "6e361eec8e08e695610166270647c8ec736cec9d6b835e518abe74b9da66c07c",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/apple-a1243-fn-reverse.inc"
+      ],
+      "size": 2219
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/apple-a1243-fn.inc",
+      "sha256": "3a24268300c8bf161d65d7335e649def63776e268b47486f7edc50cf9fa63523",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/apple-a1243-fn.inc"
+      ],
+      "size": 2293
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/mac-azerty-layout.inc",
+      "sha256": "34be915fd0ad688e124c4e7d0a0aac7858d5ed45b8e173c6b4b8317ad946ba9f",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/mac-azerty-layout.inc"
+      ],
+      "size": 439
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/mac-euro.map.gz",
+      "sha256": "7d32af6614910b0589ff5e5d0313d8e1fb9e0cde08a55783add5b162a93ec2e7",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/mac-euro.map.gz"
+      ],
+      "size": 182
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/mac-euro2.map.gz",
+      "sha256": "5b4189f9a77a75e27dcbeb6d992bd0e69429a27d1caeb7b058dca102c4a10414",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/mac-euro2.map.gz"
+      ],
+      "size": 196
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/mac-linux-keys-bare.inc",
+      "sha256": "ed7207dd71a475accc6efe470bc8658761968faf4cff32763f4c529d2b80f6d8",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/mac-linux-keys-bare.inc"
+      ],
+      "size": 4956
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/mac-qwerty-layout.inc",
+      "sha256": "d22a45db8dc55ed2a271591d618f7d9e0b38b5cefe4b641da988baaf71622949",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/mac-qwerty-layout.inc"
+      ],
+      "size": 438
+     },
+     {
+      "path": "usr/lib/kbd/keymaps/legacy/ppc/include/mac-qwertz-layout.inc",
+      "sha256": "ad6a80a9391949034e82aa2f767ac2b060dbd3f538f7415e1e571c3e5de753a8",
+      "signed_paths": [
+       "usr/lib/kbd/keymaps/legacy/mac/include/mac-qwertz-layout.inc"
+      ],
+      "size": 438
+     },
+     {
+      "path": "usr/lib/systemd/journald.conf.d/initrd.conf",
+      "sha256": "2bdf3ebafc87678407d46821029b2e86db6172be6deee51d470d2d900055b1c5",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/11systemd-journald/initrd.conf"
+      ],
+      "size": 222
+     },
+     {
+      "path": "usr/lib/systemd/system-generators/dracut-rootfs-generator",
+      "sha256": "698c0c60027ac86fd4712416f936c12b96b03b2d43fa77c50dc36907f28b00dd",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/rootfs-generator.sh"
+      ],
+      "size": 2945
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-cmdline-ask.service",
+      "sha256": "89581370dc7237304525c561deda87e39a66c811c367e040ab2bea8f8bcff88b",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline-ask.service"
+      ],
+      "size": 847
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-cmdline.service",
+      "sha256": "ba82b9a3d2ab3a82392da2b34a763c06f40e7124afcf524eba7ee9a941e0bac0",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-cmdline.service"
+      ],
+      "size": 871
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-emergency.service",
+      "sha256": "0986611c81ab2c08f9b65e2e04db7515fd714c0a7a7089f81f924d81bfb42923",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-emergency.service"
+      ],
+      "size": 683
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-initqueue.service",
+      "sha256": "2dd4e1851b4e5da71e9eeb80253150b589dcb5df2087f02fffebc2c6899f55a6",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77initqueue/dracut-initqueue.service"
+      ],
+      "size": 788
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-mount.service",
+      "sha256": "d58c769975337e447b49bc88cd66f0ef1bc25a2fed87e3f36b902c24a7119174",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-mount.service"
+      ],
+      "size": 760
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-pre-mount.service",
+      "sha256": "1bbbab0413fba2e98a8174c4d8bf04bc63a18a5b5ddbc3947d24c2ce9cb1d3d9",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-mount.service"
+      ],
+      "size": 789
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-pre-pivot.service",
+      "sha256": "1be5fa471f0be010ddec8e2622e24f55523d6692e866d64730e28a0af550a902",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-pivot.service"
+      ],
+      "size": 1111
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-pre-trigger.service",
+      "sha256": "3cacb4f51f2b5bffe96d01204ba9e00acdc62bbe15a07c09b3f7ff0778215931",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-trigger.service"
+      ],
+      "size": 881
+     },
+     {
+      "path": "usr/lib/systemd/system/dracut-pre-udev.service",
+      "sha256": "094b1b4457a3c20c11e1eaccef6106cc513312469d97afcddd8e56982a5763a7",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-pre-udev.service"
+      ],
+      "size": 960
+     },
+     {
+      "path": "usr/lib/systemd/system/emergency.service",
+      "sha256": "0ced1e7cb545a372356d1fcee6325f7ed4a1c782406fd92ad6f79a2ad9092e8e",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/emergency.service"
+      ],
+      "size": 694
+     },
+     {
+      "path": "usr/lib/systemd/system/rescue.service",
+      "sha256": "0ced1e7cb545a372356d1fcee6325f7ed4a1c782406fd92ad6f79a2ad9092e8e",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/emergency.service"
+      ],
+      "size": 694
+     },
+     {
+      "path": "usr/lib/tmpfiles.d/dracut-tmpfiles.conf",
+      "sha256": "7a5a36daadea6cac469e69ba8005e7e153d49e46a6d53b0b33539d8eaaaaa717",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/dracut-tmpfiles.conf"
+      ],
+      "size": 135
+     },
+     {
+      "path": "usr/lib/udev/fc_transport_scan_lun.sh",
+      "sha256": "b35cdd052527406b69a64e3d6f2e9e91db368764fb481790b8448a3abd9012da",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/74lunmask/fc_transport_scan_lun.sh"
+      ],
+      "size": 575
+     },
+     {
+      "path": "usr/lib/udev/sas_transport_scan_lun.sh",
+      "sha256": "0777aee3e9f6be6c9ee9fa39bac3bcf0913ade1ea78e9c65d781b2223fe851d5",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/74lunmask/sas_transport_scan_lun.sh"
+      ],
+      "size": 581
+     },
+     {
+      "path": "var/lib/dracut/hooks/cmdline/00-parse-root.sh",
+      "sha256": "25dfb5a5d4093094342e9a77189ccffb9564bf75e0d717de91041c3fe2e4c1d3",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/77dracut-systemd/parse-root.sh"
+      ],
+      "size": 1258
+     },
+     {
+      "path": "var/lib/dracut/hooks/cmdline/30-parse-crypt.sh",
+      "sha256": "3160abcafa8ca33b6e98231c5fa168f8fbe161f6aedec8d3ccce52fafbf347a6",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/70crypt/parse-crypt.sh"
+      ],
+      "size": 8035
+     },
+     {
+      "path": "var/lib/dracut/hooks/cmdline/30-parse-lunmask.sh",
+      "sha256": "cfaac39c4aabe8ad5e238c56abff69400f046ec8d58b4909f752dda2593aff7f",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/74lunmask/parse-lunmask.sh"
+      ],
+      "size": 1294
+     },
+     {
+      "path": "var/lib/dracut/hooks/cmdline/95-parse-virtiofs.sh",
+      "sha256": "48d7be4ca59e3a1f59e050f9fd93287831a035568b2ca81bb5bd8a98aff8edf6",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/74virtiofs/parse-virtiofs.sh"
+      ],
+      "size": 212
+     },
+     {
+      "path": "var/lib/dracut/hooks/pre-mount/99-mount-virtiofs.sh",
+      "sha256": "a1035c8bcd29563e16a48fe43923fd0d4f836ed0dc1c6eadc08997eb5c640e2c",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/74virtiofs/mount-virtiofs.sh"
+      ],
+      "size": 636
+     },
+     {
+      "path": "var/lib/dracut/hooks/pre-pivot/00-fips-boot.sh",
+      "sha256": "f6b99eb5c2d0666ffdc0a9feaefd741b8996c5686948ccb3fdf493beb567370f",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/11fips/fips-boot.sh"
+      ],
+      "size": 441
+     },
+     {
+      "path": "var/lib/dracut/hooks/pre-pivot/01-fips-crypto-policies.sh",
+      "sha256": "c597753a5329dab9acedf69acbacd2693dc1f04e34cc9839e19e40d6e150c194",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/11fips-crypto-policies/fips-crypto-policies.sh"
+      ],
+      "size": 2133
+     },
+     {
+      "path": "var/lib/dracut/hooks/pre-pivot/01-fips-noboot.sh",
+      "sha256": "93e6068b6d9553acdd6afecf075ea1466ef4c5e81d3bfc3cd4767da0db55194b",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/11fips/fips-noboot.sh"
+      ],
+      "size": 423
+     },
+     {
+      "path": "var/lib/dracut/hooks/pre-udev/01-fips-load-crypto.sh",
+      "sha256": "7d7f6a2708e114c1329a6b0e8c7b8f7999ae18b0eec07055514c132baaa9321f",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/11fips/fips-load-crypto.sh"
+      ],
+      "size": 398
+     },
+     {
+      "path": "var/lib/dracut/hooks/pre-udev/30-dm-pre-udev.sh",
+      "sha256": "27bc52b37061c640ebbf587955d6d07ed60c5403faad5fe58981369d8b9de7c9",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/70dm/dm-pre-udev.sh"
+      ],
+      "size": 107
+     },
+     {
+      "path": "var/lib/dracut/hooks/shutdown/25-dm-shutdown.sh",
+      "sha256": "722f27d6b8d1919ccc57247b5ef3f8134ad5fc2616826d6f997b7ac9b3d8af18",
+      "signed_paths": [
+       "usr/lib/dracut/modules.d/70dm/dm-shutdown.sh"
+      ],
+      "size": 1874
+     }
+    ],
+    "signed_path_digest_differs": [
+     {
+      "equals_layer_same_path": false,
+      "layer_same_path_sha256": "34108f65c3c759083f6b2d8ff8c509e3504aa78e5180b197827d90827ddc663f",
+      "path": "etc/pki/tls/openssl.cnf",
+      "sha256": "bde1a471541ae07d7343fa9e8b9f2cafb548f77d9a7354ddc1b0330f50b6c11b",
+      "signed_dracut_files_mentioning": {
+       "files": [
+        "usr/lib/dracut/modules.d/70crypt/module-setup.sh",
+        "usr/lib/dracut/modules.d/99openssl/module-setup.sh",
+        "usr/lib/dracut/ossl-config",
+        "usr/lib/dracut/ossl-files"
+       ],
+       "tokens": [
+        "openssl.cnf",
+        "ossl"
+       ]
+      },
+      "signed_packages": [
+       "openssl-libs"
+      ],
+      "size": 4851
+     }
+    ],
+    "sym_not_in_signed_headers": [
+     [
+      "etc/crypto-policies/back-ends/opensslcnf.config",
+      "../../../usr/share/crypto-policies/DEFAULT/opensslcnf.txt"
+     ],
+     [
+      "etc/initrd-release",
+      "../usr/lib/initrd-release"
+     ],
+     [
+      "etc/mtab",
+      "/proc/self/mounts"
+     ],
+     [
+      "etc/os-release",
+      "initrd-release"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-cmdline-ask.service",
+      "/usr/lib/systemd/system/dracut-cmdline-ask.service"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-cmdline.service",
+      "/usr/lib/systemd/system/dracut-cmdline.service"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-initqueue.service",
+      "/usr/lib/systemd/system/dracut-initqueue.service"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-mount.service",
+      "/usr/lib/systemd/system/dracut-mount.service"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-pre-mount.service",
+      "/usr/lib/systemd/system/dracut-pre-mount.service"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-pre-pivot.service",
+      "/usr/lib/systemd/system/dracut-pre-pivot.service"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-pre-trigger.service",
+      "/usr/lib/systemd/system/dracut-pre-trigger.service"
+     ],
+     [
+      "etc/systemd/system/initrd.target.wants/dracut-pre-udev.service",
+      "/usr/lib/systemd/system/dracut-pre-udev.service"
+     ],
+     [
+      "init",
+      "usr/lib/systemd/systemd"
+     ],
+     [
+      "usr/bin/dracut-getarg",
+      "dracut-util"
+     ],
+     [
+      "usr/bin/dracut-getargs",
+      "dracut-util"
+     ],
+     [
+      "usr/bin/halt",
+      "systemctl"
+     ],
+     [
+      "usr/bin/loginctl",
+      "true"
+     ],
+     [
+      "usr/bin/poweroff",
+      "systemctl"
+     ],
+     [
+      "usr/bin/reboot",
+      "systemctl"
+     ],
+     [
+      "usr/lib/dracut/hooks",
+      "../../../var/lib/dracut/hooks"
+     ],
+     [
+      "usr/lib/os-release",
+      "initrd-release"
+     ],
+     [
+      "usr/lib/systemd/system/default.target",
+      "initrd.target"
+     ],
+     [
+      "usr/lib/systemd/system/initrd-root-fs.target.wants/bootc-root-setup.service",
+      "../bootc-root-setup.service"
+     ],
+     [
+      "usr/lib/systemd/system/initrd-root-fs.target.wants/ostree-prepare-root.service",
+      "../ostree-prepare-root.service"
+     ],
+     [
+      "usr/share/consolefonts",
+      "/usr/lib/kbd/consolefonts"
+     ],
+     [
+      "usr/share/consoletrans",
+      "/usr/lib/kbd/consoletrans"
+     ],
+     [
+      "usr/share/keymaps",
+      "/usr/lib/kbd/keymaps"
+     ],
+     [
+      "usr/share/unimaps",
+      "/usr/lib/kbd/unimaps"
+     ]
+    ]
+   },
+   "modules_dep_consistency": {
+    "kernel_modules_in_initramfs": 760,
+    "listed_modules": 760,
+    "modules_dep": "usr/lib/modules/7.3.8-200.fc44.x86_64/modules.dep",
+    "present_and_signed_exact": 760,
+    "present_in_initramfs": 760
+   },
+   "top_prefix_bytes": {
+    "account_class_not_read": {
+     "etc/group": 275,
+     "etc/group-": 55,
+     "etc/gshadow": 34,
+     "etc/passwd": 199,
+     "usr/lib/group": 761,
+     "usr/lib/passwd": 1911
+    },
+    "empty_file_unlisted": {
+     "etc/.pwd.lock": 0,
+     "etc/fstab.empty": 0,
+     "etc/machine-id": 0,
+     "usr/lib/dracut": 0
+    },
+    "equals_unsigned_image_file": {
+     "usr/lib/modules": 126168,
+     "usr/lib/ostree": 52
+    },
+    "no_signed_counterpart": {
+     "early_cpio": 2,
+     "etc/conf.d/systemd.conf": 169,
+     "etc/fips.conf": 489,
+     "etc/fipsmodules": 189,
+     "etc/ld.so.cache": 4135,
+     "kernel/x86/microcode": 16778240,
+     "usr/lib/dracut": 597,
+     "usr/lib/initrd-release": 705,
+     "usr/lib/modules": 1042156
+    },
+    "signed_digest_other_path": {
+     "shutdown": 4817,
+     "usr/bin/dracut-cmdline": 2339,
+     "usr/bin/dracut-initqueue": 2642,
+     "usr/bin/dracut-util": 11576,
+     "usr/bin/fips.sh": 8552,
+     "usr/lib/dracut-crypt-lib.sh": 8181,
+     "usr/lib/dracut-dev-lib.sh": 4103,
+     "usr/lib/dracut-lib.sh": 27154,
+     "usr/lib/fs-lib.sh": 6398,
+     "usr/lib/kbd": 42637,
+     "usr/lib/systemd": 12245,
+     "var/lib/dracut": 16811
+    },
+    "signed_path_digest_differs": {
+     "etc/pki/tls": 4851
+    }
+   }
+  },
+  "entries": 2711,
+  "entry_table_sha256": "39d7905e8f4500085292a9dd2cedfbcbaa7b06095ea5557dab71a81926517eeb",
+  "layer_hash_equal": true,
+  "member": "usr/lib/modules/7.3.8-200.fc44.x86_64/initramfs.img",
+  "member_bytes": 68501367,
+  "member_sha256": "2334a94cf13eb61def302395fe05ef86db594ff160e53482a84bf44e088f291f",
+  "microcode": {
+   "GenuineIntel.bin": {
+    "block_multiset_equal": true,
+    "blocks_in_bin": 227,
+    "inputs": 152,
+    "inputs_bytes": 16778240,
+    "inputs_signed_digest_verified": true,
+    "match": "concat_name_bytewise_sorted",
+    "path": "kernel/x86/microcode/GenuineIntel.bin",
+    "sha256": "2eb45f5c30c9ebf8e5ee5a8a665253eaca3cca54931b0c9b2624399b8855769b",
+    "size": 16778240,
+    "vendor_dir": "intel-ucode"
+   }
+  },
+  "regular_bytes": 110857113,
+  "regular_files": 2215,
+  "segments": [
+   {
+    "compressed_bytes": null,
+    "entries": 6,
+    "index": 0,
+    "kinds": {
+     "dir": 4,
+     "reg": 2
+    },
+    "offset": 0,
+    "plain_bytes": 16779128,
+    "plain_sha256": "bef0b00dd5721c58d569b36608fb60a952d36f338780ded9f5939510cedf0940",
+    "regular_bytes_hashed": 16778242,
+    "type": "cpio"
+   },
+   {
+    "bytes": 136,
+    "offset": 16779128,
+    "type": "zero_padding"
+   },
+   {
+    "compressed_bytes": 51721925,
+    "content_checksum_present": true,
+    "entries": 2701,
+    "index": 2,
+    "kinds": {
+     "dir": 339,
+     "reg": 2213,
+     "sym": 149
+    },
+    "offset": 16779264,
+    "plain_bytes": 93191168,
+    "plain_sha256": "23c2df862a015db6f638da1c742ee2dcf94d071f0b4d04923d5a237cb558ad31",
+    "regular_bytes_hashed": 94075636,
+    "single_segment": false,
+    "type": "zstd"
+   },
+   {
+    "bytes": 7,
+    "offset": 68501189,
+    "type": "zero_padding"
+   },
+   {
+    "compressed_bytes": 171,
+    "entries": 4,
+    "index": 4,
+    "kinds": {
+     "dir": 2,
+     "special": 2
+    },
+    "offset": 68501196,
+    "plain_bytes": 1024,
+    "plain_sha256": "b028e1122675af1e9fc4d20164cdf28d2ff974a5570a0fae32b216ef544b723a",
+    "regular_bytes_hashed": 0,
+    "type": "gzip"
+   }
+  ]
+ },
+ "inventory_report_sha256": "sha256:63237d016c3d78fb1c5bb274d204b310e8bd5792c6affcbe44caafdff5da2a4d",
+ "layers": [
+  {
+   "compressed_bytes": 437929773,
+   "diff_id": "sha256:967be1527afd644882c7c5dda915fbaf3de3bc8562e4ae5751f993ddd6b56499",
+   "digest": "sha256:f042817b1d1c4db29a150f563e0465e944ef24ad929788e2800f55ab8c8fa1e8",
+   "index": 0,
+   "regular_bytes_hashed": 737944846,
+   "regular_files_hashed": 14760,
+   "tar_members": 22715,
+   "uncompressed_sha256": "sha256:967be1527afd644882c7c5dda915fbaf3de3bc8562e4ae5751f993ddd6b56499",
+   "uncompressed_tar_bytes": 753402368
+  },
+  {
+   "compressed_bytes": 443,
+   "diff_id": "sha256:da52c9448c9675ed2b33b484198285b8910c13611129a9c053d932dc1c760dfd",
+   "digest": "sha256:08072ed35329b54eaecc91278e63fe3ed78d87c2554d43882ce28714841995aa",
+   "index": 1,
+   "regular_bytes_hashed": 616,
+   "regular_files_hashed": 1,
+   "tar_members": 4,
+   "uncompressed_sha256": "sha256:da52c9448c9675ed2b33b484198285b8910c13611129a9c053d932dc1c760dfd",
+   "uncompressed_tar_bytes": 4096
+  }
+ ],
+ "recipe": {
+  "check_passwd": {
+   "filename": "passwd",
+   "type": "file"
+  },
+  "etc_group_members": 5,
+  "keys": [
+   "add-files",
+   "basearch",
+   "boot-location",
+   "check-groups",
+   "check-passwd",
+   "container-cmd",
+   "edition",
+   "etc-group-members",
+   "exclude-packages",
+   "ignore-removed-groups",
+   "ignore-removed-users",
+   "machineid-compat",
+   "metadata",
+   "opt-usrlocal",
+   "packages",
+   "postprocess",
+   "recommends",
+   "remove-from-packages",
+   "rpmdb",
+   "rpmdb-normalize",
+   "tmp-is-dir"
+  ],
+  "postprocess_scripts": 11,
+  "remove_from_packages": [
+   [
+    "grub2-tools",
+    "/etc/grub.d/08_fallback_counting",
+    "/etc/grub.d/10_reset_boot_success",
+    "/etc/grub.d/12_menu_auto_hide",
+    "/usr/lib/systemd/.*"
+   ],
+   [
+    "systemd",
+    "/usr/lib/systemd/system/sysinit.target.wants/systemd-firstboot.service"
+   ]
+  ],
+  "reproducible_files": [
+   "etc/dnf/dnf.conf",
+   "usr/lib/dracut/dracut.conf.d/20-bootc-base.conf",
+   "usr/lib/dracut/dracut.conf.d/22-bootc-generic.conf",
+   "usr/lib/dracut/dracut.conf.d/49-bootc-tpm2-tss.conf",
+   "usr/lib/dracut/dracut.conf.d/59-altfiles.conf",
+   "usr/lib/kernel/install.conf",
+   "usr/lib/kernel/install.conf.d/00-bootc-kernel-layout.conf",
+   "usr/lib/ostree/prepare-root.conf",
+   "usr/lib/systemd/system-preset/85-bootc-bootloader-update.preset",
+   "usr/lib/systemd/system-preset/85-bootc.preset",
+   "usr/lib/tmpfiles.d/bootc-base-rpmstate.conf",
+   "usr/lib/tmpfiles.d/konflux-buildinfo-contentsets.conf",
+   "usr/share/dnf5/libdnf.conf.d/20-ostree-installonlypkgs.conf",
+   "usr/share/dnf5/libdnf.conf.d/20-ostree-protect_running_kernel.conf"
+  ],
+  "treefile_sha256": "c76fff336673fdd416fda0d53689785e83f418753a98dbfdfa698b102242dea0"
+ },
+ "schema_version": 1,
+ "selinux_store": {
+  "modules_equal_signed_digest": 424,
+  "modules_in_store": 429,
+  "modules_not_signed": [
+   {
+    "hll_sha256": "4a5b0897867e64107397be86ec3bdfe061bd94bb48b0ec1ca03e88390a331622",
+    "hll_size": 37228,
+    "module": "container",
+    "priority": "200",
+    "source": {
+     "container": "bzip2",
+     "decoded": true,
+     "decoded_sha256": "612eaef85734da3f7577b4f74dea1be1c445987d3e0f03cfae6f2e79484ca1f6",
+     "equals_hll": false,
+     "hll_bzip2_decodes_to_signed_module": true,
+     "hll_equals_bzip2_level_5_recompression": true,
+     "hll_is_bzip2": true,
+     "path": "usr/share/selinux/packages/container.pp.bz2",
+     "signed_digest_verified": true
+    }
+   },
+   {
+    "hll_sha256": "2b07aed4e6f3b6e8fc2915e6b324d953ecf09c858789f0e47474e4e94584a64e",
+    "hll_size": 10855,
+    "module": "passt-repair",
+    "priority": "200",
+    "source": {
+     "container": "raw",
+     "decoded": true,
+     "decoded_sha256": "8cfb3206010bcbf4dea6c272b16e49fa4bf0c8fae36036b9c3c0e7d4e0c0d125",
+     "equals_hll": false,
+     "hll_bzip2_decodes_to_signed_module": true,
+     "hll_equals_bzip2_level_5_recompression": true,
+     "hll_is_bzip2": true,
+     "path": "usr/share/selinux/packages/targeted/passt-repair.pp",
+     "signed_digest_verified": true
+    }
+   },
+   {
+    "hll_sha256": "f1679388785f47ce3f009835ae34100a5ed43dd6226408c3cd4dfc0a4fc0c017",
+    "hll_size": 12015,
+    "module": "passt",
+    "priority": "200",
+    "source": {
+     "container": "raw",
+     "decoded": true,
+     "decoded_sha256": "6e620605680f01c42639b8b90f134d5fae8dfde809b5a04e342a86d84cbac2d0",
+     "equals_hll": false,
+     "hll_bzip2_decodes_to_signed_module": true,
+     "hll_equals_bzip2_level_5_recompression": true,
+     "hll_is_bzip2": true,
+     "path": "usr/share/selinux/packages/targeted/passt.pp",
+     "signed_digest_verified": true
+    }
+   },
+   {
+    "hll_sha256": "6df750f8e0bce5353742d93f01a74fe26413ecd74cd8c4a5d6cc30c92b0c23c9",
+    "hll_size": 13005,
+    "module": "pasta",
+    "priority": "200",
+    "source": {
+     "container": "raw",
+     "decoded": true,
+     "decoded_sha256": "441ab16d083445ee02dd6e8f7d70ba0999dcd4b2b4747435a4f0021860ebc50b",
+     "equals_hll": false,
+     "hll_bzip2_decodes_to_signed_module": true,
+     "hll_equals_bzip2_level_5_recompression": true,
+     "hll_is_bzip2": true,
+     "path": "usr/share/selinux/packages/targeted/pasta.pp",
+     "signed_digest_verified": true
+    }
+   },
+   {
+    "hll_sha256": "d3be9816787a5e19a8b76e6e90f1de4d8eebad22cacd73dac0a0acadd960f822",
+    "hll_size": 10983,
+    "module": "pesto",
+    "priority": "200",
+    "source": {
+     "container": "raw",
+     "decoded": true,
+     "decoded_sha256": "a666ea7be6ec8d0034ebc4c5077c8b8af4cb432480600cad1af03b85a6db1ffe",
+     "equals_hll": false,
+     "hll_bzip2_decodes_to_signed_module": true,
+     "hll_equals_bzip2_level_5_recompression": true,
+     "hll_is_bzip2": true,
+     "path": "usr/share/selinux/packages/targeted/pesto.pp",
+     "signed_digest_verified": true
+    }
+   }
+  ],
+  "store_file_equalities": {
+   "file_contexts == file_contexts": true,
+   "file_contexts.homedirs == file_contexts.homedirs": true,
+   "policy.35 == policy.kern": true,
+   "policy.35 == policy.linked": false
+  }
+ },
+ "signed_headers": {
+  "all_rsa_and_header_digests_verified": true,
+  "packages": 240,
+  "reg_digest_bad": 12,
+  "reg_digest_ok": 13789,
+  "reg_missing": 1296,
+  "reg_missing_content_present_elsewhere": 1280,
+  "signed_regular_digests": 14067
+ },
+ "trust_gap": [
+  "Every verdict here rests on the same signed RPM headers as fedora_inventory (RSAHEADER over the original header, pinned Fedora 44 key). The package payloads were never available offline, so a changed or regenerated file can only be classified, not reconstructed or re-attested.",
+  "A file whose bytes equal a signed digest is evidence of identical bytes, not of how or why the initramfs was assembled; the assembly (dracut run, module selection, ordering, timestamps, owner/mode) is unattested and unrepeatable from this data.",
+  "Unattested, regenerated and changed files stay untrusted. Equality to recipe text (treefile.json) or to another image file only shows the image is self-consistent; treefile.json itself is not signed by Fedora.",
+  "The zstd decoder is a bounded pure-Python implementation validated by libzstd-made vectors and by the frame content checksum plus the signed-digest matches on real data; it is not a hardened decoder and runs in this process (no sandbox).",
+  "Hard links, xattrs, SELinux labels, owners, mtimes and ELF-level equivalence (stripped / relinked binaries) were not compared; account databases were deliberately left unread.",
+  "The cosign signature of the image is still unverified; layer bytes are pinned by registry digest over TLS only."
+ ],
+ "unattested_files": {
+  "by_class": {
+   "account_class_not_read": 2,
+   "alternatives_state": 1,
+   "authselect_state": 5,
+   "bootc_base_imagectl_files": 44,
+   "build_info": 1,
+   "initramfs_image": 1,
+   "ostree_bootupd_rpmostree_metadata": 17,
+   "recipe_add_file_equals_shipped_source": 1,
+   "recipe_text_reproduced": 12,
+   "rpm_database": 1,
+   "rpm_ostree_generated_tmpfiles": 3,
+   "selinux_policy_store": 19
+  },
+  "bytes_by_class": {
+   "account_class_not_read": 2672,
+   "alternatives_state": 69,
+   "authselect_state": 3369,
+   "bootc_base_imagectl_files": 44452,
+   "build_info": 616,
+   "initramfs_image": 68501367,
+   "ostree_bootupd_rpmostree_metadata": 9916,
+   "recipe_add_file_equals_shipped_source": 2535,
+   "recipe_text_reproduced": 1783,
+   "rpm_database": 20099072,
+   "rpm_ostree_generated_tmpfiles": 2071,
+   "selinux_policy_store": 8176101
+  },
+  "files": [
+   {
+    "class": "alternatives_state",
+    "path": "etc/alternatives-admindir/libnssckbi.so.x86_64",
+    "sha256": "330b0ad7682ceaa0d47134960dc0513add34fc073436c57640f6f28755d454fa",
+    "size": 69
+   },
+   {
+    "class": "authselect_state",
+    "path": "etc/authselect/switchable-auth",
+    "sha256": "9e0ea3820ffe5b6ff6f4cea4896b40e244077830538ea824911759095f8b4a8a",
+    "size": 304
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/booleans.local",
+    "sha256": "b8bbced062e14ace5573b918796456c5f1331fb84fbbe5415c5f9c507f274c4d",
+    "size": 113
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/commit_num",
+    "sha256": "c00b977d3b5133ac5d7dc017cd3177a4c11b3d21333ffa9bd1b1fcca9f1e0ca2",
+    "size": 32
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/file_contexts",
+    "sha256": "77ae6ed841247488a9be1dfd6f1cd84bf3131fa3ffdb620f1f744ed4f2898fb7",
+    "size": 418643
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/file_contexts.homedirs",
+    "sha256": "62e3b85df4253cfd9c117bc3fafdcf0b4d41013033e43ab8373be22c6b8b3470",
+    "size": 16612
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/homedir_template",
+    "sha256": "d90e672a90fa4c4b970fa352ee9c2bb619e7e2caf8975ccd0af184711315d230",
+    "size": 15051
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/container/cil",
+    "sha256": "6b1b0477d03f6ca35d313fad69f50f8215a759359b8d2a3fcc7786f80539c8ac",
+    "size": 24257
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/container/hll",
+    "sha256": "4a5b0897867e64107397be86ec3bdfe061bd94bb48b0ec1ca03e88390a331622",
+    "size": 37228
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/passt-repair/cil",
+    "sha256": "6c3446a18048a98e7819bf4ca9c20f2e70ccc072bb3c4ce77cb44d6013374f7b",
+    "size": 674
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/passt-repair/hll",
+    "sha256": "2b07aed4e6f3b6e8fc2915e6b324d953ecf09c858789f0e47474e4e94584a64e",
+    "size": 10855
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/passt/cil",
+    "sha256": "4bebef2c1b9a37cdb37173b452b40041ecee353752d29387a1176e492c2f94bb",
+    "size": 1507
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/passt/hll",
+    "sha256": "f1679388785f47ce3f009835ae34100a5ed43dd6226408c3cd4dfc0a4fc0c017",
+    "size": 12015
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/pasta/cil",
+    "sha256": "6d3597c965ea9fb6b7d856ee80648f4d83384c562da994fb31b34d18d597f94d",
+    "size": 2267
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/pasta/hll",
+    "sha256": "6df750f8e0bce5353742d93f01a74fe26413ecd74cd8c4a5d6cc30c92b0c23c9",
+    "size": 13005
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/pesto/cil",
+    "sha256": "817529de607b88b7f30cf846d7fb94345539ba9390ab8557763d2edc568480ce",
+    "size": 686
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/200/pesto/hll",
+    "sha256": "d3be9816787a5e19a8b76e6e90f1de4d8eebad22cacd73dac0a0acadd960f822",
+    "size": 10983
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules/400/extra_varrun/cil",
+    "sha256": "7a320d6eb9e05e98e2fc362ce2fd1eedbcf14821f4c43e3dfd3542d138433011",
+    "size": 121
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/modules_checksum",
+    "sha256": "d9250913e33857515110abb4346bd4160742b433a64c74addae88ba3eea76831",
+    "size": 72
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/policy.kern",
+    "sha256": "e7534e06d1ded514e9fcee0e6dce6238adf10d68fd1d9f2d4fef5d135cd1c31b",
+    "size": 3805990
+   },
+   {
+    "class": "selinux_policy_store",
+    "path": "etc/selinux/targeted/active/policy.linked",
+    "sha256": "2bbbcb13b4a25f60eb2c4b42c27c6f7a1bcc7cb777d3604afb9e12be0175c7aa",
+    "size": 3805990
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/bootupd/updates/BIOS.json",
+    "sha256": "39939b7b619b72c5ee9bf951e8a0b9637498dcab62345d79d7840363bf6a877e",
+    "size": 165
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/bootupd/updates/EFI.json",
+    "sha256": "6f07dae49a0f5cae124f688c1e97063e4b60cbc4f55a75d6922e101a91111c24",
+    "size": 209
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/dracut/dracut.conf.d/20-bootc-base.conf",
+    "script": 6,
+    "sha256": "0d8d4d865b273be463dab987b9752331e12238d7445090d57728aad1b386fbd1",
+    "size": 329
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/dracut/dracut.conf.d/22-bootc-generic.conf",
+    "script": 6,
+    "sha256": "49c58e9a049b6120e95e14fc71eed86c80090bd6b50609b0e5df9d477da1559b",
+    "size": 110
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/dracut/dracut.conf.d/49-bootc-tpm2-tss.conf",
+    "script": 6,
+    "sha256": "a487c01c8717aec2b2bfe93d743d87bcbbf51ec6c9b5a08f2594ac614e920c02",
+    "size": 83
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/dracut/dracut.conf.d/59-altfiles.conf",
+    "script": 6,
+    "sha256": "4054956ea0885578edeeeab10f1489384f656142b445c008f8256e1072baa957",
+    "size": 236
+   },
+   {
+    "class": "account_class_not_read",
+    "path": "usr/lib/group",
+    "sha256": null,
+    "size": 761
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/kernel/install.conf.d/00-bootc-kernel-layout.conf",
+    "script": 4,
+    "sha256": "18b181f830bc99790ad3b56f17e80e96cbbf1b2b9a4793082964975806c2c0ea",
+    "size": 221
+   },
+   {
+    "class": "initramfs_image",
+    "path": "usr/lib/modules/7.3.8-200.fc44.x86_64/initramfs.img",
+    "sha256": "2334a94cf13eb61def302395fe05ef86db594ff160e53482a84bf44e088f291f",
+    "size": 68501367
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/ostree/prepare-root.conf",
+    "script": 7,
+    "sha256": "06e212012ede5dfecf598f8cdb57bdb17450bb2a3e957598d2e0d23effff10d7",
+    "size": 52
+   },
+   {
+    "class": "account_class_not_read",
+    "path": "usr/lib/passwd",
+    "sha256": null,
+    "size": 1911
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/authselect-libs.conf",
+    "sha256": "0ba2e80b8a69d6b94cdfa96a5e11a189f3886cc39118ca7ade35c141868930b2",
+    "size": 41
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/containers-common.conf",
+    "sha256": "28120253136dbd621bfc45603010beae9c23e920a9bc0fd2a8335ac1e50da8de",
+    "size": 50
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/dracut.conf",
+    "sha256": "09f6902f6128c90964c96df6779bd876e557592991659199fe2f61035a033b9d",
+    "size": 40
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/filesystem.conf",
+    "sha256": "c30dff260bade2eb068727e365111b26785f1eda1e6cd680c862a485a4a69f2f",
+    "size": 674
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/glibc.conf",
+    "sha256": "58d2e27be5bd0adb95a24d45601d33fd98a94646db7201c0344990be5dd3a7a7",
+    "size": 41
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/krb5-libs.conf",
+    "sha256": "94f58fce2b66101293c175463a16f9e8f5de6679f7cd58d126efc47bb5f1781f",
+    "size": 120
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/libdnf5.conf",
+    "sha256": "d2040220384e5bac3683f7618a700805f8216cc41d8dfab6930d97d5af1057be",
+    "size": 34
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/liblastlog2.conf",
+    "sha256": "2fe0f6dc3970e1f4414ba6a03c02d3865bde16b17bfd1c4a48c228a99772f58e",
+    "size": 38
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/libselinux.conf",
+    "sha256": "828bce732056aeab6c0059e0fa038130fb92368a5316bca3c362cc9931355bf1",
+    "size": 34
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/os-prober.conf",
+    "sha256": "d7c26643aa5c419f786c5fa9d18227be9911ae544d59e42d563d6cb3b4e829a4",
+    "size": 40
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/pam.conf",
+    "sha256": "08525589a6a74d78a0ac8909502c1f3320a5eb3144b9b44424165420712ad542",
+    "size": 70
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/setup.conf",
+    "sha256": "960c2f5cdcf57059fd2cff3c6e6ffb34bfa7fb9e4a7e61ded1a39752bed5262f",
+    "size": 33
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm-ostree/tmpfiles.d/systemd.conf",
+    "sha256": "3099ef9999693ace1f3eb7dc1c531398a12843e382794dbc5661cb4c9926a592",
+    "size": 84
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/lib/rpm/macros.d/macros.rpm-ostree",
+    "sha256": "a31c3ae010657f96ca91b54b91cc2faec8b3d511b0507306edc6575d60d89b64",
+    "size": 24
+   },
+   {
+    "class": "rpm_database",
+    "path": "usr/lib/sysimage/rpm-ostree-base-db/rpmdb.sqlite",
+    "sha256": "119feef0cbcbc19cfce0405bd3d3fcc02616838e074e6137c95e8d3456b250b3",
+    "size": 20099072
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/systemd/system-preset/85-bootc-bootloader-update.preset",
+    "script": 2,
+    "sha256": "9edb99868d7ea891f5f68f7e2cf6ac7daa73b328e8bfdb03ffadddc533c60153",
+    "size": 33
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/systemd/system-preset/85-bootc.preset",
+    "script": 1,
+    "sha256": "e3edd329db23737c20b811a6fa45b8191666ae78338a347efbff9890d239b88f",
+    "size": 172
+   },
+   {
+    "class": "recipe_add_file_equals_shipped_source",
+    "path": "usr/lib/systemd/system/atomic-update-ca-trust.service",
+    "sha256": "ca53082b049a40a098cb60349511920ff02b95a400398acdd156fc78dda7f25d",
+    "size": 2535,
+    "source": "usr/share/doc/bootc-base-imagectl/manifests/minimal/atomic-update-ca-trust.service"
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/tmpfiles.d/bootc-base-rpmstate.conf",
+    "script": 10,
+    "sha256": "2dd8ea0e27ce15f7182dc9d358dbeead11880dec0fd7aefc9511ede98aa96680",
+    "size": 100
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/lib/tmpfiles.d/konflux-buildinfo-contentsets.conf",
+    "script": 10,
+    "sha256": "43d9c01a06c1a1abe4e03ff0cea0a0e5366d4358b4695f4dbe09f23757d9d24c",
+    "size": 385
+   },
+   {
+    "class": "rpm_ostree_generated_tmpfiles",
+    "path": "usr/lib/tmpfiles.d/rpm-ostree-0-integration-opt-usrlocal.conf",
+    "sha256": "e4ed48d9a9b95c154bb06556ce8b878da64a24ccb49ff55e976a49715a4ab0d0",
+    "size": 262
+   },
+   {
+    "class": "rpm_ostree_generated_tmpfiles",
+    "path": "usr/lib/tmpfiles.d/rpm-ostree-0-integration.conf",
+    "sha256": "f03c7703669ff2e6b9c8bde60bddf772a78bb9b0ca7b3b9770375c1f6fef89cf",
+    "size": 870
+   },
+   {
+    "class": "rpm_ostree_generated_tmpfiles",
+    "path": "usr/lib/tmpfiles.d/rpm-ostree-autovar.conf",
+    "sha256": "3864b37ac8d1596b9178912cfc01b547837a0b8b444a65e93728e06c89c9cc85",
+    "size": 939
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/libexec/bootc-base-imagectl",
+    "sha256": "0484c99bc6ac0c5d5738b9ee82a56dc76a42dd888ecb6cbe7d5d511f76461457",
+    "size": 10979
+   },
+   {
+    "class": "authselect_state",
+    "path": "usr/share/authselect/vendor/local/nsswitch.conf",
+    "sha256": "d7454cc5fa0b4c2d5b5b88ef4ed16b256f1086d2ec7818de90bc4e8a9f3685a4",
+    "size": 684
+   },
+   {
+    "class": "authselect_state",
+    "path": "usr/share/authselect/vendor/nis/nsswitch.conf",
+    "sha256": "a52fbd4a0e55a3eaf987e7f0dfbb286730c6bba0d9ee27d54a9f5ca8067e9ebb",
+    "size": 756
+   },
+   {
+    "class": "authselect_state",
+    "path": "usr/share/authselect/vendor/sssd/nsswitch.conf",
+    "sha256": "0eeec62a27f0bd1cd0515d55643caced3834447ea879ae185aebc14c72251a2a",
+    "size": 909
+   },
+   {
+    "class": "authselect_state",
+    "path": "usr/share/authselect/vendor/winbind/nsswitch.conf",
+    "sha256": "c11181de9376f8735bb3476c08a9424cdd558920ba43ccf49a382704b422328d",
+    "size": 716
+   },
+   {
+    "class": "build_info",
+    "path": "usr/share/buildinfo/labels.json",
+    "sha256": "07a62de73ee488e7210acae548f8b2e8500586f3bac6d5c8612e748339dbb8a6",
+    "size": 616
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/share/dnf5/libdnf.conf.d/20-ostree-installonlypkgs.conf",
+    "script": 4,
+    "sha256": "903d61b99ad241994ba08529c8e20c32f51147d2e8fb4e15122af066adf10f42",
+    "size": 26
+   },
+   {
+    "class": "recipe_text_reproduced",
+    "path": "usr/share/dnf5/libdnf.conf.d/20-ostree-protect_running_kernel.conf",
+    "script": 4,
+    "sha256": "2cb82732c4b5bc8f1269830be9846c8d30971c67b3593e47bbd6bd69a89e79bf",
+    "size": 36
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/eln/20-rhel.toml",
+    "sha256": "2a5bae3283c041af5c68f398c45b285fa7ac7fc063ffedc30fc12f4f0e66d034",
+    "size": 31
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/eln/bootc-install.yaml",
+    "sha256": "fb30669e6588078f376dae95f6aadd9ab57241c01bce7badf4d2951c4156577e",
+    "size": 72
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/eln/manifest.yaml",
+    "sha256": "2e969eb4f9884ee9e383458b67974584386378207513d48e1575f954b6f62fdf",
+    "size": 296
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/fedora-eln.yaml",
+    "sha256": "e75b38379aca9cf1206d09d452057a71de9b7dbdfec8339ca1b0dd0f70eb63f1",
+    "size": 100
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/fedora-includes/eln.yaml",
+    "sha256": "ed4cf32265b1f1b724192ae5bf1abdad2fcaa3349d70a7f3e4a252efa713e660",
+    "size": 381
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/fedora-includes/generic.yaml",
+    "sha256": "49747ede49ef42fdb67a034c7a228b57334533971c391ce6cd667737d1355421",
+    "size": 318
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/iot.yaml",
+    "sha256": "61dae2dcc34e90f3440285c511309c55b6e5133ad49c5eb4718f9770db261ba9",
+    "size": 61
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/iot/manifest.yaml",
+    "sha256": "86c963947e8ebaa45a8c073690e9a90331e362bfc5a2e495d3a8cb05d3116116",
+    "size": 1031
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal-plus.hidden.yaml",
+    "sha256": "a11f08f0d1b6bad103b5f49d750ed343fff0dfb3b12941158d8cb5f27c354f32",
+    "size": 73
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal-plus/manifest.yaml",
+    "sha256": "660be80e07a26f64a374f9f48199fd592aece2b23a3564e3dd9036f16f103bba",
+    "size": 1433
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal.yaml",
+    "sha256": "4570c9f3a00d53f6efe68b967782e80d598e186725a58c755b238df8d4ec13f1",
+    "size": 68
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/atomic-update-ca-trust.service",
+    "sha256": "ca53082b049a40a098cb60349511920ff02b95a400398acdd156fc78dda7f25d",
+    "size": 2535
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/basic-fixes.yaml",
+    "sha256": "0d2136199ab05e5fc6b2beadc51443c97db31c00c7c099f8eb63fac198dafce4",
+    "size": 1770
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/bootc.yaml",
+    "sha256": "991fb36ec17ecc20fe9696c8e9b3b8299f0ae01a9f900571898364d693a698a7",
+    "size": 455
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/bootupd.yaml",
+    "sha256": "c7df76ccc0a1039f3eb122523c1f4f5eb2709ae5fa76c005c6c38359fe803afc",
+    "size": 1255
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/ca-trust.yaml",
+    "sha256": "d535335c9809b62e333962fa5b2b6aae78175421343f85eecca416dd686e1750",
+    "size": 1046
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/check-passwd-nobody.yaml",
+    "sha256": "7e67f1b63b057a53534c6c38c1e8b8ed4e47568fdb5c18701a915c29137486da",
+    "size": 113
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/check-passwd.yaml",
+    "sha256": "667e3c56e96aee1ed5479158f670be1368d599120b9ac5176f388a8b570cc5c0",
+    "size": 99
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/finalize.d/01-var.sh",
+    "sha256": "e34219f95cde0c295d3420d6f722868d3d9eb6c90309a786cd111694733c47c2",
+    "size": 232
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/group",
+    "sha256": "07e033f8a5f735beb0de4a05f7b1f577543b4887bc53a5727b30f41daac5db54",
+    "size": 708
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/group-nobody",
+    "sha256": "6b5d21790b36f2cea5bd5cbea8485508a81b74e3b8fe2a3ee993c7f59628b995",
+    "size": 144
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/grub2-removals.yaml",
+    "sha256": "0a7a64dc395e6e4ec829202e138128ac610b886a35f4f0a8b5d338c2f16b75f6",
+    "size": 440
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/initramfs.yaml",
+    "sha256": "f338b830a815b4562dcab176057509e340497313cdf5f36fa766421d01e8575c",
+    "size": 1266
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/kernel-install.yaml",
+    "sha256": "bc75cb70abba7ea2a6ecc86390986cf8ec57611db79c8e12dc906e026d6cf224",
+    "size": 1462
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/kernel.yaml",
+    "sha256": "3529e1a9eaa840abdfa1596d5890f42ad3389d6a75494db0cf76be8e38f808c2",
+    "size": 270
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/manifest.yaml",
+    "sha256": "7e42f69fb32e9e1780c9532c9d16703d3c59acc934c670d4c2e3f3f6b4a979be",
+    "size": 1315
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/ostree.yaml",
+    "sha256": "ee1c3adc8eae3d88894de55428e01e5d9248caa48c12db5e456a1b4e7327dae1",
+    "size": 287
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/passwd",
+    "sha256": "686ad95d9950ed952cd5352dfdd4352ba1ea6e357ed5ee115e592ef70613a615",
+    "size": 1815
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/passwd-nobody",
+    "sha256": "1c19a1f59934d08f8f8e63e9a56a6bc9e6ccbcebf090d38b46c2a70b55195dcf",
+    "size": 242
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/postprocess-conf.yaml",
+    "sha256": "9c89c6a82b989a782d8a88a1b987d7e991a21bcde5800fcb822ea78a6910d300",
+    "size": 1042
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/systemd-presets.yaml",
+    "sha256": "20bb68db902b3409fa1e7eef45ca56992892aabf3b269828145971071105796a",
+    "size": 1605
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/minimal/tmpfiles.yaml",
+    "sha256": "96a7edb764bfcb17eacddf7de845c26ef89742751fdbd221e8e2f2e0dde21dfe",
+    "size": 832
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard.yaml",
+    "sha256": "9cba8fee32ac8c6fe574592155620cb44d53f4c2abaf4593d74c6abac44212e9",
+    "size": 349
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/bootc-generic-growpart",
+    "sha256": "e568ea4562fd08bed57ce0c5b8e10ca3a872126c73a6e8cb3fcae090bc7b33e4",
+    "size": 1635
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/bootc-generic-growpart.service",
+    "sha256": "1fc3c7a907077ba949fb2b5409ebdb677e2bf78026dabc89dd533cce619c0da2",
+    "size": 777
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/coreos-user-experience.yaml",
+    "sha256": "dd68c4ea8a091f59aaee8e5b53935035ae68efbc41cb99671daebd3643717925",
+    "size": 890
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/generic-growfs.yaml",
+    "sha256": "bd3311a549736c0b65a36cc1bf1d0e646ff7750ecf943f78d4a937ad8a840cc3",
+    "size": 489
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/initramfs-full.yaml",
+    "sha256": "bca3b4e3043ac210e066f6c1dbaf1e640159db00bff115fd658f68fd35b6a0de",
+    "size": 695
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/manifest.yaml",
+    "sha256": "2ad84dcc7e368779553e565e3b1c41605511e5570d5dc6f8b9e0e0811c8f7605",
+    "size": 2857
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/networking-tools.yaml",
+    "sha256": "7c5f3cb0a5fc6cd831916a5217a4550384ad0d279b3018b01e210a4ca6025e30",
+    "size": 698
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/persistent-journal.yaml",
+    "sha256": "0585b73a276f41787ae40a124d7f9454b7cd2cc01974321b355cddfaf6301359",
+    "size": 724
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/system-configuration.yaml",
+    "sha256": "41f44a7c9d6cce035e83cfef4f7fd0bdd1061d7268c8870ff73ea4482f2e46c1",
+    "size": 1075
+   },
+   {
+    "class": "bootc_base_imagectl_files",
+    "path": "usr/share/doc/bootc-base-imagectl/manifests/standard/systemd-presets.yaml",
+    "sha256": "dd5ed49f63486d00de7c80ee61770d82696de2c22d928452e4fde10f2517c28f",
+    "size": 487
+   },
+   {
+    "class": "ostree_bootupd_rpmostree_metadata",
+    "path": "usr/share/rpm-ostree/treefile.json",
+    "sha256": "c76fff336673fdd416fda0d53689785e83f418753a98dbfdfa698b102242dea0",
+    "size": 8219
+   }
+  ],
+  "total": 107
+ },
+ "work": "fedora_trace: initramfs payload comparison and cause evidence for the unattested files of candidate A (inert, offline)"
+}
