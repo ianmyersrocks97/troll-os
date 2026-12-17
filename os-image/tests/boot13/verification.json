@@ -2,15 +2,15 @@
   "apparmor": "NOT_RUN",
   "guest": "NOT_RUN",
   "host_sources_lf_sha256": {
-    "boot.lock.json": "5ab717fbb4c78a60e72d01d3879f23229856d0184f88e78b76b350b1f77d7945",
-    "bundle.py": "e2b359d0a6f0fe896a9f28e96be47ec2d1ef4349e9d5838c06e673ef8c5a1c3a",
-    "test_boot13.py": "5593d476340af30123dedb18e539195decca4b2c5aca7a4d792d9a7b31526c55",
-    "verify.py": "acd964df4287a1334ab4cb4566387923927a9c9122554e35a7c3ad844d678e09"
+    "boot.lock.json": "bc847d9708134096e0cc9b91f08d4c0d10c12873d23c37ee5c8ebf58e9d124e4",
+    "bundle.py": "aa7c1db189b9d90ef0fb8506f5cfb71a9a892cf0c68b7e3f244d9a024602bbc4",
+    "test_boot13.py": "6b21a99d4e4e09e1dfefa1e74d9542119ff0140e64aadfd2094bd3578ad844c2",
+    "verify.py": "4492c47c0837fb9866f8fe58df300caff1a29b45f4b7087cc78474192d969613"
   },
   "media_bytes": 92160,
-  "media_sha256": "acc7b87915a2c1ed58e29f3c551d18dccc5570fd9fd9519129d0dbf4068c06d7",
+  "media_sha256": "82eee57952f0c9eaf5eaee9a549ca8b6f2bb145402658ba4601a44de79093317",
   "members": 12,
-  "overlay_sha256": "d3b30e7a257aaf84c86094a3b9743201e9e05f9d1824ce279f344a9893da2ea9",
+  "overlay_sha256": "081bcaf36d133698eda9457970bcdd1a90060c65448f3af8c054a6f9079dadf2",
   "package_plan_sha256": "7e43425b58ba965bbd331977b623d4350977b28cb40b0836646f7a1a7946ed22",
   "release": "BLOCKED",
   "schema": "boot13-offline-evidence-v1",
@@ -24,11 +24,11 @@
   "vm": "NOT_RUN",
   "host_checks": {
     "win": {
-      "passed": 20,
-      "skipped": 1
+      "passed": 22,
+      "skipped": 2
     },
     "wsl": {
-      "passed": 21,
+      "passed": 24,
       "skipped": 0
     }
   }

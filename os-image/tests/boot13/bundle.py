@@ -13,7 +13,7 @@ import frames as f
 
 ROOT = Path("D:/hive-work/genesis-1217" if os.name == "nt" else "/mnt/d/hive-work/genesis-1217")
 SCRATCH = ROOT.parent / "genesis-checks-1217/boot13"
-TARGET = SCRATCH / "boot13-fix2.tar"  # create-only; boot13.tar is the spent boot13 overlay
+TARGET = SCRATCH / "boot13-fix3.tar"  # create-only; boot13.tar and boot13-fix2.tar are spent overlays
 LOCK = HERE / "boot.lock.json"
 APPROVAL = ROOT / "ledger/overseer/packets/W14-GUEST/a1/approval.md"
 EMITTER = "usr/libexec/hexgenie-product-probe/"

@@ -96,13 +96,23 @@ def cmdline(raw):
     return f.challenge(keys[0].partition(b"=")[2].decode("ascii"))
 
 
+def capability(raw, key):
+    values = [s.split(b":", 1)[1].strip() for s in raw.splitlines() if s.startswith(key + b":")]
+    f.need(len(values) == 1 and re.fullmatch(b"[0-9a-f]{16}", values[0]), "cap-format")
+    return int(values[0], 16)
+
+
 def process_status(raw):
-    for key, expected in ((b"CapEff", CAPS), (b"CapAmb", 0), (b"CapBnd", CAPS), (b"CapPrm", CAPS)):
-        values = [s.split(b":", 1)[1].strip() for s in raw.splitlines() if s.startswith(key + b":")]
-        f.need(len(values) == 1 and re.fullmatch(b"[0-9a-f]{16}", values[0])
-               and int(values[0], 16) == expected, "capabilities")
+    """Exactly kill, setgid and setuid in the bounding, permitted and effective sets; none inherited.
+    Each set and direction has its own code: '-extra' is a privilege leak, '-missing' a lost capability."""
+    for key, name in ((b"CapBnd", "bnd"), (b"CapPrm", "prm"), (b"CapEff", "eff")):
+        value = capability(raw, key)
+        f.need(not value & ~CAPS, "cap-" + name + "-extra")
+        f.need(value == CAPS, "cap-" + name + "-missing")
+    f.need(capability(raw, b"CapAmb") == 0, "cap-ambient")
+    f.need(capability(raw, b"CapInh") == 0, "cap-inheritable")
     f.need([s.split() for s in raw.splitlines() if s.startswith(b"NoNewPrivs:")]
-           == [[b"NoNewPrivs:", b"1"]], "privileges")
+           == [[b"NoNewPrivs:", b"1"]], "no-new-privs")
 
 
 def identity():

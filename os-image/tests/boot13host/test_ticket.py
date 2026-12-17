@@ -99,12 +99,12 @@ class Receipt(TestCase):
         self.verifier.f=SimpleNamespace(PHASES=("identity",),CODES=frozenset({"network"}),EXEC=frozenset())
         for line,want in ((b"\nHX_BOOT13_STAGE:identity:network\n",["identity","network"]),
                           (b"\nHX_BOOT13_STAGE:secret:customer-text\r\n",["other","other"])):
-            with self.assertRaisesRegex(ValueError,"boot identifier"):
+            with self.assertRaisesRegex(ValueError,"^guest stage "+":".join(want)+"$"):
                 self.consume(line+tail)
             self.assertEqual(self.witness["serial_check"]["stages"],[want])
             self.assertEqual(self.witness["serial_check"]["counts"]["stage"],1)
         self.assertNotIn("customer",str(self.witness))
-        with self.assertRaisesRegex(ValueError,"failure marker"):
+        with self.assertRaisesRegex(ValueError,"^guest stage identity:network$"):
             self.consume(self.console+b"HX_BOOT13_STAGE:identity:network\n")
         self.assertFalse(self.verifier.verify.called)
 
@@ -124,11 +124,38 @@ class Receipt(TestCase):
                           (b"\nHX_BOOT13_STAGE:import:EACCES\n",["import","other"]),
                           (b"\nHX_BOOT13_STAGE:identity:caps\n",["identity","other"]),
                           (b"\nHX_BOOT13_STAGE:nowhere:exec\n",["other","other"])):
-            with self.assertRaisesRegex(ValueError,"boot identifier"):
+            with self.assertRaisesRegex(ValueError,"^guest stage "+":".join(want)+"$"):
                 self.consume(line+tail)
             self.assertEqual(self.witness["serial_check"]["stages"],[want])
-        with self.assertRaisesRegex(ValueError,"failure marker"):
+        with self.assertRaisesRegex(ValueError,"^guest stage exec:timeout$"):
             self.consume(self.console+b"HX_BOOT13_STAGE:exec:timeout\n")
+        self.assertFalse(self.verifier.verify.called)
+        self.assertFalse(self.verifier.verify_notes_only.called)
+
+    def test_boot13_attempt2_console_names_the_stage(self):
+        """Attempt 2 printed one stage line then powered down (91 bytes, no boot record). The verdict fell
+        through to 'guest boot identifier missing or ambiguous'; it must name the stage pair instead."""
+        sys.path.insert(0,str(HERE.parent/"boot13"))
+        try:
+            import frames
+        finally:
+            sys.path.pop(0)
+        self.verifier.f=frames
+        tail=b"\x1b[!p\x1b]104\x07\x1b[?7h[    7.012345] reboot: Power down\r\n"
+        for line,reason in ((frames.stage("identity",ValueError("cap-prm-missing")),
+                             "guest stage identity:cap-prm-missing"),
+                            (b"\nHX_BOOT13_STAGE:identity:capabilities\n","guest stage identity:other"),
+                            (b"\nHX_BOOT13_STAGE:Identity:cap-prm-missing\n","guest stage unparsed"),
+                            (b"\nhx_boot13_stage:identity:cap-prm-missing\n","guest stage unparsed")):
+            with self.subTest(reason=reason):
+                self.witness.clear()
+                with self.assertRaises(ValueError) as caught:
+                    self.consume(line+tail)
+                self.assertEqual(str(caught.exception),reason)
+                self.assertEqual(self.witness["serial_check"]["counts"]["stage"],1)
+                self.assertEqual(self.witness["serial_check"]["counts"]["poweroff"],1)
+                self.assertIn("stages",self.witness["serial_check"])
+                self.assertNotIn("Power",str(self.witness))
         self.assertFalse(self.verifier.verify.called)
         self.assertFalse(self.verifier.verify_notes_only.called)
 

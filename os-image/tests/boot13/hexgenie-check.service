@@ -13,8 +13,9 @@ FailureAction=poweroff
 
 [Service]
 Type=oneshot
-User=root
-Group=root
+# No User=/Group=: a system unit already runs as root. With User= set and any seccomp option below
+# (RestrictAddressFamilies, RestrictSUIDSGID, LockPersonality), systemd 255+ (guest: 257) drops CAP_SETUID
+# from the permitted set after seccomp unless it is ambient, so the Notes child could not change uid.
 NoNewPrivileges=yes
 CapabilityBoundingSet=CAP_KILL CAP_SETGID CAP_SETUID
 RestrictAddressFamilies=AF_UNIX

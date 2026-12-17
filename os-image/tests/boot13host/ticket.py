@@ -126,16 +126,20 @@ def stages(console, vocab):
 
 def consume(console,issued,expected,now,seen,verifier,witness):
     diag = witness["serial_check"] = diagnostics(console)
-    if STAGE in console:
+    if diag["counts"]["stage"]:  # Same case-folded test as the count, so a counted marker is never skipped.
         diag["stages"] = stages(console, verifier.f)
     observed = observed_ids(console)
     # This is also done for diagnostics, noncanonical records, or replies to a wrong challenge.
     for value in sorted(observed):
         seen.burn(value)
+    # A stage line is a guest stop that never prints a boot record: report it before the identifier check.
+    # Only the enum pairs from stages() reach the reason, never console text.
+    if diag["counts"]["stage"]:
+        raise ValueError("guest stage " + (",".join(p + ":" + c for p, c in diag["stages"]) or "unparsed"))
     need(len(observed)==1,"guest boot identifier missing or ambiguous")
     boot = next(iter(observed))
     witness["boot_id_sha256"] = key(boot)
-    need(not any(diag["counts"][k] for k in ("panic","stock","oom","unpack","traceback","emergency","stage")),
+    need(not any(diag["counts"][k] for k in ("panic","stock","oom","unpack","traceback","emergency")),
          "guest failure marker")
     if diag["counts"]["product_refusal"]:
         diagnostic = verifier.verify_notes_only(issued,expected,console,now,seen)

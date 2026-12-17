@@ -9,11 +9,11 @@ executed during development. Product release remains blocked.
 ## Inputs and identity
 
 The sealed overlay lives at
-`D:\hive-work\genesis-checks-1217\boot13\boot13-fix2.tar`. It contains 12
+`D:\hive-work\genesis-checks-1217\boot13\boot13-fix3.tar`. It contains 12
 regular USTAR entries, 92,160 bytes, SHA-256
-`acc7b87915a2c1ed58e29f3c551d18dccc5570fd9fd9519129d0dbf4068c06d7`
-(overlay `d3b30e7a257aaf84c86094a3b9743201e9e05f9d1824ce279f344a9893da2ea9`).
-The earlier `boot13.tar` is the spent first-boot overlay and is kept unchanged.
+`82eee57952f0c9eaf5eaee9a549ca8b6f2bb145402658ba4601a44de79093317`
+(overlay `081bcaf36d133698eda9457970bcdd1a90060c65448f3af8c054a6f9079dadf2`).
+The earlier `boot13.tar` and `boot13-fix2.tar` are spent overlays and are kept unchanged.
 `boot.lock.json` pins the individual files and companion media hashes.
 It includes both systemd units, the guest supervisor and marker helpers,
 a compact package measurement, the original six product-emitter files
@@ -143,6 +143,15 @@ exit status 1, so passing runs and Notes-only diagnostics stay clean.
 Kernel arguments and `systemd.show_status=0` are unchanged. No stage
 line at all now means systemd could not attach stdout to `/dev/ttyS0`.
 
+The privilege boundary reports each sub-cause separately: `cap-bnd-`, `cap-prm-` and
+`cap-eff-` followed by `extra` (a capability outside kill/setgid/setuid) or `missing`,
+then `cap-ambient`, `cap-inheritable`, `cap-format` and `no-new-privs`. Attempt 2 stopped at
+the old single code `identity:capabilities`. The cause was `User=root` in the check unit. When
+`User=` is set alongside seccomp options and `CAP_SYS_ADMIN` is not kept, systemd 255+
+drops `CAP_SETUID` from the permitted set, so the Notes child could not change uid.
+This was reproduced with `systemd-run` on systemd 255. The guest's 257.13 executor has the same path.
+The unit no longer sets `User=` or `Group=`. A system service runs as root by default.
+
 ## Offline replay
 
 From `D:\hive-work\genesis-1217`, the Windows and WSL commands below
@@ -160,9 +169,9 @@ wsl.exe -d hexgenie -u hexgenie --exec /usr/bin/python3 -IB -S os-image/tests/bo
 
 Only if the target is absent, `bundle.py --build` creates the fixed file
 exclusively and verifies the complete readback. The controls reject a
-changed approval, lock or STOP marker. WSL passed 21 tests; Windows
-passed 20 and skipped the one that runs the exec hook under the Linux
-`dash`. They cover synthetic positive and negative records, membership,
+changed approval, lock or STOP marker. WSL passed 24 tests; Windows
+passed 22 and skipped two: the exec hook under the Linux `dash` and the
+real-procfs capability parse. They cover synthetic positive and negative records, membership,
 package state, replay, challenge mismatch, stamp, content, role
 separation, refusal behavior and every stage marker path. `verification.json` separates that evidence from the
 outstanding real-boot checks. AppArmor transitions, systemd-owned append

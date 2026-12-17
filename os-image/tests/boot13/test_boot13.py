@@ -172,12 +172,66 @@ class GuestContract(unittest.TestCase):
                 accept.cmdline(bad)
 
     def test_supervisor_capabilities(self):
-        ok = b"CapEff:\t00000000000000e0\nCapAmb:\t0000000000000000\nCapPrm:\t00000000000000e0\n"
-        ok += b"CapBnd:\t00000000000000e0\nNoNewPrivs:\t1\n"
+        ok = b"CapInh:\t0000000000000000\nCapEff:\t00000000000000e0\nCapAmb:\t0000000000000000\n"
+        ok += b"CapPrm:\t00000000000000e0\nCapBnd:\t00000000000000e0\nNoNewPrivs:\t1\n"
         accept.process_status(ok)
         for bad in (ok + ok, ok.replace(b"e0", b"e1"), ok.replace(b":\t1", b":\t0"), b""):
             with self.assertRaises(ValueError):
                 accept.process_status(bad)
+
+    def test_capability_failures_name_their_set(self):
+        """boot13 attempt 2 stopped at identity:capabilities. Each set and direction now has its own code."""
+        ok = (b"CapInh:\t0000000000000000\nCapPrm:\t00000000000000e0\nCapEff:\t00000000000000e0\n"
+              b"CapBnd:\t00000000000000e0\nCapAmb:\t0000000000000000\nNoNewPrivs:\t1\n")
+        # The first case is the real systemd 255 result for the old unit (User=root plus seccomp options),
+        # reproduced with systemd-run in WSL: CAP_SETUID gone from permitted and effective.
+        prm, eff = b"CapPrm:\t00000000000000e0", b"CapEff:\t00000000000000e0"
+        cases = ((((prm, b"CapPrm:\t0000000000000060"), (eff, b"CapEff:\t0000000000000060")), "cap-prm-missing"),
+                 (((eff, b"CapEff:\t0000000000000060"),), "cap-eff-missing"),
+                 (((eff, b"CapEff:\t00000000002000e0"),), "cap-eff-extra"),
+                 (((b"CapBnd:\t00000000000000e0", b"CapBnd:\t000001ffffffffff"),), "cap-bnd-extra"),
+                 (((b"CapBnd:\t00000000000000e0", b"CapBnd:\t0000000000000060"),), "cap-bnd-missing"),
+                 (((prm, b"CapPrm:\t00000000000000e1"),), "cap-prm-extra"),
+                 (((b"CapAmb:\t0000000000000000", b"CapAmb:\t0000000000000080"),), "cap-ambient"),
+                 (((b"CapInh:\t0000000000000000", b"CapInh:\t0000000000000020"),), "cap-inheritable"),
+                 (((b"CapInh:\t0000000000000000\n", b""),), "cap-format"),
+                 (((b"CapBnd:\t00000000000000e0", b"CapBnd:\t00000000000000E0"),), "cap-format"),
+                 (((b"NoNewPrivs:\t1", b"NoNewPrivs:\t0"),), "no-new-privs"))
+        for edits, code in cases:
+            with self.subTest(code=code):
+                raw = ok
+                for old, new in edits:
+                    self.assertIn(old, raw)
+                    raw = raw.replace(old, new)
+                with self.assertRaisesRegex(ValueError, "^" + code + "$"):
+                    accept.process_status(raw)
+                self.assertIn(code, f.CODES)
+                self.assertEqual(f.stage("identity", ValueError(code)), b"\nHX_BOOT13_STAGE:identity:" + code.encode() + b"\n")
+        self.assertFalse({"capabilities", "privileges"} & f.CODES)
+
+    @unittest.skipUnless(os.path.exists("/proc/self/status"), "needs a Linux procfs")
+    def test_capability_fields_parse_real_procfs(self):
+        raw = Path("/proc/self/status").read_bytes()
+        for key in (b"CapInh", b"CapPrm", b"CapEff", b"CapBnd", b"CapAmb"):
+            self.assertGreaterEqual(accept.capability(raw, key), 0)
+
+    def test_check_unit_keeps_setuid_under_seccomp(self):
+        """systemd 255+ drops CAP_SETUID from permitted after seccomp when User= is set, CAP_SETUID is not
+        ambient and CAP_SYS_ADMIN is not kept. Reproduced in WSL (systemd 255); the guest runs 257.13,
+        whose executor carries the same "Failed to drop CAP_SETUID" path. The Notes child needs setuid."""
+        config = configparser.ConfigParser(strict=False, interpolation=None)
+        config.read_string((HERE / "hexgenie-check.service").read_text())
+        service = config["Service"]
+        seccomp = {"RestrictAddressFamilies", "RestrictSUIDSGID", "LockPersonality", "SystemCallFilter",
+                   "SystemCallArchitectures", "MemoryDenyWriteExecute", "RestrictNamespaces", "RestrictRealtime",
+                   "ProtectKernelModules", "ProtectKernelTunables", "ProtectClock", "ProtectHostname"}
+        self.assertTrue({k.lower() for k in seccomp} & set(service))
+        self.assertEqual(service["CapabilityBoundingSet"].split(), ["CAP_KILL", "CAP_SETGID", "CAP_SETUID"])
+        self.assertNotIn("user", service)
+        self.assertNotIn("group", service)
+        self.assertNotIn("dynamicuser", service)
+        self.assertNotIn("ambientcapabilities", service)
+        self.assertEqual(accept.CAPS, 0xe0)
 
     def test_111_exact_packages(self):
         pinned = json.loads(bundle.measurement())

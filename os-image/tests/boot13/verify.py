@@ -11,10 +11,10 @@ from types import ModuleType
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 PRODUCT = HERE.parent / "product_probe.py"
-LOCK_PIN = "5ab717fbb4c78a60e72d01d3879f23229856d0184f88e78b76b350b1f77d7945"
+LOCK_PIN = "bc847d9708134096e0cc9b91f08d4c0d10c12873d23c37ee5c8ebf58e9d124e4"
 NOTES = HERE.parent / "linux_notes13"
-MEDIA = "acc7b87915a2c1ed58e29f3c551d18dccc5570fd9fd9519129d0dbf4068c06d7"
-OVERLAY = "d3b30e7a257aaf84c86094a3b9743201e9e05f9d1824ce279f344a9893da2ea9"
+MEDIA = "82eee57952f0c9eaf5eaee9a549ca8b6f2bb145402658ba4601a44de79093317"
+OVERLAY = "081bcaf36d133698eda9457970bcdd1a90060c65448f3af8c054a6f9079dadf2"
 
 
 def checked(path, pin):
@@ -38,7 +38,7 @@ def trusted(path, pin):
         sys.path[:] = old
 
 
-f = trusted(HERE / "frames.py", "081209e3cffe7cdd2c86649724277ecd51b4a7fc89a2a37ef4289d70e36e9542")
+f = trusted(HERE / "frames.py", "459a1cd42de21a50ce83c5c9e0a381242aff930e0100fe48fd4c3434212b7fce")
 probe = trusted(PRODUCT, "1690a9becb17e2f836bfe8a7509fdad36e62efde28f12e6582dee239595f1e70")
 
 

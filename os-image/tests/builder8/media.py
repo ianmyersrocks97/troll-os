@@ -14,7 +14,7 @@ from payload import HX_ARCHIVE, HX_MAX, hx_json, hx_path, hx_payload, hx_require
 HERE = Path(__file__).resolve().parent
 CHECKS = HERE.parents[3]/"genesis-checks-1217"
 PINNED = {
-    "boot13/boot13-fix2.tar": (92160,"acc7b87915a2c1ed58e29f3c551d18dccc5570fd9fd9519129d0dbf4068c06d7",12),
+    "boot13/boot13-fix3.tar": (92160,"82eee57952f0c9eaf5eaee9a549ca8b6f2bb145402658ba4601a44de79093317",12),
     "runtime13/runtime-a.tar": (42250240,"586c37d7e753d20b660f9dc5250c411e07100340472ccbe3a4a511f98cfa97e2",758),
     "linux-notes13/notes13.tar": (40960,"f86b643e1e23661446b0c476a6c7a2955c5144936f3757737894f18ae29c65f9",6),
     "policy13/policy-a.tar": (1679360,"4601a16bb8e4fc997bfca8af18274df442993572846002f88e680822ec2cbf5b",2),

@@ -46,11 +46,12 @@ PHASES = ("identity", "measure", "claim", "product", "notes", "postflight", "imp
 EXEC = frozenset(("usage", "lib", "chdir", "exec", "limits", "stdout", "group", "user", "caps", "nnp",
                   "seccomp", "timeout", "signal", "oom", "other"))
 CODES = frozenset((
-    "STOP", "alternate-boot", "boot-command", "capabilities", "challenge-channel", "claim", "claim-readback",
+    "STOP", "alternate-boot", "boot-command", "cap-ambient", "cap-bnd-extra", "cap-bnd-missing", "cap-eff-extra",
+    "cap-eff-missing", "cap-format", "cap-inheritable", "cap-prm-extra", "cap-prm-missing", "challenge-channel", "claim", "claim-readback",
     "cmdline", "console", "debian-guest", "dpkg", "dpkg-fields", "dpkg-state", "file-kind", "file-race",
     "image-id", "init", "measurement-lock", "network", "notes-exit", "notes-overflow", "notes-supervisor",
     "notes-timeout", "overlay-mode", "ownership", "package-data", "package-link", "package-set", "path-lock",
-    "postflight", "privileges", "read", "serial", "serial-write", "base64", "boot-id", "canonical", "challenge",
+    "postflight", "no-new-privs", "read", "serial", "serial-write", "base64", "boot-id", "canonical", "challenge",
     "comparison", "digest", "frame", "frame-length", "message", "notes-header", "notes-length",
     "product-header", "product-inventory", "EPERM", "ENOENT", "ESRCH", "EINTR", "EIO", "ENXIO", "E2BIG",
     "EBADF", "ECHILD", "EAGAIN", "ENOMEM", "EACCES", "EBUSY", "EEXIST", "ENODEV", "ENOTDIR", "EISDIR",
