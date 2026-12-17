@@ -28,7 +28,7 @@ class Local(broker.Endpoint):
 def serving(hold=False):
     with Local((broker.sc.LOOPBACK,0),broker.Handler) as node:
         node.error = node.fault = None
-        node.hits = node.unstarted_resets = 0
+        node.hits = node.unstarted_resets = node.denied_catalogues = node.closed_catalogues = 0
         node.sent, node.entered, node.resume = threading.Event(), threading.Event() if hold else None, threading.Event()
         t = threading.Thread(target=node.serve_forever, args=(.03,))
         t.start()
@@ -128,6 +128,38 @@ class Transport(unittest.TestCase):
                 self.assertEqual(node.fault,"rejected HTTP request")
                 self.assertEqual(node.hits,0)
                 self.assertFalse(node.sent.is_set())
+
+    def test_rejected_catalogue_cannot_discharge_a_grant(self):
+        with serving() as node, patch.object(broker,"peer_allowed") as peer:
+            node.slot = original = object()
+            with connect(node) as client:
+                client.sendall(b"GET /v1/models HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                data = drain(client)
+            self.assertEqual(data,b"HTTP/1.0 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            self.assertIs(node.slot,original)
+            self.assertEqual((node.hits,node.denied_catalogues,node.closed_catalogues),(0,1,0))
+            self.assertIsNone(node.fault)
+            self.assertFalse(node.sent.is_set())
+            peer.assert_not_called()
+
+    def test_catalogue_disconnect_while_rejecting_only(self):
+        with serving() as node, patch.object(broker.Handler,"end_headers",side_effect=ConnectionResetError()):
+            with connect(node) as client:
+                client.sendall(b"GET /v1/models HTTP/1.0\r\n\r\n")
+                self.assertEqual(drain(client),b"")
+            self.assertEqual((node.denied_catalogues,node.closed_catalogues),(1,1))
+            self.assertIsNone(node.error)
+            self.assertIsNone(node.fault)
+            self.assertFalse(node.sent.is_set())
+
+    def test_bad_catalogue_is_not_the_empty_probe(self):
+        for header in (b"Transfer-Encoding: chunked", b"Content-Length: 2",
+                       b"Content-Length: 0\r\nContent-Length: 0", b"Expect: 100-continue"):
+            with self.subTest(header=header),serving() as node,connect(node) as client:
+                client.sendall(b"GET /v1/models HTTP/1.0\r\n"+header+b"\r\n\r\n")
+                self.assertIn(b"404",drain(client))
+                self.assertEqual(node.fault,"rejected HTTP request")
+                self.assertEqual(node.denied_catalogues,0)
 
     def test_reset_on_actual_request_never_reports_sent(self):
         with serving(True) as node, patch.object(broker,"peer_allowed"):

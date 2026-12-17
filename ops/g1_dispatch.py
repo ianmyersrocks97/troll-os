@@ -179,6 +179,25 @@ class Handler(BaseHTTPRequestHandler):
         self.server.fault = "rejected HTTP request"
         return super().send_error(code, message, explain)
 
+    def do_GET(self):
+        # LiteLLM polls even OpenAI-compatible backends for a catalogue. Reject
+        # just that empty probe without touching a request slot or publishing data.
+        # It may have disconnected while this serial server ran a long completion.
+        if not (self.path == "/v1/models" and not self.headers.get_all("Transfer-Encoding")
+                and not self.headers.get_all("Expect")
+                and self.headers.get_all("Content-Length", []) in ([], ["0"])):
+            self.send_error(404)
+            return
+        self.close_connection = True
+        self.server.denied_catalogues += 1
+        try:
+            self.send_response_only(404)
+            self.send_header("Content-Length", "0")
+            self.send_header("Connection", "close")
+            self.end_headers()
+        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+            self.server.closed_catalogues += 1
+
     def do_POST(self):
         server = self.server
         validated = False
@@ -226,8 +245,8 @@ class Endpoint(HTTPServer):
 
     def finish_request(self, request, client_address):
         # TCP-only startup checks and abandoned connections carry no HTTP grant.
-        # Peek before constructing a handler. Once even one byte has been observed,
-        # all read, peer, grant, response and teardown errors are fatal as before.
+        # Peek before constructing a handler. Once a request starts, only a
+        # rejected, empty catalogue probe may disconnect without failing the trial.
         try:
             first = request.recv(1, socket.MSG_PEEK)
         except (ConnectionResetError, ConnectionAbortedError):
@@ -313,6 +332,7 @@ def service():
             node = stack.enter_context(Endpoint((sc.LOOPBACK,0),Handler))
             node.name, node.slot, node.hits, node.error = name, None, 0, None
             node.fault, node.unstarted_resets, node.sent = None, 0, threading.Event()
+            node.denied_catalogues = node.closed_catalogues = 0
             nodes[name] = node
         backends = sc.g1_backends(*(node.server_port if hasattr(node,'server_port') else node.server_address[1]
                                   for node in nodes.values()))
@@ -377,7 +397,8 @@ def invoke(nodes, gateway, name, job, packet, mode, *, controller=None):
             all(s.fault is None and s.hits == before[n]+int(n == name) for n,s in nodes.items()),
             "incomplete response, transport fault or route escaped or retried")
     trace.update(elapsed_s=round(time.monotonic()-start,3), backend_requests=1, other_backend_requests=0,
-                 unstarted_resets=node.unstarted_resets-initial_resets, response_sent=True)
+                 unstarted_resets=node.unstarted_resets-initial_resets, response_sent=True,
+                 denied_catalogues_total=node.denied_catalogues, closed_catalogues_total=node.closed_catalogues)
     if mode == "disabled":
         require(reply is None and node.disabled and node.error == "backend deliberately disabled",
                 "disabled backend succeeded or had an unexpected failure")
