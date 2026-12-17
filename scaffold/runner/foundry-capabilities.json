@@ -1,0 +1,20 @@
+{
+  "id": "pantheon.wo17.foundry.replay",
+  "version": 1,
+  "origin": "SIM",
+  "mode": "offline-read-only",
+  "recording": "foundry-sim.json",
+  "sha256_lf": "4d8dc14dd07d1e11dfcda1b7afaa1ab3f322f9db75e78cedfffcf068af472f02",
+  "limits": {"bytes": 4096, "samples": 8, "period_ms": 100},
+  "channels": [
+    {"source": "camera simulator", "field": "camera_mean_luma_u8", "unit": "8-bit luma", "range": [0,255]},
+    {"source": "Springwing simulator", "field": "springwing_tilt_mdeg", "unit": "millidegrees", "range": [-180000,180000]}
+  ],
+  "effects": [],
+  "required_grants": [],
+  "network": false,
+  "camera_access": false,
+  "device_discovery": false,
+  "actuation": false,
+  "physical_evidence": null
+}

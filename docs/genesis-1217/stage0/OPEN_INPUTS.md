@@ -12,7 +12,7 @@ Lane: AUDIT, written 2026-12-17. I searched only this worktree (`D:/hive-work/ge
 | E4 | MyR5 source (`MomInc-MBS/coach-app`, Sept 2026 worktree) | **partly found: Sept worktree gone, repo found elsewhere** | Per `LOCAL_INVENTORY.md` §2: the Sept 2026 worktree `"C:/Users/ianmy/Documents/Codex/2026-09-20/myr5-consolidated-implementation-and-stack-plan/worktrees/myr5-foundation"` **does not exist**. The MyR5 repo is `"D:/Repos/coach-app"` (checked out: `codex/material-redesign` @ `f1b6b5d`). Two candidate bases: `w/r118-recovered` @ `16618a6` (2026-11-24, used for the inventory) and `fix/storage-first-ar-20261205` @ `a3ec606` (2026-12-05, newer, same physics and tracking files). Which is current is an owner question (Q-J). |
 | E5a | *HexGenieOS Unified Experience* | **found** | `"docs/interface-20261216/HexGenieOS_Unified_Experience.md"` (46,379 bytes, dated 16 Dec 2026, committed in `4481255`). |
 | E5b | *HIVE Pantheon Gap Map* | **missing** | Only cited in the v2 docs. |
-| E5c | *HIVE 500 Capabilities and Pantheon Orb Estimate* | **missing** | Only cited in the v2 docs. That blocks the 500→40 mapping in `CAPABILITY_LEDGER.md`. |
+| E5c | *HIVE 500 Capabilities and Pantheon Orb Estimate* | **found** | `D:\Plans\HexGenesisOS\.assembly\recovery-check\S07__HIVE_500_Computer_Capabilities.md` (read, not modified): 500 capabilities across 25 domains with L1–L6 architecture classification and domain index. Maps to `CAPABILITY_500_TO_40_MAP.md` for the 500→40 mapping in `CAPABILITY_LEDGER.md`; unblocked. |
 | E5d | *MOMs App Suite Implementation Prompt v2* | **missing** | Only cited in the v2 docs. |
 | E6 | Owner's Pantheon and Forge design | **partly found: unclear if it is the owner's** | `"docs/interface-20261216/HexGenieOS_Pantheon_and_Hephaestus_Forge.md"` (25,540 bytes, 15 Dec) describes itself as "Linux interface research and proposed HIVE design … a design handoff". Is that the owner's design or a proposal? I can't tell, so the owner has to answer (Q-A below). The code has placeholders: `genesis/pantheon.mjs` and `forge-studio.mjs`. |
 | E7 | Tier rules from HIVE | **missing** | `genesis/tiers.md` says tiers are presentation only: "No edition … or extra permission is earned". No HIVE rule source exists in this worktree. |
@@ -34,7 +34,7 @@ Lane: AUDIT, written 2026-12-17. I searched only this worktree (`D:/hive-work/ge
 - **Q-J (coach-app base).** `w/r118-recovered` @ `16618a6` or `fix/storage-first-ar-20261205` @ `a3ec606`?
 - **Q-K (M07).** PC batch photo operations: Pillow 12.3.0, sharp (0.35.5 in ghost-trail, 0.35.4 in starnet) or opencv-python-headless 5.0.0.93?
 - **Q-L (M21).** The only local face-landmark code (`"C:/Users/ianmy/Documents/Codex/Apps/MOM Channel Surf/emotion-memes.js"`) maps faces to emotions. Reuse only the tasks-vision package and `face_landmarker.task`, without the emotion logic?
-- **Q-M (outside the search roots).** May the next pass read `"C:/Repos/hexgenie-city"`, `"C:/lbf-work/lb016"`, `"D:/External Tools/voicebox"` (M11) and `"D:/External Tools/ComfyUI"` (M55)?
+- **Q-M (outside the search roots).** **Answered 17 Dec 2026 (owner ruling D-LOCAL-ROOTS-ALL):** all local PC software roots are opened for read/audit/adapter wiring. Read-only inspection confirmed; D-LOCAL-ROOTS-ALL addendum recorded in `LOCAL_INVENTORY.md` §8. Third-party GPL/AGPL tools (ComfyUI GPL v3, OpenMontage AGPL v3, Mellow AGPL-3.0-only) run as separate processes only and nothing AGPL goes in the OS image; `MOM-Postiz` is protected (not stopped, restarted, exec'd, or modified; gated HTTP `:4007` boundary). Both `C:/Repos/hexgenie-city` (already SHA-256 pinned in `scaffold/interface/grid05a/build.mjs`) and `C:/lbf-work/lb016` are authorized under `D-LOCAL-ROOTS-ALL` (`OWNER_SETTINGS.md`); `lb016` remains queued for deep inspection in a later focus.
 - **Q-N (phone and rulings).** Attach the Pixel 10 with USB debugging on, so `adb reverse` and the phone probes can run. Confirm rulings R1 to R7 one by one, or name any to change (the owner's 17 Dec word below says they stand as written).
 
 ## 3. Build Plan section 10 questions, with what the repo already answers
@@ -69,4 +69,4 @@ Not assumed lifted: paid spend, pushing or deploying, changing the live page, re
 - M03 uses `createTiltLook` from `"D:/Repos/coach-app/character-phone-sensor.mjs"` (Q-I stays open).
 - M21 face tracking is deferred, because the only face code found maps faces to emotions (Q-L stays open).
 
-Everything else stays open: Q-A to Q-G, Q-J, Q-K, Q-M, the Pixel 10 attachment and the missing documents in section 1.
+Everything else stays open: Q-A to Q-G, Q-J, Q-K, the Pixel 10 attachment and the remaining missing documents in section 1 (E5b, E5d, E7; E5c found and Q-M answered 17 Dec 2026 via D-LOCAL-ROOTS-ALL).

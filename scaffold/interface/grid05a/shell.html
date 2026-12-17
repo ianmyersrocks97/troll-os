@@ -18,6 +18,11 @@ nav{border-top:1px solid #573477}
 output{color:#d4ad70}
 #caption{display:block;border-left:3px solid #70c9ce;background:#181123;padding:14px 18px;margin:0 16px 16px;white-space:pre-line;overflow-wrap:anywhere;font-size:17px}
 #caption:empty{display:none}
+@media (forced-colors:active),(prefers-contrast:more){
+  body,button,#caption,header strong,output{background:Canvas;color:CanvasText}
+  button[aria-pressed=true]{outline:3px double currentColor}
+  button:focus-visible{outline-color:Highlight}
+}
 </style>
 <header><strong>HEXGENIE OS</strong><output>Loading local atlas</output></header>
 <canvas aria-label="Offline ASCII city with a test card" aria-describedby="caption"></canvas>
@@ -27,6 +32,9 @@ output{color:#d4ad70}
 <button id="back" disabled>Back</button>
 <button id="next" disabled>Next</button>
 <button id="step">Advance scene</button>
+<button id="guide" aria-pressed="false">Guide preview</button>
+<button id="advance" disabled>Next step</button>
+<button id="cancel" aria-keyshortcuts="Escape" disabled>Cancel preview</button>
 </nav>
 <div id="caption" role="status" aria-live="polite" aria-atomic="true"></div>
 <script>/*ENTRY*/</script>

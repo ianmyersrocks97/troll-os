@@ -1,0 +1,380 @@
+#!/usr/bin/python3 -IB
+"""Transfer reviewed portable HIVE state. Never crawl a live user profile."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PureWindowsPath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from cryptography.hazmat.primitives import hashes
+
+MAGIC = b'HXFER\x01'
+CHUNK = 1024 * 1024
+REQUIRED = {'memory', 'recipes', 'ledger', 'receipts', 'adapters', 'registry',
+            'models', 'config', 'skills', 't3', 'repo'}
+SECRET = re.compile(r'password|credential|authorization|cookie|private[-_ ]?key|api[-_ ]?key|secret|access[-_ ]?token|refresh[-_ ]?token|bearer ', re.I)
+
+
+def require(condition):
+    if not condition:
+        raise ValueError("invalid transfer")
+
+
+def regular(p):
+    require(p.is_file() and p.resolve(strict=True) == p.absolute() and p.stat().st_nlink == 1)
+
+
+def validate(name):
+    parts = name.split('/')
+    require(len(parts) >= 2 and parts[0] in REQUIRED)
+    for part in parts:
+        require(re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]{0,127}', part)
+                and not part.endswith('.') and not PureWindowsPath(part).is_reserved()
+                and not SECRET.search(part))
+    if parts[0] == 'repo':
+        require(name == 'repo/history.bundle')
+    elif parts[0] == 'models':
+        require(name.endswith(('.gguf', '.safetensors')))
+    elif parts[0] == 't3':
+        require(name == 't3/projects.json')
+    else:
+        require(name.endswith('.json'))
+
+
+def portable(p, name):
+    if not name.endswith('.json'):
+        return
+    require(p.stat().st_size <= 16 * CHUNK)
+    raw = p.read_text(encoding='utf8')
+    obj = json.loads(raw)
+    require(not SECRET.search(json.dumps(obj)))
+    if name == 't3/projects.json':
+        require(isinstance(obj, list) and all(re.fullmatch(r'[a-zA-Z0-9_-]+', item) for item in obj))
+    if name.startswith('recipes/'):
+        require(set(obj) == {'capability', 'bindings'} and set(obj['bindings']) == {'windows', 'linux'})
+        for value in [obj['capability'], *obj['bindings'].values()]:
+            require(re.fullmatch(r'[a-zA-Z0-9_.-]+', value))
+    if name.startswith('registry/'):
+        require(isinstance(obj, list) and obj)
+        for entry in obj:
+            require(set(entry) == {'windows', 'linux'})
+            require(PureWindowsPath(entry['windows']).is_absolute())
+            require(entry['linux'] == 'models/' + PureWindowsPath(entry['windows']).name)
+            validate(entry['linux'])
+            regular(p.parents[len(name.split('/')) - 1] / entry['linux'])
+
+
+def child_env(manager=False):
+    """Separate clean child environments. No inherited paths, credentials or broker handles."""
+    env = {'LANG': 'C.UTF-8', 'PATH': '/usr/bin:/bin'}
+    if os.name == 'nt':
+        env = {'SystemRoot': os.environ['SystemRoot']}
+    elif manager:
+        runtime = '/run/user/' + str(os.geteuid())
+        env.update(XDG_RUNTIME_DIR=runtime, DBUS_SESSION_BUS_ADDRESS='unix:path=' + runtime + '/bus')
+    return env
+
+
+def git_scratch(history_size):
+    # Conservative working allowance for pack, indexes and Git's temporary database.
+    # Not a decompression sandbox. Only reviewed synthetic state is eligible.
+    require(type(history_size) is int and 0 < history_size <= 250_000_000_000)
+    return 16 * CHUNK + 2 * history_size
+
+
+def check_tree(root, names, scratch):
+    require({n.split('/')[0] for n in names} == REQUIRED)
+    require(len(set(n.casefold() for n in names)) == len(names))
+    for name in names:
+        portable(root / name, name)
+    total = sum((root / name).stat().st_size for name in names)
+    history = root / 'repo/history.bundle'
+    regular(history)
+    floor = reserve(scratch, total)
+    require(total <= 250_000_000_000 and shutil.disk_usage(scratch).free >=
+            floor + git_scratch(history.stat().st_size))
+    git = shutil.which('git') if os.name == 'nt' else '/usr/bin/git'
+    extra = {}
+    if floor == GUEST_FLOOR and os.name == 'posix':
+        for staged in (Path('/usr/local/bin/git'), Path('/opt/hx/git')):
+            if staged.is_file():
+                regular(staged)
+                git = str(staged)
+                extra['GIT_EXEC_PATH'] = str(staged.parent)
+                break
+    require(git and Path(git).is_absolute())
+    # Verify a self-contained history in a fresh bare object database.
+    with tempfile.TemporaryDirectory(dir=scratch) as db:
+        for args in (['init', '-q', '--bare', '--template=', db],
+                     ['-C', db, 'bundle', 'verify', str(root / 'repo/history.bundle')],
+                     ['-C', db, 'bundle', 'unbundle', str(root / 'repo/history.bundle')],
+                     ['-C', db, 'fsck', '--full', '--no-reflogs']):
+            subprocess.run([git, *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, check=True, timeout=120, cwd=db,
+                           env={**child_env(), **extra, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': os.devnull,
+                                'GIT_TERMINAL_PROMPT': '0', 'GIT_ALLOW_PROTOCOL': 'file',
+                                'TMPDIR': db, 'TEMP': db, 'TMP': db})
+
+
+def cipher(key, salt):
+    require(len(key) == 32 and len(salt) == 32)
+    return AESGCM(HKDF(algorithm=hashes.SHA256(), length=32, salt=salt, info=MAGIC).derive(key))
+
+
+HOST_FLOOR = 150_000_000_000
+GUEST_FLOOR = 512 * CHUNK
+
+
+def guest_proof(virt, release, links, ro, uid, owner, mode, mounts):
+    """Only the private tmpfs on the disposable offline W14 development VM."""
+    return (virt in ('kvm', 'qemu') and {'ID=fedora', 'VERSION_ID=44'} <= set(release.splitlines())
+            and links == {'lo'} and ro == ('1', '1') and uid == owner == 1000
+            and mode & 0o777 == 0o700 and any(
+                cols[1:3] == ['/opt/hx', 'tmpfs'] and {'nodev', 'nosuid'} <= set(cols[3].split(','))
+                for cols in (line.split() for line in mounts.splitlines()) if len(cols) >= 4))
+
+
+def reserve(parent, total):
+    root = Path('/opt/hx')
+    if (sys.platform != 'linux' or total > 128 * CHUNK or not parent.is_relative_to(root)
+            or '..' in parent.parts or parent.resolve(strict=True) != parent):
+        return HOST_FLOOR
+    try:
+        st = root.stat()
+        if st.st_dev != parent.stat().st_dev or os.getuid() != os.geteuid():
+            return HOST_FLOOR
+        virt = subprocess.run(['/usr/bin/systemd-detect-virt', '--vm'], capture_output=True,
+                              text=True, check=True, timeout=5, stdin=subprocess.DEVNULL, env=child_env())
+        if guest_proof(virt.stdout.strip(), Path('/etc/os-release').read_text(),
+                       {p.name for p in Path('/sys/class/net').iterdir()},
+                       tuple(Path('/sys/block', disk, 'ro').read_text().strip()
+                             for disk in ('vdb', 'vdc')), os.getuid(), st.st_uid, st.st_mode,
+                       Path('/proc/self/mounts').read_text()):
+            return GUEST_FLOOR
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        pass
+    return HOST_FLOOR
+
+
+def export_bundle(source, target, key):
+    require(source.resolve(strict=True) == source.absolute() and source.is_dir())
+    names = []
+    for here, dirs, files in os.walk(source, onerror=raise_io):
+        for d in dirs:
+            p = Path(here) / d
+            require(p.resolve() == p.absolute())
+        for file in files:
+            p = Path(here) / file
+            regular(p)
+            name = p.relative_to(source).as_posix()
+            validate(name)
+            names.append(name)
+    check_tree(source, names, target.parent)
+    manifest = {}
+    for name in sorted(names):
+        with (source / name).open('rb') as f:
+            manifest[name] = [os.fstat(f.fileno()).st_size, hashlib.file_digest(f, 'sha256').hexdigest()]
+    data = json.dumps(manifest, sort_keys=True).encode()
+    require(len(data) <= 16 * CHUNK)
+    total = sum(row[0] for row in manifest.values())
+    require(total <= 250_000_000_000 and shutil.disk_usage(target.parent).free >= total + reserve(target.parent, total) + len(data) + 64 + 16 * (len(names) + total // CHUNK))
+    salt = os.urandom(32)
+    aes = cipher(key, salt)
+    with tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        tmp = Path(folder) / 'encrypted'
+        with tmp.open('xb') as out:
+            out.write(MAGIC + salt + len(data).to_bytes(4, 'big'))
+            out.write(aes.encrypt(bytes(12), data, MAGIC))
+            counter = 0
+            for name, (size, digest) in manifest.items():
+                h = hashlib.sha256()
+                regular(source / name)
+                with (source / name).open('rb') as f:
+                    while chunk := f.read(CHUNK):
+                        counter += 1
+                        h.update(chunk)
+                        size -= len(chunk)
+                        out.write(aes.encrypt(counter.to_bytes(12, 'big'), chunk, MAGIC))
+                require(size == 0 and h.hexdigest() == digest)
+            out.flush()
+            os.fsync(out.fileno())
+        os.link(tmp, target)  # exclusive publication on the same filesystem
+
+
+def raise_io(error):
+    raise error
+
+
+def import_bundle(source, target, key):
+    require(not os.path.lexists(target))
+    regular(source)
+    with source.open('rb') as f, tempfile.TemporaryDirectory(dir=target.parent) as folder:
+        root = Path(folder) / 'state'
+        root.mkdir(mode=0o700)
+        require(f.read(len(MAGIC)) == MAGIC)
+        aes = cipher(key, f.read(32))
+        length = int.from_bytes(f.read(4), 'big')
+        require(0 < length <= 16 * CHUNK)
+        data = aes.decrypt(bytes(12), f.read(length + 16), MAGIC)
+        manifest = json.loads(data)
+        require(json.dumps(manifest, sort_keys=True).encode() == data)
+        total = sum(row[0] for row in manifest.values())
+        require(0 <= total <= 250_000_000_000)
+        require(shutil.disk_usage(target.parent).free >= total + git_scratch(manifest['repo/history.bundle'][0]) + reserve(target.parent, total) + len(data))
+        counter = 0
+        for name, (size, digest) in manifest.items():
+            validate(name)
+            require(type(size) is int and 0 <= size <= 250_000_000_000)
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            h = hashlib.sha256()
+            with path.open('xb') as out:
+                while size:
+                    counter += 1
+                    n = min(CHUNK, size)
+                    chunk = aes.decrypt(counter.to_bytes(12, 'big'), f.read(n + 16), MAGIC)
+                    require(len(chunk) == n)
+                    out.write(chunk)
+                    h.update(chunk)
+                    size -= n
+            require(h.hexdigest() == digest)
+        require(not f.read(1))
+        check_tree(root, manifest, root.parent)
+        (root / 'manifest.json').write_bytes(data)
+        require(not os.path.lexists(target))
+        root.rename(target)
+
+
+def import_once(state):
+    bundle = state / 'transfer.hx'
+    target = state / 'imported'
+    key = Path(os.environ['CREDENTIALS_DIRECTORY']) / 'transfer.key'
+    regular(key)
+    require(key.stat().st_size == 32)
+    if not os.path.lexists(target):
+        import_bundle(bundle, target, key.read_bytes())
+        return
+    # A later first-boot check may have failed. Reauthenticate the manifest,
+    # verify every restored file, and never import again over existing state.
+    require(target.resolve(strict=True) == target and target.is_dir())
+    regular(bundle)
+    with bundle.open('rb') as f:
+        require(f.read(len(MAGIC)) == MAGIC)
+        aes = cipher(key.read_bytes(), f.read(32))
+        length = int.from_bytes(f.read(4), 'big')
+        require(0 < length <= 16 * CHUNK)
+        data = aes.decrypt(bytes(12), f.read(length + 16), MAGIC)
+    regular(target / 'manifest.json')
+    require((target / 'manifest.json').read_bytes() == data)
+    manifest = json.loads(data)
+    for name, (size, digest) in manifest.items():
+        validate(name)
+        p = target / name
+        regular(p)
+        with p.open('rb') as stream:
+            require(p.stat().st_size == size and hashlib.file_digest(stream, 'sha256').hexdigest() == digest)
+    require({p.relative_to(target).as_posix() for p in target.rglob('*') if not p.is_dir()}
+            == set(manifest) | {'manifest.json'})
+    check_tree(target, manifest, state)
+
+
+def selftest(state):
+    require(state.resolve(strict=True) == state and state.is_dir())
+    results = {'disk_free_bytes': shutil.disk_usage(state).free}
+    def check(name, args):
+        try:
+            proc = subprocess.run(args, capture_output=True, timeout=120, stdin=subprocess.DEVNULL,
+                                  env=child_env(manager=args[0] == '/usr/bin/systemctl'), cwd=os.path.abspath(os.sep))
+            results[name] = 'pass' if proc.returncode == 0 else 'failed'
+            return proc.stdout
+        except (OSError, subprocess.TimeoutExpired):
+            results[name] = 'unavailable'
+            return b''
+    try:
+        results['ram_bytes'] = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES')
+        gpu = check('gpu', ['/usr/bin/nvidia-smi', '--query-gpu=memory.total,memory.free',
+                            '--format=csv,noheader,nounits'])
+        if re.fullmatch(rb'\d+,\s*\d+', gpu.strip()):
+            results['vram_mib_total_free'] = list(map(int, gpu.split(b',')))
+        else:
+            results['gpu'] = 'unavailable'
+        check('virtual', ['/usr/bin/systemd-detect-virt', '--vm'])
+        vm = results.pop('virtual') == 'pass'
+        if vm:
+            results['gpu'] = results['gpu-inference'] = 'physical-pending'
+        if os.path.lexists(state / 'transfer.hx'):
+            results['import'] = 'failed'
+            import_once(state)
+            results['import'] = 'pass'
+        hooks = '/usr/lib/hexgenie/checks/'
+        check('cpu-inference', [hooks + 'cpu-inference'])
+        if results['gpu'] == 'pass':
+            check('gpu-inference', [hooks + 'gpu-inference'])
+        services = ('hexgenie-hive.service', 'hexgenie-genie.service', 'hexgenie-t3.service')
+        ctl = ['/usr/bin/systemctl', '--user']
+        for unit in services:
+            check(unit, [*ctl, 'start', unit])
+            if results[unit] == 'pass':
+                check(unit + '.active', [*ctl, 'is-active', '--quiet', unit])
+        if all(results.get(unit + '.active') == 'pass' for unit in services):
+            check('replay', [hooks + 'replay'])
+        else:
+            results['replay'] = 'blocked'
+        if all(not isinstance(v, str) or v in ('pass', 'physical-pending') for v in results.values()):
+            for unit in services:
+                check(unit + '.ready', [*ctl, 'is-active', '--quiet', unit])
+            if all(results[unit + '.ready'] == 'pass' for unit in services):
+                check('idle', [*ctl, 'start', 'hexgenie-idle.timer'])
+                check('hexgenie-idle.timer.ready', [*ctl, 'is-active', '--quiet', 'hexgenie-idle.timer'])
+            else:
+                results['idle'] = 'blocked'
+        else:
+            results['idle'] = 'blocked'
+    except Exception:
+        results['exception'] = 'blocked'
+    results['status'] = 'blocked' if any(isinstance(x, str) and x not in ('pass', 'physical-pending')
+                                         for x in results.values()) else 'checks-passed'
+    with tempfile.TemporaryDirectory(dir=state) as d:
+        tmp = Path(d) / 'selftest.json'
+        tmp.write_text(json.dumps(results, indent=2))
+        tmp.replace(state / 'selftest.json')
+        if results['status'] == 'checks-passed':
+            done = Path(d) / 'selftest.done'
+            done.write_text('checks-passed')
+            done.replace(state / 'selftest.done')
+    print(json.dumps(results))
+    return int(results['status'] == 'blocked') * 2
+
+
+def main():
+    os.umask(0o077)
+    sub = argparse.ArgumentParser(prog='hive')
+    modes = sub.add_subparsers(dest='mode', required=True)
+    for mode in ['export', 'import']:
+        parser = modes.add_parser(mode)
+        parser.add_argument('source', type=Path)
+        parser.add_argument('target', type=Path)
+    modes.add_parser('selftest').add_argument('--state', type=Path, required=True)
+    args = sub.parse_args()
+    if args.mode == 'selftest':
+        return selftest(args.state)
+    require(not sys.stdin.isatty())
+    require(args.target.parent.resolve(strict=True) == args.target.parent.absolute())
+    action = export_bundle if args.mode == 'export' else import_bundle
+    action(args.source.absolute(), args.target.absolute(), sys.stdin.buffer.read(33))
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except Exception:
+        sys.exit('HIVE refused transfer or self-test. Check prerequisites and integrity.')
+

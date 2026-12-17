@@ -1,0 +1,218 @@
+{
+  "scope": "Windows private W28 synthetic recovery, no live inference or GPU",
+  "g1": "BLOCKED",
+  "versions": {
+    "builds": {
+      "integration-8f66c2d": {
+        "revision": "8f66c2d09a2504beec4a2f13e04af242c6dc6e2f",
+        "build": "a900c1640a0fc7bca195083ee482644be46bc911f3aa74d0c9b3cfbdfadedace",
+        "application": "b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17"
+      },
+      "integration-9b1c432": {
+        "revision": "9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4",
+        "build": "41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5",
+        "application": "41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5"
+      }
+    },
+    "corpus": [
+      {
+        "path": "docs/RECEIPT_RECONCILIATION.md",
+        "legacy_exact_sha256": "9dada46b9acd9401acadd860bc4b335a52d1b3a0bfb64e1e453aca4f00aa11bf",
+        "a2_sha256": "44a2c0932d73c53202e74cbc667197b6f9931feab1b454ad33b244b223b414be",
+        "crlf_count": 31,
+        "a2_eligible_for_legacy": false
+      },
+      {
+        "path": "docs/REPAIR_LEASE_RELEASE.md",
+        "legacy_exact_sha256": "96da800d46c41a9a08ca718abd63eba3ad0e33f97dfdcc072a3c3b486fd8671b",
+        "a2_sha256": "917a0f05f8a5a6c0b9b73467b8f6d0d09fc543d36d2374ae45263a335cfaa418",
+        "crlf_count": 13,
+        "a2_eligible_for_legacy": false
+      },
+      {
+        "path": "reports/W08_DATA.md",
+        "legacy_exact_sha256": "0b7b46d79f0cd6201a9fffae4707a1a6b8f5b3c159eb9495f191650fd17011e3",
+        "a2_sha256": "d5fa7e785c22dd495f8ac364297ccb3910dd90e4f3a497421cb5d0f34492b969",
+        "crlf_count": 95,
+        "a2_eligible_for_legacy": false
+      },
+      {
+        "path": "reports/W08_PDF.md",
+        "legacy_exact_sha256": "f8b7abb758dfb8dae7ee42b9541c67afa0e9e64fd36fa323919bb6ec7273c013",
+        "a2_sha256": "0b198ca2a7fcd5c68489c6a916c78c82348caf9399da777c5e030d6c5e4188c6",
+        "crlf_count": 106,
+        "a2_eligible_for_legacy": false
+      }
+    ]
+  },
+  "checks": {
+    "s15-contract": {
+      "log": "artifacts/g1-s15-contract.log",
+      "sha256": "da339b7b2bfd50d067cc21c5a75e33520803e192c8a91cb6180fec592e8fcdee",
+      "lines": [
+        "trial-o0auzaxy ask orchard Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-o0auzaxy restart exit 1",
+        "trial-o0auzaxy fault before exit 0",
+        "trial-o0auzaxy restart exit 0",
+        "[{'job': 'wo-154d166fd64224da', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 10.906, 'action': 'open', 'problem': None}]",
+        "DBOS ('wo-154d166fd64224da', 'SUCCESS', 'b262ce80e879b3d187d669695bd8ebee7dd323b0fc70558deab04470294c1c17', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]",
+        "trial-o0auzaxy open wo-154d166fd64224da exit 0",
+        "wo-154d166fd64224da orchard compare [{'bytes': 239, 'chunks': 1, 'largest_chunk': 239}, {'bytes': 243, 'chunks': 1, 'largest_chunk': 243}] fallback / no_duplicate_receipts / no_duplicate_effects",
+        "PASS contract"
+      ],
+      "command": "scaffold/workspace/test_genie_recovery.py contract",
+      "exit": 0
+    },
+    "s15-security": {
+      "log": "artifacts/g1-s15-security.log",
+      "sha256": "0488165e9a36a2cecdb1a6beb98c0f888238af4635e092bfa852093a702a2615",
+      "lines": [
+        "trial-u122lpkq ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-u122lpkq fault stale exit 0",
+        "trial-u122lpkq cancel wo-425c48f66d7914d7 exit 0",
+        "trial-u122lpkq restart exit 0",
+        "trial-u122lpkq ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 1",
+        "trial-u122lpkq open wo-425c48f66d7914d7 exit 1",
+        "trial-3myalrhk probe exit 0",
+        "refused unapproved corpus",
+        "refused injected passage",
+        "refused unapproved operation",
+        "refused outside write",
+        "refused cancel precedence",
+        "refused cancel duplicate",
+        "refused illegal state",
+        "refused stale result",
+        "refused stale writer",
+        "refused expired monotonic lease",
+        "refused changed workflow version",
+        "refused locked database",
+        "refused torn checkpoint",
+        "refused STOP",
+        "control checks passed",
+        "PASS security"
+      ],
+      "command": "scaffold/workspace/test_genie_recovery.py security",
+      "exit": 0
+    },
+    "a2-disk": {
+      "log": "artifacts/g1-a2-disk-isolated.log",
+      "sha256": "01124475c86b42b98ff800e70c6b3148a5df00cedf1537e52285ca71c31d5787",
+      "lines": [
+        "trial-swuf4nk8 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-swuf4nk8 fault disk exit 0",
+        "{\"job\": \"wo-7e67e32aa0f9e60b\", \"state\": \"CLAIMED\", \"attempts\": 1, \"exit\": 1, \"seconds\": 34.656, \"action\": \"restart\", \"problem\": \"OSError [Errno 28] injected disk full\"}",
+        "trial-swuf4nk8 restart exit 0",
+        "{\"job\": \"wo-7e67e32aa0f9e60b\", \"state\": \"CLAIMED\", \"attempts\": 2, \"exit\": 1, \"seconds\": 5.484, \"action\": \"restart\", \"problem\": \"ValueError DBOS dead letter or unsupported state, review dependency\"}",
+        "trial-swuf4nk8 restart exit 0",
+        "{\"job\": \"wo-7e67e32aa0f9e60b\", \"state\": \"PARKED\", \"attempts\": 3, \"exit\": 1, \"seconds\": 4.5, \"action\": \"inspect dependency\", \"problem\": \"ValueError DBOS dead letter or unsupported state, review dependency\"}",
+        "trial-swuf4nk8 restart exit 0",
+        "{\"job\": \"wo-7e67e32aa0f9e60b\", \"state\": \"PARKED\", \"attempts\": 3, \"action\": \"inspect dependency\"}",
+        "{\"rank_results\": 1, \"deliveries\": 0, \"dbos\": \"ERROR\", \"replay\": \"PARKED\"}",
+        "trial-swuf4nk8 withdraw wo-7e67e32aa0f9e60b exit 0",
+        "{\"result\": {\"fault\": \"disk\", \"job\": \"wo-7e67e32aa0f9e60b\", \"profile\": \"trial-swuf4nk8\", \"outcome\": \"CLAIMED\", \"published_before_recovery\": false, \"final_state\": \"WITHDRAWN\"}, \"elapsed_s\": 84.297, \"revision\": \"9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4\", \"application\": \"41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5\"}"
+      ],
+      "command": "tools/g1_windows_faults.py disk",
+      "exit": 0
+    },
+    "a2-verifier": {
+      "log": "artifacts/g1-a2-verifier-terminal.log",
+      "sha256": "2ea7e0b3228548aab66c36e388c8f496e69048c377f2fa78acc6d4a493cb9c8e",
+      "lines": [
+        "trial-mkvuw4ty ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-mkvuw4ty fault verifier exit 0",
+        "{\"job\": \"wo-bf00b56a49bd131f\", \"state\": \"CLAIMED\", \"attempts\": 1, \"exit\": 1, \"seconds\": 9.531, \"action\": \"restart\", \"problem\": \"ValueError S05 unavailable\"}",
+        "trial-mkvuw4ty restart exit 0",
+        "trial-mkvuw4ty restart exit 0",
+        "trial-mkvuw4ty restart exit 0",
+        "trial-mkvuw4ty withdraw wo-bf00b56a49bd131f exit 0",
+        "{\"result\": {\"fault\": \"verifier\", \"job\": \"wo-bf00b56a49bd131f\", \"profile\": \"trial-mkvuw4ty\", \"outcome\": \"CLAIMED\", \"published_before_recovery\": false, \"final_state\": \"WITHDRAWN\"}, \"elapsed_s\": 47.531, \"revision\": \"9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4\", \"application\": \"41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5\"}"
+      ],
+      "command": "tools/g1_windows_faults.py verifier",
+      "exit": 0
+    },
+    "a2-pressure": {
+      "log": "artifacts/g1-a2-pressure.log",
+      "sha256": "5584f431dbb64aec668ec4d7ef1f882264dc7bd0ea266cab4d00e399bf3f2a9b",
+      "lines": [
+        "trial-jz84afkt ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-jz84afkt fault pressure exit 0",
+        "{\"job\": \"wo-74c59df645408d89\", \"state\": \"CLAIMED\", \"attempts\": 1, \"exit\": 1, \"seconds\": 3.469, \"action\": \"restart\", \"problem\": \"ValueError insufficient headroom\"}",
+        "trial-jz84afkt fault pressure exit 0",
+        "trial-jz84afkt restart exit 0",
+        "{\"result\": {\"fault\": \"pressure\", \"job\": \"wo-74c59df645408d89\", \"profile\": \"trial-jz84afkt\", \"outcome\": \"CLAIMED\", \"published_before_recovery\": false, \"final_state\": \"PARKED\"}, \"elapsed_s\": 25.187, \"revision\": \"9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4\", \"application\": \"41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5\"}"
+      ],
+      "command": "tools/g1_windows_faults.py pressure",
+      "exit": 0
+    },
+    "a2-locked": {
+      "log": "artifacts/g1-a2-locked.log",
+      "sha256": "2503caba46b597917c183559cf1ec19968c64146fce839f6dd0f0f99c3009c0b",
+      "lines": [
+        "trial-pvbh0iqz ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-pvbh0iqz hold wo-e904f4ad757585f8 exit 1",
+        "trial-pvbh0iqz hold wo-e904f4ad757585f8 exit 0",
+        "trial-pvbh0iqz cancel wo-e904f4ad757585f8 exit 0",
+        "trial-pvbh0iqz restart exit 0",
+        "{\"result\": {\"fault\": \"locked\", \"job\": \"wo-e904f4ad757585f8\", \"profile\": \"trial-pvbh0iqz\", \"outcome\": \"HELD\", \"published_before_recovery\": false, \"final_state\": \"CANCELLED\"}, \"elapsed_s\": 53.656, \"revision\": \"9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4\", \"application\": \"41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5\"}"
+      ],
+      "command": "tools/g1_windows_faults.py locked",
+      "exit": 0
+    },
+    "a2-stale": {
+      "log": "artifacts/g1-a2-stale.log",
+      "sha256": "43d3a87e06f82d1b734ba21c40c70ce9bab2964df34fe2930596caad6cd3bbd9",
+      "lines": [
+        "trial-3vbbkvhk ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-3vbbkvhk fault stale exit 0",
+        "{\"job\": \"wo-36e83e25f6f0b485\", \"state\": \"HELD\", \"attempts\": 1, \"exit\": 1, \"seconds\": 26.875, \"action\": \"resume\", \"problem\": null}",
+        "trial-3vbbkvhk cancel wo-36e83e25f6f0b485 exit 0",
+        "trial-3vbbkvhk restart exit 0",
+        "{\"result\": {\"fault\": \"stale\", \"job\": \"wo-36e83e25f6f0b485\", \"profile\": \"trial-3vbbkvhk\", \"outcome\": \"HELD\", \"published_before_recovery\": false, \"final_state\": \"CANCELLED\"}, \"elapsed_s\": 44.953, \"revision\": \"9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4\", \"application\": \"41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5\"}"
+      ],
+      "command": "tools/g1_windows_faults.py stale",
+      "exit": 0
+    },
+    "a2-invalid": {
+      "log": "artifacts/g1-a2-invalid.log",
+      "sha256": "87fba6f3f884b6a5b2a4f6c5179470e1da96fd004a996a35f36eb0a5634ff072",
+      "lines": [
+        "trial-5nuccoyn ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+        "trial-5nuccoyn fault invalid exit 0",
+        "{\"job\": \"wo-e644cae51231a437\", \"state\": \"CLAIMED\", \"attempts\": 1, \"exit\": 1, \"seconds\": 16.625, \"action\": \"restart\", \"problem\": \"ValueError active HTML\"}",
+        "{\"result\": {\"fault\": \"invalid\", \"job\": \"wo-e644cae51231a437\", \"profile\": \"trial-5nuccoyn\", \"outcome\": \"CLAIMED\", \"published_before_recovery\": false, \"final_state\": \"CLAIMED\"}, \"elapsed_s\": 23.954, \"revision\": \"9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4\", \"application\": \"41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5\"}"
+      ],
+      "command": "tools/g1_windows_faults.py invalid",
+      "exit": 0
+    }
+  },
+  "observations": [
+    {
+      "log": "artifacts/g1-a2-disk.log",
+      "sha256": "05d137f76842d3f6c849582d0b93e5b53ee39b3daafd3206144a2544c8a2a463",
+      "status": "FAIL",
+      "reason": "Direct restart refused an ERROR workflow. The first diagnostic expected success."
+    },
+    {
+      "log": "artifacts/g1-a2-verifier.log",
+      "sha256": "dfef391b6227eaaa0d2bb73161f99e752d7aeeedb09892c8f55fc5a138780f86",
+      "status": "FAIL",
+      "reason": "Direct restart refused an ERROR workflow. The first diagnostic expected success."
+    },
+    {
+      "log": "artifacts/g1-a2-disk-terminal.log",
+      "sha256": "b2138b3d5f7619aa0e2f751add00920da4eaffff35f6036f2d2dc28c10e87349",
+      "status": "FAIL",
+      "reason": "Overstrict check treated the one pre-staging ranking result as a document publication."
+    },
+    {
+      "log": "artifacts/g1-a2-disk-ranked.log",
+      "sha256": "6bf53879e735e81bedadec0b83b521ddd1dc4071a04a4715803608ead214b8d2",
+      "status": "FAIL",
+      "reason": "Observed rejection on restart with an unexpected reason. The prototype did not print that reason. No report appeared."
+    }
+  ],
+  "runner": "a9c28e3de51eca596a39e964247926c5ac64455b",
+  "interpreter": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB",
+  "replay": "tools/g1_windows_matrix.py all",
+  "caveat": "Per-case processes ran individually during development. The final runner groups those commands. S15 results only apply to the exact S15 release. Prior a2 contract and security failures remain in G1-recovery.json."
+}

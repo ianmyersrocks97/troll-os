@@ -15,7 +15,13 @@ for (const key of ['constructor','__proto__','toString','', 'other']) {
     assert.equal(publicWord({level,key}),null)
 }
 
-const pool = new LetterPool()
+const inert = new LetterPool()
+assert(inert.start(1,a,b,true))
+assert.equal(inert.result,'Apollo')
+assert.equal(inert.copies.length,0)
+assert.deepEqual(inert.sample(1,0.5,8,2),[])
+
+const pool = new LetterPool(32, {lettersV1:true})
 assert(pool.start(1,a,b,true))
 assert.equal(pool.result,'Apollo')
 const first = pool.copies
@@ -61,12 +67,12 @@ assert.equal(pool.result,'Apollo')
 
 for (const n of [-1,0.5,257,Infinity]) assert.throws(() => new LetterPool(n),RangeError)
 for (const n of [0,1,2,5]) {
-  const limited = new LetterPool(n)
+  const limited = new LetterPool(n, {lettersV1:true})
   limited.start(1,a,b,true)
   assert.equal(limited.result,'Apollo')
   assert.deepEqual(limited.copies,first.slice(0,n))
 }
-const flight = new LetterPool()
+const flight = new LetterPool(32, {lettersV1:true})
 flight.start(1,a,b,true)
 const halfway = flight.sample(1,0.5,8,2)
 assert.deepEqual(halfway.map(q => q.x),[0,1,2,3,3.5,5])

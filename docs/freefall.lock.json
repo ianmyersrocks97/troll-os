@@ -1,0 +1,33 @@
+{
+  "source": "https://github.com/walidboulanouar/freefall",
+  "tag": "v0.2.0",
+  "tag_object": "edcd87ce475445cdb8882629c08cd25c6299e6b5",
+  "commit": "e92774592e0f7502c630040acdf3fe2df6da1872",
+  "earlier": "e927745",
+  "title_candidate": "30085234f8fe4fee8a42e2bc31a25843f294ed7a",
+  "sha256": {
+    "LICENSE": "88609e5af51d7179633b2f967375596b4d99dc9f3c58d713d3be57b23ba9d9ad",
+    "clients/Cargo.lock": "3c3ada0a9b959b79ea678f359da3b9b0248d86ac5ba41349dca5cc50b255c8ff",
+    "scripts/brain-lock.txt": "f75cc2d584183906a63eac8c99b6e2815d24ebe09bbc2d431e53ec048aaf1685",
+    "pyproject.toml": "d7815e4863f965269358bb4ca042ca5e2fa4a3260843bca9595c0cc47e9702b2",
+    "clients/windows/packaging/build-msi.ps1": "a33431659e1cfcdfe3a2b67b54af4f65abb32c6ca16eb57def23cea0491a5d4f",
+    "src/freefall/mcp/__init__.py": "631dc51a714feb329b156ad5348e32187fde2ac3fcbe44eed97c272d2a36271a"
+  },
+  "license": "MIT",
+  "limits": "- The Mac app is not signed or notarized yet, so macOS asks you to approve the first open (see above). The one-line installer checks the download and skips that step.\n- Windows and Linux are previews. They are built and tested in CI, but still need more testing on real machines: expect rough edges, and please report what you find. Drawing on screen is macOS only for now.\n- Live mode is a preview. Results with real models are still being measured.\n- The built-in Mac update check stays off until a release signing key is published. Download new versions from the Releases page until then.",
+  "tools": [
+    "freefall_observe",
+    "freefall_run_task",
+    "freefall_task_status",
+    "freefall_tasks",
+    "freefall_act",
+    "freefall_point",
+    "freefall_decide",
+    "freefall_stop",
+    "freefall_set_mode"
+  ],
+  "provider": null,
+  "decider": null,
+  "stt": null,
+  "status": "source only; isolated guest required before build, doctor, MCP and network validation"
+}

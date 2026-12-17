@@ -221,3 +221,96 @@ Status words and decisions follow Source Manifest §3. **FLAG** = two candidates
 - Phone probes and `adb reverse`: no physical phone attached.
 - Assets inside `"C:/Repos/hexgenie-city"`, `"C:/lbf-work/lb016"`, `"D:/External Tools/*"`: outside SEARCH_ROOTS.
 - No browser, camera, sensor or GPU run. Unit tests ran on `git archive` copies of w/r118-recovered with a junction to coach-app's existing `node_modules` (three 0.169.0); nothing was installed and no repo state changed.
+
+## 8. Expanded Local Roots Addendum (D-LOCAL-ROOTS-ALL, 2026-12-17)
+
+Read-only physical inspection of software roots outside the original SEARCH_ROOTS. Every entry below was verified against actual on-disk files (`LICENSE*`/`COPYING*`, `README.md`, `package.json`/`pyproject.toml`, directory entries, model manifests). No root was installed, launched, committed, checked out, or modified. Boundary classification follows the project limits: third-party GPL/AGPL tools run as separate processes only and nothing GPL/AGPL goes in the OS image; permissive (MIT/Apache-2.0) roots are embeddable candidates. `MOM-Postiz` was not stopped, restarted, exec'd, or modified.
+
+### 8.1 D:\External Tools\ (45 folders)
+
+14 folders were opened and license-checked in detail; the remaining 31 are recorded as directory listing only (no license file read).
+
+**License-checked (detail read):**
+
+| Root | License (actual file/field) | Stack / entrypoint | Key capability | Boundary |
+|---|---|---|---|---|
+| `voicebox` | MIT (`LICENSE`) | Tauri (Rust) + React/TypeScript + FastAPI (Python); `bun dev`, port 17493 | Local AI voice studio: 7 TTS engines, Whisper STT, voice cloning, agent voice output via MCP/REST | permissive-embeddable (MIT) |
+| `anydoc` | MIT (`LICENSE`, Sideguide Technologies Inc.) | Rust crate with Node.js / Python / WASM bindings | Convert office documents (Word/PowerPoint/Excel/ODT/PDF/EPUB/RTF/CSV) to GitHub-Flavored Markdown | permissive-embeddable (MIT) |
+| `OmniRoute` | MIT (`license` field in `package.json`; `LICENSE`) | Node.js / Next.js 16 + React + TypeScript + SQLite; `bin/omniroute.mjs` | Unified AI router/proxy: 355 providers, 19 routing strategies, RTK+Caveman compression, MCP/A2A | permissive-embeddable (MIT) |
+| `code-review-graph` | MIT (`LICENSE`, Tirth Kanani) | Python 3.10+ + Tree-sitter + SQLite + FastMCP; `code-review-graph` CLI | Token-efficient code review graph with blast-radius analysis, incremental updates | permissive-embeddable (MIT) |
+| `graphify` | Apache-2.0 (`LICENSE`) | Python + tree-sitter AST; `graphify` CLI (PyPI package `graphifyy`) | Project knowledge graph: query/path/explain across ~40 languages, communities | permissive-embeddable (Apache-2.0) |
+| `ComfyUI` | GNU GPL v3 (`LICENSE`) | Python + PyTorch node-based UI/API; `main.py` | AI creation engine: image/video/3D/audio generation via node graph | third-party GPL external-process-only |
+| `showtime` | MIT (`LICENSE`, Favio Vazquez) | Local video studio tooling | Motion graphics, voice-over, music, captions, footage editing, platform exports; no cloud AI, no API keys | permissive-embeddable (MIT) |
+| `OpenMontage` | GNU AGPL v3 (`LICENSE`) | Agentic video production system | Agentic video production | third-party AGPL external-process-only |
+| `sovereign-agent-mesh` | Apache-2.0 (`LICENSE`) | Go + protobuf; sam-control-plane/sam-router/sam-node/sam-one; local MCP + OpenAI-compatible API | Private mesh network for AI agents: publish tools/models, discovery, verifiable identity, NAT traversal | permissive-embeddable (Apache-2.0) |
+| `artifact-server` | MIT OR Apache-2.0 (`LICENSE-MIT` + `LICENSE-APACHE`; `package.json` `license: "(MIT OR Apache-2.0)"`) | TypeScript/Effect + Hono + Node.js; MCP server, SQLite/Postgres/S3 | Publish, version, serve browser artifacts; built-in MCP server for agents | permissive-embeddable (MIT OR Apache-2.0) |
+| `colibri-p02b` | Apache-2.0 (`LICENSE`) | Pure C inference engine; `coli` CLI | Run frontier MoE models (744B–2.8T params) on consumer hardware via storage/RAM/VRAM multitiering | permissive-embeddable (Apache-2.0) |
+| `Strata` | MIT (`LICENSE`, Niko1221) | C++/CUDA/HIP engine + Python server (OpenAI/Anthropic-compatible API) + web app | Run Qwen3.8-Flash-Next (~125B MoE) on a gaming PC | permissive-embeddable (MIT) |
+| `Soup` | Apache-2.0 (`LICENSE`) | Python 3.10–3.12 CLI; lazy torch/transformers/peft/trl/mlx | Fine-tune/post-train LLMs in one command | permissive-embeddable (Apache-2.0) |
+| `agent-candidates` | NOT FOUND (no `LICENSE`/`COPYING`/`README.md`/`package.json` at root) | 50 `.md` agent persona files only (no license read) | Agent persona catalog (academic/design/engineering/finance/marketing/product/support/testing roles) | license-missing/unverified |
+
+**Directory listing only (remaining 31 folders, not license-checked):**
+`4DAnyone`, `agency-agents-app`, `agency-agents`, `agent-room`, `airship`, `Calibri`, `claude-hermes`, `Claude-of-Tanks`, `colibri-msys2`, `colibri-tesseract`, `DeepCamera`, `deepseek-harness`, `Fast-SAM-3D-Body`, `flutter_scene`, `gitreverse`, `gods-eye-view`, `herdr-bin`, `herdr`, `itsgiving`, `mesh-avatar-studio`, `OpenGame`, `openstudio`, `orca`, `p02b-evidence`, `SimFoundry`, `simstudio`, `social-sources`, `TRELLIS2`, `TripoSR`, `vault-graph`, `Wan2GP`.
+
+### 8.2 D:\Skill Sources\ (6 folders)
+
+| Root | Skill count / structure | License | Notes |
+|---|---|---|---|
+| `anthropic` | 19 skill folders under `skills/` (algorithmic-art, brand-guidelines, canvas-design, claude-academy-guide, claude-api, discernment-nudge, doc-coauthoring, docx, frontend-design, internal-comms, mcp-builder, pdf, pptx, skill-creator, slack-gif-creator, theme-factory, web-artifacts-builder, webapp-testing, xlsx) plus `spec/` and `template/` | Apache-2.0 for most skills (docx/pdf/pptx/xlsx source-available); `THIRD_PARTY_NOTICES.md` lists BSD-2, GPL v3 (FFmpeg), MIT-CMU (Pillow), SIL OFL fonts | Anthropic's reference Agent Skills implementation |
+| `coreyhaines` | `skills/` + `tools/clis/` (51 zero-dependency Node CLIs) | MIT (Corey Haines) | Marketing skills; Claude Code plugin marketplace |
+| `impeccable` | `skill/` source + tracked harness folders (`.agents/`, `.claude/`, …) + `cli/`, `extension/`, `site/` | Apache-2.0 (Paul Bakaus), v3.6.0 | Design skills + anti-pattern detection |
+| `mattpocock` | `skills/` | MIT (Matt Pocock), `mattpocock-skills` v1.2.3 | Engineering agent skills |
+| `remotion` | `skills/` | (private) `@remotion/skills` v4.0.512 | Remotion video agent skills |
+| `ui-ux-pro-max-skill` | `src/ui-ux-pro-max/` data CSVs + `scripts/` + `cli/` + `.claude/skills/` mirror | MIT (Next Level Builder) | UI/UX design intelligence searchable databases; no root `package.json` (Python) |
+
+### 8.3 Local model stores (no GPU load; file/manifest listing only)
+
+| Store | Layout | Models found | Disk footprint |
+|---|---|---|---|
+| `D:\LMStudio\models` | `jiguack/`, `lmstudio-community/`, `ornith-ai/` | `qwen35-9b-antidoom-run9-Q4_K_M.gguf`; `gpt-oss-20b-MXFP4.gguf`; `Qwen3.8-27B-Q4_K_M.gguf` + `mmproj-Qwen3.8-27B-BF16.gguf`; `ornith-1.0-9b-Q4_K_M.gguf` | ~41.1 GB (5 `.gguf` files) |
+| `D:\Ollama\models` | `blobs/` (9 sha256 files), `manifests/registry.ollama.ai/library/qwen3/` (2 manifests), `metadata/` (2 json) | `qwen3:1.7b`, `qwen3:30b-a3b-instruct-2507-q4_K_M` | 19.92 GB / 18.55 GiB (19,915,981,292 bytes) |
+| `C:\Users\ianmy\.ollama\models` | `blobs/` (3 sha256 files), `manifests-v2/ollama.com/library/myr5-hold-local/latest`, `metadata/` (1 json) | `myr5-hold-local:latest` (active in `ollama list`) | 5.63 GB / 5.24 GiB (5,627,044,857 bytes) |
+
+LM Studio `:1234` was open with `gpt-oss-20b` loaded per §1; no inference call was made here.
+
+### 8.4 D:\Repos\ & D:\reference-repos\
+
+All six target roots live under `D:\Repos\`; none exist under `D:\reference-repos\`.
+
+| Root | Actual location | License | Stack / entrypoint | Key capability | Boundary |
+|---|---|---|---|---|---|
+| `Edge0` | `D:\Repos\Edge0` | Apache-2.0 (`LICENSE`) | Python + iOS/macOS/Android/Windows native; MoE inference framework | Streaming MoE inference, SSD expert offload + Recover-LoRA + prerouter (Edge0-35B/8B) | permissive-embeddable (Apache-2.0) |
+| `laya` | `D:\Repos\laya` | Apache-2.0 (`LICENSE`, `pyproject.toml` `license`) | Python v0.4.8 (`pip install laya`) | Non-autoregressive System 1 decision engine, 33 ms single forward pass | permissive-embeddable (Apache-2.0) |
+| `deer-flow` | `D:\Repos\deer-flow` | MIT (`LICENSE`, Bytedance) | Python 3.12+ + Node 22; FastAPI Gateway + LangGraph + Next.js UI; nginx :2026 | Super agent harness: sub-agents, memory, sandboxes, extensible skills | permissive-embeddable (MIT) |
+| `Kiln` | `D:\Repos\Kiln` | Mixed (`LICENSE.txt`, Chesterfield Laboratories) | uv workspace; Python (FastAPI, pydantic) + Svelte/Tailwind web UI + PyInstaller desktop | App + library to build AI products: evals, synthetic data, fine-tuning, RAG | license-mixed/unverified (per-component) |
+| `Mellow` | `D:\Repos\Mellow` | AGPL-3.0-only (`package.json` `license`) | Tauri 2.x + React v1.5.0; `tauri` dev/build | Pixel-art Windows desktop companion (listens, speaks, helps) | third-party AGPL external-process-only |
+| `bigcapital-local` | `D:\Repos\bigcapital-local` | no license file at root (README only) | Docker Compose; `http://127.0.0.1:8085` | Open-source accounting (QuickBooks/Xero replacement), localhost-only | license-missing/unverified |
+
+`D:\reference-repos\` exists (86 top-level entries, mostly `actual-dj-*` files plus `Codync/`, `JZZ-20261009/`, `BitChord-20261009/`, `sakura-crossing/`, `serato-cli-20261009/`, `WS-MIDI-Server-20261009/`); none of Edge0, laya, deer-flow, Kiln, Mellow, bigcapital-local are there.
+
+### 8.5 D:\MOM Rig\* & D:\Bestiary-Studio (hands-off; protected MOM assets)
+
+| Root | Top-level entries | License / stack notes |
+|---|---|---|
+| `D:\MOM Rig\` | 51 entries (`ai-marketing-skills/`, `ai-visualizer/`, `backtalk/`, `barehands/`, `mom-agent/`, `mom-station/`, `pipeline/`, `scripts/`, `models/`, `mom.py`, `Start-MOM.ps1`, …) | MOM Inc. production rig; hands-off per limits. No license read. |
+| `D:\Bestiary-Studio` | 20 entries (`.git/`, `assets/`, `build/`, `docs/`, `packages/`, `production/`, `UnityProject/`, `README.md`, `analyze_rig.py`, …) | Bestiary Studio 0.8; Unity 6000.6.8f1 native Windows desktop + Python 3.11 worker; `build/BestiaryStudio.exe`. No license read. |
+
+MOM assets (MOM-Postiz WSL distro, `apps/alarm/`, `mominc.online/HexGenieOS/`, etc.) were not touched.
+
+### 8.6 E5c evidence file
+
+`D:\Plans\HexGenesisOS\.assembly\recovery-check\S07__HIVE_500_Computer_Capabilities.md` — present (read, not modified). 500 capabilities across 25 domains (HIVE-001…HIVE-500), L1–L6 architecture classification, domain index table, full registry. This is the E5c source (`HIVE 500 Capabilities and Pantheon Orb Estimate`) referenced for the `CAPABILITY_500_TO_40_MAP.md` mapping. Not modified here.
+
+### 8.7 C:\hive-work\cmp
+
+`pyproject.toml`: `name = "hive-local"`, `version = "0.4.0.dev1"`, `dependencies = ["PyYAML==6.0.3"]`, optional test deps, `[project.scripts] hive = "hive.cli:main"`, packages found under `src`. `src\hive\` contains 154 top-level `.py` modules plus subpackages `adapters/`, `benchmarks/`, `sensing/`. Read-only; `status_from_root` previously queried read-only against `C:\hive-work\demo\c5d`.
+
+### 8.8 D:\postiz (read-only)
+
+`README.md` present: "MOM Inc. local Postiz", self-hosted draft/publishing desk at `http://localhost:4007` (loopback only), runs in `MOM-Postiz` WSL distro with Docker Compose project `mom-postiz`. No `LICENSE` at root. Gated HTTP `:4007` boundary; MOM-Postiz protected — not stopped, restarted, exec'd, or modified. Read-only metadata inspected only.
+
+**Classification flags used**
+- **permissive-embeddable**: MIT or Apache-2.0 confirmed via actual `LICENSE*` file or `license` field.
+- **third-party GPL/AGPL external-process-only**: GPL v3 or AGPL v3 confirmed; runs as a separate process only, nothing goes in the OS image.
+- **license-missing/unverified**: no `LICENSE`/`COPYING`/`license` field found at root.
+- **license-mixed/unverified**: components under different licenses (Kiln).

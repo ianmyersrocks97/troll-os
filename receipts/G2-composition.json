@@ -1,0 +1,56 @@
+{
+  "work_id": "G2-COMPOSITION",
+  "revision": "9d7844d711d536a38e76214d4624744a89377cd5",
+  "command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB scaffold/workspace/test_meeting_prep.py -v",
+  "exit": 0,
+  "output": [
+    "test_discard_late_render (__main__.Composition.test_discard_late_render) ... ok",
+    "{\"chromium\":\"159.0.8154.6\",\"sections\":5,\"blockedRequests\":0}",
+    "test_offline_reopen (__main__.Composition.test_offline_reopen) ... ok",
+    "test_recovery (__main__.Composition.test_recovery) ... ok",
+    "test_reject_before_retrieval (__main__.Composition.test_reject_before_retrieval) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 4 tests in 4.146s",
+    "OK"
+  ],
+  "files": [
+    {
+      "path": "scaffold/workspace/meeting_prep.py",
+      "sha256": "6cde4d84758787cfbcf48012dbd358710843f57732594778d9654388ef0ac469"
+    },
+    {
+      "path": "scaffold/workspace/meeting_deck_check.cjs",
+      "sha256": "797643aa1451584d7333bce55ef13c188f48028d9ead38e3ee6289c930e4add9"
+    },
+    {
+      "path": "scaffold/workspace/test_meeting_prep.py",
+      "sha256": "2721e17d4a3deddf2e78f02184233c89601f4dffcbad8804b1eb0bd6ad0d313f"
+    }
+  ],
+  "scope": "Synthetic W28 Harbor comparison, standalone SQLite profile, edited date overlay, offline Chromium",
+  "gate": "BLOCKED",
+  "remaining": "G1, independently approved nonfixture pair and source mutations, desktop authorization integration, independent review, clean install and human evaluation",
+  "baseline": {
+    "revision": "9b1c4327d3c75a07fdb3e9a6a87ba72a3c1b0ac4",
+    "cwd": "D:/hive-work/hexgenie-tasks/a2/integration",
+    "command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB scaffold/workspace/test_genie_notes.py test",
+    "test_sha256": "d0f2bc540cb5656973caa86636c7f4a62c2a799ea34f5b11a402e39038320627",
+    "exit": 0,
+    "seconds": 260.97,
+    "profile": "trial-z0v7z5q3",
+    "comparison": [
+      "wo-1e44b3f2f4addfca",
+      "wo-70cf9fb041a3b6ff",
+      "wo-b6d4ff7cc07ba533"
+    ],
+    "checklist": [
+      "wo-1fdb57e26b6756c8",
+      "wo-9b7fd60926c562e7"
+    ],
+    "attempts_each": 1,
+    "duplicate_receipts": 0,
+    "duplicate_effects": 0,
+    "inference": false,
+    "note": "The controller refused a trial in the new worktree. Used the original approved integration path without changing its pins."
+  }
+}

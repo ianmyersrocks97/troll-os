@@ -37,3 +37,35 @@ In answer to the four open questions put to him, in the order asked:
 4. **Materials: confirmed.** Wood = "fire", Ice = "crystal" (so the six boards map Jelly, Pond, Paper, Quilt, Wood, Ice to jelly, water, paper, cloth, fire, crystal).
 
 Conductor's reading, not Ian's words: the "(second message)" interpretations above. Still not lifted: paid spend, pushing or deploying, changing the live page, release signing.
+
+## Owner rulings, 17 Dec 2026 (third message — Unified Build Plan v3)
+
+Ian said (answering the four architectural direction questions from the 17 Dec full-system audit):
+
+> 1. Yes 2. B 3. Yes we will be adding more later 4. I authorize any and all. Make this and my decisions a build plan mark down
+
+Decisions recorded from these answers:
+
+- **`D-OS-BASE` (Debian 13 first):** Standardize on **Debian 13** as the standalone Linux OS base. Park **Fedora `bootc`** until Debian 13 boots with the live GUI (Sway wlroots + Genesis UI) and HIVE runtime. (Amends `D-OS` and `MASTER_BUILD_PLAN.md` dual-image priority.)
+- **`D-THINK-CLI` ($0 paid spend; Class A subscription CLIs for outsourced thinking):** Option B confirmed. `D16` ($0 paid API spend, zero unapproved paid API keys) remains strictly in force. Outsourced heavy reasoning runs exclusively through the owner's existing **Class A subscription CLIs** (Claude Code, Codex CLI, Antigravity/Gemini) alongside local models; never configure paid API keys or incur paid spend without explicit authorization.
+- **`D-PANTHEON-ROSTER` (Extensible 6-role launch roster):** Lock the 6 Forge roles (`craft` = Hephaestus, `image` = Poseidon, `model3d` = Daedalus, `plan` = Athena, `device` = Hermes, `sound` = Apollo) as the canonical launch Pantheon roster, implemented over an extensible declarative `RoleId` registry so additional Pantheon characters and skill trees can be added later without breaking history, permissions, or UI bindings.
+- **`D-LOCAL-ROOTS-ALL` (Full local software roots authorized):** Authorize reading, auditing, and wiring adapters across **all** local PC software roots (`D:\External Tools\*`, `D:\Skill Sources\*`, `D:\LMStudio\models`, `D:\Ollama\models`, `D:\Repos\*`, `D:\reference-repos\*`, `D:\MOM Rig\*`, `D:\Bestiary-Studio`, `D:\Plans\HexGenesisOS`, `D:\postiz` [gated HTTP/read only — never stop/modify the MOM-Postiz WSL distro], `C:\hive-work\cmp`, `C:\Repos\hexgenie-city`, `C:\lbf-work\lb016`). License boundaries stand: third-party GPL/AGPL software (ComfyUI, Blender, FFmpeg, Audacity, Pandoc, etc.) runs strictly as separate external processes behind CLI/port boundaries; owner-copyrighted AGPL `coach-app` files remain approved for client bundling per `Q-H`.
+
+Conductor's reading, not Ian's words: the expanded decision summaries above (interpreting answers 1–4 from the 17 Dec audit questions: Debian 13 base, Option B $0 CLIs, extensible 6-role roster, and authorizing all local PC software roots).
+
+Unified build plan written to `HexGenieOS-Unified-Build-Plan-v3.md` in this directory.
+
+Still not lifted (permanent hard limits unless Ian explicitly rules otherwise): paid spend / paid API keys, pushing existing repos, deploying or changing the live `mominc.online/HexGenieOS/` page, release signing, agent legal sign-off, and keeping protected assets untouched (`MOM Inc.`, `MOM-Postiz` WSL, `apps/alarm/`, `D:\` drive-root Git repo, `b2/b3/b4`, historical workout scores).
+
+## Owner rulings, 17 Dec 2026 (fourth message — Multi-agent task splitting & GPU VRAM management)
+
+Ian said:
+
+> Be sure to use my claude, grok, and nemotron where useful for task splitting and any local model can either be used or removed from the GPU for vram head room
+
+Decisions recorded from this message:
+
+- **`D-MULTI-AGENT-SPLIT` (Explicit multi-model task splitting authorized):** Use **Claude**, **Grok** (`cursor/grok-4.7`), and **Nemotron** (`opencode/nemotron-3.5-super-vl-free` / `opencode/nemotron-3.5-lightning-free`) alongside Antigravity/Gemini where useful for parallel task splitting (keeping **Codex** `codex/gpt-6.3-astra` retained only from prior `D-THINK-CLI` Class A CLI coverage, not newly named in Ian's fourth message). Keep `$0` paid spend and maintain the rule that builder and verifier must belong to distinct model families.
+- **`D-GPU-FREE` (Flexible local-model GPU/VRAM management):** Any currently loaded local model (such as LM Studio, Ollama, `llama-swap` / `llama-server`) may either be used directly when local inference fits or unloaded/evicted from the GPU whenever VRAM headroom is needed for build workloads, image/3D/audio generation, or tests; record unloaded models and restore the prior LM Studio state after GPU-heavy sessions.
+
+Conductor's reading, not Ian's words: the expanded `D-MULTI-AGENT-SPLIT` and `D-GPU-FREE` operational text above (and retaining Codex CLI from prior `D-THINK-CLI`).

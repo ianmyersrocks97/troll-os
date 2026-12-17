@@ -1,0 +1,81 @@
+{
+  "recovery": {
+    "sha256": "b340c4c4beb58eb9d05796c07d48adf8b5dc95752a992feb409f4b66014f1996",
+    "events": [
+      "trial-3lodtu27 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+      "trial-3lodtu27 fault after exit 0",
+      "trial-3lodtu27 restart exit 0",
+      "mismatched application {'job': 'wo-a91b8358ee9a4dac', 'state': 'CLAIMED', 'attempts': 2, 'exit': 1, 'seconds': 4.531, 'action': 'restart', 'problem': 'ValueError DBOS recovery identity mismatch'}",
+      "trial-3lodtu27 restart exit 0",
+      "[{'job': 'wo-a91b8358ee9a4dac', 'state': 'ACCEPTED', 'attempts': 3, 'exit': 0, 'seconds': 11.11, 'action': 'open', 'problem': None}]",
+      "DBOS ('wo-a91b8358ee9a4dac', 'SUCCESS', '41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]",
+      "trial-3lodtu27 open wo-a91b8358ee9a4dac exit 0",
+      "wo-a91b8358ee9a4dac harbor compare [{'bytes': 253, 'chunks': 1, 'largest_chunk': 253}, {'bytes': 248, 'chunks': 1, 'largest_chunk': 248}] fallback / no_duplicate_receipts / no_duplicate_effects",
+      "trial-3lodtu27 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+      "trial-3lodtu27 restart exit 0",
+      "[{'job': 'wo-a91b8358ee9a4dac', 'state': 'ACCEPTED', 'attempts': 3, 'action': 'open'}]",
+      "DBOS ('wo-a91b8358ee9a4dac', 'SUCCESS', '41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]",
+      "PASS test"
+    ],
+    "status": "PASS"
+  },
+  "contract": {
+    "sha256": "3a99c3d13d27b18365c62f2fdb1d87aecacfa5b0c6c6aa0780234cb626df2d48",
+    "events": [
+      "trial-4j9crmp3 ask orchard Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0"
+    ],
+    "status": "FAIL",
+    "reason": "unexpected workflow revision"
+  },
+  "checkpoint": {
+    "sha256": "e0edbe46290ed36afb89f8e2ed9d081efa4429d6892894592dc24d5fa0b93827",
+    "events": [
+      "trial-rbao0hmk ask orchard Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+      "trial-rbao0hmk restart exit 1",
+      "trial-rbao0hmk fault before exit 0",
+      "trial-rbao0hmk restart exit 0",
+      "[{'job': 'wo-d5f9fd5e08507c6b', 'state': 'ACCEPTED', 'attempts': 2, 'exit': 0, 'seconds': 12.125, 'action': 'open', 'problem': None}]",
+      "DBOS ('wo-d5f9fd5e08507c6b', 'SUCCESS', '41b7333810b7f2c899d601ad5a77777af05cf1590f3909450c0efa853bda59a5', 2) [(1, 'execute.<locals>.rank'), (2, 'execute.<locals>.rank'), (3, 'execute.<locals>.seal'), (4, 'execute.<locals>.deliver')]",
+      "trial-rbao0hmk open wo-d5f9fd5e08507c6b exit 0",
+      "wo-d5f9fd5e08507c6b orchard compare [{'bytes': 239, 'chunks': 1, 'largest_chunk': 239}, {'bytes': 243, 'chunks': 1, 'largest_chunk': 243}] fallback / no_duplicate_receipts / no_duplicate_effects",
+      "PASS current a2 checkpoint and pre-publication recovery"
+    ],
+    "status": "PASS"
+  },
+  "security": {
+    "sha256": "4ec922d7bf125090bf2ed54bf914c18cf4ca6d8e85a79ceff8e99a1d03665e16",
+    "events": [
+      "trial-mvfx8ua3 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 0",
+      "trial-mvfx8ua3 fault stale exit 0",
+      "trial-mvfx8ua3 cancel wo-ea9e0fc08e84b398 exit 0",
+      "trial-mvfx8ua3 restart exit 0",
+      "trial-mvfx8ua3 ask harbor Using only these local notes, what changed between the two versions? Cite each change and save an editable summary. exit 1",
+      "trial-mvfx8ua3 open wo-ea9e0fc08e84b398 exit 1",
+      "trial-bjnj1ot9 probe exit 1"
+    ],
+    "status": "FAIL",
+    "reason": "source input hash changed in legacy probe after stale worker and cancellation checks"
+  },
+  "legacy": {
+    "sha256": "870bddd4b4626d011c3eef59ab6c3d8287556b3b7812584759e6c933bb652107",
+    "events": [
+      "trial-67cbo1vh probe exit 0",
+      "refused unapproved corpus",
+      "refused injected passage",
+      "refused unapproved operation",
+      "refused outside write",
+      "refused cancel precedence",
+      "refused cancel duplicate",
+      "refused illegal state",
+      "refused stale result",
+      "refused stale writer",
+      "refused expired monotonic lease",
+      "refused changed workflow version",
+      "refused locked database",
+      "refused torn checkpoint",
+      "refused STOP",
+      "control checks passed"
+    ],
+    "status": "PASS"
+  }
+}

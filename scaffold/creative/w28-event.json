@@ -1,0 +1,65 @@
+{
+  "original": "wo-f17d607ff3f1e423",
+  "job": "wo-4964c78a7db1130a",
+  "sources": {
+    "lab36e35301-v1.txt": "92b9fd32e61a9e9e2bf98ab01a1116fe019eeb9a7985b901a607a07cbad015cf",
+    "lab36e35301-v2.txt": "ac25f8d40c86560e7818d353d9c4ed0f0d16e488d62019dd7c6a569da22ac00e"
+  },
+  "first_seconds": 4.297000000020489,
+  "hold_command_seconds": 3.4380000000237487,
+  "total_seconds": 83.375,
+  "checkpoint": "committed",
+  "cursor": 58,
+  "lease": null,
+  "receipt": "0da12d40e72f2c1ce6b367a2ac64189bbb386b00d83a87cd1208e15575e6b039",
+  "artifact": "11633265f84b849af7611a8e4e6eacee714445dcc342de7dac21f2ccd38a9d64",
+  "model_calls": 0,
+  "base": "7ce978b5c1c6b1edd57d5d934609ab4cca964cda",
+  "ledger": "W28-NOTES",
+  "orders": [
+    "Pantheon/WO-06",
+    "Pantheon/WO-13"
+  ],
+  "gaps": [
+    "AQ-07",
+    "AQ-12"
+  ],
+  "environment": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "origin": "OBS",
+  "scope": "Synthetic Windows typed controller. No model or foreground input.",
+  "measurements": "One trial. First result and hold command include process startup. No CPU or GPU peak or UI timings measured.",
+  "cold": null,
+  "warm": null,
+  "p50": null,
+  "p95": null,
+  "peak_ram": null,
+  "peak_vram": null,
+  "interface_stop_latency": null,
+  "test_seconds": 89.92,
+  "security_seconds": 78.81,
+  "before_export_worker_deaths": 2,
+  "superseded": "CANCELLED",
+  "state": "ACCEPTED",
+  "verified_spans": 4,
+  "ambiguous_warnings": 1,
+  "verified_checklists": 1,
+  "wrong_target_effects": 0,
+  "duplicate_effects": 0,
+  "reuse": "One slide view from one accepted checklist. Same artifact hash and citations. No second publication.",
+  "withdrawn_after_test": true,
+  "dependencies": [
+    "Visible focus change",
+    "Fedora and Debian guest runs",
+    "Android handoff",
+    "Model comparison"
+  ],
+  "hashes": {
+    "artifacts/w28-deadlines.log": "d387ee127467a0d90dd14d5ae1fe076ecc4339195755b37c11c5d8f2a5926585",
+    "artifacts/w28-security.log": "33e0e6fd645f7c9feb2227961c9b719ee0d7f32c77a6384a184094403ddefac0",
+    "scaffold/workspace/test_genie_notes.py": "3a623026078609ffc39b798af2ed3d7d56d31ede6ea2969f8c02e03a5ae77d03",
+    "scaffold/workspace/genie.py": "826137e7972e61c1f9f8fe7b44df061e7510a6417c3b1f2c6e183fef62ecaa5a",
+    "scaffold/durable/genie_notes.py": "0f6298dcc6f71a9522cbac5f35c194f8d40affc016483fd754455eae907b8725",
+    "scaffold/runner/genie_notes.py": "e641414e34461e471d0941d0f2e82272541af9f3c73fdc569146b38bdf53c2db"
+  }
+}

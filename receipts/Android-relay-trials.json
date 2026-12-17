@@ -1,0 +1,44 @@
+{
+  "revision": "9fa3e3c5202bba8db1379fc6a87d7db65a027799",
+  "device": "HIVE_Offline_API35",
+  "app": "org.hexgenie.hive.relaytrial",
+  "apk": "artifacts\\android-92da8de21e904daab362eb7e317e9a4a\\HIVE-W28-debug.apk",
+  "sha256": "514eb06b414234fa8c5cd60905d5ac0d4a85ddbb40c2b3080c2c82697d47e5ec",
+  "signed": "disposable v2 and v3, one signer",
+  "runs": [
+    {
+      "scope": "synthetic historical W28 host to API35 via two local ADB forwards",
+      "sessions": 2,
+      "received": 7,
+      "committed": 1,
+      "duplicate": 1,
+      "rejected": 5,
+      "internet_permission": false,
+      "guest_transport": false,
+      "physical": false
+    },
+    {
+      "scope": "synthetic historical W28 host to API35 via two local ADB forwards",
+      "sessions": 2,
+      "received": 7,
+      "committed": 1,
+      "duplicate": 1,
+      "rejected": 5,
+      "internet_permission": false,
+      "sender": "networkless WSL namespace",
+      "fedora_transport": false,
+      "physical": false
+    }
+  ],
+  "reset": "reinstalled dedicated test APK before Linux run",
+  "observed_on_both_relaunches": "Saved state after relaunch / Revoked",
+  "test_forwards_removed": true,
+  "host_pairing_controller": true,
+  "guest": "WSL hexgenie in private network namespace, no Fedora or physical path",
+  "scope": "Historical W28 only, no new task execution or production pairing",
+  "commands": [
+    "scaffold/android/build-debug.ps1 -RelayTrial",
+    "scaffold/transport/emulator_trial.py",
+    "scaffold/transport/emulator_trial.py --linux"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "HI-03 synthetic disposable retrieval v1",
+  "scope": "Independent local INT4 reference. No Ruflo or turbovec runtime.",
+  "seed": 20261216,
+  "rows": 32768,
+  "dimensions": 128,
+  "batch": 256,
+  "queries": 64,
+  "k": 10,
+  "distribution": "Independent standard-normal unit float32 vectors, source and queries on distinct seeded streams",
+  "quantizer": "Signed symmetric per-row max-absolute scale divided by seven, nearest even, two values per byte",
+  "distance": "Inner product with normalized queries, tie by ascending stable uint64 ID",
+  "primary": "Mean top-10 overlap of direct INT4 versus exact float32, at least 0.90",
+  "minimum_mean_recall": 0.90,
+  "minimum_resident_buffer_reduction": 0.70,
+  "secondary": "Re-score top 40 against synthetic source regenerated on demand. Report separately. Never substitute for primary.",
+  "rerank": 40,
+  "memory": "Owned contiguous buffer bytes include IDs, scales and all rows. Also report isolated process RSS before build, after build and peak. Primary memory criterion uses owned resident buffers.",
+  "lifecycle": "Delete one ID, preserve all other IDs and vectors, reject old archives against external witness, reopen newest and rebuild absent the forgotten ID.",
+  "forbid": ["live index access", "vendor claims", "runtime install", "promotion"]
+}

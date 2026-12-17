@@ -189,3 +189,13 @@ This is the consolidated list for the [24 open orders](packets/HX-MASTER/a2/depe
 | HI-05, HI-06, HI-08, W29, W30 | G1 before real trials. Resolve isolated locks and terms for specialist and graph candidates. Keep DeerFlow metadata-only and the Cua detector separate. Need independent upstream identities for Raven Evolver, the damaged TGT-21 label, B01 zvec and the Needle alias. Resolve A2.2 and the remaining [component prerequisites](packets/HX-MASTER/a2/software-v2.csv). Preserve the [extra roles and comparisons](packets/HX-MASTER/a2/scope-v3.json). |
 
 The historical VANTA location is still unknown. The protection check covers only its enumerated inputs. W03's historical failure is unresolved. No change to the prior authority decisions.
+
+## Freefall build a2 - 2026-12-16T11:38:55.402504-08:00
+
+SHA-256 051283e12dafd1a2a656dcb5d299d8d10d15c78676531e2abfb02a32063ac44e - expires 2026-12-30 23:59 America/Los_Angeles. Lift sequencing, fixture-only, stage approval, campaign time, iteration count and zero-dollar rules for a2 only. Ian removes spending and model limits including the model-token ceiling. No paid subscriptions or purchases. Provider opt-in, privacy, safety, isolation, resources, confirmation and gate order remain. Private local only.
+
+Preflight discrepancy: seven shared checkouts differ from Session 15 solely by the 31 prior hx development refs recorded in branches-before.txt beyond hx/next*. All seven comparisons reproduce when filtered to historical refs. Original baseline unchanged. Guide only. No desktop or GPU lease.
+
+2026-12-16T12:23:02.1145964-08:00 a2 heartbeat. 8c3538d integrated 13 development tracks. 78 chained runs. Offline Fedora KVM discovered, synthetic recovery, CPU diagnostic, MCP discovery and encrypted transfer exercised. Guest lease 14 only. Guide, G1 held, no release.
+
+2026-12-16T12:51:03.4217812-08:00 a2 heartbeat. Guest CPU chat verified with 36 exact cached tokens. Second synthetic transfer and 4510-file application overlay verified. stop2 confirmed explicit shutdown on a separate candidate. Guide and no live release. The earlier 08 snapshot and connection labels are superseded. Fresh overlays only.

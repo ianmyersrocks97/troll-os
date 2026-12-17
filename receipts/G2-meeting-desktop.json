@@ -1,0 +1,55 @@
+{
+  "work_id": "G2-MEETING-DESKTOP",
+  "revision": "7d09abf051d9d750826fcb56932598c86553b5a4",
+  "git_blob_sha256": {
+    "scaffold/workspace/meeting_sources.py": "274a70897d8740b3b892dc9686c38222bdf2f394ed6f54bacad1bda14f1d947e",
+    "scaffold/workspace/meeting_panel.py": "1d793678d4fabd85622b5c5f1abcedf2cf04c2a3f0823ac3744f07f0fedb3705",
+    "scaffold/workspace/test_meeting_sources.py": "333ef023b0780188b601b4466e53075798ad7a335f254167f408fa2fe0b6b27a",
+    "scaffold/workspace/meeting_prep.py": "d18586d6315314e7b6a6fe128a4451b2f5f69bf33e8aa6bf227e1977e8b60504",
+    "scaffold/workspace/test_meeting_panel.py": "a9fc365c00614b7c3dbf6adb7b0f2543d7abd0c3758e9f9bd30eb6c116ff9091",
+    "scaffold/workspace/test_meeting_prep.py": "4ab536705570e1ffb5985848c7650b791a2a50094b064199d7c6a497a4ee6359"
+  },
+  "scope": "Windows hidden Tk on temporary approved synthetic profiles",
+  "status": "PASS",
+  "gate": "BLOCKED",
+  "admission": false,
+  "release": false,
+  "runs": [
+    {
+      "command": "C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe -IB scaffold/workspace/test_meeting_sources.py -v",
+      "exit": 0,
+      "tests": 6,
+      "seconds": 63.355,
+      "checks": [
+        "all nine draft selections and layout persistence without repeat retrieval",
+        "changed private v2 source bytes, exact citations, manual task conflict, undo",
+        "withdrawal, restart and other pair access",
+        "secondary connection withdrawal hides cached slides",
+        "pending selection and invalid revision rejected",
+        "damaged working source refused"
+      ]
+    },
+    {
+      "command": "C:/Users/ianmy/AppData/Local/Programs/Python/Python311/python.exe -IB scaffold/workspace/test_meeting_panel.py",
+      "exit": 0,
+      "checks": [
+        "save, reopen, layout, undo, stop"
+      ]
+    },
+    {
+      "command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB scaffold/workspace/test_meeting_prep.py -v",
+      "exit": 0,
+      "tests": 4,
+      "seconds": 8.01,
+      "chromium": "159.0.8154.6",
+      "sections": 5,
+      "blocked_requests": 0
+    }
+  ],
+  "remaining": [
+    "G1",
+    "independently approved additional pair",
+    "clean installation",
+    "independent evaluation"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "effect": "created",
+  "replay": "exists_identical",
+  "reopened": true,
+  "receipt": {
+    "work_id": "HX-G1-CPU",
+    "status": "PASS",
+    "input_digest": "b67053b032cecbabdbef34553206bf22feea70562f332e231b44702457ecaa8b",
+    "routes_used": [
+      {
+        "kind": "gateway",
+        "model": "local-second",
+        "backend": "a2-nanbeige",
+        "scope": "offline public CPU probe"
+      }
+    ],
+    "usage": {
+      "input_tokens": 36,
+      "output_tokens": 2,
+      "latency_ms": 5006
+    },
+    "verdict": {
+      "scope": "W14 isolated synthetic CPU job",
+      "answer_exact": true,
+      "observation_sha256": "37c97ded90ec7489ac7c17356e43d3ec46731a8ec2c6c14f3375939310180574",
+      "boot_id": "bd0270179405423286501658ae2ec609",
+      "backend_disabled_http": 500,
+      "admission": false,
+      "production": false
+    }
+  }
+}

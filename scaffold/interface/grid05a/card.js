@@ -1,3 +1,4 @@
+import {guideStream,guideCard} from './guide.mjs'
 import {createAsciiRenderer} from 'city/renderer/index.ts'
 import {buildFixture} from 'city/renderer/fixtures.ts'
 import {captureLayout} from 'city/renderer/grid.ts'
@@ -42,10 +43,11 @@ async function start() {
   function show(value) {
     if(cursor>=0) grid.clear(panel)
     cursor=-1
+    document.querySelector('#guide').disabled=false
     recording.setAttribute('aria-pressed','false')
     back.disabled=next.disabled=true
     caption.textContent=''
-    canvas.setAttribute('aria-label','Synthetic ASCII street scene')
+    canvas.setAttribute('aria-label',value?'Offline ASCII city with a test card':'Synthetic ASCII street scene')
     visible=value
     if(value) paint()
     else grid.clear(box)
@@ -68,6 +70,7 @@ async function start() {
     })
     draw()
     button.disabled=true
+    document.querySelector('#guide').disabled=true
     recording.setAttribute('aria-pressed','true')
     back.disabled=index===0
     next.disabled=index===frames.length-1
@@ -83,6 +86,87 @@ async function start() {
   next.onclick=()=>seek(cursor+1)
   let time=0
   document.querySelector('#step').onclick=()=>draw(time+=0.5)
-  return {driver,renderer,grid,layout,gl,box,show,draw}
+  const guide=document.querySelector('#guide')
+  const advance=document.querySelector('#advance')
+  const cancel=document.querySelector('#cancel')
+  let active=null
+  // The caller feeds an ordered C1 stream. No window message or transport is opened.
+  function attachGuide(simulated=false) {
+    if(active || cursor>=0) return null
+    const receive=guideStream()
+    const token={}
+    active=token
+    button.disabled=recording.disabled=true
+    guide.setAttribute('aria-pressed','true')
+    advance.disabled=cancel.disabled=!simulated
+    return event=>{
+      if(active!==token || simulated && event.truth!=='simulated')return false
+      const lines=receive(event)
+      if(!lines)return false
+      guideCard(grid,box,lines)
+      const state=lines[1].replace(/^[!X] /,'')
+      const marker=lines[2].replace(/^>> /,'Current step: ')
+      const progress=lines[3].replace(/^\[[#.]+\] /,'Progress ')
+      caption.textContent=[lines[0],state,marker,progress,lines[4]].join('\n')
+      status.value=lines[0]+' / '+state
+      canvas.setAttribute('aria-label','ASCII Guide preview')
+      if(['cancelled','failed','done'].includes(event.state)) {
+        if([advance,cancel].includes(document.activeElement)) guide.focus()
+        advance.disabled=cancel.disabled=true
+      }
+      draw()
+      return true
+    }
+  }
+  function detachGuide() {
+    active=null
+    guide.setAttribute('aria-pressed','false')
+    button.disabled=recording.disabled=false
+    advance.disabled=cancel.disabled=true
+    show(visible)
+  }
+  let preview,seq,done
+  function sample(state){
+    preview({source:'demo',run:'guide',task:'preview',attempt:1,seq,state,truth:'simulated',
+      kind:['render','verify','handoff'][seq],progress:{done,total:3}})
+  }
+  guide.onclick=()=>{
+    if(active){detachGuide();return}
+    preview=attachGuide(true)
+    if(preview){done=seq=0;sample('running')}
+  }
+  advance.onclick=()=>{done++;seq++;sample(seq===3?'done':'running')}
+  cancel.onclick=()=>{seq++;sample('cancelled');guide.focus()}
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape' || event.defaultPrevented || event.isComposing || !active || cancel.disabled)return
+    event.preventDefault()
+    cancel.click()
+  })
+  let lastForge=0, lastText=''
+  function disconnectForge(){
+    canvas.style.display='none'
+    caption.textContent='Disconnected. Waiting for a verified Forge checkpoint.'
+    status.value='Disconnected'
+  }
+  function restoreForge(){
+    canvas.style.display=''
+    caption.textContent=lastText
+    status.value=lastForge?'Local Store / event '+lastForge:'Waiting for a Forge job'
+  }
+  function forgeSnapshot(event){
+    if(active || cursor>=0 || event.source!=='forge' || event.truth!=='live' || event.seq<=lastForge)return false
+    // Every poll carries the whole checked snapshot, including after a gap or lease change.
+    const lines=guideStream()(event)
+    if(!lines)return false
+    lastForge=event.seq
+    const heading='POSEIDON / LIVE / CPU'
+    guideCard(grid,box,[heading,...lines.slice(1)])
+    lastText=[heading,...lines.slice(1),'Event '+lastForge+' / models off'].join('\n')
+    restoreForge()
+    canvas.setAttribute('aria-label','Live Forge checkpoint over a synthetic city')
+    draw()
+    return true
+  }
+  return {driver,renderer,grid,layout,gl,box,show,draw,attachGuide,forgeSnapshot,disconnectForge,restoreForge}
 }
 window.cardReady=start().catch(e=>{document.querySelector('output').value=e.message; throw e})

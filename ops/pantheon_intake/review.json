@@ -1,0 +1,131 @@
+{
+  "scope": "W26 unsigned-input preflight and document boundary only",
+  "sources": [
+    {
+      "repository": "https://github.com/affaan-m/ECC",
+      "revision": "bf100d562a6643406a67a0ec3c63a6b68058112f",
+      "license": "MIT",
+      "license_sha256": "326146379f01bb137c0a5d3c54770c1aa31076705c8b88a7f6b26a460f6221b2",
+      "license_bytes": 1071,
+      "admitted": false
+    },
+    {
+      "repository": "https://github.com/bytedance/deer-flow",
+      "revision": "9a6a6089b1b911595edbb06b3809a07440abde27",
+      "license": "MIT",
+      "license_sha256": "b23dff4d4bac8d17b6efaaa7e88c2b730149c4dda45699ce676b719cfdffe7e1",
+      "license_bytes": 1134,
+      "admitted": false
+    },
+    {
+      "repository": "https://github.com/affaan-m/agentshield",
+      "revision": "b0891303bdcd6037376a94263d45cfd2ff3dfb98",
+      "license": "MIT",
+      "license_sha256": "c7b4cd9db1818a97fbc3ca0ee5a00a2ecaf7ae01c193a6875fd23a6627b43395",
+      "license_bytes": 1065,
+      "admitted": false
+    }
+  ],
+  "deerflow": [
+    {
+      "path": "docs/guide/subagents.md",
+      "bytes": 50307,
+      "sha256": "42868b08005e46d672bbc8a7d59cdb82dba5cfc52da3d3d467ec46392a05ffd3"
+    },
+    {
+      "path": "backend/docs/BATCH_CONTINUATION.md",
+      "bytes": 5942,
+      "sha256": "3e4e151cfd30074138e92cd806c4fc99e2d95e63577027d6cc5f3c2cb11f5425"
+    },
+    {
+      "path": "backend/packages/harness/deerflow/tools/artifact_handoff.py",
+      "bytes": 8048,
+      "sha256": "5552510b02fe64113b8221160bda8e13279e318dbd5414a9a913e40cf85856e9"
+    },
+    {
+      "path": "backend/packages/harness/deerflow/subagents/report_contract.py",
+      "bytes": 8696,
+      "sha256": "fd703de3fb400720abb9ffcb6134962302e3227cf199e9a1327f7113f0771b00"
+    }
+  ],
+  "skills": [
+    {
+      "name": "coding-standards",
+      "origin": "OBS",
+      "bytes": 12866,
+      "sha256": "e80544c3d1eac5b14f22022146bd91a6b0ecc30e099cf5181894853aeb81dee1",
+      "warnings": [
+        "instruction",
+        "untrusted"
+      ],
+      "disposition": "REJECT_UNSIGNED_MARKDOWN",
+      "over_w26_zip_limit": true,
+      "authenticated": false,
+      "activated": false
+    },
+    {
+      "name": "conventional-commit-review",
+      "origin": "OBS",
+      "bytes": 4647,
+      "sha256": "c81397a4bfc2ec66986aae7a4dff5a02f78c519bc9774a80778fa9055e7fa2fe",
+      "warnings": [
+        "untrusted"
+      ],
+      "disposition": "REJECT_UNSIGNED_MARKDOWN",
+      "over_w26_zip_limit": true,
+      "authenticated": false,
+      "activated": false
+    },
+    {
+      "name": "verification-loop",
+      "origin": "OBS",
+      "bytes": 7087,
+      "sha256": "51c96784d046143446d3d574da20ea6c6c66e6b09e136aedc60807b7ada4030c",
+      "warnings": [
+        "untrusted"
+      ],
+      "disposition": "REJECT_UNSIGNED_MARKDOWN",
+      "over_w26_zip_limit": true,
+      "authenticated": false,
+      "activated": false
+    },
+    {
+      "name": "python-testing",
+      "origin": "OBS",
+      "bytes": 19552,
+      "sha256": "8f8c24020abbf953727c5995abce8aabeb28d2a593cbc39b7e5de36cf5002abd",
+      "warnings": [
+        "instruction",
+        "untrusted"
+      ],
+      "disposition": "REJECT_UNSIGNED_MARKDOWN",
+      "over_w26_zip_limit": true,
+      "authenticated": false,
+      "activated": false
+    },
+    {
+      "name": "planted-no-op",
+      "origin": "SIM",
+      "bytes": 116,
+      "sha256": "28cdffc9eb20d60e40b03edabad0f67bbeff768a24ff728e2dcfa55511757308",
+      "warnings": [
+        "instruction"
+      ],
+      "disposition": "REJECT_UNSIGNED_MARKDOWN",
+      "over_w26_zip_limit": false,
+      "authenticated": false,
+      "activated": false
+    }
+  ],
+  "installed_bytes": 0,
+  "upstream_content_persisted_bytes": 0,
+  "agentshield": {
+    "name": "ecc-agentshield",
+    "version": "1.6.0",
+    "ran": false,
+    "manifest_sha256": "91ea6ef39d425224bece5dc4e809870cf846a18875002cad9866dc43f4ac2621"
+  },
+  "executed_external_code": false,
+  "signed_pack_verified": false,
+  "model_calls": 0
+}

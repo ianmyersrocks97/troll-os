@@ -1,0 +1,104 @@
+{
+  "scope": "Private Windows Media WO-06, synthetic calendar and poster, real child processes",
+  "revision": "93daeb83cbf5dbaf612545a5df62e59e2aec28ec",
+  "cwd": "D:\\hive-work\\pantheon-gates",
+  "status": "PASS",
+  "sources": {
+    "scaffold/creative/adapters.py": "5179deaff9debb6dae46e91adea771d681540f3efad13b64e5e2d1ac4bb96f20",
+    "scaffold/creative/build.py": "4566c41c4773df3e724200724594f351274e0c008e044634ae967dc6d278ff7b",
+    "scaffold/creative/test_live_withdrawal.py": "b1c1e453fdec3e8b3934c10b4a60c3e1290e40855d6710bf365a09538debbb99",
+    "scaffold/creative/test_adapters.py": "20350d2af436f27ff4393099cf8185c0988cecccd75f60ecf3d0f3fef2d475b7",
+    "scaffold/creative/inspect_scene.py": "85c0833e3298cbaacd41cc16634c381c73eb572c360478895d8eb0914ae0df1c"
+  },
+  "live": {
+    "command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB scaffold/creative/test_live_withdrawal.py",
+    "exit": 0,
+    "stdout_sha256": "0ffac6e2f4d3fad94bfccd0e2981eb78c5862c9aff1b18de91056a3a28bc172a",
+    "interrupted_control": "Injected failure between request and HIVE event. Restart denied acceptance and second controller completed the withdrawal.",
+    "cases": [
+      {
+        "program": "FFmpeg",
+        "phase": "extract",
+        "job": "97a76fb70ac079a25a8aa63261ef2c379dce4a6ee9a6d910d60e76a06d32e58d",
+        "profile": "media-016424a7999b4362886fecff187fda29",
+        "provider_sha256": "05f4251bce9293c2ab492cb17ca7724a0ffd0d06c881ba2ee83b82a89c2fc740",
+        "child_exit": 1,
+        "revoke_to_dispatch_exit_ms": 131.39,
+        "events": [
+          "creative.queued",
+          "creative.running",
+          "creative.revoked"
+        ],
+        "duplicate_unchanged": true,
+        "redispatch_denied": true,
+        "late_commit_denied": true,
+        "unrelated_unchanged": true,
+        "review_present": false
+      },
+      {
+        "program": "Blender",
+        "phase": "save",
+        "job": "622f82c69e7e9c86223bda9b1d7eb903f28c8bf47e66f10eefe705bc5f2ed2ec",
+        "profile": "media-dd3330ba692a49958864db5bcd816206",
+        "provider_sha256": "72705e52bef8b8cf6a23459f82a37824d4fe1c1851050ec1ba028edba5e7a0dd",
+        "child_exit": 1,
+        "revoke_to_dispatch_exit_ms": 138.953,
+        "events": [
+          "creative.queued",
+          "creative.running",
+          "creative.revoked"
+        ],
+        "duplicate_unchanged": true,
+        "redispatch_denied": true,
+        "late_commit_denied": true,
+        "unrelated_unchanged": true,
+        "review_present": false
+      },
+      {
+        "program": "Blender",
+        "phase": "reopen",
+        "job": "622f82c69e7e9c86223bda9b1d7eb903f28c8bf47e66f10eefe705bc5f2ed2ec",
+        "profile": "media-a4bd25618cd64b38860dfdcafc555980",
+        "provider_sha256": "72705e52bef8b8cf6a23459f82a37824d4fe1c1851050ec1ba028edba5e7a0dd",
+        "child_exit": 1,
+        "revoke_to_dispatch_exit_ms": 136.346,
+        "events": [
+          "creative.queued",
+          "creative.running",
+          "creative.revoked"
+        ],
+        "duplicate_unchanged": true,
+        "redispatch_denied": true,
+        "late_commit_denied": true,
+        "unrelated_unchanged": true,
+        "review_present": false
+      }
+    ]
+  },
+  "baseline": {
+    "command": "D:/Plans/hexGenieOS/runtime/python-no-build-s0-02-fix/Scripts/python.exe -IB scaffold/creative/test_adapters.py",
+    "exit": 0,
+    "stdout_sha256": "dfaf54b1360fda212366b1a60dbdfda2be4439ec2464cfb2d1defeb4cdcc18d6",
+    "profile": "media-e7f961a4b7a24347ac4d43368837b290",
+    "receipts_sha256": "13214f2fc1b00d2a30ab5c07df1d4032476d909c1ebba0c0d3d145984c18b7a9",
+    "outputs": {
+      "calendar": "accc2dce24bb8fe40ef0447bc112324b73bd4143c8381ba53be1147cdb1a3746",
+      "poster": "87aba2f26cf543ffc4346d0fa7d8772836336b0d37af7f4ca41700be6a80d129"
+    },
+    "tests": [
+      "wrong seat",
+      "queued cancellation",
+      "queued revocation",
+      "exit 83",
+      "reopen",
+      "duplicate"
+    ]
+  },
+  "earlier_failure": "7512450 rejected the result but FFmpeg sometimes completed before the HIVE event flushed. A lease-specific marker now precedes the durable event.",
+  "limits": [
+    "No stop p95. Single final observation per phase. Interim Blender runs exceeded 150 ms.",
+    "No production grant. A hard crash can leave private staged bytes requiring cleanup.",
+    "AQ-07 Odysseus metadata only. No installed or admitted provider, no connection."
+  ],
+  "release": false
+}
