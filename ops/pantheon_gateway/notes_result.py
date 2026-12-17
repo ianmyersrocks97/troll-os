@@ -16,10 +16,10 @@ from review_job import MEDIA, MODEL, collect, require, validate
 from scaffold.runner.genie_documents import read, encode, sha
 from scaffold.durable import receipt_effect
 
-REVISION = "6317c26db0c302b98777201f04176657cd2dd5aa"
+REVISION = "d55dea8cb254db24e8ff5b08ac827f7d2c9ed835"
 DIGEST = "92d67e53beea1b08951d8954061d9813f2bbd01807d663abeadb1aa826b25b34"
 STORE = ROOT / "runtime/notes-cpu"
-TAG = "gw7"
+TAG = "gw8"
 
 
 def guard():
@@ -30,7 +30,7 @@ def guard():
 
 def verify_guest():
     guard()
-    payload = MEDIA / f"integration/artifacts/pantheon-gateway/{TAG}.tar"
+    payload = MEDIA / "integration/artifacts/pantheon-gateway/gw7.tar"
     require(payload.resolve() == payload and payload.stat().st_nlink == 1)
     with payload.open("rb") as stream:
         require(hashlib.file_digest(stream, "sha256").hexdigest() == DIGEST)
@@ -46,10 +46,11 @@ def verify_guest():
     require(obs["mode"] == "nanbeige" and obs["payload_exit"] == 0)
     checks = host["guest"]["payload"]["checks"]
     validate(checks)
+    require(host["serial_valid"] in (2, 3))
     require(host["pause_status"] == {"paused":"paused", "continued":"running"})
     require(host["pause_end"] - host["pause_start"] >= 2 and
             [e for e in host["qmp_events"] if e in ("STOP","RESUME")] == ["STOP","RESUME"])
-    return rows, dict(observation=obs, pause=host["pause_status"], checks=checks)
+    return rows, dict(observation=obs, serial_valid=host["serial_valid"], pause=host["pause_status"], checks=checks)
 
 
 def render(row, proof):

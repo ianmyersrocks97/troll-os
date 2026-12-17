@@ -26,6 +26,30 @@ def run():
     subprocess.run([java.with_name("javac.exe"), "-J-XX:-UsePerfData", "-J-Djava.io.tmpdir="+str(out),
                     "-proc:none", "--release", "8", "-classpath", str(out), "-d", str(out),
                     src / "PairedReceipt.java", src / "PairedReceiptTest.java"], check=True, timeout=30)
+    config, frames = trial_frames()
+    with socket.socket(socket.AF_INET) as relay:
+        relay.bind(("127.0.0.1", 0))
+        relay.listen(1)
+        relay.settimeout(6)
+        cmd = [java,"-XX:-UsePerfData", "-Djava.io.tmpdir="+str(out), "-cp", out,
+               "org.hexgenie.hive.PairedReceiptTest", str(relay.getsockname()[1])]
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as child:
+            try:
+                child.stdin.write(config)
+                child.stdin.close()
+                for blob in frames:
+                    conn, _ = relay.accept()
+                    with conn:
+                        conn.settimeout(3)
+                        conn.sendall(blob)
+                if child.wait(timeout=6):
+                    raise ValueError("interop failed")
+            finally:
+                if child.poll() is None:
+                    child.kill()
+
+
+def trial_frames():
     checkpoint, digest = fixture()
     sender = Client("host")
     peer = "phone-fixture"
@@ -48,26 +72,7 @@ def run():
     first, live = frame(old), frame(fresh)
     bad = live[:-1] + bytes([live[-1] ^ 1])
     frames = (first, first, bad, live, live, frame(sender.seal(peer,checkpoint)), frame(sender.seal(peer,checkpoint)))
-    with socket.socket(socket.AF_INET) as relay:
-        relay.bind(("127.0.0.1", 0))
-        relay.listen(1)
-        relay.settimeout(6)
-        cmd = [java,"-XX:-UsePerfData", "-Djava.io.tmpdir="+str(out), "-cp", out,
-               "org.hexgenie.hive.PairedReceiptTest", str(relay.getsockname()[1])]
-        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as child:
-            try:
-                child.stdin.write(config)
-                child.stdin.close()
-                for blob in frames:
-                    conn, _ = relay.accept()
-                    with conn:
-                        conn.settimeout(3)
-                        conn.sendall(blob)
-                if child.wait(timeout=6):
-                    raise ValueError("interop failed")
-            finally:
-                if child.poll() is None:
-                    child.kill()
+    return config, frames
 
 
 if __name__ == "__main__":

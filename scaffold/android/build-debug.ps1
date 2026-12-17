@@ -1,8 +1,9 @@
+param([switch]$RelayTrial)
 # Local emulator only. Generate a disposable self-signed certificate, never a release key.
 $ErrorActionPreference = 'Stop'
 $jdk = 'D:/Tools/android-dance/jdk-17.0.20.1+1/bin'
 $signer = 'D:/Tools/Android/build-tools/36.0.0/lib/apksigner.jar'
-$log = @(& "$PSScriptRoot/build-offline.ps1")
+$log = @(& "$PSScriptRoot/build-offline.ps1" -RelayTrial:$RelayTrial)
 $unsigned = $log[-1]
 $log | Write-Output
 $out = Split-Path -Parent $unsigned
