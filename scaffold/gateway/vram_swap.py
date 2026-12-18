@@ -36,7 +36,12 @@ INCIDENT_PARALLEL = 4
 POLL_TIMEOUT_S = 15.0
 POLL_INTERVAL_S = 0.5
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
-_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise PermissionError(f"refusing HTTP redirect on loopback VRAM endpoint: {newurl!r}")
+
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 SMI_QUERY = ["nvidia-smi", "--query-gpu=memory.used,memory.total,memory.free",
              "--format=csv,noheader,nounits"]
 
@@ -69,6 +74,16 @@ def enter_voice_priority():
 def is_voice_priority_active():
     with _voice_priority_lock:
         return _voice_priority_depth > 0
+
+
+def check_vram_watermark(need_mib=0, *, min_free_mib=2048):
+    """Pre-check helper delegating to v4_governance.vram_broker (vram_swap stays the sole evictor)."""
+    from scaffold.v4_governance.vram_broker import VramBroker
+    broker = VramBroker(
+        device_sampler=lambda: sample_vram_mib(),
+        watermark_mib=max(2048, int(min_free_mib)),
+    )
+    return broker.request_lease("vram_swap_precheck", int(need_mib), heavy=True)
 
 
 def sample_vram_mib():

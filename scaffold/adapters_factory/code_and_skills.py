@@ -601,6 +601,7 @@ class TransactionalPatchEngine:
         test_runner: list[str] | Callable[[], Any],
         *,
         timeout: int = 30,
+        enforce_patch_gate: bool = True,
     ) -> dict[str, Any]:
         """Atomically patch a confined file, run tests, and guarantee rollback on failure."""
         target = confine_path(target_path, self.workspace_root, must_exist=True)
@@ -610,14 +611,42 @@ class TransactionalPatchEngine:
         new_bytes = patched_content.encode("utf-8")
         post_sha = _sha256_bytes(new_bytes)
 
+        rel_posix = target.relative_to(self.workspace_root).as_posix()
         diff_lines = list(
             difflib.unified_diff(
                 original_text.splitlines(keepends=True),
                 patched_content.splitlines(keepends=True),
-                fromfile=f"a/{target.relative_to(self.workspace_root).as_posix()}",
-                tofile=f"b/{target.relative_to(self.workspace_root).as_posix()}",
+                fromfile=f"a/{rel_posix}",
+                tofile=f"b/{rel_posix}",
             )
         )
+        diff_text = "".join(diff_lines)
+        if enforce_patch_gate:
+            from scaffold.v4_runtime.patch_gate import validate_patch
+            gate_diff = diff_text or f"--- a/{rel_posix}\n+++ b/{rel_posix}\n"
+            gate = validate_patch(gate_diff)
+            if not gate["accepted"]:
+                return {
+                    "target_path": str(target),
+                    "status": "rejected_by_patch_gate",
+                    "patch_gate_rejected": True,
+                    "rejected_reasons": list(gate["rejected_reasons"]),
+                    "verdict": gate["verdict"],
+                    "pre_sha256": pre_sha,
+                    "patched_sha256": post_sha,
+                    "final_sha256": pre_sha,
+                    "test_passed": False,
+                    "test_returncode": None,
+                    "test_output": "",
+                    "rolled_back": False,
+                    "rollback_verified": None,
+                    "diff": diff_text,
+                    "provenance": {
+                        "ts": _utc_now_iso(),
+                        "tool": "transactional_patch_engine",
+                        "why_plain": "Refused patch before writing because the V4 patch gate rejected it.",
+                    },
+                }
 
         test_passed = False
         test_output = ""

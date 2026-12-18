@@ -47,9 +47,22 @@ class FasterWhisperSTT:
     """Lazy, thread-safe wrapper. One CPU int8 model instance per process."""
 
     def __init__(self, model: str = MODEL_NAME, cpu_threads: int = 4):
+        try:
+            from scaffold.v4_runtime.voice_streaming import safe_whisper_config
+        except ImportError:
+            cpu_threads = max(1, min(int(cpu_threads), os.cpu_count() or int(cpu_threads)))
+        else:
+            cfg = safe_whisper_config(requested_threads=cpu_threads)
+            cpu_threads = int(cfg["cpu_threads"])
         self.model_name, self.cpu_threads = model, cpu_threads
         self._model: Optional[Any] = None
         self._lock = threading.Lock()
+
+    @staticmethod
+    def check_whisper_runtime(requested_threads: Optional[int] = None) -> dict:
+        """Lazy runtime check enforcing cpu_threads <= physical_cores and PyAV < 19."""
+        from scaffold.v4_runtime.voice_streaming import safe_whisper_config
+        return safe_whisper_config(requested_threads=requested_threads)
 
     def _load(self):
         with self._lock:

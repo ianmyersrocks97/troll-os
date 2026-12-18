@@ -15,6 +15,7 @@ import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
 import {createCoordinatorClient} from './coordinator-client.mjs'
 import {createRoleRegistry} from './role-registry.mjs'
+import {detectGpuGuardrails,bindContextRecovery,applyAgUiEvent,createInitialAgUiState} from './powervr-agui-adapter.mjs'
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -212,7 +213,7 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
     hold.rest?.('stop');mockStop?.()
@@ -458,5 +459,11 @@ async function start(){
   // Stage 1B diagnostics: counts, sizes and states, never photo content.
   Object.defineProperty(window,'geniePhoto',{get:()=>photo.stats})
   Object.defineProperty(window,'geniePhotoApi',{value:Object.freeze({blob:k=>photo.blob(k),records:()=>photo.records(),keys:k=>photo.keys(k)})})
+  // V4 additive PowerVR/AG-UI adapter hook (Canvas 2D engine unchanged; WebGL guards dormant until WebGL2).
+  let aguiState=createInitialAgUiState()
+  const gpuGuardrails=detectGpuGuardrails('')
+  const canvasEl=document.querySelector('canvas')
+  if(canvasEl)bindContextRecovery(canvasEl,{onLost:()=>{},onRestored:()=>engine?.wake?.()})
+  Object.defineProperty(window,'genieAgUi',{get:()=>({state:aguiState,guardrails:gpuGuardrails,apply:ev=>{const next=applyAgUiEvent(aguiState,ev);if(next.applied)aguiState=next;return next}})})
 }
 start().catch(error=>{$('response').textContent='The local glyph engine could not start.';throw error})

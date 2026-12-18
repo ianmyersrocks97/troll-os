@@ -22,8 +22,10 @@ import os
 import re
 import secrets
 import sys
+import threading
 import urllib.parse
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -148,6 +150,7 @@ class EventHub:
     def __init__(self) -> None:
         self.loop: asyncio.AbstractEventLoop | None = None
         self.queues: set[asyncio.Queue[str]] = set()
+        self.listeners: list[Any] = []
 
     def attach_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         self.loop = loop
@@ -158,6 +161,11 @@ class EventHub:
             try:
                 q.put_nowait(data)
             except asyncio.QueueFull:
+                pass
+        for listener in list(self.listeners):
+            try:
+                listener(event)
+            except Exception:  # noqa: BLE001 - optional tees must never break /api/events
                 pass
 
     def publish_threadsafe(self, event: dict[str, Any]) -> None:
@@ -1456,6 +1464,17 @@ def create_app(
             else:
                 raise HTTPException(status_code=400, detail=f"unsupported docs edit action {action!r}")
             _, state = ws.current_state()
+            # Non-blocking V4 B1 episode logging for real document edits.
+            try:
+                ep_logger = _get_v4_episodes()
+                ep_logger.log(
+                    task_id=f"docs:{ws_id}",
+                    capability_id=f"docs.{action}",
+                    outcome="edit" if action != "undo" else "undo",
+                    edit_diff=json.dumps({"claim_id": body.get("claim_id"), "action": action})[:512],
+                )
+            except Exception:  # noqa: BLE001 - never block user doc edits on optional telemetry
+                pass
             return {"ok": True, "workspace_id": ws_id, "revision": new_rev, "state": state}
         except KeyError as exc:
             raise HTTPException(status_code=400, detail=f"missing field {exc}")
@@ -1675,8 +1694,15 @@ def create_app(
 
     # ---- Focus 4 Voice Loop, Harmonia State/Wind-Down, and Audio Studio routes ----
 
-    async def _read_json_dict(request: Request, *, allow_empty: bool = False) -> dict[str, Any]:
+    async def _read_json_dict(
+        request: Request,
+        *,
+        allow_empty: bool = False,
+        max_bytes: int | None = None,
+    ) -> dict[str, Any]:
         raw = await request.body()
+        if max_bytes is not None and len(raw) > max_bytes:
+            raise HTTPException(status_code=413, detail=f"JSON body exceeds {max_bytes} bytes")
         if not raw or not raw.strip():
             if allow_empty:
                 return {}
@@ -1835,11 +1861,25 @@ def create_app(
             gen = voice_ctrl.begin_speech(budget["spoken"])
             if gen is None:
                 return {"ok": True, **budget, "spoken_audio": False, "skipped": "mic_off_or_quiet", "persisted_audio": False}
-            wav_bytes = tts_engine.synthesize(budget["spoken"])
+            stream_requested = bool(body.get("stream_sentences", False))
+            sentence_chunks = None
+            ttfa_ms = None
+            if stream_requested or "." in budget["spoken"][:-1] or "!" in budget["spoken"][:-1] or "?" in budget["spoken"][:-1]:
+                from scaffold.voice.tts import pcm_to_wav
+                cancel_ev = threading.Event()
+                if cs["stop_latched"]:
+                    cancel_ev.set()
+                chunks = tts_engine.synthesize_sentences(budget["spoken"], cancel_event=cancel_ev)
+                sentence_chunks = len(chunks)
+                ttfa_ms = chunks[0][3] if chunks else None
+                pcm_all = b"".join(c[2] for c in chunks)
+                wav_bytes = pcm_to_wav(pcm_all) if pcm_all else tts_engine.synthesize(budget["spoken"])
+            else:
+                wav_bytes = tts_engine.synthesize(budget["spoken"])
             if not keep_speaking:
                 voice_ctrl.end_speech(gen)
             hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
-            return {
+            resp_out: dict[str, Any] = {
                 "ok": True,
                 **budget,
                 "spoken_audio": True,
@@ -1848,6 +1888,10 @@ def create_app(
                 "generation": gen,
                 "persisted_audio": False,
             }
+            if sentence_chunks is not None:
+                resp_out["sentence_chunks"] = sentence_chunks
+                resp_out["ttfa_ms"] = ttfa_ms
+            return resp_out
         finally:
             m.close()
 
@@ -2744,6 +2788,813 @@ def create_app(
             return {"ok": True, "firewall": fw_dec.model_dump(), "decision": dec.model_dump()}
         finally:
             m.close()
+
+    # =========================================================================
+    # Stage 6 (Multi-Profile, Declarative Covers M61, Planning) & V4 Integration
+    # ALL imports below are strictly lazy so importing server.py pulls in ZERO
+    # scaffold.v4_* or scaffold.stage6 modules at import time.
+    # =========================================================================
+    from collections import deque as _deque
+
+    _AGUI_RING: _deque[dict[str, Any]] = _deque(maxlen=64)
+    _v4_actor_var: ContextVar[str] = ContextVar("_v4_actor", default="hive")
+    _stage6_lock = threading.RLock()
+    _forge_lock = threading.RLock()
+    _lazy: dict[str, Any] = {
+        "agui_gw": None,
+        "profiles": None,
+        "covers": None,
+        "meals": None,
+        "mom": None,
+        "daily": None,
+        "projects": None,
+        "forge": None,
+        "app_servers": {},
+        "episodes": None,
+        "trust": None,
+        "keys": None,
+        "guest_session_id": None,
+    }
+
+    def _on_hub_event_for_agui(ev: dict[str, Any]) -> None:
+        gw = _lazy["agui_gw"]
+        if gw is None:
+            _AGUI_RING.append(dict(ev))
+            return
+        src = str(ev.get("type") or "custom")
+        gw.emit(src, payload=dict(ev))
+
+    hub.listeners.append(_on_hub_event_for_agui)
+
+    def _get_agui_gw():
+        with _forge_lock:
+            if _lazy["agui_gw"] is None:
+                from scaffold.v4_runtime.agui_gateway import AgUiGateway
+                gw = AgUiGateway()
+                while _AGUI_RING:
+                    raw_ev = _AGUI_RING.popleft()
+                    gw.emit(str(raw_ev.get("type") or "custom"), payload=dict(raw_ev))
+                _lazy["agui_gw"] = gw
+            return _lazy["agui_gw"]
+
+    def _get_v4_keys():
+        with _forge_lock:
+            if _lazy["keys"] is None:
+                from scaffold.v4_governance.trust_ladder import (
+                    generate_host_key,
+                    load_host_key,
+                )
+                keys_dir = (state_root / "v4_keys").resolve()
+                keys_dir.mkdir(parents=True, exist_ok=True)
+                store_key_path = keys_dir / "store_ed25519.key"
+                user_key_path = keys_dir / "user_ed25519.key"
+                ep_key_path = keys_dir / "episode_ed25519.key"
+                forbidden = (state_root / "v4_workspace", state_root / "v4_scratch")
+                for kp in (store_key_path, user_key_path, ep_key_path):
+                    if not kp.exists():
+                        generate_host_key(kp, forbidden_roots=forbidden)
+                store_signer = load_host_key(store_key_path, forbidden_roots=forbidden)
+                user_signer = load_host_key(user_key_path, forbidden_roots=forbidden)
+                ep_signer = load_host_key(ep_key_path, forbidden_roots=forbidden)
+                _lazy["keys"] = {
+                    "store_signer": store_signer,
+                    "store_verifier": store_signer.verifier,
+                    "user_signer": user_signer,
+                    "user_verifier": user_signer.verifier,
+                    "episode_signer": ep_signer,
+                    "episode_verifier": ep_signer.verifier,
+                }
+            return _lazy["keys"]
+
+    def _get_v4_episodes():
+        with _forge_lock:
+            if _lazy["episodes"] is None:
+                from scaffold.v4_governance.episodes_and_reports import EpisodeLogger
+                ep_db = state_root / "v4_episodes.sqlite"
+                _lazy["episodes"] = EpisodeLogger(
+                    ep_db,
+                    _get_v4_keys()["episode_signer"],
+                )
+            return _lazy["episodes"]
+
+    def _get_v4_trust():
+        with _forge_lock:
+            if _lazy["trust"] is None:
+                from scaffold.v4_governance.trust_ladder import TrustRegistry
+                ks = _get_v4_keys()
+                _lazy["trust"] = TrustRegistry(
+                    state_root / "v4_trust.sqlite",
+                    store_verifier=ks["store_verifier"],
+                    user_verifier=ks["user_verifier"],
+                )
+            return _lazy["trust"]
+
+    def _get_stage6_profiles():
+        with _stage6_lock:
+            if _lazy["profiles"] is None:
+                from scaffold.stage6.profiles import ProfileManager
+                pdir = (state_root / "stage6_profiles").resolve()
+                pdir.mkdir(parents=True, exist_ok=True)
+                pm = ProfileManager(pdir)
+                if not pm.guest_active and not pm.list_profiles():
+                    pid = pm.create_profile("Default", kind="adult", prefs={"reading_level": "standard"}, boundaries={"data_class_max": "P1"}, actor="user")
+                    pm.switch_active(pid, actor="user")
+                _lazy["profiles"] = pm
+            return _lazy["profiles"]
+
+    def _get_stage6_covers():
+        with _stage6_lock:
+            if _lazy["covers"] is None:
+                from scaffold.stage6.covers import CoverStore
+                cdir = (state_root / "stage6_covers").resolve()
+                cdir.mkdir(parents=True, exist_ok=True)
+                _lazy["covers"] = CoverStore(cdir)
+            return _lazy["covers"]
+
+    def _get_stage6_planning():
+        with _stage6_lock:
+            if _lazy["meals"] is None:
+                from scaffold.stage6.planning import DailyPlanner, MealPlanner, MomResourceCatalog, ProjectPlanner
+                pdir = (state_root / "stage6_planning").resolve()
+                pdir.mkdir(parents=True, exist_ok=True)
+                _lazy["meals"] = MealPlanner(pdir)
+                _lazy["mom"] = MomResourceCatalog()
+                _lazy["daily"] = DailyPlanner()
+                _lazy["projects"] = ProjectPlanner(pdir)
+            return _lazy["meals"], _lazy["mom"], _lazy["daily"], _lazy["projects"]
+
+    def _assert_not_guest_planning() -> None:
+        with _stage6_lock:
+            if _lazy["profiles"] is not None and _lazy["profiles"].guest_active:
+                raise HTTPException(
+                    status_code=403,
+                    detail="guest session active: household planning records are sealed",
+                )
+
+    _PANTRY_ALIASES: dict[str, tuple[str, float]] = {
+        "rice": ("rice_g", 500.0),
+        "beans": ("beans_g", 500.0),
+        "lentils": ("lentils_g", 500.0),
+        "pasta": ("pasta_g", 500.0),
+        "chickpeas": ("chickpeas_g", 500.0),
+        "noodles": ("noodles_g", 500.0),
+        "tofu": ("tofu_g", 400.0),
+        "chicken": ("chicken_g", 500.0),
+        "salmon": ("salmon_g", 400.0),
+        "cheese": ("cheese_g", 200.0),
+        "peas": ("peas_g", 300.0),
+        "peanut butter": ("peanut_butter_g", 200.0),
+        "tomato": ("tomato_can", 4.0),
+        "tomatoes": ("tomato_can", 4.0),
+        "carrot": ("carrot", 4.0),
+        "carrots": ("carrot", 4.0),
+        "onion": ("onion", 4.0),
+        "onions": ("onion", 4.0),
+        "potato": ("potato", 4.0),
+        "potatoes": ("potato", 4.0),
+        "egg": ("egg", 6.0),
+        "eggs": ("egg", 6.0),
+        "tortilla": ("tortilla", 8.0),
+        "tortillas": ("tortilla", 8.0),
+        "broccoli": ("broccoli", 2.0),
+    }
+
+    def _x51_check_cover_payload(payload: Any) -> None:
+        from scaffold.v4_forge.a2ui_covers import scan as x51_scan
+        x51_scan(payload)
+
+    def _clamp_stage6_data_class(changes: dict[str, Any] | None) -> None:
+        if not isinstance(changes, dict):
+            return
+        if "data_class_max" in changes and changes["data_class_max"] not in ("P0", "P1", "P2"):
+            raise HTTPException(status_code=400, detail="data_class_max must be P0, P1, or P2 (Harmonia egress bound)")
+
+    def _get_v4_forge():
+        with _forge_lock:
+            if _lazy["forge"] is None:
+                from scaffold.gateway.vram_swap import sample_vram_mib
+                from scaffold.v4_forge.apps_forge import AppForge
+                from scaffold.v4_forge.execution_engine import (
+                    BackendUnavailable,
+                    ExecutionEngine,
+                    host_backend,
+                )
+                from scaffold.v4_forge.tools_registry import ToolRegistry
+
+                v4_ws = (state_root / "v4_workspace").resolve()
+                v4_scratch = (state_root / "v4_scratch").resolve()
+                v4_ws.mkdir(parents=True, exist_ok=True)
+                v4_scratch.mkdir(parents=True, exist_ok=True)
+
+                def _is_stopped() -> bool:
+                    mm = open_membrane()
+                    try:
+                        latched = bool(mm.control_state()["stop_latched"])
+                        if latched:
+                            mm._log_action(
+                                "v4_gate:stop_latched:BLOCK",
+                                "Refused V4 tool call because STOP is latched.",
+                                "M4.stop_latched",
+                                [{"stop_latched": True}],
+                            )
+                        return latched
+                    finally:
+                        mm.close()
+
+                def _cedar_policy_gate(action: str, ctx: dict[str, Any]) -> tuple[bool, str]:
+                    actor = str(_v4_actor_var.get() or "hive")
+                    raw_targets = [str(t) for t in (ctx.get("targets") or [str(v4_ws / ".tool-run")])]
+                    targets: list[str] = []
+                    for t in raw_targets:
+                        norm_t = t.replace("\\", "/")
+                        is_win_drive = len(norm_t) >= 2 and norm_t[1] == ":" and norm_t[0].isalpha()
+                        body_t = norm_t[2:] if is_win_drive else norm_t
+                        has_traversal = ".." in norm_t.split("/")
+                        is_drive_rel = is_win_drive and (len(norm_t) == 2 or norm_t[2] != "/")
+                        if (
+                            "://" in t
+                            or t.startswith("-")
+                            or "\x00" in t
+                            or ":" in body_t
+                            or has_traversal
+                            or is_drive_rel
+                        ):
+                            targets.append(t)
+                        else:
+                            tp = Path(t)
+                            targets.append(str((tp if tp.is_absolute() else (v4_ws / tp)).resolve()))
+                    dc = str(ctx.get("data_class_max") or "P0")
+                    if dc not in ("P0", "P1", "P2"):
+                        dc = "P0"
+                    risk = int(ctx.get("risk_tier", 1))
+                    prop = ActionProposal(
+                        id=f"v4-{secrets.token_hex(8)}",
+                        task_id=f"v4.{ctx.get('app_id') or 'forge'}",
+                        source=actor,
+                        tool_id=str(ctx.get("tool_id") or action),
+                        effect_kind="local_write" if risk >= 1 else "read",
+                        targets=targets,
+                        risk_tier=max(0, min(3, risk)),
+                        data_class=dc,  # type: ignore[arg-type]
+                        preview_plain=f"V4 tool gate for {action} ({ctx.get('tool_id') or 'config'})",
+                        reversible=bool(ctx.get("reversible", True)),
+                    )
+                    mm = open_membrane()
+                    try:
+                        ws_roots = (v4_ws, v4_scratch) if action.startswith("scratch.") else (v4_ws,)
+                        fw = EffectFirewall(membrane=mm, allowed_roots=tuple(str(r) for r in ws_roots))
+                        dec, cd = gate_action(prop, fw, workspace_roots=ws_roots)
+                        mm._log_action(
+                            f"v4_gate:{action}:{dec.verdict}",
+                            cd.why_plain if not cd.allowed else dec.why_plain,
+                            dec.rule_id,
+                            [{"proposal_id": prop.id, "tool_id": prop.tool_id, "actor": actor, "verdict": dec.verdict, "cedar_allowed": cd.allowed}],
+                        )
+                        if dec.verdict == "ALLOW" and cd.allowed and risk <= 1:
+                            return True, dec.why_plain
+                        if risk >= 2:
+                            return False, f"risk_tier {risk} requires explicit confirmation ({dec.rule_id})"
+                        return False, f"{dec.verdict}: {cd.why_plain if not cd.allowed else dec.why_plain}"
+                    finally:
+                        mm.close()
+
+                def _vram_probe_free() -> int | None:
+                    try:
+                        sample = sample_vram_mib()
+                        free = sample.get("free_mib")
+                        return int(free) if type(free) is int else None
+                    except Exception:  # noqa: BLE001
+                        return None
+
+                def _disabled_backend(name: str):
+                    def _raise(*_args: Any, **_kwargs: Any) -> Any:
+                        raise BackendUnavailable(f"{name} backend is disabled in Focus 7 (deferred to next wave)")
+                    return _raise
+
+                store_pub = _get_v4_keys()["store_verifier"]._pub
+                reg = ToolRegistry(policy_gate=_cedar_policy_gate, is_stopped=_is_stopped, public_key=store_pub)
+                eng = ExecutionEngine(
+                    reg,
+                    backends={
+                        "host": host_backend,
+                        "docker": _disabled_backend("docker"),
+                        "gcpu": _disabled_backend("gcpu"),
+                    },
+                    vram_probe=_vram_probe_free,
+                    scratch_dir=v4_scratch,
+                    cwd=v4_ws,
+                    public_key=store_pub,
+                    policy_gate=_cedar_policy_gate,
+                    is_stopped=_is_stopped,
+                )
+                _lazy["forge"] = AppForge(
+                    reg,
+                    eng,
+                    public_key=store_pub,
+                    policy_gate=_cedar_policy_gate,
+                    is_stopped=_is_stopped,
+                )
+            return _lazy["forge"]
+
+    # --- AG-UI 1.0 routes (seam C1; /api/events untouched) ---
+    @app.get("/api/agui/snapshot")
+    def agui_snapshot():
+        gw = _get_agui_gw()
+        return gw.state_snapshot()
+
+    @app.get("/api/agui/events")
+    async def agui_events(request: Request, last_seq: int | None = None):
+        from scaffold.v4_runtime.agui_gateway import format_sse
+        gw = _get_agui_gw()
+        q: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=128)
+        loop = asyncio.get_running_loop()
+
+        def _on_ev(env: dict[str, Any]) -> None:
+            def _push() -> None:
+                try:
+                    q.put_nowait(env)
+                except asyncio.QueueFull:
+                    pass
+            if not loop.is_closed():
+                loop.call_soon_threadsafe(_push)
+
+        unsub = gw.subscribe(_on_ev)
+
+        async def _gen():
+            try:
+                for env in gw.resync(last_seq):
+                    yield format_sse(env)
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        env = await asyncio.wait_for(q.get(), timeout=15.0)
+                        yield format_sse(env)
+                    except asyncio.TimeoutError:
+                        yield ": keepalive\n\n"
+            finally:
+                unsub()
+
+        return StreamingResponse(_gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+
+    # --- Stage 6 Profiles & Privacy routes ---
+    @app.get("/api/profiles")
+    def profiles_list():
+        pm = _get_stage6_profiles()
+        with _stage6_lock:
+            if pm.guest_active:
+                return {"ok": True, "profiles": [], "active_profile": None, "guest_active": True, "guest_session_id": _lazy["guest_session_id"]}
+            active = pm.active_profile()
+            enriched = [pm.get_profile(row["id"]) for row in pm.list_profiles()]
+            return {"ok": True, "profiles": enriched, "active_profile": active, "guest_active": False, "guest_session_id": None}
+
+    @app.post("/api/profiles")
+    async def profiles_create(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot create profiles")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        _clamp_stage6_data_class(body.get("prefs"))
+        _clamp_stage6_data_class(body.get("boundaries"))
+        pm = _get_stage6_profiles()
+        try:
+            with _stage6_lock:
+                pid = pm.create_profile(
+                    str(body.get("name") or ""),
+                    kind=str(body.get("kind") or "adult"),
+                    prefs=body.get("prefs"),
+                    boundaries=body.get("boundaries"),
+                    actor="user",
+                )
+                return {"ok": True, "profile": pm.get_profile(pid)}
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(status_code=400 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
+
+    @app.post("/api/profiles/switch")
+    async def profiles_switch(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot switch active profile")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        pm = _get_stage6_profiles()
+        try:
+            pid = str(body.get("profile_id") or "")
+            with _stage6_lock:
+                pm.switch_active(pid, actor="user")
+                return {"ok": True, "active_profile": pm.active_profile(), "guest_active": False}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"profile not found: {exc}") from exc
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(status_code=403 if isinstance(exc, PermissionError) else 400, detail=str(exc)) from exc
+
+    @app.post("/api/profiles/preferences")
+    async def profiles_update_preferences(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot edit user preferences")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        _clamp_stage6_data_class(body.get("prefs"))
+        _clamp_stage6_data_class(body.get("boundaries"))
+        pm = _get_stage6_profiles()
+        try:
+            with _stage6_lock:
+                if pm.guest_active:
+                    if body.get("prefs"):
+                        pm.guest_update_preferences(body["prefs"])
+                    return {"ok": True, "guest_active": True, "profile": pm.active_context()}
+                pid = str(body.get("profile_id") or (pm.active_profile() or {}).get("id") or "")
+                if not pid:
+                    raise HTTPException(status_code=400, detail="profile_id required")
+                boundaries_payload = body.get("boundaries")
+                if boundaries_payload is None:
+                    raw_rules = body.get("boundary_rules")
+                    raw_single = body.get("rule") or body.get("boundary_rule")
+                    if isinstance(raw_rules, list):
+                        boundaries_payload = {"notes": [str(r).strip() for r in raw_rules if str(r).strip()]}
+                    elif isinstance(raw_single, str) and raw_single.strip():
+                        existing_notes = list((pm.get_profile(pid).get("boundaries") or {}).get("notes") or [])
+                        note = raw_single.strip()
+                        if note not in existing_notes:
+                            existing_notes.append(note)
+                        boundaries_payload = {"notes": existing_notes}
+                if boundaries_payload is not None:
+                    _clamp_stage6_data_class(boundaries_payload)
+                if body.get("prefs"):
+                    pm.update_preferences(pid, body["prefs"], actor="user")
+                if boundaries_payload:
+                    pm.update_boundaries(pid, boundaries_payload, actor="user")
+                return {"ok": True, "profile": pm.get_profile(pid), "guest_active": False}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"profile not found: {exc}") from exc
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(status_code=403 if isinstance(exc, PermissionError) else 400, detail=str(exc)) from exc
+
+    @app.post("/api/profiles/guest/enter")
+    async def profiles_guest_enter(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot enter guest sandbox")
+        pm = _get_stage6_profiles()
+        sid = f"guest-{secrets.token_hex(6)}"
+        with _stage6_lock:
+            pm.enter_guest(actor="user")
+            _lazy["guest_session_id"] = sid
+        return {"ok": True, "guest_active": True, "session_id": sid}
+
+    @app.post("/api/profiles/guest/exit")
+    async def profiles_guest_exit(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot exit guest sandbox")
+        pm = _get_stage6_profiles()
+        with _stage6_lock:
+            pm.exit_guest(actor="user")
+            _lazy["guest_session_id"] = None
+            return {"ok": True, "guest_active": False, "active_profile": pm.active_profile()}
+
+    # --- Stage 6 Declarative Covers (M61) + X51 anti-FOMO enforcement ---
+    @app.get("/api/covers")
+    def covers_list():
+        cs = _get_stage6_covers()
+        with _stage6_lock:
+            return {"ok": True, "covers": [cs.get(cid) for cid in cs.list_covers()]}
+
+    @app.post("/api/covers/import")
+    async def covers_import(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot import covers")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        spec = body.get("cover") if isinstance(body.get("cover"), dict) else body
+        cs = _get_stage6_covers()
+        try:
+            _x51_check_cover_payload(spec)
+            with _stage6_lock:
+                cid = cs.import_cover(spec, actor="user")
+                return {"ok": True, "cover_id": cid, "cover": cs.get(cid)}
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(status_code=400 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
+
+    @app.post("/api/covers/apply")
+    async def covers_apply(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot apply covers")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        cs = _get_stage6_covers()
+        pm = _get_stage6_profiles()
+        try:
+            with _stage6_lock:
+                pid = "guest" if pm.guest_active else str(body.get("profile_id") or (pm.active_profile() or {}).get("id") or "default")
+                cov = cs.apply_cover(pid, str(body.get("cover_id") or ""), actor="user")
+                return {"ok": True, "profile_id": pid, "cover": cov}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"cover not found: {exc}") from exc
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(status_code=400 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
+
+    @app.post("/api/covers/remix")
+    async def covers_remix(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot remix covers")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        cs = _get_stage6_covers()
+        try:
+            base_id = str(body.get("base_id") or "")
+            name = str(body.get("name") or "")
+            author = str(body.get("author") or "owner")
+            overrides = body.get("overrides") or {}
+            _x51_check_cover_payload({"base_id": base_id, "name": name, "author": author, "overrides": overrides})
+            with _stage6_lock:
+                cid = cs.remix_cover(
+                    base_id,
+                    name,
+                    author,
+                    overrides=overrides,
+                    actor="user",
+                )
+                return {"ok": True, "cover_id": cid, "cover": cs.get(cid)}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"base cover not found: {exc}") from exc
+        except (PermissionError, ValueError) as exc:
+            raise HTTPException(status_code=400 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
+
+    @app.post("/api/covers/export")
+    async def covers_export(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot export covers")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        cs = _get_stage6_covers()
+        try:
+            cid = str(body.get("cover_id") or "")
+            with _stage6_lock:
+                exported = cs.export_cover(cid, forbidden_values=(str(state_root),))
+                cov = cs.get(cid)
+                return {"ok": True, "clean": True, "leaks": [], "cover_json": exported, "attribution": cov.get("attribution")}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"cover not found: {exc}") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # --- Stage 6 Planning routes ---
+    @app.post("/api/planning/meals")
+    async def planning_meals(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        _assert_not_guest_planning()
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=262_144)
+        meals, _, _, _ = _get_stage6_planning()
+        try:
+            raw_pantry = body.get("pantry")
+            if isinstance(raw_pantry, list):
+                if len(raw_pantry) > 200:
+                    raise HTTPException(status_code=400, detail="pantry list exceeds 200 items")
+                pantry_map: dict[str, float] = {}
+                for item in raw_pantry:
+                    key = str(item).strip().lower()
+                    if not key:
+                        continue
+                    if key in _PANTRY_ALIASES:
+                        canon, qty = _PANTRY_ALIASES[key]
+                        pantry_map[canon] = pantry_map.get(canon, 0.0) + qty
+                    elif key.endswith("_g"):
+                        pantry_map[key] = pantry_map.get(key, 0.0) + 500.0
+                    else:
+                        pantry_map[key] = pantry_map.get(key, 0.0) + 2.0
+            elif isinstance(raw_pantry, dict):
+                if len(raw_pantry) > 200:
+                    raise HTTPException(status_code=400, detail="pantry map exceeds 200 items")
+                pantry_map = raw_pantry
+            else:
+                pantry_map = {}
+            with _stage6_lock:
+                plan = meals.plan_week(
+                    household_size=int(body.get("household_size") or 2),
+                    budget_usd=float(body.get("budget_usd") or 120.0),
+                    max_prep_min=int(body.get("max_prep_min") or 60),
+                    pantry=pantry_map,
+                    dietary_exclusions=tuple(body.get("dietary_exclusions") or ()),
+                )
+            return {"ok": True, **plan}
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/planning/meals/swap")
+    async def planning_meals_swap(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        _assert_not_guest_planning()
+        body = await _read_json_dict(request, max_bytes=262_144)
+        meals, _, _, _ = _get_stage6_planning()
+        try:
+            from scaffold.stage6.planning import _recipe_ok
+            day = str(body.get("day") or body.get("slot") or "mon").strip().lower()
+            with _stage6_lock:
+                plan_id = str(body.get("plan_id") or "")
+                if not plan_id and meals._plans:
+                    plan_id = list(meals._plans.keys())[-1]
+                new_recipe_id = str(body.get("new_recipe_id") or body.get("recipe_id") or "")
+                if not new_recipe_id:
+                    cur_plan = meals.get_plan(plan_id)
+                    cur_recipe = cur_plan["days"].get(day)
+                    for cand in sorted(meals.catalog().keys()):
+                        if cand != cur_recipe and _recipe_ok(cand, cur_plan["dietary_exclusions"], cur_plan["max_prep_min"]):
+                            new_recipe_id = cand
+                            break
+                    if not new_recipe_id:
+                        raise ValueError("no valid replacement recipe found")
+                plan = meals.swap_meal(plan_id, day, new_recipe_id)
+            return {"ok": True, **plan}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/planning/mom-catalog")
+    def planning_mom_catalog(query: str = "", category: str | None = None):
+        _, mom, _, _ = _get_stage6_planning()
+        res = mom.browse(query=query, category=category)
+        return {"ok": True, "catalog_attached": mom.attached, **res}
+
+    @app.post("/api/planning/daily")
+    async def planning_daily(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=1_500_000)
+        _, _, daily, _ = _get_stage6_planning()
+        try:
+            events = body.get("events") or []
+            if not isinstance(events, list) or len(events) > 5000:
+                raise HTTPException(status_code=400, detail="events must be a list of at most 5000 items")
+            if isinstance(body.get("ics"), str) and body["ics"].strip():
+                events = daily.parse_ics(body["ics"])
+                if len(events) > 5000:
+                    raise HTTPException(status_code=400, detail="events must be a list of at most 5000 items")
+            raw_rem = body.get("reminders") if body.get("reminders") is not None else (body.get("tasks") or ())
+            if not isinstance(raw_rem, (list, tuple)) or len(raw_rem) > 200:
+                raise HTTPException(status_code=400, detail="reminders/tasks must be a list of at most 200 items")
+            reminders: list[dict[str, Any]] = []
+            for item in raw_rem:
+                if isinstance(item, str) and item.strip():
+                    reminders.append({"title": item.strip(), "minutes": 20, "effort": "low"})
+                elif isinstance(item, dict) and item.get("title"):
+                    reminders.append(item)
+            day_val = body.get("day")
+            if isinstance(day_val, str) and day_val.strip():
+                day_val = datetime.fromisoformat(day_val.strip()).date()
+            plan = daily.build_daily_plan(
+                events=events,
+                reminders=tuple(reminders),
+                energy_level=str(body.get("energy_level") or body.get("energy") or "medium"),
+                boundaries=body.get("boundaries"),
+                day=day_val,
+            )
+            raw_blocks = plan.get("blocks", []) if isinstance(plan, dict) else []
+            ics_events = [
+                {"summary": b["title"], "start": b["start"], "end": b["end"]}
+                for b in raw_blocks
+                if b.get("kind") != "quiet"
+            ]
+            ics_out = daily.export_ics(ics_events) if ics_events else daily.export_ics([])
+            ser_blocks = [
+                {
+                    **b,
+                    "start": b["start"].isoformat() if hasattr(b.get("start"), "isoformat") else b.get("start"),
+                    "end": b["end"].isoformat() if hasattr(b.get("end"), "isoformat") else b.get("end"),
+                }
+                for b in raw_blocks
+            ]
+            return {"ok": True, **plan, "blocks": ser_blocks, "ics": ics_out}
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/planning/project")
+    async def planning_project(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        _assert_not_guest_planning()
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=262_144)
+        _, _, _, projects = _get_stage6_planning()
+        try:
+            goal = str(body.get("goal") or "New project").strip() or "New project"
+            tasks = body.get("tasks") or [{"title": f"Define scope for {goal[:40]}"}, {"title": "Execute core deliverable"}]
+            with _stage6_lock:
+                proj_id = projects.create_project(goal)
+                created = []
+                prev_id = None
+                for item in tasks[:20]:
+                    title = str(item.get("title") if isinstance(item, dict) else item).strip()
+                    if not title:
+                        continue
+                    deps = tuple(item.get("depends_on") or ()) if isinstance(item, dict) else ((prev_id,) if prev_id else ())
+                    tid = projects.add_task(proj_id, title, depends_on=deps)
+                    created.append({"id": tid, "title": title, "depends_on": list(deps)})
+                    prev_id = tid
+                next_actions = projects.next_actions(proj_id)
+            return {"ok": True, "project_id": proj_id, "goal": goal, "tasks": created, "milestones": created, "next_actions": next_actions}
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    # --- V4 App Forge + Cedar/Membrane-gated Tool Execution (seams A1/A8/A9) ---
+    @app.get("/api/apps")
+    def apps_list():
+        forge = _get_v4_forge()
+        apps_out = [
+            {
+                "id": aid,
+                "description": app_cfg.description,
+                "tools": list(app_cfg.tools),
+                "transport": app_cfg.transport.model_dump(),
+                "a2ui_catalogs": list(app_cfg.a2ui_catalogs),
+            }
+            for aid, app_cfg in forge.apps.items()
+        ]
+        return {"ok": True, "apps": apps_out, "active": forge.active.app_id if forge.active else None}
+
+    @app.post("/api/apps/{app_id}/activate")
+    async def apps_activate(app_id: str, request: Request):
+        _require_user_actor(request, "M3: HIVE cannot switch active app slice")
+        forge = _get_v4_forge()
+        try:
+            with _forge_lock:
+                srv = forge.activate(app_id)
+            return {"ok": True, "app_id": app_id, "tools": await srv.list_tools()}
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/apps/{app_id}/call")
+    async def apps_call(app_id: str, request: Request):
+        body = await _read_json_dict(request, max_bytes=262_144)
+        tool_id = str(body.get("tool_id") or "")
+        args = body.get("args") if isinstance(body.get("args"), dict) else {}
+        forge = _get_v4_forge()
+        app_cfg = forge.apps.get(app_id)
+        if app_cfg is None:
+            raise HTTPException(status_code=404, detail=f"there is no app called '{app_id}'")
+        with _forge_lock:
+            cache_key = (app_id, forge.revision)
+            stale_keys = [k for k in _lazy["app_servers"] if k[1] != forge.revision]
+            for k in stale_keys:
+                del _lazy["app_servers"][k]
+            srv = _lazy["app_servers"].get(cache_key)
+            if srv is None:
+                from scaffold.v4_forge.apps_forge import ScopedToolServer
+                srv = ScopedToolServer(
+                    app_id,
+                    app_cfg,
+                    forge.engine,
+                    policy_gate=forge.policy_gate,
+                    is_stopped=forge.is_stopped,
+                )
+                _lazy["app_servers"][cache_key] = srv
+        actor = str(getattr(request.state, "actor", "hive") or "hive")
+        tok = _v4_actor_var.set(actor)
+        try:
+            res = await srv.call(tool_id, args)
+        finally:
+            _v4_actor_var.reset(tok)
+        if not res.get("ok"):
+            return JSONResponse(status_code=403, content=res)
+        return res
+
+    # --- V4 Episodes (B1/B16/B18) & Trust Ladder (B5/B19) ---
+    @app.post("/api/v4/episodes/record")
+    async def v4_episodes_record(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot forge user-origin episodes")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        ep = _get_v4_episodes()
+        try:
+            eid = ep.log(
+                task_id=str(body.get("task_id") or ""),
+                capability_id=str(body.get("capability_id") or ""),
+                outcome=str(body.get("outcome") or ""),
+                edit_diff=body.get("edit_diff"),
+            )
+            return {"ok": True, "episode_id": eid}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/episodes/report")
+    def v4_episodes_report(since_utc: float | None = None, until_utc: float | None = None):
+        import time as _time
+        from scaffold.v4_governance.episodes_and_reports import GateReporter, WeeklyReportBuilder
+        ep = _get_v4_episodes()
+        now = _time.time()
+        lo = (now - 7 * 86400) if since_utc is None else since_utc
+        gate = GateReporter(ep.path).measures(since_utc=since_utc, until_utc=until_utc)
+        weekly = WeeklyReportBuilder(ep.path).build(since_utc=lo, until_utc=until_utc)
+        return {"ok": True, "b16_gate": gate, "b18_weekly": weekly}
+
+    @app.get("/api/v4/trust")
+    def v4_trust_get(store_scope: str = "default", capability_id: str = ""):
+        tr = _get_v4_trust()
+        if not capability_id:
+            return {"ok": True, "store_scope": store_scope, "levels": []}
+        return {"ok": True, "store_scope": store_scope, "capability_id": capability_id, "level": tr.level(store_scope, capability_id)}
+
+    @app.post("/api/v4/trust/outcome")
+    async def v4_trust_outcome(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot self-report trust outcomes")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        tr = _get_v4_trust()
+        store_scope = str(body.get("store_scope") or "default")
+        capability_id = str(body.get("capability_id") or "")
+        outcome = str(body.get("outcome") or "")
+        try:
+            new_level = tr.record_outcome(store_scope, capability_id, outcome)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        m = open_membrane()
+        try:
+            m._log_action(
+                f"v4_trust:outcome:{outcome}",
+                f"Trust ladder for {capability_id} is now {new_level}.",
+                "v4.trust_ladder",
+                [{"store_scope": store_scope, "capability_id": capability_id, "outcome": outcome, "level": new_level}],
+            )
+        finally:
+            m.close()
+        return {"ok": True, "store_scope": store_scope, "capability_id": capability_id, "level": new_level}
 
     return app
 

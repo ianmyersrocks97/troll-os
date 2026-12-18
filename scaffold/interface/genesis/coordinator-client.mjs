@@ -165,6 +165,24 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     ambientAction: (body = {}) => req('/api/harmonia/ambient', {method: 'POST', body}),
     harmoniaAudit: () => req('/api/harmonia/audit', {method: 'POST', body: {}}),
 
+    // Stage 6 Multi-Profile, Declarative Covers (M61), Planning & V4 App Forge / AG-UI endpoints.
+    profilesList: () => req('/api/profiles'),
+    profileUpdate: (body = {}) => req('/api/profiles/preferences', {method: 'POST', body}),
+    profileSwitch: (body = {}) => req('/api/profiles/switch', {method: 'POST', body}),
+    guestEnter: (body = {}) => req('/api/profiles/guest/enter', {method: 'POST', body}),
+    guestExit: (body = {}) => req('/api/profiles/guest/exit', {method: 'POST', body}),
+    coversList: () => req('/api/covers'),
+    coverApply: (body = {}) => req('/api/covers/apply', {method: 'POST', body}),
+    coverRemix: (body = {}) => req('/api/covers/remix', {method: 'POST', body}),
+    coverExport: (body = {}) => req('/api/covers/export', {method: 'POST', body}),
+    mealPlan: (body = {}) => req('/api/planning/meals', {method: 'POST', body}),
+    mealSwap: (body = {}) => req('/api/planning/meals/swap', {method: 'POST', body}),
+    momCatalogStatus: (body = {}) => req(`/api/planning/mom-catalog${body?.query ? `?query=${encodeURIComponent(body.query)}` : ''}`),
+    dailyPlan: (body = {}) => req('/api/planning/daily', {method: 'POST', body}),
+    projectPlan: (body = {}) => req('/api/planning/project', {method: 'POST', body}),
+    appsList: () => req('/api/apps'),
+    aguiSnapshot: () => req('/api/agui/snapshot'),
+
     connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
       if (!meta) return () => {}
       const fn = fetchImpl ?? globalThis.fetch

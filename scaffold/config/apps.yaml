@@ -1,0 +1,45 @@
+# V4 App Forge: each orb app sees ONLY its own 5-15 tools (Context-Bloat Defense).
+# transport stdio            = single local client (GCPU, git, filesystem tools may only live here).
+# transport streamable_http  = shared service on loopback only, with strict Origin + bearer token.
+#   The token is NEVER written here: token_env names the environment variable that holds it.
+#   The Pixel 10 companion reaches it through an adb reverse port forward, so it is still loopback.
+#   Linux / Debian 13 note: streamable_http over TCP is disabled/UDS-only (AF_UNIX) on Linux deployments.
+version: 1
+apps:
+  research:
+    description: Find, read and cite local sources.
+    transport: {kind: stdio}
+    tools: [file_list, file_digest, git_log, image_info, hive_selftest, cover_validate]
+    a2ui_catalogs: ["hexGenieOS:research-v1", "hexGenieOS:showme-v1"]
+  code:
+    description: Inspect and check code in the open repository.
+    transport: {kind: stdio}
+    tools: [git_status, git_diff, git_log, python_compile, pytest_run, file_list, file_digest, gcpu_embed, hive_selftest]
+    a2ui_catalogs: ["hexGenieOS:showme-v1"]
+  media:
+    description: Probe, trim and thumbnail local media.
+    transport:
+      kind: streamable_http
+      host: 127.0.0.1
+      port: 8796
+      path: /mcp
+      allowed_origins: ["http://127.0.0.1:8796", "http://127.0.0.1:8797"]
+      token_env: HIVE_MEDIA_MCP_TOKEN
+    tools: [media_probe, media_thumbnail, media_extract_audio, media_trim, image_info, vram_probe, hive_selftest]
+    a2ui_catalogs: ["hexGenieOS:media-v1", "hexGenieOS:showme-v1"]
+  voice:
+    description: Prepare recordings for local transcription (Pixel 10 companion over loopback).
+    transport:
+      kind: streamable_http
+      host: 127.0.0.1
+      port: 8798
+      path: /mcp
+      allowed_origins: ["http://127.0.0.1:8798"]
+      token_env: HIVE_VOICE_MCP_TOKEN
+    tools: [media_probe, media_extract_audio, media_trim, vram_probe, hive_selftest]
+    a2ui_catalogs: ["hexGenieOS:showme-v1"]
+  covers:
+    description: Install, check and share Community Covers and Packs (user-initiated only).
+    transport: {kind: stdio}
+    tools: [cover_validate, cover_export, image_info, file_digest, file_list, hive_selftest]
+    a2ui_catalogs: ["hexGenieOS:covers-v1", "hexGenieOS:research-v1", "hexGenieOS:media-v1"]

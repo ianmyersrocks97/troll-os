@@ -28,7 +28,12 @@ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 VOICEBOX_BASE = "http://127.0.0.1:17493"
 SAMPLE_RATE = 16000
 SAPI_FORMAT_16K_16BIT_MONO = 18  # SAFT16kHz16BitMono
-_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise PermissionError(f"refusing HTTP redirect on loopback Voicebox endpoint: {newurl!r}")
+
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+")
 
 
@@ -156,3 +161,8 @@ class LocalOfflineTTS:
         if out_path:
             Path(out_path).write_bytes(wav)
         return wav
+
+    def synthesize_sentences(self, text: str, *, cancel_event: Optional[threading.Event] = None) -> list[tuple[int, str, bytes, float]]:
+        """Caller-side sentence-split synthesis via v4_runtime.voice_streaming (barge-in cancellable)."""
+        from scaffold.v4_runtime.voice_streaming import stream_synthesize
+        return list(stream_synthesize(text, self.synthesize_pcm, cancel_event=cancel_event))

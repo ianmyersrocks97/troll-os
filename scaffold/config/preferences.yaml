@@ -1,0 +1,26 @@
+# Plain-file user preferences (B10/B11/X31). You may edit this file by hand.
+# A setting written here always beats anything the system learned about you.
+# Leave a setting out to let the learned value (or the default) apply.
+version: 1
+metadata:
+  created: "2026-12-18"
+  note: Default profile and an isolated guest profile.
+active_profile: default
+profiles:
+  default:
+    formatting: markdown
+    brevity: short
+    transcript_visible: true
+    reduced_motion: false
+    quiet_hours: {start: "22:00", end: "07:00"}
+    routing:
+      prefer_local: true
+      max_cloud_data_class: P0
+  guest:
+    formatting: plain
+    brevity: normal
+    transcript_visible: false
+    reduced_motion: true
+    routing:
+      prefer_local: true
+      max_cloud_data_class: P0

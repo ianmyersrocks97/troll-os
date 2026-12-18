@@ -1,0 +1,216 @@
+# V4 declarative tool registry (B11 hot-reload: an invalid edit is refused and the prior state is kept).
+# runner: host | docker | gcpu.  fallback: ordered runners tried after the primary (gcpu -> docker -> host).
+# argv placeholders: {python} = the runtime interpreter, {arg:NAME} = one caller argument as ONE argv element.
+# Every path/out/*_path argument is confined inside cwd; leading '-' options and URI schemes are refused.
+# Nothing here is ever passed to a shell (shell=False everywhere; minimal allowlisted subprocess env).
+version: 1
+tools:
+  # ---- filesystem / code (stdio-only, single-client local tools) ---------------------------------
+  - id: file_digest
+    version: 1.0.0
+    description: SHA-256 digest and size of one local file.
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: stdio
+    command: {entrypoint: "scaffold.v4_forge.execution_engine:file_digest"}
+  - id: file_list
+    version: 1.0.0
+    description: List the entries of one local folder (names, sizes, kinds).
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: stdio
+    command: {entrypoint: "scaffold.v4_forge.execution_engine:file_list"}
+  - id: git_status
+    version: 1.0.0
+    description: Short git status of the current repository.
+    runner: host
+    fallback: []
+    timeout_s: 20
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: stdio
+    command: {argv: [git, status, --short]}
+  - id: git_diff
+    version: 1.0.0
+    description: Unstaged git diff statistics.
+    runner: host
+    fallback: []
+    timeout_s: 20
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: stdio
+    command: {argv: [git, diff, --stat]}
+  - id: git_log
+    version: 1.0.0
+    description: Last 20 commits, one line each.
+    runner: host
+    fallback: []
+    timeout_s: 20
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: stdio
+    command: {argv: [git, log, --oneline, -n, "20"]}
+  - id: python_compile
+    version: 1.0.0
+    description: Byte-compile one Python file to check its syntax.
+    runner: host
+    fallback: []
+    timeout_s: 30
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: stdio
+    command: {argv: ["{python}", -m, py_compile, "{arg:path}"]}
+  - id: pytest_run
+    version: 1.0.0
+    description: Run pytest quietly on one test path inside a no-network container, else on the host.
+    runner: docker
+    fallback: [host]
+    timeout_s: 300
+    data_class_max: P1
+    risk_tier: 1
+    reversible: true
+    transport: stdio
+    command: {argv: ["{python}", -m, pytest, -q, "{arg:path}"], image: "hive/pytest:local"}
+  - id: hive_selftest
+    version: 1.0.0
+    description: Report the tool registry revision and the engine's runners. Harmless.
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.execution_engine:selftest"}
+  # ---- media --------------------------------------------------------------------------------------
+  - id: media_probe
+    version: 1.0.0
+    description: Read container and stream metadata of one media file with ffprobe.
+    runner: host
+    fallback: []
+    timeout_s: 30
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {argv: [ffprobe, -v, error, -show_format, -show_streams, -of, json, "{arg:path}"]}
+  - id: media_thumbnail
+    version: 1.0.0
+    description: Write one JPEG frame from a video at a timestamp.
+    runner: docker
+    fallback: [host]
+    timeout_s: 60
+    data_class_max: P1
+    risk_tier: 1
+    reversible: true
+    transport: any
+    command: {argv: [ffmpeg, -y, -ss, "{arg:at}", -i, "{arg:path}", -frames:v, "1", "{arg:out}"], image: "hive/ffmpeg:local"}
+  - id: media_extract_audio
+    version: 1.0.0
+    description: Extract a mono 16 kHz WAV track from a media file.
+    runner: docker
+    fallback: [host]
+    timeout_s: 120
+    data_class_max: P1
+    risk_tier: 1
+    reversible: true
+    transport: any
+    command: {argv: [ffmpeg, -y, -i, "{arg:path}", -vn, -ac, "1", -ar, "16000", "{arg:out}"], image: "hive/ffmpeg:local"}
+  - id: media_trim
+    version: 1.0.0
+    description: Copy a time range of a media file without re-encoding.
+    runner: docker
+    fallback: [host]
+    timeout_s: 120
+    data_class_max: P1
+    risk_tier: 1
+    reversible: true
+    transport: any
+    command: {argv: [ffmpeg, -y, -ss, "{arg:start}", -to, "{arg:end}", -i, "{arg:path}", -c, copy, "{arg:out}"], image: "hive/ffmpeg:local"}
+  - id: image_info
+    version: 1.0.0
+    description: Width, height and mode of one image (Pillow).
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P1
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.execution_engine:image_info"}
+  # ---- speculative GPU compute (GCPU) -------------------------------------------------------------
+  # gcpu_timeout_s stays under 2.0 s (WDDM TDR / Xid 31 guard). Output is speculative until verified.
+  - id: gcpu_embed
+    version: 0.1.0
+    description: Speculative GPU text embedding; falls back to a container, then the host.
+    runner: gcpu
+    fallback: [docker, host]
+    timeout_s: 60
+    gcpu_timeout_s: 1.5
+    requires_gpu: true
+    min_free_vram_mib: 2048
+    data_class_max: P1
+    risk_tier: 1
+    reversible: true
+    transport: stdio
+    command: {argv: ["{python}", -m, scaffold.v4_forge.execution_engine, embed, "{arg:text}"], image: "hive/embed:local"}
+  - id: gcpu_image_upscale
+    version: 0.1.0
+    description: Speculative 2x image upscale on the GPU; falls back to a container, then the host.
+    runner: gcpu
+    fallback: [docker, host]
+    timeout_s: 120
+    gcpu_timeout_s: 1.8
+    requires_gpu: true
+    min_free_vram_mib: 3072
+    data_class_max: P1
+    risk_tier: 1
+    reversible: true
+    transport: stdio
+    command: {argv: ["{python}", -m, scaffold.v4_forge.execution_engine, upscale, "{arg:path}", "{arg:out}"], image: "hive/upscale:local"}
+  - id: vram_probe
+    version: 1.0.0
+    description: Free GPU memory in MiB as nvidia-smi reports it (null when no GPU is visible).
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.execution_engine:vram_probe_tool"}
+  # ---- covers / packs -----------------------------------------------------------------------------
+  - id: cover_validate
+    version: 1.0.0
+    description: Check a Community Cover or Pack against the A2UI 1.0 catalog and Rule 2.
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.a2ui_covers:validate_tool"}
+  - id: cover_export
+    version: 1.0.0
+    description: Export a cover as a shareable pack without any private setup fields.
+    runner: host
+    fallback: []
+    timeout_s: 10
+    data_class_max: P0
+    risk_tier: 0
+    reversible: true
+    transport: any
+    command: {entrypoint: "scaffold.v4_forge.a2ui_covers:export_tool"}

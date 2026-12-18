@@ -91,7 +91,7 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
         need(path not in rows, "duplicate payload path " + path)
         rows[path] = (blob, source)
     # genesis/ is the client bundle: only the built HexGenieOS.html ships (below), not its vendored sources
-    for path, blob in git_tree(scaffold.parent, "scaffold", "usr/lib/hexgenie/scaffold/", drop=("interface/genesis/",)):
+    for path, blob in git_tree(scaffold.parent, "scaffold", "usr/lib/hexgenie/scaffold/", drop=("interface/genesis/", "launcher/")):
         put(path, blob, "scaffold")
     hive_repo = hive.parents[1]
     for path, blob in git_tree(hive_repo, hive.relative_to(hive_repo).as_posix(), "usr/lib/hexgenie/hive-ai/src/hive/"):
