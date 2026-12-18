@@ -110,6 +110,12 @@ async function stopCoordinator(srv) {
   }
 }
 
+async function rmDirRetry(dir) {
+  for (let i = 0; i < 8; i++) {
+    try { rmSync(dir, {recursive: true, force: true}); return } catch { await new Promise(r => setTimeout(r, 150)) }
+  }
+}
+
 let browser
 before(async () => {
   browser = await cityRequire('playwright').chromium.launch({
@@ -126,7 +132,7 @@ test('Focus 2 + Step H1 E2E: Coordinator auth, 4 modes, Forge tile, 6 touch boar
   let srv = await startCoordinator(stateDir, token, {itemDelayMs: 0, readyName: 'ready1.json'})
   t.after(async () => {
     await stopCoordinator(srv)
-    try { rmSync(workDir, {recursive: true, force: true}) } catch {}
+    await rmDirRetry(workDir)
   })
 
   // 1. Verify token/Origin gates and that on-disk HexGenieOS.html stays token-free
@@ -270,6 +276,10 @@ test('Focus 2 + Step H1 E2E: Coordinator auth, 4 modes, Forge tile, 6 touch boar
   // 7. DBOS 3.7.0 mid-batch kill + restart recovery with zero duplicate exports + grid05a snapshot parity
   await stopCoordinator(srv)
   srv = await startCoordinator(stateDir, token, {itemDelayMs: 450, readyName: 'ready2.json'})
+  const clearRes = await fetch(srv.baseUrl + '/api/system/clear-stop', {method: 'POST', headers: {'X-HG-Token': token}})
+  assert.equal(clearRes.ok, true)
+  const clearData = await clearRes.json()
+  assert.equal(clearData.stop_latched, false, 'user clears M4 Stop latch before new batch')
   const batchCreated = await (await fetch(srv.baseUrl + '/api/tasks', {
     method: 'POST',
     headers: {'X-HG-Token': token, 'Content-Type': 'application/json'},

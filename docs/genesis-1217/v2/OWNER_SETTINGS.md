@@ -83,3 +83,22 @@ Decisions recorded from this message:
 - **`Q-J` (Canonical `coach-app` branch confirmed):** **`w/r118-recovered`** (`16618a6109a6aefb48bf3fae1441f436c431d279` in `D:\Repos\coach-app`) is the canonical branch for all 6 owner touch-physics boards (`Jelly`, `Pond`, `Paper`, `Quilt`, `Wood`, `Ice`) and phone sensor modules. (`fix/storage-first-ar-20261205` is not used.)
 - **`D-CHARTER` (`HexGenieOS_Interface_Charter.md` binding):** `HexGenieOS_Interface_Charter.md` (Harmonia principles `1A–5B`, Membrane rules `M1–M7`, Step H1 Spine, Proposal gate, provenance log, immediate overrides, P0/P1/P2 egress gate, and Section 12 module annotations + `handsfree_level` reporting) is binding on the interface layer and every tool, running alongside `HexGenieOS-Unified-Build-Plan-v3.md`.
 
+## Owner rulings, 17–18 Dec 2026 (sixth message — HIVE v4 Integration Q1–Q7 defaults & `D-LOCAL-MODEL-QWEN4`)
+
+Ian said:
+
+> I think qwen 4 should be our goal local model for now ... beginning as head orchestrator continue with the build integration the new material where appropriate and applicable. Use all available subscriptions to complete maximum simultaneous progress
+
+Decisions recorded from this message and the active `HIVE-v4-Integration.md` defaults:
+
+- **Q1–Q7 Integration Defaults Adopted (`HIVE-v4-Integration.md`):**
+  - **Q1 (Naming):** Keep `HexGenieOS` / `Genie` / `Genesis` names (`CORE_OS` not adopted).
+  - **Q2 (Guild Pack):** Add the Guild role pack (`guard`/Sentinel, `ledger`/Steward, `quest`/Wayfinder, `mentor`/Guildmaster, `body`/Apothecary, `archive`/Chronicler) as a second declarative pack alongside the 6 Forge gods in `RoleRegistry`; `guard` and `ledger` stay strictly read-only/advisory presenters (or submit Proposals) per Charter `M3`.
+  - **Q3 (Key Model):** One passphrase per profile, held by that person, with a printed recovery code at setup; no shared family key.
+  - **Q4 (Calm Mode):** Orb and the 6 touch-physics boards stay animated; background/chrome idle animation stops and a **"Calm"** zero-idle-redraw toggle (`HV4-09`) stills everything until an input or Proposal arrives.
+  - **Q5 (Revenue/Licence):** Unanswered; blocks nothing in `HV4-01…12`, blocks any commercial/revenue claim.
+  - **Q6 (Reserved Seams):** `LedgerSplit` and `RewardPolicy` exist only as empty versioned schema stubs (`reserved: true`), zero money logic or tables.
+  - **Q7 (Survivor-Safety / COPPA Claims):** Parked until a written threat model exists (`HV4-01` delivers technical encryption at rest only).
+- **`D-LOCAL-MODEL-QWEN4` (Qwen 4 Goal Local Head Model):** `Qwen/Qwen4-35B-A3B` (Apache-2.0, 35B MoE / ~3.8B active + PLE table, native 1M context + vision) is the goal local head model for this RTX 5070 Ti (16 GB VRAM) + 64 GB RAM workstation; weights live strictly on `D:\Models\qwen4` (never `C:`, preserving the `>= 50 GB` free floor in `D23`), served via `llama-swap` / `Strata` behind LiteLLM `:4000` with `vram_swap.py` exclusive GPU lease; existing incumbents (`gpt-oss-20b`, `Nanbeige4.3-3B`, `Qwen3.8-27B-Q4_K_M`, `nomic-embed-text-v1.5`) remain active fallback.
+
+

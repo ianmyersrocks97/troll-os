@@ -1362,7 +1362,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	CON_BASE + CON.length;
 	var lit = (ch) => LIT_BASE + ch.charCodeAt(0) - 32;
 	CON_BASE + [...CON.map(lit), ...MATERIAL_NAMES.flatMap((m) => slotsOf(m).map(lit))].length - 1;
-	// scaffold/interface/genesis/touch-waves.mjs
+	// interface/genesis/touch-waves.mjs
 	var { min: min$13, max: max$13, round: round$9, floor: floor$9, abs: abs$10, sin: sin$7 } = Math;
 	var clip$2 = (n, limit) => max$13(-limit, min$13(limit, n));
 	var side$1 = 25;
@@ -1491,7 +1491,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			return this.ink[round$9(x * step$2 + mid) + round$9(y * step$2 + mid) * inkSide];
 		}
 	};
-	// scaffold/interface/genesis/touch-motion.mjs
+	// interface/genesis/touch-motion.mjs
 	var { min: min$12, max: max$12, abs: abs$9, sqrt: sqrt$4, sin: sin$6, cos: cos$6, floor: floor$8, round: round$8, ceil: ceil$3, exp: exp$3 } = Math;
 	var clip$1 = (n, limit = 1) => max$12(-limit, min$12(limit, n));
 	var unit$1 = (n) => max$12(0, min$12(1, n));
@@ -1839,7 +1839,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			return out;
 		}
 	};
-	// scaffold/interface/genesis/material-fields.mjs
+	// interface/genesis/material-fields.mjs
 	var { abs: abs$8, min: min$11, max: max$11, round: round$7, floor: floor$7, ceil: ceil$2, sin: sin$5, cos: cos$5, sqrt: sqrt$3, PI: PI$3 } = Math;
 	var unit = (v) => min$11(1, max$11(0, v));
 	var clip = (v, r) => min$11(r, max$11(-r, v));
@@ -2377,7 +2377,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		.69,
 		.61
 	];
-	// scaffold/interface/genesis/touch.mjs
+	// interface/genesis/touch.mjs
 	var materials$1 = {
 		jelly: {
 			levels: [
@@ -2416,7 +2416,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			...dynamics.crystal
 		}
 	};
-	// scaffold/interface/genesis/fields.mjs
+	// interface/genesis/fields.mjs
 	var { sin: sin$4, cos: cos$4, abs: abs$7, exp: exp$2, sqrt: sqrt$2, atan2, max: max$10, min: min$10, pow: pow$1, PI: PI$2 } = Math;
 	var d = (x, y) => sqrt$2(x * x + y * y);
 	var soft = (distance, radius) => max$10(0, min$10(1, (radius - distance) * 10));
@@ -2660,7 +2660,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			[.32, .24]
 		]
 	};
-	// scaffold/interface/genesis/words.mjs
+	// interface/genesis/words.mjs
 	var segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
 	var wide = /[\u1100-\u115F\u2329\u232A\u2E80-\uA4CF\uA960-\uA97C\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE19\uFE30-\uFE6F\uFF01-\uFF60\uFFE0-\uFFE6\u{16FE0}-\u{18DFF}\u{1AFF0}-\u{1B2FF}\u{20000}-\u{3FFFF}]/u;
 	var emoji = /[\ufe0f\u20e3\p{Emoji_Presentation}]/u;
@@ -3066,7 +3066,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	function progress(value) {
 		return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1 ? Math.round(value * 100) : null;
 	}
-	// scaffold/interface/genesis/genie-core.mjs
+	// interface/genesis/genie-core.mjs
 	var freeze$1 = Object.freeze;
 	var own$3 = (o, k) => Object.getOwnPropertyDescriptor(o, k)?.value;
 	var isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -3398,7 +3398,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			stop: () => stop()
 		};
 	}
-	// scaffold/interface/genesis/scenery.mjs
+	// interface/genesis/scenery.mjs
 	var { min: min$8, max: max$8, floor: floor$5, round: round$5, ceil: ceil$1, abs: abs$5, sin: sin$2, cos: cos$2, sqrt: sqrt$1, PI: PI$1 } = Math;
 	var clamp$6 = (n, a, b) => min$8(b, max$8(a, n));
 	var pick$1 = (s, x, y, salt) => s[floor$5(h01(x, y, salt) * s.length)];
@@ -4223,7 +4223,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			};
 		} };
 	}
-	// scaffold/interface/genesis/ink-page.mjs
+	// interface/genesis/ink-page.mjs
 	var STRIDE = 8192;
 	function bands(measured, areas = null) {
 		const letters = [], symbols = [];
@@ -4301,7 +4301,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
-	// scaffold/interface/genesis/shapes.json
+	// interface/genesis/shapes.json
 	var shapes_default = [
 		{
 			"id": "breathe",
@@ -4561,7 +4561,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			"hold": "until-next"
 		}
 	];
-	// scaffold/interface/genesis/controls.mjs
+	// interface/genesis/controls.mjs
 	var $ = (id) => document.getElementById(id);
 	function el(tag, attr = {}, ...kids) {
 		const node = document.createElement(tag);
@@ -4706,7 +4706,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			return [...Number(digits[+d][y]).toString(2).padStart(3, "0")].map((b) => b === "1" ? "##" : "  ").join("");
 		}).join("  ")).join("\n");
 	}
-	// scaffold/interface/genesis/engine.mjs
+	// interface/genesis/engine.mjs
 	var portraits = [];
 	var headSizes = {
 		"blob-5": [
@@ -5107,7 +5107,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	}
 	var toText = (g) => g < 11 ? atlas_default.ramp[g] : g < 15 ? atlas_default.edges[g - 11] : String.fromCharCode(g + 17);
 	var duration = (m) => m.field === "buds" ? 305 : m === kinds$1.listen ? 85 : 460;
-	async function engine$1(canvas, settings, done, { clock = null, hold = null } = {}) {
+	async function engine$1(canvas, settings, done, { clock = null, hold = null, calmIdleMs = 5e3 } = {}) {
 		const mask = await ink();
 		const ctx = canvas.getContext("2d", { alpha: false });
 		const contact = new Contact(), surface = new MaterialField(), events = [], sample = {};
@@ -5515,7 +5515,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		function loop(now) {
 			raf = 0;
-			const { reduced } = settings();
+			const { reduced, calm } = settings();
 			const fps = targetFPS = now - lastActivity > 3e4 ? 15 : activeFPS;
 			if (needs || now - last >= 1e3 / fps - 1) {
 				needs = false;
@@ -5528,7 +5528,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (hold?.lean && clock === null) detail = 2;
 				hold?.frame(spent, now);
 			}
-			if (!raf && (!reduced || needs || events.length || marks)) raf = requestAnimationFrame(loop);
+			const still = calm && now - lastActivity >= calmIdleMs && !needs && !events.length && !marks && !queued && !contact.down && performance.now() - transition >= duration(mode);
+			if (!raf && !still && (!reduced || needs || events.length || marks)) raf = requestAnimationFrame(loop);
 		}
 		resize();
 		signal("rest");
@@ -7071,6 +7072,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					lastDrawShape,
 					lastDrawPhase,
 					targetFPS,
+					calm: !!settings().calm,
+					idleStill: !raf,
 					shape: mode.id,
 					physicsStride: detail,
 					glyphPage: pageState,
@@ -7129,7 +7132,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
-	// scaffold/interface/genesis/world.mjs
+	// interface/genesis/world.mjs
 	var deepFreeze$1 = (o) => (Object.values(o).forEach((v) => typeof v === "object" && deepFreeze$1(v)), Object.freeze(o));
 	var ROLE_KEYS = [
 		"head",
@@ -7550,7 +7553,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			vram_gb: p.needs.vram_gb
 		};
 	}
-	// scaffold/interface/genesis/pantheon.mjs
+	// interface/genesis/pantheon.mjs
 	var r = String.raw;
 	var COLS = 30;
 	var rep = (s, n = COLS) => s.repeat(Math.ceil(n / s.length)).slice(0, n);
@@ -8336,7 +8339,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
-	// scaffold/interface/genesis/work-game.mjs
+	// interface/genesis/work-game.mjs
 	var course = [
 		"........................",
 		"........................",
@@ -8435,7 +8438,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			return tile === "." ? " " : tile;
 		}).join("")).join("\n");
 	}
-	// scaffold/interface/genesis/work-model.mjs
+	// interface/genesis/work-model.mjs
 	var limit = 32e3;
 	var files = {
 		notes: {
@@ -8607,7 +8610,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			ranges: ranges ?? difference(value, next)
 		};
 	}
-	// scaffold/interface/genesis/work-compare.mjs
+	// interface/genesis/work-compare.mjs
 	var words$1 = new Intl.Segmenter("en", { granularity: "word" });
 	var maxSteps = 256;
 	var maxGroups = 64;
@@ -8789,7 +8792,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			action: "Applied reviewed file changes"
 		};
 	}
-	// scaffold/interface/genesis/work-handoff.mjs
+	// interface/genesis/work-handoff.mjs
 	function copyPicker(label, accept, read, onError = say) {
 		const pick = el("input", {
 			type: "file",
@@ -9039,7 +9042,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			refresh: () => refresh()
 		};
 	}
-	// scaffold/interface/genesis/work-ink.mjs
+	// interface/genesis/work-ink.mjs
 	function paper(area, code) {
 		const layer = el("pre", {
 			id: "workFlare",
@@ -9137,7 +9140,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		animation.onfinish = animation.oncancel = () => mote.remove();
 	}
-	// scaffold/interface/genesis/work-preview.mjs
+	// interface/genesis/work-preview.mjs
 	function ticket(value, signal) {
 		const data = parseCard(value);
 		const form = el("form", {
@@ -9276,7 +9279,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			preview.replaceChildren(p("Preview paused", "workWarning"), p(error.message));
 		}
 	}
-	// scaffold/interface/genesis/work-trials.mjs
+	// interface/genesis/work-trials.mjs
 	function checkedTrial(history, id) {
 		const sequences = {
 			harbor: "primary",
@@ -9330,7 +9333,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const step = (label, text) => el("li", {}, el("strong", {}, label), p(text));
 		return el("details", { id: "workTrial" }, el("summary", {}, "Past model test · " + pair.title), p("This desk runs offline. The report above came from local rules. A separate test asked a model to classify the same changes."), el("ol", { "aria-label": "Verified test sequence" }, step("01  Refused", "The main model was turned off. The request stopped."), ...failover ? [step("02  Backup", "The backup model matched all " + r.labels_per_completion + " expected labels.")] : [], step((failover ? "03" : "02") + "  Restored", "The main model came back and matched all " + r.labels_per_completion + " labels."), step((failover ? "04" : "03") + "  Reopened", "After restart, the original report was unchanged.")), p(r.verified_completions + (failover ? " verified answers" : " verified answer") + " · " + r.input_tokens + " input tokens · " + r.output_tokens + " output tokens · $" + r.paid_usd + " spent", "quiet"), p("Each answer had " + r.candidate_count + " possible label combinations. Only successful test runs are counted. No model is connected to your draft.", "quiet"));
 	}
-	// scaffold/interface/genesis/rest.mjs
+	// interface/genesis/rest.mjs
 	var pins = {
 		harbor: "c3ef65b00534a2565e12cc5d654d03bd9aa2394e3beab0f54f299cf199980eed",
 		orchard: "1fbe78adcb63647330022403831618b8b303cb7bd9697253c6fce72dc39edf62"
@@ -9938,7 +9941,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
-	// scaffold/interface/genesis/work.mjs
+	// interface/genesis/work.mjs
 	var source = {
 		"schema": "g1-notes-view-v1",
 		"source": "receipts/g1-notes-proof.json",
@@ -10435,7 +10438,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 		return render;
 	}
-	// scaffold/interface/genesis/instruments.mjs
+	// interface/genesis/instruments.mjs
 	function bezel(cols = 63, rows = 35) {
 		const cx = (cols - 1) / 2, cy = (rows - 1) / 2;
 		return Array.from({ length: rows }, (_, j) => Array.from({ length: cols }, (_, i) => {
@@ -10472,7 +10475,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			return key;
 		}));
 	}
-	// scaffold/interface/genesis/material-controls.mjs
+	// interface/genesis/material-controls.mjs
 	var meanings = {
 		idle: "Ready",
 		busy: "Working",
@@ -10590,7 +10593,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		return [tags, demo];
 	}
-	// scaffold/interface/profiles.mts
+	// interface/profiles.mts
 	var roles$1 = {
 		craft: [
 			"Hephaestus",
@@ -10652,7 +10655,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	for (const value of [...Object.values(roles$1), ...Object.values(profiles)]) Object.freeze(value);
 	Object.freeze(roles$1);
 	Object.freeze(profiles);
-	// scaffold/interface/genesis/tiers.mjs
+	// interface/genesis/tiers.mjs
 	var freeze = Object.freeze;
 	var editions = freeze({
 		butler: freeze({
@@ -11563,7 +11566,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			};
 		}
 	}
-	// scaffold/interface/genesis/pack-track.mjs
+	// interface/genesis/pack-track.mjs
 	var SAMPLE_ID = "pack.local.genesis";
 	var SAMPLE_ITEMS = Object.freeze([
 		"mood.space",
@@ -12347,7 +12350,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
-	// scaffold/interface/genesis/places.mjs
+	// interface/genesis/places.mjs
 	var keyOf = (s) => s[0].toUpperCase() + s.slice(1);
 	var names = {
 		settings: "Settings",
@@ -12365,6 +12368,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		photo: "Photo tool",
 		control: "Local control",
 		packs: "Packs",
+		docs: "Notes & Docs",
+		memory: "Memory",
 		help: "Guide",
 		setup: "First steps",
 		sleep: "Rest",
@@ -12421,7 +12426,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				store("access", {
 					motion: state.motion,
 					contrast: state.contrast,
-					size: state.size
+					size: state.size,
+					calm: state.calm
 				});
 			};
 			return [
@@ -12437,6 +12443,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					["1.15", "Large"],
 					["1.3", "Largest"]
 				], (v) => pref("size", +v)),
+				check("Calm mode (0 idle redraw)", state.calm, (v) => pref("calm", v)),
 				...api.hold.accessControls(),
 				h("Appearance"),
 				row(link("hold"), link("forge"), link("map"), link("packs"), link("text")),
@@ -12618,6 +12625,72 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		function controlsPanel() {
 			const coord = api.coordinator;
 			const live = !!coord?.isLive?.();
+			let offlineSwitch = false;
+			const calmBtn = button("Calm mode: " + (state.calm ? "On" : "Off"), () => {
+				state.calm = !state.calm;
+				refresh();
+				store("access", {
+					motion: state.motion,
+					contrast: state.contrast,
+					size: state.size,
+					calm: state.calm
+				});
+				calmBtn.textContent = "Calm mode: " + (state.calm ? "On" : "Off");
+				say(state.calm ? "Calm mode on · zero idle redraw while idle." : "Calm mode off.");
+			});
+			calmBtn.id = "hgCalmMode";
+			const offlineBtn = button("Offline Switch: Off", async () => {
+				if (!live) return say("Offline Switch requires the loopback Coordinator.");
+				try {
+					const res = await coord.setOfflineSwitch(!offlineSwitch);
+					offlineSwitch = res.offline_switch !== void 0 ? !!res.offline_switch : !offlineSwitch;
+				} catch (e) {
+					say(e.message);
+					return;
+				}
+				offlineBtn.textContent = "Offline Switch: " + (offlineSwitch ? "On" : "Off");
+				say(offlineSwitch ? "Offline Switch on · no remote routes attempted." : "Offline Switch off.");
+			});
+			offlineBtn.id = "hgOfflineSwitch";
+			const exitPhrase = "export my data";
+			const exitInput = el("input", {
+				placeholder: "Type “export my data” to confirm",
+				"aria-label": "Graceful exit confirmation",
+				maxLength: 80
+			});
+			const exitBtn = button("Graceful Exit Export (T2)", async () => {
+				if (!live) return say("Graceful Exit requires the loopback Coordinator.");
+				if (exitInput.value.trim().toLowerCase() !== exitPhrase) return say("Type the confirmation phrase to enable export.");
+				try {
+					const res = await coord.gracefulExitExport({
+						confirm_t2: true,
+						readback_phrase: exitInput.value.trim(),
+						data_class: "P0",
+						reason: "user_graceful_exit"
+					});
+					$("hgExitOut").replaceChildren(p("Graceful Exit exported · " + (res && (res.dest || res.manifest || res.download) || "done"), "quiet"));
+					say("Graceful Exit exported.");
+				} catch (e) {
+					$("hgExitOut").replaceChildren(p(e.message));
+					say(e.message);
+				}
+			}, "primary");
+			exitBtn.id = "hgGracefulExit";
+			exitBtn.disabled = true;
+			exitInput.oninput = () => {
+				exitBtn.disabled = exitInput.value.trim().toLowerCase() !== exitPhrase;
+			};
+			const guild = [
+				{ display_name: "The Sentinel" },
+				{ display_name: "The Steward" },
+				{ display_name: "The Wayfinder" },
+				{ display_name: "The Guildmaster" },
+				{ display_name: "The Apothecary" },
+				{ display_name: "The Chronicler" }
+			];
+			const rankLabel = (n) => n < 2 ? "Initiate" : n < 3 ? "Apprentice" : n < 4 ? "Journeyman" : "Master";
+			const rankBox = p("Rank: " + rankLabel(state.step || 0), "");
+			rankBox.id = "hgRank";
 			const bioBox = p(live ? "Reading Harmonia biological state…" : "Offline mode: Harmonia live overrides require the loopback Coordinator. Closed-grammar commands still rest local gestures.", "quiet");
 			bioBox.id = "harmoniaBio";
 			const whyList = el("div", { id: "harmoniaWhyList" });
@@ -12655,7 +12728,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					const bio = snap.biological_state || {};
 					manualLock = !!bio.manual_lock;
 					manualBtn.textContent = "Manual mode: " + (manualLock ? "On" : "Off");
-					bioBox.textContent = "Mode: " + (bio.mode || "normal") + " · Solar: " + (bio.solar_phase || "day") + " · Cycle minute: " + (bio.cycle_minute ?? 0) + " · Manual lock: " + (manualLock ? "on" : "off");
+					const latched = !!snap.control_state?.stop_latched;
+					bioBox.textContent = "Mode: " + (bio.mode || "normal") + " · Solar: " + (bio.solar_phase || "day") + " · Cycle minute: " + (bio.cycle_minute ?? 0) + " · Manual lock: " + (manualLock ? "on" : "off") + (latched ? " · Stop: latched" : "");
+					if (snap.control_state?.offline_switch !== void 0) {
+						offlineSwitch = !!snap.control_state.offline_switch;
+						offlineBtn.textContent = "Offline Switch: " + (offlineSwitch ? "On" : "Off");
+					}
+					try {
+						const r = await coord.getRank();
+						if (typeof r?.rank === "string") rankBox.textContent = "Rank: " + r.rank;
+					} catch {}
 					if (snap.active_intent) {
 						activeIntentId = snap.active_intent.id;
 						intentStatus.textContent = "Pinned intent #" + activeIntentId + ": " + snap.active_intent.intent + (snap.active_intent.done_when ? " · Done when: " + snap.active_intent.done_when : "");
@@ -12691,6 +12773,18 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			}, "primary");
 			stopBtn.id = "harmoniaStop";
+			const clearStopBtn = button("Clear stop", async () => {
+				api.hold?.rest?.("clear");
+				if (!live) return say("Clear stop requires the loopback Coordinator.");
+				try {
+					await coord.clearStop();
+					refreshControls();
+					say("Stop latch cleared; local writes resumed.");
+				} catch (e) {
+					say(e.message);
+				}
+			});
+			clearStopBtn.id = "hgClearStop";
 			const whyBtn = button("Why?", loadWhy);
 			whyBtn.id = "harmoniaWhy";
 			const tooMuchBtn = button("Too much (M4)", async () => {
@@ -12737,15 +12831,307 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				row(...FORGE_WORKSPACES.map((k) => link(k))),
 				h("Harmonia Membrane & Provenance (M1–M7, 1A, 5A, 5B)"),
 				bioBox,
-				row(stopBtn, whyBtn, tooMuchBtn, notNowBtn, flushBtn, manualBtn),
+				row(stopBtn, clearStopBtn, whyBtn, tooMuchBtn, notNowBtn, flushBtn, manualBtn),
 				whyList,
 				h("Intent anchor (M2 / §3.5)"),
 				intentStatus,
 				el("label", { className: "line" }, "Intent", intentInput),
 				el("label", { className: "line" }, "Done when", doneInput),
 				row(pinBtn, closeIntentBtn),
+				h("System controls"),
+				row(calmBtn, offlineBtn, exitBtn),
+				el("label", { className: "line" }, "Graceful exit confirmation", exitInput),
+				el("div", {
+					id: "hgExitOut",
+					"aria-live": "polite"
+				}),
+				h("Guild Role Pack + Rank (label only · no counters or streaks)"),
+				p("Forge: " + (api.roleRegistry?.list?.().map((r) => r.display_name).join(", ") || "—") + " · Guild: " + guild.map((g) => g.display_name).join(", ")),
+				rankBox,
 				h("Data & task revocation"),
 				row(link("control"), link("settings"))
+			];
+		}
+		function docsView(api) {
+			const coord = api.coordinator;
+			const live = !!coord?.isLive?.();
+			let lastWorkspaceId = null;
+			let lastClaims = [];
+			const before = el("textarea", {
+				placeholder: "Paste document A / original",
+				"aria-label": "Document A",
+				rows: 6
+			});
+			const after = el("textarea", {
+				placeholder: "Paste document B / revised",
+				"aria-label": "Document B",
+				rows: 6
+			});
+			const out = el("div", {
+				id: "docsOut",
+				"aria-live": "polite"
+			});
+			const compareBtn = button("Compare documents", async () => {
+				if (!live) {
+					out.replaceChildren(p("Document compare requires the loopback Coordinator.", "quiet"));
+					return;
+				}
+				out.replaceChildren(p("Comparing…", "quiet"));
+				try {
+					const res = await coord.compareDocs({
+						before: before.value,
+						after: after.value
+					});
+					lastWorkspaceId = res.workspace_id || null;
+					lastClaims = Array.isArray(res?.claims) ? res.claims : [];
+					out.replaceChildren(p("Compared (" + lastClaims.length + " claims)" + (lastWorkspaceId ? " · ws " + lastWorkspaceId : ""), "quiet"), ...lastClaims.slice(0, 6).map((c) => el("div", { className: "hold-frame" }, el("strong", {}, c.id + " · " + c.kind), p(c.quote || "", "quiet"))));
+				} catch (e) {
+					out.replaceChildren(p(e.message));
+				}
+			});
+			const dateInput = el("input", {
+				placeholder: "Original quote",
+				"aria-label": "Original quote",
+				maxLength: 200
+			});
+			const dateCorrection = el("input", {
+				placeholder: "Corrected date",
+				"aria-label": "Corrected date",
+				maxLength: 40
+			});
+			const dateOut = el("div", { id: "docsDateOut" });
+			const dateBtn = button("Correct date inline", async () => {
+				const origQuote = dateInput.value || lastClaims[0]?.quote || "〈no original quote〉";
+				let shownQuote = origQuote;
+				let shownFact = dateCorrection.value || "〈none〉";
+				let note = "Original quote and citation stay visible above the correction.";
+				if (live && lastWorkspaceId && lastClaims.length && dateCorrection.value.trim()) try {
+					const targetClaim = lastClaims.find((c) => c.date_changed) || lastClaims[0];
+					const item = (await coord.editDocClaim({
+						workspace_id: lastWorkspaceId,
+						action: "correct_date",
+						claim_id: targetClaim.id,
+						new_date: dateCorrection.value.trim()
+					}))?.state?.items?.find((i) => i.id === targetClaim.id);
+					if (item) {
+						shownQuote = item.quote || origQuote;
+						shownFact = item.fact || shownFact;
+					}
+				} catch (e) {
+					note = "Local overlay (" + e.message + "). Original quote stays visible.";
+				}
+				dateOut.replaceChildren(el("blockquote", {}, shownQuote), el("p", {}, "Corrected: " + shownFact), p(note, "quiet"));
+			});
+			const checklistInput = el("textarea", {
+				placeholder: "Text to turn into a checklist",
+				"aria-label": "Checklist source",
+				rows: 4
+			});
+			const checklistOut = el("div", { id: "docsChecklistOut" });
+			const checklistBtn = button("Derive checklist", async () => {
+				if (!live) {
+					checklistOut.replaceChildren(p("Checklist derive requires the loopback Coordinator.", "quiet"));
+					return;
+				}
+				try {
+					const res = await coord.deriveChecklist({
+						workspace_id: lastWorkspaceId,
+						text: checklistInput.value
+					});
+					const items = Array.isArray(res?.items) ? res.items : [];
+					checklistOut.replaceChildren(p("Checklist derived (" + items.length + " items)", "quiet"), ...items.slice(0, 8).map((it) => el("div", { className: "hold-frame" }, el("strong", {}, it.id || "item"), p(it.task || it.fact || JSON.stringify(it), "quiet"))));
+				} catch (e) {
+					checklistOut.replaceChildren(p(e.message));
+				}
+			});
+			const deckOut = el("div", {
+				id: "docsDeckOut",
+				"aria-label": "Deck preview",
+				style: "max-height:260px;overflow:auto;border:1px solid var(--border,#444);padding:8px"
+			});
+			const deckBtn = button("Preview 5-slide offline deck", async () => {
+				if (!live) {
+					deckOut.replaceChildren(p("Deck build requires the loopback Coordinator.", "quiet"));
+					return;
+				}
+				try {
+					const res = await coord.buildDeck({
+						workspace_id: lastWorkspaceId,
+						slides: 5
+					});
+					deckOut.replaceChildren(renderDeck(res));
+				} catch (e) {
+					deckOut.replaceChildren(p(e.message));
+				}
+			});
+			function renderDeck(res) {
+				return el("div", { className: "deck" }, ...(Array.isArray(res?.slides) ? res.slides : [res]).map((s, i) => {
+					const title = typeof s === "object" && s?.heading ? "Slide " + (s.index || i + 1) + ": " + s.heading : "Slide " + (i + 1);
+					const body = typeof s === "string" ? s : Array.isArray(s?.lines) ? s.lines.join("\n") : JSON.stringify(s);
+					return el("div", { className: "deck-slide" }, el("strong", {}, title), el("pre", {
+						className: "quiet",
+						style: "white-space:pre-wrap;margin:4px 0"
+					}, body));
+				}));
+			}
+			return [
+				h("Notes & Docs"),
+				p("Compare documents, correct a date inline, derive a checklist, or preview a 5-slide offline deck.", "quiet"),
+				h("Compare"),
+				before,
+				after,
+				row(compareBtn),
+				out,
+				h("Correct a date (original quote + citation stay visible)"),
+				row(dateInput, dateCorrection, dateBtn),
+				dateOut,
+				h("Derive checklist"),
+				checklistInput,
+				row(checklistBtn),
+				checklistOut,
+				h("Offline deck (finite preview)"),
+				row(deckBtn),
+				deckOut,
+				row(link("controls"), link("memory"))
+			];
+		}
+		function memoryView(api) {
+			const coord = api.coordinator;
+			const live = !!coord?.isLive?.();
+			const projectInput = el("input", {
+				value: "default",
+				placeholder: "Project id",
+				"aria-label": "Project",
+				maxLength: 80
+			});
+			const keyInput = el("input", {
+				placeholder: "Memory key",
+				"aria-label": "Memory key",
+				maxLength: 200
+			});
+			let selectedClass = "P0";
+			const dataClass = choice("Data class", selectedClass, [
+				["P0", "P0"],
+				["P1", "P1"],
+				["P2", "P2"]
+			], (v) => {
+				selectedClass = v;
+			});
+			const bodyInput = el("textarea", {
+				placeholder: "Memory content",
+				"aria-label": "Memory content",
+				rows: 4
+			});
+			const saveOut = el("div", {
+				id: "memSaveOut",
+				"aria-live": "polite"
+			});
+			const saveBtn = button("Save memory", async () => {
+				if (!live) {
+					saveOut.replaceChildren(p("Memory save requires the loopback Coordinator.", "quiet"));
+					return;
+				}
+				try {
+					const res = await coord.rememberMemory({
+						key: keyInput.value,
+						project_id: projectInput.value || "default",
+						data_class: selectedClass,
+						content: bodyInput.value
+					});
+					saveOut.replaceChildren(p("Memory saved · commit " + (res && res.commit_id), "quiet"));
+				} catch (e) {
+					saveOut.replaceChildren(p(e.message));
+				}
+			});
+			const searchInput = el("input", {
+				placeholder: "Semantic + FTS search",
+				"aria-label": "Memory search",
+				maxLength: 200
+			});
+			const searchOut = el("div", { id: "memSearchOut" });
+			const searchBtn = button("Search memory", async () => {
+				if (!live) {
+					searchOut.replaceChildren(p("Memory search requires the loopback Coordinator.", "quiet"));
+					return;
+				}
+				try {
+					const res = await coord.searchMemory(searchInput.value, projectInput.value || "default", 10);
+					const hits = Array.isArray(res?.hits) ? res.hits : [];
+					searchOut.replaceChildren(...hits.length ? hits.map((h) => el("div", { className: "hold-frame" }, el("strong", {}, h.key || h.id), p(h.text ?? JSON.stringify(h), "quiet"))) : [p("Zero hits. Nothing matches.", "quiet")]);
+				} catch (e) {
+					searchOut.replaceChildren(p(e.message));
+				}
+			});
+			const forgetKey = el("input", {
+				placeholder: "Key to forget",
+				"aria-label": "Forget key",
+				maxLength: 200
+			});
+			const forgetReason = el("input", {
+				value: "user_forget",
+				placeholder: "Reason",
+				"aria-label": "Forget reason",
+				maxLength: 120
+			});
+			const forgetOut = el("div", {
+				id: "memForgetOut",
+				"aria-live": "polite"
+			});
+			const forgetBtn = button("Forget memory", async () => {
+				if (!live) {
+					forgetOut.replaceChildren(p("Forget requires the loopback Coordinator.", "quiet"));
+					return;
+				}
+				try {
+					const res = await coord.forgetMemory(forgetKey.value, projectInput.value || "default", forgetReason.value || "user_forget");
+					forgetOut.replaceChildren(p("Forget processed · " + (res && res.hits === 0 ? "zero hits confirmed" : JSON.stringify(res).slice(0, 200)), "quiet"));
+				} catch (e) {
+					forgetOut.replaceChildren(p(e.message));
+				}
+			});
+			const rollbackInput = el("input", {
+				placeholder: "Commit id",
+				"aria-label": "Rollback commit",
+				maxLength: 200
+			});
+			const rollbackOut = el("div", {
+				id: "memRollbackOut",
+				"aria-live": "polite"
+			});
+			const rollbackBtn = button("Rollback to commit", async () => {
+				if (!live) {
+					rollbackOut.replaceChildren(p("Rollback requires the loopback Coordinator.", "quiet"));
+					return;
+				}
+				try {
+					const res = await coord.rollbackMemory(rollbackInput.value, "rollback");
+					rollbackOut.replaceChildren(p("Rolled back · " + JSON.stringify(res).slice(0, 300), "quiet"));
+				} catch (e) {
+					rollbackOut.replaceChildren(p(e.message));
+				}
+			});
+			return [
+				h("Memory"),
+				p("Save a memory with a data class, search semantically + by text, forget with zero-hit confirmation, or rollback to a commit.", "quiet"),
+				el("label", { className: "line" }, "Project", projectInput),
+				h("Save"),
+				row(keyInput, dataClass),
+				bodyInput,
+				row(saveBtn),
+				saveOut,
+				h("Search"),
+				row(searchInput),
+				row(searchBtn),
+				searchOut,
+				h("Forget"),
+				row(forgetKey, forgetReason),
+				row(forgetBtn),
+				forgetOut,
+				h("Rollback"),
+				row(rollbackInput),
+				row(rollbackBtn),
+				rollbackOut,
+				row(link("controls"), link("docs"))
 			];
 		}
 		function show(key) {
@@ -12822,6 +13208,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					fileButton("Export text", () => download("genie.txt", snapshot))
 				];
 			}
+			if (key === "docs") return docsView(api);
+			if (key === "memory") return memoryView(api);
 			const liveCoord = !!api.coordinator?.isLive?.();
 			return [
 				h("Try a sentence"),
@@ -12855,7 +13243,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		};
 	}
-	// scaffold/interface/genesis/hold-settings.mjs
+	// interface/genesis/hold-settings.mjs
 	var HOLD$1 = {
 		status: "proposed",
 		tilt: {
@@ -12910,7 +13298,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			recoverMs: 4e3
 		}
 	};
-	// scaffold/interface/genesis/vendor/coach-portal/portal-board-jelly.mjs
+	// interface/genesis/vendor/coach-portal/portal-board-jelly.mjs
 	var RK = 12;
 	var RW = 10.5;
 	var RDECAY = 1.7;
@@ -13677,7 +14065,7 @@ if(uTrailN>0&&vPlanar.x>=uTrailBounds.x&&vPlanar.x<=uTrailBounds.z&&vPlanar.y>=u
 		tintTarget: "trace",
 		trace2d: jellyGash
 	};
-	// scaffold/interface/genesis/vendor/coach-portal/portal-board-wood.mjs
+	// interface/genesis/vendor/coach-portal/portal-board-wood.mjs
 	var COOL_MS = 2600;
 	var FADE_MS = 7e3;
 	var FADE_OUT_MS = 1200;
@@ -14734,7 +15122,7 @@ if(uCrumble>0.0){
 		};
 	}
 	({ ...woodEffect() });
-	// scaffold/interface/genesis/vendor/coach-portal/cracked-glass-core.mjs
+	// interface/genesis/vendor/coach-portal/cracked-glass-core.mjs
 	var TAU$1 = Math.PI * 2;
 	function clamp$4(v, lo, hi) {
 		return v < lo ? lo : v > hi ? hi : v;
@@ -17919,7 +18307,7 @@ if(uCrumble>0.0){
 		}
 		return out;
 	}
-	// scaffold/interface/genesis/vendor/coach-portal/portal-board-ice.mjs
+	// interface/genesis/vendor/coach-portal/portal-board-ice.mjs
 	var BIG = {
 		frac: .45,
 		grow: 300,
@@ -18524,7 +18912,7 @@ if(uCrumble>0.0){
 		};
 	}
 	({ ...iceEffect() });
-	// scaffold/interface/genesis/vendor/coach-portal/portal-shapes.mjs
+	// interface/genesis/vendor/coach-portal/portal-shapes.mjs
 	var FULL_FRAME, fromFrame, dist, samplePolyline, makePoly, makeEllipse, SHAPES, CORNER_COUNTS;
 	var init_portal_shapes = __esmMin((() => {
 		FULL_FRAME = {
@@ -18809,7 +19197,7 @@ if(uCrumble>0.0){
 		};
 		LinearFilter = 1006;
 	}));
-	// scaffold/interface/genesis/vendor/coach-portal/portal-cut.mjs
+	// interface/genesis/vendor/coach-portal/portal-cut.mjs
 	function createPortalCutMask(poly, size = 1024) {
 		const canvas = document.createElement("canvas");
 		canvas.width = canvas.height = size;
@@ -18874,7 +19262,7 @@ if(uCrumble>0.0){
 	var init_portal_cut = __esmMin((() => {
 		init_three_headless();
 	}));
-	// scaffold/interface/genesis/vendor/coach-portal/portal-board-pond.mjs
+	// interface/genesis/vendor/coach-portal/portal-board-pond.mjs
 	var portal_board_pond_exports = /* @__PURE__ */ __exportAll({
 		POND: () => POND,
 		SECRET: () => SECRET,
@@ -20220,7 +20608,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}));
-	// scaffold/interface/genesis/vendor/coach-portal/portal-board-layout.mjs
+	// interface/genesis/vendor/coach-portal/portal-board-layout.mjs
 	function boardLayout(w, h) {
 		return {
 			left: 0,
@@ -20229,7 +20617,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			height: Math.max(1, h)
 		};
 	}
-	// scaffold/interface/genesis/vendor/coach-portal/portal-board-paper.mjs
+	// interface/genesis/vendor/coach-portal/portal-board-paper.mjs
 	var portal_board_paper_exports = /* @__PURE__ */ __exportAll({
 		PAPER_SECRET: () => PAPER_SECRET,
 		createPaperBoard: () => createPaperBoard,
@@ -20961,7 +21349,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		ZIG = zigzag();
 	}));
-	// scaffold/interface/genesis/vendor/coach-portal/portal-board.mjs
+	// interface/genesis/vendor/coach-portal/portal-board.mjs
 	var portal_board_exports = /* @__PURE__ */ __exportAll({
 		QUILT: () => QUILT,
 		QUILT_SECRET: () => QUILT_SECRET,
@@ -22025,7 +22413,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			until: 0
 		});
 	}));
-	// scaffold/interface/genesis/touch-skin.mjs
+	// interface/genesis/touch-skin.mjs
 	var BOARD_MATERIALS = Object.freeze([
 		"jelly",
 		"water",
@@ -23018,7 +23406,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/vendor/coach-portal/character-phone-sensor.mjs
+	// interface/genesis/vendor/coach-portal/character-phone-sensor.mjs
 	function screenGravity(x, y, angle = 0) {
 		const a = angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
 		return {
@@ -23067,7 +23455,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/living-window.mjs
+	// interface/genesis/living-window.mjs
 	var { exp, sign, abs: abs$2, min: min$5, max: max$5 } = Math;
 	var clamp$1 = (x) => min$5(1, max$5(-1, x));
 	var ease$1 = (v) => {
@@ -23216,7 +23604,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/motion-modes.mjs
+	// interface/genesis/motion-modes.mjs
 	var MODES$1 = Object.freeze([
 		"full3d",
 		"lean3d",
@@ -23384,7 +23772,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/trail-tool.mjs
+	// interface/genesis/trail-tool.mjs
 	var { min: min$3, max: max$3, round: round$2, floor: floor$2, abs: abs$1, hypot: hypot$1 } = Math;
 	var clamp = (x, a, b) => min$3(b, max$3(a, x));
 	var ease = (t) => t * t * (3 - 2 * t);
@@ -23539,7 +23927,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		}
 		return true;
 	}
-	// scaffold/interface/genesis/card-springs.mjs
+	// interface/genesis/card-springs.mjs
 	var { abs, min: min$2, max: max$2, pow } = Math;
 	function createCards(count, knobs = HOLD$1.cards) {
 		if (!Number.isInteger(count) || count < 1 || count > 64) throw Error("Card count must be 1 to 64");
@@ -23645,7 +24033,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/orb-hold.mjs
+	// interface/genesis/orb-hold.mjs
 	var READING = ["plain", "standard"];
 	var TARGETS = [
 		"standard",
@@ -24395,7 +24783,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/photo-settings.mjs
+	// interface/genesis/photo-settings.mjs
 	var PHOTO = {
 		status: "proposed",
 		input: {
@@ -24436,7 +24824,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		coverPx: 96,
 		previewDelayMs: 120
 	};
-	// scaffold/interface/genesis/photo-ops.mjs
+	// interface/genesis/photo-ops.mjs
 	var { min: min$1, max: max$1, round: round$1, floor: floor$1 } = Math;
 	function sniff(bytes) {
 		const b = bytes, at = (i, ...v) => v.every((x, k) => b[i + k] === x);
@@ -24836,7 +25224,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		if (!blob || blob.type !== type) throw Error("This browser cannot write " + params.format.toUpperCase() + ".");
 		return blob;
 	}
-	// scaffold/interface/genesis/task-record.mjs
+	// interface/genesis/task-record.mjs
 	var MODES = [
 		"do",
 		"show",
@@ -25027,7 +25415,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		return [JSON.stringify(head), ...events.map((e) => JSON.stringify(e))].join("\n") + "\n";
 	}
 	var doneCount = (run) => run ? run.items.filter((i) => i.status === "done").length : 0;
-	// scaffold/interface/genesis/task-store.mjs
+	// interface/genesis/task-store.mjs
 	var STORES = [
 		"tasks",
 		"tools",
@@ -25316,7 +25704,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/task-batch.mjs
+	// interface/genesis/task-batch.mjs
 	var outKey = (task, item) => "out/" + task + "/" + item;
 	var inKey = (task, item) => "orig/" + task + "/" + item;
 	function createRunner({ store, work, onChange = () => {} }) {
@@ -25484,7 +25872,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/photo-view.mjs
+	// interface/genesis/photo-view.mjs
 	var { max, min, floor, round, ceil, hypot } = Math;
 	function rubMask(cols = PHOTO.rub.cols, rows = 1) {
 		const m = {
@@ -25779,7 +26167,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/photo-task.mjs
+	// interface/genesis/photo-task.mjs
 	var KB = (n) => n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB" : (n / 1048576).toFixed(1) + " MB";
 	var FIT_NAMES = {
 		long: "Long edge (px)",
@@ -27847,7 +28235,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/coordinator-client.mjs
+	// interface/genesis/coordinator-client.mjs
 	var LOOPBACK_HOSTS = /* @__PURE__ */ new Set([
 		"127.0.0.1",
 		"localhost",
@@ -28033,6 +28421,60 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}
 			}),
 			stopNow: () => req("/api/stop", { method: "POST" }),
+			rememberMemory: (body) => req("/api/memory/remember", {
+				method: "POST",
+				body
+			}),
+			searchMemory: (q, projectId = "default", limit = 10) => req(`/api/memory/search?q=${encodeURIComponent(q)}&project_id=${encodeURIComponent(projectId)}&limit=${Number(limit)}`),
+			forgetMemory: (key, projectId = "default", reason = "user_forget") => req("/api/memory/forget", {
+				method: "POST",
+				body: {
+					key,
+					project_id: projectId,
+					reason
+				}
+			}),
+			rollbackMemory: (commitId, reason = "rollback") => req("/api/memory/rollback", {
+				method: "POST",
+				body: {
+					commit_id: commitId,
+					reason
+				}
+			}),
+			ingestDocs: (body) => req("/api/docs/ingest", {
+				method: "POST",
+				body
+			}),
+			compareDocs: (body) => req("/api/docs/compare", {
+				method: "POST",
+				body
+			}),
+			editDocClaim: (body) => req("/api/docs/edit", {
+				method: "POST",
+				body
+			}),
+			deriveChecklist: (body) => req("/api/docs/checklist", {
+				method: "POST",
+				body
+			}),
+			buildDeck: (body) => req("/api/docs/deck", {
+				method: "POST",
+				body
+			}),
+			analyzeTable: (body) => req("/api/docs/analyze", {
+				method: "POST",
+				body
+			}),
+			setOfflineSwitch: (enabled) => req("/api/system/offline-switch", {
+				method: "POST",
+				body: { enabled: !!enabled }
+			}),
+			clearStop: () => req("/api/system/clear-stop", { method: "POST" }),
+			gracefulExitExport: (body) => req("/api/system/graceful-exit", {
+				method: "POST",
+				body
+			}),
+			getRank: () => req("/api/rank"),
 			connectEvents(onEvent, { onError, reconnectMs = 0 } = {}) {
 				if (!meta) return () => {};
 				const fn = fetchImpl ?? globalThis.fetch;
@@ -28097,13 +28539,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
-	// scaffold/interface/genesis/main.mjs
+	// interface/genesis/main.mjs
 	var html = document.documentElement;
 	var reduced = matchMedia("(prefers-reduced-motion:reduce)");
 	var fallback = {
 		motion: "auto",
 		contrast: false,
-		size: 1
+		size: 1,
+		calm: false
 	};
 	var state = {
 		look: restored("look", readLook, makeLook()),
@@ -28120,11 +28563,12 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				1,
 				1.15,
 				1.3
-			].includes(a.size) || typeof a.contrast !== "boolean") return fallback;
+			].includes(a.size) || typeof a.contrast !== "boolean" || typeof a.calm !== "boolean") return fallback;
 			return {
 				motion: a.motion,
 				contrast: a.contrast,
-				size: a.size
+				size: a.size,
+				calm: a.calm
 			};
 		}, fallback)
 	};
@@ -28366,6 +28810,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	function tick() {
 		const d = /* @__PURE__ */ new Date();
 		$("clock").textContent = d.toTimeString().slice(0, 5);
+		if (state.calm && state.page !== "clock") return;
 		if ($("watch") && $("localTime").textContent !== $("clock").textContent) {
 			$("watch").textContent = simpleClock(d);
 			$("localTime").textContent = $("clock").textContent;
@@ -28400,7 +28845,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			sleep: 1,
 			inbox: 1,
 			text: 1,
-			tiers: 1
+			tiers: 1,
+			docs: 1,
+			memory: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
 			hold.rest?.("stop");
@@ -28683,6 +29130,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			const closeSse = coordinator.connectEvents((ev) => {
 				if (!ev || typeof ev !== "object") return;
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
+				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override") engine.wake();
 				if (ev.type === "task") {
 					photo.refreshLive?.();
 					const t = ev.task;

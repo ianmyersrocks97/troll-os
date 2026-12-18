@@ -18,12 +18,12 @@ import {createRoleRegistry} from './role-registry.mjs'
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
-const fallback={motion:'auto',contrast:false,size:1}
+const fallback={motion:'auto',contrast:false,size:1,calm:false}
 const state={look:restored('look',readLook,makeLook()),page:'',menu:false,meaning:savedMeaning(),
   ...restored('access',s=>{
     const a=JSON.parse(s)
-    if(!['reduce','auto','full'].includes(a.motion)||![1,1.15,1.3].includes(a.size)||typeof a.contrast!=='boolean')return fallback
-    return {motion:a.motion,contrast:a.contrast,size:a.size}
+    if(!['reduce','auto','full'].includes(a.motion)||![1,1.15,1.3].includes(a.size)||typeof a.contrast!=='boolean'||typeof a.calm!=='boolean')return fallback
+    return {motion:a.motion,contrast:a.contrast,size:a.size,calm:a.calm}
   },fallback)}
 let engine,panels
 // One shape library: built-ins plus shape files the person loaded (BLOB-08).
@@ -195,6 +195,9 @@ function menu(){
 function tick(){
   const d=new Date()
   $('clock').textContent=d.toTimeString().slice(0,5)
+  // HV4-09: in Calm mode the 1 s tick pulse does not wake the engine unless the
+  // clock page is open, so the renderer draws 0 frames while idle.
+  if(state.calm&&state.page!=='clock')return
   if($('watch')&&$('localTime').textContent!==$('clock').textContent){
     $('watch').textContent=simpleClock(d)
     $('localTime').textContent=$('clock').textContent
@@ -208,7 +211,7 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
     hold.rest?.('stop');mockStop?.()
@@ -385,6 +388,9 @@ async function start(){
     const closeSse=coordinator.connectEvents(ev=>{
       if(!ev||typeof ev!=='object')return
       if(ev.type==='roles'&&ev.roles)roleRegistry.sync(ev.roles)
+      // HV4-09: an incoming Proposal or state event wakes the engine once so
+      // Calm mode redraws and then returns to idle stillness.
+      if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override')engine.wake()
       if(ev.type==='task'){
         photo.refreshLive?.()
         const t=ev.task

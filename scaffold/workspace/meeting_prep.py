@@ -191,3 +191,153 @@ class Project:
             return dict(revision=rev, app=app, views=views)
         except PermissionError:
             return {"unavailable": True}
+
+
+class GeneralProject:
+    """Generalized A2 meeting-prep workspace over arbitrary local files (zero PAIRS lock).
+
+    Delegates ingestion, comparison, interactive revision history, and 5-slide Marp/HTML
+    deck rendering to scaffold.docs_pipeline while enforcing Charter 3A/3B/5A/5B/M2.
+    """
+
+    HANDSFREE_LEVEL = "H0"
+
+    def __init__(self, db, permitted=None, *, workspace_root=None, chunk_bytes=1536):
+        from scaffold.docs_pipeline.compare import ComparisonWorkspace
+
+        self.db = db
+        self.permitted = permitted if permitted is not None else (lambda _scope: True)
+        self.workspace_root = workspace_root
+        self.chunk_bytes = chunk_bytes
+        self._workspace = ComparisonWorkspace(db)
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS general_drafts (identity TEXT PRIMARY KEY, deck BLOB NOT NULL)"
+        )
+        self.db.commit()
+
+    def _require_scope(self, scope):
+        if not self.permitted(scope):
+            raise PermissionError(f"scope denied: {scope}")
+
+    def start(self, path_a, path_b, selected=None, *, title="Meeting Prep", ocr=True):
+        """Ingest and compare two arbitrary local documents and initialize revision 1."""
+        from scaffold.docs_pipeline.compare import compare_documents
+
+        self._require_scope("project.read")
+        self._require_scope("draft.write")
+        comparison = compare_documents(
+            path_a,
+            path_b,
+            workspace_root=self.workspace_root,
+            chunk_bytes=self.chunk_bytes,
+            ocr=ocr,
+        )
+        return self._workspace.init_from_comparison(comparison, selected, title=title)
+
+    def select(self, rev, selected_ids):
+        """Select a subset of comparison claims for checklist and deck generation."""
+        self._require_scope("project.read")
+        self._require_scope("draft.write")
+        return self._workspace.select_claims(rev, selected_ids)
+
+    def edit(self, rev, claim_id, *, deadline=None, fact=None, task=None, note=None):
+        """Apply a user date correction, fact correction, or manual checklist edit."""
+        self._require_scope("project.read")
+        self._require_scope("draft.write")
+        provided = sum(x is not None for x in (deadline, fact, task))
+        require(provided == 1, "exactly one of deadline, fact, or task is required")
+        if deadline is not None:
+            return self._workspace.correct_date(rev, claim_id, deadline, note=note)
+        if fact is not None:
+            return self._workspace.correct_fact(rev, claim_id, fact, note=note)
+        return self._workspace.edit_checklist(rev, claim_id, task)
+
+    def refresh(self, rev, path_a, path_b, *, ocr=True):
+        """Re-ingest updated source documents and flag conflicts on manually edited tasks."""
+        self._require_scope("project.read")
+        self._require_scope("draft.write")
+        return self._workspace.refresh_sources(
+            rev,
+            path_a,
+            path_b,
+            workspace_root=self.workspace_root,
+            chunk_bytes=self.chunk_bytes,
+            ocr=ocr,
+        )
+
+    def undo(self, rev):
+        """Undo the latest revision, preserving full append-only revision history."""
+        self._require_scope("project.read")
+        self._require_scope("draft.write")
+        return self._workspace.undo(rev)
+
+    def compose(self):
+        """Build and cache the deterministic 5-slide Marp Markdown + offline HTML deck."""
+        from scaffold.docs_pipeline.deck import build_deck
+
+        self._require_scope("project.read")
+        self._require_scope("draft.write")
+        if not self.permitted("renderer.available"):
+            raise RuntimeError("renderer offline")
+        _rev, state = self._workspace.current_state()
+        identity = digest(state)
+        existing = self.db.execute(
+            "SELECT deck FROM general_drafts WHERE identity = ?", (identity,)
+        ).fetchone()
+        if existing is not None:
+            return json.loads(existing[0])
+        deck = build_deck(state)
+        with self.db:
+            self.db.execute(
+                "INSERT INTO general_drafts(identity, deck) VALUES(?, ?) ON CONFLICT DO NOTHING",
+                (identity, encode(deck)),
+            )
+        return deck
+
+    def open(self):
+        """Return the current workspace views (sources, checklist, slidePreview) or unavailable."""
+        try:
+            self._require_scope("project.read")
+            rev, state = self._workspace.current_state()
+            identity = digest(state)
+            row = self.db.execute(
+                "SELECT deck FROM general_drafts WHERE identity = ?", (identity,)
+            ).fetchone()
+            slide_preview = json.loads(row[0]) if row else None
+            views = {
+                "sources": [
+                    {
+                        "id": it["id"],
+                        "kind": it["kind"],
+                        "fact": it["fact"],
+                        "quote": it["quote"],
+                        "user_corrected": it["user_corrected"],
+                        "citations": it["citations"],
+                    }
+                    for it in state["items"]
+                ],
+                "checklist": [
+                    {
+                        "id": it["id"],
+                        "task": it["task"],
+                        "manual": it["manual"],
+                        "conflict": it["conflict"],
+                        "citations": it["citations"],
+                    }
+                    for it in state["items"]
+                ],
+                "slidePreview": slide_preview,
+            }
+            return {
+                "revision": rev,
+                "title": state["title"],
+                "doc_a": state["doc_a"],
+                "doc_b": state["doc_b"],
+                "claims": state["claims"],
+                "selected_ids": state["selected_ids"],
+                "views": views,
+                "history": self._workspace.history(),
+            }
+        except PermissionError:
+            return {"unavailable": True}
+

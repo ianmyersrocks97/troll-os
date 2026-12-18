@@ -15,7 +15,7 @@ import {createPacks} from './pack-track.mjs'
 import {createRest} from './rest.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
 export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -47,12 +47,13 @@ export function places(api){
     if(!store('look',look))say('Appearance changed for this session only.')
   }
   function settings(){
-    const pref=(k,v)=>{state[k]=v;refresh();store('access',{motion:state.motion,contrast:state.contrast,size:state.size})}
+    const pref=(k,v)=>{state[k]=v;refresh();store('access',{motion:state.motion,contrast:state.contrast,size:state.size,calm:state.calm})}
     return [
       h('Reading'),
       choice('Motion',state.motion,[['auto','Use system'],['full','Full'],['reduce','Reduced']],v=>pref('motion',v)),
       check('High contrast',state.contrast,v=>pref('contrast',v)),
       choice('Text size',String(state.size),[['1','Standard'],['1.15','Large'],['1.3','Largest']],v=>pref('size',+v)),
+      check('Calm mode (0 idle redraw)',state.calm,v=>pref('calm',v)),
       ...api.hold.accessControls(),
       h('Appearance'),row(link('hold'),link('forge'),link('map'),link('packs'),link('text')),
       h('On this device'),row(link('photo'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
@@ -184,6 +185,39 @@ export function places(api){
   function controlsPanel(){
     const coord=api.coordinator
     const live=!!coord?.isLive?.()
+    let offlineSwitch=false
+    const calmBtn=button('Calm mode: '+(state.calm?'On':'Off'),()=>{
+      state.calm=!state.calm
+      refresh()
+      store('access',{motion:state.motion,contrast:state.contrast,size:state.size,calm:state.calm})
+      calmBtn.textContent='Calm mode: '+(state.calm?'On':'Off')
+      say(state.calm?'Calm mode on · zero idle redraw while idle.':'Calm mode off.')
+    });calmBtn.id='hgCalmMode'
+    const offlineBtn=button('Offline Switch: Off',async()=>{
+      if(!live)return say('Offline Switch requires the loopback Coordinator.')
+      try{
+        const res=await coord.setOfflineSwitch(!offlineSwitch)
+        offlineSwitch=res.offline_switch!==undefined?!!res.offline_switch:!offlineSwitch
+      }catch(e){say(e.message);return}
+      offlineBtn.textContent='Offline Switch: '+(offlineSwitch?'On':'Off')
+      say(offlineSwitch?'Offline Switch on · no remote routes attempted.':'Offline Switch off.')
+    });offlineBtn.id='hgOfflineSwitch'
+    const exitPhrase='export my data'
+    const exitInput=el('input',{placeholder:'Type “export my data” to confirm','aria-label':'Graceful exit confirmation',maxLength:80})
+    const exitBtn=button('Graceful Exit Export (T2)',async()=>{
+      if(!live)return say('Graceful Exit requires the loopback Coordinator.')
+      if(exitInput.value.trim().toLowerCase()!==exitPhrase)return say('Type the confirmation phrase to enable export.')
+      try{
+        const res=await coord.gracefulExitExport({confirm_t2:true,readback_phrase:exitInput.value.trim(),data_class:'P0',reason:'user_graceful_exit'})
+        $('hgExitOut').replaceChildren(p('Graceful Exit exported · '+(res&&(res.dest||res.manifest||res.download)||'done'),'quiet'))
+        say('Graceful Exit exported.')
+      }catch(e){$('hgExitOut').replaceChildren(p(e.message));say(e.message)}
+    },'primary');exitBtn.id='hgGracefulExit';exitBtn.disabled=true
+    exitInput.oninput=()=>{exitBtn.disabled=exitInput.value.trim().toLowerCase()!==exitPhrase}
+    const guild=[{display_name:'The Sentinel'},{display_name:'The Steward'},{display_name:'The Wayfinder'},{display_name:'The Guildmaster'},{display_name:'The Apothecary'},{display_name:'The Chronicler'}]
+    const rankLabel=n=>n<2?'Initiate':n<3?'Apprentice':n<4?'Journeyman':'Master'
+    const rankBox=p('Rank: '+rankLabel(state.step||0),'')
+    rankBox.id='hgRank'
     const bioBox=p(live?'Reading Harmonia biological state…':'Offline mode: Harmonia live overrides require the loopback Coordinator. Closed-grammar commands still rest local gestures.','quiet')
     bioBox.id='harmoniaBio'
     const whyList=el('div',{id:'harmoniaWhyList'})
@@ -211,7 +245,16 @@ export function places(api){
         const bio=snap.biological_state||{}
         manualLock=!!bio.manual_lock
         manualBtn.textContent='Manual mode: '+(manualLock?'On':'Off')
-        bioBox.textContent='Mode: '+(bio.mode||'normal')+' · Solar: '+(bio.solar_phase||'day')+' · Cycle minute: '+(bio.cycle_minute??0)+' · Manual lock: '+(manualLock?'on':'off')
+        const latched=!!snap.control_state?.stop_latched
+        bioBox.textContent='Mode: '+(bio.mode||'normal')+' · Solar: '+(bio.solar_phase||'day')+' · Cycle minute: '+(bio.cycle_minute??0)+' · Manual lock: '+(manualLock?'on':'off')+(latched?' · Stop: latched':'')
+        if(snap.control_state?.offline_switch!==undefined){
+          offlineSwitch=!!snap.control_state.offline_switch
+          offlineBtn.textContent='Offline Switch: '+(offlineSwitch?'On':'Off')
+        }
+        try{
+          const r=await coord.getRank()
+          if(typeof r?.rank==='string')rankBox.textContent='Rank: '+r.rank
+        }catch{}
         if(snap.active_intent){
           activeIntentId=snap.active_intent.id
           intentStatus.textContent='Pinned intent #'+activeIntentId+': '+snap.active_intent.intent+(snap.active_intent.done_when?' · Done when: '+snap.active_intent.done_when:'')
@@ -245,6 +288,15 @@ export function places(api){
       }
     },'primary')
     stopBtn.id='harmoniaStop'
+    const clearStopBtn=button('Clear stop',async()=>{
+      api.hold?.rest?.('clear')
+      if(!live)return say('Clear stop requires the loopback Coordinator.')
+      try{
+        await coord.clearStop()
+        refreshControls()
+        say('Stop latch cleared; local writes resumed.')
+      }catch(e){say(e.message)}
+    });clearStopBtn.id='hgClearStop'
     const whyBtn=button('Why?',loadWhy);whyBtn.id='harmoniaWhy'
     const tooMuchBtn=button('Too much (M4)',async()=>{
       if(!live)return say('Density reduction requires the Coordinator in live mode.')
@@ -284,15 +336,160 @@ export function places(api){
       row(...FORGE_WORKSPACES.map(k=>link(k))),
       h('Harmonia Membrane & Provenance (M1–M7, 1A, 5A, 5B)'),
       bioBox,
-      row(stopBtn,whyBtn,tooMuchBtn,notNowBtn,flushBtn,manualBtn),
+      row(stopBtn,clearStopBtn,whyBtn,tooMuchBtn,notNowBtn,flushBtn,manualBtn),
       whyList,
       h('Intent anchor (M2 / §3.5)'),
       intentStatus,
       el('label',{className:'line'},'Intent',intentInput),
       el('label',{className:'line'},'Done when',doneInput),
       row(pinBtn,closeIntentBtn),
+      h('System controls'),
+      row(calmBtn,offlineBtn,exitBtn),
+      el('label',{className:'line'},'Graceful exit confirmation',exitInput),
+      el('div',{id:'hgExitOut','aria-live':'polite'}),
+      h('Guild Role Pack + Rank (label only · no counters or streaks)'),
+      p('Forge: '+(api.roleRegistry?.list?.().map(r=>r.display_name).join(', ')||'—')+' · Guild: '+guild.map(g=>g.display_name).join(', ')),
+      rankBox,
       h('Data & task revocation'),
       row(link('control'),link('settings')),
+    ]
+  }
+  function docsView(api){
+    const coord=api.coordinator
+    const live=!!coord?.isLive?.()
+    let lastWorkspaceId=null
+    let lastClaims=[]
+    const before=el('textarea',{placeholder:'Paste document A / original','aria-label':'Document A',rows:6})
+    const after=el('textarea',{placeholder:'Paste document B / revised','aria-label':'Document B',rows:6})
+    const out=el('div',{id:'docsOut','aria-live':'polite'})
+    const compareBtn=button('Compare documents',async()=>{
+      if(!live){out.replaceChildren(p('Document compare requires the loopback Coordinator.','quiet'));return}
+      out.replaceChildren(p('Comparing…','quiet'))
+      try{
+        const res=await coord.compareDocs({before:before.value,after:after.value})
+        lastWorkspaceId=res.workspace_id||null
+        lastClaims=Array.isArray(res?.claims)?res.claims:[]
+        out.replaceChildren(
+          p('Compared ('+lastClaims.length+' claims)'+(lastWorkspaceId?' · ws '+lastWorkspaceId:''),'quiet'),
+          ...lastClaims.slice(0,6).map(c=>el('div',{className:'hold-frame'},el('strong',{},c.id+' · '+c.kind),p(c.quote||'','quiet'))))
+      }catch(e){out.replaceChildren(p(e.message))}
+    })
+    const dateInput=el('input',{placeholder:'Original quote','aria-label':'Original quote',maxLength:200})
+    const dateCorrection=el('input',{placeholder:'Corrected date','aria-label':'Corrected date',maxLength:40})
+    const dateOut=el('div',{id:'docsDateOut'})
+    const dateBtn=button('Correct date inline',async()=>{
+      const origQuote=dateInput.value||lastClaims[0]?.quote||'〈no original quote〉'
+      let shownQuote=origQuote
+      let shownFact=dateCorrection.value||'〈none〉'
+      let note='Original quote and citation stay visible above the correction.'
+      if(live&&lastWorkspaceId&&lastClaims.length&&dateCorrection.value.trim()){
+        try{
+          const targetClaim=lastClaims.find(c=>c.date_changed)||lastClaims[0]
+          const res=await coord.editDocClaim({workspace_id:lastWorkspaceId,action:'correct_date',claim_id:targetClaim.id,new_date:dateCorrection.value.trim()})
+          const item=res?.state?.items?.find(i=>i.id===targetClaim.id)
+          if(item){
+            shownQuote=item.quote||origQuote
+            shownFact=item.fact||shownFact
+          }
+        }catch(e){note='Local overlay ('+e.message+'). Original quote stays visible.'}
+      }
+      dateOut.replaceChildren(
+        el('blockquote',{},shownQuote),
+        el('p',{},'Corrected: '+shownFact),
+        p(note,'quiet'))
+    })
+    const checklistInput=el('textarea',{placeholder:'Text to turn into a checklist','aria-label':'Checklist source',rows:4})
+    const checklistOut=el('div',{id:'docsChecklistOut'})
+    const checklistBtn=button('Derive checklist',async()=>{
+      if(!live){checklistOut.replaceChildren(p('Checklist derive requires the loopback Coordinator.','quiet'));return}
+      try{
+        const res=await coord.deriveChecklist({workspace_id:lastWorkspaceId,text:checklistInput.value})
+        const items=Array.isArray(res?.items)?res.items:[]
+        checklistOut.replaceChildren(
+          p('Checklist derived ('+items.length+' items)','quiet'),
+          ...items.slice(0,8).map(it=>el('div',{className:'hold-frame'},el('strong',{},it.id||'item'),p(it.task||it.fact||JSON.stringify(it),'quiet'))))
+      }catch(e){checklistOut.replaceChildren(p(e.message))}
+    })
+    const deckOut=el('div',{id:'docsDeckOut','aria-label':'Deck preview',style:'max-height:260px;overflow:auto;border:1px solid var(--border,#444);padding:8px'})
+    const deckBtn=button('Preview 5-slide offline deck',async()=>{
+      if(!live){deckOut.replaceChildren(p('Deck build requires the loopback Coordinator.','quiet'));return}
+      try{
+        const res=await coord.buildDeck({workspace_id:lastWorkspaceId,slides:5})
+        deckOut.replaceChildren(renderDeck(res))
+      }catch(e){deckOut.replaceChildren(p(e.message))}
+    })
+    function renderDeck(res){
+      const slides=Array.isArray(res?.slides)?res.slides:[res]
+      return el('div',{className:'deck'},...slides.map((s,i)=>{
+        const title=typeof s==='object'&&s?.heading?'Slide '+(s.index||i+1)+': '+s.heading:'Slide '+(i+1)
+        const body=typeof s==='string'?s:(Array.isArray(s?.lines)?s.lines.join('\n'):JSON.stringify(s))
+        return el('div',{className:'deck-slide'},el('strong',{},title),el('pre',{className:'quiet',style:'white-space:pre-wrap;margin:4px 0'},body))
+      }))
+    }
+    return [
+      h('Notes & Docs'),
+      p('Compare documents, correct a date inline, derive a checklist, or preview a 5-slide offline deck.','quiet'),
+      h('Compare'),before,after,row(compareBtn),out,
+      h('Correct a date (original quote + citation stay visible)'),row(dateInput,dateCorrection,dateBtn),dateOut,
+      h('Derive checklist'),checklistInput,row(checklistBtn),checklistOut,
+      h('Offline deck (finite preview)'),row(deckBtn),deckOut,
+      row(link('controls'),link('memory')),
+    ]
+  }
+  function memoryView(api){
+    const coord=api.coordinator
+    const live=!!coord?.isLive?.()
+    const projectInput=el('input',{value:'default',placeholder:'Project id','aria-label':'Project',maxLength:80})
+    const keyInput=el('input',{placeholder:'Memory key','aria-label':'Memory key',maxLength:200})
+    let selectedClass='P0'
+    const dataClass=choice('Data class',selectedClass,[['P0','P0'],['P1','P1'],['P2','P2']],v=>{selectedClass=v})
+    const bodyInput=el('textarea',{placeholder:'Memory content','aria-label':'Memory content',rows:4})
+    const saveOut=el('div',{id:'memSaveOut','aria-live':'polite'})
+    const saveBtn=button('Save memory',async()=>{
+      if(!live){saveOut.replaceChildren(p('Memory save requires the loopback Coordinator.','quiet'));return}
+      try{
+        const res=await coord.rememberMemory({key:keyInput.value,project_id:projectInput.value||'default',data_class:selectedClass,content:bodyInput.value})
+        saveOut.replaceChildren(p('Memory saved · commit '+(res&&res.commit_id),'quiet'))
+      }catch(e){saveOut.replaceChildren(p(e.message))}
+    })
+    const searchInput=el('input',{placeholder:'Semantic + FTS search','aria-label':'Memory search',maxLength:200})
+    const searchOut=el('div',{id:'memSearchOut'})
+    const searchBtn=button('Search memory',async()=>{
+      if(!live){searchOut.replaceChildren(p('Memory search requires the loopback Coordinator.','quiet'));return}
+      try{
+        const res=await coord.searchMemory(searchInput.value,projectInput.value||'default',10)
+        const hits=Array.isArray(res?.hits)?res.hits:[]
+        searchOut.replaceChildren(...(hits.length?hits.map(h=>el('div',{className:'hold-frame'},el('strong',{},h.key||h.id),p(h.text??JSON.stringify(h),'quiet'))):[p('Zero hits. Nothing matches.','quiet')]))
+      }catch(e){searchOut.replaceChildren(p(e.message))}
+    })
+    const forgetKey=el('input',{placeholder:'Key to forget','aria-label':'Forget key',maxLength:200})
+    const forgetReason=el('input',{value:'user_forget',placeholder:'Reason','aria-label':'Forget reason',maxLength:120})
+    const forgetOut=el('div',{id:'memForgetOut','aria-live':'polite'})
+    const forgetBtn=button('Forget memory',async()=>{
+      if(!live){forgetOut.replaceChildren(p('Forget requires the loopback Coordinator.','quiet'));return}
+      try{
+        const res=await coord.forgetMemory(forgetKey.value,projectInput.value||'default',forgetReason.value||'user_forget')
+        forgetOut.replaceChildren(p('Forget processed · '+(res&&res.hits===0?'zero hits confirmed':JSON.stringify(res).slice(0,200)),'quiet'))
+      }catch(e){forgetOut.replaceChildren(p(e.message))}
+    })
+    const rollbackInput=el('input',{placeholder:'Commit id','aria-label':'Rollback commit',maxLength:200})
+    const rollbackOut=el('div',{id:'memRollbackOut','aria-live':'polite'})
+    const rollbackBtn=button('Rollback to commit',async()=>{
+      if(!live){rollbackOut.replaceChildren(p('Rollback requires the loopback Coordinator.','quiet'));return}
+      try{
+        const res=await coord.rollbackMemory(rollbackInput.value,'rollback')
+        rollbackOut.replaceChildren(p('Rolled back · '+JSON.stringify(res).slice(0,300),'quiet'))
+      }catch(e){rollbackOut.replaceChildren(p(e.message))}
+    })
+    return [
+      h('Memory'),
+      p('Save a memory with a data class, search semantically + by text, forget with zero-hit confirmation, or rollback to a commit.','quiet'),
+      el('label',{className:'line'},'Project',projectInput),
+      h('Save'),row(keyInput,dataClass),bodyInput,row(saveBtn),saveOut,
+      h('Search'),row(searchInput),row(searchBtn),searchOut,
+      h('Forget'),row(forgetKey,forgetReason),row(forgetBtn),forgetOut,
+      h('Rollback'),row(rollbackInput),row(rollbackBtn),rollbackOut,
+      row(link('controls'),link('docs')),
     ]
   }
   function show(key){
@@ -328,6 +525,8 @@ export function places(api){
       const snapshot=engine.text()
       return [p('Current glyph buffer · selectable text'),el('pre',{id:'plainArt'},snapshot),fileButton('Export text',()=>download('genie.txt',snapshot))]
     }
+    if(key==='docs')return docsView(api)
+    if(key==='memory')return memoryView(api)
     const liveCoord=!!api.coordinator?.isLive?.()
     return [
       h('Try a sentence'),p('Type a phrase below. Watch the letters gather and return. Tap the Genie to interrupt.'),

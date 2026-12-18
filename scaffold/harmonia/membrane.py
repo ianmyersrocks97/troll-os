@@ -12,12 +12,15 @@ from __future__ import annotations
 import json
 import math
 import re
-import sqlite3
+import secrets
 from pathlib import Path
 from typing import Any
 
+from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 from .egress import VALID_DATA_CLASSES
-from .schema import init_db, local_now_iso
+from .schema import init_vault_db, local_now_iso
 
 HANDSFREE_LEVEL = "H0"  # Spine + closed-grammar override methods; H2 voice bus wired in Focus 4
 
@@ -44,6 +47,26 @@ _TOO_MUCH_STEP = 0.5
 _DEFAULT_RULE_THRESHOLD = 0.5
 _ALLOWED_MEMBRANE_ACTORS = frozenset({"user", "harmonia"})
 OWNER_CRITICAL_RULES: frozenset[str] = frozenset({"safety.emergency", "safety.stop", "system.emergency"})
+
+
+def derive_rank(scaffolding_rows: Any) -> dict[str, str]:
+    """HV4-08: rank label from scaffolding_level rows. Returns the label only, never a counter or streak.
+
+    Rows are mappings with a `level` (0 guide | 1 remind | 2 check in | 3 graduated).
+    """
+    levels = [int(r["level"]) for r in scaffolding_rows]
+    graduated = sum(1 for lv in levels if lv >= 3)
+    if not levels:
+        rank = "Initiate"
+    elif graduated == len(levels):
+        rank = "Master"
+    elif graduated * 2 >= len(levels):
+        rank = "Journeyman"
+    elif graduated or any(lv >= 1 for lv in levels):
+        rank = "Apprentice"
+    else:
+        rank = "Initiate"
+    return {"rank": rank}
 
 
 def _word_count(text: str) -> int:
@@ -163,15 +186,91 @@ class Membrane:
         notes_dir: str | Path | None = None,
         *,
         critical_rules: frozenset[str] | None = None,
+        passphrase: str | None = None,
+        recovery_code: str | None = None,
     ):
         self.db_path = Path(db_path)
         self.notes_dir = Path(notes_dir) if notes_dir is not None else self.db_path.parent / "notes"
         self.notes_dir.mkdir(parents=True, exist_ok=True)
         self.critical_rules: frozenset[str] = critical_rules if critical_rules is not None else OWNER_CRITICAL_RULES
-        self.conn: sqlite3.Connection = init_db(self.db_path)
+        # HV4-01: with a passphrase/recovery code (or an existing vault) the DB is SQLCipher-encrypted
+        # and Markdown notes are AES-GCM `.md.enc` files; otherwise legacy plaintext behaviour.
+        self.conn, self._notes_key = init_vault_db(self.db_path, passphrase, recovery_code)
+        self.encrypted: bool = self._notes_key is not None
 
     def close(self) -> None:
         self.conn.close()
+
+    # --- HV4-01 encrypted notes -------------------------------------------------------------
+    def _write_note(self, path: Path, text: str) -> None:
+        if self._notes_key is None:
+            path.write_text(text, encoding="utf-8")
+            return
+        nonce = secrets.token_bytes(12)
+        path.write_bytes(nonce + AESGCM(self._notes_key).encrypt(nonce, text.encode("utf-8"), path.name.encode()))
+
+    def read_note(self, path: str | Path) -> str:
+        p = Path(path)
+        if p.suffix != ".enc":
+            return p.read_text(encoding="utf-8")
+        if self._notes_key is None:
+            raise PermissionError("HV4-01: encrypted note requires an unlocked vault")
+        raw = p.read_bytes()
+        if len(raw) < 12 + 16:
+            raise PermissionError("HV4-01: encrypted note is truncated or invalid")
+        try:
+            return AESGCM(self._notes_key).decrypt(raw[:12], raw[12:], p.name.encode()).decode("utf-8")
+        except InvalidTag as exc:
+            raise PermissionError("HV4-01: encrypted note authentication failed") from exc
+
+    def export_notes(self) -> dict[str, str]:
+        """Return {plain_filename: text} for every note on disk (decrypted when encrypted)."""
+        out: dict[str, str] = {}
+        for p in sorted(self.notes_dir.iterdir()):
+            if p.suffix == ".enc" or p.suffix == ".md":
+                out[p.name[:-4] if p.suffix == ".enc" else p.name] = self.read_note(p)
+        return out
+
+    # --- HV4-04/11 control state ------------------------------------------------------------
+    def control_state(self) -> dict[str, Any]:
+        row = dict(self.conn.execute("SELECT * FROM control_state ORDER BY id DESC LIMIT 1").fetchone())
+        return {
+            "rotation": row["rotation"],
+            "manual_lock": bool(self.biological_state().get("manual_lock", row["manual_lock"])),
+            "stop_latched": bool(row["stop_latched"]),
+            "offline_switch": bool(row["offline_switch"]),
+            "generation": int(row["generation"]),
+        }
+
+    def _write_control(self, **changes: Any) -> dict[str, Any]:
+        cur = self.control_state()
+        cur.update(changes)
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO control_state (ts, rotation, manual_lock, stop_latched, offline_switch, generation) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    local_now_iso(),
+                    cur["rotation"],
+                    int(cur["manual_lock"]),
+                    int(cur["stop_latched"]),
+                    int(cur["offline_switch"]),
+                    cur["generation"],
+                ),
+            )
+        return self.control_state()
+
+    def set_offline_switch(self, enabled: bool, actor: str = "user") -> dict[str, Any]:
+        """HV4-11: when on, every remote route is refused (see egress.check_egress)."""
+        self._require_non_hive_actor(actor)
+        return self._write_control(offline_switch=bool(enabled))
+
+    def clear_stop(self, actor: str = "user") -> dict[str, Any]:
+        self._require_non_hive_actor(actor)
+        return self._write_control(stop_latched=False)
+
+    def rank(self) -> dict[str, str]:
+        return derive_rank(self.conn.execute("SELECT level FROM scaffolding_level").fetchall())
 
     def _require_non_hive_actor(self, actor: str) -> None:
         if not isinstance(actor, str) or actor not in _ALLOWED_MEMBRANE_ACTORS:
@@ -514,7 +613,17 @@ class Membrane:
 
         if kind == "stop":
             # M4: Halts speech and current action immediately with zero model in path.
-            return {"ok": True, "override": "stop", "stopped": True, "ts": now, "model_calls": 0}
+            # Latch + generation bump are one INSERT (atomic); stale work compares generation.
+            cs = self._write_control(stop_latched=True, generation=self.control_state()["generation"] + 1)
+            return {
+                "ok": True,
+                "override": "stop",
+                "stopped": True,
+                "ts": now,
+                "model_calls": 0,
+                "generation": cs["generation"],
+                "stop_latched": True,
+            }
 
         if kind in ("manual_mode", "auto_mode"):
             lock = 1 if kind == "manual_mode" else 0
@@ -565,8 +674,12 @@ class Membrane:
             raise ValueError("1A: session intent cannot be empty")
         clean_done = " ".join(done_when.split()).strip()
         now = local_now_iso()
-        slug = re.sub(r"[^a-z0-9]+", "-", clean_intent.lower()).strip("-")[:32] or "session"
-        note_file = self.notes_dir / f"intent-{now.replace(':', '').replace('+', '_')}-{slug}.md"
+        stamp = now.replace(":", "").replace("+", "_")
+        if self.encrypted:
+            note_file = self.notes_dir / f"intent-{stamp}-{secrets.token_hex(6)}.md.enc"
+        else:
+            slug = re.sub(r"[^a-z0-9]+", "-", clean_intent.lower()).strip("-")[:32] or "session"
+            note_file = self.notes_dir / f"intent-{stamp}-{slug}.md"
         with self.conn:
             cur = self.conn.execute(
                 """
@@ -576,13 +689,13 @@ class Membrane:
                 (now, clean_intent, clean_done or None, str(note_file)),
             )
             intent_id = int(cur.lastrowid)
-        note_file.write_text(
+        self._write_note(
+            note_file,
             f"# Session Intent #{intent_id}\n\n"
             f"- Started: {now}\n"
             f"- Intent: {clean_intent}\n"
             f"- Done when: {clean_done or 'User marks complete'}\n"
             f"- Status: active\n",
-            encoding="utf-8",
         )
         return self.active_intent()  # type: ignore[return-value]
 
@@ -608,8 +721,5 @@ class Membrane:
         rec = dict(row)
         note_path = Path(rec["note_path"]) if rec.get("note_path") else None
         if note_path and note_path.exists():
-            note_path.write_text(
-                note_path.read_text(encoding="utf-8") + f"- Ended: {now}\n- Outcome: {outcome}\n",
-                encoding="utf-8",
-            )
+            self._write_note(note_path, self.read_note(note_path) + f"- Ended: {now}\n- Outcome: {outcome}\n")
         return rec

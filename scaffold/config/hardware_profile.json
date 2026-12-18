@@ -1,0 +1,174 @@
+{
+  "schema": "hive/hardware-profile-v1",
+  "captured_at": "2026-12-17",
+  "owner_decisions": [
+    "D-LOCAL-MODEL-QWEN4",
+    "D-GPU-FREE",
+    "D16",
+    "D23"
+  ],
+  "workstation": {
+    "os": "Windows",
+    "cpu": {
+      "name": "AMD Ryzen 7 5800 8-Core Processor",
+      "cores": 8,
+      "logical_processors": 16,
+      "max_clock_mhz": 3401
+    },
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 5070 Ti",
+      "vram_mib": 16303,
+      "vram_gb_nominal": 16,
+      "compute_capability": "12.0",
+      "arch": "sm_120",
+      "driver_version": "610.88"
+    },
+    "system_ram": {
+      "bytes": 68617617408,
+      "gib": 63.91,
+      "gb_nominal": 64,
+      "strata_64gb_gate_satisfied": true
+    },
+    "disks": {
+      "C": {
+        "drive": "C:",
+        "free_bytes": 66010484736,
+        "free_gb": 61.48,
+        "used_bytes": 428096348160,
+        "d23_floor_gb": 50,
+        "model_storage_allowed": false,
+        "policy": "D23 hard floor >= 50 GB free; NEVER place new models on C:"
+      },
+      "D": {
+        "drive": "D:",
+        "free_bytes": 298199035904,
+        "free_gb": 277.72,
+        "used_bytes": 701869834240,
+        "model_storage_allowed": true,
+        "canonical_qwen4_root": "D:\\Models\\qwen4"
+      }
+    }
+  },
+  "runtimes": {
+    "llama_cpp": {
+      "path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\llama.cpp\\b12977\\llama-server.exe",
+      "build": "b12977",
+      "version": "1.1.1-dev (build 12977, commit 1579b0254)",
+      "architectures_verified_in_llama_dll": [
+        "qwen4",
+        "qwen4exp",
+        "qwen35",
+        "qwen35moe",
+        "qwen3moe",
+        "qwen3next"
+      ],
+      "ple_support_verified": true,
+      "moe_flags_verified": [
+        "--cpu-moe",
+        "--n-cpu-moe",
+        "--moe-cache-cpu-share",
+        "--override-tensor",
+        "--fit",
+        "--fit-target",
+        "--fit-ctx",
+        "--flash-attn",
+        "--jinja"
+      ]
+    },
+    "llama_swap": {
+      "path": "D:\\Plans\\hexGenieOS\\runtime\\tools\\llama-swap\\282\\llama-swap.exe",
+      "version": "v282 (d7950a9)",
+      "lazy_model_evaluation": true
+    },
+    "strata": {
+      "path": "D:\\External Tools\\Strata",
+      "commit": "d5ea713",
+      "version": "v0.1.40.3",
+      "license": "MIT",
+      "venv_installed": false,
+      "default_port": 8080,
+      "hive_assigned_port": 8081,
+      "openai_api_base": "http://127.0.0.1:8081/v1",
+      "supported_models": [
+        "Qwen/Qwen3.8-Flash-Next (125B MoE: Q2_0, IQ2_XS, IQ3_XXS, IQ3_S, Coder, Swift 1.5, Unsloth UD-IQ4_XS, UD-Q4_K_XL)"
+      ],
+      "supports_qwen4_35b_a3b": false,
+      "unload_endpoint": "POST /unload (Content-Type: application/json)",
+      "notes": "Strata defaults to 127.0.0.1:8080, which collides with llama-swap :8080. HIVE binds Strata to 127.0.0.1:8081 and enforces exclusive GPU tenancy via vram_swap.py."
+    }
+  },
+  "ports": {
+    "lm_studio": 1234,
+    "litellm": 4000,
+    "llama_swap": 8080,
+    "strata": 8081,
+    "ollama": 11434
+  },
+  "existing_models": {
+    "admitted_roots": [
+      "D:\\LMStudio\\models",
+      "C:\\hexGenieOS\\models"
+    ],
+    "files": [
+      {
+        "path": "C:\\hexGenieOS\\models\\Nanbeige4.3-3B-Q4_K_M.gguf",
+        "size_bytes": 2793675360,
+        "role": "local-second",
+        "admitted": true
+      },
+      {
+        "path": "D:\\LMStudio\\models\\lmstudio-community\\gpt-oss-20b-GGUF\\gpt-oss-20b-MXFP4.gguf",
+        "size_bytes": 12109565632,
+        "role": "incumbent",
+        "admitted": true
+      },
+      {
+        "path": "D:\\LMStudio\\models\\lmstudio-community\\Qwen3.8-27B-GGUF\\Qwen3.8-27B-Q4_K_M.gguf",
+        "size_bytes": 16810714336,
+        "role": "local-vlm",
+        "admitted": true
+      },
+      {
+        "path": "D:\\LMStudio\\models\\lmstudio-community\\Qwen3.8-27B-GGUF\\mmproj-Qwen3.8-27B-BF16.gguf",
+        "size_bytes": 931145856,
+        "role": "local-vlm-mmproj",
+        "admitted": true
+      },
+      {
+        "path": "D:\\LMStudio\\models\\jiguack\\qwen35-9b-antidoom\\qwen35-9b-antidoom-run9-Q4_K_M.gguf",
+        "size_bytes": 5629108544,
+        "role": "local-pool",
+        "admitted": false
+      },
+      {
+        "path": "D:\\LMStudio\\models\\ornith-ai\\Ornith-1.0-9B-GGUF\\ornith-1.0-9b-Q4_K_M.gguf",
+        "size_bytes": 5629108704,
+        "role": "local-pool",
+        "admitted": false
+      }
+    ]
+  },
+  "qwen4_goal": {
+    "decision": "D-LOCAL-MODEL-QWEN4",
+    "model_id": "Qwen/Qwen4-35B-A3B",
+    "license": "Apache-2.0",
+    "architecture": "35B MoE (~3.8B active + PLE table, native 1M context + vision)",
+    "storage_root": "D:\\Models\\qwen4",
+    "runtime_engine": "llama.cpp",
+    "recommended_quant": "Q4_K_M",
+    "alternate_quant": "UD-IQ4_XS",
+    "recommended_n_cpu_moe": 12,
+    "recommended_ctx_size": 32768,
+    "weights_present": false,
+    "sha256_verified": false,
+    "strata_heavy_tier": {
+      "model_id": "Qwen/Qwen3.8-Flash-Next",
+      "engine": "Strata",
+      "recommended_quant": "IQ2_XS",
+      "quality_quant": "IQ3_S",
+      "ram_gate_status": "PASSED (63.91 GiB / 64 GB nominal satisfies >= 64 GB tier)",
+      "weights_present": false,
+      "sha256_verified": false
+    }
+  }
+}

@@ -679,3 +679,31 @@ def test_egress_gate_blocks_untagged_p0_and_p1_before_spawn(tmp_path, monkeypatc
     with pytest.raises(PermissionError):
         cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class=bad_class)
     assert not ledger.exists()
+
+
+def test_offline_switch_blocks_remote_cli_before_spawn(tmp_path, monkeypatch):
+    from scaffold.harmonia.membrane import Membrane
+
+    ledger = tmp_path / "offline-blocked.jsonl"
+
+    def boom(*args, **kwargs):
+        raise AssertionError("must not resolve or spawn when Offline Switch is active")
+
+    monkeypatch.setattr(cb.subprocess, "run", boom)
+    monkeypatch.setattr(cb, "resolve_executable", boom)
+
+    with pytest.raises(PermissionError, match="Offline Switch"):
+        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class="P2", offline_switch=True)
+
+    mem = Membrane(tmp_path / "h.sqlite", tmp_path / "notes")
+    try:
+        mem.set_offline_switch(True)
+        with pytest.raises(PermissionError, match="Offline Switch"):
+            cb.run_cli(ledger, "claude", "claudeAgent/claude-sonnet-5-5", "hi", data_class="P2", membrane=mem)
+    finally:
+        mem.close()
+
+    monkeypatch.setenv("HIVE_OFFLINE_SWITCH", "1")
+    with pytest.raises(PermissionError, match="Offline Switch"):
+        cb.run_cli(ledger, "codex", "codex/gpt-6.3-astra", "hi", data_class="P2")
+    assert not ledger.exists()

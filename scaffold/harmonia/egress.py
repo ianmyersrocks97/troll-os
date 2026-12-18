@@ -6,6 +6,7 @@ Enforces Charter M2 (body-and-mind P0 data stays home), §3A (on-device state),
 """
 from __future__ import annotations
 
+import os
 from typing import Any, Callable
 
 HANDSFREE_LEVEL = "H0"  # Step H1 spine only; H2 voice layer arrives in Focus 4
@@ -28,6 +29,16 @@ def normalize_data_class(data_class: str | None) -> str:
     return cleaned
 
 
+def is_offline_switch_active(*, offline_switch: bool = False, membrane: Any = None) -> bool:
+    """Return True if HV4-11 Offline Switch is active via flag, Membrane control_state, or env."""
+    if offline_switch:
+        return True
+    if membrane is not None and hasattr(membrane, "control_state"):
+        if bool(membrane.control_state().get("offline_switch", False)):
+            return True
+    return os.environ.get("HIVE_OFFLINE_SWITCH", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def check_egress(
     route_name: str,
     data_class: str | None = None,
@@ -37,6 +48,7 @@ def check_egress(
     opted_in_p1: bool = False,
     membrane: Any = None,
     provenance_hook: Callable[[dict[str, Any]], Any] | None = None,
+    offline_switch: bool = False,
 ) -> str:
     """Validate whether a route may carry the tagged data class.
 
@@ -46,7 +58,11 @@ def check_egress(
       - Remote routes NEVER accept P0.
       - Remote routes only accept P1 when explicitly opted in, route_max_class == 'P1', AND a provenance recorder is attached.
       - Remote routes with route_max_class == 'P2' allow P2 only.
+      - offline_switch=True (HV4-11) blocks every non-local route outright.
     """
+    if is_offline_switch_active(offline_switch=offline_switch, membrane=membrane) and not is_local:
+        # HV4-11: Offline Switch refuses every remote route for all data classes, P2 included.
+        raise PermissionError("3B/HV4-11: Offline Switch active; all remote routes blocked")
     normalized = normalize_data_class(data_class)
     cap = normalize_data_class(route_max_class)
 

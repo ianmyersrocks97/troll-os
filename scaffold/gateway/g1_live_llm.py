@@ -52,6 +52,7 @@ LOOPBACK_HOSTNAMES = ("127.0.0.1", "localhost", "::1")
 LITELLM_PORT = 4000
 RECEIPT_PREFIX = "g1/live"
 MAX_PROMPT_CHARS = 2000
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 PRICING: dict[str, dict[str, float]] = {
     "incumbent": {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0},
@@ -61,6 +62,9 @@ PRICING: dict[str, dict[str, float]] = {
     "openai/gpt-oss-20b": {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0},
     "nanbeige4.3-3b": {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0},
     "qwen3.8-27b-vl": {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0},
+    "local-qwen4": {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0},
+    "qwen4-35b-a3b": {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0},
+    "strata-heavy": {"fresh_input": 0.0, "cached_read": 0.0, "cache_write": 0.0, "output": 0.0},
 }
 
 
@@ -109,7 +113,7 @@ def chat_completion(endpoint: str, body: dict[str, Any], key: str | None, timeou
         headers["Authorization"] = "Bearer " + key
     data = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(endpoint + "/chat/completions", data=data, headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with _NO_PROXY_OPENER.open(req, timeout=timeout) as r:
         raw = r.read()
     return json.loads(raw)
 

@@ -82,6 +82,9 @@ FREE_CLASS_A_MODELS: tuple[str, ...] = (
     "openai/gpt-oss-20b",
     "nanbeige4.3-3b",
     "qwen3.8-27b-vl",
+    "local-qwen4",
+    "qwen4-35b-a3b",
+    "strata-heavy",
 )
 
 ZERO_COST_PRICING: dict[str, dict[str, float]] = {m: dict(_ZERO) for m in FREE_CLASS_A_MODELS}
@@ -397,6 +400,8 @@ def run_cli(
     timeout: float = 120.0,
     data_class: str | None = None,
     opted_in_p1: bool = False,
+    offline_switch: bool = False,
+    membrane: Any = None,
 ) -> dict[str, Any]:
     """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on non-$0 or blocked data class."""
     if provider not in PROVIDERS:
@@ -408,6 +413,8 @@ def run_cli(
         is_local=False,
         route_max_class="P2",
         opted_in_p1=opted_in_p1,
+        membrane=membrane,
+        offline_switch=offline_switch,
     )
     run_id = "cli-" + uuid.uuid4().hex[:16]
     task = task_id or run_id

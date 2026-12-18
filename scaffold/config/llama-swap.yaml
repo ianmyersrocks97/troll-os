@@ -8,9 +8,10 @@ logLevel: info
 
 models:
   nanbeige4.3-3b:
-    # Admitted GGUF (sha256 13e6af49...). Small context chosen from measured VRAM beside the
-    # frozen LM Studio incumbent (see evidence/s0-03-builder/vram-*.json). One slot only:
-    # llama-server splits -c across slots by default.
+    # Pre-existing S0-03 legacy admitted GGUF (sha256 13e6af49..., frozen on C: before D23 and
+    # kept untouched for continuity). All new models (Qwen3.8-27B, Qwen4-35B-A3B) reside on D:
+    # and new admissions enforce D23 via qwen4_profile.py. Small context chosen from measured VRAM
+    # beside the frozen LM Studio incumbent (see evidence/s0-03-builder/vram-*.json). One slot only.
     cmd: >
       D:/Plans/hexGenieOS/runtime/tools/llama.cpp/b12977/llama-server.exe
       --host 127.0.0.1 --port ${PORT}
@@ -35,3 +36,18 @@ models:
       --fit on --fit-target 1024 -c 4096 -np 1 --jinja --reasoning off --no-webui --alias qwen3.8-27b-vl
     ttl: 120
     aliases: [local-vlm]
+
+  qwen4-35b-a3b:
+    # Goal local head model (D-LOCAL-MODEL-QWEN4): Qwen/Qwen4-35B-A3B (Apache-2.0, 35B MoE /
+    # ~3.8B active + PLE). Weights MUST reside on D:/Models/qwen4 (never C:, per D23 >=50 GB
+    # free floor) and pass fail-closed SHA-256 admission via scaffold/gateway/qwen4_profile.py.
+    # llama-swap v282 evaluates model files lazily on first request, so gateway boot stays clean
+    # while weights await download/admission. Exclusive GPU tenancy via vram_swap.py.
+    cmd: >
+      D:/Plans/hexGenieOS/runtime/tools/llama.cpp/b12977/llama-server.exe
+      --host 127.0.0.1 --port ${PORT}
+      -m D:/Models/qwen4/Qwen4-35B-A3B-Q4_K_M.gguf
+      --fit on --fit-target 1024 --n-cpu-moe 12 -c 32768 -np 1
+      --jinja --flash-attn auto --reasoning off --no-webui --alias qwen4-35b-a3b
+    ttl: 180
+    aliases: [local-qwen4]

@@ -357,3 +357,53 @@ def verify(name, jid, files, *, local=False):
     require(root.tag == "pre" and not root.attrib and not len(root) and root.text == md, "HTML mismatch")
     require(parse_pdf(files["report.pdf"]) == page_lines(md.splitlines()), "PDF text mismatch")
     return data["citations"]
+
+
+def compare_arbitrary_docs(
+    path_a,
+    path_b,
+    *,
+    workspace_root=None,
+    chunk_bytes=LIMIT,
+    selected=None,
+    ocr=True,
+):
+    """Compare any two arbitrary user-supplied local documents via scaffold.docs_pipeline.
+
+    Enforces Charter 3A/3B/5.1/M2 with zero PAIRS fixture restriction.
+    """
+    from scaffold.docs_pipeline.compare import compare_documents
+
+    comparison = compare_documents(
+        path_a,
+        path_b,
+        workspace_root=workspace_root,
+        chunk_bytes=chunk_bytes,
+        ocr=ocr,
+    )
+    claims = comparison["claims"]
+    selected_ids = list(selected) if selected is not None else []
+    if selected_ids:
+        claim_map = {c["id"]: c for c in claims}
+        require(
+            len(selected_ids) == len(set(selected_ids)) and set(selected_ids) <= claim_map.keys(),
+            "unknown claim selection",
+        )
+        claims = [claim_map[cid] for cid in selected_ids]
+
+    return {
+        "schema": "genie-notes-general-v1",
+        "fixture": False,
+        "data_class": comparison["data_class"],
+        "handsfree_level": comparison["handsfree_level"],
+        "doc_a": comparison["doc_a"],
+        "doc_b": comparison["doc_b"],
+        "selected": selected_ids,
+        "changes": claims,
+        "claims": claims,
+        "citations": [c for claim in claims for c in claim["citations"]],
+        "input_windows": comparison["input_windows"],
+        "model_summary": None,
+        "notice": "Arbitrary local document comparison. Deterministic. No model summary.",
+    }
+

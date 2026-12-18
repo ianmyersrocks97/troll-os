@@ -23,6 +23,7 @@ LAUNCH_ROLES: tuple[dict[str, Any], ...] = (
         "default_pose": "resting",
         "allowed_scopes": ["forge.tile", "adapter.build", "ui.theme"],
         "builtin": True,
+        "pack": "forge",
     },
     {
         "id": "image",
@@ -33,6 +34,7 @@ LAUNCH_ROLES: tuple[dict[str, Any], ...] = (
         "default_pose": "resting",
         "allowed_scopes": ["photo.edit", "photo.batch", "photo.export"],
         "builtin": True,
+        "pack": "forge",
     },
     {
         "id": "model3d",
@@ -43,6 +45,7 @@ LAUNCH_ROLES: tuple[dict[str, Any], ...] = (
         "default_pose": "resting",
         "allowed_scopes": ["mesh.inspect", "scene.render"],
         "builtin": True,
+        "pack": "forge",
     },
     {
         "id": "plan",
@@ -53,6 +56,7 @@ LAUNCH_ROLES: tuple[dict[str, Any], ...] = (
         "default_pose": "resting",
         "allowed_scopes": ["task.plan", "verify.run", "regression.check"],
         "builtin": True,
+        "pack": "forge",
     },
     {
         "id": "device",
@@ -63,6 +67,7 @@ LAUNCH_ROLES: tuple[dict[str, Any], ...] = (
         "default_pose": "resting",
         "allowed_scopes": ["device.sync", "handoff.prepare"],
         "builtin": True,
+        "pack": "forge",
     },
     {
         "id": "sound",
@@ -73,18 +78,48 @@ LAUNCH_ROLES: tuple[dict[str, Any], ...] = (
         "default_pose": "resting",
         "allowed_scopes": ["audio.play", "audio.edit", "voice.route"],
         "builtin": True,
+        "pack": "forge",
     },
 )
 
+def _guild(rid: str, name: str, title: str, scopes: list[str], *, advisory: bool = False) -> dict[str, Any]:
+    return {
+        "id": rid,
+        "display_name": name,
+        "title": title,
+        "skill_tree_id": f"tree.{rid}",
+        "theme_skin": "guild",
+        "default_pose": "resting",
+        "allowed_scopes": scopes,
+        "builtin": True,
+        "pack": "guild",
+        "advisory": advisory,
+    }
+
+
+# HV4-08: second role pack on the same registry. Loaded on request (RoleRegistry.load_pack), never
+# changes the six launch roles. guard/ledger are read-only advisory presenters (Charter M3).
+GUILD_ROLES: tuple[dict[str, Any], ...] = (
+    _guild("guard", "The Sentinel", "Firewall & Stop", ["firewall.inspect", "provenance.read", "audit.egress_read"], advisory=True),
+    _guild("ledger", "The Steward", "Budgets & Ledger", ["budget.read", "ledger.read", "laya.inspect"], advisory=True),
+    _guild("quest", "The Wayfinder", "Quests & Next Step", ["task.plan", "quest.propose"]),
+    _guild("mentor", "The Guildmaster", "Show Me & Teach Me", ["scaffold.teach", "forge.tile"]),
+    _guild("body", "The Apothecary", "Pacing, Fitness & Food", ["pacing.read", "fitness.read", "nutrition.read"]),
+    _guild("archive", "The Chronicler", "Memory & Export", ["memory.read", "export.prepare"]),
+)
+PACKS: dict[str, tuple[dict[str, Any], ...]] = {"forge": LAUNCH_ROLES, "guild": GUILD_ROLES}
+
 _BUILTIN_MAP: dict[str, dict[str, Any]] = {r["id"]: dict(r) for r in LAUNCH_ROLES}
+_GUILD_MAP: dict[str, dict[str, Any]] = {r["id"]: dict(r) for r in GUILD_ROLES}
 FORBIDDEN_IDS: frozenset[str] = frozenset({"__proto__", "constructor", "prototype", "all", "system"})
 FORBIDDEN_SCOPES: frozenset[str] = frozenset(
     {"alter_membrane", "bypass_egress", "disable_stop", "membrane.alter", "egress.bypass", "stop.disable"}
 )
 FORBIDDEN_SCOPE_PREFIXES: tuple[str, ...] = ("membrane.", "egress.")
+_ADVISORY_SUFFIXES: tuple[str, ...] = (".read", ".inspect", "_read", "_inspect")
 
 
-def validate_role_definition(raw: Any) -> dict[str, Any]:
+def validate_role_definition(raw: Any, *, _pack: str | None = None) -> dict[str, Any]:
     """Validate declarative RoleRegistry schema."""
     if not isinstance(raw, dict):
         raise ValueError("Role definition must be an object")
@@ -109,9 +144,13 @@ def validate_role_definition(raw: Any) -> dict[str, Any]:
     scopes = raw.get("allowed_scopes")
     if not isinstance(scopes, list) or not all(isinstance(s, str) and re.fullmatch(r"[a-z][a-z0-9._-]{1,47}", s) for s in scopes):
         raise ValueError("Role allowed_scopes must be a list of scope strings")
+    guild_def = _GUILD_MAP.get(rid)
+    advisory = bool(guild_def and guild_def.get("advisory"))
     for s in scopes:
         if s in FORBIDDEN_SCOPES or s.startswith(FORBIDDEN_SCOPE_PREFIXES):
             raise PermissionError(f"M3: role scope {s!r} cannot grant membrane or egress privilege")
+        if advisory and not s.endswith(_ADVISORY_SUFFIXES):
+            raise PermissionError(f"M3: advisory role {rid!r} may only hold read/inspect scopes, not {s!r}")
     return {
         "id": rid,
         "display_name": display.strip(),
@@ -120,16 +159,36 @@ def validate_role_definition(raw: Any) -> dict[str, Any]:
         "theme_skin": skin,
         "default_pose": pose,
         "allowed_scopes": list(dict.fromkeys(scopes)),
-        "builtin": rid in _BUILTIN_MAP,
+        "builtin": _pack is not None or rid in _BUILTIN_MAP,
+        "pack": _pack or ("forge" if rid in _BUILTIN_MAP else "custom"),
     }
 
 
 class RoleRegistry:
     """Extensible Pantheon RoleRegistry backed by canonical HIVE Store KV."""
 
-    def __init__(self, store: Any):
+    def __init__(self, store: Any, packs: tuple[str, ...] = ("forge",)):
         self.store = store
         self._ensure_builtins()
+        for pack in packs:
+            if pack != "forge":
+                self.load_pack(pack)
+
+    def load_pack(self, pack: str) -> list[dict[str, Any]]:
+        """Load a declarative role pack (e.g. 'guild') into the store; idempotent, never overwrites."""
+        if pack not in PACKS:
+            raise ValueError(f"unknown role pack {pack!r}; expected one of {tuple(PACKS)}")
+        index = list(self.store.get("pantheon/roles/index") or [])
+        for raw in PACKS[pack]:
+            role = validate_role_definition(raw, _pack=pack)
+            existing = self.store.get(f"pantheon/roles/{role['id']}")
+            if role["id"] in index and existing is not None and existing.get("builtin"):
+                continue
+            self.store.set(f"pantheon/roles/{role['id']}", role)
+            if role["id"] not in index:
+                index.append(role["id"])
+        self.store.set("pantheon/roles/index", index)
+        return self.list_roles(pack)
 
     def _ensure_builtins(self) -> None:
         index = list(self.store.get("pantheon/roles/index") or [])
@@ -146,12 +205,12 @@ class RoleRegistry:
         if self.store.get("pantheon/presenter") not in PRESENTERS:
             self.store.set("pantheon/presenter", "butler")
 
-    def list_roles(self) -> list[dict[str, Any]]:
+    def list_roles(self, pack: str | None = None) -> list[dict[str, Any]]:
         index = list(self.store.get("pantheon/roles/index") or [])
         out: list[dict[str, Any]] = []
         for rid in index:
             item = self.store.get(f"pantheon/roles/{rid}")
-            if item:
+            if item and (pack is None or item.get("pack", "forge" if item.get("builtin") else "custom") == pack):
                 out.append(item)
         return out
 
@@ -164,10 +223,13 @@ class RoleRegistry:
     def register_role(self, raw: dict[str, Any], *, actor: str = "user") -> dict[str, Any]:
         if actor != "user":
             raise PermissionError("M3: HIVE and unprivileged callers cannot register or modify Pantheon role scopes")
-        role = validate_role_definition(raw)
+        raw_id = raw.get("id") if isinstance(raw, dict) else None
+        existing = self.store.get(f"pantheon/roles/{raw_id}") if isinstance(raw_id, str) else None
+        existing_pack = existing.get("pack") if (existing and existing.get("builtin")) else None
+        role = validate_role_definition(raw, _pack=existing_pack)
         rid = role["id"]
-        if rid in _BUILTIN_MAP:
-            builtin = _BUILTIN_MAP[rid]
+        builtin = _BUILTIN_MAP.get(rid) or (existing if existing and existing.get("builtin") else None)
+        if builtin is not None:
             if set(role["allowed_scopes"]) != set(builtin["allowed_scopes"]):
                 raise PermissionError(f"cannot alter allowed_scopes of built-in role {rid!r}")
         self.store.set(f"pantheon/roles/{rid}", role)

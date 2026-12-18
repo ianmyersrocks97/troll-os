@@ -41,6 +41,24 @@ model_list:
       api_key: lm-studio
       timeout: 600
 
+  # Goal local head model (D-LOCAL-MODEL-QWEN4): llama-swap -> llama-server b12977 -> Qwen4-35B-A3B.
+  # Weights live under D:\Models\qwen4 (never C:, per D23); exclusive GPU tenancy via vram_swap.py.
+  - model_name: local-qwen4
+    litellm_params:
+      model: openai/qwen4-35b-a3b
+      api_base: http://127.0.0.1:8080/v1
+      api_key: none
+      timeout: 600
+
+  # Heavy MoE tier (Integration Build Order Step 2): Strata v0.1.40.3 -> Qwen3.8-Flash-Next (125B MoE).
+  # Loopback-only on :8081 (avoids colliding with llama-swap on :8080); exclusive GPU tenancy via vram_swap.py.
+  - model_name: strata-heavy
+    litellm_params:
+      model: openai/strata-heavy
+      api_base: http://127.0.0.1:8081/v1
+      api_key: none
+      timeout: 600
+
 router_settings:
   fallbacks:
     - hive-default: ["local-second"]

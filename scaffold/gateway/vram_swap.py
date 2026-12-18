@@ -28,12 +28,14 @@ except ImportError:  # imported as a top-level module (tests, direct script)
 ROOT = gwenv.ROOT
 EVIDENCE_DIR = ROOT / "evidence" / "focus1-vram"
 SWAP_BASE = "http://127.0.0.1:8080"
+STRATA_BASE = "http://127.0.0.1:8081"
 INCIDENT_MODEL = "openai/gpt-oss-20b"
 INCIDENT_CONTEXT = 8192
 INCIDENT_PARALLEL = 4
 POLL_TIMEOUT_S = 15.0
 POLL_INTERVAL_S = 0.5
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 SMI_QUERY = ["nvidia-smi", "--query-gpu=memory.used,memory.total,memory.free",
              "--format=csv,noheader,nounits"]
 
@@ -98,10 +100,34 @@ def validate_swap_base(base=SWAP_BASE):
 
 
 def unload_llama_swap(base=SWAP_BASE):
-    """GET <base>/unload, loopback only: never let a stray base evict a remote server."""
+    """GET <base>/unload, loopback only without proxy: never let a proxy/stray base evict a remote server."""
     validate_swap_base(base)
     url = base.rstrip("/") + "/unload"
-    with urllib.request.urlopen(url, timeout=60) as resp:
+    with _NO_PROXY_OPENER.open(url, timeout=60) as resp:
+        return resp.read()
+
+
+def validate_strata_base(base=STRATA_BASE):
+    """Strict http-only loopback validation for Strata (:8081 by default, rejecting :8080 collision)."""
+    parsed = urllib.parse.urlparse(base)
+    if parsed.scheme != "http" or (parsed.hostname or "").lower() not in LOOPBACK_HOSTS:
+        raise PermissionError(f"refusing non-loopback or non-http Strata base: {base!r}")
+    if parsed.port is None or parsed.port == 8080:
+        raise PermissionError(f"Strata base must specify a non-8080 loopback port (e.g. :8081), got {base!r}")
+    return parsed
+
+
+def unload_strata(base=STRATA_BASE):
+    """POST <base>/unload with JSON content-type, loopback only without proxy (Strata serve/server.py)."""
+    validate_strata_base(base)
+    url = base.rstrip("/") + "/unload"
+    req = urllib.request.Request(
+        url,
+        data=b"{}",
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with _NO_PROXY_OPENER.open(req, timeout=60) as resp:
         return resp.read()
 
 
@@ -167,6 +193,71 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
             unload_llama_swap(swap_base)
             session["events"].append("llama-swap-unloaded-finally")
         except Exception as exc:  # noqa: BLE001 - record, never mask the body/fail-closed error
+            session["unload_error"] = repr(exc)
+        if restore_incumbent:
+            try:
+                restore_lmstudio()
+                session["events"].append("lmstudio-restored")
+            except Exception as exc:  # noqa: BLE001
+                session["restore_error"] = repr(exc)
+        try:
+            session["restored_mib"] = sample_vram_mib()
+        except Exception as exc:  # noqa: BLE001
+            session["sample_error"] = repr(exc)
+        session["finished_ns"] = time.time_ns()
+        _write_evidence(session, stamp, evidence_dir)
+
+
+@contextlib.contextmanager
+def exclusive_strata_session(target_model="strata-heavy", *, min_free_mib=10000,
+                             restore_incumbent=True, swap_base=SWAP_BASE,
+                             strata_base=STRATA_BASE, evidence_dir=None):
+    """Own the GPU exclusively for a Strata / Qwen4 heavy tenant (D-GPU-FREE, D-LOCAL-MODEL-QWEN4).
+
+    Validates both loopback bases before touching the GPU, evicts LM Studio (:1234) and
+    llama-swap (:8080), verifies free VRAM >= min_free_mib (fail-closed), then unloads
+    Strata and restores the incumbent in finally while always writing VRAM evidence.
+    """
+    validate_swap_base(swap_base)
+    validate_strata_base(strata_base)
+    stamp = time.time_ns()
+    session = {
+        "engine": "strata",
+        "target_model": target_model,
+        "swap_base": swap_base,
+        "strata_base": strata_base,
+        "min_free_mib": min_free_mib,
+        "restore_incumbent": restore_incumbent,
+        "started_ns": stamp,
+        "baseline_mib": sample_vram_mib(),
+        "after_unload_mib": None,
+        "loaded_mib": None,
+        "peak_mib": None,
+        "restored_mib": None,
+        "events": [],
+    }
+    try:
+        unload_lmstudio()
+        session["events"].append("lmstudio-unloaded")
+        unload_llama_swap(swap_base)
+        session["events"].append("llama-swap-unloaded")
+        after = _wait_for_free(min_free_mib)
+        session["after_unload_mib"] = after
+        if after["free_mib"] < min_free_mib:
+            session["fail_closed"] = True
+            raise RuntimeError(f"only {after['free_mib']} MiB free after unload, "
+                               f"need {min_free_mib} MiB for {target_model}")
+        yield session
+    finally:
+        try:
+            unload_strata(strata_base)
+            session["events"].append("strata-unloaded-finally")
+        except Exception as exc:  # noqa: BLE001 - record, never mask body/fail-closed error
+            session["strata_unload_error"] = repr(exc)
+        try:
+            unload_llama_swap(swap_base)
+            session["events"].append("llama-swap-unloaded-finally")
+        except Exception as exc:  # noqa: BLE001
             session["unload_error"] = repr(exc)
         if restore_incumbent:
             try:

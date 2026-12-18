@@ -197,6 +197,29 @@ const caption=r=>titles[r.pair]+' · '+(r.recipe==='compare'?'Comparison':'Check
 const summary=t=>el('summary',{},t)
 const heading=t=>el('h4',{tabIndex:-1},t)
 const tag=t=>el('span',{className:'liveTag'},t)
+
+// General-purpose, arbitrary (non-fixture) comparison preview. Preserves each
+// side's original quote and its citation (file / line / byte / length) beside
+// the change so the source stays visible. Returns a DOM section the host can
+// place inside any finite container.
+export function buildGeneralComparisonPreview(comparison){
+  const changes=Array.isArray(comparison&&comparison.changes)?comparison.changes:[]
+  const panels=changes.map(c=>{
+    const side=(s,name)=>{
+      const parts=[el('strong',{},name[0].toUpperCase()+name.slice(1))]
+      if(s&&typeof s.text==='string')parts.push(p(s.text,'liveQuote'))
+      else parts.push(p('〈no passage cited on this side〉','quiet'))
+      if(s&&typeof s.file==='string')parts.push(p((s.file||'')+(s.line!=null?' · line '+s.line:'')+(s.offset!=null?' · byte '+s.offset:'')+(s.length!=null?' · '+s.length+' chars':''),'quiet'))
+      return el('div',{className:'liveCitation'},...parts)
+    }
+    return el('article',{className:'liveChange'},
+      el('strong',{},(c.id||'change')+' · '+(c.kind||'change')),
+      side(c.before,'before'),
+      side(c.after,'after'))
+  })
+  return el('section',{className:'generalComparisonPreview'},
+    ...(panels.length?panels:[p('No changes to preview.','quiet')]))
+}
 class NoteFailure extends Error{}
 
 export function liveNotes({send,insert,signal}={}){

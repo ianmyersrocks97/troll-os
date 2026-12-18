@@ -98,7 +98,7 @@ const toText=g=>g<11?atlas.ramp[g]:g<15?atlas.edges[g-11]:String.fromCharCode(g+
 const duration=m=>m.field==='buds'?305:m===kinds.listen?85:460
 // clock: a fixed animation time in ms (REN-14), so the cell buffer can be
 // snapshot-tested. Transitions still run on real time and settle.
-export async function engine(canvas,settings,done,{clock=null,hold=null}={}){
+export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdleMs=5000}={}){
   const mask=await ink()
   const ctx=canvas.getContext('2d',{alpha:false})
   const contact=new Contact(),surface=new MaterialField(),events=[],sample={}
@@ -398,7 +398,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null}={}){
   }
   function loop(now){
     raf=0
-    const {reduced}=settings()
+    const {reduced,calm}=settings()
     const fps=targetFPS=now-lastActivity>30000?15:activeFPS
     if(needs||now-last>=1000/fps-1){
       needs=false
@@ -411,7 +411,12 @@ export async function engine(canvas,settings,done,{clock=null,hold=null}={}){
       if(hold?.lean&&clock===null)detail=2
       hold?.frame(spent,now)
     }
-    if(!raf&&(!reduced||needs||events.length||marks))raf=requestAnimationFrame(loop)
+    // HV4-09 Calm contract: with calm on and the idle window past, no active
+    // transition/word-flight/pointer-down/queued event, stop scheduling raf so
+    // zero frames are drawn while idle. Any wake/signal/contact resumes one
+    // redraw then returns to stillness.
+    const still=calm&&now-lastActivity>=calmIdleMs&&!needs&&!events.length&&!marks&&!queued&&!contact.down&&performance.now()-transition>=duration(mode)
+    if(!raf&&!still&&(!reduced||needs||events.length||marks))raf=requestAnimationFrame(loop)
   }
   resize();signal('rest')
   // Startup and taps stay available while the extended page measures the real face.
@@ -432,7 +437,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null}={}){
     get touch(){return {down:contact.down,queued:events.length,generation}},
     get shape(){return mode.id},
     get current(){return mode},
-    get stats(){return {cols:layout.cols,rows:layout.rows,draws,lastDrawMs,lastDrawShape,lastDrawPhase,targetFPS,shape:mode.id,physicsStride:detail,
+    get stats(){return {cols:layout.cols,rows:layout.rows,draws,lastDrawMs,lastDrawShape,lastDrawPhase,targetFPS,calm:!!settings().calm,idleStill:!raf,shape:mode.id,physicsStride:detail,
       glyphPage:pageState,extended:extended?.size||0,
       labels:labels.map(({key,col,row,scale,width,gap,band,lit,focus})=>({key,col,row,scale,width,gap,band,lit,focus})),labelColour:labels.length?labelInk:null,cw:layout.cw,ch:layout.ch,owners:overlay.length,
       queued:queued?(queued.type==='custom'?queued.data.shape.id:kinds[queued.type].id):null,fray,lobes:mode.field==='split'?lobeCount:0,motion:mode.motion,clock,scene:sceneTime}},

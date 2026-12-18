@@ -1,0 +1,8 @@
+﻿# Focus 3 + HV4 pinned additions for D:\Plans\hexGenieOS\runtime\python (Python 3.11 win_amd64)
+sqlcipher3-wheels==0.5.7
+sqlite-vec==0.1.9
+duckdb==2.0.1
+pandas==3.0.5
+pypdf==6.20.0
+pillow==12.1.1
+pytest==9.1.1

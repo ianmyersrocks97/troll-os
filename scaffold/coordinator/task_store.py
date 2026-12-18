@@ -106,9 +106,15 @@ def _explain_steps(params: dict[str, Any]) -> list[str]:
 class TaskStore:
     """Single canonical TaskRecord, Artifact, Forge Tile, and grid05a snapshot store over HIVE Store."""
 
-    def __init__(self, state_dir: str | Path):
+    def __init__(
+        self,
+        state_dir: str | Path,
+        *,
+        passphrase: str | None = None,
+        recovery_code: str | None = None,
+    ):
         self.state_dir = Path(state_dir)
-        self.store = Store(self.state_dir)
+        self.store = Store(self.state_dir, passphrase=passphrase, recovery_code=recovery_code)
         self.roles = RoleRegistry(self.store)
 
     def close(self) -> None:

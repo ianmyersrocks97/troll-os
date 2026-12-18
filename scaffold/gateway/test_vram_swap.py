@@ -133,18 +133,20 @@ class LoopbackGuard(unittest.TestCase):
         for base in ("http://192.168.1.5:8080", "http://example.com", "https://10.0.0.1:8080",
                      "https://127.0.0.1:8080", "https://localhost:8080",
                      "ftp://127.0.0.1:8080", "http://127.0.0.1.evil.com:8080", "file:///etc/passwd"):
-            with mock.patch.object(vram_swap.urllib.request, "urlopen") as urlopen:
+            with mock.patch.object(vram_swap._NO_PROXY_OPENER, "open") as opener:
                 with self.assertRaises(PermissionError):
                     vram_swap.unload_llama_swap(base)
-                urlopen.assert_not_called()
+                opener.assert_not_called()
 
-    def test_allows_loopback_and_hits_unload(self):
+    def test_allows_loopback_and_hits_unload_without_proxy(self):
+        self.assertFalse(any(isinstance(h, vram_swap.urllib.request.ProxyHandler)
+                             for h in vram_swap._NO_PROXY_OPENER.handlers))
         resp = mock.MagicMock()
         resp.__enter__.return_value.read.return_value = b"ok"
         for base in ("http://127.0.0.1:8080", "http://localhost:8080/", "http://[::1]:8080"):
-            with mock.patch.object(vram_swap.urllib.request, "urlopen", return_value=resp) as urlopen:
+            with mock.patch.object(vram_swap._NO_PROXY_OPENER, "open", return_value=resp) as opener:
                 self.assertEqual(vram_swap.unload_llama_swap(base), b"ok")
-            urlopen.assert_called_once_with(base.rstrip("/") + "/unload", timeout=60)
+            opener.assert_called_once_with(base.rstrip("/") + "/unload", timeout=60)
 
 
 class ExclusiveSession(unittest.TestCase):

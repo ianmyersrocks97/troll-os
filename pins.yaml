@@ -2850,20 +2850,28 @@
       }
     },
     "python-dateutil": {
-      "version": "2.9.0.post0",
-      "source_url": "https://pypi.org/project/python-dateutil/2.9.0.post0/",
-      "sha256_manifest": "requirements.lock",
-      "sha256_manifest_digest": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
-      "verification": "Exact version and all admissible distribution SHA-256s in hash-pinned lock",
-      "license": "Dual License",
+      "version": "4.0.0",
+      "source_url": "https://pypi.org/project/python-dateutil/4.0.0/",
+      "artifacts": [
+        {
+          "filename": "python_dateutil-4.0.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl",
+          "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c",
+          "size_bytes": 92853
+        },
+        {
+          "filename": "python_dateutil-4.0.0.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/18/39/b3927f3616f6223832f9b760e4208e8a7c7e1dea2b4d9ad7d32a5d214c3a/python_dateutil-4.0.0.tar.gz",
+          "sha256": "d7295ff14fdc0f92f662100bfb6c551d160ca090f2939f1ec5b9794265c03f06",
+          "size_bytes": 250419
+        }
+      ],
+      "license": "BSD-3-Clause",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
-      "license_evidence": "evidence/s0-02/native-runtime-smoke.json",
-      "checked_at": "2026-12-13T00:17:25.785776+00:00",
-      "advisories": {
-        "source": "https://api.osv.dev/v1/querybatch",
-        "evidence": "evidence/s0-02/lock-osv.json",
-        "status": "NO_MATCH"
-      }
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe python-dateutil"
     },
     "python-dotenv": {
       "version": "1.2.4",
@@ -3624,6 +3632,1860 @@
       "verification": "Read-only hash of existing interpreter; new runtime venv references this interpreter",
       "checked_at": "2026-12-13T00:17:25.785776+00:00",
       "status": "ADOPTED_EXISTING"
+    },
+    "sqlcipher3-wheels": {
+      "version": "0.5.7",
+      "source_url": "https://pypi.org/project/sqlcipher3-wheels/0.5.7/",
+      "artifacts": [
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-macosx_10_9_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/7b/ec/67a56ef16865504155675e4a9b1da9983f66db07abcdf0af7842eb2471d9/sqlcipher3_wheels-0.5.7-cp310-cp310-macosx_10_9_universal2.whl",
+          "sha256": "3ebbaa3d12a4222d82b36d42249d61d157ac6d31e7977e6cf9f5ce6a9eaa3ee1",
+          "size_bytes": 4944419
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-macosx_10_9_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/3b/40/7e481374b713b21cab4050d569b76f6e6572d2a90ad5a75f0eb928e96900/sqlcipher3_wheels-0.5.7-cp310-cp310-macosx_10_9_x86_64.whl",
+          "sha256": "2e54097f6135b4c3704ea4f2d38daf7298ab711b479c12f8a0e108191b91d762",
+          "size_bytes": 2896625
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/7e/22/a87a03fddcc81f454f3df1cfb74cbd037c290db1f3f8af86decb7faf4880/sqlcipher3_wheels-0.5.7-cp310-cp310-macosx_11_0_arm64.whl",
+          "sha256": "d6b9da72a32581d531baab41424219a7d07b6910ea9cedc6238fecfff8247473",
+          "size_bytes": 3163492
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/9e/1e/259958e68268825bc4774d028039eb48b85ca0c4dd214950c401212edc83/sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_aarch64.whl",
+          "sha256": "8c05bdd333694411ef40a472da5a4b4b2815a3f9f1ad7af707abe36f8da0608a",
+          "size_bytes": 7248735
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/da/8d/4a82e5581d0bcc5c58d449b874fb7a8a06d89ece262c96229c71cec8faf3/sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_i686.whl",
+          "sha256": "2a88eb731a409691948263414e682bae97e2af78a8a6ad5877acea5a72dd75d2",
+          "size_bytes": 6862626
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/2d/65/e728313aa65067c436aca9b70fe868fee36403080988d86c26729134d1f0/sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_ppc64le.whl",
+          "sha256": "fd6fcf72da1d5b9134dc3ee1f1b5d912396093f6762abaa0cde8d4f8960dbe6b",
+          "size_bytes": 7401447
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/b4/30/d6f0e926b69f339451e7e0571c3903c255400d6d8212feb2000a6ba3c757/sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_s390x.whl",
+          "sha256": "30922a1ee1590d9ff6f50f0f19bd0de087e2dbb67ad29d8a13f2e0c9f35602fa",
+          "size_bytes": 7378382
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/2a/8a/5608e488aeb7376a45d7c945d38c2a0e7cdbc38d9faf5cde43c39cb5afcf/sqlcipher3_wheels-0.5.7-cp310-cp310-manylinux_2_28_x86_64.whl",
+          "sha256": "4c57c942e4e0c85123a419e1d2e7896cffc3d4ba651d5971ce3580f51fc6b163",
+          "size_bytes": 7026227
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/eb/e4/453e3ae8a6647ff5c68151d75bb722e1530802f09ee130f73646a7a1ff3c/sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_aarch64.whl",
+          "sha256": "a296dc1c96173bdaac1d0e2c575e6d4c7b8f970a8353ff2f2bab60acb2c8685f",
+          "size_bytes": 7238582
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/11/5e/18655af55563b4af95476076e439745547cec488776698c3042711c9d423/sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_i686.whl",
+          "sha256": "8f03fb85a52494a3314f3c71360c90a7a30a04f92b01ea9cd5bbd7583f31196b",
+          "size_bytes": 6935817
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/a2/ad/155078cf23f6cc01c61a0af8cda068a3eb5a6b05eb67b980dbd5d262be43/sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_ppc64le.whl",
+          "sha256": "94f55a12b38bb673b0b83fba2542e7d8d6f266d6e607432e2280f3433a5c355b",
+          "size_bytes": 7377013
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/b1/84/31b32bd2be4e7b2ab6767067a03333e1a9efc0201d5b8ac2a819d9ba1e6c/sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_s390x.whl",
+          "sha256": "87240648a949e29892b353ee36ff3344aaf74dbc99fc0deec2b7d63be3f1e0eb",
+          "size_bytes": 7020250
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/1a/88/59338525d37f34b6ead7f01b0e05649cd68b452c22b0c0865829f9d861e3/sqlcipher3_wheels-0.5.7-cp310-cp310-musllinux_1_2_x86_64.whl",
+          "sha256": "d3ed5e9c9b738936fc472a95c130dafd8287f8a47e599be5a5e1f0cb81f78187",
+          "size_bytes": 7048209
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/b4/29/ee7bd9f3f373b6dd75b9b933974628fc6ac8b1f0ea743be65f69301e7ef3/sqlcipher3_wheels-0.5.7-cp310-cp310-win32.whl",
+          "sha256": "ac8e85c48ffb543e7bc6c0ab8927bde31ca3d40367ee7e49bd5e0f7379e206ea",
+          "size_bytes": 1984229
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/2b/49/e4510ce8c9ddfaea542499db6a1eb8046c39d963e5d9c55bd777ef276010/sqlcipher3_wheels-0.5.7-cp310-cp310-win_amd64.whl",
+          "sha256": "0ec965564c43e3cd0d2e93530467d9b1a1ef379c98afa0cc349b142777ab7928",
+          "size_bytes": 2489350
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp310-cp310-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/26/e7/67bab4858d9bd11d8f7f83e6edc50ccfaebc3a0cc204846830c46eda9d95/sqlcipher3_wheels-0.5.7-cp310-cp310-win_arm64.whl",
+          "sha256": "b8a5b4a5a8b1dfe20e96e2eaecfcda0ac24e8e949713984cf484e911660d9d4a",
+          "size_bytes": 2657378
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-macosx_10_9_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/86/e5/d7b0e61bfa486fae99a3a389f2ec0264610ba3f570aee141b24d6ac2615c/sqlcipher3_wheels-0.5.7-cp311-cp311-macosx_10_9_universal2.whl",
+          "sha256": "ede88f6f05b47e1c38b619f8e97c3a4e79003caca55da290fbcc23f8f49b6165",
+          "size_bytes": 4944421
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-macosx_10_9_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/71/5b/04c8f27519bf7367cbed878e6a4de29448bbbf794aec4c53af46c2743fa7/sqlcipher3_wheels-0.5.7-cp311-cp311-macosx_10_9_x86_64.whl",
+          "sha256": "cb4693ccbf1d867c99855413e5b8bb8b990a881e16da7beab714b7fe75e9bc11",
+          "size_bytes": 2896621
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/7c/08/5b436be63bc73a974f03760332ee513a722a1de64eedd3ae7a2e0e7221d2/sqlcipher3_wheels-0.5.7-cp311-cp311-macosx_11_0_arm64.whl",
+          "sha256": "80a751e85973fbf61a76c6f20ec78d94f1b3b5f6f7c38594ece92c1c3d8603a3",
+          "size_bytes": 3163486
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/23/6c/7f9822d3c9474e4ac5b19810654e2e5bdde39efbce3e221d1546295fa0a6/sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_aarch64.whl",
+          "sha256": "0016d95db710d81e599fe49b2d0ac9d925d229152f065608d5a15d47597f0ed2",
+          "size_bytes": 7253824
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/01/ac/85056e92ac42d8a0ff08ab4176369e8f67185b1a38bfb5c19e0afa8fb376/sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_i686.whl",
+          "sha256": "f0e61bc635de1af1c2a64368eaef3dea8724b4c69ce8e3be70d514c2ce24d7c7",
+          "size_bytes": 6870877
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/1b/68/f0ff9e4b6df68f98919b1c275ecf0f386cac7550632900c8eb4b866d65a0/sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_ppc64le.whl",
+          "sha256": "4c6a068066788849c7aa1c82764fa89e224d906680edcca7635202550b93d9e9",
+          "size_bytes": 7409258
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/6f/32/7b053bdfebd6f5912142fbc443b4b7afa5f7b562167327608ecb21b4ad07/sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_s390x.whl",
+          "sha256": "8a5960cd820dfbb50e6dce4f42e516e24e94cc4d3cc35f629bca4992d405e37f",
+          "size_bytes": 7386159
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/75/00/2beb430366cd19b22f3b48b5888af3e1705f39ca9f99690755f3d7f302ff/sqlcipher3_wheels-0.5.7-cp311-cp311-manylinux_2_28_x86_64.whl",
+          "sha256": "9b0c4da1a0664dd6f638d8525d408b708d2d1ef6494aba904cd67c8c5da06507",
+          "size_bytes": 7034230
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/85/d5/00712007dda41c2372dadbfdbb8aac67b4e11b444a31643a42dcb096f869/sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "sha256": "9e89c72ba3941ce7f65a8470eadecbdbcdead545ff078229b22e277d13bb2170",
+          "size_bytes": 7245539
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/49/c0/3a9d4fb0dfdd43d10c52dec095f3973bce3af5a714614afea1d5503caad2/sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_i686.whl",
+          "sha256": "80451aab7ebeb1c34f868f6b2ee0dcef1b41fcc9c10af039a3d5224df9a1dbc2",
+          "size_bytes": 6943490
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/b2/8a/c7ad97eb5f22a450f47c5db935b9b9ab5e62c24e94f2f908be0783f92f1a/sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_ppc64le.whl",
+          "sha256": "93fedbb505f20a5d97cd418b248afa339406ad3cb255e041b3f7366e1599f457",
+          "size_bytes": 7383071
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/2c/92/5aea703ce0c5c1d66c35a3ecb7cd96904482f4e344d8088fd9acd33c0322/sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_s390x.whl",
+          "sha256": "2e731ae7f6dc97a160d1e19ccc84e209342513451ea4fb038723e7b6fc07de51",
+          "size_bytes": 7028668
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/b9/b7/185eb8d993da6194f92ac49c92e3fa26402de4182729c2dd1e8c2d55b5aa/sqlcipher3_wheels-0.5.7-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "sha256": "825a6d546f749be7105c5f12feac6cac41f182a53ec1c15d1aa845abe695e3e8",
+          "size_bytes": 7054746
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/b5/11/4976cc824a950d171ad81810d4d1f3b04472a41510126b95d9bf4b52d3c6/sqlcipher3_wheels-0.5.7-cp311-cp311-win32.whl",
+          "sha256": "023e4540c50b5c44a1ffe40b6f73cb39275bb4b796ed063e8c7d6856dbf29c89",
+          "size_bytes": 1984200
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/59/d6/8646016ed3772dca21720ff741a26f535eb267e6e7735bbeb9d601c41372/sqlcipher3_wheels-0.5.7-cp311-cp311-win_amd64.whl",
+          "sha256": "0b4eebca17f96ec1e59bd0e749a84fd1f3f2aa3e48cb22bef6382bda4bab9281",
+          "size_bytes": 2489346
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp311-cp311-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/ba/50/c3997f0db1dbb5ebdaf7a0d432b3aa578cebc99feeb47c5688bddd8bb17f/sqlcipher3_wheels-0.5.7-cp311-cp311-win_arm64.whl",
+          "sha256": "4f05418085354fd241725ef17b2900ebb8bc0c372625a27ccd5284cb614f72ef",
+          "size_bytes": 2657374
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-macosx_10_13_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/1c/35/b5cfcbbc518e664d29a3ed87fabc0d5f9001276db637880bf9ede76921e4/sqlcipher3_wheels-0.5.7-cp312-cp312-macosx_10_13_universal2.whl",
+          "sha256": "b9b8863355922656f2de6aeffcbb9c900b774ae90808e2ba35d9cb95b08ec7d9",
+          "size_bytes": 4946703
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-macosx_10_13_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/93/d8/e7db54de61b3e3cbc29a482ea524e4dd6fb823d2c6bd8213f0f3b90d30d5/sqlcipher3_wheels-0.5.7-cp312-cp312-macosx_10_13_x86_64.whl",
+          "sha256": "f0c88e009b1908a98e3a4b7d31c6cad2c356d721a967b1f87a0b3f7f6cee1470",
+          "size_bytes": 2899147
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/7d/f9/981464b4f8144f8ce5b6ffa80429b24fd342ce1991a48bc9fdc60c438469/sqlcipher3_wheels-0.5.7-cp312-cp312-macosx_11_0_arm64.whl",
+          "sha256": "75636e5eea2669cc0d31d39c639dc69769824020456ba7b181a0c4836b221952",
+          "size_bytes": 3163917
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/b4/b1/5d2dde330f84030535be9255fba4aa8f2dac5e5297e76d7be92c8391f652/sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_aarch64.whl",
+          "sha256": "ce0e4d4a39d497897a3a4e30ea95a6ad4a3bd4b13523060c97370373d872403c",
+          "size_bytes": 7263508
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/8e/83/2e41e50e8a29e703e4da6051bc378c949a6a3a4c058de0628dcc7a1aeaf0/sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_i686.whl",
+          "sha256": "9cbc963a02688513a16b8b5ae02cd662cb32495bd8a59423151901be0fb51e4b",
+          "size_bytes": 6877267
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/7e/0f/eb7c1c446e3c4248a529635d7532bc8db4718ea47e3bbc4a9597153a2368/sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_ppc64le.whl",
+          "sha256": "9f17232455013d7d4b14022f22a8213c88bd3c7a9ea478426d60c632ad1a6fee",
+          "size_bytes": 7415939
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/77/f6/0674c02c4fcab1bb3a30f57992310dc87c0d8111f749be6e1eb2825fc141/sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_s390x.whl",
+          "sha256": "974d91fc0f7d0d6857a51444e73e7f9af155528b82d45d4293d8ab0befc08d6e",
+          "size_bytes": 7392879
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/d7/37/95c7dafec2b1506c49f6488be91ef62027ad5a9b273ad45fc3d3d86b1674/sqlcipher3_wheels-0.5.7-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "sha256": "cc29f97f94f306d955b49a97ac0615f05a7f7524512a906a591a33167503ce54",
+          "size_bytes": 7042314
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/bf/05/57f9df89b7a49f2d1fc9d2e9ed0d4e416855ef9a7126126da690b06b0411/sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "sha256": "88faaa0d28edc17ae128f021d624c840b5c1f2fe1709e45c0a7b9cc8d730f33f",
+          "size_bytes": 7254500
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/ff/cf/0af83a64e395522ff30d97bf363fc976881e6ad302ba085d9260589dada5/sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_i686.whl",
+          "sha256": "b69289a1d8b45bc61c1c05d9a9a4a608845e0d943d5b8e6b78b14a1cde6c6af4",
+          "size_bytes": 6950266
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/05/b9/fee0906c9e07c374bf6cf28b6ab1c46db04e9ca15ab499e3e030bc3c0c97/sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_ppc64le.whl",
+          "sha256": "a20e7d55b585cdf70f1f788ed48cdbdeb1b63c12b8a5e64388a0515d1f3bc4d6",
+          "size_bytes": 7387268
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/d4/38/6da67cbc39721db42311759fada0b69c462ec4f3e96e02f4c40ae424e04d/sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_s390x.whl",
+          "sha256": "5f2e2d4f81f07a36bd4d4b52af46715256d30ee8bc1df26bf8c43b9578b46e33",
+          "size_bytes": 7029490
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/72/e0/a3bf9f20f13e11c0f46d79b61e29fd2189e3ed8072173b94ebd0086d78f1/sqlcipher3_wheels-0.5.7-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "sha256": "b11f442e37885709cc15588676273b8642ac940e27603d1afdfbfa14f3adae05",
+          "size_bytes": 7063757
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/6a/c8/984bd5318db77fd35c931021107618a31bd17e4ff92b049113ef8e77968b/sqlcipher3_wheels-0.5.7-cp312-cp312-win32.whl",
+          "sha256": "6cf1e843d8eb04858adf0c77178882a59db26f0b2b56b751911e2949f9ed1d74",
+          "size_bytes": 1984588
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/1e/71/3c099a6aebb3cd34370bff3852a5e9f74c543b671bf4582e9bcfe3b17906/sqlcipher3_wheels-0.5.7-cp312-cp312-win_amd64.whl",
+          "sha256": "08a06d6876817faf98ac7aeec6b7fb2df0f4f57ebfd8ed9c2c2dad5ee60a41c6",
+          "size_bytes": 2489710
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp312-cp312-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/c1/e6/cb6531c3b00b692583230d47c3567909880364aaf38b6f5d24de4d5f27f7/sqlcipher3_wheels-0.5.7-cp312-cp312-win_arm64.whl",
+          "sha256": "a92a1e6dea3e120e7c51e9dfeceb79647f90ee2450b92170f93aa2f93b8ce48c",
+          "size_bytes": 2657500
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-macosx_10_13_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/da/46/684737e712d42ea421c2a89bfdabe52fc1a5447bc3c074ab3cf5eff7f33f/sqlcipher3_wheels-0.5.7-cp313-cp313-macosx_10_13_universal2.whl",
+          "sha256": "98439abc4213c32d6232ff970b87968798323312d37796db7e77a23387965f80",
+          "size_bytes": 4946025
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-macosx_10_13_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/e2/1c/32b35cf77ca5a9a12bcb9c8beb0af12694f7fcb430f06aad1086bea43fdb/sqlcipher3_wheels-0.5.7-cp313-cp313-macosx_10_13_x86_64.whl",
+          "sha256": "16fc3d25e6c116ddce93745308dc5935ef8c6d5f58638cf7c62c58918537519a",
+          "size_bytes": 2898367
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/a2/7d/0fd2d361342825d2e058cb495f5d79dfcd4638594e389fbb42d0ff7be631/sqlcipher3_wheels-0.5.7-cp313-cp313-macosx_11_0_arm64.whl",
+          "sha256": "be13828ae791836bfd58152fc89f313b026d6c2a17a60a114af1f4db9d81b1ce",
+          "size_bytes": 3163549
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/33/d4/b5e710c17ed0646507dee63c7423dca97c82e284933699d713c57bda56d9/sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_aarch64.whl",
+          "sha256": "fc837ae4a8bb0ad4f170c8961d2db9828d1f6674507a7bca946cc0f6068c9942",
+          "size_bytes": 7259057
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/f5/1f/133490b3bd1c3ad7281d099e21e9d2f6f44afe41fc14c09f4ee2b647a8c3/sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_i686.whl",
+          "sha256": "685a629261cd2aa2eb94138a7c83d93ba158576109fa1aea74a53f544239c420",
+          "size_bytes": 6874497
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/f2/f7/e5d47810ac1d0e87be283ed53c498c7c3e2475519ec337d2f27c86fc27a0/sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_ppc64le.whl",
+          "sha256": "0d4b390c81d7fd2d747d5f27a88e2b4579bd828361ec4b1fdbdabf14d161f50e",
+          "size_bytes": 7412579
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/1a/37/0632e626029716b3076496e53747cd3d2a76fa0afea955210a4ac7a66a71/sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_s390x.whl",
+          "sha256": "e6c5fdb51d647d75bd9085a55d87eb3dce3087dfb217f47dde62252b9a2a425d",
+          "size_bytes": 7388877
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/4e/57/bad85c57ab266377edb1b3e2637efc6b104611ef10a944bea17a08bfc883/sqlcipher3_wheels-0.5.7-cp313-cp313-manylinux_2_28_x86_64.whl",
+          "sha256": "d89cea2a56a1189760e818a64929ce0693809e212adb56aefd81ed8e4145d8bd",
+          "size_bytes": 7040383
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/ae/fb/8b16f0fc1cdf968e898df9be2512043d40a41b7419bdcbed0bb003653fd3/sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "sha256": "466bced5f25f3ad7f942d3ff19850846e51e118071def51793c37b1820f9b687",
+          "size_bytes": 7251306
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/55/75/8f6b2741bd5ff5b57b72a1eedddc4443db9fecaf645998610a0efcf8f963/sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_i686.whl",
+          "sha256": "7124d9d48d74e41afc420af3d7800a962acde67d30b44bc9a37d958cbb67b5fc",
+          "size_bytes": 6947516
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/88/7d/b740df0c342aa0e511274f5c307c7351849fa30d59a6fb1ae7ea6e59b996/sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_ppc64le.whl",
+          "sha256": "c70dc68e0baef465df2b0cb36c697b1329637f9c03ff42e4cda61f98efaeee4d",
+          "size_bytes": 7384848
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/f4/c6/7e534f42ccd115c0e51e8c8ac0685df2b70596169c2b575ae3f192faa21f/sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_s390x.whl",
+          "sha256": "e63d4faafc67224b2a970ad26fbec224f6f8814792285e21b4cfe1d3290fcf2f",
+          "size_bytes": 7026938
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/bc/66/d997bb8973c728060a8feb001ae403d95ddde5b0b2b2f125520481df4803/sqlcipher3_wheels-0.5.7-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "sha256": "1bad4774c763b2541f5cecb552381b846bbd180f5504dd6c2a2cbf6f66719b1f",
+          "size_bytes": 7060631
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/2d/e0/b61f712f9fe5905bbc8f15dac0c8f76aa3a015f125bee54bfbe07f83e66f/sqlcipher3_wheels-0.5.7-cp313-cp313-win32.whl",
+          "sha256": "ae1493b91d8407df93cd8de5709d8dd156a830589d3186368ac86f19ab3507f3",
+          "size_bytes": 1984382
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/68/1b/d64f6b5e812b98e25386e834c213e0d1e51992b69a0364ebfd475f2ea789/sqlcipher3_wheels-0.5.7-cp313-cp313-win_amd64.whl",
+          "sha256": "3cd95c309984e01fa456417058dec87ca8baf01ec419ed5eaa734fed2d22ec53",
+          "size_bytes": 2489375
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp313-cp313-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/46/cc/19ccabd46d1f9d8866e77330e0bad678097777ccccef943de69cf51e0d5b/sqlcipher3_wheels-0.5.7-cp313-cp313-win_arm64.whl",
+          "sha256": "9091f792899715bdaa18ad202ef5cad18a23f33b22286f5e036e3a5cbe7fce05",
+          "size_bytes": 2657139
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-macosx_10_15_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/1e/b5/8ca4fe7928d1e7151ecdf221ad757540e9a815ea10d854f047491859cd0c/sqlcipher3_wheels-0.5.7-cp314-cp314-macosx_10_15_universal2.whl",
+          "sha256": "6831fd121adf8374ecfb67b63d9bdfc3bc405e7103e35dd3152f7f2d2bbe87ae",
+          "size_bytes": 4946253
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/cd/39/5eca1cced6b3a78cb20201232103b58ded2d57e87c413212bfd2a30c7209/sqlcipher3_wheels-0.5.7-cp314-cp314-macosx_10_15_x86_64.whl",
+          "sha256": "9d03491d9d4023cca969a4c87f01ea845368defcc52ea7cd71ce93deac3df286",
+          "size_bytes": 2898557
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/34/93/8c34dd286ff8bea8785896eee401a5e15ab37901687ba09d2bf0df584712/sqlcipher3_wheels-0.5.7-cp314-cp314-macosx_11_0_arm64.whl",
+          "sha256": "1f3325fee4698fadbfa9b8245f213f7f3ecc3f0c86a761a2b26c787d54d3ecd1",
+          "size_bytes": 3163380
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/6d/2e/5b62f3c4181a64ab041589c6fdb509a70d69c2653f91d35b19c7550ad0d3/sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_aarch64.whl",
+          "sha256": "f80b8c72df20f8e2696e3b23577145e94b3f5a10217fef02d5c78d0ef2e578ba",
+          "size_bytes": 7259742
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/09/18/d78100264c66c96aec0723b2ddaf2b4edc72374e60c25b5ed8f3afb5e4f0/sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_i686.whl",
+          "sha256": "9feb22952dd44a6e86bbb1e95a0a603bd7cc61332d0b1adad2484d2ccdc61704",
+          "size_bytes": 6875763
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/8b/e0/0529fc2d3cb0d58950557e2ac229d338506e9522a7d3eb03540acd4a6ee7/sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_ppc64le.whl",
+          "sha256": "79fd014b64fefd85086cff6af85286cfb3b5761473f0a541f973a02a3c0e184b",
+          "size_bytes": 7413959
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/06/81/290107b3bd5a84edcc7a542ce1e7fe42e401cd94f4a8b6ab22e546ba034d/sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_s390x.whl",
+          "sha256": "92462368d7afc2c396466eeb4cfed85dccc12bef06a5f3a9a43a6598890ddd15",
+          "size_bytes": 7389084
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/54/f1/9237d5d14807d1a6c7900330b55cad40e192f54dd4d5f732239a2271922d/sqlcipher3_wheels-0.5.7-cp314-cp314-manylinux_2_28_x86_64.whl",
+          "sha256": "663f814ca785d064408ec96c7abdc6e940809efac34cdc1656fb3536cffb8ff5",
+          "size_bytes": 7039875
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/b9/46/ba150f6d1c38f0742055d5a693f5c3532a85c4aac3c8789d130ab8492dd9/sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "sha256": "47b5ae81361c0ca45fab27ce09f94ff795a7763767c9bcbbbce19923c82d2f65",
+          "size_bytes": 7252142
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/b0/d5/e493a4a19dedc2a9c25751bcc1a7eebc29a5cbc8859108b814ef20a8742e/sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_i686.whl",
+          "sha256": "869f77c3f8bfc94f05352b6ca42236adfb1b46f6c92082829a608cd561793a54",
+          "size_bytes": 6948368
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/6e/ac/e82f8e26d91859570c79e3c07d2de07c65001dde49b25cb60f058f694929/sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_ppc64le.whl",
+          "sha256": "98f1b5f0f54316f105f553ec254961986c8dc617947f67daa11d49a19cbc9a58",
+          "size_bytes": 7385735
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/c2/2e/3152b89c2b5ce3f7c830b675451957349e4e0d2006d0d90354a50f5c8a01/sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_s390x.whl",
+          "sha256": "e4ca2cd825be2c30e6530c20ba6112545aaa409ad77478fb66285f98f44aac78",
+          "size_bytes": 7027637
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/76/8b/a1b3e8044128ab6a6343ef181a658298b598d0a5a2973d33e7f8fa5e45c0/sqlcipher3_wheels-0.5.7-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "sha256": "a823f48efe2927a781d28ce31a11263be0e836016ea7ef26e53da18efba2569b",
+          "size_bytes": 7061293
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-macosx_10_15_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/8e/06/dcad55d438eeb9b9b46349434a75ee98f2c42196077a63d7e263969195eb/sqlcipher3_wheels-0.5.7-cp314-cp314t-macosx_10_15_universal2.whl",
+          "sha256": "b822211ea0d50500bc8dc82863fa570543e0f224359ccb46b7675a24c89983f5",
+          "size_bytes": 4948699
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/31/c2/66fcd2a7c3200323517e69c2ff49d48bb6aad15bc47d6f7d75710531a5c2/sqlcipher3_wheels-0.5.7-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "sha256": "670f493bf5a9e70e86b0ae680a8bbf96aeaaf526c5018262186e6d7c52f021b1",
+          "size_bytes": 2900350
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/7b/3a/94bebb8260624be45531af2692e9f5329ee1163237f027a3716ce3f2ae39/sqlcipher3_wheels-0.5.7-cp314-cp314t-macosx_11_0_arm64.whl",
+          "sha256": "8c4a6dd38e9c4eff2304ea0751e8c5612394f277e63f007ae85118d9ce49b427",
+          "size_bytes": 3167268
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/a1/04/00d4d7e8905d9b53cc3cf490223b151df9a794e10138692fd4822962408b/sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_aarch64.whl",
+          "sha256": "7438567a502bfde64ca8732d1466ee6801deb97856315ac06d168a68456b2783",
+          "size_bytes": 7301506
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/95/81/75e439c4f13cbf79b243de08394916450c812eb8e949b726a758089aaf3b/sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_i686.whl",
+          "sha256": "098112cdba65feefdbaba3eebbefe45b5481158882d21a7d133f475614a2fff0",
+          "size_bytes": 6915748
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/48/3c/36e5aa4fbfe25884d7c930215cc2003b4ac7709866992086179982d04bc5/sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_ppc64le.whl",
+          "sha256": "3f54e5284ebfeb2b3578ec35d3c4ad209ec1d4a3fd31b910608eadd95169cf83",
+          "size_bytes": 7453665
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/ec/62/9eddf7efdd523b3a109416f31185361608d1db60b550eb6e787a209765bc/sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_s390x.whl",
+          "sha256": "8d3bcfbb799abfa4e31e70e61c779e963b993748bf56bd0603007a47cb2a3c3f",
+          "size_bytes": 7431832
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/61/86/3e1f57a9e65d42f67f6e2e07b6c1eee14ef12caa08eedcbeebdba4389ba4/sqlcipher3_wheels-0.5.7-cp314-cp314t-manylinux_2_28_x86_64.whl",
+          "sha256": "97617b4c838ad82877a342df111aecbd8653dd6c4c7dc3dccd1ef6389247d614",
+          "size_bytes": 7077205
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/98/0a/4c062770cb79860cf2cdced2b34887aa27e400fd261c553025b74ba0de74/sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "sha256": "b750c3d51134b82a4c82c9e5a6463de495ad75b7e073d03b1377083332b13ac8",
+          "size_bytes": 7296097
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/58/c7/6a6cec55e666ddd998c2c15e37a40e4fcab3c0b67c9d03c3d12b5f30d56a/sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_i686.whl",
+          "sha256": "dbebc62280b9fd005511189d887c080c7595226bb7242c11f1298a0b25a4c123",
+          "size_bytes": 6988446
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/fd/f4/ce2198d1296f63d0917fde374a20c09c5c5e454d65681bf8c2ee4b59591b/sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_ppc64le.whl",
+          "sha256": "a806f240ede8da4547f3e50dc3ad88c0d244712270fe361a9b7e3f5d52b4bc39",
+          "size_bytes": 7425807
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/af/4b/d8735ffcf0b463bd54e23be7df46d77d40d43a672bc01a7a8da3e8f6daf3/sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_s390x.whl",
+          "sha256": "7198ee5b4c51aae6a7dfab93da35fe82a3c8ed37b4bf6cf55d6f1a0eea387d72",
+          "size_bytes": 7067479
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/97/54/663f4c349ae59a1a9b2180f2b06c9579ddc611649b50e2ad88c2e910582c/sqlcipher3_wheels-0.5.7-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "sha256": "af83b12791a1221f1799d7ad6f79edb74a3be642326a9d780dd9f86a290f9c37",
+          "size_bytes": 7097843
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/f3/8e/f8737c593394f050a73742a81e47be2b46b6413f24e96fa0b10d01dc2555/sqlcipher3_wheels-0.5.7-cp314-cp314t-win32.whl",
+          "sha256": "90994590f474975d6b480af96ae5ca3887e17303b1144bfea80a38c2e9fdc157",
+          "size_bytes": 2036431
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/2a/05/573df32b1b1738779dc5326b71d0d611d28d386e7141526ed27043d476a1/sqlcipher3_wheels-0.5.7-cp314-cp314t-win_amd64.whl",
+          "sha256": "85422846b4c86e63a2b495a2a60945f7a1a04641d1600859cb65fc68a1ce53ed",
+          "size_bytes": 2564275
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314t-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/54/ee/40e79926f469d630bc1df03b131e8e84740b82dc7e202fe272d2da9110e3/sqlcipher3_wheels-0.5.7-cp314-cp314t-win_arm64.whl",
+          "sha256": "aeeacd6da1fc293b97641a794d15d862d7928408ddad9ea5072fad99229970aa",
+          "size_bytes": 2728867
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/cb/2f/350f8ab4e061c588ad90e12dec59f609a7e4b51c7dc921b9c62eee8c020c/sqlcipher3_wheels-0.5.7-cp314-cp314-win32.whl",
+          "sha256": "0f3a11b144c46a33cb34235b253a46b1b255968be34430f9bd7f9ed710283d41",
+          "size_bytes": 2033959
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/a0/f4/ecb143774ccf0c6c8b7c718b97ac5a69ef59aa57d89c2422aa564d4a9b2f/sqlcipher3_wheels-0.5.7-cp314-cp314-win_amd64.whl",
+          "sha256": "f210fdbbb794cc1b3739c7bff879b8bcc5949567f5c222e251882ec076e69b72",
+          "size_bytes": 2560254
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp314-cp314-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/2e/bc/82cd7b7ecc0ad647d9641c9115a875ea6fe8bbc04b83bfd583ebf954260f/sqlcipher3_wheels-0.5.7-cp314-cp314-win_arm64.whl",
+          "sha256": "30f825607048436ab6134450ddcc49ad05f17479640a830c0ea8d78f1700e6e0",
+          "size_bytes": 2727306
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-macosx_10_9_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/3f/9a/14bd5b0438ae2fda783c0cb11eea837352814bc2327dbd93fbefb5d95de4/sqlcipher3_wheels-0.5.7-cp38-cp38-macosx_10_9_universal2.whl",
+          "sha256": "fe9fcd2773efe18018a060a369d92f2026a8ecd0e22b8f20ce42214b0d659665",
+          "size_bytes": 4944277
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-macosx_10_9_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/de/15/4d0dd95af60738f43376aa7902ecd542cd45a3d7817033a0145bb22d7748/sqlcipher3_wheels-0.5.7-cp38-cp38-macosx_10_9_x86_64.whl",
+          "sha256": "d7d7bfaa66fbf8e298511a1973249178ae9dc8b996ed35bcda4115f4ace38500",
+          "size_bytes": 2896225
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/45/61/3f88c108142bf12ffbc6f149d60bc82e70e55427191bf1689f79d54cce27/sqlcipher3_wheels-0.5.7-cp38-cp38-macosx_11_0_arm64.whl",
+          "sha256": "c3b27edf1e8cff3cb3ae624ea506298e2cbb3123689a5931fc2efacc54e262be",
+          "size_bytes": 3163081
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/3c/09/72dd64a1e15ef291725fe610c514008be2fefc6addd7019f034b1c119658/sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_aarch64.whl",
+          "sha256": "1ca32759ccded50159beea8916dff24a1a9a048266bcedec8b20dd3dbcd83d4e",
+          "size_bytes": 7250818
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/fb/45/cf1b089fce219c9fdf7ea3b4ac70c39fac90c91ade653cedc290ec9e3ad7/sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_i686.whl",
+          "sha256": "a560a359b8ddc52881622b437153ca053f2ba636fff898c39935e55bd5683a3c",
+          "size_bytes": 6864700
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/4c/c6/fdeefb078a29bcdac6f794765e2ea9baba5bc357850dd21807beb2df36db/sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_ppc64le.whl",
+          "sha256": "88b77a288d70ba7cb834dd59f3dec620c6518155e8fc10314e26934d49aba4f3",
+          "size_bytes": 7403205
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/4b/22/264f4001193c367feebb232f6b95fbf0e995f13cfdf76c72055cc81df8ca/sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_s390x.whl",
+          "sha256": "d615d113f700bdfde147e2b5b9cefc2ba7aae271d84d479b79aa16962dcc497e",
+          "size_bytes": 7380215
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/de/cb/71f08c9e7a8e531c5affb1eb7c786455fec8cb544635f9d6af52d030e484/sqlcipher3_wheels-0.5.7-cp38-cp38-manylinux_2_28_x86_64.whl",
+          "sha256": "e590620ebaa01a0e39d415f0e362c4e9360aa601a91c022333f5b2e58f0230f0",
+          "size_bytes": 7028129
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/d5/ff/b73ec32ea85792e510c23d59d0fe5dbd2b3aa0e4f5fa7445b0cf15f8537c/sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_aarch64.whl",
+          "sha256": "b0313a0981b7ae43351857d645aff3e6bcd61259d05ef0c38294e6ed86046188",
+          "size_bytes": 7239490
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/d9/05/20617d3364cb627d41a269356085f83582de80cf24131cbbb2b2b93e6b9b/sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_i686.whl",
+          "sha256": "02ae055471978ac3ed91d5b9535385588348e103534bf7d3fc2b00fdd1c031c1",
+          "size_bytes": 6936269
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/91/b9/a8ad2a8e7c8f8f5afda43a5304d0796a611a381cb4252982e6fbd54d5067/sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_ppc64le.whl",
+          "sha256": "c327d038b88dc6017750bc6b20cceb0e78de1a3bbff4d315e3f2109b0f79c35f",
+          "size_bytes": 7378188
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/9d/38/61483f48d5e7e9be15281b48f2669b382bf2acbb9631d7f7f17e2729359a/sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_s390x.whl",
+          "sha256": "8c5d6bfc12a9ee47700236fb8a7483fffa2cc575b43be2c84575aff775dc7460",
+          "size_bytes": 7021997
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/ff/3c/f1b3cbcf116fb1b712c04d8fff4756ded2bc2a6234c5ffee1ccdb2a90513/sqlcipher3_wheels-0.5.7-cp38-cp38-musllinux_1_2_x86_64.whl",
+          "sha256": "4b3120fd1dad8d71c58dfbda33a3ddcee504816afa16c96ff76682e3414cecce",
+          "size_bytes": 7049717
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/23/d8/51789e30aeece0b8744dd8e8c72f412d74c04be73c64d4d3a0926867118f/sqlcipher3_wheels-0.5.7-cp38-cp38-win32.whl",
+          "sha256": "b70875c15ee73eef56a9d28b6521253c85dfb93d3c92d770839827dbd6c4b120",
+          "size_bytes": 1984234
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp38-cp38-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/69/7f/af32c8f15feedf041520583e57289d6a588d26d8b2448631f74f18ae09d1/sqlcipher3_wheels-0.5.7-cp38-cp38-win_amd64.whl",
+          "sha256": "b5d0d1ab0be2b153a2b7e09d54e0ebad1837d80d2d791b1f38ea5301957d4303",
+          "size_bytes": 2489345
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-macosx_10_9_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/34/21/d27668d5afb3557cb9876f385cf43fe4726ef4440ff4f79390690e570848/sqlcipher3_wheels-0.5.7-cp39-cp39-macosx_10_9_universal2.whl",
+          "sha256": "4cf1e79ab481f7197917ec3dd87fa3875a3927c846df26196ac3bcbfef0d480b",
+          "size_bytes": 4944574
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-macosx_10_9_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/31/d8/bff1e9d170dcb92601a4df157e0109700d11ba692707fb06a272dfb73e41/sqlcipher3_wheels-0.5.7-cp39-cp39-macosx_10_9_x86_64.whl",
+          "sha256": "1844e7243b0b37deadb4c5a3f1e46a9aa49f56c6afd52dbe3a73c699cbc33f0d",
+          "size_bytes": 2896590
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/95/2a/496ad552123afc4a272824f90c079ee571cb4b2f80fe438243d3a64689a5/sqlcipher3_wheels-0.5.7-cp39-cp39-macosx_11_0_arm64.whl",
+          "sha256": "3382d7202b857a98fb53ead5b7f2eacf9eea8baa390833afaca1601940c6be74",
+          "size_bytes": 3163445
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/5f/26/2f464042aba540216c04ece71b5b5ef8fa74fdb1f838f6feda2bd6da90db/sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_aarch64.whl",
+          "sha256": "cc0a71552d4d233ca1381aa0951d9b6209818b8ffd6e4ba561995d87d7639f5c",
+          "size_bytes": 7246448
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/87/b2/e3e90eeb1c8afdf94c8906214b648a5251b430a8a19775a69a266fd94ee3/sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_i686.whl",
+          "sha256": "c0fdfe59c288ab8c2b6577197d9db209f0513787af80df6b2e52b3ea8af3d3a0",
+          "size_bytes": 6860845
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/fb/b9/2d722ab5a6305fd75e7acc9410a646aad66c65b3851adb6d79c9cdf943d9/sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_ppc64le.whl",
+          "sha256": "c97ebebf8c7af41d80b7b76e7917f00c169554fe815652cbd5accfddb072e00f",
+          "size_bytes": 7399097
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/df/4e/2cc6aea528afccb60440fa016f8e4e1648aab2ab0e4025e96128e9ba4d1a/sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_s390x.whl",
+          "sha256": "d9c5133e70eb99d06668a6064ecacaa714a04ff600a3ef7a5b27196c6d24e34f",
+          "size_bytes": 7376852
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/dd/73/3eb7432687a183e2e152b07a6647ec911f1a9e8ed96dcc11f48070953960/sqlcipher3_wheels-0.5.7-cp39-cp39-manylinux_2_28_x86_64.whl",
+          "sha256": "bff7c2a61486cf2f618b079ee2b31c8671790d5e8fdfc69058ae62467db02f8d",
+          "size_bytes": 7024205
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/97/a9/549039224f8bba68ebef763c97f61470b36cc9fed3e809d98982f1c31159/sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_aarch64.whl",
+          "sha256": "569406da4cfda9f40246b758fc99b2df37a3c93d9878b89fddb984c530eccea5",
+          "size_bytes": 7237096
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_i686.whl",
+          "url": "https://files.pythonhosted.org/packages/1d/ba/8e45529e6a55eb0ce2d39d4b2f1eb2b1b01628ad799558d3a14f96613504/sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_i686.whl",
+          "sha256": "57f2c54be89a37901680147191082679066dcd0b05d233b2b0b83601c568c529",
+          "size_bytes": 6933030
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_ppc64le.whl",
+          "url": "https://files.pythonhosted.org/packages/87/36/38ccf69f31ba994746a40f9fafd234d545033a0948e349b12b5f4d5efb16/sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_ppc64le.whl",
+          "sha256": "32465706c232ad63082576e5b8354d084be154e1ba9b0e9e60487d096420e664",
+          "size_bytes": 7373641
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_s390x.whl",
+          "url": "https://files.pythonhosted.org/packages/59/97/9fff4217d9304cee4e13b0ee05946fba6a344ce0a6d41a448472e330d9b7/sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_s390x.whl",
+          "sha256": "8ab4b00815f4fd20352c3dd4ef26bb23508db85a919f26a1e424c230dd1af8c6",
+          "size_bytes": 7018388
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/c6/47/a9060c5536bf2e518e82ae705911ba72a32181bfb9db74e92f321e497551/sqlcipher3_wheels-0.5.7-cp39-cp39-musllinux_1_2_x86_64.whl",
+          "sha256": "ec35d2f2e35fb7acd489ac2715778e193ab0c4eae4e87628cc6a9594a4cab220",
+          "size_bytes": 7047070
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/d4/e7/dc708f006c55c3fd5d0f1739349c49b116de1a57c9a5304abb6b25ad553b/sqlcipher3_wheels-0.5.7-cp39-cp39-win32.whl",
+          "sha256": "86196ec4251e516e3bc04ba5c8b14bdab3f3d04732e00fecdc654f6512a98514",
+          "size_bytes": 1984272
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/3e/f6/c11ce3c251f1acece78ddc50265cb7ede7616f578db3462c21fd184a59d7/sqlcipher3_wheels-0.5.7-cp39-cp39-win_amd64.whl",
+          "sha256": "a8fde3dd12149fd9c58502b311b44ef3c782e0c408db1113a25185a2ad9ecf28",
+          "size_bytes": 2489561
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7-cp39-cp39-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/3f/9f/fc217a00bc907376d77cd6a380383ee44aa50b11372d2e417b35ffec4835/sqlcipher3_wheels-0.5.7-cp39-cp39-win_arm64.whl",
+          "sha256": "04dc326787e9ee7d8eef1db2ba6d1656c962235ee89622a090f4ae945e3f059c",
+          "size_bytes": 2657526
+        },
+        {
+          "filename": "sqlcipher3_wheels-0.5.7.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/61/ec/d79c2e5f5b9246471f217cdd5f703dc8d804bce557a047e1bfad4f33c376/sqlcipher3_wheels-0.5.7.tar.gz",
+          "sha256": "5fd344abba62c487c4d857a6fb55cb8dff8a97d4c4fbb4f9394b473e8e315dee",
+          "size_bytes": 2669821
+        }
+      ],
+      "license": "zlib/libpng",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe sqlcipher3-wheels"
+    },
+    "sqlite-vec": {
+      "version": "0.1.9",
+      "source_url": "https://pypi.org/project/sqlite-vec/0.1.9/",
+      "artifacts": [
+        {
+          "filename": "sqlite_vec-0.1.9-py3-none-macosx_10_6_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/68/85/9fad0045d8e7c8df3e0fa5a56c630e8e15ad6e5ca2e6106fceb666aa6638/sqlite_vec-0.1.9-py3-none-macosx_10_6_x86_64.whl",
+          "sha256": "1b62a7f0a060d9475575d4e599bbf94a13d85af896bc1ce86ee80d1b5b48e5fb",
+          "size_bytes": 131171
+        },
+        {
+          "filename": "sqlite_vec-0.1.9-py3-none-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/a4/3d/3677e0cd2f92e5ebc43cd29fbf565b75582bff1ccfa0b8327c7508e1084f/sqlite_vec-0.1.9-py3-none-macosx_11_0_arm64.whl",
+          "sha256": "1d52e30513bae4cc9778ddbf6145610434081be4c3afe57cd877893bad9f6b6c",
+          "size_bytes": 165434
+        },
+        {
+          "filename": "sqlite_vec-0.1.9-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/00/d4/f2b936d3bdc38eadcbd2a87875815db36430fab0363182ba5d12cd8e0b51/sqlite_vec-0.1.9-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl",
+          "sha256": "4e921e592f24a5f9a18f590b6ddd530eb637e2d474e3b1972f9bbeb773aa3cb9",
+          "size_bytes": 160076
+        },
+        {
+          "filename": "sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/6f/ad/6afd073b0f817b3e03f9e37ad626ae341805891f23c74b5292818f49ac63/sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+          "sha256": "1515727990b49e79bcaf75fdee2ffc7d461f8b66905013231251f1c8938e7786",
+          "size_bytes": 163388
+        },
+        {
+          "filename": "sqlite_vec-0.1.9-py3-none-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/42/89/81b2907cda14e566b9bf215e2ad82fc9b349edf07d2010756ffdb902f328/sqlite_vec-0.1.9-py3-none-win_amd64.whl",
+          "sha256": "4a28dc12fa4b53d7b1dced22da2488fade444e96b5d16fd2d698cd670675cf32",
+          "size_bytes": 292804
+        }
+      ],
+      "license": "MIT License, Apache License, Version 2.0",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe sqlite-vec"
+    },
+    "duckdb": {
+      "version": "2.0.1",
+      "source_url": "https://pypi.org/project/duckdb/2.0.1/",
+      "artifacts": [
+        {
+          "filename": "duckdb-2.0.1-cp311-cp311-macosx_10_15_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/d0/22/bb99dd2b73cc3d9fa12a230f7b336d28191e742812db3eed0c714fe106f9/duckdb-2.0.1-cp311-cp311-macosx_10_15_universal2.whl",
+          "sha256": "13b30d7a5894eba65b13692d7527c6ab34272ac356c9048bf5c6546bc3c8595e",
+          "size_bytes": 37998149
+        },
+        {
+          "filename": "duckdb-2.0.1-cp311-cp311-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/79/47/bfcb0470993a0fa6414ce36351e6f14d91b97e238437f5e6ecaeff24084c/duckdb-2.0.1-cp311-cp311-macosx_10_15_x86_64.whl",
+          "sha256": "8d6ed58d7cd42d7f2afafa0c9900cd7842d07d7bd7c1f6a2f9e7fdb5dffda756",
+          "size_bytes": 20236560
+        },
+        {
+          "filename": "duckdb-2.0.1-cp311-cp311-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/52/89/559fcef9f691444083ed93b83c2b45d3291e9d2fef16797855895f2b5451/duckdb-2.0.1-cp311-cp311-macosx_11_0_arm64.whl",
+          "sha256": "6034635ec5da2d204e671858287aba90b9174d3e2773db6680f939cbfb810683",
+          "size_bytes": 18047711
+        },
+        {
+          "filename": "duckdb-2.0.1-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/51/d6/5cde90339507372c7f846d9dcfb946a7831c0b94becda9f42b21706230eb/duckdb-2.0.1-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "dd8961476eb9e048d1e784eb6bad7aad39304d72b4e4fd8c021f1863b7ee6425",
+          "size_bytes": 22191707
+        },
+        {
+          "filename": "duckdb-2.0.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/d2/9a/e8dd25bbd9bc0589efbe96ed50c83251bce2448b09a4e31905b311791733/duckdb-2.0.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "eb32b389d99d14cbbec4c110f58237c77eacefc65ef6f737619f413c97a91a77",
+          "size_bytes": 24925733
+        },
+        {
+          "filename": "duckdb-2.0.1-cp311-cp311-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/35/01/38753f03d01f181eb9465aeff58fc76f46a55f3f6e54aecdfc1b51ef9f06/duckdb-2.0.1-cp311-cp311-win_amd64.whl",
+          "sha256": "7e4ea6aa02ce732d589a2b30daea79c3ea4f1515b6d05ede93fe687007aaf62b",
+          "size_bytes": 16140764
+        },
+        {
+          "filename": "duckdb-2.0.1-cp311-cp311-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/e4/6a/1a1f03a557c3dd7f45d03f53d06ebc1804fbe80163bc3d7862feada2a621/duckdb-2.0.1-cp311-cp311-win_arm64.whl",
+          "sha256": "f8c5bf863b967ee1fa9b068d1a048c9a3b4b11ad8c17d57df70cd50b67334a10",
+          "size_bytes": 15786433
+        },
+        {
+          "filename": "duckdb-2.0.1-cp312-abi3-macosx_10_15_universal2.whl",
+          "url": "https://files.pythonhosted.org/packages/04/85/8ab6983bde86459bc7cc6a9b0d6bd5eaafa5a7f73a4bb492126dc9971b68/duckdb-2.0.1-cp312-abi3-macosx_10_15_universal2.whl",
+          "sha256": "4c70c88a9cfb4dc6d4b1892da39a2974e6b51b67845cc12e192a99ec4e41b211",
+          "size_bytes": 37990428
+        },
+        {
+          "filename": "duckdb-2.0.1-cp312-abi3-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/03/5b/88790e943df7bb760ed6075f378e9b2792c743b0f3ce7700db15d6165e1a/duckdb-2.0.1-cp312-abi3-macosx_10_15_x86_64.whl",
+          "sha256": "f9458590d4f88d3c862393e3f709c097dc61dcb68533cc895b5d91545736bed6",
+          "size_bytes": 20235203
+        },
+        {
+          "filename": "duckdb-2.0.1-cp312-abi3-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/88/f3/3c0a8de9668307610439dab9c113f067252b4b2b35288409ebfb7c7478bb/duckdb-2.0.1-cp312-abi3-macosx_11_0_arm64.whl",
+          "sha256": "68ff6c4ff3dda16762019db0591ee775954094c266f99e16212884a4e656009d",
+          "size_bytes": 18043168
+        },
+        {
+          "filename": "duckdb-2.0.1-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/2c/d2/65e72713f60b02d93798f012faedf364e9cbc5e6b7ef123392872f779dfe/duckdb-2.0.1-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "ba06918b64d4061bd9ed722dc10adf66f9a10f96426e2403db93a36f590ba3dc",
+          "size_bytes": 22209956
+        },
+        {
+          "filename": "duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/0d/3e/da0560077b09e964a42c9e4ec735610aaf24e8f010aa46d33c3ef62760e1/duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "39ffeb136abed770a496e5592a464f18a07b1543e7ddb1ff6453215e179f1647",
+          "size_bytes": 24944619
+        },
+        {
+          "filename": "duckdb-2.0.1-cp312-abi3-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/64/24/ef16dd65e70af5d8f8ea23a948f69354a86a13f47b8727a9c1d084e1fd67/duckdb-2.0.1-cp312-abi3-win_amd64.whl",
+          "sha256": "67a7dab509897ec1f1d46283783edb8fdc005f02fde6e263fb77a8a3bf7f1b85",
+          "size_bytes": 16139439
+        },
+        {
+          "filename": "duckdb-2.0.1-cp312-abi3-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/e4/3c/91080f5428794a647be62f18eb74e8592c08a23c566ec5eb3f7f7daafcc7/duckdb-2.0.1-cp312-abi3-win_arm64.whl",
+          "sha256": "c73e8f28853c66d0590ec1bd35ee6ef837ccd50fa4b429149f79ec57e0f0556a",
+          "size_bytes": 15783028
+        },
+        {
+          "filename": "duckdb-2.0.1.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/49/d8/ebb8ff07c617d1a8c25e7f7718a6955d2d5f7e539ec5219be1da478c0a42/duckdb-2.0.1.tar.gz",
+          "sha256": "5b3f493140e35b75298ee0fc606d98e3065e8601e64fe81b09326de7a6fd68e0",
+          "size_bytes": 16997227
+        }
+      ],
+      "license": "MIT",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe duckdb"
+    },
+    "pandas": {
+      "version": "3.0.5",
+      "source_url": "https://pypi.org/project/pandas/3.0.5/",
+      "artifacts": [
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-macosx_10_9_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/48/ef/f1fd7431d635bf20015489bf0bd69c17fff1018de773540f651455a3916b/pandas-3.0.5-cp311-cp311-macosx_10_9_x86_64.whl",
+          "sha256": "2946e77e4a53cd248cbde631a12f0e51c8324ce354c3eba4d20147c1ad6f4282",
+          "size_bytes": 10397178
+        },
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/31/b4/0eafac990a431561187694126de01f9b12559549b4d86360c0c4bd870fde/pandas-3.0.5-cp311-cp311-macosx_11_0_arm64.whl",
+          "sha256": "71ecc8fb7ed1a7aa4392316b5309a6347e8e7f832f38fd897846b3a1457a9298",
+          "size_bytes": 9990736
+        },
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/de/21/359880af3ea9b7cb23bea5b51e8e70ef3866c03be09da9a2787e18e330a8/pandas-3.0.5-cp311-cp311-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "b173f5951ff6b8b0ec7675e20dff3c97b7e7a57dfcce387c2d7c5afe87cb7899",
+          "size_bytes": 10814438
+        },
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/d1/50/d6cc4d7e508bbccf5d6027314a8312bc7ac73d0ec7f195f53838daafab40/pandas-3.0.5-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "2c0cf1dd9b55a22d105fc46c1b489af3bd42264fcba7c66297bf47a9a1d9c78a",
+          "size_bytes": 11323634
+        },
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/70/2b/d5f0a8c90dd0ae04e64ba53b871afb796ec026b615086d382ddc2ade729b/pandas-3.0.5-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "sha256": "0fac0010c75e4efb6b99e249c183a8993ce0dc95c240f9b120a5e67c727b7928",
+          "size_bytes": 11850860
+        },
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/5c/30/183aec2e19adf778a98d29b5729a0a68f4cc4ebf9b9c3b70d0297355bcb1/pandas-3.0.5-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "sha256": "08d24fe11a17dc33bd6e937dc9c665f9cba08fbdc9f657f405713515febe300d",
+          "size_bytes": 12411100
+        },
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/fa/9a/31f4983f191af51ab2a8f2d0c7b33dff3a84da26533f982fff02c2f9e28b/pandas-3.0.5-cp311-cp311-win_amd64.whl",
+          "sha256": "b1261758dfb6cf12c3cff8300e21cefad30e7ec709abb4c24ac7318e6a52462a",
+          "size_bytes": 9968804
+        },
+        {
+          "filename": "pandas-3.0.5-cp311-cp311-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/49/97/7886c89a39045c69ad82cbceaf3343810480c8ef49a216319ce8183860a6/pandas-3.0.5-cp311-cp311-win_arm64.whl",
+          "sha256": "679f4e85b30ddb1515458ab1e788d3e260eae369b1f78da7a3aa4cac8ebf4a2a",
+          "size_bytes": 9205447
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-macosx_10_13_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/1c/54/1dc810ea558d1320b597aa140a514f2fdf1d2ea09c38cf556f13ea712ec9/pandas-3.0.5-cp312-cp312-macosx_10_13_x86_64.whl",
+          "sha256": "fa290c16964d4963fbfbc358928239cf3bd755b20e988ce944877def2f44471d",
+          "size_bytes": 10411717
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/68/56/fbe81c09195924d8b7b8d4461a20458fe80a6a5ed6b24f0314da684277e1/pandas-3.0.5-cp312-cp312-macosx_11_0_arm64.whl",
+          "sha256": "c2e26bb46934b8a2ca0c3de1d3d606fc5f6746584791b2db264d58cf370e08dc",
+          "size_bytes": 9957095
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/e0/51/fac252f4a913ed5eabf3c11b880a9e8d5a6c10f0b2129d0462212d238b4d/pandas-3.0.5-cp312-cp312-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "73fa87b08a7ef706f8aafda39ddaccf2a99047bea62d8c88a0361bcafb2237bc",
+          "size_bytes": 10485458
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/12/98/e976540c1addf70442be7842a18cf70884a964abbf69442504f4d2939989/pandas-3.0.5-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "d373ce03ffd84010ed9839fa73672a9c8256990532e158440c0085db7d914b34",
+          "size_bytes": 10998091
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/a4/8c/1f29b5be8d3fc47dd7567eb167fabba2085879b31e0287ce7cba6d3d2ff4/pandas-3.0.5-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "sha256": "2a29c53d85ea98c5e792c59ef82ee9fbe6ca902c0d0adb6b23f45ef894cd7bf6",
+          "size_bytes": 11499501
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/9d/e2/bd9c98ad2df7b38bde002adde4cdf353519da51881634323b126c55997f9/pandas-3.0.5-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "sha256": "a5ad3b02ed6bc7d7ae9b70804b2c6aa31827489d150f8e623ce82491b82085d7",
+          "size_bytes": 12060559
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-pyemscripten_2024_0_wasm32.whl",
+          "url": "https://files.pythonhosted.org/packages/f3/9a/ffbd852d58bd74a617fe2f8ee6a58a96982271ce41cf981eab22190b4a4b/pandas-3.0.5-cp312-cp312-pyemscripten_2024_0_wasm32.whl",
+          "sha256": "b2acb4650527eec6822c3dadb2b771277b65e7dae7a267d4bccf65fd1bb3fbce",
+          "size_bytes": 7197652
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/70/b5/d2d3e9ae73362ba4229651b0ee1455cf78073a1ce585f6ff693782ce263e/pandas-3.0.5-cp312-cp312-win_amd64.whl",
+          "sha256": "80a611068e8a3ac23f7398c6c14eb46dc974e5cc9997f653e2dcfd1da74edd41",
+          "size_bytes": 9831691
+        },
+        {
+          "filename": "pandas-3.0.5-cp312-cp312-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/52/51/dea1e89d6a6796b9c43f85a09b484ee03edb8a4c4842e73e200a8c11301c/pandas-3.0.5-cp312-cp312-win_arm64.whl",
+          "sha256": "25ff585b972a18ef1fe9ffa3ac6544d9950508aa76832e5147640b6022821e49",
+          "size_bytes": 9105796
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-macosx_10_13_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/bf/09/7b95c4a0025227d6f118c4039b423412ac6a982db02864166185d812fbc7/pandas-3.0.5-cp313-cp313-macosx_10_13_x86_64.whl",
+          "sha256": "c1c05a767fe8e5b4fe9e1c29806829c582052eaedb9120a3da83ba3f69e24a5b",
+          "size_bytes": 10385742
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/8d/0c/dc78fd8c4da477b4b5e8ad37295af352190d21ef63a9ee1bc071753074cc/pandas-3.0.5-cp313-cp313-macosx_11_0_arm64.whl",
+          "sha256": "b86765f268b56f7e665b93bce9d5df69dee7f99e595cf8fb839483ab315942a3",
+          "size_bytes": 9932067
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/3e/71/3592c055cf44df9808550f9368ceda80ff2b224d355ef73fe251dcda1802/pandas-3.0.5-cp313-cp313-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "c597ecf5616b5c420372c1d4d4c00dbbfba7398bea857dcc984347e1ea48417b",
+          "size_bytes": 10466756
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/e3/70/4363150359f95b4cb4bcbb34ca23572bb5495749a621a8f3d5a1ddfd293c/pandas-3.0.5-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "4b11c36e218331d0387cbe3a0a5f75162357a1d92d57b2b08a336ff94b19b2be",
+          "size_bytes": 10938525
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/f7/d0/317e7a0c67c0e69fa905a0161409397a7dc2d46ff611f6ca4803352c042b/pandas-3.0.5-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "sha256": "cf52e1f61d229496da17dc7ab54acdee627357e7008fd4fecba3d0ba2937fa58",
+          "size_bytes": 11489303
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/f1/8d/36dade89b49e4f9d5cbdbe863772581f98c0c6d78fc39ad4c557f6f2e17e/pandas-3.0.5-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "sha256": "db172144bb56422bd157812f3b021eacc255451470b31e2c633c349490a1cfee",
+          "size_bytes": 11989004
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/9c/ba/18c4ec8a746e177da05a9e7a7963781d8ea195780724f854601b6ebd6b78/pandas-3.0.5-cp313-cp313-win_amd64.whl",
+          "sha256": "0d298e951f23016ce4699951d044ae6418dbc91bf68cefca0f77666fcbb4e5c6",
+          "size_bytes": 9826896
+        },
+        {
+          "filename": "pandas-3.0.5-cp313-cp313-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/de/ec/28a57266b753799a87b8bc79e7887ac6fd981b8c6d2978a0b7e7b6bd708c/pandas-3.0.5-cp313-cp313-win_arm64.whl",
+          "sha256": "66266d3442a5e8b3c90274c2b8b230bee42dd1c286bc822cc2f9f2c7e12b883e",
+          "size_bytes": 9094790
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/51/2f/cf6aae281264f4463f0875bcbb15fd2bb6d291cc535187dad1732475e4a9/pandas-3.0.5-cp314-cp314-macosx_10_15_x86_64.whl",
+          "sha256": "2f264fc46911cc8131a7322a16199bbf8e353d27c10bb211f5bd0c814324dc36",
+          "size_bytes": 10390034
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/06/ec/5189518c7a7659c4bdcc6b1eb32c46c6f3c86b0661ffd84143d1112c7732/pandas-3.0.5-cp314-cp314-macosx_11_0_arm64.whl",
+          "sha256": "53730687fcd161883b24e10411c06d6a4c0f2275d2faf3bb2bc25deb4ba8007c",
+          "size_bytes": 9980065
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/ea/f1/598503ce8d7e3c35601e0747ba288c7864baae66380725bc12f13f884dfe/pandas-3.0.5-cp314-cp314-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "960d3ebcf249f75206899fcd2c6de53f736b7265759ced0d3e559df0b8b709b0",
+          "size_bytes": 10545532
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/fa/de/ceae2adf7034e07e9910299fe412e1819c4f0dd520700a888bcb03625448/pandas-3.0.5-cp314-cp314-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "9e94c2c5ca43bd3ca32bf64d32308887b65e5f9bfd8023ea52755107a999f93b",
+          "size_bytes": 10963120
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/66/25/86e0f4451874eb79e688deeebe3c451fec4557f8952005818d800ee8ac7e/pandas-3.0.5-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "sha256": "e819dd5f62966b481a8cb649d3299ebd886a1ea91ed5a99bf7ce77c98d18ab94",
+          "size_bytes": 11563178
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/f3/45/8643daa3b4147e433adfcccefdd0380d3aad79d86b15d8999730fe1944d5/pandas-3.0.5-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "sha256": "3c5ed2e7c06e91d340dfd091d7934f9bc82e4a36b95f647f090b9d1c9ac649da",
+          "size_bytes": 12028708
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/be/ed/1d1f2ee5547d5167face2376d11c8b2a4c7bfff5a416ee7a9046891fab1e/pandas-3.0.5-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "sha256": "303da736987d481074ca720ada325f8bd80c64ebc2d45ed79b29df3aaa4a26ca",
+          "size_bytes": 10849690
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/57/55/17e17152e98fbb0c4b1e562bc65387a2f20a80db0f4a86bf8d3a0e4248d4/pandas-3.0.5-cp314-cp314t-macosx_11_0_arm64.whl",
+          "sha256": "3b2801bbb049d0136f6c213eae02b5fca969384fc2064dd728d8620552aa49da",
+          "size_bytes": 10509945
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/88/90/817d44dbf83facf9556f33576d9af0a241981e7bb5c00606c0bcb5df8dda/pandas-3.0.5-cp314-cp314t-manylinux_2_24_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "cce3a9d11d2b1f82c69a27ec1f4948a170e2c403c4bbfa8cca62e3fdebe2ef3a",
+          "size_bytes": 10392197
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/f1/da/889f00c0a6f5aa1545add70abbf01502dff87ab577adb855bd631c54d2f2/pandas-3.0.5-cp314-cp314t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "ef01af4d8dc6cd2c8d6c7736f149574ef93fe043811eeb5e445f2647154b5040",
+          "size_bytes": 10862726
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/bc/98/f1e934fb3c98fce859c6147c6785816c7b5b9ab7821115c5d8c4de9842b9/pandas-3.0.5-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "sha256": "e2759e890db96dfcffdbd9b86c3c2cb6afaf58def482820317e06163ec1066cd",
+          "size_bytes": 11414864
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/fe/be/d448af7d657d82e1888dd8551f79c6d6fb161080b5b9752d84d910ec2319/pandas-3.0.5-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "sha256": "b58b1b39d46a5862e3fb18f50d1a201398619d16a0f9f73f57eea5583cf0e63c",
+          "size_bytes": 11925105
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/29/c1/ccb4238212c8c4f496c584f3044d94e0c030ed8e1d68999db46c91c2242f/pandas-3.0.5-cp314-cp314t-win_amd64.whl",
+          "sha256": "1c10461f6eeb35d8f05b6184c65c8b9991663b66c46b1d559b682cb34ae7c6ea",
+          "size_bytes": 10387612
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314t-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/d2/cf/6a51b2c38980e04c279fd2fa908a1b0982064e860444acfca4ec2e2c8359/pandas-3.0.5-cp314-cp314t-win_arm64.whl",
+          "sha256": "3c5015fd1730fbf883647e88068176c839c102cea883ba1769a6f4593bfc1f8c",
+          "size_bytes": 9509776
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/96/58/ad979ae617615576e8aafd569c9d4b62f1191d896e38f51d66ba06f3b89a/pandas-3.0.5-cp314-cp314-win_amd64.whl",
+          "sha256": "cd8f7c6dc98527058ee6264219343f5392240a6f1bfa654fc5d79023020d0c92",
+          "size_bytes": 9951806
+        },
+        {
+          "filename": "pandas-3.0.5-cp314-cp314-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/69/32/7ac03886b304049a9d2625ee88f59af760d8a93bd30ed9239bce7b9869a8/pandas-3.0.5-cp314-cp314-win_arm64.whl",
+          "sha256": "5183427f5a8156d480f30333777bc978be93650a49a7c01db26adffe95b31e85",
+          "size_bytes": 9238297
+        },
+        {
+          "filename": "pandas-3.0.5.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/be/4f/5f3422a2afec5ffc46308b79e53291365a93748b498ac2e58bead0197916/pandas-3.0.5.tar.gz",
+          "sha256": "dca3734d6ab7c906e6730f0788b0a1dbb9f2467731f9711f77995c8e9d62d712",
+          "size_bytes": 4658219
+        }
+      ],
+      "license": "BSD-3-Clause",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pandas"
+    },
+    "pypdf": {
+      "version": "6.20.0",
+      "source_url": "https://pypi.org/project/pypdf/6.20.0/",
+      "artifacts": [
+        {
+          "filename": "pypdf-6.20.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/18/42/a945f65cc61c739ec80f4112c4b78ed1791f25d33f45f19389c9c9e247e2/pypdf-6.20.0-py3-none-any.whl",
+          "sha256": "f003fc2014814d264fe7dd3f9d435c158e23e1a85a2233f87a0a2d6d21c914ad",
+          "size_bytes": 401710
+        },
+        {
+          "filename": "pypdf-6.20.0.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/45/7e/d08c72b29e89b1ad14acaae817685ca06bac93691bddfd4fac08a703e5b0/pypdf-6.20.0.tar.gz",
+          "sha256": "72b1e897fef7f5bbed7f2a93881a4861d98dbf25ae39981c8a023583239edbda",
+          "size_bytes": 7072602
+        }
+      ],
+      "license": "BSD-3-Clause",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pypdf"
+    },
+    "pillow": {
+      "version": "12.1.1",
+      "source_url": "https://pypi.org/project/pillow/12.1.1/",
+      "artifacts": [
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-macosx_10_10_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/1d/30/5bd3d794762481f8c8ae9c80e7b76ecea73b916959eb587521358ef0b2f9/pillow-12.1.1-cp310-cp310-macosx_10_10_x86_64.whl",
+          "sha256": "1f1625b72740fdda5d77b4def688eb8fd6490975d06b909fd19f13f391e077e0",
+          "size_bytes": 5304099
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/bd/c1/aab9e8f3eeb4490180e357955e15c2ef74b31f64790ff356c06fb6cf6d84/pillow-12.1.1-cp310-cp310-macosx_11_0_arm64.whl",
+          "sha256": "178aa072084bd88ec759052feca8e56cbb14a60b39322b99a049e58090479713",
+          "size_bytes": 4657880
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/f1/0a/9879e30d56815ad529d3985aeff5af4964202425c27261a6ada10f7cbf53/pillow-12.1.1-cp310-cp310-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "b66e95d05ba806247aaa1561f080abc7975daf715c30780ff92a20e4ec546e1b",
+          "size_bytes": 6222587
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/5a/5f/a1b72ff7139e4f89014e8d451442c74a774d5c43cd938fb0a9f878576b37/pillow-12.1.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "89c7e895002bbe49cdc5426150377cbbc04767d7547ed145473f496dfa40408b",
+          "size_bytes": 8027678
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/e2/c2/c7cb187dac79a3d22c3ebeae727abee01e077c8c7d930791dc592f335153/pillow-12.1.1-cp310-cp310-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "3a5cbdcddad0af3da87cb16b60d23648bc3b51967eb07223e9fed77a82b457c4",
+          "size_bytes": 6335777
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/0c/7b/f9b09a7804ec7336effb96c26d37c29d27225783dc1501b7d62dcef6ae25/pillow-12.1.1-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "9f51079765661884a486727f0729d29054242f74b46186026582b4e4769918e4",
+          "size_bytes": 7027140
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/98/b2/2fa3c391550bd421b10849d1a2144c44abcd966daadd2f7c12e19ea988c4/pillow-12.1.1-cp310-cp310-musllinux_1_2_aarch64.whl",
+          "sha256": "99c1506ea77c11531d75e3a412832a13a71c7ebc8192ab9e4b2e355555920e3e",
+          "size_bytes": 6449855
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/96/ff/9caf4b5b950c669263c39e96c78c0d74a342c71c4f43fd031bb5cb7ceac9/pillow-12.1.1-cp310-cp310-musllinux_1_2_x86_64.whl",
+          "sha256": "36341d06738a9f66c8287cf8b876d24b18db9bd8740fa0672c74e259ad408cff",
+          "size_bytes": 7151329
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/7b/f8/4b24841f582704da675ca535935bccb32b00a6da1226820845fac4a71136/pillow-12.1.1-cp310-cp310-win32.whl",
+          "sha256": "6c52f062424c523d6c4db85518774cc3d50f5539dd6eed32b8f6229b26f24d40",
+          "size_bytes": 6325574
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/f8/f9/9f6b01c0881d7036063aa6612ef04c0e2cad96be21325a1e92d0203f8e91/pillow-12.1.1-cp310-cp310-win_amd64.whl",
+          "sha256": "c6008de247150668a705a6338156efb92334113421ceecf7438a12c9a12dab23",
+          "size_bytes": 7032347
+        },
+        {
+          "filename": "pillow-12.1.1-cp310-cp310-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/79/13/c7922edded3dcdaf10c59297540b72785620abc0538872c819915746757d/pillow-12.1.1-cp310-cp310-win_arm64.whl",
+          "sha256": "1a9b0ee305220b392e1124a764ee4265bd063e54a751a6b62eff69992f457fa9",
+          "size_bytes": 2453457
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-macosx_10_10_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/2b/46/5da1ec4a5171ee7bf1a0efa064aba70ba3d6e0788ce3f5acd1375d23c8c0/pillow-12.1.1-cp311-cp311-macosx_10_10_x86_64.whl",
+          "sha256": "e879bb6cd5c73848ef3b2b48b8af9ff08c5b71ecda8048b7dd22d8a33f60be32",
+          "size_bytes": 5304084
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/78/93/a29e9bc02d1cf557a834da780ceccd54e02421627200696fcf805ebdc3fb/pillow-12.1.1-cp311-cp311-macosx_11_0_arm64.whl",
+          "sha256": "365b10bb9417dd4498c0e3b128018c4a624dc11c7b97d8cc54effe3b096f4c38",
+          "size_bytes": 4657866
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/13/84/583a4558d492a179d31e4aae32eadce94b9acf49c0337c4ce0b70e0a01f2/pillow-12.1.1-cp311-cp311-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "d4ce8e329c93845720cd2014659ca67eac35f6433fd3050393d85f3ecef0dad5",
+          "size_bytes": 6232148
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/d5/e2/53c43334bbbb2d3b938978532fbda8e62bb6e0b23a26ce8592f36bcc4987/pillow-12.1.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "fc354a04072b765eccf2204f588a7a532c9511e8b9c7f900e1b64e3e33487090",
+          "size_bytes": 8038007
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/b8/a6/3d0e79c8a9d58150dd98e199d7c1c56861027f3829a3a60b3c2784190180/pillow-12.1.1-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "7e7976bf1910a8116b523b9f9f58bf410f3e8aa330cd9a2bb2953f9266ab49af",
+          "size_bytes": 6345418
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/a2/c8/46dfeac5825e600579157eea177be43e2f7ff4a99da9d0d0a49533509ac5/pillow-12.1.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "597bd9c8419bc7c6af5604e55847789b69123bbe25d65cc6ad3012b4f3c98d8b",
+          "size_bytes": 7034590
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/af/bf/e6f65d3db8a8bbfeaf9e13cc0417813f6319863a73de934f14b2229ada18/pillow-12.1.1-cp311-cp311-musllinux_1_2_aarch64.whl",
+          "sha256": "2c1fc0f2ca5f96a3c8407e41cca26a16e46b21060fe6d5b099d2cb01412222f5",
+          "size_bytes": 6458655
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/f9/c2/66091f3f34a25894ca129362e510b956ef26f8fb67a0e6417bc5744e56f1/pillow-12.1.1-cp311-cp311-musllinux_1_2_x86_64.whl",
+          "sha256": "578510d88c6229d735855e1f278aa305270438d36a05031dfaae5067cc8eb04d",
+          "size_bytes": 7159286
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/7b/5a/24bc8eb526a22f957d0cec6243146744966d40857e3d8deb68f7902ca6c1/pillow-12.1.1-cp311-cp311-win32.whl",
+          "sha256": "7311c0a0dcadb89b36b7025dfd8326ecfa36964e29913074d47382706e516a7c",
+          "size_bytes": 6328663
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/31/03/bef822e4f2d8f9d7448c133d0a18185d3cce3e70472774fffefe8b0ed562/pillow-12.1.1-cp311-cp311-win_amd64.whl",
+          "sha256": "fbfa2a7c10cc2623f412753cddf391c7f971c52ca40a3f65dc5039b2939e8563",
+          "size_bytes": 7031448
+        },
+        {
+          "filename": "pillow-12.1.1-cp311-cp311-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/49/70/f76296f53610bd17b2e7d31728b8b7825e3ac3b5b3688b51f52eab7c0818/pillow-12.1.1-cp311-cp311-win_arm64.whl",
+          "sha256": "b81b5e3511211631b3f672a595e3221252c90af017e399056d0faabb9538aa80",
+          "size_bytes": 2453651
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-macosx_10_13_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/07/d3/8df65da0d4df36b094351dce696f2989bec731d4f10e743b1c5f4da4d3bf/pillow-12.1.1-cp312-cp312-macosx_10_13_x86_64.whl",
+          "sha256": "ab323b787d6e18b3d91a72fc99b1a2c28651e4358749842b8f8dfacd28ef2052",
+          "size_bytes": 5262803
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/d6/71/5026395b290ff404b836e636f51d7297e6c83beceaa87c592718747e670f/pillow-12.1.1-cp312-cp312-macosx_11_0_arm64.whl",
+          "sha256": "adebb5bee0f0af4909c30db0d890c773d1a92ffe83da908e2e9e720f8edf3984",
+          "size_bytes": 4657601
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/b1/2e/1001613d941c67442f745aff0f7cc66dd8df9a9c084eb497e6a543ee6f7e/pillow-12.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "bb66b7cc26f50977108790e2456b7921e773f23db5630261102233eb355a3b79",
+          "size_bytes": 6234995
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/07/26/246ab11455b2549b9233dbd44d358d033a2f780fa9007b61a913c5b2d24e/pillow-12.1.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "aee2810642b2898bb187ced9b349e95d2a7272930796e022efaf12e99dccd293",
+          "size_bytes": 8045012
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/b2/8b/07587069c27be7535ac1fe33874e32de118fbd34e2a73b7f83436a88368c/pillow-12.1.1-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "a0b1cd6232e2b618adcc54d9882e4e662a089d5768cd188f7c245b4c8c44a397",
+          "size_bytes": 6349638
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/ff/79/6df7b2ee763d619cda2fb4fea498e5f79d984dae304d45a8999b80d6cf5c/pillow-12.1.1-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "7aac39bcf8d4770d089588a2e1dd111cbaa42df5a94be3114222057d68336bd0",
+          "size_bytes": 7041540
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/2c/5e/2ba19e7e7236d7529f4d873bdaf317a318896bac289abebd4bb00ef247f0/pillow-12.1.1-cp312-cp312-musllinux_1_2_aarch64.whl",
+          "sha256": "ab174cd7d29a62dd139c44bf74b698039328f45cb03b4596c43473a46656b2f3",
+          "size_bytes": 6462613
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/03/03/31216ec124bb5c3dacd74ce8efff4cc7f52643653bad4825f8f08c697743/pillow-12.1.1-cp312-cp312-musllinux_1_2_x86_64.whl",
+          "sha256": "339ffdcb7cbeaa08221cd401d517d4b1fe7a9ed5d400e4a8039719238620ca35",
+          "size_bytes": 7166745
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/1f/e7/7c4552d80052337eb28653b617eafdef39adfb137c49dd7e831b8dc13bc5/pillow-12.1.1-cp312-cp312-win32.whl",
+          "sha256": "5d1f9575a12bed9e9eedd9a4972834b08c97a352bd17955ccdebfeca5913fa0a",
+          "size_bytes": 6328823
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/3d/17/688626d192d7261bbbf98846fc98995726bddc2c945344b65bec3a29d731/pillow-12.1.1-cp312-cp312-win_amd64.whl",
+          "sha256": "21329ec8c96c6e979cd0dfd29406c40c1d52521a90544463057d2aaa937d66a6",
+          "size_bytes": 7033367
+        },
+        {
+          "filename": "pillow-12.1.1-cp312-cp312-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/ed/fe/a0ef1f73f939b0eca03ee2c108d0043a87468664770612602c63266a43c4/pillow-12.1.1-cp312-cp312-win_arm64.whl",
+          "sha256": "af9a332e572978f0218686636610555ae3defd1633597be015ed50289a03c523",
+          "size_bytes": 2453811
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-ios_13_0_arm64_iphoneos.whl",
+          "url": "https://files.pythonhosted.org/packages/d5/11/6db24d4bd7685583caeae54b7009584e38da3c3d4488ed4cd25b439de486/pillow-12.1.1-cp313-cp313-ios_13_0_arm64_iphoneos.whl",
+          "sha256": "d242e8ac078781f1de88bf823d70c1a9b3c7950a44cdf4b7c012e22ccbcd8e4e",
+          "size_bytes": 4062689
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-ios_13_0_arm64_iphonesimulator.whl",
+          "url": "https://files.pythonhosted.org/packages/33/c0/ce6d3b1fe190f0021203e0d9b5b99e57843e345f15f9ef22fcd43842fd21/pillow-12.1.1-cp313-cp313-ios_13_0_arm64_iphonesimulator.whl",
+          "sha256": "02f84dfad02693676692746df05b89cf25597560db2857363a208e393429f5e9",
+          "size_bytes": 4138535
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-ios_13_0_x86_64_iphonesimulator.whl",
+          "url": "https://files.pythonhosted.org/packages/a0/c6/d5eb6a4fb32a3f9c21a8c7613ec706534ea1cf9f4b3663e99f0d83f6fca8/pillow-12.1.1-cp313-cp313-ios_13_0_x86_64_iphonesimulator.whl",
+          "sha256": "e65498daf4b583091ccbb2556c7000abf0f3349fcd57ef7adc9a84a394ed29f6",
+          "size_bytes": 3601364
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-macosx_10_13_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/14/a1/16c4b823838ba4c9c52c0e6bbda903a3fe5a1bdbf1b8eb4fff7156f3e318/pillow-12.1.1-cp313-cp313-macosx_10_13_x86_64.whl",
+          "sha256": "6c6db3b84c87d48d0088943bf33440e0c42370b99b1c2a7989216f7b42eede60",
+          "size_bytes": 5262561
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/bb/ad/ad9dc98ff24f485008aa5cdedaf1a219876f6f6c42a4626c08bc4e80b120/pillow-12.1.1-cp313-cp313-macosx_11_0_arm64.whl",
+          "sha256": "8b7e5304e34942bf62e15184219a7b5ad4ff7f3bb5cca4d984f37df1a0e1aee2",
+          "size_bytes": 4657460
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/9e/1b/f1a4ea9a895b5732152789326202a82464d5254759fbacae4deea3069334/pillow-12.1.1-cp313-cp313-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "18e5bddd742a44b7e6b1e773ab5db102bd7a94c32555ba656e76d319d19c3850",
+          "size_bytes": 6232698
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/95/f4/86f51b8745070daf21fd2e5b1fe0eb35d4db9ca26e6d58366562fb56a743/pillow-12.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "fc44ef1f3de4f45b50ccf9136999d71abb99dca7706bc75d222ed350b9fd2289",
+          "size_bytes": 8041706
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/29/9b/d6ecd956bb1266dd1045e995cce9b8d77759e740953a1c9aad9502a0461e/pillow-12.1.1-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "5a8eb7ed8d4198bccbd07058416eeec51686b498e784eda166395a23eb99138e",
+          "size_bytes": 6346621
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/71/24/538bff45bde96535d7d998c6fed1a751c75ac7c53c37c90dc2601b243893/pillow-12.1.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "47b94983da0c642de92ced1702c5b6c292a84bd3a8e1d1702ff923f183594717",
+          "size_bytes": 7038069
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/94/0e/58cb1a6bc48f746bc4cb3adb8cabff73e2742c92b3bf7a220b7cf69b9177/pillow-12.1.1-cp313-cp313-musllinux_1_2_aarch64.whl",
+          "sha256": "518a48c2aab7ce596d3bf79d0e275661b846e86e4d0e7dec34712c30fe07f02a",
+          "size_bytes": 6460040
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/6c/57/9045cb3ff11eeb6c1adce3b2d60d7d299d7b273a2e6c8381a524abfdc474/pillow-12.1.1-cp313-cp313-musllinux_1_2_x86_64.whl",
+          "sha256": "a550ae29b95c6dc13cf69e2c9dc5747f814c54eeb2e32d683e5e93af56caa029",
+          "size_bytes": 7164523
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-macosx_10_13_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/19/2a/b9d62794fc8a0dd14c1943df68347badbd5511103e0d04c035ffe5cf2255/pillow-12.1.1-cp313-cp313t-macosx_10_13_x86_64.whl",
+          "sha256": "0330d233c1a0ead844fc097a7d16c0abff4c12e856c0b325f231820fee1f39da",
+          "size_bytes": 5264880
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/26/9d/e03d857d1347fa5ed9247e123fcd2a97b6220e15e9cb73ca0a8d91702c6e/pillow-12.1.1-cp313-cp313t-macosx_11_0_arm64.whl",
+          "sha256": "5dae5f21afb91322f2ff791895ddd8889e5e947ff59f71b46041c8ce6db790bc",
+          "size_bytes": 4660616
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/f7/ec/8a6d22afd02570d30954e043f09c32772bfe143ba9285e2fdb11284952cd/pillow-12.1.1-cp313-cp313t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "2e0c664be47252947d870ac0d327fea7e63985a08794758aa8af5b6cb6ec0c9c",
+          "size_bytes": 6269008
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/3d/1d/6d875422c9f28a4a361f495a5f68d9de4a66941dc2c619103ca335fa6446/pillow-12.1.1-cp313-cp313t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "691ab2ac363b8217f7d31b3497108fb1f50faab2f75dfb03284ec2f217e87bf8",
+          "size_bytes": 8073226
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/a1/cd/134b0b6ee5eda6dc09e25e24b40fdafe11a520bc725c1d0bbaa5e00bf95b/pillow-12.1.1-cp313-cp313t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "e9e8064fb1cc019296958595f6db671fba95209e3ceb0c4734c9baf97de04b20",
+          "size_bytes": 6380136
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/7a/a9/7628f013f18f001c1b98d8fffe3452f306a70dc6aba7d931019e0492f45e/pillow-12.1.1-cp313-cp313t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "472a8d7ded663e6162dafdf20015c486a7009483ca671cece7a9279b512fcb13",
+          "size_bytes": 7067129
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/1e/f8/66ab30a2193b277785601e82ee2d49f68ea575d9637e5e234faaa98efa4c/pillow-12.1.1-cp313-cp313t-musllinux_1_2_aarch64.whl",
+          "sha256": "89b54027a766529136a06cfebeecb3a04900397a3590fd252160b888479517bf",
+          "size_bytes": 6491807
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/da/0b/a877a6627dc8318fdb84e357c5e1a758c0941ab1ddffdafd231983788579/pillow-12.1.1-cp313-cp313t-musllinux_1_2_x86_64.whl",
+          "sha256": "86172b0831b82ce4f7877f280055892b31179e1576aa00d0df3bb1bbf8c3e524",
+          "size_bytes": 7190954
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/83/43/6f732ff85743cf746b1361b91665d9f5155e1483817f693f8d57ea93147f/pillow-12.1.1-cp313-cp313t-win32.whl",
+          "sha256": "44ce27545b6efcf0fdbdceb31c9a5bdea9333e664cda58a7e674bb74608b3986",
+          "size_bytes": 6336441
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/3b/44/e865ef3986611bb75bfabdf94a590016ea327833f434558801122979cd0e/pillow-12.1.1-cp313-cp313t-win_amd64.whl",
+          "sha256": "a285e3eb7a5a45a2ff504e31f4a8d1b12ef62e84e5411c6804a42197c1cf586c",
+          "size_bytes": 7045383
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313t-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/a8/c6/f4fb24268d0c6908b9f04143697ea18b0379490cb74ba9e8d41b898bd005/pillow-12.1.1-cp313-cp313t-win_arm64.whl",
+          "sha256": "cc7d296b5ea4d29e6570dabeaed58d31c3fea35a633a69679fb03d7664f43fb3",
+          "size_bytes": 2456104
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/73/f2/9be9cb99f2175f0d4dbadd6616ce1bf068ee54a28277ea1bf1fbf729c250/pillow-12.1.1-cp313-cp313-win32.whl",
+          "sha256": "a003d7422449f6d1e3a34e3dd4110c22148336918ddbfc6a32581cd54b2e0b2b",
+          "size_bytes": 6332552
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/3f/eb/b0834ad8b583d7d9d42b80becff092082a1c3c156bb582590fcc973f1c7c/pillow-12.1.1-cp313-cp313-win_amd64.whl",
+          "sha256": "344cf1e3dab3be4b1fa08e449323d98a2a3f819ad20f4b22e77a0ede31f0faa1",
+          "size_bytes": 7040108
+        },
+        {
+          "filename": "pillow-12.1.1-cp313-cp313-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/d5/7d/fc09634e2aabdd0feabaff4a32f4a7d97789223e7c2042fd805ea4b4d2c2/pillow-12.1.1-cp313-cp313-win_arm64.whl",
+          "sha256": "5c0dd1636633e7e6a0afe7bf6a51a14992b7f8e60de5789018ebbdfae55b040a",
+          "size_bytes": 2453712
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+          "url": "https://files.pythonhosted.org/packages/03/d0/bebb3ffbf31c5a8e97241476c4cf8b9828954693ce6744b4a2326af3e16b/pillow-12.1.1-cp314-cp314-ios_13_0_arm64_iphoneos.whl",
+          "sha256": "417423db963cb4be8bac3fc1204fe61610f6abeed1580a7a2cbb2fbda20f12af",
+          "size_bytes": 4062652
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+          "url": "https://files.pythonhosted.org/packages/2d/c0/0e16fb0addda4851445c28f8350d8c512f09de27bbb0d6d0bbf8b6709605/pillow-12.1.1-cp314-cp314-ios_13_0_arm64_iphonesimulator.whl",
+          "sha256": "b957b71c6b2387610f556a7eb0828afbe40b4a98036fc0d2acfa5a44a0c2036f",
+          "size_bytes": 4138823
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-ios_13_0_x86_64_iphonesimulator.whl",
+          "url": "https://files.pythonhosted.org/packages/6b/fb/6170ec655d6f6bb6630a013dd7cf7bc218423d7b5fa9071bf63dc32175ae/pillow-12.1.1-cp314-cp314-ios_13_0_x86_64_iphonesimulator.whl",
+          "sha256": "097690ba1f2efdeb165a20469d59d8bb03c55fb6621eb2041a060ae8ea3e9642",
+          "size_bytes": 3601143
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/59/04/dc5c3f297510ba9a6837cbb318b87dd2b8f73eb41a43cc63767f65cb599c/pillow-12.1.1-cp314-cp314-macosx_10_15_x86_64.whl",
+          "sha256": "2815a87ab27848db0321fb78c7f0b2c8649dee134b7f2b80c6a45c6831d75ccd",
+          "size_bytes": 5266254
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/05/30/5db1236b0d6313f03ebf97f5e17cda9ca060f524b2fcc875149a8360b21c/pillow-12.1.1-cp314-cp314-macosx_11_0_arm64.whl",
+          "sha256": "f7ed2c6543bad5a7d5530eb9e78c53132f93dfa44a28492db88b41cdab885202",
+          "size_bytes": 4657499
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/6f/18/008d2ca0eb612e81968e8be0bbae5051efba24d52debf930126d7eaacbba/pillow-12.1.1-cp314-cp314-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "652a2c9ccfb556235b2b501a3a7cf3742148cd22e04b5625c5fe057ea3e3191f",
+          "size_bytes": 6232137
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/70/f1/f14d5b8eeb4b2cd62b9f9f847eb6605f103df89ef619ac68f92f748614ea/pillow-12.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "d6e4571eedf43af33d0fc233a382a76e849badbccdf1ac438841308652a08e1f",
+          "size_bytes": 8042721
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/5a/d6/17824509146e4babbdabf04d8171491fa9d776f7061ff6e727522df9bd03/pillow-12.1.1-cp314-cp314-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "b574c51cf7d5d62e9be37ba446224b59a2da26dc4c1bb2ecbe936a4fb1a7cb7f",
+          "size_bytes": 6347798
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/d1/ee/c85a38a9ab92037a75615aba572c85ea51e605265036e00c5b67dfafbfe2/pillow-12.1.1-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "a37691702ed687799de29a518d63d4682d9016932db66d4e90c345831b02fb4e",
+          "size_bytes": 7039315
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/ec/f3/bc8ccc6e08a148290d7523bde4d9a0d6c981db34631390dc6e6ec34cacf6/pillow-12.1.1-cp314-cp314-musllinux_1_2_aarch64.whl",
+          "sha256": "f95c00d5d6700b2b890479664a06e754974848afaae5e21beb4d83c106923fd0",
+          "size_bytes": 6462360
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/f6/ab/69a42656adb1d0665ab051eec58a41f169ad295cf81ad45406963105408f/pillow-12.1.1-cp314-cp314-musllinux_1_2_x86_64.whl",
+          "sha256": "559b38da23606e68681337ad74622c4dbba02254fc9cb4488a305dd5975c7eeb",
+          "size_bytes": 7165438
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/6c/9d/efd18493f9de13b87ede7c47e69184b9e859e4427225ea962e32e56a49bc/pillow-12.1.1-cp314-cp314t-macosx_10_15_x86_64.whl",
+          "sha256": "1f90cff8aa76835cba5769f0b3121a22bd4eb9e6884cfe338216e557a9a548b8",
+          "size_bytes": 5268612
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/f8/f1/4f42eb2b388eb2ffc660dcb7f7b556c1015c53ebd5f7f754965ef997585b/pillow-12.1.1-cp314-cp314t-macosx_11_0_arm64.whl",
+          "sha256": "1f1be78ce9466a7ee64bfda57bdba0f7cc499d9794d518b854816c41bf0aa4e9",
+          "size_bytes": 4660567
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/01/54/df6ef130fa43e4b82e32624a7b821a2be1c5653a5fdad8469687a7db4e00/pillow-12.1.1-cp314-cp314t-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "42fc1f4677106188ad9a55562bbade416f8b55456f522430fadab3cef7cd4e60",
+          "size_bytes": 6269951
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/a9/48/618752d06cc44bb4aae8ce0cd4e6426871929ed7b46215638088270d9b34/pillow-12.1.1-cp314-cp314t-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "98edb152429ab62a1818039744d8fbb3ccab98a7c29fc3d5fcef158f3f1f68b7",
+          "size_bytes": 8074769
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/c3/bd/f1d71eb39a72fa088d938655afba3e00b38018d052752f435838961127d8/pillow-12.1.1-cp314-cp314t-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "d470ab1178551dd17fdba0fef463359c41aaa613cdcd7ff8373f54be629f9f8f",
+          "size_bytes": 6381358
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/64/ef/c784e20b96674ed36a5af839305f55616f8b4f8aa8eeccf8531a6e312243/pillow-12.1.1-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "6408a7b064595afcab0a49393a413732a35788f2a5092fdc6266952ed67de586",
+          "size_bytes": 7068558
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/73/cb/8059688b74422ae61278202c4e1ad992e8a2e7375227be0a21c6b87ca8d5/pillow-12.1.1-cp314-cp314t-musllinux_1_2_aarch64.whl",
+          "sha256": "5d8c41325b382c07799a3682c1c258469ea2ff97103c53717b7893862d0c98ce",
+          "size_bytes": 6493028
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/c6/da/e3c008ed7d2dd1f905b15949325934510b9d1931e5df999bb15972756818/pillow-12.1.1-cp314-cp314t-musllinux_1_2_x86_64.whl",
+          "sha256": "c7697918b5be27424e9ce568193efd13d925c4481dd364e43f5dff72d33e10f8",
+          "size_bytes": 7191940
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/01/4a/9202e8d11714c1fc5951f2e1ef362f2d7fbc595e1f6717971d5dd750e969/pillow-12.1.1-cp314-cp314t-win32.whl",
+          "sha256": "d2912fd8114fc5545aa3a4b5576512f64c55a03f3ebcca4c10194d593d43ea36",
+          "size_bytes": 6438736
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/f3/ca/cbce2327eb9885476b3957b2e82eb12c866a8b16ad77392864ad601022ce/pillow-12.1.1-cp314-cp314t-win_amd64.whl",
+          "sha256": "4ceb838d4bd9dab43e06c363cab2eebf63846d6a4aeaea283bbdfd8f1a8ed58b",
+          "size_bytes": 7182894
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314t-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/ec/d2/de599c95ba0a973b94410477f8bf0b6f0b5e67360eb89bcb1ad365258beb/pillow-12.1.1-cp314-cp314t-win_arm64.whl",
+          "sha256": "7b03048319bfc6170e93bd60728a1af51d3dd7704935feb228c4d4faab35d334",
+          "size_bytes": 2546446
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-win32.whl",
+          "url": "https://files.pythonhosted.org/packages/02/46/81f7aa8941873f0f01d4b55cc543b0a3d03ec2ee30d617a0448bf6bd6dec/pillow-12.1.1-cp314-cp314-win32.whl",
+          "sha256": "03edcc34d688572014ff223c125a3f77fb08091e4607e7745002fc214070b35f",
+          "size_bytes": 6431503
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/40/72/4c245f7d1044b67affc7f134a09ea619d4895333d35322b775b928180044/pillow-12.1.1-cp314-cp314-win_amd64.whl",
+          "sha256": "50480dcd74fa63b8e78235957d302d98d98d82ccbfac4c7e12108ba9ecbdba15",
+          "size_bytes": 7176748
+        },
+        {
+          "filename": "pillow-12.1.1-cp314-cp314-win_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/e4/ad/8a87bdbe038c5c698736e3348af5c2194ffb872ea52f11894c95f9305435/pillow-12.1.1-cp314-cp314-win_arm64.whl",
+          "sha256": "5cb1785d97b0c3d1d1a16bc1d710c4a0049daefc4935f3a8f31f827f4d3d2e7f",
+          "size_bytes": 2544314
+        },
+        {
+          "filename": "pillow-12.1.1-pp311-pypy311_pp73-macosx_10_15_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/56/11/5d43209aa4cb58e0cc80127956ff1796a68b928e6324bbf06ef4db34367b/pillow-12.1.1-pp311-pypy311_pp73-macosx_10_15_x86_64.whl",
+          "sha256": "600fd103672b925fe62ed08e0d874ea34d692474df6f4bf7ebe148b30f89f39f",
+          "size_bytes": 5228606
+        },
+        {
+          "filename": "pillow-12.1.1-pp311-pypy311_pp73-macosx_11_0_arm64.whl",
+          "url": "https://files.pythonhosted.org/packages/5f/d5/3b005b4e4fda6698b371fa6c21b097d4707585d7db99e98d9b0b87ac612a/pillow-12.1.1-pp311-pypy311_pp73-macosx_11_0_arm64.whl",
+          "sha256": "665e1b916b043cef294bc54d47bf02d87e13f769bc4bc5fa225a24b3a6c5aca9",
+          "size_bytes": 4622321
+        },
+        {
+          "filename": "pillow-12.1.1-pp311-pypy311_pp73-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/df/36/ed3ea2d594356fd8037e5a01f6156c74bc8d92dbb0fa60746cc96cabb6e8/pillow-12.1.1-pp311-pypy311_pp73-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
+          "sha256": "495c302af3aad1ca67420ddd5c7bd480c8867ad173528767d906428057a11f0e",
+          "size_bytes": 5247579
+        },
+        {
+          "filename": "pillow-12.1.1-pp311-pypy311_pp73-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/54/9a/9cc3e029683cf6d20ae5085da0dafc63148e3252c2f13328e553aaa13cfb/pillow-12.1.1-pp311-pypy311_pp73-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "8fd420ef0c52c88b5a035a0886f367748c72147b2b8f384c9d12656678dfdfa9",
+          "size_bytes": 6989094
+        },
+        {
+          "filename": "pillow-12.1.1-pp311-pypy311_pp73-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "url": "https://files.pythonhosted.org/packages/00/98/fc53ab36da80b88df0967896b6c4b4cd948a0dc5aa40a754266aa3ae48b3/pillow-12.1.1-pp311-pypy311_pp73-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+          "sha256": "f975aa7ef9684ce7e2c18a3aa8f8e2106ce1e46b94ab713d156b2898811651d3",
+          "size_bytes": 5313850
+        },
+        {
+          "filename": "pillow-12.1.1-pp311-pypy311_pp73-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/30/02/00fa585abfd9fe9d73e5f6e554dc36cc2b842898cbfc46d70353dae227f8/pillow-12.1.1-pp311-pypy311_pp73-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "8089c852a56c2966cf18835db62d9b34fef7ba74c726ad943928d494fa7f4735",
+          "size_bytes": 5963343
+        },
+        {
+          "filename": "pillow-12.1.1-pp311-pypy311_pp73-win_amd64.whl",
+          "url": "https://files.pythonhosted.org/packages/f2/26/c56ce33ca856e358d27fda9676c055395abddb82c35ac0f593877ed4562e/pillow-12.1.1-pp311-pypy311_pp73-win_amd64.whl",
+          "sha256": "cb9bb857b2d057c6dfc72ac5f3b44836924ba15721882ef103cecb40d002d80e",
+          "size_bytes": 7029880
+        },
+        {
+          "filename": "pillow-12.1.1.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/1f/42/5c74462b4fd957fcd7b13b04fb3205ff8349236ea74c7c375766d6c82288/pillow-12.1.1.tar.gz",
+          "sha256": "9ad8fa5937ab05218e2b6a4cff30295ad35afd2f83ac592e68c0d871bb0fdbc4",
+          "size_bytes": 46980264
+        }
+      ],
+      "license": "MIT-CMU",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pillow"
+    },
+    "pytest": {
+      "version": "9.1.1",
+      "source_url": "https://pypi.org/project/pytest/9.1.1/",
+      "artifacts": [
+        {
+          "filename": "pytest-9.1.1-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/24/25/1de2678b631f5a49215c6c96fff41ba892b0a34df68d6d80292b1b48aa7f/pytest-9.1.1-py3-none-any.whl",
+          "sha256": "37a86b45efb9a47a61a36449063e8e18d0cab3161329fc099eb21783169c4f0c",
+          "size_bytes": 386536
+        },
+        {
+          "filename": "pytest-9.1.1.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/e4/47/b9efed96c114afcfa3c9d3fe98a76a1d14c74a9e266d397cf6eb64be5e01/pytest-9.1.1.tar.gz",
+          "sha256": "1088fbde8f2b49d95a549a195707afa7a76a3ce9bcadc26b6d71f0ffda5fe313",
+          "size_bytes": 1636369
+        }
+      ],
+      "license": "MIT",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pytest"
+    },
+    "pluggy": {
+      "version": "1.7.0",
+      "source_url": "https://pypi.org/project/pluggy/1.7.0/",
+      "artifacts": [
+        {
+          "filename": "pluggy-1.7.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl",
+          "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+          "size_bytes": 27082
+        },
+        {
+          "filename": "pluggy-1.7.0.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/bf/db/7fc19e6f2dc92a966727031389fc2e08b558f0f25eb7403c1119ad4713cd/pluggy-1.7.0.tar.gz",
+          "sha256": "d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8",
+          "size_bytes": 123304
+        }
+      ],
+      "license": "MIT",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pluggy"
+    },
+    "iniconfig": {
+      "version": "2.3.1",
+      "source_url": "https://pypi.org/project/iniconfig/2.3.1/",
+      "artifacts": [
+        {
+          "filename": "iniconfig-2.3.1-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/56/43/4ca9e49d27a1fcf6bece6f6aec0ea46bb9112489b93d4b688fb415457bdb/iniconfig-2.3.1-py3-none-any.whl",
+          "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+          "size_bytes": 7552
+        },
+        {
+          "filename": "iniconfig-2.3.1.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/01/e1/2069291243c926a2ff1cd706c7f3eeb9b62144bf60f77c9fb9ff2fb26bd3/iniconfig-2.3.1.tar.gz",
+          "sha256": "67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960",
+          "size_bytes": 21209
+        }
+      ],
+      "license": "MIT",
+      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe iniconfig"
+    },
+    "anydoc": {
+      "version": "0.2.4",
+      "commit": "261fc257d17c3eab0f673be31c408fd9fdc2171a",
+      "source_url": "https://github.com/firecrawl/anydoc",
+      "license": "MIT",
+      "sha256": "d018b27833d265c69871641083745df4e33f78cf7f47e6646694d2e8ee1d3fbe",
+      "size_bytes": 7992832,
+      "checked_at": "2026-12-18T07:40:01.763885+00:00",
+      "runtime_path": "D:\\External Tools\\anydoc\\target\\release\\anydoc.exe",
+      "status": "HASH_VERIFIED_INSTALLED",
+      "removal": "Remove-Item 'D:\\External Tools\\anydoc\\target\\release\\anydoc.exe'"
     }
   },
   "models": {
@@ -3828,5 +5690,23 @@
     "verification": "uv pip compile --generate-hashes; install --require-hashes; exact resolved OSV batch query",
     "advisories": [],
     "evidence": "evidence/s0-02/lock-osv.json"
+  },
+  "python_focus3_lock": {
+    "path": "requirements-focus3.lock",
+    "sha256": "8014ab00ebb2a9331512426bb383deba9fa9a487195c29c4f89a97ce3d2f07eb",
+    "packages": [
+      "sqlcipher3-wheels",
+      "sqlite-vec",
+      "duckdb",
+      "pandas",
+      "pypdf",
+      "pillow",
+      "pytest",
+      "pluggy",
+      "iniconfig",
+      "python-dateutil"
+    ],
+    "verification": "uv pip compile --generate-hashes; uv pip install --require-hashes --no-build; sqlcipher3 + sqlite-vec ABI smoke verified",
+    "checked_at": "2026-12-18T07:39:49.820336+00:00"
   }
 }

@@ -52,10 +52,17 @@ export async function build({desktop=false}={}){
     }}],
     build:{write:false,minify:false,lib:{entry:here+'/main.mjs',formats:['iife'],name:'HexGenesis'}}
   })
-  // Rollup labels each module with its path from here. The City checkout can
-  // sit anywhere (another drive gives an absolute path), so name it city/.
-  const code=[result].flat()[0].output.find(item=>item.type==='chunk').code
-    .replaceAll('\t// '+root+'/','\t// city/').replaceAll('\t// '+relative(here,root).replaceAll('\\','/')+'/','\t// city/')
+  // Rollup labels each module with its path relative to process.cwd(). Normalize both
+  // the City checkout and the local interface dir so `--check` works from any cwd.
+  const cwd=process.cwd()
+  const iface=resolve(here,'..').replaceAll('\\','/')
+  const code=[result].flat()[0].output.find(item=>item.type==='chunk').code.replace(/^\t\/\/ ([^\r\n]+)$/gm,(full,p)=>{
+    if(p.startsWith('\0')||p.startsWith('city/'))return full
+    const abs=resolve(cwd,p).replaceAll('\\','/')
+    if(abs.startsWith(root+'/'))return '\t// city/'+abs.slice(root.length+1)
+    if(abs.startsWith(iface+'/'))return '\t// interface/'+abs.slice(iface.length+1)
+    return full
+  })
   if(code.includes(root))throw Error('Build output names the City checkout path')
   const files=dir=>readdirSync(here+'/'+dir).filter(name=>name.endsWith('.json')).sort().map(name=>JSON.parse(read(dir+'/'+name)))
   const shapes=files('shapes').map(raw=>{readShapeFile(raw);return loadShape(raw)})

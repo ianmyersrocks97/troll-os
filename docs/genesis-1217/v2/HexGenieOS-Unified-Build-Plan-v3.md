@@ -18,8 +18,10 @@ When documents disagree, resolve in this strict top-down order:
 |---:|---|---|
 | **1** | `docs/genesis-1217/v2/OWNER_SETTINGS.md` (+ `decisions/D12–D23`, `OWNER_2026-12-12.md`, `OWNER_2026-12-13_*.md`) | Binding owner rulings (`D-OBS`, `D-PHONE`, `D-THINK-CLI`, `D-OS`, `D-OS-BASE`, `D-PANTHEON-ROSTER`, `D-LOCAL-ROOTS-ALL`, `D-MULTI-AGENT-SPLIT`, `D-GPU-FREE`, `Q-H`, `R1–R7`, hard limits). |
 | **2** | `docs/genesis-1217/v2/HexGenieOS-Unified-Build-Plan-v3.md` *(this file)* | Joined architecture, contradiction resolutions, anti-ceremony rules, integration factory, and Focus 0–6 build sequence. |
+| **2.5** | `docs/genesis-1217/v2/HexGenieOS_Interface_Charter.md` *(binding per `D-CHARTER`)* | Harmonia principles `1A–5B`, Membrane rules `M1–M7`, Step H1 Spine, Proposal gate, provenance log, immediate overrides, P0/P1/P2 egress gate, H0–H3 audit loops, and §10 amendments. |
 | **3** | `docs/genesis-1217/v2/HexGenieOS_Master_Experience.md` | Target product outcomes: 40 ranked abilities, 100 interactions, Genie Presence, four-mode task model (`Do it / Show me / Teach me / Make this reusable`). |
 | **4** | `docs/interface-20261216/HexGenieOS_Pantheon_and_Hephaestus_Forge.md` & `HexGenieOS_Unified_Experience.md` | Forge composition hierarchy, 6 launch Pantheon roles (extensible), 7 zoom depths, 5 pause states, C1–C8 contracts (amended by `D-PANTHEON-ROSTER` and `D-OBS`). |
+| **4.5** | `docs/genesis-1217/v2/HIVE-v4-Integration.md` *(active delta overlay)* | `HV4-01…12` delta items: encryption at rest (`SQLCipher` + AEAD blobs), bitemporal memory + TTL/tombstone purge, `<1 s` rollback, deterministic Firewall, Guild role pack, Calm contract, Laya threshold gate, Graceful Exit, Offline Switch, and Bucket B parking. |
 | **5** | `docs/genesis-1217/HexGenieOS-Interface-Spec.md` | Glyph Word Engine baseline constants, cell/size caps, accessibility rules (amended by `R1–R7`, `Q-H`, and `D-PANTHEON-ROSTER`). |
 | **6** | `docs/genesis-1217/v2/HexGenieOS-Source-Manifest.md` & `docs/ACQUISITIONS.md` | Reuse-first lookup rules, pinned dependencies, and license boundaries (expanded to all local PC software roots by `D-LOCAL-ROOTS-ALL`). |
 | **7** | `MASTER_BUILD_PLAN.md` & `docs/genesis-1217/v2/HexGenieOS-Build-Plan-v2.md` | Historical reference details, A2 journey definition, and stage/gate checklists where not superseded by this plan. |
@@ -126,7 +128,8 @@ When documents disagree, resolve in this strict top-down order:
 +-----------------------------------------v-----------------------------------------+
 | Layer 2: Hybrid Zero-Paid-Spend Compute & Routing (`D-THINK-CLI` + `D16`)         |
 |   - Local Default: LiteLLM (:4000) + llama-swap (:8080) + Ollama                  |
-|     [gpt-oss-20b, Nanbeige4.3-3B, Qwen3.8-27B+mmproj VLM, nomic-embed, Edge0]     |
+|     [Goal: Qwen4-35B-A3B (`D-LOCAL-MODEL-QWEN4`, `D:\Models\qwen4`);                |
+|      Active: gpt-oss-20b, Nanbeige4.3-3B, Qwen3.8-27B+mmproj, nomic-embed, Edge0]  |
 |   - Outsourced Heavy Reasoning ($0 Paid): Class A CLIs + Free-Tier Harnesses     |
 |     (Claude / Codex / Antigravity / Grok / Nemotron) via model_choice + UsageLedger|
 |   - UI, touch physics, playback & verified replay work with ALL LLMs unloaded     |

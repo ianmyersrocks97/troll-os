@@ -164,3 +164,100 @@ class FixtureHost:
             require(archive(store, witness) == encode(packet) and active())
         self.signer, self.witness = signer, witness
         return witness
+
+
+class PersonalMemoryBridge:
+    """Real fixture-free bridge over canonical HIVE Store + bitemporal MemoryStore (HV4-01/02/03).
+
+    Supports optional SQLCipher + AES-GCM encryption at rest, Ed25519 signed entries,
+    project/scope pre-filtered FTS5 + sqlite-vec hybrid search, tombstone forget, atomic
+    rollback, TTL purging, and Graceful Exit plaintext export.
+    """
+
+    HANDSFREE_LEVEL = "H0"
+
+    def __init__(
+        self,
+        state_dir,
+        *,
+        passphrase: str | None = None,
+        recovery_code: str | None = None,
+        embed_endpoint: str | None = None,
+    ):
+        import sys
+        from pathlib import Path
+        from scaffold import hive_root
+
+        if str(hive_root.HIVE_SRC) not in sys.path:
+            sys.path.insert(0, str(hive_root.HIVE_SRC))
+        from hive.memory_store import MemoryStore
+        from hive.storage import Store
+
+        self.state_dir = Path(state_dir)
+        self.store = Store(self.state_dir, passphrase=passphrase, recovery_code=recovery_code)
+        self.memory = MemoryStore(self.store, embed_endpoint=embed_endpoint)
+
+    @property
+    def is_encrypted(self) -> bool:
+        return self.store.is_encrypted
+
+    @property
+    def recovery_code(self) -> str | None:
+        return self.store.recovery_code
+
+    def remember(
+        self,
+        *,
+        key: str,
+        value,
+        project_id: str = "default",
+        scope: str = "user",
+        data_class: str = "P0",
+        source: str = "user",
+        ttl_seconds: int | None = None,
+        valid_from: float | None = None,
+        reason: str = "remember",
+    ) -> dict:
+        return self.memory.remember(
+            key=key,
+            value=value,
+            project_id=project_id,
+            scope=scope,
+            data_class=data_class,
+            source=source,
+            ttl_seconds=ttl_seconds,
+            valid_from=valid_from,
+            reason=reason,
+        )
+
+    def semantic_search(self, query: str, *, project_id: str = "default", allowed_scopes=("user",), limit: int = 10) -> list[dict]:
+        return self.memory.semantic_search(
+            query,
+            project_id=project_id,
+            allowed_scopes=allowed_scopes,
+            limit=limit,
+        )
+
+    def forget(self, key: str, *, project_id: str = "default", reason: str = "user_forget") -> dict:
+        return self.memory.forget(key, project_id=project_id, reason=reason)
+
+    def rollback(self, commit_id: str, *, reason: str = "rollback") -> dict:
+        return self.memory.rollback(commit_id, reason=reason)
+
+    def purge_expired(self, now: float | None = None) -> dict:
+        return self.memory.purge_expired(now=now)
+
+    def verify_entry(self, entry) -> bool:
+        return self.memory.verify_entry(entry)
+
+    def export_plaintext_db(self, dest_path):
+        return self.store.export_plaintext_db(dest_path)
+
+    def close(self) -> None:
+        self.store.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        self.close()

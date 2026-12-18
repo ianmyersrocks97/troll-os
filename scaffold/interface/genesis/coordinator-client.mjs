@@ -111,6 +111,23 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     harmoniaCloseIntent: (id, outcome = 'done') => req('/api/harmonia/intent/close', {method: 'POST', body: {id, outcome}}),
     stopNow: () => req('/api/stop', {method: 'POST'}),
 
+    // HV4 / Focus 3 endpoints. All go through `req`, so they stay dormant on
+    // file:// and send X-HG-Token only when a loopback Coordinator is live.
+    rememberMemory: body => req('/api/memory/remember', {method: 'POST', body}),
+    searchMemory: (q, projectId = 'default', limit = 10) => req(`/api/memory/search?q=${encodeURIComponent(q)}&project_id=${encodeURIComponent(projectId)}&limit=${Number(limit)}`),
+    forgetMemory: (key, projectId = 'default', reason = 'user_forget') => req('/api/memory/forget', {method: 'POST', body: {key, project_id: projectId, reason}}),
+    rollbackMemory: (commitId, reason = 'rollback') => req('/api/memory/rollback', {method: 'POST', body: {commit_id: commitId, reason}}),
+    ingestDocs: body => req('/api/docs/ingest', {method: 'POST', body}),
+    compareDocs: body => req('/api/docs/compare', {method: 'POST', body}),
+    editDocClaim: body => req('/api/docs/edit', {method: 'POST', body}),
+    deriveChecklist: body => req('/api/docs/checklist', {method: 'POST', body}),
+    buildDeck: body => req('/api/docs/deck', {method: 'POST', body}),
+    analyzeTable: body => req('/api/docs/analyze', {method: 'POST', body}),
+    setOfflineSwitch: enabled => req('/api/system/offline-switch', {method: 'POST', body: {enabled: !!enabled}}),
+    clearStop: () => req('/api/system/clear-stop', {method: 'POST'}),
+    gracefulExitExport: body => req('/api/system/graceful-exit', {method: 'POST', body}),
+    getRank: () => req('/api/rank'),
+
     connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
       if (!meta) return () => {}
       const fn = fetchImpl ?? globalThis.fetch
