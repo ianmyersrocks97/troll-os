@@ -152,6 +152,19 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     audioHum: (body = {}) => req('/api/audio/hum', {method: 'POST', body}),
     audioNarration: (body = {}) => req('/api/audio/narration', {method: 'POST', body}),
 
+    // Focus 5 Storyboard, Learning/Tutor, Sandbox, Skills, Catalog, 3D Studio & Channels endpoints.
+    storyTimeline: () => req('/api/story/timeline'),
+    learningOptimize: (body = {}) => req('/api/learning/optimize', {method: 'POST', body}),
+    learningRollback: (body = {}) => req('/api/learning/rollback', {method: 'POST', body}),
+    sandboxCheck: (body = {}) => req('/api/sandbox/check', {method: 'POST', body}),
+    skillsList: () => req('/api/skills/list'),
+    factoryCatalog: (q = '') => req(q ? `/api/factory/catalog?q=${encodeURIComponent(q)}` : '/api/factory/catalog'),
+    tutorLesson: (body = {}) => req('/api/tutor/lesson', {method: 'POST', body}),
+    factoryMesh: (body = {}) => req('/api/factory/mesh', {method: 'POST', body}),
+    coachCheck: (body = {}) => req('/api/harmonia/coach/check', {method: 'POST', body}),
+    ambientAction: (body = {}) => req('/api/harmonia/ambient', {method: 'POST', body}),
+    harmoniaAudit: () => req('/api/harmonia/audit', {method: 'POST', body: {}}),
+
     connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
       if (!meta) return () => {}
       const fn = fetchImpl ?? globalThis.fetch

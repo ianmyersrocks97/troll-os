@@ -15,9 +15,10 @@ import {createPacks} from './pack-track.mjs'
 import {createRest} from './rest.mjs'
 import {createVoicePanel} from './voice-panel.mjs'
 import {createAudioPanel} from './audio-panel.mjs'
+import {createStoryPanel,createLearningPanel,createStudio3DPanel} from './focus5-panels.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',story:'Story timeline',learning:'Learning & Sandbox',studio3d:'3D Studio & Channels',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
 export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -38,6 +39,9 @@ export function places(api){
   const rest=createRest({navigate,appendToWork:work.appendRest})
   const voicePanel=createVoicePanel(api)
   const audioPanel=createAudioPanel(api)
+  const storyPanel=createStoryPanel(api)
+  const learningPanel=createLearningPanel(api)
+  const studio3DPanel=createStudio3DPanel(api)
   const back=[]
   let number='',message=restored('message',readText,'')
   let step=restored('step',s=>{const n=JSON.parse(s);return Number.isInteger(n)&&n>=0&&n<=4?n:0},0)
@@ -60,7 +64,7 @@ export function places(api){
       check('Calm mode (0 idle redraw)',state.calm,v=>pref('calm',v)),
       ...api.hold.accessControls(),
       h('Appearance'),row(link('hold'),link('forge'),link('map'),link('packs'),link('text')),
-      h('On this device'),row(link('photo'),link('voice'),link('audio'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
+      h('On this device'),row(link('photo'),link('voice'),link('audio'),link('story'),link('learning'),link('studio3d'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
       p('No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
         rest.settings(),
@@ -533,6 +537,9 @@ export function places(api){
     if(key==='memory')return memoryView(api)
     if(key==='voice')return voicePanel.panel()
     if(key==='audio')return audioPanel.panel()
+    if(key==='story')return storyPanel.panel()
+    if(key==='learning')return learningPanel.panel()
+    if(key==='studio3d')return studio3DPanel.panel()
     const liveCoord=!!api.coordinator?.isLive?.()
     return [
       h('Try a sentence'),p('Type a phrase below. Watch the letters gather and return. Tap the Genie to interrupt.'),

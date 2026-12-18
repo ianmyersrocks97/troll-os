@@ -91,6 +91,40 @@ from scaffold.harmonia.wind_down import (  # noqa: E402
 )
 from scaffold.voice.barge_in import VoiceSessionController  # noqa: E402
 from scaffold.voice.tts import LocalOfflineTTS, truncate_to_speech_budget  # noqa: E402
+from scaffold.sandbox import (  # noqa: E402
+    confine_path as sandbox_confine_path,
+    gate_action,
+    srt_win_status,
+    verify_toolhive,
+)
+from scaffold.harmonia.registry import (  # noqa: E402
+    check_coach_lane,
+    default_coach_archetypes,
+)
+from scaffold.harmonia.laya_gate import LayaGate, validate_laya_base  # noqa: E402
+from scaffold.harmonia.maintenance_scheduler import MaintenanceScheduler  # noqa: E402
+from scaffold.learning.recursive_loop import (  # noqa: E402
+    Correction,
+    Recipe,
+    RecursiveLearner,
+    SealedHoldout,
+    Signer,
+)
+from scaffold.learning.tutor_engine import TutorSession  # noqa: E402
+from scaffold.harmonia_channels.ambient import AmbientController  # noqa: E402
+from scaffold.harmonia_channels.gestures_and_audit import run_handsfree_14_loop_audit  # noqa: E402
+from scaffold.adapters_factory.media_3d import (  # noqa: E402
+    UnsafeMediaPathError,
+    cad_create_solid,
+    cad_export_mesh,
+    cad_inspect_mesh,
+)
+from scaffold.adapters_factory.code_and_skills import load_anthropic_skills  # noqa: E402
+from scaffold.adapters_factory.story_and_handoff import build_storyboard  # noqa: E402
+from scaffold.adapters_factory.catalog_registry import (  # noqa: E402
+    search_verified_catalog,
+    verify_catalog_bindings,
+)
 
 HANDSFREE_LEVEL = "H3"  # Focus 4 voice loop, Harmonia state/wind-down, and audio studio wired over H1 spine
 _MAX_VOICE_WAV_BYTES = 16 * 1024 * 1024
@@ -159,6 +193,22 @@ def create_app(
     }
     state_cfg = StateEngineConfig()
     tts_engine = LocalOfflineTTS()
+    factory_root = (state_root / "factory_workspace").resolve()
+    factory_root.mkdir(parents=True, exist_ok=True)
+    ambient_dir = (state_root / "ambient_workspace").resolve()
+    ambient_dir.mkdir(parents=True, exist_ok=True)
+    learning_signer = Signer(seed=hashlib.sha256(f"focus5-signer:{state_root}".encode("utf-8")).digest())
+    coach_archetypes = default_coach_archetypes()
+    maint_clock = {"t": 0.0}
+    focus5_state: dict[str, Any] = {
+        "last_domain": None,
+        "last_holdout_cases": None,
+        "catalog_cache": None,
+        "toolhive_cache": None,
+        "srt_win_cache": None,
+        "tutor_seed": 1,
+        "maint_scheduler": None,
+    }
 
     def _handle_voice_wind_down(m_match, ctrl, membrane):
         if membrane is None:
@@ -2228,6 +2278,462 @@ def create_app(
             raise HTTPException(status_code=403, detail=str(exc))
         except (ValueError, RuntimeError) as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+
+    # ---- Focus 5 Sandbox, Learning, Tutor, Storyboard, Factory & Channels routes ----
+
+    _DEFAULT_FOCUS5_DATES: tuple[tuple[str, str], ...] = (
+        ("03/15/2024", "2024-03-15"),
+        ("July 4, 2025", "2025-07-04"),
+        ("11/09/2023", "2023-11-09"),
+        ("January 20, 2026", "2026-01-20"),
+        ("05/01/2022", "2022-05-01"),
+        ("October 31, 2024", "2024-10-31"),
+        ("08/19/2021", "2021-08-19"),
+        ("December 5, 2023", "2023-12-05"),
+        ("02/14/2025", "2025-02-14"),
+    )
+
+    @app.get("/api/story/timeline")
+    def story_timeline(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot query user storyboard timeline")
+        ts = open_tasks()
+        m = open_membrane()
+        try:
+            sb = build_storyboard(task_records=ts.list_tasks(), provenance_rows=m.why())
+            return {"ok": True, **sb, "end_marker": "End of timeline."}
+        finally:
+            ts.close()
+            m.close()
+
+    @app.post("/api/learning/optimize")
+    async def learning_optimize(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot trigger recursive learning directly")
+        body = await _read_json_dict(request, allow_empty=True)
+        raw_corrs = body.get("corrections")
+        corrs: list[Correction] = []
+        if raw_corrs is not None:
+            if not isinstance(raw_corrs, list) or not raw_corrs:
+                raise HTTPException(status_code=400, detail="corrections must be a non-empty list")
+            for idx, item in enumerate(raw_corrs):
+                if not isinstance(item, dict):
+                    raise HTTPException(status_code=400, detail=f"corrections[{idx}] must be an object")
+                dom = str(item.get("domain") or "").strip()
+                inp = str(item.get("input") or "")
+                exp = str(item.get("expected") or "")
+                if not dom or not inp or not exp:
+                    raise HTTPException(status_code=400, detail=f"corrections[{idx}] requires non-empty domain, input, expected")
+                try:
+                    corrs.append(Correction(dom, inp, exp))
+                except ValueError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc)) from exc
+        else:
+            corrs = [Correction("dates", inp, exp) for inp, exp in _DEFAULT_FOCUS5_DATES]
+
+        try:
+            seed = int(body.get("seed", 0))
+            n_trials = max(10, min(60, int(body.get("n_trials", 40))))
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="invalid seed or n_trials") from exc
+
+        ts = open_tasks()
+        m = open_membrane()
+        try:
+            learner = RecursiveLearner(ts.store, learning_signer, seed=seed, n_trials=n_trials)
+            decisions = learner.learn(corrs)
+            first_domain = next(iter(decisions))
+            focus5_state["last_domain"] = first_domain
+            domain_corrs = [c for c in corrs if c.domain == first_domain]
+            focus5_state["last_holdout_cases"] = [(c.input, c.expected) for c in domain_corrs]
+            rank_val = m.rank()["rank"]
+            return {
+                "ok": True,
+                "domain": first_domain,
+                "rank": rank_val,
+                "decisions": {
+                    dom: {
+                        "domain": dec.domain,
+                        "status": dec.status,
+                        "reason": dec.reason,
+                        "active_genome": dec.active_genome,
+                        "candidate_genome": dec.candidate_genome,
+                        "candidate_holdout_score": dec.candidate_holdout_score,
+                        "incumbent_holdout_score": dec.incumbent_holdout_score,
+                        "dev_score": dec.dev_score,
+                        "holdout_seal": dec.holdout_seal,
+                    }
+                    for dom, dec in decisions.items()
+                },
+                "incumbent": learner.incumbent(first_domain),
+                "chain_valid": len(learner.verify_chain(first_domain)) == 0,
+            }
+        except (ValueError, PermissionError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            ts.close()
+            m.close()
+
+    @app.post("/api/learning/rollback")
+    async def learning_rollback(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot roll back learned recipes directly")
+        body = await _read_json_dict(request, allow_empty=True)
+        domain = str(body.get("domain") or focus5_state.get("last_domain") or "dates").strip()
+        ts = open_tasks()
+        try:
+            learner = RecursiveLearner(ts.store, learning_signer)
+            inc = learner.incumbent(domain)
+            if inc is None:
+                raise HTTPException(status_code=400, detail=f"no active incumbent to roll back for {domain!r}")
+            inc_recipe = learner.recipe(domain)
+            raw_cases = focus5_state.get("last_holdout_cases") or list(_DEFAULT_FOCUS5_DATES)
+            holdout_corrs = [Correction(domain, inp, inc_recipe.apply(inp)) for inp, _exp in raw_cases[:4]]
+            reg_holdout = SealedHoldout(domain, holdout_corrs)
+            bad_params = body.get("candidate_params")
+            if isinstance(bad_params, dict):
+                bad_candidate = Recipe(params=bad_params)
+            else:
+                bad_candidate = Recipe(params={"digits_only": True, "case": "upper"})
+            dec = learner.consider(domain, bad_candidate, reg_holdout)
+            return {
+                "ok": True,
+                "domain": domain,
+                "decision": {
+                    "domain": dec.domain,
+                    "status": dec.status,
+                    "reason": dec.reason,
+                    "active_genome": dec.active_genome,
+                    "candidate_genome": dec.candidate_genome,
+                    "candidate_holdout_score": dec.candidate_holdout_score,
+                    "incumbent_holdout_score": dec.incumbent_holdout_score,
+                    "holdout_seal": dec.holdout_seal,
+                },
+                "rolled_back": dec.status in ("rolled_back", "no_gain"),
+                "incumbent": learner.incumbent(domain),
+                "chain_valid": len(learner.verify_chain(domain)) == 0,
+            }
+        except HTTPException:
+            raise
+        except (ValueError, PermissionError, KeyError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            ts.close()
+
+    @app.post("/api/sandbox/check")
+    async def sandbox_check(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot query sandbox policy probe directly")
+        body = await _read_json_dict(request, allow_empty=True)
+        target = str(body.get("target") or "").strip()
+        effect_kind = str(body.get("effect_kind") or "read").strip()
+        data_class = str(body.get("data_class") or "P1").strip()
+        if effect_kind not in ("read", "local_write", "outbound", "money"):
+            raise HTTPException(status_code=400, detail=f"invalid effect_kind {effect_kind!r}")
+        if data_class not in VALID_DATA_CLASSES:
+            raise HTTPException(status_code=400, detail=f"invalid data_class {data_class!r}")
+        raw_rt = body.get("risk_tier", 0)
+        if isinstance(raw_rt, bool):
+            raise HTTPException(status_code=400, detail="risk_tier must be an integer in [0, 3]")
+        try:
+            risk_tier = int(raw_rt)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="risk_tier must be an integer in [0, 3]") from exc
+        if not 0 <= risk_tier <= 3:
+            raise HTTPException(status_code=400, detail="risk_tier must be in [0, 3]")
+
+        try:
+            prop = ActionProposal(
+                id=f"ap-{secrets.token_hex(8)}",
+                task_id="sandbox.check",
+                source="user",
+                tool_id="sandbox.check",
+                effect_kind=effect_kind,  # type: ignore[arg-type]
+                targets=[target] if target else [],
+                risk_tier=risk_tier,
+                data_class=data_class,  # type: ignore[arg-type]
+                preview_plain=f"Sandbox check for {target or effect_kind}",
+                reversible=True,
+            )
+        except ValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        m = open_membrane()
+        try:
+            fw = EffectFirewall(membrane=m, allowed_roots=(str(state_root),))
+            fw_dec, cedar_dec = gate_action(prop, fw, m.control_state(), workspace_roots=(state_root,))
+        finally:
+            m.close()
+
+        confined = (sandbox_confine_path(target, state_root) is not None) if target else True
+        if focus5_state["toolhive_cache"] is None:
+            focus5_state["toolhive_cache"] = verify_toolhive()
+        if focus5_state["srt_win_cache"] is None:
+            focus5_state["srt_win_cache"] = srt_win_status()
+        allowed = bool(cedar_dec.allowed and fw_dec.verdict == "ALLOW")
+        ok = bool(allowed and (confined or effect_kind == "outbound"))
+        return {
+            "ok": ok,
+            "allowed": allowed,
+            "confined": confined,
+            "firewall": fw_dec.model_dump(),
+            "cedar": {
+                "allowed": cedar_dec.allowed,
+                "explicit_forbid": cedar_dec.explicit_forbid,
+                "policy_ids": cedar_dec.policy_ids,
+                "why_plain": cedar_dec.why_plain,
+            },
+            "why_plain": cedar_dec.why_plain,
+            "toolhive": focus5_state["toolhive_cache"],
+            "srt_win": focus5_state["srt_win_cache"],
+        }
+
+    @app.get("/api/skills/list")
+    def skills_list(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot enumerate user skill packs directly")
+        res = load_anthropic_skills()
+        skills = [
+            {
+                "name": s["name"],
+                "description": s.get("description", ""),
+                "sha256": s["sha256"],
+                "label": f"{s['sidecar']['capability_id']} · {s['sha256'][:8]}",
+            }
+            for s in res["skills"]
+        ]
+        return {"ok": True, "count": res["count"], "skills": skills, "end_marker": "End of skills."}
+
+    @app.get("/api/factory/catalog")
+    def factory_catalog(request: Request, q: str = "", limit: int = 50):
+        _require_user_actor(request, "M3: HIVE cannot query factory catalog directly")
+        if focus5_state["catalog_cache"] is None:
+            summary_full = verify_catalog_bindings()
+            focus5_state["catalog_cache"] = {
+                "verified_count": summary_full["verified_count"],
+                "total_catalog_rows": summary_full["total_catalog_rows"],
+                "coverage_pct": summary_full["coverage_pct"],
+                "gate_passed": summary_full["gate_passed"],
+            }
+        summary = focus5_state["catalog_cache"]
+        capped = max(1, min(200, int(limit)))
+        items = search_verified_catalog(q)[:capped]
+        return {
+            "ok": True,
+            "count": summary["verified_count"],
+            "total": summary["total_catalog_rows"],
+            "coverage_pct": summary["coverage_pct"],
+            "gate_passed": summary["gate_passed"],
+            "items": items,
+        }
+
+    @app.post("/api/tutor/lesson")
+    async def tutor_lesson(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot start user tutor sessions directly")
+        body = await _read_json_dict(request, allow_empty=True)
+        topic = str(body.get("topic") or "linear").strip().lower()
+        if topic in ("linear", "quadratic", "derivative", "integral", "expand"):
+            kind = topic
+        elif "quad" in topic:
+            kind = "quadratic"
+        elif "deriv" in topic or "calc" in topic:
+            kind = "derivative"
+        elif "integ" in topic:
+            kind = "integral"
+        elif "expand" in topic or "alg" in topic:
+            kind = "expand"
+        else:
+            kind = "linear"
+
+        m = open_membrane()
+        try:
+            session = TutorSession(m, seed=focus5_state["tutor_seed"])
+            focus5_state["tutor_seed"] += 1
+            prob = session.start_problem(kind)
+            steps = session.show_me_how(prob["problem_id"]) if body.get("show_me_how", True) else None
+            verif = session.submit_answer(prob["problem_id"], str(body["answer"])) if body.get("answer") is not None else None
+            pub_view = session.ledger.public_view(session.habit_id)
+            return {
+                "ok": True,
+                "topic": topic or kind,
+                "kind": kind,
+                "problem": prob,
+                "walkthrough": steps,
+                "verification": verif,
+                "rank": m.rank()["rank"],
+                "scaffolding": pub_view,
+            }
+        finally:
+            m.close()
+
+    @app.post("/api/factory/mesh")
+    async def factory_mesh(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot write factory mesh artifacts directly")
+        body = await _read_json_dict(request, allow_empty=True)
+        kind = str(body.get("kind") or "box").strip().lower()
+        if kind not in ("box", "cube", "cylinder", "sphere", "icosphere", "cone", "capsule"):
+            raise HTTPException(status_code=400, detail=f"unsupported mesh kind {kind!r}")
+        fmt = str(body.get("format") or "stl").strip().lower().lstrip(".")
+        if fmt not in ("stl", "obj", "glb"):
+            raise HTTPException(status_code=400, detail=f"unsupported mesh format {fmt!r}")
+        params = body.get("params")
+        if params is not None and not isinstance(params, dict):
+            raise HTTPException(status_code=400, detail="params must be an object")
+
+        out_path = (factory_root / f"mesh-{kind}-{secrets.token_hex(4)}.{fmt}").resolve()
+        m = open_membrane()
+        try:
+            dec = _firewall_check(
+                m,
+                actor="user",
+                tool_id="factory.mesh",
+                effect_kind="local_write",
+                targets=[str(out_path)],
+                risk_tier=1,
+                data_class="P1",
+                preview_plain=f"Build parametric {kind} CAD mesh inside factory workspace.",
+            )
+            if dec.verdict == "ESCALATE":
+                return JSONResponse(status_code=202, content={"ok": False, "escalated": True, "decision": dec.model_dump()})
+        finally:
+            m.close()
+        try:
+            mesh = cad_create_solid(kind, params)
+            info = cad_inspect_mesh(mesh)
+            exp = cad_export_mesh(mesh, out_path, factory_root)
+            return {"ok": True, "kind": kind, "mesh": info, "export": exp}
+        except UnsafeMediaPathError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/harmonia/coach/check")
+    async def harmonia_coach_check(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot query coach lane boundary directly")
+        body = await _read_json_dict(request)
+        lane = str(body.get("lane") or "learning").strip().lower()
+        if lane not in coach_archetypes:
+            raise HTTPException(status_code=400, detail=f"unknown coach lane {lane!r}")
+        prompt = str(body.get("prompt") or "").strip()
+        if not prompt:
+            raise HTTPException(status_code=400, detail="prompt is required")
+        data_class = str(body.get("data_class") or "P1").strip()
+        if data_class not in VALID_DATA_CLASSES:
+            raise HTTPException(status_code=400, detail=f"invalid data_class {data_class!r}")
+        raw_coach_rt = body.get("risk_tier", 0)
+        if isinstance(raw_coach_rt, bool):
+            raise HTTPException(status_code=400, detail="risk_tier must be an integer")
+        try:
+            risk_tier = int(raw_coach_rt)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="risk_tier must be an integer") from exc
+
+        m = open_membrane()
+        try:
+            res = check_coach_lane(coach_archetypes[lane], prompt, data_class=data_class, risk_tier=risk_tier, membrane=m)
+            return {"ok": bool(res.get("allowed", False)), "allowed": bool(res.get("allowed", False)), "lane": lane, "result": res}
+        finally:
+            m.close()
+
+    @app.post("/api/harmonia/ambient")
+    async def harmonia_ambient(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate ambient controls directly")
+        body = await _read_json_dict(request)
+        action = str(body.get("action") or "").strip().lower()
+        m = open_membrane()
+        try:
+            ctrl = AmbientController(m, ambient_dir, apply_os=False)
+            if action == "dim":
+                res = ctrl.set(actor="user", reason="ui_dim", night_light_k=2700, brightness_pct=45)
+            elif action == "undo":
+                res = ctrl.undo(actor="user")
+            elif action == "set":
+                changes = body.get("changes")
+                if not isinstance(changes, dict) or not changes:
+                    raise HTTPException(status_code=400, detail="changes object is required")
+                res = ctrl.set(actor="user", reason="ui_set", **changes)
+            else:
+                raise HTTPException(status_code=400, detail=f"unsupported ambient action {action!r}")
+            return {"ok": True, "action": action, "apply_os": ctrl.apply_os, "state": ctrl.state(), "result": res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            m.close()
+
+    @app.post("/api/harmonia/audit")
+    async def harmonia_audit(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot trigger hands-free audit directly")
+        await _read_json_dict(request, allow_empty=True)
+        audit = run_handsfree_14_loop_audit(workdir=state_root / "audit_runs")
+        passed = int(audit["passed"])
+        total = int(audit["total"])
+        return {
+            "ok": passed == total,
+            "total": total,
+            "passed": passed,
+            "handsfree_level": audit["handsfree_level"],
+            "severity": "pass" if passed == total else "warn",
+            "audit": audit,
+        }
+
+    @app.post("/api/harmonia/maintenance/tick")
+    async def harmonia_maintenance_tick(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot run maintenance scheduler directly")
+        body = await _read_json_dict(request, allow_empty=True)
+        if body.get("now") is not None:
+            try:
+                next_t = float(body["now"])
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=400, detail="now must be a number") from exc
+            if not math.isfinite(next_t) or next_t < maint_clock["t"]:
+                raise HTTPException(status_code=400, detail="now must be a finite non-decreasing timestamp")
+            maint_clock["t"] = next_t
+        else:
+            try:
+                step = float(body.get("advance_ticks", 2))
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=400, detail="advance_ticks must be numeric") from exc
+            if not math.isfinite(step) or step < 1 or step > 1000:
+                raise HTTPException(status_code=400, detail="advance_ticks must be in [1, 1000]")
+            maint_clock["t"] += step
+
+        m = open_membrane()
+        try:
+            sched = focus5_state["maint_scheduler"]
+            if sched is None:
+                maint_clock_init = maint_clock["t"]
+                maint_clock["t"] = 0.0
+                sched = MaintenanceScheduler(m, tick_seconds=1.0, clock=lambda: maint_clock["t"])
+                focus5_state["maint_scheduler"] = sched
+                maint_clock["t"] = maint_clock_init
+            sched.membrane = m
+            ran = sched.tick()
+            return {"ok": True, "tick": sched.last_tick, "events": ran}
+        finally:
+            if focus5_state["maint_scheduler"] is not None:
+                focus5_state["maint_scheduler"].membrane = None
+            m.close()
+
+    @app.post("/api/harmonia/laya/advise")
+    async def harmonia_laya_advise(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot invoke Laya advisory gate directly")
+        body = await _read_json_dict(request)
+        raw_prop = body.get("proposal") if isinstance(body.get("proposal"), dict) else body
+        try:
+            prop_payload = dict(raw_prop)
+            prop_payload.setdefault("id", f"ap-{secrets.token_hex(8)}")
+            prop_payload.setdefault("task_id", "laya.advise")
+            prop_payload.setdefault("source", "user")
+            prop_payload.setdefault("reversible", True)
+            prop = ActionProposal.model_validate(prop_payload)
+            base_url = validate_laya_base(str(body.get("base") or "http://127.0.0.1:8791"))
+        except (ValidationError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        m = open_membrane()
+        try:
+            fw_dec = EffectFirewall(membrane=m, allowed_roots=(str(state_root),)).evaluate(prop)
+            gate = LayaGate(m, base=base_url)
+            dec = gate.advise(prop, fw_dec)
+            return {"ok": True, "firewall": fw_dec.model_dump(), "decision": dec.model_dump()}
+        finally:
+            m.close()
 
     return app
 
