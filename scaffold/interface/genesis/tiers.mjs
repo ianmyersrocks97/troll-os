@@ -1,5 +1,5 @@
-// S6. A read-only projection of HIVE's plain edition views. See tiers.md for
-// the source pins. A tier can change the explanation, never a permission.
+// Charter: 4B, M3, D-PANTHEON-ROSTER (HANDSFREE_LEVEL = H0).
+// S6. Selectable Butler / Genie / Pantheon presenter (no affinity-gating, never alters membrane permissions).
 import {profiles} from '../profiles.mts'
 import {el,button,row,p,h,choice,restored,store} from './controls.mjs'
 import {loadShape} from './words.mjs'
@@ -124,7 +124,8 @@ function emblem(){
   return loadShape({id:'pantheon-preview',points})
 }
 
-export function tierPanel({navigate,signal}){
+export function tierPanel({navigate,signal,coordinator=null}){
+  const live=!!coordinator?.isLive?.()
   const panel=el('section',{className:'tierPanel','aria-label':'Tier preview'})
   const radio={}
   const ladder=el('fieldset',{className:'tierLadder'},el('legend',{},'Choose a view'))
@@ -172,6 +173,7 @@ export function tierPanel({navigate,signal}){
     selected=id
     draw()
     document.dispatchEvent(new CustomEvent('hexgenie-tier-change',{detail:{tier:selectedTier()}}))
+    if(live)coordinator.setPresenter(id).catch(()=>{})
     const text='Tier preview. Your permissions stay the same.'
     if(id==='pantheon')signal('custom',text,{shape:emblem()})
     else if(id==='genie')signal('speak',text,{rate:14})
@@ -198,16 +200,18 @@ export function tierPanel({navigate,signal}){
   const prior=restored('tier',readTier,null)
   saved.textContent=prior?'Remembered view · '+profiles[prior].name:'Only Remember saves a view in this browser.'
   panel.append(
-    p('This desk runs offline. You can edit notes and try looks. No model or HIVE worker is connected.'),
+    p(live?'HIVE Coordinator connected (loopback). Select Butler, Genie, or Pantheon presenter directly; permissions stay unchanged.':'This desk runs offline. You can edit notes and try looks. No model or HIVE worker is connected.'),
     ladder,el('div',{className:'tierStage'},summary,burst),
     el('label',{className:'line'},'Position preview',role),job,
     p('These are role descriptions. Switching views changes detail only.','quiet'),
     row(remember,reset),saved,
     hardware(),
     h('Available here'),row(...[['Work','work'],['Forge','forge'],['World map','map']].map(([label,key])=>button(label,()=>navigate(key)))),
-    h('Closed here'),
-    p('Local AI needs a verified model and an approved host connection.','quiet'),
-    p('Live handoffs need an authorized HIVE job. A tier selection never starts one.','quiet')
+    ...(live?[]:[
+      h('Closed here'),
+      p('Local AI needs a verified model and an approved host connection.','quiet'),
+      p('Live handoffs need an authorized HIVE job. A tier selection never starts one.','quiet'),
+    ])
   )
   return [panel]
 }

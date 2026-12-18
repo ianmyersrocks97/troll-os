@@ -191,7 +191,7 @@ export async function engine(canvas,settings,done,{clock=null,hold=null}={}){
     const {mood}=look
     // A shape file's ramp applies on the mixed surface; a chosen ramp wins.
     const ramp=look.ramp==='mixed'?mode.ramp||'mixed':look.ramp
-    const material=hold&&page==='hold'?'jelly':meaning?.active&&page!=='forge'?
+    const material=hold&&page==='hold'?(hold.material||'jelly'):meaning?.active&&page!=='forge'?
       meaning.links[({progress:'saved',acting:'busy',think:'busy',speak:'stream',sleep:'private',
         code:'document',rest:'idle'})[mediaMode]]||look.material:look.material
     const theme=remap[material]||mood

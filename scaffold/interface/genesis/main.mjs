@@ -1,3 +1,6 @@
+// Charter: 1A-5B, M1-M7 (HANDSFREE_LEVEL = H0).
+// Main entry: boots Genesis engine, local loopback HIVE Coordinator client (dormant on file://),
+// extensible Pantheon RoleRegistry, 6 coach-app touch boards, and closed-grammar Charter overrides.
 import {engine as createEngine} from './engine.mjs'
 import {lobes} from './fields.mjs'
 import {places,pageTitle} from './places.mjs'
@@ -10,6 +13,8 @@ import {createLibrary,createBus,readScript,play,splitAllowed,toFile} from './gen
 import forms from './shapes.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
+import {createCoordinatorClient} from './coordinator-client.mjs'
+import {createRoleRegistry} from './role-registry.mjs'
 
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -27,6 +32,8 @@ const saveShapes=()=>store('shapes',library.added().map(toFile))
 const hold=createHold()
 // Stage 1B: the Photo task and Local control pages.
 const photo=createPhoto()
+const coordinator=createCoordinatorClient()
+const roleRegistry=createRoleRegistry()
 // Home's long-press timer. Module level so a page change clears it (SF-G5-2).
 let longPress=0
 // interact() shadows `hold` with its long-press timer.
@@ -74,7 +81,7 @@ function refresh(){
   html.dataset.mood=state.look.mood
   html.style.setProperty('--size',state.size)
   $('face').textContent=panels?.name||'Butler'
-  $('offline').textContent='Local tools · '+selectedTier()
+  $('offline').textContent=(coordinator.isLive()?'HIVE Coordinator · ':'Local tools · ')+selectedTier()
   if(state.reduced)flightLayer?.remove()
   hold.sync()
   photo.sync()
@@ -201,7 +208,44 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1},key))return navigate(key)
+  // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
+  if(key==='stop'||key==='cancel'||key==='pause'){
+    hold.rest?.('stop');mockStop?.()
+    if(coordinator.isLive())coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{})
+    return signal('rest','Stopped immediately.')
+  }
+  if(key==='why'){
+    if(coordinator.isLive()){
+      coordinator.harmoniaWhy().then(res=>{
+        const w=Array.isArray(res.why)?res.why[0]:res.why
+        if(w)$('response').textContent='Rule '+(w.rule_id||'M1')+' → '+(w.action||'allow')+': '+(w.why_plain||'')
+      }).catch(()=>{})
+    }
+    return navigate('controls')
+  }
+  if(key==='too much'){
+    if(coordinator.isLive())coordinator.harmoniaOverride('too_much').catch(()=>{})
+    return signal('rest','Density lowered.')
+  }
+  if(key==='not now'){
+    if(coordinator.isLive())coordinator.harmoniaOverride('not_now').catch(()=>{})
+    return signal('rest','Non-urgent notifications held.')
+  }
+  if(key==='manual mode'){
+    if(coordinator.isLive())coordinator.harmoniaState({manual_lock:true}).catch(()=>{})
+    return signal('rest','Manual mode locked on.')
+  }
+  if(key==='auto mode'){
+    if(coordinator.isLive())coordinator.harmoniaState({manual_lock:false}).catch(()=>{})
+    return signal('rest','Automatic pacing resumed.')
+  }
+  if(key==='show me how'){
+    navigate('photo')
+    photo.switchMode?.('teach')
+    return
+  }
+  if(key==='undo')return navigate('control')
   if(state.menu){
     const matches=lobes.filter(([place])=>place.startsWith(key))
     if(matches.length===1)return navigate(matches[0][0])
@@ -329,10 +373,36 @@ async function start(){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
-  panels=places({state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart})
+  panels=places({state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
-  photo.bind({engine,state,refresh,navigate,signal,hold})
+  photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   const waiting=await photo.open()
+  if(coordinator.isLive()){
+    try{
+      const snap=await coordinator.snapshot()
+      if(snap?.roles)roleRegistry.sync(snap.roles)
+    }catch{}
+    const closeSse=coordinator.connectEvents(ev=>{
+      if(!ev||typeof ev!=='object')return
+      if(ev.type==='roles'&&ev.roles)roleRegistry.sync(ev.roles)
+      if(ev.type==='task'){
+        photo.refreshLive?.()
+        const t=ev.task
+        if(t?.run?.items?.length){
+          const d=t.run.items.filter(i=>i.status==='done').length,n=t.run.items.length
+          bus.emit({type:'progress',value:Math.min(1,Math.max(0,d/n)),label:t.goal||'HIVE batch'},'hive')
+        }
+      }else if(ev.type==='tile'){
+        photo.refreshLive?.()
+        bus.emit({type:'explain',label:'Saved Forge tile: '+(ev.tile?.name||'')},'hive')
+      }else if(ev.type==='stop'){
+        hold.rest?.('stop');photo.refreshLive?.();signal('rest','Stopped immediately.')
+      }else if(ev.type==='biological_state'||ev.type==='intent'||ev.type==='override'){
+        if(state.page==='controls')navigate('controls',false)
+      }
+    },{reconnectMs:1000})
+    window.addEventListener?.('pagehide',closeSse,{once:true})
+  }
   refresh()
   for(const [key,x,y] of lobes){
     const b=button(key.toUpperCase(),()=>navigate(key))

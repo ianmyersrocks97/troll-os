@@ -46,7 +46,7 @@ export async function build({desktop=false}={}){
   const result=await vite.build({
     configFile:false,envFile:false,root:here,publicDir:false,logLevel:'error',
     define:{__NOTES_DESKTOP__:JSON.stringify(desktop),__GLYPHS__:JSON.stringify(await staged(font)),__NOTES__:notes,__TRIALS__:trials,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds),__PORTRAITS__:JSON.stringify(portraits)},
-    resolve:{alias:{city:root+'/src'}},
+    resolve:{alias:{city:root+'/src',three:here+'/vendor/coach-portal/three-headless.mjs'}},
     plugins:[{name:'city-inputs',enforce:'pre',load(id){
       if(id.startsWith(root+'/src/'))return pinned(id.slice(root.length+1).split('?')[0]).toString('utf8')
     }}],

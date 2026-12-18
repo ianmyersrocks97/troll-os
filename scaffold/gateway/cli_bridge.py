@@ -38,8 +38,10 @@ for _path in (str(_REPO_ROOT), str(_SCAFFOLD_DIR), str(_HERE)):
 
 try:  # canonical package import when the repo root is importable
     from scaffold import hive_root  # noqa: E402
+    from scaffold.harmonia.egress import check_egress  # noqa: E402
 except ImportError:  # pragma: no cover - direct import from inside scaffold/
     import hive_root  # type: ignore[no-redef]  # noqa: E402
+    from harmonia.egress import check_egress  # type: ignore[no-redef]  # noqa: E402
 
 if str(hive_root.HIVE_SRC) not in sys.path:
     sys.path.insert(0, str(hive_root.HIVE_SRC))
@@ -153,13 +155,13 @@ def resolve_executable(provider: str) -> list[str]:
 
 def build_argv(prefix: list[str], provider: str, model: str, prompt: str) -> list[str]:
     if provider == "opencode":
-        return [*prefix, "run", "-m", model, "--format", "json", prompt]
+        return [*prefix, "run", "-m", model, "--format", "json", "--", prompt]
     if provider == "claude":
-        return [*prefix, "-p", prompt, "--output-format", "json"]
+        return [*prefix, "--output-format", "json", "-p", "--", prompt]
     if provider == "codex":
-        return [*prefix, "exec", "--json", "--skip-git-repo-check", prompt]
+        return [*prefix, "exec", "--json", "--skip-git-repo-check", "--", prompt]
     if provider == "cursor":
-        return [*prefix, "--print", "--output-format", "json", prompt]
+        return [*prefix, "--print", "--output-format", "json", "--", prompt]
     raise ValueError("unknown provider %r" % (provider,))
 
 
@@ -393,11 +395,20 @@ def run_cli(
     *,
     task_id: str | None = None,
     timeout: float = 120.0,
+    data_class: str | None = None,
+    opted_in_p1: bool = False,
 ) -> dict[str, Any]:
-    """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on a non-$0 model."""
+    """Run one CLI call and always record it at $0.00. Raises PermissionError before spawning on non-$0 or blocked data class."""
     if provider not in PROVIDERS:
         raise ValueError("unknown provider %r; expected one of %s" % (provider, ", ".join(sorted(PROVIDERS))))
     zero_cost_guard(model)  # before spawn, before the ledger path exists
+    checked_class = check_egress(
+        f"{provider}:{model}",
+        data_class,
+        is_local=False,
+        route_max_class="P2",
+        opted_in_p1=opted_in_p1,
+    )
     run_id = "cli-" + uuid.uuid4().hex[:16]
     task = task_id or run_id
     t0 = time.monotonic()
@@ -449,6 +460,7 @@ def run_cli(
             task_id=task,
             provider=provider,
             model=model,
+            data_class=checked_class,
             returncode=code,
             wall_seconds=round(wall, 3),
             measured=found,
@@ -566,6 +578,8 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--prompt", required=True)
     p_run.add_argument("--task-id", default=None)
     p_run.add_argument("--timeout", type=float, default=120.0)
+    p_run.add_argument("--data-class", default=None, help="Harmonia data class (P2 required for remote CLIs; untagged=P0 refused)")
+    p_run.add_argument("--opt-in-p1", action="store_true")
     p_log = sub.add_parser("log", help="append one $0.00 usage row")
     p_log.add_argument("--ledger", required=True)
     p_log.add_argument("--run-id", required=True)
@@ -588,6 +602,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.prompt,
                 task_id=args.task_id,
                 timeout=args.timeout,
+                data_class=args.data_class,
+                opted_in_p1=args.opt_in_p1,
             )
             print(json.dumps(result, indent=2, sort_keys=True))
             return 0 if result["returncode"] == 0 else 1

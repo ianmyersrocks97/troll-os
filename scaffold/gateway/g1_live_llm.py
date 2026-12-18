@@ -38,7 +38,9 @@ import gwenv  # noqa: E402
 import hive_wincred  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import hive_root  # noqa: E402
+from scaffold.harmonia.egress import check_egress  # noqa: E402
 if str(hive_root.HIVE_SRC) not in sys.path:
     sys.path.insert(0, str(hive_root.HIVE_SRC))
 
@@ -130,6 +132,7 @@ def _persist(
     reply: dict[str, Any] | None,
     exc: BaseException | None,
     wall: float,
+    data_class: str = "P0",
 ) -> tuple[str | None, str | None]:
     s = storage.Store(store_root)
     contract_ref: str | None = None
@@ -145,6 +148,7 @@ def _persist(
             "model": model,
             "endpoint": endpoint,
             "port": port,
+            "data_class": data_class,
             "status": "ok" if exc is None else "error",
             "error": str(exc)[:300] if exc else None,
             "contract_ref": contract_ref,
@@ -210,6 +214,7 @@ def run_live_llm(
     response_format: dict[str, Any] | None = None,
     timeout: int = 300,
     deliverable: str | None = None,
+    data_class: str | None = None,
 ) -> dict[str, Any]:
     """Run one free-text goal through the local gateway and HIVE Store.
 
@@ -226,6 +231,7 @@ def run_live_llm(
         raise ValueError("a prompt of 1 to %d characters is required" % MAX_PROMPT_CHARS)
 
     parsed = validate_endpoint(endpoint)  # PermissionError before any network/store action
+    checked_class = check_egress(model, data_class, is_local=True)
 
     run_id = "g1-" + uuid.uuid4().hex[:16]
     t0 = time.monotonic()
@@ -286,7 +292,7 @@ def run_live_llm(
         wall = time.monotonic() - t0
         try:
             contract_ref, reply_ref = _persist(
-                store_root, run_id, model, endpoint, parsed.port, contract, reply, exc, wall
+                store_root, run_id, model, endpoint, parsed.port, contract, reply, exc, wall, checked_class
             )
         finally:
             _record_usage(ledger_path, run_id, model, usage, measured, wall)
@@ -298,6 +304,7 @@ def run_live_llm(
         "model": model,
         "served_model": served_model,
         "endpoint": endpoint,
+        "data_class": checked_class,
         "content": content,
         "contract_ref": contract_ref,
         "reply_ref": reply_ref,
@@ -314,6 +321,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--image", default=None, help="Optional image path (png/jpeg)")
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT, help="Loopback gateway base URL")
     parser.add_argument("--max-tokens", type=int, default=256)
+    parser.add_argument("--data-class", default=None, help="Harmonia data class (P0/P1/P2; untagged=P0)")
     args = parser.parse_args(argv)
     result = run_live_llm(
         store_root=args.store,
@@ -323,6 +331,7 @@ def main(argv: list[str] | None = None) -> int:
         image_path=args.image,
         endpoint=args.endpoint,
         max_tokens=args.max_tokens,
+        data_class=args.data_class,
     )
     print(json.dumps({k: v for k, v in result.items() if k != "api_key"}, indent=2))
     return 0

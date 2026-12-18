@@ -140,12 +140,14 @@ class TestFreeTextAndMultimodal(unittest.TestCase):
         self.assertEqual(result["cost_usd"], 0.0)
         self.assertEqual(result["content"], "live reply text")
         self.assertEqual(result["model"], "incumbent")
+        self.assertEqual(result["data_class"], "P0")
 
         store = g1.storage.Store(store_root)
         try:
             receipt = store.get("g1/live/" + result["run_id"])
             self.assertIsNotNone(receipt)
             self.assertEqual(receipt["status"], "ok")
+            self.assertEqual(receipt["data_class"], "P0")
             self.assertEqual(receipt["cost_usd"], 0.0)
             self.assertIsNotNone(receipt["contract_ref"])
             self.assertIsNotNone(receipt["reply_ref"])

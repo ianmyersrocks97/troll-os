@@ -25,7 +25,7 @@ const stateOf=freeze({progress:'acting',steps:'acting',split:'acting',explain:'s
   sequence:'showing',direction:'showing','preview.code':'showing','preview.game':'showing'})
 // [P] Below this confidence the state reads 'unsure' and edges fray (BLOB-12).
 export const LOW_CONFIDENCE=.5
-const ORIGINS=freeze(['mock','device'])
+const ORIGINS=freeze(['mock','device','hive'])
 const FRAME_INK=' .:-=+*#%@'
 
 function pick(value,key,list,fallback){

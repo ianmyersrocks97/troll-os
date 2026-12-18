@@ -80,3 +80,51 @@ export async function connect(page,dir=home){
     }
   }
 }
+
+const VALID_STATES=new Set(['queued','running','paused','cancelled','done','failed'])
+export async function snapshotFromCoordinator(baseUrl,token,fetchImpl=globalThis.fetch){
+  const url=String(baseUrl||'').replace(/\/$/,'')+'/api/forge/snapshot'
+  const res=await fetchImpl(url,{headers:{'X-HG-Token':String(token||'')},cache:'no-store'})
+  if(!res.ok)throw Error('Coordinator forge snapshot HTTP '+res.status)
+  const payload=await res.json()
+  const snap=payload?.snapshot??null
+  if(snap===null)return null
+  check(snap&&snap.source==='forge'&&snap.task==='HIVE-242'&&snap.truth==='live')
+  check(typeof snap.run==='string'&&/^[a-f0-9]{32}$/.test(snap.run))
+  check(Number.isInteger(snap.seq)&&snap.seq>=1)
+  check(VALID_STATES.has(snap.state))
+  check(snap.progress&&Number.isInteger(snap.progress.done)&&Number.isInteger(snap.progress.total)&&snap.progress.done>=0&&snap.progress.done<=snap.progress.total)
+  return snap
+}
+
+export async function connectCoordinator(page,baseUrl,token,{fetchImpl=globalThis.fetch}={}){
+  let previous=0,prior,offline=false
+  return async()=>{
+    try{
+      const event=await snapshotFromCoordinator(baseUrl,token,fetchImpl)
+      if(!event&&!previous){
+        if(offline)await page.evaluate(async()=>(await window.cardReady).restoreForge())
+        offline=false
+        return false
+      }
+      if(!event||event.seq<previous||event.seq===previous&&!isDeepStrictEqual(event,prior))
+        throw Error('Missing or inconsistent checkpoint')
+      if(event.seq===previous&&!offline)return false
+      const ok=await page.evaluate(async({event,restore})=>{
+        const view=await window.cardReady
+        if(!restore&&!view.forgeSnapshot(event))return false
+        if(restore)view.restoreForge()
+        return true
+      },{event,restore:offline&&event.seq===previous})
+      if(!ok)throw Error('Invalid live checkpoint')
+      previous=event.seq
+      prior=event
+      offline=false
+      return true
+    }catch(error){
+      if(!offline&&!page.isClosed())await page.evaluate(async()=>(await window.cardReady).disconnectForge())
+      offline=true
+      throw error
+    }
+  }
+}

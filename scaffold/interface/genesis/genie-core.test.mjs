@@ -77,7 +77,8 @@ test('event contract: real values only, labels cleaned, unknown fields dropped',
     {type:'split',value:1},{type:'split',value:2.5}])
     assert.throws(()=>readEvent(bad,known))
   const bus=createBus(createLibrary(forms))
-  assert.equal(bus.emit({type:'idle'},'hive').ok,false,'HIVE is not wired; only mock and device sources exist')
+  assert.equal(bus.emit({type:'idle'},'hive').ok,true,'HIVE coordinator source is wired')
+  assert.equal(bus.emit({type:'idle'},'untrusted').ok,false,'Untrusted sources remain rejected')
 })
 
 test('BLOB-06: ten states with transition rules',()=>{

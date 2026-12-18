@@ -69,3 +69,17 @@ Decisions recorded from this message:
 - **`D-GPU-FREE` (Flexible local-model GPU/VRAM management):** Any currently loaded local model (such as LM Studio, Ollama, `llama-swap` / `llama-server`) may either be used directly when local inference fits or unloaded/evicted from the GPU whenever VRAM headroom is needed for build workloads, image/3D/audio generation, or tests; record unloaded models and restore the prior LM Studio state after GPU-heavy sessions.
 
 Conductor's reading, not Ian's words: the expanded `D-MULTI-AGENT-SPLIT` and `D-GPU-FREE` operational text above (and retaining Codex CLI from prior `D-THINK-CLI`).
+
+## Owner rulings, 17 Dec 2026 (fifth message — Focus 2 start & Interface Charter)
+
+Ian said:
+
+> Begin focus 2 the correct coach app is r-118
+
+And attached `HexGenieOS_Interface_Charter.md` (saved verbatim to `docs/genesis-1217/v2/HexGenieOS_Interface_Charter.md`).
+
+Decisions recorded from this message:
+
+- **`Q-J` (Canonical `coach-app` branch confirmed):** **`w/r118-recovered`** (`16618a6109a6aefb48bf3fae1441f436c431d279` in `D:\Repos\coach-app`) is the canonical branch for all 6 owner touch-physics boards (`Jelly`, `Pond`, `Paper`, `Quilt`, `Wood`, `Ice`) and phone sensor modules. (`fix/storage-first-ar-20261205` is not used.)
+- **`D-CHARTER` (`HexGenieOS_Interface_Charter.md` binding):** `HexGenieOS_Interface_Charter.md` (Harmonia principles `1A–5B`, Membrane rules `M1–M7`, Step H1 Spine, Proposal gate, provenance log, immediate overrides, P0/P1/P2 egress gate, and Section 12 module annotations + `handsfree_level` reporting) is binding on the interface layer and every tool, running alongside `HexGenieOS-Unified-Build-Plan-v3.md`.
+

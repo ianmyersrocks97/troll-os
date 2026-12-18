@@ -212,7 +212,7 @@ def test_child_env_never_contains_class_b_keys(tmp_path, monkeypatch):
     ledger = tmp_path / "u.jsonl"
     monkeypatch.setenv("OPENAI_API_KEY", "sk-secret")
     calls = _patch_spawn(monkeypatch, _completed(OPENCODE_JSON))
-    cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi")
+    cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class="P2")
     child_env = calls["kwargs"]["env"]
     assert "OPENAI_API_KEY" not in child_env
     assert "sk-secret" not in child_env.values()
@@ -256,14 +256,21 @@ def test_resolve_missing_cli_raises(monkeypatch):
 @pytest.mark.parametrize(
     "provider,expected",
     [
-        ("opencode", ["cli", "run", "-m", "m", "--format", "json", "p"]),
-        ("claude", ["cli", "-p", "p", "--output-format", "json"]),
-        ("codex", ["cli", "exec", "--json", "--skip-git-repo-check", "p"]),
-        ("cursor", ["cli", "--print", "--output-format", "json", "p"]),
+        ("opencode", ["cli", "run", "-m", "m", "--format", "json", "--", "p"]),
+        ("claude", ["cli", "--output-format", "json", "-p", "--", "p"]),
+        ("codex", ["cli", "exec", "--json", "--skip-git-repo-check", "--", "p"]),
+        ("cursor", ["cli", "--print", "--output-format", "json", "--", "p"]),
     ],
 )
 def test_build_argv_non_interactive(provider, expected):
     assert cb.build_argv(["cli"], provider, "m", "p") == expected
+
+
+def test_build_argv_end_terminates_dash_prefixed_prompt():
+    for provider in ("opencode", "claude", "codex", "cursor"):
+        argv = cb.build_argv(["cli"], provider, "m", "--model=gpt-5-paid")
+        sep_idx = argv.index("--")
+        assert argv[sep_idx + 1 :] == ["--model=gpt-5-paid"]
 
 
 # --------------------------------------------------------------------------- token extraction
@@ -339,12 +346,12 @@ def test_observation_absent_raw_is_not_zero():
 def test_run_records_success_at_zero(tmp_path, monkeypatch):
     ledger = tmp_path / "u.jsonl"
     calls = _patch_spawn(monkeypatch, _completed(OPENCODE_JSON))
-    out = cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", task_id="t1")
+    out = cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", task_id="t1", data_class="P2")
 
     assert out["cost_usd"] == 0.0 and out["measured"] is True
     assert out["fresh_input_tokens"] == 76205 and out["output_tokens"] == 29
     assert out["reported_costs"] == {"cost": 0.0} and out["reported_cost_nonzero"] is False
-    assert calls["argv"] == ["fake-cli", "run", "-m", "opencode/iceman-free", "--format", "json", "hi"]
+    assert calls["argv"] == ["fake-cli", "run", "-m", "opencode/iceman-free", "--format", "json", "--", "hi"]
 
     led = cb.usage_ledger.UsageLedger(ledger, cb.ZERO_COST_PRICING)
     assert led.verify_chain() is True
@@ -357,7 +364,7 @@ def test_run_records_success_at_zero(tmp_path, monkeypatch):
 def test_run_nonzero_exit_still_logs_in_finally(tmp_path, monkeypatch):
     ledger = tmp_path / "u.jsonl"
     _patch_spawn(monkeypatch, _completed("", "boom", 2))
-    out = cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi")
+    out = cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class="P2")
     assert out["returncode"] == 2 and out["measured"] is False
 
     led = cb.usage_ledger.UsageLedger(ledger, cb.ZERO_COST_PRICING)
@@ -379,7 +386,7 @@ def test_run_timeout_logs_in_finally_then_raises(tmp_path, monkeypatch):
     monkeypatch.setattr(cb.subprocess, "run", fake_run)
     monkeypatch.setattr(cb, "resolve_executable", lambda provider: ["fake-cli"])
     with pytest.raises(TimeoutError):
-        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", timeout=1)
+        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", timeout=1, data_class="P2")
 
     led = cb.usage_ledger.UsageLedger(ledger, cb.ZERO_COST_PRICING)
     assert led.verify_chain() is True
@@ -397,7 +404,7 @@ def test_run_oserror_logs_in_finally_then_raises(tmp_path, monkeypatch):
     monkeypatch.setattr(cb.subprocess, "run", fake_run)
     monkeypatch.setattr(cb, "resolve_executable", lambda provider: ["fake-cli"])
     with pytest.raises(OSError):
-        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi")
+        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class="P2")
     led = cb.usage_ledger.UsageLedger(ledger, cb.ZERO_COST_PRICING)
     assert led.verify_chain() is True and len(led._iter_records()) == 1
 
@@ -409,7 +416,7 @@ def test_free_provider_reported_nonzero_cost_refused(tmp_path, monkeypatch):
     )
     _patch_spawn(monkeypatch, _completed(text))
     with pytest.raises(PermissionError, match="free provider"):
-        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi")
+        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class="P2")
     led = cb.usage_ledger.UsageLedger(ledger, cb.ZERO_COST_PRICING)
     assert led.verify_chain() is True and led.totals()["usd_measured"] == 0.0
 
@@ -417,7 +424,7 @@ def test_free_provider_reported_nonzero_cost_refused(tmp_path, monkeypatch):
 def test_subscription_notional_cost_is_surfaced_not_billed(tmp_path, monkeypatch):
     ledger = tmp_path / "u.jsonl"
     _patch_spawn(monkeypatch, _completed(CLAUDE_JSON))
-    out = cb.run_cli(ledger, "claude", "claudeAgent/claude-opus-5-5", "hi")
+    out = cb.run_cli(ledger, "claude", "claudeAgent/claude-opus-5-5", "hi", data_class="P2")
     assert out["reported_cost_nonzero"] is True
     assert out["reported_costs"]["total_cost_usd"] == pytest.approx(0.0123)
     assert out["cost_usd"] == 0.0
@@ -444,11 +451,13 @@ def test_cli_run_success(tmp_path, monkeypatch, capsys):
             "t1",
             "--prompt",
             "hi",
+            "--data-class",
+            "P2",
         ]
     )
     assert rc == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["cost_usd"] == 0.0 and payload["task_id"] == "t1"
+    assert payload["cost_usd"] == 0.0 and payload["task_id"] == "t1" and payload["data_class"] == "P2"
 
 
 def test_cli_run_nonzero_exit_returns_1(tmp_path, monkeypatch, capsys):
@@ -456,7 +465,7 @@ def test_cli_run_nonzero_exit_returns_1(tmp_path, monkeypatch, capsys):
     _patch_spawn(monkeypatch, _completed("", "boom", 3))
     rc = cb.main(
         ["run", "--ledger", str(ledger), "--provider", "opencode",
-         "--model", "opencode/iceman-free", "--prompt", "hi"]
+         "--model", "opencode/iceman-free", "--prompt", "hi", "--data-class", "P2"]
     )
     assert rc == 1
     assert json.loads(capsys.readouterr().out)["returncode"] == 3
@@ -482,7 +491,7 @@ def test_cli_run_missing_cli_returns_3(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cb, "resolve_executable", missing)
     rc = cb.main(
         ["run", "--ledger", str(ledger), "--provider", "cursor",
-         "--model", "cursor/grok-4.7", "--prompt", "hi"]
+         "--model", "cursor/grok-4.7", "--prompt", "hi", "--data-class", "P2"]
     )
     assert rc == 3
     assert "not found" in capsys.readouterr().err
@@ -567,21 +576,21 @@ def test_verify_positive_total_with_intact_chain_returns_1(tmp_path, capsys):
             "claude",
             "claudeAgent/claude-sonnet-5-5",
             CLAUDE_JSON,
-            ["fake-cli", "-p", "hi", "--output-format", "json"],
+            ["fake-cli", "--output-format", "json", "-p", "--", "hi"],
             (100, 7, 5, 9),
         ),
         (
             "codex",
             "codex/gpt-6.3-astra",
             OPENAI_JSON,
-            ["fake-cli", "exec", "--json", "--skip-git-repo-check", "hi"],
+            ["fake-cli", "exec", "--json", "--skip-git-repo-check", "--", "hi"],
             (40, 10, 0, 20),
         ),
         (
             "cursor",
             "cursor/grok-4.7",
             OPENAI_JSON,
-            ["fake-cli", "--print", "--output-format", "json", "hi"],
+            ["fake-cli", "--print", "--output-format", "json", "--", "hi"],
             (40, 10, 0, 20),
         ),
     ],
@@ -591,7 +600,7 @@ def test_run_routes_each_cli_provider_through_ledger(
 ):
     ledger = tmp_path / (provider + ".jsonl")
     calls = _patch_spawn(monkeypatch, _completed(payload))
-    out = cb.run_cli(ledger, provider, model, "hi")
+    out = cb.run_cli(ledger, provider, model, "hi", data_class="P2")
 
     assert calls["argv"] == expected_argv
     assert (
@@ -654,5 +663,19 @@ def test_module_entrypoint_runs():
 def test_run_closes_child_stdin(tmp_path, monkeypatch):
     ledger = tmp_path / "u.jsonl"
     calls = _patch_spawn(monkeypatch, _completed(OPENCODE_JSON))
-    cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi")
+    cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class="P2")
     assert calls["kwargs"].get("stdin") == subprocess.DEVNULL
+
+
+@pytest.mark.parametrize("bad_class", [None, "", "P0", "P1"])
+def test_egress_gate_blocks_untagged_p0_and_p1_before_spawn(tmp_path, monkeypatch, bad_class):
+    ledger = tmp_path / "blocked.jsonl"
+
+    def boom(*args, **kwargs):
+        raise AssertionError("must not resolve or spawn on blocked data class")
+
+    monkeypatch.setattr(cb.subprocess, "run", boom)
+    monkeypatch.setattr(cb, "resolve_executable", boom)
+    with pytest.raises(PermissionError):
+        cb.run_cli(ledger, "opencode", "opencode/iceman-free", "hi", data_class=bad_class)
+    assert not ledger.exists()

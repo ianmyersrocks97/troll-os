@@ -18,7 +18,7 @@ const sha=b=>createHash('sha256').update(b).digest('hex')
 test('Vendored owner files match the hashes recorded in NOTICE.md',()=>{
   const notice=readFileSync(new URL('vendor/coach-portal/NOTICE.md',here),'utf8')
   const rows=[...notice.matchAll(/^\| `([\w.-]+\.mjs)`[^\n]*?`([0-9a-f]{64})`/gm)]
-  assert.equal(rows.length,2)
+  assert.equal(rows.length,11)
   for(const [,name,hash] of rows)assert.equal(sha(readFileSync(new URL('vendor/coach-portal/'+name,here))),hash,name)
   assert.match(readFileSync(new URL('vendor/coach-portal/portal-board-jelly.mjs',here),'utf8'),/AGPL-3\.0-or-later/)
 })

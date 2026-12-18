@@ -1,0 +1,88 @@
+"""Harmonia data-class tagging and fail-closed egress gate.
+
+Enforces Charter M2 (body-and-mind P0 data stays home), §3A (on-device state),
+§5.1 (data classes P0/P1/P2; untagged requests default to P0), and §10.3
+(free/remote routes capped at P2). Zero telemetry or network access.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable
+
+HANDSFREE_LEVEL = "H0"  # Step H1 spine only; H2 voice layer arrives in Focus 4
+
+VALID_DATA_CLASSES: tuple[str, ...] = ("P0", "P1", "P2")
+DEFAULT_REMOTE_MAX_CLASS = "P2"
+
+
+def normalize_data_class(data_class: str | None) -> str:
+    """Normalize a data-class tag; untagged (None/blank) defaults strictly to P0 (§5.1)."""
+    if data_class is None:
+        return "P0"
+    if not isinstance(data_class, str):
+        raise ValueError(f"invalid data_class type: {type(data_class).__name__}")
+    cleaned = data_class.strip().upper()
+    if not cleaned:
+        return "P0"
+    if cleaned not in VALID_DATA_CLASSES:
+        raise ValueError(f"unknown data_class {data_class!r}; expected one of {VALID_DATA_CLASSES}")
+    return cleaned
+
+
+def check_egress(
+    route_name: str,
+    data_class: str | None = None,
+    *,
+    is_local: bool,
+    route_max_class: str = DEFAULT_REMOTE_MAX_CLASS,
+    opted_in_p1: bool = False,
+    membrane: Any = None,
+    provenance_hook: Callable[[dict[str, Any]], Any] | None = None,
+) -> str:
+    """Validate whether a route may carry the tagged data class.
+
+    Fail-closed rules (Charter M2, §5.1, §10.3):
+      - Untagged (None/empty) is treated as P0.
+      - Local routes (loopback/on-device) may process P0, P1, and P2.
+      - Remote routes NEVER accept P0.
+      - Remote routes only accept P1 when explicitly opted in, route_max_class == 'P1', AND a provenance recorder is attached.
+      - Remote routes with route_max_class == 'P2' allow P2 only.
+    """
+    normalized = normalize_data_class(data_class)
+    cap = normalize_data_class(route_max_class)
+
+    if is_local:
+        return normalized
+
+    if normalized == "P0":
+        raise PermissionError(
+            f"M2/5.1: P0 or untagged data may never leave the machine (route={route_name!r})"
+        )
+
+    if normalized == "P1":
+        if not opted_in_p1:
+            raise PermissionError(
+                f"5.1: P1 personal work requires explicit per-route opt-in before leaving machine (route={route_name!r})"
+            )
+        if cap != "P1":
+            raise PermissionError(
+                f"10.3: remote route {route_name!r} has cap {cap!r}; remote P1 egress requires route_max_class='P1'"
+            )
+        if membrane is not None:
+            membrane.record_egress_provenance(route_name, normalized)
+        elif callable(provenance_hook):
+            provenance_hook({
+                "route": route_name,
+                "data_class": normalized,
+                "rule_id": "egress.p1_opt_in",
+                "opted_in_p1": True,
+            })
+        else:
+            raise PermissionError(
+                f"5.1: remote P1 egress on route {route_name!r} requires a Membrane or provenance recorder"
+            )
+        return normalized
+
+    # normalized == "P2": allowed on remote routes unless route itself is capped strictly at P0
+    if cap == "P0":
+        raise PermissionError(f"5.1: route {route_name!r} has data_class_max=P0")
+    return normalized

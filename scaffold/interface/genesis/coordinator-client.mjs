@@ -1,0 +1,167 @@
+// Charter: 1A, 3A, 3B, 5A, 5B, M1-M5 (HANDSFREE_LEVEL = H0).
+// Loopback HIVE Coordinator client with strict file:// offline dormancy.
+// Sends per-session X-HG-Token in headers only (never in query strings; never uses EventSource).
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
+
+function bytesToBase64(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
+  if (typeof Buffer === 'function') return Buffer.from(bytes).toString('base64')
+  let bin = ''
+  const chunk = 0x8000
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk))
+  }
+  return btoa(bin)
+}
+
+export function readCoordinatorMeta(doc = globalThis.document, loc = globalThis.location) {
+  if (!loc || loc.protocol !== 'http:' || !LOOPBACK_HOSTS.has(loc.hostname)) return null
+  const content = doc?.querySelector?.('meta[name="hg-coordinator"]')?.getAttribute?.('content')
+  if (!content) return null
+  let parsed
+  try { parsed = JSON.parse(content) } catch { return null }
+  if (!parsed || typeof parsed !== 'object' || typeof parsed.baseUrl !== 'string' || typeof parsed.token !== 'string') return null
+  const token = parsed.token.trim()
+  if (!token) return null
+  let url
+  try { url = new URL(parsed.baseUrl) } catch { return null }
+  if (url.protocol !== 'http:' || !LOOPBACK_HOSTS.has(url.hostname) || url.username || url.password) return null
+  return Object.freeze({baseUrl: url.origin, token})
+}
+
+export function createCoordinatorClient({doc = globalThis.document, loc = globalThis.location, fetchImpl} = {}) {
+  const meta = readCoordinatorMeta(doc, loc)
+  const offlineErr = () => Error('Offline mode: no local HIVE Coordinator')
+
+  async function req(path, {method = 'GET', body, rawResponse = false} = {}) {
+    if (!meta) throw offlineErr()
+    const fn = fetchImpl ?? globalThis.fetch
+    const headers = {'X-HG-Token': meta.token}
+    const init = {method, headers, cache: 'no-store'}
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+      init.body = JSON.stringify(body)
+    }
+    const res = await fn(meta.baseUrl + path, init)
+    if (!res.ok) {
+      let detail = `HTTP ${res.status}`
+      try {
+        const j = await res.json()
+        if (j?.detail) detail = String(j.detail)
+      } catch {}
+      const err = Error(detail)
+      err.status = res.status
+      throw err
+    }
+    return rawResponse ? res : res.json()
+  }
+
+  return {
+    isLive: () => meta !== null,
+    get baseUrl() { return meta?.baseUrl ?? null },
+    health: () => req('/api/health'),
+    snapshot: () => req('/api/snapshot'),
+    forgeSnapshot: () => req('/api/forge/snapshot'),
+    listTasks: () => req('/api/tasks'),
+    createTask: body => req('/api/tasks', {method: 'POST', body}),
+    getTask: id => req(`/api/tasks/${encodeURIComponent(id)}`),
+    patchTask: (id, body) => req(`/api/tasks/${encodeURIComponent(id)}`, {method: 'PATCH', body}),
+    async uploadFile(id, name, bytesOrB64) {
+      let b64
+      if (typeof bytesOrB64 === 'string') b64 = bytesOrB64
+      else if (bytesOrB64 && typeof bytesOrB64.arrayBuffer === 'function') b64 = bytesToBase64(await bytesOrB64.arrayBuffer())
+      else b64 = bytesToBase64(bytesOrB64)
+      return req(`/api/tasks/${encodeURIComponent(id)}/files`, {method: 'POST', body: {name, data_b64: b64}})
+    },
+    startBatch: id => req(`/api/tasks/${encodeURIComponent(id)}/batch/start`, {method: 'POST'}),
+    pauseBatch: id => req(`/api/tasks/${encodeURIComponent(id)}/batch/pause`, {method: 'POST'}),
+    resumeBatch: id => req(`/api/tasks/${encodeURIComponent(id)}/batch/resume`, {method: 'POST'}),
+    revokeTask: id => req(`/api/tasks/${encodeURIComponent(id)}/revoke`, {method: 'POST'}),
+    async downloadOutput(id, itemId) {
+      const res = await req(`/api/tasks/${encodeURIComponent(id)}/outputs/${encodeURIComponent(itemId)}`, {rawResponse: true})
+      const buf = new Uint8Array(await res.arrayBuffer())
+      const type = res.headers?.get?.('content-type') || 'application/octet-stream'
+      return {bytes: buf, type, blob: typeof Blob === 'function' ? new Blob([buf], {type}) : null}
+    },
+    saveTile: (id, name, editable = []) => req(`/api/tasks/${encodeURIComponent(id)}/tile`, {method: 'POST', body: {name, editable}}),
+    listTiles: () => req('/api/tiles'),
+    async runTile(tileId, files, goal) {
+      const payloadFiles = []
+      for (const f of files) {
+        let b64
+        if (typeof f.data_b64 === 'string') b64 = f.data_b64
+        else if (f.bytes instanceof Uint8Array || f.bytes instanceof ArrayBuffer || ArrayBuffer.isView(f.bytes)) b64 = bytesToBase64(f.bytes)
+        else if (f.blob && typeof f.blob.arrayBuffer === 'function') b64 = bytesToBase64(await f.blob.arrayBuffer())
+        else if (typeof f.arrayBuffer === 'function') b64 = bytesToBase64(await f.arrayBuffer())
+        else throw Error('Missing file bytes')
+        payloadFiles.push({name: f.name || 'photo.png', data_b64: b64})
+      }
+      return req(`/api/tiles/${encodeURIComponent(tileId)}/run`, {method: 'POST', body: {goal, files: payloadFiles}})
+    },
+    listRoles: () => req('/api/roles'),
+    registerRole: role => req('/api/roles', {method: 'POST', body: role}),
+    setPresenter: presenter => req('/api/presenter', {method: 'PUT', body: {presenter}}),
+    submitProposal: proposal => req('/api/harmonia/proposals', {method: 'POST', body: proposal}),
+    harmoniaWhy: provenanceId => req(provenanceId != null ? `/api/harmonia/why?provenance_id=${encodeURIComponent(String(provenanceId))}` : '/api/harmonia/why'),
+    harmoniaOverride: (kind, provenanceId = null, ruleId = null) => req('/api/harmonia/override', {method: 'POST', body: {kind, provenance_id: provenanceId, rule_id: ruleId}}),
+    harmoniaState: patch => req('/api/harmonia/state', {method: 'POST', body: patch}),
+    harmoniaFlush: () => req('/api/harmonia/flush', {method: 'POST'}),
+    harmoniaIntent: (intent, doneWhen = '') => req('/api/harmonia/intent', {method: 'POST', body: {intent, done_when: doneWhen}}),
+    harmoniaCloseIntent: (id, outcome = 'done') => req('/api/harmonia/intent/close', {method: 'POST', body: {id, outcome}}),
+    stopNow: () => req('/api/stop', {method: 'POST'}),
+
+    connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
+      if (!meta) return () => {}
+      const fn = fetchImpl ?? globalThis.fetch
+      let closed = false
+      let controller = null
+      let retryTimer = 0
+
+      async function pump() {
+        while (!closed) {
+          controller = new AbortController()
+          try {
+            const res = await fn(meta.baseUrl + '/api/events', {
+              headers: {'X-HG-Token': meta.token, Accept: 'text/event-stream'},
+              signal: controller.signal,
+              cache: 'no-store',
+            })
+            if (!res.ok || !res.body) throw Error('SSE failed: HTTP ' + res.status)
+            const reader = res.body.getReader()
+            const dec = new TextDecoder()
+            let buf = ''
+            while (!closed) {
+              const {done, value} = await reader.read()
+              if (done) break
+              buf += dec.decode(value, {stream: true}).replaceAll('\r\n', '\n')
+              let idx
+              while ((idx = buf.indexOf('\n\n')) !== -1) {
+                const rawEvent = buf.slice(0, idx)
+                buf = buf.slice(idx + 2)
+                for (const line of rawEvent.split('\n')) {
+                  if (!line.startsWith('data:')) continue
+                  const jsonStr = line.slice(5).trim()
+                  if (!jsonStr) continue
+                  try { onEvent(JSON.parse(jsonStr)) } catch {}
+                }
+              }
+            }
+          } catch (err) {
+            if (closed || err?.name === 'AbortError') break
+            onError?.(err)
+          }
+          if (closed || !(reconnectMs > 0)) break
+          await new Promise(r => { retryTimer = setTimeout(r, reconnectMs) })
+        }
+      }
+
+      pump()
+      return () => {
+        closed = true
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0 }
+        try { controller?.abort() } catch {}
+      }
+    },
+  }
+}

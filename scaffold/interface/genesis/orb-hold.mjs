@@ -1,9 +1,10 @@
+// Charter: 3B offline / M4 stop / R7 + Q-H + Q-J (HANDSFREE_LEVEL = H0).
 // Stage 1A, "the orb you can hold". Wires the living window (interaction 1),
-// the owner's jelly board (2), the trail tool (3), connected cards (18), the
+// the owner's six touch-physics boards (2), the trail tool (3), connected cards (18), the
 // four motion modes and the accessible paths (ability 9) into the existing
 // engine through one hook object. Needs no language model and no network.
 import {HOLD} from './hold-settings.mjs'
-import {createSkin} from './touch-skin.mjs'
+import {createSkin,BOARD_MATERIALS} from './touch-skin.mjs'
 import {createLivingWindow} from './living-window.mjs'
 import {MODES,MODE_LABELS,createGovernor,createPoseCache,poseKey,poseTime,shifter} from './motion-modes.mjs'
 import {createArc,cropFrame,planTool,paintTool,frameShares} from './trail-tool.mjs'
@@ -11,15 +12,17 @@ import {createCards} from './card-springs.mjs'
 import {el,p,h,row,button,choice,store,restored,say} from './controls.mjs'
 
 const READING=['plain','standard'],TARGETS=['standard','large','largest']
-const fallback={mode:'full3d',reading:'standard',target:'standard',haptic:true,shift:HOLD.tilt.shift,tilt:true}
+const fallback={mode:'full3d',reading:'standard',target:'standard',haptic:true,shift:HOLD.tilt.shift,tilt:true,material:'jelly'}
 export function readHoldPrefs(s){
   const v=JSON.parse(s)
   if(!MODES.includes(v?.mode)||!READING.includes(v.reading)||!TARGETS.includes(v.target)||typeof v.haptic!=='boolean'||!HOLD.tilt.shifts.includes(v.shift))
     throw Error('Invalid hold settings')
-  // tilt (Stage 1B, Local control): absent in settings saved before it existed.
+  // tilt (Stage 1B, Local control) & material (Focus 2): absent in earlier saved settings.
   if(Object.hasOwn(v,'tilt')&&typeof v.tilt!=='boolean')throw Error('Invalid hold settings')
+  if(Object.hasOwn(v,'material')&&!BOARD_MATERIALS.includes(v.material))throw Error('Invalid hold settings')
   const out={mode:v.mode,reading:v.reading,target:v.target,haptic:v.haptic,shift:v.shift}
   if(Object.hasOwn(v,'tilt'))out.tilt=v.tilt
+  if(Object.hasOwn(v,'material'))out.material=v.material
   return out
 }
 // Reading level changes the words, never the controls.
@@ -47,7 +50,7 @@ export function createHold({doc=globalThis.document,view=globalThis,skin:given=n
   const knobs={...HOLD,tilt:{...HOLD.tilt,shift:prefs.shift}}
   const governor=createGovernor({chosen:prefs.mode==='still'?'still':prefs.mode})
   const poses=createPoseCache()
-  const skin=given||createSkin();skin.haptic=prefs.haptic
+  const skin=given||createSkin({provider:prefs.material||'jelly'});skin.haptic=prefs.haptic
   let jellyLive=false,engine=null,api=null,tracing=false,planPending=false,tool=null,toolPoints=null,toolStale=false,toolStart=0,shares=null,live=null
   // The hold page is the only place the window, the jelly and the tool run.
   const onHold=()=>api?.state.page==='hold'
@@ -135,6 +138,7 @@ export function createHold({doc=globalThis.document,view=globalThis,skin:given=n
       }
     },
     get lean(){return governor.active==='lean3d'},
+    get material(){return skin.provider},
     get page(){return api?.state.page??null},
     get still(){return governor.chosen==='still'},
     get stats(){
@@ -358,6 +362,14 @@ export function createHold({doc=globalThis.document,view=globalThis,skin:given=n
         button('Lean left',lean(-1,0)),button('Lean right',lean(1,0)),button('Lean up',lean(0,1)),button('Lean down',lean(0,-1)),button('Centre',lean(0,0))),
       choice('Tilt strength (proposed)',String(prefs.shift),HOLD.tilt.shifts.map(s=>[String(s),(s*100).toFixed(1)+'% of width']),v=>{prefs.shift=knobs.tilt.shift=+v;save()}),
       h('Touch with weight'),
+      choice('Physics board',skin.provider,[
+        ['jelly','Jelly (wobble)'],['water','Pond (water)'],['paper','Paper (graph sheet)'],
+        ['cloth','Quilt (cloth)'],['fire','Wood (fire embers)'],['crystal','Ice (crystal cracks)']
+      ],v=>{
+        rest('board');prefs.material=v;save()
+        skin.setProvider(v).then(()=>engine?.wake())
+        announce('Physics board: '+v+'.')
+      }),
       p('Art test sequence: each step is also a switch path for the gesture.','quiet'),
       row(...Object.keys(beats).map(k=>button(k==='return'?'Return to orb':k[0].toUpperCase()+k.slice(1),beats[k]))),
       h('A trail that becomes a tool'),p(c.trace,'quiet'),

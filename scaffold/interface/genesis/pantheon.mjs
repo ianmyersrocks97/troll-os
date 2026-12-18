@@ -1,7 +1,6 @@
-// S7 Pantheon Map. Replaces places.mjs map(): `const map=createMap(api,change,re)`, then call
-// `map()` for an array of DOM nodes. Local only: no network, no storage of its own and no
-// permission changes. Names go through change() (readLook validates every label), so a bad
-// value can never reach state. Nothing here claims a model is running (G-12).
+// Charter: 4B, M3, D-PANTHEON-ROSTER (HANDSFREE_LEVEL = H0).
+// S7 Pantheon Map + declarative Forge RoleRoster. Places.mjs map(): `const map=createMap(api,change,re)`, then call
+// `map()` for an array of DOM nodes. Nothing here grants membrane privilege or alters egress.
 import {fileButton,el,p,h,row,choice,input,button,upload,download,say} from './controls.mjs'
 import {themes,roles,characteristics,placeRole,makeLook,readLook,placeSubareas,mappingChoices} from './world.mjs'
 
@@ -195,4 +194,67 @@ export function createMap(api,change,re){
     draw()
     return [root]
   }
+}
+
+export function forgeRolesSection(api){
+  const reg=api.roleRegistry
+  if(!reg)return []
+  const coord=api.coordinator
+  const box=el('section',{className:'forgeRoster',id:'forgeRoster','aria-label':'Forge Role Roster'})
+  const drawRoster=()=>{
+    const list=reg.list()
+    const cards=list.map(r=>{
+      const card=el('div',{className:'hold-frame'},
+        el('strong',{},r.display_name+' ('+r.id+') · '+r.title),
+        p('Skill tree: '+r.skill_tree_id+' · Skin: '+r.theme_skin+' · Scopes: '+(r.allowed_scopes.join(', ')||'none'),'quiet'))
+      card.dataset.role=r.id
+      return card
+    })
+    const idBox=el('input',{placeholder:'role-id (e.g. audio-lab)',maxLength:32,'aria-label':'New role id'})
+    const nameBox=el('input',{placeholder:'Display name (e.g. Orpheus)',maxLength:40,'aria-label':'New role display name'})
+    const titleBox=el('input',{placeholder:'Title (e.g. Stem Mastering)',maxLength:60,'aria-label':'New role title'})
+    const scopesBox=el('input',{value:'audio.master',maxLength:80,'aria-label':'Allowed scopes (comma separated)'})
+    const addBtn=button('Add Forge role',async()=>{
+      const scopes=scopesBox.value.split(',').map(s=>s.trim()).filter(Boolean)
+      const def={
+        id:idBox.value.trim(),
+        display_name:nameBox.value.trim(),
+        title:titleBox.value.trim()||nameBox.value.trim(),
+        skill_tree_id:'tree.'+idBox.value.trim().replaceAll('-','_'),
+        theme_skin:'pond',
+        default_pose:'resting',
+        allowed_scopes:scopes.length?scopes:['task.custom'],
+      }
+      try{
+        if(coord?.isLive?.()){
+          const res=await coord.registerRole(def)
+          if(res?.roles)reg.sync(res.roles)
+          else reg.register(res?.role||def)
+        }else{
+          reg.register(def)
+        }
+        drawRoster()
+        say('Registered Forge role '+def.display_name+' ('+def.id+').')
+      }catch(e){
+        say(e.message)
+      }
+    },'primary')
+    const form=el('fieldset',{className:'hold-frame',id:'addForgeRole'},el('legend',{},'Register extensible Forge role (M3 checked)'),
+      el('label',{className:'line'},'Role id',idBox),
+      el('label',{className:'line'},'Display name',nameBox),
+      el('label',{className:'line'},'Title',titleBox),
+      el('label',{className:'line'},'Scopes',scopesBox),
+      row(addBtn))
+    box.replaceChildren(
+      h('Forge roles ('+list.length+')'),
+      p('Declarative Pantheon roster shared with HIVE Store. Roles cannot grant membrane or egress privilege.','quiet'),
+      ...cards,
+      form,
+    )
+  }
+  drawRoster()
+  if(coord?.isLive?.()){
+    coord.listRoles().then(res=>{if(res?.roles){reg.sync(res.roles);if(box.isConnected)drawRoster()}}).catch(()=>{})
+  }
+  return [box]
 }
