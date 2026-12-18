@@ -6,6 +6,13 @@ M7 (no pull-back mechanics: streaks, countdowns, scarcity, loss framing),
 1A (finite containers & intent anchors), 2B (somatic interruption budgets),
 3A (local SQLite & Markdown state), 5A (inspectable provenance), and 5B
 (immediate recalibration via spoken/typed overrides).
+
+Focus 4 Lane 1 (Charter Steps H3/H4/H5, HV4-05) adds: rotation sync into control_state and
+rotation-gated delivery (HV4-05: CONSOLIDATING/DORMANT/OVERRIDE deliver critical only, the rest
+batched; hive background work always allowed, Charter §2.1), quiet mode / later / wind down
+closed-grammar overrides (Charter §3.3, 2B, 1B), a bounded morning digest (2B, 1A), "What was I
+doing?" readback (1A, Step H3) and bounded proposal listing (1A). Pure deterministic Python; no
+model, network or cloud SDK imports.
 """
 from __future__ import annotations
 
@@ -13,6 +20,7 @@ import json
 import math
 import re
 import secrets
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -21,15 +29,21 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .egress import VALID_DATA_CLASSES
 from .schema import init_vault_db, local_now_iso
+from .state_engine import rotation_for_state
 
-HANDSFREE_LEVEL = "H0"  # Spine + closed-grammar override methods; H2 voice bus wired in Focus 4
+# H3: every core-loop method here (stop, why, overrides, intent readback, digest, wind down) needs zero
+# device contact and no network; the Wyoming voice bus that speaks them is the separate H2 voice lane.
+HANDSFREE_LEVEL = "H3"
 
 VALID_MODES = frozenset({"deep_focus", "light_work", "transition", "fatigued", "wind_down", "rest", "away"})
 VALID_SOLAR_PHASES = frozenset({"morning", "day", "evening", "night"})
 VALID_KINDS = frozenset({"speak", "show", "act_env", "ask_approval", "nudge", "digest_item"})
 VALID_INTERRUPTIONS = frozenset({"critical", "timely", "batch", "digest"})
 VALID_RISK_TIERS = frozenset({0, 1, 2, 3})
-VALID_OVERRIDES = frozenset({"stop", "not_now", "too_much", "manual_mode", "auto_mode", "undo"})
+VALID_OVERRIDES = frozenset({
+    "stop", "not_now", "too_much", "manual_mode", "auto_mode", "undo",
+    "go_quiet", "speak_again", "later", "wind_down",  # Charter §3.3 (2B, 1B)
+})
 VALID_OUTCOMES = frozenset({"done", "paused", "abandoned"})
 
 # M7: Pull-back mechanics are permanently prohibited.
@@ -47,6 +61,10 @@ _TOO_MUCH_STEP = 0.5
 _DEFAULT_RULE_THRESHOLD = 0.5
 _ALLOWED_MEMBRANE_ACTORS = frozenset({"user", "harmonia"})
 OWNER_CRITICAL_RULES: frozenset[str] = frozenset({"safety.emergency", "safety.stop", "system.emergency"})
+# Settings live as reserved rule_weight rows so encrypted SQLCipher vaults need no schema migration.
+SETTING_PREFIX = "__setting__."
+QUIET_MODE_RULE = SETTING_PREFIX + "quiet_mode"  # threshold 1.0 = quiet, 0.0 = speak
+_LIST_LIMIT_MAX = 200
 
 
 def derive_rank(scaffolding_rows: Any) -> dict[str, str]:
@@ -136,6 +154,8 @@ def validate_proposal(raw: Any) -> dict[str, Any]:
     signals = provenance.get("signals")
     if not isinstance(rule_id, str) or not re.fullmatch(r"[A-Za-z0-9._:-]{1,80}", rule_id):
         raise ValueError("5A: provenance.rule_id is required")
+    if rule_id.startswith(SETTING_PREFIX):
+        raise ValueError("M3: reserved settings rule_id may not appear in a Proposal")
     if not isinstance(why_plain, str) or not why_plain.strip():
         raise ValueError("5A: provenance.why_plain is required")
     if _word_count(why_plain) > 25:
@@ -313,6 +333,20 @@ class Membrane:
                 """,
                 (now, next_mode, next_solar, next_cycle, next_fatigue, next_stress, next_lock),
             )
+            # HV4-05: rotation is a derived view over mode + manual_lock; keep Stop/Offline/generation.
+            ctl = self.conn.execute("SELECT * FROM control_state ORDER BY id DESC LIMIT 1").fetchone()
+            self.conn.execute(
+                "INSERT INTO control_state (ts, rotation, manual_lock, stop_latched, offline_switch, generation) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    now,
+                    rotation_for_state(next_mode, next_lock),
+                    next_lock,
+                    int(ctl["stop_latched"]) if ctl else 0,
+                    int(ctl["offline_switch"]) if ctl else 0,
+                    int(ctl["generation"]) if ctl else 0,
+                ),
+            )
             if next_mode == "transition" and cur.get("mode") != "transition":
                 # New cycle transition resets interruption budget (Section 6: 2 per cycle) and expires not_now deferrals.
                 self.conn.execute(
@@ -345,6 +379,21 @@ class Membrane:
     def rule_weight(self, rule_id: str) -> dict[str, Any] | None:
         row = self.conn.execute("SELECT * FROM rule_weight WHERE rule_id = ?", (rule_id,)).fetchone()
         return dict(row) if row else None
+
+    # --- Charter §3.3 "Go quiet" / "Speak again" (2B) ----------------------------------------
+    def is_quiet_mode(self) -> bool:
+        rw = self.rule_weight(QUIET_MODE_RULE)
+        return bool(rw) and float(rw["threshold"]) >= 1.0
+
+    def set_quiet_mode(self, enabled: bool, actor: str = "user") -> bool:
+        """Speech output off (True) or on (False). M3: HIVE may not change it."""
+        self._require_non_hive_actor(actor)
+        self._upsert_rule_weight(QUIET_MODE_RULE, 1.0 if enabled else 0.0, actor)
+        return self.is_quiet_mode()
+
+    def hive_background_allowed(self) -> bool:
+        """Charter §2.1 / HV4-05: rotation gates the human-facing membrane only, never hive background work."""
+        return True
 
     def _current_budget(self) -> dict[str, Any]:
         row = self.conn.execute("SELECT * FROM interruption_budget ORDER BY cycle_start_ts DESC LIMIT 1").fetchone()
@@ -427,9 +476,12 @@ class Membrane:
         if not is_owner_critical and score < threshold:
             decision = "dropped"
             reason = f"suppressed by rule_weight ({score:.2f} < {threshold:.2f})"
-        elif not is_owner_critical and bio["manual_lock"]:
-            decision = "batched" if eff_class in ("timely", "batch") else "dropped"
-            reason = "manual_lock active (M5)"
+        elif not is_owner_critical and rotation_for_state(bio["mode"], bio["manual_lock"]) != "ACTIVE":
+            # HV4-05 + M5: CONSOLIDATING / DORMANT / OVERRIDE deliver critical only; the rest waits for
+            # the next transition or the morning digest. Never delivered directly.
+            rotation = rotation_for_state(bio["mode"], bio["manual_lock"])
+            decision = "batched"
+            reason = "manual_lock active (M5)" if rotation == "OVERRIDE" else f"{rotation} rotation holds non-critical items (HV4-05)"
         elif is_owner_critical:
             if prop["risk_tier"] >= 2:
                 decision = "awaiting_confirm"
@@ -518,6 +570,11 @@ class Membrane:
         rows = self.conn.execute(
             "SELECT * FROM proposal WHERE decision = 'batched' ORDER BY ts ASC, id ASC"
         ).fetchall()
+        delivered = self._deliver_rows(rows, now)
+        return {"delivered": delivered, "count": len(delivered), "end_of_batch": True, "ts": now}
+
+    def _deliver_rows(self, rows: Any, now: str) -> list[dict[str, Any]]:
+        """Deliver batched rows as one finite batch, each with a provenance row (1A, 2B, 5A)."""
         delivered: list[dict[str, Any]] = []
         with self.conn:
             for row in rows:
@@ -576,7 +633,32 @@ class Membrane:
                         "payload": payload,
                     }
                 )
-        return {"delivered": delivered, "count": len(delivered), "end_of_batch": True, "ts": now}
+        return delivered
+
+
+    def morning_digest(self, *, max_items: int = 50, actor: str = "user") -> dict[str, Any]:
+        """2B + 1A: overnight/away items arrive as one finite, bounded digest that always ends."""
+        self._require_non_hive_actor(actor)
+        if type(max_items) is not int or max_items < 1:
+            raise ValueError("1A: max_items must be a positive int")
+        max_items = min(max_items, _LIST_LIMIT_MAX)
+        now = local_now_iso()
+        empty = {"items": [], "count": 0, "total": 0, "truncated": False, "end_of_digest": True, "ts": now}
+        if self.biological_state().get("manual_lock"):
+            return {**empty, "manual_lock": True, "spoken_summary": "Manual mode is on, so the digest waits."}
+        total = int(self.conn.execute("SELECT COUNT(*) FROM proposal WHERE decision = 'batched'").fetchone()[0])
+        rows = self.conn.execute(
+            "SELECT * FROM proposal WHERE decision = 'batched' ORDER BY ts ASC, id ASC LIMIT ?", (max_items,)
+        ).fetchall()
+        items = self._deliver_rows(rows, now)
+        count, rest = len(items), total - len(items)
+        if count == 0:
+            summary = "Nothing waiting. End of digest."
+        else:
+            summary = f"{count} item{'s' if count != 1 else ''} waiting."
+            summary += f" {rest} more held for the next digest." if rest else ""
+            summary += " End of digest."
+        return {**empty, "items": items, "count": count, "total": total, "truncated": rest > 0, "spoken_summary": summary}
 
     def list_proposals(self, decision: str | None = None) -> list[dict[str, Any]]:
         if decision is None:
@@ -584,6 +666,29 @@ class Membrane:
         else:
             rows = self.conn.execute("SELECT * FROM proposal WHERE decision = ? ORDER BY ts ASC", (decision,)).fetchall()
         return [{**dict(r), "payload": json.loads(r["payload_json"])} for r in rows]
+
+    def list_proposals_bounded(self, decision: str | None = None, limit: int = 50, offset: int = 0) -> dict[str, Any]:
+        """1A: every list has an end. Same ordering as list_proposals, one bounded page at a time."""
+        if type(limit) is not int or type(offset) is not int or limit < 1 or offset < 0:
+            raise ValueError("1A: limit must be >= 1 and offset >= 0")
+        limit = min(limit, _LIST_LIMIT_MAX)
+        where, args, order = ("", (), "ts DESC, id DESC") if decision is None else ("WHERE decision = ?", (decision,), "ts ASC, id ASC")
+        total = int(self.conn.execute(f"SELECT COUNT(*) FROM proposal {where}", args).fetchone()[0])
+        rows = self.conn.execute(
+            f"SELECT * FROM proposal {where} ORDER BY {order} LIMIT ? OFFSET ?", (*args, limit, offset)
+        ).fetchall()
+        items = [{**dict(r), "payload": json.loads(r["payload_json"])} for r in rows]
+        return {"items": items, "count": len(items), "total": total, "limit": limit, "offset": offset, "end_of_list": True}
+
+    def _log_action(self, action: str, why_plain: str, rule_id: str, signals: list[Any]) -> int:
+        """5A: provenance row for a membrane-side automated action that has no Proposal."""
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json, override, override_ts) "
+                "VALUES (?, NULL, ?, ?, ?, ?, NULL, NULL)",
+                (local_now_iso(), action, why_plain, rule_id, json.dumps(signals, ensure_ascii=False)),
+            )
+            return int(cur.lastrowid)
 
     def why(self, provenance_id: int | None = None) -> dict[str, Any] | None:
         """Return plain-language provenance for the latest (or specified) automated action (5A)."""
@@ -626,15 +731,25 @@ class Membrane:
             }
 
         if kind in ("manual_mode", "auto_mode"):
+            # M5 + HV4-05: set_biological_state also writes the OVERRIDE/derived rotation to control_state.
             lock = 1 if kind == "manual_mode" else 0
             bio = self.set_biological_state(manual_lock=lock, actor=actor)
-            return {"ok": True, "override": kind, "manual_lock": bio["manual_lock"], "ts": now}
+            return {"ok": True, "override": kind, "manual_lock": bio["manual_lock"],
+                    "rotation": self.control_state()["rotation"], "ts": now}
+
+        if kind in ("go_quiet", "speak_again"):
+            return {"ok": True, "override": kind, "quiet_mode": self.set_quiet_mode(kind == "go_quiet", actor=actor), "ts": now}
+
+        if kind == "wind_down":
+            from .wind_down import run_wind_down  # local import: wind_down imports this module
+
+            return {"ok": True, "override": kind, "snapshot": run_wind_down(self, actor=actor), "ts": now}
 
         target = self.why(provenance_id)
         target_rule = rule_id or (target["rule_id"] if target else None)
         target_prov_id = target["id"] if target else None
 
-        if kind in ("not_now", "too_much", "undo") and target_prov_id is not None:
+        if kind in ("not_now", "too_much", "undo", "later") and target_prov_id is not None:
             with self.conn:
                 self.conn.execute(
                     "UPDATE provenance_log SET override = ?, override_ts = ? WHERE id = ?",
@@ -648,6 +763,17 @@ class Membrane:
                     "INSERT OR REPLACE INTO deferred_rule (rule_id, cycle_start_ts, ts) VALUES (?, ?, ?)",
                     (target_rule, budget["cycle_start_ts"], now),
                 )
+
+        if kind == "later" and target and target.get("proposal_id"):
+            # Charter §3.3 "Later": move the item to the next digest.
+            with self.conn:
+                cur = self.conn.execute(
+                    "UPDATE proposal SET decision = 'batched', decided_ts = ? WHERE id = ? "
+                    "AND decision IN ('delivered', 'awaiting_confirm')",
+                    (now, target["proposal_id"]),
+                )
+            return {"ok": True, "override": kind, "provenance_id": target_prov_id, "rule_id": target_rule,
+                    "moved_to_digest": cur.rowcount > 0, "ts": now}
 
         new_threshold: float | None = None
         if kind == "too_much" and target_rule:
@@ -704,6 +830,21 @@ class Membrane:
             "SELECT * FROM intent_anchor WHERE ended_ts IS NULL ORDER BY id DESC LIMIT 1"
         ).fetchone()
         return dict(row) if row else None
+
+    def readback_intent(self) -> dict[str, Any]:
+        """1A / Step H3: answer "What was I doing?" from the active intent anchor."""
+        a = self.active_intent()
+        if a is None:
+            return {"active": False, "intent": None, "done_when": None, "started_ts": None, "elapsed_minutes": None,
+                    "spoken_summary": "No session intent is set. What are we doing?"}
+        started = datetime.fromisoformat(a["started_ts"])
+        elapsed = max(0, int((datetime.now(started.tzinfo) - started).total_seconds() // 60))
+        summary = f"You were working on: {a['intent']}."
+        if a.get("done_when"):
+            summary += f" Done when {a['done_when']}."
+        summary += f" Started {elapsed} minute{'s' if elapsed != 1 else ''} ago."
+        return {"active": True, "intent": a["intent"], "done_when": a.get("done_when"), "started_ts": a["started_ts"],
+                "elapsed_minutes": elapsed, "spoken_summary": summary}
 
     def close_intent(self, intent_id: int, outcome: str = "done", *, actor: str = "user") -> dict[str, Any]:
         self._require_non_hive_actor(actor)

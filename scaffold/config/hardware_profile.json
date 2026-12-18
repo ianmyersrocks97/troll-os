@@ -170,5 +170,48 @@
       "weights_present": false,
       "sha256_verified": false
     }
+  },
+  "voice_and_media_io": {
+    "charter_step": "H0",
+    "always_on_voice_ram_headroom_gib": 63.91,
+    "voice_compute_policy": "cpu_reserved_0_vram_mib",
+    "audio_inputs": [
+      "Microphone (SplitCam Audio Mixer)",
+      "Microphone (Brio 100)",
+      "Desktop Microphone (Wireless ME RX)",
+      "Microphone (USB Audio Device)",
+      "Microphone (C922 Pro Stream Webcam)"
+    ],
+    "audio_outputs": [
+      "EK220Q E3 (NVIDIA High Definition Audio)",
+      "Realtek Digital Output (Realtek(R) Audio)",
+      "HDMI (Elgato 4K S)"
+    ],
+    "cameras": [
+      "USB Video Device",
+      "Elgato 4K S",
+      "Brio 100"
+    ],
+    "faster_whisper_cache": {
+      "model_id": "Systran/faster-whisper-small.en",
+      "cache_root": "C:\\Users\\ianmy\\.cache\\huggingface\\hub\\models--Systran--faster-whisper-small.en",
+      "device": "cpu",
+      "compute_type": "int8",
+      "offline_load_verified": true
+    },
+    "voicebox": {
+      "path": "D:\\External Tools\\voicebox",
+      "license": "MIT",
+      "loopback_base_url": "http://127.0.0.1:17493"
+    },
+    "ffmpeg": {
+      "version": "9.0-full_build",
+      "process_isolation": "external_subprocess_only_shell_false"
+    },
+    "wyoming_loopback_ports": {
+      "tts": 10200,
+      "stt": 10300,
+      "wake": 10400
+    }
   }
 }

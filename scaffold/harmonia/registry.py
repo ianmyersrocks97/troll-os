@@ -2,6 +2,7 @@
 
 Enforces Charter §10.2 (data_class_max, emits_provenance, handsfree_level,
 interruption_class, risk_tier on every registry entry) and §12 deliverables.
+Focus 4 Lane 1 adds Charter Steps H2-H5 / HV4-05 entries (voice, state engine, wind down, audio).
 """
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from typing import Any
 from .egress import VALID_DATA_CLASSES
 from .membrane import VALID_INTERRUPTIONS, VALID_RISK_TIERS
 
-HANDSFREE_LEVEL = "H0"  # Step H1 local registry validator; H2 voice enters in Focus 4
+HANDSFREE_LEVEL = "H3"  # registry is pure data: no device contact or network needed to validate it
 
 VALID_HANDSFREE_LEVELS = frozenset({"H0", "H1", "H2", "H3"})
 REQUIRED_REGISTRY_FIELDS: tuple[str, ...] = (
@@ -52,10 +53,10 @@ def default_registry_entries() -> list[dict[str, Any]]:
             "role_id": "plan",
             "data_class_max": "P0",
             "emits_provenance": True,
-            "handsfree_level": "H0",
+            "handsfree_level": "H3",
             "interruption_class": "timely",
             "risk_tier": 0,
-            "note": "Step H1 spine; closed-grammar overrides typed/button today, H3 after H2 voice",
+            "note": "Steps H1/H3 + HV4-05: closed-grammar overrides, quiet mode, later, digest, intent readback; rotation-gated",
         },
         {
             "id": "coordinator.photo_batch",
@@ -136,6 +137,76 @@ def default_registry_entries() -> list[dict[str, Any]]:
             "interruption_class": "batch",
             "risk_tier": 1,
             "note": "Focus 3 docs pipeline registry slot; registration only, no pipeline code in this lane",
+        },
+        {
+            "id": "voice.wyoming_loop",
+            "role_id": "sound",
+            "data_class_max": "P0",
+            "emits_provenance": True,
+            "handsfree_level": "H3",
+            "interruption_class": "timely",
+            "risk_tier": 1,
+            "note": "Charter §3.2 Step H2/H3 Wyoming voice bus bound to 127.0.0.1 with offline STT/TTS and <150 ms barge-in",
+        },
+        {
+            "id": "voice.closed_grammar",
+            "role_id": "guard",
+            "data_class_max": "P0",
+            "emits_provenance": True,
+            "handsfree_level": "H3",
+            "interruption_class": "timely",
+            "risk_tier": 0,
+            "note": "Charter §3.3 deterministic phrase matcher (stop/why/not now/go quiet/later/wind down); zero models",
+        },
+        {
+            "id": "harmonia.state_engine",
+            "role_id": "body",
+            "data_class_max": "P0",
+            "emits_provenance": True,
+            "handsfree_level": "H3",
+            "interruption_class": "timely",
+            "risk_tier": 0,
+            "note": "Step H4 + HV4-05: offline solar, focus cycles, ActivityWatch 127.0.0.1, fatigue offer, rotation",
+        },
+        {
+            "id": "harmonia.wind_down",
+            "role_id": "archive",
+            "data_class_max": "P0",
+            "emits_provenance": True,
+            "handsfree_level": "H3",
+            "interruption_class": "timely",
+            "risk_tier": 1,
+            "note": "Step H5: resumable Markdown snapshot (.md.enc in vault), closes session, not now defers one cycle",
+        },
+        {
+            "id": "audio.music_player",
+            "role_id": "sound",
+            "data_class_max": "P0",
+            "emits_provenance": True,
+            "handsfree_level": "H2",
+            "interruption_class": "batch",
+            "risk_tier": 1,
+            "note": "Focus 4 audio library inspection and finite bounded playback queue (Rank 31)",
+        },
+        {
+            "id": "audio.hum_studio",
+            "role_id": "sound",
+            "data_class_max": "P0",
+            "emits_provenance": True,
+            "handsfree_level": "H2",
+            "interruption_class": "timely",
+            "risk_tier": 1,
+            "note": "Focus 4 librosa.pyin hum-to-note analysis and reversible EDL rendering (Rank 32)",
+        },
+        {
+            "id": "audio.narration_pipeline",
+            "role_id": "sound",
+            "data_class_max": "P0",
+            "emits_provenance": True,
+            "handsfree_level": "H2",
+            "interruption_class": "batch",
+            "risk_tier": 1,
+            "note": "Focus 4 external FFmpeg clean/loudnorm and offline faster-whisper SRT/VTT captioning (Rank 33)",
         },
     ]
     return [validate_registry_entry(e) for e in entries]

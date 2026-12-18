@@ -1,6 +1,6 @@
-// Charter: 1A-5B, M1-M7 (HANDSFREE_LEVEL = H0).
+// Charter: 1A-5B, M1-M7, HV4-05, HV4-09 (HANDSFREE_LEVEL = H3).
 // Surface router for all Genesis places, 6 Forge workspaces (map, forge, skills, resources, workorders, controls),
-// Harmonia Membrane/Provenance controls, and Local Control.
+// Harmonia Membrane/Provenance controls, Focus 4 Voice & Audio Studio panels, and Local Control.
 import {fileButton,$,el,p,h,row,line,choice,button,input,say,store,restored,upload,uploadFolder,download,simpleClock} from './controls.mjs'
 import {themes,makeLook,readLook,moods,materials,ramps} from './world.mjs'
 import {createMap,forgeRolesSection} from './pantheon.mjs'
@@ -13,9 +13,11 @@ import {tierPanel} from './tiers.mjs'
 import {createForgeStudio} from './forge-studio.mjs'
 import {createPacks} from './pack-track.mjs'
 import {createRest} from './rest.mjs'
+import {createVoicePanel} from './voice-panel.mjs'
+import {createAudioPanel} from './audio-panel.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
 export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -34,6 +36,8 @@ export function places(api){
   const work=editor()
   const studio=createForgeStudio(api)
   const rest=createRest({navigate,appendToWork:work.appendRest})
+  const voicePanel=createVoicePanel(api)
+  const audioPanel=createAudioPanel(api)
   const back=[]
   let number='',message=restored('message',readText,'')
   let step=restored('step',s=>{const n=JSON.parse(s);return Number.isInteger(n)&&n>=0&&n<=4?n:0},0)
@@ -56,8 +60,8 @@ export function places(api){
       check('Calm mode (0 idle redraw)',state.calm,v=>pref('calm',v)),
       ...api.hold.accessControls(),
       h('Appearance'),row(link('hold'),link('forge'),link('map'),link('packs'),link('text')),
-      h('On this device'),row(link('photo'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
-      p('No external accounts, microphone or background scans. Only files you open are read.','quiet'),
+      h('On this device'),row(link('photo'),link('voice'),link('audio'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
+      p('No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
         rest.settings(),
         p('Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself.'),
@@ -351,7 +355,7 @@ export function places(api){
       p('Forge: '+(api.roleRegistry?.list?.().map(r=>r.display_name).join(', ')||'—')+' · Guild: '+guild.map(g=>g.display_name).join(', ')),
       rankBox,
       h('Data & task revocation'),
-      row(link('control'),link('settings')),
+      row(link('voice'),link('audio'),link('control'),link('settings')),
     ]
   }
   function docsView(api){
@@ -527,6 +531,8 @@ export function places(api){
     }
     if(key==='docs')return docsView(api)
     if(key==='memory')return memoryView(api)
+    if(key==='voice')return voicePanel.panel()
+    if(key==='audio')return audioPanel.panel()
     const liveCoord=!!api.coordinator?.isLive?.()
     return [
       h('Try a sentence'),p('Type a phrase below. Watch the letters gather and return. Tap the Genie to interrupt.'),
@@ -539,5 +545,5 @@ export function places(api){
       h('What is connected'),p(liveCoord?'Local HIVE Coordinator is active on loopback with real DBOS photo batches, Harmonia Membrane provenance, Forge tiles, and all 6 touch boards.':'The editor, appearance tools and local packs work here. HIVE generated the sample reports from fixed test files without a model. Live AI, calls and message delivery are off.'),
       p('Type “compare”, “history”, “code” or “game” for a glyph illustration. No program will be executed.','quiet')]
   }
-  return {show,get name(){return avatar},get step(){return step}}
+  return {show,get name(){return avatar},get step(){return step},voicePanel}
 }

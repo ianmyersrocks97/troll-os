@@ -1,4 +1,4 @@
-// Charter: 1A, 3A, 3B, 5A, 5B, M1-M5 (HANDSFREE_LEVEL = H0).
+// Charter: 1A, 3A, 3B, 5A, 5B, M1-M6 (HANDSFREE_LEVEL = H3).
 // Loopback HIVE Coordinator client with strict file:// offline dormancy.
 // Sends per-session X-HG-Token in headers only (never in query strings; never uses EventSource).
 
@@ -127,6 +127,30 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     clearStop: () => req('/api/system/clear-stop', {method: 'POST'}),
     gracefulExitExport: body => req('/api/system/graceful-exit', {method: 'POST', body}),
     getRank: () => req('/api/rank'),
+
+    // Focus 4 / Charter H2-H5 / HV4-05 Voice, State Engine, Wind-Down & Audio Studio endpoints.
+    voiceStatus: () => req('/api/voice/status'),
+    sendVoiceCommand: (text, activeSelection = null) => req('/api/voice/command', {method: 'POST', body: {text, active_selection: activeSelection}}),
+    sendVoiceUtterance: (audioB64, activeSelection = null, sampleRate = 16000) => req('/api/voice/utterance', {method: 'POST', body: {audio_b64: audioB64, active_selection: activeSelection, sample_rate: sampleRate}}),
+    speakVoice: (text, maxSentences = 2) => req('/api/voice/speak', {method: 'POST', body: {text, max_sentences: maxSentences}}),
+    voiceBargeIn: (activeSelection = null) => req('/api/voice/barge-in', {method: 'POST', body: {active_selection: activeSelection}}),
+    setVoiceMic: enabled => req('/api/voice/mic', {method: 'POST', body: {enabled: !!enabled}}),
+    setVoiceQuiet: enabled => req('/api/voice/quiet', {method: 'POST', body: {enabled: !!enabled}}),
+    harmoniaRotation: () => req('/api/harmonia/rotation'),
+    harmoniaEvaluateState: body => req('/api/harmonia/state/evaluate', {method: 'POST', body}),
+    harmoniaDigest: () => req('/api/harmonia/digest'),
+    harmoniaWindDown: (body = {}) => req('/api/harmonia/wind-down', {method: 'POST', body}),
+    harmoniaIntentReadback: () => req('/api/harmonia/intent/readback'),
+    async uploadAudio(name, bytesOrB64) {
+      let b64
+      if (typeof bytesOrB64 === 'string') b64 = bytesOrB64
+      else if (bytesOrB64 && typeof bytesOrB64.arrayBuffer === 'function') b64 = bytesToBase64(await bytesOrB64.arrayBuffer())
+      else b64 = bytesToBase64(bytesOrB64)
+      return req('/api/audio/upload', {method: 'POST', body: {name, data_b64: b64}})
+    },
+    audioEdl: body => req('/api/audio/edl', {method: 'POST', body}),
+    audioHum: (body = {}) => req('/api/audio/hum', {method: 'POST', body}),
+    audioNarration: (body = {}) => req('/api/audio/narration', {method: 'POST', body}),
 
     connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
       if (!meta) return () => {}

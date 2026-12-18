@@ -1,4 +1,4 @@
-"""HexGenieOS Harmonia interface spine (Step H1).
+"""HexGenieOS Harmonia interface spine (Step H1) + Focus 4 Lane 1 (Steps H3/H4/H5, HV4-05).
 
 Enforces Charter subsections 1A-5B and Membrane rules M1-M7 locally in SQLite,
 Markdown, and JSON with zero telemetry, analytics, or cloud SDKs.
@@ -7,12 +7,42 @@ from .egress import DEFAULT_REMOTE_MAX_CLASS, VALID_DATA_CLASSES, check_egress, 
 from .contracts import ActionProposal, ControlState, FirewallDecision, LedgerSplit, RewardPolicy
 from .export import graceful_exit_export
 from .firewall import EffectFirewall
-from .membrane import Membrane, derive_rank, validate_proposal
+from .membrane import QUIET_MODE_RULE, Membrane, derive_rank, validate_proposal
 from .mocks import MockActivityWatch, MockHomeAssistant, MockWearable, make_mock_hive_proposal
 from .registry import REQUIRED_REGISTRY_FIELDS, default_registry_entries, validate_registry_entry
 from .schema import init_db
+from .state_engine import (
+    FATIGUE_RULE,
+    RECORDED_DAY_REPLAY_FIXTURE,
+    ActivityWatchAdapter,
+    StateEngineConfig,
+    compute_fatigue_score,
+    compute_solar_phase,
+    evaluate_tick,
+    replay_activity_day,
+    rotation_for_state,
+    signals_from_events,
+)
+from .wind_down import WIND_DOWN_RULE, defer_wind_down, read_latest_snapshot, run_wind_down
+
+HANDSFREE_LEVEL = "H3"
 
 __all__ = [
+    "FATIGUE_RULE",
+    "QUIET_MODE_RULE",
+    "RECORDED_DAY_REPLAY_FIXTURE",
+    "WIND_DOWN_RULE",
+    "ActivityWatchAdapter",
+    "StateEngineConfig",
+    "compute_fatigue_score",
+    "compute_solar_phase",
+    "defer_wind_down",
+    "evaluate_tick",
+    "read_latest_snapshot",
+    "replay_activity_day",
+    "rotation_for_state",
+    "run_wind_down",
+    "signals_from_events",
     "ActionProposal",
     "ControlState",
     "EffectFirewall",

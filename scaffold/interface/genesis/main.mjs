@@ -1,6 +1,6 @@
-// Charter: 1A-5B, M1-M7 (HANDSFREE_LEVEL = H0).
+// Charter: 1A-5B, M1-M7, HV4-05, HV4-09 (HANDSFREE_LEVEL = H3).
 // Main entry: boots Genesis engine, local loopback HIVE Coordinator client (dormant on file://),
-// extensible Pantheon RoleRegistry, 6 coach-app touch boards, and closed-grammar Charter overrides.
+// extensible Pantheon RoleRegistry, 6 coach-app touch boards, Focus 4 voice/audio panels, and closed-grammar Charter overrides.
 import {engine as createEngine} from './engine.mjs'
 import {lobes} from './fields.mjs'
 import {places,pageTitle} from './places.mjs'
@@ -19,7 +19,7 @@ import {createRoleRegistry} from './role-registry.mjs'
 const html=document.documentElement
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const fallback={motion:'auto',contrast:false,size:1,calm:false}
-const state={look:restored('look',readLook,makeLook()),page:'',menu:false,meaning:savedMeaning(),
+const state={look:restored('look',readLook,makeLook()),page:'',menu:false,meaning:savedMeaning(),activeSelection:null,
   ...restored('access',s=>{
     const a=JSON.parse(s)
     if(!['reduce','auto','full'].includes(a.motion)||![1,1.15,1.3].includes(a.size)||typeof a.contrast!=='boolean'||typeof a.calm!=='boolean')return fallback
@@ -159,6 +159,7 @@ function home(){
 }
 function navigate(key,focus=true){
   if(!pageTitle(key))return
+  state.activeSelection={page:key,label:pageTitle(key)||key}
   const origin=state.menu?[...buds.children].find(b=>b.dataset.place===key)?.getBoundingClientRect():null
   panelState(key)
   $('title').textContent=pageTitle(key)
@@ -211,12 +212,31 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
     hold.rest?.('stop');mockStop?.()
-    if(coordinator.isLive())coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{})
+    if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
     return signal('rest','Stopped immediately.')
+  }
+  if(key==='go quiet'){
+    if(coordinator.isLive())coordinator.setVoiceQuiet(true).catch(()=>{})
+    return signal('rest','Quiet mode enabled.')
+  }
+  if(key==='speak again'){
+    if(coordinator.isLive())coordinator.setVoiceQuiet(false).catch(()=>{})
+    return signal('rest','Speech output resumed.')
+  }
+  if(key==='later'){
+    if(coordinator.isLive())coordinator.harmoniaOverride('later').catch(()=>{})
+    return signal('rest','Moved to next digest.')
+  }
+  if(key==='wind down'){
+    if(coordinator.isLive())coordinator.harmoniaWindDown({mode:'wind_down'}).catch(()=>{})
+    return navigate('voice')
+  }
+  if(key==='what was i doing'||key==='what are we doing'||key==='digest'){
+    return navigate('voice')
   }
   if(key==='why'){
     if(coordinator.isLive()){
@@ -390,7 +410,8 @@ async function start(){
       if(ev.type==='roles'&&ev.roles)roleRegistry.sync(ev.roles)
       // HV4-09: an incoming Proposal or state event wakes the engine once so
       // Calm mode redraws and then returns to idle stillness.
-      if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override')engine.wake()
+      if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
+      if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
       if(ev.type==='task'){
         photo.refreshLive?.()
         const t=ev.task

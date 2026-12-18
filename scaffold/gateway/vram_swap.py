@@ -15,6 +15,7 @@ import json
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -38,6 +39,36 @@ LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 _NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 SMI_QUERY = ["nvidia-smi", "--query-gpu=memory.used,memory.total,memory.free",
              "--format=csv,noheader,nounits"]
+
+# Charter M6 ("voice has compute priority") and §10.7 (Strata exception to the exclusive-GPU rule):
+# wake word, VAD, closed grammar, STT and TTS run on CPU with no VRAM, so no GPU session may evict,
+# wait on or reserve them. The slice is not a swappable tenant; sessions only record that it was kept.
+VOICE_COMPUTE_POLICY = {"device": "cpu", "reserved_vram_mib": 0, "swappable": False}
+_voice_priority_depth = 0
+_voice_priority_lock = threading.Lock()
+
+
+def voice_reserved_slice():
+    """Charter M6 / §10.7: the CPU-reserved voice slice (a copy; mutating it changes nothing)."""
+    return {**VOICE_COMPUTE_POLICY, "voice_slice_preserved": True, "charter": "M6/§10.7"}
+
+
+@contextlib.contextmanager
+def enter_voice_priority():
+    """M6: while the human speaks the hive yields. Re-entrant; hive jobs poll is_voice_priority_active()."""
+    global _voice_priority_depth
+    with _voice_priority_lock:
+        _voice_priority_depth += 1
+    try:
+        yield voice_reserved_slice()
+    finally:
+        with _voice_priority_lock:
+            _voice_priority_depth -= 1
+
+
+def is_voice_priority_active():
+    with _voice_priority_lock:
+        return _voice_priority_depth > 0
 
 
 def sample_vram_mib():
@@ -175,6 +206,8 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
         "peak_mib": None,
         "restored_mib": None,
         "events": [],
+        "voice_slice_preserved": True,  # M6 / §10.7: CPU voice slice is never evicted
+        "voice_slice": dict(VOICE_COMPUTE_POLICY),
     }
     try:
         unload_lmstudio()
@@ -235,6 +268,8 @@ def exclusive_strata_session(target_model="strata-heavy", *, min_free_mib=10000,
         "peak_mib": None,
         "restored_mib": None,
         "events": [],
+        "voice_slice_preserved": True,  # M6 / §10.7: CPU voice slice is never evicted
+        "voice_slice": dict(VOICE_COMPUTE_POLICY),
     }
     try:
         unload_lmstudio()

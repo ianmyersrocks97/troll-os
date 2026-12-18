@@ -12,16 +12,19 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import binascii
 import hashlib
 import hmac
 import html as html_lib
 import json
+import math
 import os
 import re
 import secrets
 import sys
 import urllib.parse
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -57,13 +60,41 @@ from scaffold.docs_pipeline import (  # noqa: E402
     scenario_transform,
     validate_path,
 )
+from scaffold.audio_pipeline import (  # noqa: E402
+    PlaybackQueue,
+    ReversibleEditList,
+    SUPPORTED_AUDIO_EXTS,
+    UnsafeAudioPathError,
+    analyze_hum,
+    inspect_track,
+    process_narration,
+    validate_audio_path,
+)
 from scaffold.harmonia.contracts import ActionProposal  # noqa: E402
 from scaffold.harmonia.egress import VALID_DATA_CLASSES  # noqa: E402
 from scaffold.harmonia.export import graceful_exit_export  # noqa: E402
 from scaffold.harmonia.firewall import EffectFirewall  # noqa: E402
 from scaffold.harmonia.membrane import Membrane  # noqa: E402
+from scaffold.harmonia.state_engine import (  # noqa: E402
+    RECORDED_DAY_REPLAY_FIXTURE,
+    ActivityWatchAdapter,
+    StateEngineConfig,
+    compute_solar_phase,
+    evaluate_tick,
+    replay_activity_day,
+    rotation_for_state,
+)
+from scaffold.harmonia.wind_down import (  # noqa: E402
+    defer_wind_down,
+    read_latest_snapshot,
+    run_wind_down,
+)
+from scaffold.voice.barge_in import VoiceSessionController  # noqa: E402
+from scaffold.voice.tts import LocalOfflineTTS, truncate_to_speech_budget  # noqa: E402
 
-HANDSFREE_LEVEL = "H0"  # Focus 2/3 loopback/UDS coordinator; H2 voice enters in Focus 4
+HANDSFREE_LEVEL = "H3"  # Focus 4 voice loop, Harmonia state/wind-down, and audio studio wired over H1 spine
+_MAX_VOICE_WAV_BYTES = 16 * 1024 * 1024
+_MAX_AUDIO_UPLOAD_BYTES = 32 * 1024 * 1024
 
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 DEFAULT_HTML = _REPO_ROOT / "scaffold" / "interface" / "genesis" / "HexGenieOS.html"
@@ -119,6 +150,129 @@ def create_app(
     state_root = Path(state_dir).resolve()
     state_root.mkdir(parents=True, exist_ok=True)
     docs_root = state_root / "docs_workspace"
+    audio_root = (state_root / "audio_workspace").resolve()
+    audio_root.mkdir(parents=True, exist_ok=True)
+    audio_state: dict[str, Any] = {
+        "latest_track": None,
+        "edls": {},
+        "queue": PlaybackQueue(workspace_root=audio_root),
+    }
+    state_cfg = StateEngineConfig()
+    tts_engine = LocalOfflineTTS()
+
+    def _handle_voice_wind_down(m_match, ctrl, membrane):
+        if membrane is None:
+            return {"routed": "wind_down", "handled_by": None}
+        return run_wind_down(membrane, actor="user")
+
+    def _handle_voice_digest(m_match, ctrl, membrane):
+        if membrane is None:
+            return {"routed": "digest", "handled_by": None}
+        return membrane.morning_digest(actor="user")
+
+    def _handle_voice_later(m_match, ctrl, membrane):
+        if membrane is None:
+            return {"routed": "later", "handled_by": None}
+        return membrane.override("later", actor="user")
+
+    def _handle_voice_intent_readback(m_match, ctrl, membrane):
+        if membrane is None:
+            return {"intent": None, "speak": True}
+        return membrane.readback_intent()
+
+    def _handle_voice_go_quiet(m_match, ctrl, membrane):
+        ctrl.speech_enabled = False
+        ctrl.barge_in_stop()
+        if membrane is not None:
+            membrane.set_quiet_mode(True, actor="user")
+        return {"speech_enabled": False, "quiet_mode": True}
+
+    def _handle_voice_speak_again(m_match, ctrl, membrane):
+        ctrl.speech_enabled = True
+        if membrane is not None:
+            membrane.set_quiet_mode(False, actor="user")
+        return {"speech_enabled": True, "quiet_mode": False}
+
+    def _handle_voice_show_me_how(m_match, ctrl, membrane):
+        return {
+            "steps": [
+                "1. Pick a task or file in Photo tool, Notes & Docs, or Audio studio.",
+                "2. Switch between Do it, Show me, Teach me, or Make this reusable.",
+                "3. Say Stop, Why, Not now, or Undo anytime.",
+            ],
+            "handsfree_level": HANDSFREE_LEVEL,
+            "model_calls": 0,
+        }
+
+    voice_ctrl = VoiceSessionController(
+        command_handlers={
+            "wind_down": _handle_voice_wind_down,
+            "digest": _handle_voice_digest,
+            "later": _handle_voice_later,
+            "intent_readback": _handle_voice_intent_readback,
+            "go_quiet": _handle_voice_go_quiet,
+            "speak_again": _handle_voice_speak_again,
+            "show_me_how": _handle_voice_show_me_how,
+        }
+    )
+
+    def _require_user_actor(request: Request, detail: str) -> None:
+        if getattr(request.state, "actor", "hive") != "user":
+            raise HTTPException(status_code=403, detail=detail)
+
+    def _sync_voice_selection(body: dict[str, Any]) -> dict[str, Any] | None:
+        if "active_selection" in body and body["active_selection"] is not None:
+            sel = body["active_selection"]
+            if not isinstance(sel, dict):
+                sel = {"label": str(sel)}
+            return voice_ctrl.set_selection(sel)
+        return None
+
+    def _offline_free_text_reply(text: str, selection: dict[str, Any]) -> dict[str, Any]:
+        sel_hint = f" (selection: {selection.get('label')})" if selection.get("label") else ""
+        return {
+            "reply": f"Offline voice loop heard: {' '.join(text.split())[:160]}{sel_hint}.",
+            "model_calls": 0,
+        }
+
+    def _safe_audio_filename(name: str | None, default: str = "upload.wav") -> str:
+        raw = Path(str(name or default)).name
+        cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", raw).strip(".")
+        if not cleaned or ".." in cleaned:
+            cleaned = default
+        suffix = Path(cleaned).suffix.lower()
+        if suffix not in SUPPORTED_AUDIO_EXTS:
+            cleaned = f"{Path(cleaned).stem or 'upload'}.wav"
+        return cleaned[:120]
+
+    def _translate_audio_ops(raw_ops: Any) -> list[dict[str, Any]]:
+        if not isinstance(raw_ops, list):
+            raise HTTPException(status_code=400, detail="ops must be a list")
+        out: list[dict[str, Any]] = []
+        for item in raw_ops:
+            if not isinstance(item, dict):
+                raise HTTPException(status_code=400, detail="each op must be an object")
+            kind = str(item.get("op") or item.get("kind") or "")
+            if kind in ("trim", "add_trim"):
+                start_s = float(item["start_s"] if "start_s" in item else item.get("start", 0.0))
+                end_s = float(item["end_s"] if "end_s" in item else item.get("end", 0.0))
+                out.append({"op": "trim", "start_s": start_s, "end_s": end_s})
+                if "gain" in item and item["gain"] is not None:
+                    gain_lin = float(item["gain"])
+                    if gain_lin <= 0 or not math.isfinite(gain_lin):
+                        raise HTTPException(status_code=400, detail="gain must be positive and finite")
+                    if abs(gain_lin - 1.0) > 1e-6:
+                        out.append({"op": "gain_db", "db": round(20.0 * math.log10(gain_lin), 4)})
+            elif kind in ("gain_db", "fade", "loop", "speed", "mix"):
+                norm = dict(item)
+                norm["op"] = kind
+                out.append(norm)
+            else:
+                raise HTTPException(status_code=400, detail=f"unsupported audio op {kind!r}")
+        return out
+
+    def _current_solar() -> dict[str, Any]:
+        return compute_solar_phase(datetime.now(timezone.utc).astimezone(), state_cfg.lat, state_cfg.lon)
     session_token = token or secrets.token_urlsafe(32)
     worker_token = hive_token or secrets.token_urlsafe(32)
     launch_secret = boot_token or secrets.token_urlsafe(32)
@@ -330,13 +484,13 @@ def create_app(
         meta = f'<meta name="hg-coordinator" content="{html_lib.escape(cfg, quote=True)}">'
         live_csp = (
             "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-            "font-src data:; img-src data: blob:; connect-src 'self'; "
+            "font-src data:; img-src data: blob:; media-src data: blob:; connect-src 'self'; "
             "base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'"
         )
         old_meta = (
             '<meta http-equiv="Content-Security-Policy" '
             "content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
-            "font-src data:; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'\">"
+            "font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'\">"
         )
         if old_meta in raw_html:
             served = raw_html.replace(old_meta, f'<meta http-equiv="Content-Security-Policy" content="{live_csp}">\n{meta}', 1)
@@ -354,7 +508,14 @@ def create_app(
 
     @app.get("/api/health")
     def health():
-        return {"ok": True, "mode": "live", "dbos": photo_workflow.HAS_DBOS and use_dbos, "handsfree_level": HANDSFREE_LEVEL}
+        return {
+            "ok": True,
+            "mode": "live",
+            "dbos": photo_workflow.HAS_DBOS and use_dbos,
+            "handsfree_level": HANDSFREE_LEVEL,
+            "voice_ready": True,
+            "audio_ready": True,
+        }
 
     @app.get("/api/snapshot")
     def snapshot():
@@ -903,7 +1064,7 @@ def create_app(
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
-        return _do_stop(open_membrane, open_tasks, hub)
+        return _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
 
@@ -1462,10 +1623,625 @@ def create_app(
         finally:
             m.close()
 
+    # ---- Focus 4 Voice Loop, Harmonia State/Wind-Down, and Audio Studio routes ----
+
+    async def _read_json_dict(request: Request, *, allow_empty: bool = False) -> dict[str, Any]:
+        raw = await request.body()
+        if not raw or not raw.strip():
+            if allow_empty:
+                return {}
+            raise HTTPException(status_code=400, detail="JSON body is required")
+        try:
+            data = json.loads(raw)
+        except (ValueError, json.JSONDecodeError) as exc:
+            raise HTTPException(status_code=400, detail="invalid JSON body") from exc
+        if not isinstance(data, dict):
+            raise HTTPException(status_code=400, detail="JSON body must be an object")
+        return data
+
+    @app.get("/api/voice/status")
+    def voice_status(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read private voice session status")
+        m = open_membrane()
+        try:
+            cs = m.control_state()
+            bio = m.biological_state()
+            solar = _current_solar()
+            quiet = m.is_quiet_mode()
+            voice_ctrl.speech_enabled = not quiet
+            return {
+                "ok": True,
+                "voice_state": voice_ctrl.state,
+                "state": voice_ctrl.state,
+                "rotation": cs["rotation"],
+                "harmonia_rotation": cs["rotation"],
+                "mode": bio.get("mode", "light_work"),
+                "solar": solar["solar_phase"],
+                "solar_phase": solar["solar_phase"],
+                "solar_detail": solar,
+                "mic_enabled": voice_ctrl.state != "mic_off",
+                "mic_off": voice_ctrl.state == "mic_off",
+                "quiet_mode": quiet,
+                "speech_enabled": voice_ctrl.speech_enabled,
+                "generation": voice_ctrl.generation,
+                "active_selection": dict(voice_ctrl.active_selection),
+                "handsfree_level": HANDSFREE_LEVEL,
+                "hive_background_allowed": m.hive_background_allowed(),
+            }
+        finally:
+            m.close()
+
+    @app.post("/api/voice/command")
+    async def voice_command(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot invoke user voice command endpoint")
+        body = await _read_json_dict(request)
+        text = body.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise HTTPException(status_code=400, detail="voice command text is required")
+        sel = _sync_voice_selection(body)
+        from_voice = bool(body.get("from_voice", True))
+        m = open_membrane()
+        try:
+            try:
+                res = voice_ctrl.process_transcript(
+                    text,
+                    from_voice=from_voice,
+                    active_selection=sel,
+                    membrane=m,
+                    free_text_handler=_offline_free_text_reply,
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc))
+            if res.get("command") == "stop":
+                ts = open_tasks()
+                paused: list[str] = []
+                try:
+                    for t in ts.list_tasks():
+                        if (t.get("run") or {}).get("state") == "running":
+                            ts.pause_batch(t["id"])
+                            paused.append(t["id"])
+                finally:
+                    ts.close()
+                res["paused_tasks"] = paused
+            cs = m.control_state()
+            spoken_summary = None
+            hr = res.get("result")
+            if isinstance(hr, dict):
+                spoken_summary = hr.get("spoken_summary")
+                if res.get("command") == "digest" and not spoken_summary:
+                    spoken_summary = f"Digest: {hr.get('count', 0)} item(s)."
+            elif res.get("reply"):
+                spoken_summary = str(res["reply"])
+            elif res.get("why") and isinstance(res["why"], dict):
+                spoken_summary = res["why"].get("why_plain")
+            hub.publish({
+                "type": "voice",
+                "payload": {
+                    "state": voice_ctrl.state,
+                    "rotation": cs["rotation"],
+                    "command": res.get("command"),
+                },
+            })
+            return {"ok": True, **res, "rotation": cs["rotation"], "spoken_summary": spoken_summary}
+        finally:
+            m.close()
+
+    @app.post("/api/voice/utterance")
+    async def voice_utterance(request: Request):
+        """Charter 3A/M2: decode P0 voice audio strictly in memory; zero audio files written."""
+        _require_user_actor(request, "M3: HIVE cannot submit voice audio")
+        body = await _read_json_dict(request)
+        raw_b64 = body.get("audio_b64")
+        if not isinstance(raw_b64, str) or not raw_b64.strip():
+            raise HTTPException(status_code=400, detail="audio_b64 is required")
+        try:
+            wav_bytes = base64.b64decode(raw_b64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="invalid base64 audio_b64") from exc
+        if len(wav_bytes) > _MAX_VOICE_WAV_BYTES:
+            raise HTTPException(status_code=413, detail="audio payload exceeds 16 MiB cap")
+        sample_rate = int(body.get("sample_rate") or 16000)
+        sel = _sync_voice_selection(body)
+        m = open_membrane()
+        try:
+            res = voice_ctrl.process_audio_wav(
+                wav_bytes,
+                sample_rate=sample_rate,
+                active_selection=sel,
+                membrane=m,
+                free_text_handler=_offline_free_text_reply,
+            )
+            cs = m.control_state()
+            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"]}})
+            return {"ok": True, **res, "persisted_audio": False, "rotation": cs["rotation"]}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        finally:
+            m.close()
+
+    @app.post("/api/voice/speak")
+    async def voice_speak(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot speak directly to user")
+        body = await _read_json_dict(request)
+        text = body.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise HTTPException(status_code=400, detail="text is required")
+        max_sentences = max(1, min(10, int(body.get("max_sentences") or 2)))
+        keep_speaking = bool(body.get("keep_speaking", False))
+        m = open_membrane()
+        try:
+            cs = m.control_state()
+            quiet = m.is_quiet_mode()
+            voice_ctrl.speech_enabled = not quiet
+            budget = truncate_to_speech_budget(text, max_sentences=max_sentences)
+            if quiet or cs["stop_latched"]:
+                return {
+                    "ok": True,
+                    **budget,
+                    "spoken_audio": False,
+                    "skipped": "stop_latched" if cs["stop_latched"] else "quiet_mode",
+                    "persisted_audio": False,
+                }
+            gen = voice_ctrl.begin_speech(budget["spoken"])
+            if gen is None:
+                return {"ok": True, **budget, "spoken_audio": False, "skipped": "mic_off_or_quiet", "persisted_audio": False}
+            wav_bytes = tts_engine.synthesize(budget["spoken"])
+            if not keep_speaking:
+                voice_ctrl.end_speech(gen)
+            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
+            return {
+                "ok": True,
+                **budget,
+                "spoken_audio": True,
+                "engine": tts_engine.last_engine,
+                "audio_b64": base64.b64encode(wav_bytes).decode("ascii"),
+                "generation": gen,
+                "persisted_audio": False,
+            }
+        finally:
+            m.close()
+
+    @app.post("/api/voice/barge-in")
+    async def voice_barge_in(request: Request):
+        """Charter M4: Immediate barge-in halt with zero model calls; preserves active_selection."""
+        _require_user_actor(request, "M3: HIVE cannot invoke voice barge-in")
+        body = await _read_json_dict(request, allow_empty=True)
+        _sync_voice_selection(body)
+        m = open_membrane()
+        try:
+            res = voice_ctrl.barge_in_stop(membrane=m)
+        finally:
+            m.close()
+        ts = open_tasks()
+        paused: list[str] = []
+        try:
+            for t in ts.list_tasks():
+                if (t.get("run") or {}).get("state") == "running":
+                    ts.pause_batch(t["id"])
+                    paused.append(t["id"])
+        finally:
+            ts.close()
+        out = {"ok": True, **res, "paused_tasks": paused}
+        hub.publish({"type": "stop", "result": out})
+        hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
+        return out
+
+    @app.post("/api/voice/mic")
+    async def voice_mic_toggle(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot toggle user microphone")
+        body = await _read_json_dict(request)
+        enabled = bool(body.get("enabled"))
+        if not enabled:
+            voice_ctrl.barge_in_stop()
+            voice_ctrl._set_state("mic_off")
+        elif voice_ctrl.state == "mic_off":
+            voice_ctrl._set_state("idle")
+        hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "mic_enabled": enabled}})
+        return {"ok": True, "mic_enabled": enabled, "mic_off": voice_ctrl.state == "mic_off", "state": voice_ctrl.state}
+
+    @app.post("/api/voice/quiet")
+    async def voice_quiet_toggle(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot toggle quiet mode")
+        body = await _read_json_dict(request)
+        enabled = bool(body.get("enabled"))
+        voice_ctrl.speech_enabled = not enabled
+        if enabled:
+            voice_ctrl.barge_in_stop()
+        m = open_membrane()
+        try:
+            quiet = m.set_quiet_mode(enabled, actor="user")
+            hub.publish({"type": "override", "kind": "quiet_mode", "quiet_mode": quiet})
+            return {"ok": True, "quiet_mode": quiet, "speech_enabled": voice_ctrl.speech_enabled}
+        finally:
+            m.close()
+
+    @app.get("/api/harmonia/rotation")
+    def harmonia_rotation():
+        m = open_membrane()
+        try:
+            cs = m.control_state()
+            bio = m.biological_state()
+            solar = _current_solar()
+            return {
+                "ok": True,
+                "rotation": cs["rotation"],
+                "mode": bio.get("mode", "light_work"),
+                "manual_lock": cs["manual_lock"],
+                "stop_latched": cs["stop_latched"],
+                "solar_phase": solar["solar_phase"],
+                "solar": solar,
+                "quiet_mode": m.is_quiet_mode(),
+                "hive_background_allowed": m.hive_background_allowed(),
+            }
+        finally:
+            m.close()
+
+    @app.post("/api/harmonia/state/evaluate")
+    async def harmonia_state_evaluate(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot evaluate or rewrite biological state directly")
+        body = await _read_json_dict(request, allow_empty=True)
+        m = open_membrane()
+        try:
+            if body.get("replay_day"):
+                events = body.get("events") if isinstance(body.get("events"), dict) else RECORDED_DAY_REPLAY_FIXTURE
+                res = replay_activity_day(m, events, state_cfg)
+            else:
+                signals = body.get("signals")
+                if signals is None:
+                    signals = ActivityWatchAdapter().snapshot()
+                res = evaluate_tick(m, signals, state_cfg, actor="harmonia")
+            bio = m.biological_state()
+            hub.publish({"type": "biological_state", "biological_state": bio, "rotation": m.control_state()["rotation"]})
+            return {"ok": True, **res}
+        except (ValueError, KeyError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        finally:
+            m.close()
+
+    @app.get("/api/harmonia/digest")
+    def harmonia_digest(request: Request, max_items: int = 50):
+        _require_user_actor(request, "M3: HIVE cannot drain user morning digest")
+        m = open_membrane()
+        try:
+            res = m.morning_digest(max_items=max(1, min(200, int(max_items))), actor="user")
+            enriched: list[dict[str, Any]] = []
+            for item in res["items"]:
+                payload = item.get("payload") or {}
+                enriched.append({
+                    **item,
+                    "heading": item.get("kind") or "digest_item",
+                    "body": str(payload.get("say") or payload.get("why_plain") or item.get("id") or ""),
+                })
+            return {"ok": True, **{**res, "items": enriched}}
+        finally:
+            m.close()
+
+    @app.post("/api/harmonia/wind-down")
+    async def harmonia_wind_down(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot trigger user wind-down")
+        body = await _read_json_dict(request, allow_empty=True)
+        m = open_membrane()
+        try:
+            if body.get("defer"):
+                res = defer_wind_down(m, actor="user", config=state_cfg)
+                hub.publish({"type": "override", "kind": "not_now", "result": res})
+                return res
+            res = run_wind_down(
+                m,
+                active_tasks=body.get("active_tasks"),
+                modified_files=body.get("modified_files"),
+                next_step=str(body.get("next_step") or ""),
+                outcome=str(body.get("outcome") or "paused"),
+                actor="user",
+            )
+            hub.publish({"type": "wind_down", "payload": res})
+            hub.publish({"type": "voice", "payload": {"rotation": res["rotation"]}})
+            return res
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        finally:
+            m.close()
+
+    @app.get("/api/harmonia/intent/readback")
+    def harmonia_intent_readback(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read user intent anchor")
+        m = open_membrane()
+        try:
+            return {"ok": True, **m.readback_intent()}
+        finally:
+            m.close()
+
+    @app.post("/api/audio/upload")
+    async def audio_upload(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot upload raw P0 audio directly")
+        body = await _read_json_dict(request)
+        safe_name = _safe_audio_filename(body.get("name"), "upload.wav")
+        raw_b64 = body.get("data_b64")
+        if not isinstance(raw_b64, str) or not raw_b64.strip():
+            raise HTTPException(status_code=400, detail="data_b64 is required")
+        try:
+            raw_bytes = base64.b64decode(raw_b64, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="invalid base64 data_b64") from exc
+        if len(raw_bytes) > _MAX_AUDIO_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="audio upload exceeds 32 MiB cap")
+        upload_dir = audio_root / "uploads"
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        dest = (upload_dir / f"{secrets.token_hex(6)}-{safe_name}").resolve()
+        if not dest.is_relative_to(audio_root):
+            raise HTTPException(status_code=403, detail="unsafe audio upload path")
+        m = open_membrane()
+        try:
+            dec = _firewall_check(
+                m,
+                actor="user",
+                tool_id="audio.upload",
+                effect_kind="local_write",
+                targets=[str(dest)],
+                risk_tier=1,
+                data_class="P0",
+                preview_plain=f"Store user audio file {safe_name} in local audio workspace.",
+            )
+            if dec.verdict == "ESCALATE":
+                return JSONResponse(status_code=202, content={"ok": False, "escalated": True, "decision": dec.model_dump()})
+        finally:
+            m.close()
+        dest.write_bytes(raw_bytes)
+        try:
+            track_info = inspect_track(dest, audio_root)
+            audio_state["queue"].add(str(dest), workspace_root=audio_root)
+        except (UnsafeAudioPathError, PermissionError) as exc:
+            dest.unlink(missing_ok=True)
+            raise HTTPException(status_code=403, detail=str(exc))
+        except Exception as exc:
+            dest.unlink(missing_ok=True)
+            raise HTTPException(status_code=400, detail=str(exc))
+        audio_state["latest_track"] = str(dest)
+        return {
+            "ok": True,
+            "path": str(dest),
+            "relative_path": dest.relative_to(audio_root).as_posix(),
+            "track": track_info,
+            "queue": audio_state["queue"].to_dict(),
+        }
+
+    @app.post("/api/audio/edl")
+    async def audio_edl(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot run user audio edits directly")
+        body = await _read_json_dict(request)
+        action = str(body.get("action") or "").strip().lower()
+        shorthand_op = str(body.get("op") or "").strip().lower()
+        if not action:
+            if shorthand_op in ("undo", "redo", "render"):
+                action = shorthand_op
+            elif shorthand_op:
+                action = "add_op"
+            else:
+                action = "create"
+
+        edl_id = str(body.get("edl_id") or "default")
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", edl_id):
+            raise HTTPException(status_code=400, detail="invalid edl_id")
+
+        src_raw = body.get("source_path") or body.get("path") or audio_state.get("latest_track")
+        try:
+            if edl_id in audio_state["edls"] and not body.get("source_path") and action != "create":
+                edl = audio_state["edls"][edl_id]
+            else:
+                if not src_raw:
+                    raise HTTPException(status_code=400, detail="no audio track loaded; upload audio first")
+                src_resolved = validate_audio_path(str(src_raw), audio_root, must_exist=True)
+                edl = ReversibleEditList(src_resolved, audio_root)
+                if edl_id not in audio_state["edls"] and len(audio_state["edls"]) >= 64:
+                    audio_state["edls"].pop(next(iter(audio_state["edls"])))
+                audio_state["edls"][edl_id] = edl
+
+            if action == "create":
+                if isinstance(body.get("ops"), list):
+                    for norm_op in _translate_audio_ops(body["ops"]):
+                        edl.add_op(norm_op)
+                return {"ok": True, "edl_id": edl_id, "ops": edl.preview_ops(), "edl": edl.to_dict()}
+
+            if action == "add_op":
+                raw_op = body.get("edit") or body
+                for norm_op in _translate_audio_ops([raw_op]):
+                    edl.add_op(norm_op)
+                return {"ok": True, "edl_id": edl_id, "ops": edl.preview_ops(), "edl": edl.to_dict()}
+
+            if action == "undo":
+                undone = edl.undo()
+                return {"ok": True, "edl_id": edl_id, "undone": undone, "ops": edl.preview_ops()}
+
+            if action == "redo":
+                redone = edl.redo()
+                return {"ok": True, "edl_id": edl_id, "redone": redone, "ops": edl.preview_ops()}
+
+            if action == "render":
+                if isinstance(body.get("ops"), list) and body["ops"]:
+                    render_edl = ReversibleEditList(edl.source_path, audio_root, ops=_translate_audio_ops(body["ops"]))
+                else:
+                    render_edl = edl
+                fmt = str(body.get("format") or "wav").strip().lower().lstrip(".")
+                if fmt not in ("wav", "flac", "mp3", "ogg"):
+                    raise HTTPException(status_code=400, detail=f"unsupported audio export format {fmt!r}")
+                render_dir = (audio_root / "renders").resolve()
+                render_dir.mkdir(parents=True, exist_ok=True)
+                if body.get("output_path"):
+                    out_target = validate_audio_path(str(body["output_path"]), render_dir, must_exist=False)
+                    if out_target.exists():
+                        raise HTTPException(status_code=409, detail="refusing to overwrite existing audio file")
+                    if out_target.suffix.lower() not in (".wav", ".flac", ".mp3", ".ogg"):
+                        raise HTTPException(status_code=400, detail=f"unsupported audio export format {out_target.suffix!r}")
+                    if "format" in body and body.get("format") is not None and out_target.suffix.lower() != f".{fmt}":
+                        raise HTTPException(
+                            status_code=400,
+                            detail=f"output_path extension {out_target.suffix!r} does not match format {fmt!r}",
+                        )
+                else:
+                    out_target = render_dir / f"{edl.source_path.stem}-{secrets.token_hex(4)}.{fmt}"
+                m = open_membrane()
+                try:
+                    dec = _firewall_check(
+                        m,
+                        actor="user",
+                        tool_id="audio.edl.render",
+                        effect_kind="local_write",
+                        targets=[str(out_target)],
+                        risk_tier=1,
+                        data_class="P0",
+                        preview_plain=f"Render reversible audio edit list to {out_target.name}.",
+                    )
+                    if dec.verdict == "ESCALATE":
+                        return JSONResponse(status_code=202, content={"ok": False, "escalated": True, "decision": dec.model_dump()})
+                finally:
+                    m.close()
+                res = render_edl.render(out_target, audio_root)
+                ts = open_tasks()
+                try:
+                    rec = ts.create_task(
+                        goal=f"Audio EDL render {out_target.name}",
+                        mode="do",
+                        role_id="sound",
+                        kind="batch",
+                    )
+                    ts.store.set(f"audio/edl/{rec['id']}", {
+                        "task_id": rec["id"],
+                        "output_path": res["output_path"],
+                        "sha256": res["sha256"],
+                        "source_sha256": res["source_sha256"],
+                        "ops": res["ops_applied"],
+                    })
+                finally:
+                    ts.close()
+                hub.publish({"type": "task", "task": rec})
+                return {
+                    "ok": True,
+                    "edl_id": edl_id,
+                    "ops": render_edl.preview_ops(),
+                    "render": res,
+                    "task_id": rec["id"],
+                    "download": Path(res["output_path"]).name,
+                }
+            raise HTTPException(status_code=400, detail=f"unsupported audio edl action {action!r}")
+        except (UnsafeAudioPathError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except HTTPException:
+            raise
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/audio/hum")
+    async def audio_hum(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot run hum analysis on P0 audio")
+        body = await _read_json_dict(request, allow_empty=True)
+        src_raw = body.get("path") or audio_state.get("latest_track")
+        if not src_raw:
+            raise HTTPException(status_code=400, detail="no audio track loaded; upload audio first")
+        try:
+            src_resolved = validate_audio_path(str(src_raw), audio_root, must_exist=True)
+            synth_loop = None
+            if body.get("synth_loop", True):
+                synth_dir = audio_root / "hum_loops"
+                synth_dir.mkdir(parents=True, exist_ok=True)
+                synth_loop = synth_dir / f"{src_resolved.stem}-{secrets.token_hex(4)}.wav"
+            res = analyze_hum(src_resolved, audio_root, synth_loop_path=synth_loop)
+            notes = [{**n, "note": n["note_name"]} for n in res["notes"]]
+            return {"ok": True, **{**res, "notes": notes}}
+        except (UnsafeAudioPathError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
+    @app.post("/api/audio/narration")
+    async def audio_narration(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot run narration cleanup on P0 audio")
+        body = await _read_json_dict(request, allow_empty=True)
+        src_raw = body.get("path") or audio_state.get("latest_track")
+        if not src_raw:
+            raise HTTPException(status_code=400, detail="no audio track loaded; upload audio first")
+        clean = bool(body.get("clean", True))
+        level = bool(body.get("level", True))
+        caption = bool(body.get("caption", True))
+        export_format = str(body.get("export_format") or "wav")
+        try:
+            src_resolved = validate_audio_path(str(src_raw), audio_root, must_exist=True)
+            out_dir = audio_root / "narration" / f"run-{secrets.token_hex(4)}"
+            m = open_membrane()
+            try:
+                dec = _firewall_check(
+                    m,
+                    actor="user",
+                    tool_id="audio.narration",
+                    effect_kind="local_write",
+                    targets=[str(out_dir)],
+                    risk_tier=1,
+                    data_class="P0",
+                    preview_plain=f"Clean, level, and caption {src_resolved.name} locally.",
+                )
+                if dec.verdict == "ESCALATE":
+                    return JSONResponse(status_code=202, content={"ok": False, "escalated": True, "decision": dec.model_dump()})
+            finally:
+                m.close()
+            res = process_narration(
+                src_resolved,
+                audio_root,
+                out_dir=out_dir,
+                clean=clean,
+                level=level,
+                caption=caption,
+                export_format=export_format,
+            )
+            srt_text = Path(res["srt_path"]).read_text(encoding="utf-8") if res.get("srt_path") else ""
+            vtt_text = Path(res["vtt_path"]).read_text(encoding="utf-8") if res.get("vtt_path") else ""
+            ts = open_tasks()
+            try:
+                rec = ts.create_task(
+                    goal=f"Narration {src_resolved.name}",
+                    mode="do",
+                    role_id="sound",
+                    kind="batch",
+                )
+                ts.store.set(f"audio/narration/{rec['id']}", {
+                    "task_id": rec["id"],
+                    "output_audio_path": res["output_audio_path"],
+                    "output_sha256": res["output_sha256"],
+                    "source_sha256": res["source_sha256"],
+                    "export_format": export_format,
+                    "srt_path": res["srt_path"],
+                    "vtt_path": res["vtt_path"],
+                })
+            finally:
+                ts.close()
+            hub.publish({"type": "task", "task": rec})
+            return {
+                "ok": True,
+                **res,
+                "cleaned": clean,
+                "level": "EBU R128" if level else "raw",
+                "level_applied": bool(level),
+                "captions": res["segments"],
+                "srt": srt_text,
+                "vtt": vtt_text,
+                "task_id": rec["id"],
+            }
+        except (UnsafeAudioPathError, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except (ValueError, RuntimeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+
     return app
 
 
-def _do_stop(open_membrane, open_tasks, hub: EventHub) -> dict[str, Any]:
+def _do_stop(
+    open_membrane,
+    open_tasks,
+    hub: EventHub,
+    *,
+    voice_ctrl: VoiceSessionController | None = None,
+) -> dict[str, Any]:
+    voice_res: dict[str, Any] | None = None
+    if voice_ctrl is not None:
+        voice_res = voice_ctrl.barge_in_stop()
     m = open_membrane()
     try:
         res = m.override("stop", actor="user")
@@ -1481,6 +2257,10 @@ def _do_stop(open_membrane, open_tasks, hub: EventHub) -> dict[str, Any]:
     finally:
         ts.close()
     out = {**res, "paused_tasks": paused}
+    if voice_res is not None:
+        out["cancel_latency_ms"] = voice_res["cancel_latency_ms"]
+        out["active_selection"] = voice_res["active_selection"]
+        out["voice_state"] = voice_res["state"]
     hub.publish({"type": "stop", "result": out})
     return out
 
