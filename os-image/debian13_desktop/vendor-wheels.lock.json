@@ -1,0 +1,179 @@
+{
+ "count": 17,
+ "lock_sha256": "64ebbeb7ae4028f2468870ba9cb9cd00e8a56142518c72f3142ff6d76e3c6b84",
+ "python": "cpython-3.13 linux x86_64 glibc 2.41",
+ "schema": "hexgenie.focus6.vendor-wheels.v1",
+ "total_bytes": 35336326,
+ "wheels": [
+  {
+   "filename": "duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "license": "",
+   "name": "duckdb",
+   "sha256": "39ffeb136abed770a496e5592a464f18a07b1543e7ddb1ff6453215e179f1647",
+   "size": 24944619,
+   "source_lock": "requirements-focus3.lock",
+   "url": "https://files.pythonhosted.org/packages/0d/3e/da0560077b09e964a42c9e4ec735610aaf24e8f010aa46d33c3ef62760e1/duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "version": "2.0.1"
+  },
+  {
+   "filename": "librosa-0.11.0-py3-none-any.whl",
+   "license": "ISC",
+   "name": "librosa",
+   "sha256": "0b6415c4fd68bff4c29288abe67c6d80b587e0e1e2cfb0aad23e4559504a7fa1",
+   "size": 260749,
+   "source_lock": "requirements-focus4.lock",
+   "url": "https://files.pythonhosted.org/packages/b5/ba/c63c5786dfee4c3417094c4b00966e61e4a63efecee22cb7b4c0387dda83/librosa-0.11.0-py3-none-any.whl",
+   "version": "0.11.0"
+  },
+  {
+   "filename": "cedarpy-4.12.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "license": "",
+   "name": "cedarpy",
+   "sha256": "61e49baf4d075189c068a028a01f6e2f5bb91f1877a2039c55b4fb8709659a07",
+   "size": 4906830,
+   "source_lock": "requirements-focus5.lock",
+   "url": "https://files.pythonhosted.org/packages/49/6a/c9c62c6d905f4e9515afc7760392e158fef357a88b3b853660522e99ce17/cedarpy-4.12.2-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+   "version": "4.12.2"
+  },
+  {
+   "filename": "manifold3d-4.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "license": "",
+   "name": "manifold3d",
+   "sha256": "c1e75f6692936a4a96a6f875c2d5ed230ea1327cfa9700249ccec944dc0a7a74",
+   "size": 1573331,
+   "source_lock": "requirements-focus5.lock",
+   "url": "https://files.pythonhosted.org/packages/6d/b9/5d1c20e5324118ec1ce13a4b9df296dcb482a7143942f995c4d1b2a82273/manifold3d-4.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+   "version": "4.0.0"
+  },
+  {
+   "filename": "mcp-2.3.0-py3-none-any.whl",
+   "license": "MIT",
+   "name": "mcp",
+   "sha256": "dd0c44c089d16453e8ae31a3877a0054d7a2314caaa81f5e0541b9b1734b2377",
+   "size": 368664,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/20/d7/4a2878f128df729db3ca04e71bfce26405cc2e0c9ebe19c592feeb4c61b9/mcp-2.3.0-py3-none-any.whl",
+   "version": "2.3.0"
+  },
+  {
+   "filename": "mcp_types-2.3.0-py3-none-any.whl",
+   "license": "MIT",
+   "name": "mcp-types",
+   "sha256": "968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d",
+   "size": 69108,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/ce/48/32583066b155bb5d4507e7887dc88ee23118cc4de8e2a12870c49719e2a8/mcp_types-2.3.0-py3-none-any.whl",
+   "version": "2.3.0"
+  },
+  {
+   "filename": "httpx2-2.18.1-py3-none-any.whl",
+   "license": "BSD-3-Clause",
+   "name": "httpx2",
+   "sha256": "72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372",
+   "size": 99428,
+   "source_lock": "requirements-focus4.lock",
+   "url": "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl",
+   "version": "2.18.1"
+  },
+  {
+   "filename": "opentelemetry_api-1.45.2-py3-none-any.whl",
+   "license": "Apache-2.0",
+   "name": "opentelemetry-api",
+   "sha256": "2cbd737377e710ee740d261c94e93fa0f08e6d037c18f17513cc0a2d94479a34",
+   "size": 60335,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/a9/2d/610db864d7513158cebb8f36cc88e67e73bd6c7aa1905ef18d89e1281c81/opentelemetry_api-1.45.2-py3-none-any.whl",
+   "version": "1.45.2"
+  },
+  {
+   "filename": "typing_inspection-0.4.5-py3-none-any.whl",
+   "license": "MIT",
+   "name": "typing-inspection",
+   "sha256": "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39",
+   "size": 14874,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl",
+   "version": "0.4.5"
+  },
+  {
+   "filename": "pydantic-2.14.4-py3-none-any.whl",
+   "license": "MIT",
+   "name": "pydantic",
+   "sha256": "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc",
+   "size": 494865,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl",
+   "version": "2.14.4"
+  },
+  {
+   "filename": "pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "license": "MIT",
+   "name": "pydantic-core",
+   "sha256": "cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844",
+   "size": 2264332,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/13/c2/62015187d0e986dafc530ea4df390fce3d3379c744959148806668d40ab9/pydantic_core-2.50.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+   "version": "2.50.5"
+  },
+  {
+   "filename": "sse_starlette-3.7.2-py3-none-any.whl",
+   "license": "BSD-3-Clause",
+   "name": "sse-starlette",
+   "sha256": "f5a4e7cce37f2ed317662dfd67c839b1f8091650ae95b69ca9fcb024e2df5557",
+   "size": 19004,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/d7/b8/6d2b3cb3f73697b86ff2605d99448ba5edfab74f72cd462f2ab8dbe11741/sse_starlette-3.7.2-py3-none-any.whl",
+   "version": "3.7.2"
+  },
+  {
+   "filename": "annotated_types-0.8.0-py3-none-any.whl",
+   "license": "MIT",
+   "name": "annotated-types",
+   "sha256": "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0",
+   "size": 13427,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl",
+   "version": "0.8.0"
+  },
+  {
+   "filename": "importlib_metadata-8.9.0-py3-none-any.whl",
+   "license": "Apache-2.0",
+   "name": "importlib-metadata",
+   "sha256": "e0f761b6ea91ced3b0844c14c9d955224d538105921f8e6754c00f6ca79fba7f",
+   "size": 27220,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/7d/f9/97f2ca8bb3ec6e4b1d64f983ebe98b9a192faddff67fac3d6303a537e670/importlib_metadata-8.9.0-py3-none-any.whl",
+   "version": "8.9.0"
+  },
+  {
+   "filename": "zipp-4.1.2-py3-none-any.whl",
+   "license": "MIT",
+   "name": "zipp",
+   "sha256": "b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d",
+   "size": 10581,
+   "source_lock": "requirements.lock",
+   "url": "https://files.pythonhosted.org/packages/b8/44/7bd2007260da11cccca29ba2d4c345f1287aa663db38ee7cefeabf6386a5/zipp-4.1.2-py3-none-any.whl",
+   "version": "4.1.2"
+  },
+  {
+   "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+   "license": "PSF-2.0",
+   "name": "typing-extensions",
+   "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+   "size": 45571,
+   "source_lock": "requirements-focus5.lock",
+   "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+   "version": "4.16.0"
+  },
+  {
+   "filename": "sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+   "license": "MIT License, Apache License, Version 2.0",
+   "name": "sqlite-vec",
+   "sha256": "1515727990b49e79bcaf75fdee2ffc7d461f8b66905013231251f1c8938e7786",
+   "size": 163388,
+   "source_lock": "requirements-focus3.lock",
+   "url": "https://files.pythonhosted.org/packages/6f/ad/6afd073b0f817b3e03f9e37ad626ae341805891f23c74b5292818f49ac63/sqlite_vec-0.1.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux1_x86_64.whl",
+   "version": "0.1.9"
+  }
+ ]
+}

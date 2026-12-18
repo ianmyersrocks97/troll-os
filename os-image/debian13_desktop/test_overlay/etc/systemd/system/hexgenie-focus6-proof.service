@@ -1,0 +1,14 @@
+# TEST IMAGE ONLY: Focus 6 three-boot proof. Runs only after a passing healthcheck.
+[Unit]
+Description=HexGenie Focus 6 boot proof (test image)
+Requires=hexgenie-healthcheck.service
+After=hexgenie-healthcheck.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -IB /usr/libexec/hexgenie/test/focus6_proof.py
+TimeoutStartSec=1800
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

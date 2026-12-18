@@ -1,0 +1,68 @@
+# HexGenie Sway kiosk session (sway, pipewire, wireplumber, kiosk shell, hardware-stop). Enforcing.
+# Bubblewrap (WebKit2GTK sandbox) runs strictly inside the child `bwrap` profile.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile hexgenie-sway flags=(attach_disconnected) {
+  include <abstractions/base>
+
+  network unix,
+  network netlink,
+  deny network inet,
+  deny network inet6,
+  unix,
+  signal,
+  dbus,
+  capability sys_nice,
+
+  /** r,
+  /usr/** mr,
+  /usr/bin/bwrap Cx -> bwrap,
+  /usr/bin/** ix,
+  /usr/lib/** ix,
+  /usr/libexec/** ix,
+  /dev/dri/** rw,
+  /dev/snd/** rw,
+  /dev/tty* rw,
+
+  owner /run/hexgenie/** rwlk,
+  owner /var/lib/hexgenie/** rwlk,
+  owner @{PROC}/@{pid}/** r,
+  /sys/fs/cgroup/** r,
+
+  deny /etc/rauc/** w,
+  deny /boot/** w,
+
+  profile bwrap flags=(attach_disconnected) {
+    include <abstractions/base>
+
+    network unix,
+    deny network inet,
+    deny network inet6,
+    unix,
+    signal,
+    userns,
+    capability sys_admin,
+    capability sys_chroot,
+    capability setuid,
+    capability setgid,
+    mount,
+    umount,
+    pivot_root,
+
+    /** r,
+    /usr/** mr,
+    /usr/lib/** ix,
+    /usr/libexec/** ix,
+    /dev/dri/** rw,
+    owner /run/hexgenie/** rwlk,
+    owner /var/lib/hexgenie/** rwlk,
+    owner @{PROC}/@{pid}/uid_map w,
+    owner @{PROC}/@{pid}/gid_map w,
+    owner @{PROC}/@{pid}/setgroups w,
+    owner @{PROC}/@{pid}/oom_score_adj w,
+
+    deny /etc/rauc/** w,
+    deny /boot/** w,
+  }
+}

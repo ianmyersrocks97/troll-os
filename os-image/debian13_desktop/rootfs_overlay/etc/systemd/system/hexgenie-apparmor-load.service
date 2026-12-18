@@ -1,0 +1,13 @@
+[Unit]
+Description=Load HexGenie AppArmor profiles in enforce mode
+After=apparmor.service local-fs.target
+Before=hexgenie-coordinator.service hexgenie-sway.service
+ConditionSecurity=apparmor
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/apparmor_parser --replace --skip-cache /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway
+
+[Install]
+WantedBy=multi-user.target

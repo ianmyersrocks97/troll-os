@@ -1,0 +1,15 @@
+# HexGenieOS kiosk session for Sway (wlroots). Clean-room, permissive licences only.
+set $mod Mod4
+default_border none
+output * bg #0e1116 solid_color
+
+# Compositor-bound hardware Stop: works even when the kiosk or Coordinator is wedged.
+bindsym --locked --inhibited $mod+Escape exec /usr/libexec/hexgenie/hardware-stop.sh
+bindsym --locked --inhibited XF86Stop exec /usr/libexec/hexgenie/hardware-stop.sh
+
+# Audio: PipeWire + WirePlumber in this session.
+exec /usr/bin/pipewire
+exec /usr/bin/wireplumber
+
+# Kiosk shell hosting HexGenieOS.html.
+exec /usr/libexec/hexgenie/hexgenie-kiosk.py

@@ -1,0 +1,3 @@
+#!/bin/sh
+# TEST IMAGE ONLY: called by healthcheck.py before its fallback reboot.
+exec /usr/bin/python3 -IB /usr/libexec/hexgenie/test/focus6_proof.py --health-fail "$1"

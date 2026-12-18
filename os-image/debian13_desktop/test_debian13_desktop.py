@@ -1,0 +1,438 @@
+"""Offline unit tests for Focus 6 (Debian 13 desktop image). Stdlib + pytest; Windows and WSL.
+
+Live KVM results are checked only if the evidence file exists (test_evidence_*); nothing here boots a VM.
+"""
+from __future__ import annotations
+
+import configparser
+import copy
+import json
+import re
+import sys
+from pathlib import Path
+
+try:
+    import pytest
+except ImportError:  # WSL python3 without pytest: tiny stdlib stand-in, run as a script
+    import contextlib
+    import types
+
+    def _raises(exc):
+        @contextlib.contextmanager
+        def cm():
+            try:
+                yield
+            except exc:
+                return
+            raise AssertionError(f"{exc.__name__} not raised")
+        return cm()
+
+    def _parametrize(name, values):
+        def deco(f):
+            f._params = (name, values)
+            return f
+        return deco
+
+    def _skipif(cond, reason=""):
+        def deco(f):
+            f._skip = reason if cond else None
+            return f
+        return deco
+    pytest = types.SimpleNamespace(raises=_raises, mark=types.SimpleNamespace(parametrize=_parametrize, skipif=_skipif))
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import image_audit  # noqa: E402
+import kvm_runner  # noqa: E402
+import payload_packager  # noqa: E402
+import trixie_pins  # noqa: E402
+import vendor_wheels  # noqa: E402
+from common import EVIDENCE, canonical, sha256_bytes  # noqa: E402
+
+OV = HERE / "rootfs_overlay"
+LOCK = json.loads((HERE / "trixie-desktop.lock.json").read_text("utf-8"))
+VLOCK = json.loads((HERE / "vendor-wheels.lock.json").read_text("utf-8"))
+
+
+def unit(name):
+    cp = configparser.ConfigParser(strict=False, interpolation=None)
+    cp.optionxform = str
+    cp.read_string((OV / "etc/systemd/system" / name).read_text("utf-8"))
+    return cp
+
+
+# ---- lock integrity -------------------------------------------------------------------------------------
+
+def test_lock_self_hash_and_shape():
+    trixie_pins.check_lock(LOCK)
+    assert LOCK["suite"] == "trixie" and LOCK["release"]["Codename"] == "trixie"
+    assert len(LOCK["gpg_signers"]) >= 2
+    assert LOCK["count"] == len(LOCK["packages"]) > 400
+    assert all(p["arch"] in ("amd64", "all") for p in LOCK["packages"])
+
+
+def test_lock_tamper_detected():
+    bad = copy.deepcopy(LOCK)
+    bad["packages"][0]["sha256"] = "0" * 64
+    with pytest.raises(ValueError):
+        trixie_pins.check_lock(bad)
+
+
+def test_lock_covers_every_requested_root_and_dedups_base():
+    names = {p["name"] for p in LOCK["packages"]}
+    base = trixie_pins.base_versions()
+    for group, roots in trixie_pins.ROOTS.items():
+        for r in roots:
+            assert r in names or r in base, (group, r)
+    assert "initramfs-tools" in LOCK["already_in_base"]
+    assert all(p["base_upgrade"] == (p["name"] in base) for p in LOCK["packages"])
+
+
+def test_resolver_picks_first_alternative_and_respects_base():
+    rows = {"pa": {"Package": "pa", "Version": "1", "Depends": "pb | pc, base1 (>= 2)"},
+            "pb": {"Package": "pb", "Version": "1"}, "pc": {"Package": "pc", "Version": "1"},
+            "base1": {"Package": "base1", "Version": "3"}}
+    sel, up = trixie_pins.resolve(rows, {"base1": "2"}, ["pa"])
+    assert sel == ["pa", "pb"] and up == []
+    sel, up = trixie_pins.resolve(rows, {"base1": "1"}, ["pa"])  # base too old -> re-pinned
+    assert sel == ["base1", "pa", "pb"] and up == ["base1"]
+
+
+def test_resolver_fails_closed_on_missing_dependency():
+    rows = {"pa": {"Package": "pa", "Version": "1", "Depends": "ghost"}}
+    with pytest.raises(ValueError):
+        trixie_pins.resolve(rows, {}, ["pa"])
+
+
+def test_redirect_guard_refuses_off_host():
+    h = trixie_pins.SameHost()
+    with pytest.raises(ValueError):
+        h.redirect_request(None, None, 302, "", {}, "https://evil.example/debian/pool/x.deb")
+    with pytest.raises(ValueError):
+        h.redirect_request(None, None, 302, "", {}, "http://deb.debian.org/debian/pool/x.deb")
+
+
+def test_vendor_wheels_pinned_by_repo_locks():
+    vendor_wheels.check(VLOCK)
+    assert {w["name"] for w in VLOCK["wheels"]} >= {"duckdb", "librosa", "cedarpy", "manifold3d", "mcp", "sqlite-vec"}
+    assert all(vendor_wheels.compatible(w["filename"]) for w in VLOCK["wheels"])
+    assert not vendor_wheels.compatible("x-1.0-cp314-cp314-manylinux_2_28_x86_64.whl")
+    assert not vendor_wheels.compatible("x-1.0-cp313-cp313-win_amd64.whl")
+
+
+# ---- payload, audit, secrets ----------------------------------------------------------------------------
+
+def test_payload_is_deterministic(tmp_path):
+    rows = {"usr/libexec/hexgenie/x.sh": (b"#!/bin/sh\n", "overlay"), "usr/lib/hexgenie/a.py": (b"pass\n", "scaffold")}
+    a = payload_packager.write_tar(rows, tmp_path / "a.tar")
+    b = payload_packager.write_tar(rows, tmp_path / "b.tar")
+    assert a["tar_sha256"] == b["tar_sha256"] and a["files"] == 2
+    assert payload_packager.mode_for("usr/libexec/hexgenie/x.sh") == 0o755
+
+
+def test_agpl_gate_positive_and_negative():
+    agpl, secrets, _ = image_audit.audit_files({"usr/lib/hexgenie/ok.py": b"# MIT licensed helper\n"})
+    assert agpl == [] and secrets == []
+    for blob in (b"License: AGPL-3.0-or-later", b"GNU AFFERO GENERAL PUBLIC LICENSE", b"from mellow import x"):
+        agpl, _, _ = image_audit.audit_files({"usr/lib/hexgenie/bad.py": blob})
+        assert agpl, blob
+
+
+def test_secret_scanner():
+    fake_key = b"-----BEGIN " + b"EC PRIVATE KEY-----\nMHcC\n"
+    fake_tok = b"token = 'ghp_" + b"A" * 36 + b"'"
+    _, secrets, _ = image_audit.audit_files({"a.pem": fake_key, "b.py": fake_tok, "c.py": b"x = 1\n"})
+    assert sorted(s["kind"] for s in secrets) == ["github_token", "private_key"]
+
+
+def test_overlay_has_no_agpl_or_secret():
+    files = {p.relative_to(OV).as_posix(): p.read_bytes() for p in OV.rglob("*") if p.is_file()}
+    agpl, secrets, _ = image_audit.audit_files(files)
+    assert agpl == [] and secrets == []
+
+
+def test_genesis_html_has_no_coordinator_meta():
+    rows = payload_packager.entries(vlock=None)
+    assert image_audit.html_meta({p: b for p, (b, _s) in rows.items()}) == 0
+
+
+# ---- systemd / AppArmor / Sway / UDS contracts ----------------------------------------------------------
+
+def test_coordinator_unit_contract():
+    s = unit("hexgenie-coordinator.service")["Service"]
+    assert s["User"] == s["Group"] == "hexgenie"
+    assert s["RestrictAddressFamilies"] == "AF_UNIX" and s["PrivateNetwork"] == "true"
+    assert s["NoNewPrivileges"] == "true" and s["ProtectSystem"] == "strict"
+    assert s["ReadWritePaths"] == "/var/lib/hexgenie /run/hexgenie"
+    assert s["AppArmorProfile"] == "hexgenie-coordinator"
+    cmd = s["ExecStart"]
+    assert cmd.startswith("/usr/bin/python3 -IB -m scaffold.coordinator.server --uds /run/hexgenie/coordinator.sock")
+    for flag in ("--state-dir /var/lib/hexgenie/coordinator", "--ready-file /run/hexgenie/coordinator.json", "--no-dbos",
+                 "--html /usr/lib/hexgenie/interface/genesis/HexGenieOS.html"):
+        assert flag in cmd
+    assert "--port" not in cmd and "--host" not in cmd
+
+
+def test_sway_unit_and_launcher():
+    s = unit("hexgenie-sway.service")["Service"]
+    env = (OV / "etc/systemd/system/hexgenie-sway.service").read_text("utf-8")
+    assert s["User"] == "hexgenie" and s["AppArmorProfile"] == "hexgenie-sway"
+    launch = (OV / "usr/libexec/hexgenie/sway-launch.sh").read_text("utf-8")
+    assert "WLR_BACKENDS=headless" in launch and "WLR_RENDERER=pixman" in launch
+    assert "exec /usr/bin/sway -c /etc/hexgenie/sway/config" in launch
+    for e in ("XDG_RUNTIME_DIR=/run/hexgenie/xdg", "SWAYSOCK=/run/hexgenie/sway-ipc.sock", "WLR_RENDERER=pixman",
+              "WLR_LIBINPUT_NO_DEVICES=1"):
+        assert f"Environment={e}" in env
+
+
+def test_sway_config_binds_hardware_stop():
+    cfg = (OV / "etc/hexgenie/sway/config").read_text("utf-8")
+    for key in ("$mod+Escape", "XF86Stop"):
+        assert re.search(rf"(?m)^bindsym --locked --inhibited {re.escape(key)} exec /usr/libexec/hexgenie/hardware-stop.sh$", cfg)
+    assert "set $mod Mod4" in cfg and "exec /usr/bin/pipewire" in cfg and "hexgenie-kiosk.py" in cfg
+
+
+def test_hardware_stop_is_uds_only():
+    sh = (OV / "usr/libexec/hexgenie/hardware-stop.sh").read_text("utf-8")
+    assert "AF_UNIX" in sh and "/run/hexgenie/coordinator.sock" in sh and "/run/hexgenie/coordinator.json" in sh
+    assert "/var/lib/hexgenie/STOP" in sh.replace('"$STATE/STOP"', "/var/lib/hexgenie/STOP")
+    assert "AF_INET" not in sh and "127.0.0.1" not in sh and "curl" not in sh
+
+
+@pytest.mark.parametrize("name", ["hexgenie-coordinator", "hexgenie-sway"])
+def test_apparmor_profiles_deny_inet(name):
+    text = (OV / "etc/apparmor.d" / name).read_text("utf-8")
+    assert re.search(rf"(?m)^profile {name} (flags=\(attach_disconnected\) )?\{{", text)
+    assert "deny network inet," in text and "deny network inet6," in text
+    assert "complain" not in text and "network inet," not in text.replace("deny network inet,", "")
+    for forbidden in ("/tmp/** rw", "/var/tmp/** rw", "/dev/shm/** rw", "owner /proc/*/** rw", "owner @{PROC}/@{pid}/** rw"):
+        assert forbidden not in text, (name, forbidden)
+
+
+def test_sway_hardening_and_bwrap_subprofile():
+    s = unit("hexgenie-sway.service")["Service"]
+    for key, want in (
+        ("PrivateNetwork", "true"),
+        ("ProtectSystem", "strict"),
+        ("ProtectHome", "true"),
+        ("PrivateTmp", "true"),
+        ("CapabilityBoundingSet", ""),
+        ("ReadWritePaths", "/var/lib/hexgenie /run/hexgenie"),
+    ):
+        assert s[key] == want, (key, s.get(key))
+    text = (OV / "etc/apparmor.d/hexgenie-sway").read_text("utf-8")
+    main_body, sep, sub_body = text.partition("profile bwrap flags=(attach_disconnected) {")
+    assert sep, "expected isolated bwrap subprofile"
+    for priv in ("userns,", "capability sys_admin,", "capability setuid,", "capability setgid,", "mount,", "pivot_root,"):
+        assert priv not in main_body, f"main sway profile must not grant {priv}"
+        assert priv in sub_body, f"bwrap subprofile missing {priv}"
+    assert "/usr/bin/bwrap Cx -> bwrap," in main_body
+    assert "deny network inet," in sub_body and "deny network inet6," in sub_body
+
+
+def test_apparmor_load_unit():
+    s = unit("hexgenie-apparmor-load.service")
+    assert "apparmor_parser --replace" in s["Service"]["ExecStart"]
+    for p in ("hexgenie-coordinator", "hexgenie-sway"):
+        assert f"/etc/apparmor.d/{p}" in s["Service"]["ExecStart"]
+
+
+def test_tmpfiles_and_sysusers():
+    tmp = (OV / "etc/tmpfiles.d/hexgenie.conf").read_text("utf-8")
+    for d in ("/run/hexgenie ", "/var/lib/hexgenie ", "/var/lib/hexgenie/coordinator ", "/run/hexgenie/xdg "):
+        assert re.search(rf"(?m)^d {re.escape(d)}\s*0\d{{3}} hexgenie hexgenie", tmp), d
+    su = (OV / "etc/sysusers.d/hexgenie.conf").read_text("utf-8")
+    assert re.search(r'(?m)^u hexgenie .* /var/lib/hexgenie /usr/sbin/nologin$', su)
+
+
+def test_healthcheck_contract():
+    src = (OV / "usr/libexec/hexgenie/healthcheck.py").read_text("utf-8")
+    for needle in ('"rauc", "status", "mark-good"', "/etc/hexgenie/inject-healthcheck-fail", "/proc/net/tcp",
+                   "hexgenie-coordinator", "/dev/ttyS0", '"systemctl", "--no-block", "reboot"', "HX_HEALTH:"):
+        assert needle in src, needle
+    assert src.index('"mark_good"] = "refused"') > src.index("if ok:")  # never marks good on the fail path
+
+
+def test_kiosk_no_agpl_and_self_check():
+    src = (OV / "usr/libexec/hexgenie/hexgenie-kiosk.py").read_text("utf-8")
+    assert 'gi.require_version("WebKit2", "4.1")' in src and "--self-check" in src
+    assert "file://" in src and "decision.ignore()" in src
+
+
+# ---- RAUC + GRUB A/B state machine -----------------------------------------------------------------------
+
+def test_rauc_system_conf():
+    cp = configparser.ConfigParser()
+    cp.read_string((OV / "etc/rauc/system.conf").read_text("utf-8"))
+    assert cp["system"]["bootloader"] == "grub" and cp["system"]["grubenv"] == "/boot/grub/grubenv"
+    assert cp["system"]["compatible"] == "hexgenie-debian13-x86_64"
+    assert cp["keyring"]["path"] == "/etc/rauc/keyring.pem"
+    assert cp["slot.rootfs.0"]["device"] == "/dev/disk/by-partlabel/HEXGENIE_ROOT_A" and cp["slot.rootfs.0"]["bootname"] == "A"
+    assert cp["slot.rootfs.1"]["device"] == "/dev/disk/by-partlabel/HEXGENIE_ROOT_B" and cp["slot.rootfs.1"]["bootname"] == "B"
+
+
+def grub_select(env: dict) -> tuple[str, dict]:
+    """Python model of rootfs_overlay/boot/grub/grub.cfg (kept in step by test_grub_cfg_matches_model)."""
+    env = dict(env)
+    chosen = None
+    for slot in env["ORDER"].split():
+        if chosen is None and env[f"{slot}_OK"] == "1" and env[f"{slot}_TRY"] == "0":
+            chosen = slot
+            env[f"{slot}_TRY"] = "1"
+    if chosen is None:
+        env["A_TRY"] = env["B_TRY"] = "0"
+        chosen = "A"
+    return chosen, env
+
+
+def rauc_mark_good(env, slot):
+    return dict(env, **{f"{slot}_OK": "1", f"{slot}_TRY": "0"})
+
+
+def rauc_install_primary(env, slot):
+    other = "A" if slot == "B" else "B"
+    return dict(env, ORDER=f"{slot} {other}", **{f"{slot}_OK": "1", f"{slot}_TRY": "0"})
+
+
+def test_grub_cfg_matches_model():
+    cfg = (OV / "boot/grub/grub.cfg").read_text("utf-8")
+    assert "load_env ORDER A_OK B_OK A_TRY B_TRY" in cfg and "save_env ORDER A_OK B_OK A_TRY B_TRY" in cfg
+    assert 'if [ "$A_OK" = "1" -a "$A_TRY" = "0" ]; then' in cfg and "set A_TRY=1" in cfg
+    assert "set timeout=1" in cfg and "terminal_output serial console" in cfg
+    for s, part in (("A", "gpt3"), ("B", "gpt4")):
+        assert f"linux ({'hd0,' + part})/boot/vmlinuz-6.12.121+deb13-amd64 root=PARTLABEL=HEXGENIE_ROOT_{s} rauc.slot={s}" in cfg
+    assert "ro rootwait console=ttyS0,115200n8 apparmor=1 security=apparmor" in cfg
+
+
+def test_ab_state_machine_install_fault_and_fallback():
+    env = {"ORDER": "A B", "A_OK": "1", "B_OK": "0", "A_TRY": "0", "B_TRY": "0"}
+    slot, env = grub_select(env)                       # boot 1
+    assert slot == "A" and env["A_TRY"] == "1"
+    env = rauc_mark_good(env, "A")                     # healthcheck pass
+    env = rauc_install_primary(env, "B")               # signed faulty bundle
+    assert env["ORDER"] == "B A" and env["B_OK"] == "1" and env["B_TRY"] == "0"
+    slot, env = grub_select(env)                       # boot 2: tries B, never marked good
+    assert slot == "B" and env["B_TRY"] == "1"
+    slot, env = grub_select(env)                       # boot 3: B skipped, automatic fallback
+    assert slot == "A" and env["B_TRY"] == "1"
+    env = rauc_mark_good(env, "A")
+    slot, _ = grub_select(env)
+    assert slot == "A"
+
+
+def test_ab_state_machine_no_good_slot_resets():
+    slot, env = grub_select({"ORDER": "A B", "A_OK": "0", "B_OK": "0", "A_TRY": "1", "B_TRY": "1"})
+    assert slot == "A" and env["A_TRY"] == env["B_TRY"] == "0"
+
+
+# ---- evidence verification -------------------------------------------------------------------------------
+
+def _good_markers():
+    sway = {"bound_mod4_escape": True, "bound_xf86stop": True, "stop_file": True, "stop_latched": True}
+    os_ = {"codename": "trixie", "root_mount": "ro", "state_mount": "rw"}
+    aa = {"coordinator_label": "hexgenie-coordinator (enforce)", "tcp_listen_host_ns": 0, "tcp_listen_coordinator_ns": 0}
+    b1 = {"pass": True, "slot": "A", "os": os_, "apparmor": aa, "journeys": {"pass": True}, "sway": sway,
+          "kiosk": {"pass": True}, "install_wrong_key": {"rc": 1}, "install_faulty_b": {"rc": 0},
+          "grubenv_after": {"ORDER": "B A", "B_OK": "1", "B_TRY": "0"}}
+    b2 = {"pass": True, "slot": "B", "grubenv": {"B_TRY": "1"}}
+    b3 = {"pass": True, "slot": "A", "canary_intact": True, "journeys": {"pass": True}}
+    return b1, b2, b3
+
+
+def test_judge_positive():
+    assert kvm_runner.judge(*_good_markers())["pass"] is True
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda b1, b2, b3: b1["install_wrong_key"].update(rc=0),
+    lambda b1, b2, b3: b1["apparmor"].update(tcp_listen_host_ns=1),
+    lambda b1, b2, b3: b2.update(slot="A"),
+    lambda b1, b2, b3: b3.update(canary_intact=False),
+    lambda b1, b2, b3: b3.update(slot="B"),
+])
+def test_judge_negative(mutate):
+    b1, b2, b3 = _good_markers()
+    mutate(b1, b2, b3)
+    assert kvm_runner.judge(b1, b2, b3)["pass"] is False
+
+
+def test_judge_missing_boot_fails():
+    b1, b2, _ = _good_markers()
+    assert kvm_runner.judge(b1, b2, None)["pass"] is False
+
+
+def test_boot_argv_has_no_kernel_and_no_network():
+    argv = kvm_runner.boot_argv(2, Path("/tmp/x.log"))
+    assert "-kernel" not in argv and "-initrd" not in argv and argv[argv.index("-nic") + 1] == "none"
+    assert "bootindex=0" in " ".join(argv)
+
+
+@pytest.mark.skipif(not EVIDENCE.exists(), reason="live KVM evidence not produced on this host yet")
+def test_evidence_file_verifies():
+    ev = json.loads(EVIDENCE.read_text("utf-8"))
+    body = {k: v for k, v in ev.items() if k != "evidence_body_sha256"}
+    assert sha256_bytes(canonical(body)) == ev["evidence_body_sha256"]
+    m = ev["markers"]
+    assert kvm_runner.judge(m.get("boot1"), m.get("boot2"), m.get("boot3")) == ev["verdict"]
+
+
+def test_audit_policy_mentions_mpl_and_mellow():
+    from common import SCAFFOLD
+    pinned_path = "usr/lib/hexgenie/scaffold/adapters_factory/media_3d.py"
+    pinned_bytes = (SCAFFOLD / "adapters_factory/media_3d.py").read_bytes()
+    pol = []
+    assert image_audit.scan_agpl(pinned_path, pinned_bytes, pol) == []
+    assert len(pol) >= 1
+    # Unpinned file or 1-byte tampered copy MUST fail closed even with "never-bundled"
+    assert image_audit.scan_agpl("sneaky.py", b"# AGPL-3.0 never-bundled", [])
+    assert image_audit.scan_agpl(pinned_path, pinned_bytes + b"\n# AGPL-3.0 never-bundled\n", [])
+    assert image_audit.scan_agpl("b.py", b"# never bundled: mellow", []), "mellow is never exempt"
+    assert image_audit.scan_agpl("c.js", b"// SPDX-License-Identifier: AGPL-3.0-or-later", [])
+    # Exact verbatim MPL-2.0 s1.12 definition is stripped; trailing AGPL without blank line still fails!
+    mpl = (b'1.12. "Secondary License"\n    means either the GNU General Public License, Version 2.0, the GNU\n'
+           b'    Lesser General Public License, Version 2.1, the GNU Affero General Public License, '
+           b'Version 3.0, or any later versions of those licenses.')
+    assert image_audit.scan_agpl("deb", image_audit.MPL_SECONDARY.sub(b"", mpl)) == []
+    assert image_audit.scan_agpl("deb", mpl)
+    sneaky_cp = mpl + b"\nLicense: AGPL-3.0-only"
+    assert image_audit.scan_agpl("deb", image_audit.MPL_SECONDARY.sub(b"", sneaky_cp))
+
+
+def test_payload_drops_tests_and_genesis_sources():
+    assert payload_packager.is_test("workspace/test_forge_desk.py")
+    assert payload_packager.is_test("interface/x/board.test.mjs")
+    assert not payload_packager.is_test("workspace/forge_desk.py")
+    rows = payload_packager.entries()
+    scaffold = [p for p in rows if p.startswith("usr/lib/hexgenie/scaffold/")]
+    assert not [p for p in scaffold if "/interface/genesis/" in p or "/launcher/" in p]
+    assert "usr/lib/hexgenie/scaffold/interface/poses.mts" in rows
+    assert "usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in rows
+
+
+if __name__ == "__main__":  # stdlib runner (used where pytest is absent)
+    import inspect
+    import tempfile
+    import traceback
+    passed = failed = skipped = 0
+    for fname, fn in list(globals().items()):
+        if not fname.startswith("test_") or not callable(fn):
+            continue
+        if getattr(fn, "_skip", None):
+            skipped += 1
+            continue
+        name, values = getattr(fn, "_params", (None, [None]))
+        for v in values:
+            try:
+                kw = {name: v} if name else {}
+                if "tmp_path" in inspect.signature(fn).parameters:
+                    with tempfile.TemporaryDirectory() as d:
+                        fn(tmp_path=Path(d), **kw)
+                else:
+                    fn(**kw)
+                passed += 1
+            except Exception:
+                failed += 1
+                print("FAIL", fname, v)
+                traceback.print_exc()
+    print(f"{passed} passed, {failed} failed, {skipped} skipped")
+    sys.exit(1 if failed else 0)

@@ -1,0 +1,259 @@
+#!/usr/bin/python3
+"""Focus 6 three-boot proof, run inside the booted image (test images only; installed under
+/usr/libexec/hexgenie/test/). The boot is identified from facts, never from a host argument:
+
+  slot A, no boot1 record          -> boot 1: full product proof + RAUC refuse/install
+  slot B (via healthcheck fail hook) -> boot 2: records the refused mark-good and grubenv
+  slot A, boot1 record present     -> boot 3: fallback proof + state canary
+
+Prints one 'HX_FOCUS6_BOOT<n>:<json>' line on /dev/ttyS0, then powers off (except the boot-2 hook,
+where the healthcheck itself reboots).
+"""
+import hashlib
+import json
+import os
+import pwd
+import subprocess
+import sys
+import time
+
+REC = "/var/lib/hexgenie/focus6-proof"
+TEST = "/usr/libexec/hexgenie/test"
+SWAYSOCK = "/run/hexgenie/sway-ipc.sock"
+ART = "/run/hx-artifacts"  # / is read-only
+
+
+def sh(argv, timeout=180, env=None):
+    try:
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env=env)
+        return {"rc": r.returncode, "out": r.stdout[-4000:], "err": r.stderr[-2000:]}
+    except Exception as exc:
+        return {"rc": -1, "out": "", "err": repr(exc)}
+
+
+def emit(n, obj):
+    if not obj.get("pass"):
+        obj["journal_tail"] = sh(["journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-p", "warning"])["out"][-3500:]
+        obj["coordinator_journal"] = sh(["journalctl", "-b", "--no-pager", "-o", "short-monotonic",
+                                         "-u", "hexgenie-coordinator", "-n", "60"])["out"][-5000:]
+        obj["rauc_journal"] = sh(["journalctl", "-b", "--no-pager", "-o", "short-monotonic", "-u", "rauc",
+                                  "-u", "dbus", "-n", "60"])["out"][-4000:]
+        obj["rauc_unit"] = sh(["systemctl", "status", "--no-pager", "rauc"])["out"][-1500:]
+    line = f"HX_FOCUS6_BOOT{n}:" + json.dumps(obj, sort_keys=True)
+    print(line, flush=True)
+    with open("/dev/ttyS0", "w") as tty:
+        tty.write("\n" + line + "\n")
+        tty.flush()
+
+
+def slot():
+    for a in open("/proc/cmdline").read().split():
+        if a.startswith("rauc.slot="):
+            return a.split("=", 1)[1]
+
+
+def grubenv():
+    r = sh(["grub-editenv", "/boot/grub/grubenv", "list"])
+    return dict(l.split("=", 1) for l in r["out"].splitlines() if "=" in l)
+
+
+def rauc_status():
+    r = sh(["rauc", "status", "--detailed", "--output-format=json"])
+    try:
+        data = json.loads(r["out"])
+    except ValueError:
+        return {"error": r}
+    slots = {}
+    for entry in data.get("slots", []):
+        for name, s in entry.items():
+            slots[name] = {"bootname": s.get("bootname"), "state": s.get("state"),
+                           "boot_status": s.get("boot_status"), "device": s.get("device")}
+    return {"booted": data.get("booted"), "boot_primary": data.get("boot_primary"), "slots": slots}
+
+
+def os_facts():
+    osr = dict(l.split("=", 1) for l in open("/etc/os-release").read().splitlines() if "=" in l)
+    mounts = {l.split()[1]: l.split()[3].split(",")[0] for l in open("/proc/self/mounts")}
+    pw = pwd.getpwnam("hexgenie")
+    return {"codename": osr.get("VERSION_CODENAME"), "pretty": osr.get("PRETTY_NAME", "").strip('"'),
+            "debian_version": open("/etc/debian_version").read().strip(), "kernel": os.uname().release,
+            "root_mount": mounts.get("/"), "state_mount": mounts.get("/var/lib/hexgenie"),
+            "boot_mount": mounts.get("/boot"),
+            "hexgenie_user": {"uid": pw.pw_uid, "gid": pw.pw_gid, "home": pw.pw_dir, "shell": pw.pw_shell}}
+
+
+def apparmor():
+    pid = int(sh(["systemctl", "show", "-p", "MainPID", "--value", "hexgenie-coordinator.service"])["out"] or 0)
+    label = open(f"/proc/{pid}/attr/apparmor/current").read().strip() if pid else None
+    loaded = [l for l in open("/sys/kernel/security/apparmor/profiles").read().splitlines() if "hexgenie" in l]
+    spid = int(sh(["systemctl", "show", "-p", "MainPID", "--value", "hexgenie-sway.service"])["out"] or 0)
+    sway_label = None
+    for p in os.listdir("/proc"):
+        if p.isdigit():
+            try:
+                if open(f"/proc/{p}/comm").read().strip() == "sway":
+                    sway_label = open(f"/proc/{p}/attr/apparmor/current").read().strip()
+            except OSError:
+                pass
+    netns_tcp = 0
+    if pid:
+        for f in (f"/proc/{pid}/net/tcp", f"/proc/{pid}/net/tcp6"):
+            try:
+                netns_tcp += sum(1 for l in open(f).read().splitlines()[1:] if l.split()[3] == "0A")
+            except OSError:
+                pass
+    host_tcp = sum(1 for f in ("/proc/net/tcp", "/proc/net/tcp6") if os.path.exists(f)
+                   for l in open(f).read().splitlines()[1:] if l.split()[3] == "0A")
+    unit = sh(["systemctl", "show", "hexgenie-coordinator.service", "-p",
+               "User,Group,PrivateNetwork,RestrictAddressFamilies,NoNewPrivileges,ProtectSystem,AppArmorProfile"])
+    return {"coordinator_pid": pid, "coordinator_label": label, "sway_pid": spid, "sway_label": sway_label,
+            "loaded": loaded, "enforce_mode": open("/sys/module/apparmor/parameters/enabled").read().strip(),
+            "tcp_listen_host_ns": host_tcp, "tcp_listen_coordinator_ns": netns_tcp,
+            "unit": dict(l.split("=", 1) for l in unit["out"].splitlines() if "=" in l)}
+
+
+def journeys(*args):
+    r = sh(["/usr/bin/python3", "-IB", f"{TEST}/focus6_journeys.py", *args], timeout=600)
+    try:
+        return json.loads(r["out"].strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        return {"pass": False, "raw": r}
+
+
+def sway_and_stop():
+    env = dict(os.environ, SWAYSOCK=SWAYSOCK)
+    ver = sh(["swaymsg", "-t", "get_version", "-r"], env=env)
+    cfg = sh(["swaymsg", "-t", "get_config", "-r"], env=env)
+    text = json.loads(cfg["out"] or "{}").get("config", "") if cfg["rc"] == 0 else ""
+    out = {"version": json.loads(ver["out"]).get("human_readable") if ver["rc"] == 0 else ver,
+           "bound_mod4_escape": "bindsym --locked --inhibited $mod+Escape exec /usr/libexec/hexgenie/hardware-stop.sh" in text,
+           "bound_xf86stop": "bindsym --locked --inhibited XF86Stop exec /usr/libexec/hexgenie/hardware-stop.sh" in text,
+           "outputs": [o.get("name") for o in json.loads(sh(["swaymsg", "-t", "get_outputs", "-r"], env=env)["out"] or "[]")]}
+    if os.path.exists("/var/lib/hexgenie/STOP"):
+        os.remove("/var/lib/hexgenie/STOP")
+    # Run the bound command through the compositor's own exec path (same user + AppArmor label as a key press).
+    out["exec_via_sway"] = sh(["swaymsg", "exec", "/usr/libexec/hexgenie/hardware-stop.sh"], env=env)["rc"]
+    for _ in range(30):
+        if os.path.exists("/var/lib/hexgenie/STOP"):
+            break
+        time.sleep(1)
+    out["stop_file"] = os.path.exists("/var/lib/hexgenie/STOP")
+    snap = journeys_call("GET", "/api/snapshot")
+    out["stop_latched"] = (snap or {}).get("control_state", {}).get("stop_latched")
+    journeys_call("POST", "/api/system/clear-stop")
+    if out["stop_file"]:
+        os.remove("/var/lib/hexgenie/STOP")
+    return out
+
+
+def journeys_call(method, path):
+    sys.path.insert(0, TEST)
+    import focus6_journeys as fj
+    info = json.load(open("/run/hexgenie/coordinator.json"))
+    try:
+        return fj.Client(info["token"], uds=info["uds"]).ok(method, path, {} if method == "POST" else None)
+    except Exception as exc:
+        return {"error": repr(exc)}
+
+
+def kiosk():
+    xdg = "/run/hexgenie/xdg"
+    disp = sorted(f for f in os.listdir(xdg) if f.startswith("wayland-") and not f.endswith(".lock"))
+    env = ["env", "-i", f"XDG_RUNTIME_DIR={xdg}", f"WAYLAND_DISPLAY={disp[0] if disp else ''}", "HOME=/var/lib/hexgenie",
+           "GDK_BACKEND=wayland", "WEBKIT_DISABLE_COMPOSITING_MODE=1", "PATH=/usr/bin:/usr/sbin"]
+    r = sh(["runuser", "-u", "hexgenie", "--", *env, "/usr/libexec/hexgenie/hexgenie-kiosk.py", "--self-check"],
+           timeout=180)
+    for line in r["out"].splitlines():
+        if line.startswith("HX_KIOSK_SELF_CHECK:"):
+            return json.loads(line.split(":", 1)[1])
+    return {"pass": False, "raw": r}
+
+
+def boot1():
+    os.makedirs(ART, exist_ok=True)
+    mnt = sh(["mount", "-o", "ro", "/dev/disk/by-label/HX_ARTIFACTS", ART])
+    res = {"slot": slot(), "os": os_facts(), "apparmor": apparmor(), "grubenv_before": grubenv()}
+    res["journeys"] = journeys("full")
+    res["sway"] = sway_and_stop()
+    res["kiosk"] = kiosk()
+    res["rauc_status"] = rauc_status()
+    files = {f: hashlib.sha256(open(f"{ART}/{f}", "rb").read()).hexdigest()
+             for f in sorted(os.listdir(ART)) if f.endswith(".raucb")} if mnt["rc"] == 0 else {"mount": mnt}
+    res["bundles"] = files
+    wrong = sh(["rauc", "install", f"{ART}/hexgenie-wrong-key.raucb"], timeout=300)
+    wmsg = (wrong["out"] + wrong["err"])[-600:]
+    res["install_wrong_key"] = {"rc": wrong["rc"], "msg": wmsg,
+                                "refused_for_signature": "signature" in wmsg.lower() or "verif" in wmsg.lower()}
+    good = sh(["rauc", "install", f"{ART}/hexgenie-faulty-b.raucb"], timeout=900)
+    res["install_faulty_b"] = {"rc": good["rc"], "msg": (good["out"] + good["err"])[-600:]}
+    res["grubenv_after"] = grubenv()
+    res["rauc_status_after"] = rauc_status()
+    canary = res["journeys"].get("canary", {})
+    os.makedirs(REC, mode=0o700, exist_ok=True)
+    json.dump({"canary": canary, "at": time.time()}, open(f"{REC}/boot1.json", "w"))
+    res["pass"] = bool(res["journeys"].get("pass") and res["sway"]["stop_file"] and res["sway"]["stop_latched"]
+                       and res["kiosk"].get("pass") and wrong["rc"] != 0 and res["install_wrong_key"]["refused_for_signature"]
+                       and good["rc"] == 0)
+    sh(["umount", ART])
+    return res
+
+
+def boot2(health_json):
+    res = {"slot": slot(), "healthcheck": json.loads(health_json) if health_json else None,
+           "grubenv": grubenv(), "rauc_status": rauc_status(),
+           "inject_flag": os.path.exists("/etc/hexgenie/inject-healthcheck-fail")}
+    os.makedirs(REC, mode=0o700, exist_ok=True)
+    json.dump(res, open(f"{REC}/boot2.json", "w"))
+    res["pass"] = bool(res["slot"] == "B" and res["inject_flag"] and res["healthcheck"]
+                       and res["healthcheck"].get("mark_good") == "refused")
+    return res
+
+
+def boot3():
+    b1 = json.load(open(f"{REC}/boot1.json"))
+    canary = b1["canary"]
+    res = {"slot": slot(), "grubenv": grubenv(), "rauc_status": rauc_status(),
+           "boot2_recorded": os.path.exists(f"{REC}/boot2.json"), "os": os_facts(), "apparmor": apparmor()}
+    res["journeys"] = journeys("verify", "--canary", canary.get("content", ""))
+    got = res["journeys"].get("canary", {}).get("state_canary_sha256")
+    res["state_canary_sha256_boot1"] = canary.get("state_canary_sha256")
+    res["state_canary_sha256_boot3"] = got
+    res["canary_intact"] = bool(got and got == canary.get("state_canary_sha256"))
+    res["pass"] = bool(res["slot"] == "A" and res["journeys"].get("pass") and res["canary_intact"]
+                       and res["boot2_recorded"])
+    return res
+
+
+def main(argv):
+    if argv[:1] == ["--health-fail"]:
+        if slot() == "B":
+            emit(2, boot2(argv[1] if len(argv) > 1 else ""))
+            return 0
+        # good slot A failed its healthcheck: a real failure, stop here instead of a fallback loop
+        emit(1 if not os.path.exists(f"{REC}/boot1.json") else 3,
+             {"pass": False, "slot": slot(), "healthcheck": json.loads(argv[1]) if len(argv) > 1 else None})
+        subprocess.run(["sync"])
+        subprocess.run(["systemctl", "--force", "--force", "poweroff"])
+        return 0
+    s = slot()
+    if s == "B":
+        emit(2, dict(boot2(""), unexpected="healthcheck passed on faulty slot B"))
+    elif os.path.exists(f"{REC}/boot1.json"):
+        emit(3, boot3())
+    else:
+        emit(1, boot1())
+    subprocess.run(["sync"])
+    subprocess.run(["systemctl", "--no-block", "poweroff"])
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception:  # a crashed proof is a FAIL marker, never a silent hang
+        import traceback
+        n = 3 if os.path.exists(f"{REC}/boot1.json") else 1
+        emit(2 if slot() == "B" else n, {"pass": False, "slot": slot(), "crash": traceback.format_exc()[-3000:]})
+        subprocess.run(["sync"])
+        subprocess.run(["systemctl", "--no-block", "poweroff"])
+        sys.exit(1)

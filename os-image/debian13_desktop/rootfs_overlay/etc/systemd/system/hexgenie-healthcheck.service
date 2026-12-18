@@ -1,0 +1,14 @@
+[Unit]
+Description=HexGenie boot healthcheck (marks the RAUC slot good or falls back)
+After=hexgenie-coordinator.service hexgenie-sway.service hexgenie-apparmor-load.service rauc.service dbus.service boot.mount var-lib-hexgenie.mount
+Wants=hexgenie-coordinator.service hexgenie-sway.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -IB /usr/libexec/hexgenie/healthcheck.py
+TimeoutStartSec=600
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target

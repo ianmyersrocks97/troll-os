@@ -2299,7 +2299,17 @@ def create_app(
         ts = open_tasks()
         m = open_membrane()
         try:
-            sb = build_storyboard(task_records=ts.list_tasks(), provenance_rows=m.why())
+            prov_rows = [
+                dict(r)
+                for r in m.conn.execute(
+                    "SELECT id, ts, proposal_id, action, why_plain, rule_id, signals_json, override, override_ts "
+                    "FROM ("
+                    "SELECT id, ts, proposal_id, action, why_plain, rule_id, signals_json, override, override_ts "
+                    "FROM provenance_log ORDER BY id DESC LIMIT 200"
+                    ") ORDER BY id ASC"
+                ).fetchall()
+            ]
+            sb = build_storyboard(task_records=ts.list_tasks(), provenance_rows=prov_rows)
             return {"ok": True, **sb, "end_marker": "End of timeline."}
         finally:
             ts.close()

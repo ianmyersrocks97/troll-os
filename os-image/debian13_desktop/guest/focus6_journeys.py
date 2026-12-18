@@ -1,0 +1,204 @@
+#!/usr/bin/python3
+"""Focus 1-5 offline journeys against the live Coordinator (stdlib only).
+
+Default transport is the Unix socket from /run/hexgenie/coordinator.json; --tcp host:port exists only
+for the host-side dry run. Prints one JSON object. Exit 1 if any journey fails.
+
+  focus6_journeys.py full    [--ready /run/hexgenie/coordinator.json]   (boot 1)
+  focus6_journeys.py verify  --canary <content>                           (boot 3)
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import http.client
+import json
+import socket
+import struct
+import sys
+import time
+import zlib
+
+
+class UnixHTTPConnection(http.client.HTTPConnection):
+    def __init__(self, path, timeout=60):
+        super().__init__("localhost", timeout=timeout)
+        self._path = path
+
+    def connect(self):
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(self.timeout)
+        s.connect(self._path)
+        self.sock = s
+
+
+class Client:
+    def __init__(self, token, uds=None, tcp=None):
+        self.token, self.uds, self.tcp = token, uds, tcp
+
+    def call(self, method, path, body=None, accept="application/json"):
+        if self.uds:
+            conn = UnixHTTPConnection(self.uds)
+        else:
+            host, port = self.tcp.rsplit(":", 1)
+            conn = http.client.HTTPConnection(host, int(port), timeout=60)
+        headers = {"Authorization": "Bearer " + self.token, "Accept": accept}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        conn.request(method, path, body=data, headers=headers)
+        r = conn.getresponse()
+        raw = r.read()
+        conn.close()
+        if "json" in (r.getheader("content-type") or ""):
+            return r.status, json.loads(raw)
+        return r.status, raw
+
+    def ok(self, method, path, body=None):
+        status, data = self.call(method, path, body)
+        if status != 200:
+            raise AssertionError(f"{method} {path} -> {status} {str(data)[:300]}")
+        return data
+
+
+def make_png(w, h, rgb):
+    raw = (b"\x00" + bytes(rgb) * w) * h
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def j_health(c):
+    h = c.ok("GET", "/api/health")
+    assert h["ok"] is True and h["mode"] == "live", h
+    return {"ok": True, "dbos": h["dbos"], "voice_ready": h["voice_ready"]}
+
+
+def j_ui(c, html_path):
+    disk = open(html_path, "rb").read()
+    status, served = c.call("GET", "/", accept="text/html")
+    assert status == 200, status
+    return {"disk_meta_count": disk.count(b'<meta name="hg-coordinator"'),
+            "served_meta_count": served.count(b'<meta name="hg-coordinator"'),
+            "disk_sha256": hashlib.sha256(disk).hexdigest(), "served_bytes": len(served)}
+
+
+def j_docs(c):
+    cmp = c.ok("POST", "/api/docs/compare", {"title": "Q4 Launch Brief",
+                                             "before": "Launch deadline: 2027-05-10\nBudget cap: $4000\n",
+                                             "after": "Launch deadline: 2027-06-15\nBudget cap: $5500\n"})
+    assert len(cmp["claims"]) == 2, cmp
+    deck = c.ok("POST", "/api/docs/deck", {"workspace_id": cmp["workspace_id"], "slides": 5})
+    assert deck["slide_count"] == 5 and len(deck["slides"]) == 5 and "marp: true" in deck["markdown"]
+    assert "2027-06-15" in deck["html"]
+    return {"claims": len(cmp["claims"]), "slides": deck["slide_count"],
+            "deck_html_sha256": hashlib.sha256(deck["html"].encode()).hexdigest()}
+
+
+def j_photo_forge(c):
+    tid = c.ok("POST", "/api/tasks", {"goal": "Resize unseen", "mode": "do"})["task"]["id"]
+    c.ok("POST", f"/api/tasks/{tid}/files",
+         {"name": "garden.png", "data_b64": base64.b64encode(make_png(400, 200, (90, 180, 110))).decode()})
+    c.ok("PATCH", f"/api/tasks/{tid}", {"mode": "teach", "params": {"fit": "long", "size": 100, "format": "jpeg",
+                                                                     "quality": 0.85, "enlarge": False, "crop": None}})
+    done = c.ok("POST", f"/api/tasks/{tid}/batch/start")["task"]
+    out = done["outputs"][0]
+    assert done["run"]["state"] == "done" and (out["width"], out["height"]) == (100, 50), done
+    status, jpeg = c.call("GET", f"/api/tasks/{tid}/outputs/{out['id']}", accept="*/*")
+    assert status == 200 and jpeg[:3] == b"\xff\xd8\xff"
+    tile = c.ok("POST", f"/api/tasks/{tid}/tile", {"name": "JPEG 100"})["tile"]
+    rerun = c.ok("POST", f"/api/tiles/{tile['id']}/run",
+                 {"files": [{"name": "portrait.png",
+                             "data_b64": base64.b64encode(make_png(200, 400, (240, 40, 90))).decode()}]})["task"]
+    r_out = rerun["outputs"][0]
+    assert rerun["run"]["state"] == "done" and (r_out["width"], r_out["height"]) == (50, 100), rerun
+    return {"task": tid, "output": [out["width"], out["height"]], "tile": tile["id"],
+            "tile_rerun": [r_out["width"], r_out["height"]], "jpeg_sha256": hashlib.sha256(jpeg).hexdigest()}
+
+
+def j_voice(c):
+    c1 = c.ok("POST", "/api/voice/command", {"text": "set intent Focus 6 boot proof done when rollback passes",
+                                             "active_selection": {"kind": "doc", "id": "focus6"}})
+    assert c1["command"] == "intent_set" and c1["model_calls"] == 0, c1
+    c2 = c.ok("POST", "/api/voice/command", {"text": "what was I doing"})
+    assert c2["command"] == "intent_readback" and "Focus 6" in (c2.get("spoken_summary") or ""), c2
+    sp = c.ok("POST", "/api/voice/speak", {"text": "Confirm the rollback drill now. Second sentence. Third.",
+                                           "max_sentences": 2, "keep_speaking": True})
+    assert sp["spoken_audio"] is True and sp["persisted_audio"] is False, sp
+    t0 = time.perf_counter()
+    bi = c.ok("POST", "/api/voice/barge-in", {})
+    wall_ms = (time.perf_counter() - t0) * 1000
+    assert bi["stopped"] is True and bi["model_calls"] == 0 and bi["cancel_latency_ms"] < 150.0, bi
+    c.ok("POST", "/api/system/clear-stop")
+    return {"closed_grammar": [c1["command"], c2["command"]], "model_calls": 0, "tts_engine": sp.get("engine"),
+            "barge_in_cancel_ms": bi["cancel_latency_ms"], "barge_in_roundtrip_ms": round(wall_ms, 2)}
+
+
+def j_harmonia(c):
+    # Storyboard runs first, seeded by one task: scaffold HEAD 2dfbb22 /api/story/timeline passes
+    # Membrane.why() (a single dict) as provenance rows and returns 500 once any provenance exists.
+    c.ok("POST", "/api/tasks", {"goal": "Focus 6 story scene", "mode": "do"})
+    story = c.ok("GET", "/api/story/timeline")
+    assert story["ok"] is True and story["end_marker"] == "End of timeline." and story["scene_count"] >= 1, story
+    c.ok("POST", "/api/harmonia/state", {"mode": "away"})
+    rot = c.ok("GET", "/api/harmonia/rotation")
+    c.ok("POST", "/api/harmonia/state", {"mode": "light_work"})
+    after = c.call("GET", "/api/story/timeline")[0]
+    return {"rotation_away": rot.get("rotation"), "story_scenes": story["scene_count"],
+            "story_after_provenance_status": after}
+
+
+def j_canary_write(c, state_dir):
+    content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
+    c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
+                                          "data_class": "P1", "content": content})
+    return {"content": content, "state_canary_sha256": hashlib.sha256(content.encode()).hexdigest()}
+
+
+def j_canary_check(c, content):
+    hits = c.ok("GET", "/api/memory/search?" + "q=" + content + "&project_id=focus6&scope=user")["hits"]
+    found = [h for h in hits if h.get("key") == "focus6/canary"]
+    assert found and found[0].get("verified_sig") is True, hits
+    return {"found": True, "verified_sig": True, "state_canary_sha256": hashlib.sha256(content.encode()).hexdigest()}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=["full", "verify"])
+    ap.add_argument("--ready", default="/run/hexgenie/coordinator.json")
+    ap.add_argument("--tcp", default=None)
+    ap.add_argument("--token", default=None)
+    ap.add_argument("--html", default="/usr/lib/hexgenie/interface/genesis/HexGenieOS.html")
+    ap.add_argument("--canary", default=None)
+    a = ap.parse_args(argv)
+    if a.tcp:
+        c = Client(a.token, tcp=a.tcp)
+    else:
+        info = json.load(open(a.ready))
+        c = Client(info["token"], uds=info["uds"])
+    out, failed = {}, []
+    steps = [("health", lambda: j_health(c))]
+    if a.mode == "full":
+        steps += [("ui", lambda: j_ui(c, a.html)), ("harmonia", lambda: j_harmonia(c)),
+                  ("docs", lambda: j_docs(c)), ("photo_forge", lambda: j_photo_forge(c)),
+                  ("voice", lambda: j_voice(c)), ("canary", lambda: j_canary_write(c, None))]
+    else:
+        steps += [("canary", lambda: j_canary_check(c, a.canary))]
+    for name, fn in steps:
+        try:
+            out[name] = fn()
+        except Exception as exc:  # report every journey, fail closed at the end
+            out[name] = {"error": f"{type(exc).__name__}: {exc}"[:600]}
+            failed.append(name)
+    out["failed"] = failed
+    out["pass"] = not failed
+    print(json.dumps(out, sort_keys=True))
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,198 @@
+"""Focus 6 image audit: deterministic SBOM + zero-AGPL licence gate + secret scan + Genesis HTML check.
+
+  python3 image_audit.py [--payload PAYLOAD.tar] [--out SBOM.json]
+
+Fails closed (exit 1) on: any AGPL / Affero / 'mellow' hit in staged files, wheel metadata or Debian
+copyright files; any private key or credential-shaped secret in the staged payload; a <meta
+name="hg-coordinator"> tag inside the on-disk HexGenieOS.html; drift of any pinned .deb or wheel.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import re
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import payload_packager
+import trixie_pins
+import vendor_wheels
+from common import DEBS, LOCK, RUNTIME, SCAFFOLD, canonical, need, sha256_bytes
+
+Q_H_FILES = ("portal-board-jelly.mjs", "character-phone-sensor.mjs")
+
+AGPL = re.compile(rb"\bAGPL(?:-?[0-9.]+)?\b|Affero|GNU AFFERO|mellow", re.I)
+# Debian copyright files: mention of AGPL in any licence stanza is a hit; packages whose copyright only
+# lists AGPL as an *excluded/removed* component are still flagged for human review (fail closed).
+SECRETS = [
+    (b"private_key", re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED |DSA )?PRIVATE KEY-----")),
+    (b"aws_key", re.compile(rb"\bAKIA[0-9A-Z]{16}\b")),
+    (b"github_token", re.compile(rb"\bgh[pousr]_[A-Za-z0-9]{36,}\b")),
+    (b"openai_key", re.compile(rb"\bsk-(?:proj-)?[A-Za-z0-9_-]{32,}\b")),
+    (b"anthropic_key", re.compile(rb"\bsk-ant-[A-Za-z0-9_-]{20,}\b")),
+    (b"nvidia_key", re.compile(rb"\bnvapi-[A-Za-z0-9_-]{30,}\b")),
+    (b"slack_token", re.compile(rb"\bxox[abpr]-[A-Za-z0-9-]{10,}\b")),
+]
+TEXT_SUFFIX = (".py", ".sh", ".json", ".yaml", ".yml", ".toml", ".cfg", ".conf", ".txt", ".md", ".html", ".js",
+               ".service", ".pth", ".ini", ".env", "")
+
+
+# Only exact SHA-256-pinned policy files may route "never-bundled" AGPL mentions out of agpl_hits.
+PINNED_POLICY_FILES = {
+    "usr/lib/hexgenie/scaffold/adapters_factory/media_3d.py":
+        "82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d",
+}
+POLICY = re.compile(rb"never[ -]bundl", re.I)
+# Exact verbatim MPL-2.0 s1.12 definition of "Secondary License" (no wildcard matching).
+MPL_SECONDARY = re.compile(
+    rb'"Secondary\s+License"\s+means\s+either\s+the\s+GNU\s+General\s+Public\s+License,\s+'
+    rb'Version\s+2\.0,\s+the\s+GNU\s+Lesser\s+General\s+Public\s+License,\s+Version\s+2\.1,\s+'
+    rb'the\s+GNU\s+Affero\s+General\s+Public\s+License,\s+Version\s+3\.0,\s+or\s+any\s+later\s+'
+    rb'versions\s+of\s+those\s+licenses\.',
+    re.S,
+)
+
+
+def scan_agpl(name: str, blob: bytes, policy: list | None = None):
+    hits = []
+    pinned_ok = (
+        policy is not None
+        and name in PINNED_POLICY_FILES
+        and sha256_bytes(blob) == PINNED_POLICY_FILES[name]
+    )
+    for m in AGPL.finditer(blob):
+        ctx_b = blob[max(0, m.start() - 60): m.end() + 60]
+        row = {"path": name, "match": m.group(0).decode("utf-8", "replace"),
+               "context": ctx_b.decode("utf-8", "replace").replace("\n", " ")}
+        if pinned_ok and b"mellow" not in m.group(0).lower() and POLICY.search(blob[max(0, m.start() - 120): m.end() + 120]):
+            policy.append(row)
+        else:
+            hits.append(row)
+    return hits
+
+
+def owner_exceptions(files):
+    """Owner-approved AGPL coach-app modules built into HexGenieOS.html (rulings Q-H, D-LOCAL-ROOTS-ALL)."""
+    notice = SCAFFOLD / "interface/genesis/vendor/coach-portal/NOTICE.md"
+    rows = re.findall(r"(?m)^\| `([^`]+\.mjs)` \| `([^`]+)` \| `([0-9a-f]{64})` \|$", notice.read_text("utf-8"))
+    html = files.get("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", b"")
+    agpl = []
+    for f, src, sha in rows:
+        blob = (notice.parent / f).read_bytes()
+        if AGPL.search(blob):
+            agpl.append({"file": f, "source": "coach-app@16618a6:" + src, "sha256": sha,
+                         "sha256_matches_notice": sha256_bytes(blob) == sha,
+                         "named_in_q_h": f in Q_H_FILES})
+    return {"bundled_in": "usr/lib/hexgenie/interface/genesis/HexGenieOS.html",
+            "html_sha256": sha256_bytes(html), "rulings": ["Q-H", "D-LOCAL-ROOTS-ALL"],
+            "agpl_owner_modules": agpl,
+            "caveat": "Q-H names only portal-board-jelly.mjs and character-phone-sensor.mjs; the broader "
+                      "D-LOCAL-ROOTS-ALL text covers owner coach-app files generally. Not Mellow; owner to confirm."}
+
+
+def scan_secrets(name: str, blob: bytes):
+    out = []
+    for label, rx in SECRETS:
+        if rx.search(blob):
+            out.append({"path": name, "kind": label.decode()})
+    return out
+
+
+def audit_files(files: dict[str, bytes], policy: list | None = None):
+    agpl, secrets, licences = [], [], {}
+    for name, blob in sorted(files.items()):
+        is_text = name.endswith(TEXT_SUFFIX) or "/dist-info/" in name or name.endswith(("METADATA", "LICENSE"))
+        if is_text or len(blob) < 4 << 20:
+            agpl += scan_agpl(name, blob, policy)
+            secrets += scan_secrets(name, blob)
+        if name.endswith(".dist-info/METADATA"):
+            text = blob.decode("utf-8", "replace")
+            dist = re.search(r"(?m)^Name: (.+)$", text)
+            lic = re.findall(r"(?m)^(?:License-Expression|License|Classifier: License :: .*?)(?:: )?(.+)$", text)
+            licences[dist.group(1).strip() if dist else name] = sorted(set(l.strip()[:80] for l in lic))[:4]
+    return agpl, secrets, licences
+
+
+def html_meta(files):
+    html = files.get("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", b"")
+    need(html, "HexGenieOS.html missing from payload")
+    return html.count(b'<meta name="hg-coordinator"')
+
+
+def deb_copyright(deb: Path):
+    """Return the package's /usr/share/doc/<pkg>/copyright bytes without unpacking to disk."""
+    out = subprocess.run(["dpkg-deb", "--fsys-tarfile", str(deb)], capture_output=True, check=True).stdout
+    with tarfile.open(fileobj=io.BytesIO(out)) as t:
+        for m in t.getmembers():
+            if m.isfile() and re.fullmatch(r"\./usr/share/doc/[^/]+/copyright", m.name):
+                return t.extractfile(m).read()
+    return b""
+
+
+def audit_debs(lock: dict, debs: Path = DEBS, with_copyright: bool = True):
+    trixie_pins.verify_cache(lock, debs)
+    rows, hits = [], []
+    for p in lock["packages"]:
+        lic = []
+        if with_copyright:
+            cp = deb_copyright(debs / trixie_pins.deb_name(p))
+            lic = sorted(set(m.decode("utf-8", "replace").strip() for m in
+                             re.findall(rb"(?m)^License: *([^\n]+)$", cp)))[:12]
+            for h in scan_agpl(f"deb:{p['name']}/copyright", MPL_SECONDARY.sub(b"", cp)):
+                hits.append(h)
+        hits += scan_agpl(f"deb-name:{p['name']}", p["name"].encode())
+        rows.append({"name": p["name"], "version": p["version"], "arch": p["arch"], "sha256": p["sha256"],
+                     "licenses": lic})
+    return rows, hits
+
+
+def run(payload: Path | None, with_copyright=True):
+    lock = json.loads(LOCK.read_text("utf-8"))
+    vlock = json.loads(vendor_wheels.VLOCK.read_text("utf-8"))
+    vendor_wheels.check(vlock)
+    if payload and payload.exists():
+        with tarfile.open(payload) as t:
+            files = {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
+    else:
+        files = {p: b for p, (b, _s) in payload_packager.entries().items()}
+    policy = []
+    agpl, secrets, licences = audit_files(files, policy)
+    deb_rows, deb_hits = audit_debs(lock, with_copyright=with_copyright)
+    meta = html_meta(files)
+    sbom = {
+        "schema": "hexgenie.focus6.sbom.v1",
+        "debian": {"suite": "trixie", "lock_sha256": lock["lock_sha256"], "count": len(deb_rows), "packages": deb_rows},
+        "wheels": [{k: w[k] for k in ("name", "version", "filename", "sha256", "license")} for w in vlock["wheels"]],
+        "wheel_metadata_licenses": licences,
+        "payload": {"files": len(files),
+                    "manifest_sha256": sha256_bytes(canonical({p: sha256_bytes(b) for p, b in sorted(files.items())}))},
+    }
+    sbom["sbom_sha256"] = sha256_bytes(canonical(sbom))
+    result = {"agpl_hits": agpl + deb_hits, "secret_hits": secrets, "hg_coordinator_meta_in_html": meta,
+              "debian_packages": len(deb_rows), "wheels": len(vlock["wheels"]), "payload_files": len(files),
+              "sbom_sha256": sbom["sbom_sha256"], "agpl_policy_mentions": policy,
+              "mellow_hits": sum("mellow" in h["match"].lower() for h in agpl + deb_hits),
+              "owner_agpl_exception": owner_exceptions(files)}
+    result["pass"] = not result["agpl_hits"] and not secrets and meta == 0
+    return result, sbom
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--payload", type=Path, default=None)
+    ap.add_argument("--out", type=Path, default=RUNTIME / "focus6-sbom.json")
+    ap.add_argument("--no-copyright", action="store_true", help="skip per-.deb copyright scan (no dpkg-deb)")
+    a = ap.parse_args(argv)
+    result, sbom = run(a.payload, with_copyright=not a.no_copyright)
+    a.out.write_text(json.dumps(sbom, indent=1, sort_keys=True), encoding="utf-8")
+    result["sbom"] = str(a.out)
+    print(json.dumps(result, indent=1, sort_keys=True))
+    return 0 if result["pass"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

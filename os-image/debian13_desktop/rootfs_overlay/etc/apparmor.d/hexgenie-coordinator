@@ -1,0 +1,28 @@
+# HexGenie Coordinator (python3 -m scaffold.coordinator.server). Enforcing.
+# Unix sockets only; every IPv4/IPv6 socket is denied. Writes are limited to its state and runtime dirs.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile hexgenie-coordinator flags=(attach_disconnected) {
+  include <abstractions/base>
+
+  network unix,
+  deny network inet,
+  deny network inet6,
+  unix,
+  signal,
+
+  /** r,
+  /usr/** mr,
+  /usr/bin/** ix,
+  /usr/lib/** ix,
+  /usr/libexec/** ix,
+  /usr/sbin/ldconfig{,.real} ix,  # ctypes.util.find_library -> ldconfig -p
+
+  owner /var/lib/hexgenie/** rwlk,
+  owner /run/hexgenie/** rwlk,
+  owner @{PROC}/@{pid}/** r,
+
+  deny /etc/rauc/** w,
+  deny /boot/** w,
+}

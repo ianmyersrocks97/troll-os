@@ -1,0 +1,183 @@
+"""Build the Focus 6 bootable raw disk with a one-shot offline KVM builder VM (run in WSL as hexgenie).
+
+  python3 disk_builder.py build    -> /home/hexgenie/hx-focus6-work/hexgenie-debian13.raw (+ artifacts.raw)
+
+Host side is unprivileged: it only writes sparse files under WORK (native ext4 in the hexgenie WSL disk)
+and a JSON summary under RUNTIME (D:). Partitioning, package configuration, grub-install and RAUC bundle
+signing happen inside the builder VM (-nic none) booted from builder8 vmlinuz + root.cpio.gz in RAM.
+"""
+from __future__ import annotations
+
+import json
+import lzma
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import payload_packager
+import trixie_pins
+import vendor_wheels
+from common import BUILDER8, DEBS, GUEST, LOCK, RUNTIME, WORK, need, sha256_file
+
+QROOT = Path("/home/hexgenie/hx-probe/root")
+QEMU = QROOT / "usr/bin/qemu-system-x86_64"
+QENV = {"LD_LIBRARY_PATH": f"{QROOT}/usr/lib/x86_64-linux-gnu:{QROOT}/lib/x86_64-linux-gnu", "PATH": "/usr/bin:/bin",
+        "LANG": "C"}
+QLIBS = ["-L", f"{QROOT}/usr/share/qemu", "-L", f"{QROOT}/usr/share/seabios", "-L", f"{QROOT}/usr/lib/ipxe/qemu"]
+RAW = WORK / "hexgenie-debian13.raw"
+ART = WORK / "artifacts.raw"
+MIB = 1 << 20
+DISK_MIB = 1 + 2 + 256 + 2048 + 2048 + 512 + 3  # GPT + BIOS + BOOT + ROOT_A + ROOT_B + STATE + slack
+C_FLOOR_GB = 50
+
+
+def c_free_gb() -> float:
+    st = os.statvfs("/mnt/c")
+    return st.f_bavail * st.f_frsize / 1e9
+
+
+def guard():
+    need(os.name == "posix" and os.getuid() != 0, "run unprivileged inside WSL hexgenie")
+    need(str(WORK).startswith("/home/hexgenie/") and str(RUNTIME).startswith("/mnt/d/"), "work/evidence roots")
+    need(c_free_gb() >= C_FLOOR_GB, f"C: free below {C_FLOOR_GB} GB")
+    need(os.access("/dev/kvm", os.R_OK | os.W_OK), "no /dev/kvm")
+
+
+def qemu_base(serial: Path, mem: int) -> list[str]:
+    return [str(QEMU), "-no-user-config", "-nodefaults", "-no-reboot", "-machine", "pc,accel=kvm,usb=off",
+            "-cpu", "host", "-smp", "4", "-m", str(mem), "-display", "none", "-monitor", "none", "-nic", "none",
+            "-serial", f"file:{serial}",
+            "-sandbox", "on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny", *QLIBS]
+
+
+def run_qemu(argv, serial: Path, timeout: int):
+    serial.unlink(missing_ok=True)
+    t0 = time.monotonic()
+    try:
+        p = subprocess.run(argv, env=QENV, stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
+        rc, err = p.returncode, p.stderr.decode("utf-8", "replace")[-2000:]
+    except subprocess.TimeoutExpired:
+        rc, err = "timeout", ""
+    return rc, err, round(time.monotonic() - t0, 1), serial.read_text("utf-8", "replace") if serial.exists() else ""
+
+
+def marker(text: str, prefix: str):
+    for line in reversed(text.splitlines()):
+        i = line.find(prefix)
+        if i >= 0:
+            try:
+                return json.loads(line[i + len(prefix):].strip())
+            except ValueError:
+                continue
+    return None
+
+
+def newc(entries: list[tuple[str, int, bytes]]) -> bytes:
+    out = bytearray()
+
+    def rec(ino, name, mode, data):
+        nb = name.encode() + b"\0"
+        hdr = "070701" + "".join(f"{v:08X}" for v in (ino, mode, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(nb), 0))
+        out.extend(hdr.encode() + nb)
+        out.extend(b"\0" * ((4 - (110 + len(nb)) % 4) % 4))
+        out.extend(data)
+        out.extend(b"\0" * ((4 - len(data) % 4) % 4))
+    for i, (name, mode, data) in enumerate(entries, 1):
+        rec(i, name, mode, data)
+    rec(0, "TRAILER!!!", 0, b"")
+    return bytes(out)
+
+
+def certs(dst: Path):
+    dst.mkdir(parents=True, exist_ok=True)
+    for name, cn in (("dev", "HexGenie Focus6 dev-test signing (ephemeral)"), ("wrong", "Untrusted wrong-key signer")):
+        subprocess.run(["/usr/bin/openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+                        "-nodes", "-days", "30", "-subj", f"/O=HexGenie test/CN={cn}",
+                        "-keyout", str(dst / f"{name}.key.pem"), "-out", str(dst / f"{name}.cert.pem")],
+                       check=True, capture_output=True)
+        os.chmod(dst / f"{name}.key.pem", 0o600)
+    return {n: sha256_file(dst / f"{n}.cert.pem") for n in ("dev", "wrong")}
+
+
+def write_repo_index(lock: dict, vol: Path) -> None:
+    """Flat apt repo (vol/Packages) holding exactly the locked rows of the gpgv-verified trixie index."""
+    _s, _x, _n, _f, blob = trixie_pins.verify_release()
+    rows = trixie_pins.parse_index(blob)
+    want = {p["name"]: p for p in lock["packages"]}
+    blocks = []
+    for block in lzma.decompress(blob).decode("utf-8").split("\n\n"):
+        name = block.partition("\n")[0][9:]
+        if block.startswith("Package: ") and name in want:
+            need(rows[name]["SHA256"] == want[name]["sha256"], "index/lock drift " + name)
+            blocks.append(re.sub(r"(?m)^Filename: .*$", "Filename: debs/" + trixie_pins.deb_name(want[name]), block))
+    need(len(blocks) == len(want), "repo index incomplete")
+    (vol / "Packages").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+    (vol / "names.txt").write_text("\n".join(sorted(want)) + "\n", encoding="ascii")
+
+
+def build():
+    guard()
+    lock = json.loads(LOCK.read_text("utf-8"))
+    trixie_pins.verify_cache(lock)
+    vlock = json.loads(vendor_wheels.VLOCK.read_text("utf-8"))
+    vendor_wheels.check(vlock)
+    WORK.mkdir(parents=True, exist_ok=True)
+    vol = WORK / "vol"
+    shutil.rmtree(vol, ignore_errors=True)
+    (vol / "debs").mkdir(parents=True)
+    for p in lock["packages"]:
+        shutil.copyfile(DEBS / trixie_pins.deb_name(p), vol / "debs" / trixie_pins.deb_name(p))
+    write_repo_index(lock, vol)
+    payload = payload_packager.write_tar(payload_packager.entries(), vol / "payload.tar")
+    shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
+    cert_sha = certs(vol / "certs")
+    vol_img = WORK / "payload.ext4"
+    vol_img.unlink(missing_ok=True)
+    size_mib = int(sum(f.stat().st_size for f in vol.rglob("*") if f.is_file()) / MIB * 1.15) + 64
+    subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", "HX_PAYLOAD", "-d", str(vol), str(vol_img), f"{size_mib}M"],
+                   check=True)
+    for path, mib, label in ((RAW, DISK_MIB, None), (ART, 6144, "HX_ARTIFACTS")):
+        path.unlink(missing_ok=True)
+        with open(path, "wb") as f:
+            f.truncate(mib * MIB)
+        if label:
+            subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", label, str(path)], check=True)
+    initrd = WORK / "builder-initrd.img"
+    with open(initrd, "wb") as out, open(BUILDER8 / "root.cpio.gz", "rb") as base:
+        shutil.copyfileobj(base, out)
+        out.write(b"\0" * (-out.tell() % 512))  # the kernel reads a following newc cpio only at 4-byte alignment
+        out.write(newc([("hx-init", 0o100755, (GUEST / "builder.sh").read_bytes())]))
+    serial = WORK / "build-console.log"
+    argv = qemu_base(serial, 6144) + [
+        "-kernel", str(BUILDER8 / "vmlinuz"), "-initrd", str(initrd),
+        "-append", "rdinit=/hx-init console=ttyS0,115200 panic=-1 loglevel=4",
+        "-drive", f"file={RAW},format=raw,if=virtio,cache=unsafe",
+        "-drive", f"file={vol_img},format=raw,if=virtio,readonly=on",
+        "-drive", f"file={ART},format=raw,if=virtio,cache=unsafe"]
+    rc, err, wall, console = run_qemu(argv, serial, 5400)
+    result = marker(console, "HX_BUILD:")
+    steps = [l.split("HX_BUILD_STEP:", 1)[1].strip() for l in console.splitlines() if "HX_BUILD_STEP:" in l]
+    summary = dict(schema="hexgenie.focus6.build.v1", qemu_rc=rc, qemu_stderr=err, wall_s=wall, steps=steps,
+                   guest=result, failure=marker(console, "HX_BUILD_FAIL:"), payload=payload, certs_sha256=cert_sha,
+                   lock_sha256=lock["lock_sha256"], vendor_lock_sha256=vlock["lock_sha256"],
+                   raw=str(RAW), raw_apparent_mib=DISK_MIB, console_sha256=sha256_file(serial) if serial.exists() else None,
+                   argv=argv, c_free_gb_after=round(c_free_gb(), 1))
+    summary["pass"] = bool(result and result.get("pass") and rc == 0)
+    (WORK / "build-result.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    shutil.copyfile(WORK / "build-result.json", RUNTIME / "focus6-build-result.json")
+    shutil.rmtree(vol, ignore_errors=True)  # dev private keys never leave the disposable volume image
+    if summary["pass"]:
+        vol_img.unlink(missing_ok=True)
+    print(json.dumps({k: summary[k] for k in ("pass", "qemu_rc", "wall_s", "steps", "guest", "failure")}))
+    return 0 if summary["pass"] else 1
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["build"]:
+        raise SystemExit(__doc__)
+    sys.exit(build())

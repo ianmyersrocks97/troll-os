@@ -1,0 +1,7 @@
+# / is mounted read-only by the initramfs from root=PARTLABEL=HEXGENIE_ROOT_<slot> ro.
+PARTLABEL=HEXGENIE_STATE  /var/lib/hexgenie  ext4   rw,nodev,nosuid,noexec  0 2
+PARTLABEL=HEXGENIE_BOOT   /boot              ext4   rw,nodev,nosuid,noexec  0 2
+tmpfs                     /tmp               tmpfs  rw,nodev,nosuid,mode=1777  0 0
+tmpfs                     /var/tmp           tmpfs  rw,nodev,nosuid,mode=1777  0 0
+tmpfs                     /var/log           tmpfs  rw,nodev,nosuid,mode=0755  0 0
+tmpfs                     /var/lib/systemd   tmpfs  rw,nodev,nosuid,mode=0755  0 0

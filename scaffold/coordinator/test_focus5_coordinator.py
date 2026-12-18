@@ -213,6 +213,15 @@ def test_focus5_coach_ambient_audit_maintenance_and_laya(tmp_path: Path):
     assert bad_coach.status_code == 200
     assert bad_coach.json()["allowed"] is False
 
+    # Regression: /api/story/timeline must succeed after provenance_log rows exist
+    story_after = client.get("/api/story/timeline", headers=user_h)
+    assert story_after.status_code == 200
+    sa_data = story_after.json()
+    assert sa_data["ok"] is True
+    assert sa_data["end_marker"] == "End of timeline."
+    assert sa_data["scene_count"] >= 1
+    assert any(sc.get("source_kind") == "harmonia_provenance" for sc in sa_data["scenes"])
+
     dim = client.post("/api/harmonia/ambient", headers=user_h, json={"action": "dim"})
     assert dim.status_code == 200
     d_data = dim.json()

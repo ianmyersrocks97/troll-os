@@ -1,0 +1,36 @@
+[Unit]
+Description=HexGenie Sway kiosk session
+Requires=hexgenie-apparmor-load.service
+After=hexgenie-apparmor-load.service systemd-tmpfiles-setup.service hexgenie-coordinator.service dbus.service
+
+[Service]
+Type=simple
+User=hexgenie
+Group=hexgenie
+SupplementaryGroups=video render audio input
+Environment=XDG_RUNTIME_DIR=/run/hexgenie/xdg
+Environment=SWAYSOCK=/run/hexgenie/sway-ipc.sock
+Environment=WLR_RENDERER=pixman
+Environment=WLR_LIBINPUT_NO_DEVICES=1
+Environment=HOME=/var/lib/hexgenie
+Environment=TMPDIR=/run/hexgenie/tmp
+ExecStartPre=/bin/rm -f /run/hexgenie/sway-ipc.sock
+ExecStart=/usr/libexec/hexgenie/sway-launch.sh
+AppArmorProfile=hexgenie-sway
+NoNewPrivileges=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/hexgenie /run/hexgenie
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical.target multi-user.target
