@@ -20,6 +20,7 @@ import json
 import math
 import re
 import secrets
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -28,7 +29,7 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .egress import VALID_DATA_CLASSES
-from .schema import init_vault_db, local_now_iso
+from .schema import init_vault_db_with_key, local_now_iso, open_isolated_db_connection
 from .state_engine import rotation_for_state
 
 # H3: every core-loop method here (stop, why, overrides, intent readback, digest, wind down) needs zero
@@ -215,7 +216,10 @@ class Membrane:
         self.critical_rules: frozenset[str] = critical_rules if critical_rules is not None else OWNER_CRITICAL_RULES
         # HV4-01: with a passphrase/recovery code (or an existing vault) the DB is SQLCipher-encrypted
         # and Markdown notes are AES-GCM `.md.enc` files; otherwise legacy plaintext behaviour.
-        self.conn, self._notes_key = init_vault_db(self.db_path, passphrase, recovery_code)
+        self._conn_lock = threading.RLock()
+        self.conn, self._notes_key, self._db_key_hex = init_vault_db_with_key(
+            self.db_path, passphrase, recovery_code
+        )
         self.encrypted: bool = self._notes_key is not None
 
     def close(self) -> None:
@@ -253,32 +257,69 @@ class Membrane:
 
     # --- HV4-04/11 control state ------------------------------------------------------------
     def control_state(self) -> dict[str, Any]:
-        row = dict(self.conn.execute("SELECT * FROM control_state ORDER BY id DESC LIMIT 1").fetchone())
-        return {
-            "rotation": row["rotation"],
-            "manual_lock": bool(self.biological_state().get("manual_lock", row["manual_lock"])),
-            "stop_latched": bool(row["stop_latched"]),
-            "offline_switch": bool(row["offline_switch"]),
-            "generation": int(row["generation"]),
-        }
+        with self._conn_lock:
+            row = dict(self.conn.execute("SELECT * FROM control_state ORDER BY id DESC LIMIT 1").fetchone())
+            return {
+                "rotation": row["rotation"],
+                "manual_lock": bool(self.biological_state().get("manual_lock", row["manual_lock"])),
+                "stop_latched": bool(row["stop_latched"]),
+                "offline_switch": bool(row["offline_switch"]),
+                "generation": int(row["generation"]),
+            }
 
-    def _write_control(self, **changes: Any) -> dict[str, Any]:
-        cur = self.control_state()
-        cur.update(changes)
-        with self.conn:
-            self.conn.execute(
-                "INSERT INTO control_state (ts, rotation, manual_lock, stop_latched, offline_switch, generation) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    local_now_iso(),
-                    cur["rotation"],
-                    int(cur["manual_lock"]),
-                    int(cur["stop_latched"]),
-                    int(cur["offline_switch"]),
-                    cur["generation"],
-                ),
-            )
-        return self.control_state()
+    def _write_control(self, *, bump_generation: bool = False, **changes: Any) -> dict[str, Any]:
+        """Atomically read-modify-write control_state inside BEGIN IMMEDIATE (prevents lost STOP updates, B3-1)."""
+        with self._conn_lock:
+            prev_iso = self.conn.isolation_level
+            managed_tx = not self.conn.in_transaction
+            if managed_tx:
+                self.conn.isolation_level = None
+                self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = dict(self.conn.execute("SELECT * FROM control_state ORDER BY id DESC LIMIT 1").fetchone())
+                bio_row = self.conn.execute("SELECT manual_lock FROM biological_state ORDER BY id DESC LIMIT 1").fetchone()
+                read_gen = int(row["generation"])
+                cur: dict[str, Any] = {
+                    "rotation": row["rotation"],
+                    "manual_lock": bool(bio_row["manual_lock"]) if bio_row is not None else bool(row["manual_lock"]),
+                    "stop_latched": bool(row["stop_latched"]),
+                    "offline_switch": bool(row["offline_switch"]),
+                    "generation": read_gen,
+                }
+                # Carry forward in-transaction stop_latched unless explicitly changed by caller (never clobber STOP).
+                for k, v in changes.items():
+                    if k != "generation":
+                        cur[k] = v
+                if bump_generation:
+                    cur["generation"] = read_gen + 1
+                elif "generation" in changes:
+                    cur["generation"] = max(read_gen, int(changes["generation"]))
+
+                self.conn.execute(
+                    "INSERT INTO control_state (ts, rotation, manual_lock, stop_latched, offline_switch, generation) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (
+                        local_now_iso(),
+                        cur["rotation"],
+                        int(cur["manual_lock"]),
+                        int(cur["stop_latched"]),
+                        int(cur["offline_switch"]),
+                        int(cur["generation"]),
+                    ),
+                )
+                if managed_tx:
+                    self.conn.execute("COMMIT")
+            except BaseException:
+                if managed_tx:
+                    try:
+                        self.conn.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                raise
+            finally:
+                if managed_tx:
+                    self.conn.isolation_level = prev_iso
+            return self.control_state()
 
     def set_offline_switch(self, enabled: bool, actor: str = "user") -> dict[str, Any]:
         """HV4-11: when on, every remote route is refused (see egress.check_egress)."""
@@ -289,6 +330,56 @@ class Membrane:
         self._require_non_hive_actor(actor)
         return self._write_control(stop_latched=False)
 
+    def latch_stop_isolated(self, *, actor: str = "user", busy_timeout_ms: int = 150) -> dict[str, Any]:
+        """Atomically latch global STOP on a dedicated WAL connection (never sharing ``self.conn``'s transaction).
+
+        Safe to call from an isolated watcher thread (e.g. ``PilotAbortWatcher``) for both plaintext
+        SQLite and encrypted SQLCipher vaults: concurrent uncommitted main-thread transactions cannot
+        be accidentally committed by STOP, nor can a main-thread rollback revert STOP (BR2-1 / B3-1).
+        Uses a short ``busy_timeout_ms`` (default 150 ms) so local fallback halts are never delayed (I3-1).
+        """
+        self._require_non_hive_actor(actor)
+        conn = open_isolated_db_connection(self.db_path, self._db_key_hex, busy_timeout_ms=busy_timeout_ms)
+        try:
+            conn.isolation_level = None  # explicit BEGIN IMMEDIATE / COMMIT / ROLLBACK
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = dict(conn.execute("SELECT * FROM control_state ORDER BY id DESC LIMIT 1").fetchone())
+                bio_row = conn.execute("SELECT manual_lock FROM biological_state ORDER BY id DESC LIMIT 1").fetchone()
+                manual_lock = int(bio_row["manual_lock"]) if bio_row is not None else int(row["manual_lock"])
+                prev_gen = int(row["generation"])
+                next_gen = prev_gen + 1
+                now = local_now_iso()
+                conn.execute(
+                    "INSERT INTO control_state (ts, rotation, manual_lock, stop_latched, offline_switch, generation) "
+                    "VALUES (?, ?, ?, 1, ?, ?)",
+                    (now, row["rotation"], manual_lock, int(row["offline_switch"]), next_gen),
+                )
+                conn.execute("COMMIT")
+            except BaseException:
+                try:
+                    conn.execute("ROLLBACK")
+                except Exception:
+                    pass
+                raise
+
+            # Post-commit read-back verification (BR2-1): confirm STOP is durably latched and generation advanced.
+            verify = dict(conn.execute("SELECT * FROM control_state ORDER BY id DESC LIMIT 1").fetchone())
+            if not bool(verify["stop_latched"]) or int(verify["generation"]) < next_gen:
+                raise RuntimeError("STOP latch post-commit verification failed")
+            return {
+                "ok": True,
+                "override": "stop",
+                "stopped": True,
+                "ts": str(verify["ts"]),
+                "model_calls": 0,
+                "previous_generation": prev_gen,
+                "generation": int(verify["generation"]),
+                "stop_latched": True,
+            }
+        finally:
+            conn.close()
+
     def rank(self) -> dict[str, str]:
         return derive_rank(self.conn.execute("SELECT level FROM scaffolding_level").fetchall())
 
@@ -297,8 +388,9 @@ class Membrane:
             raise PermissionError("M3: HIVE and unprivileged callers may not modify membrane state, budgets, or overrides")
 
     def biological_state(self) -> dict[str, Any]:
-        row = self.conn.execute("SELECT * FROM biological_state ORDER BY id DESC LIMIT 1").fetchone()
-        return dict(row) if row else {}
+        with self._conn_lock:
+            row = self.conn.execute("SELECT * FROM biological_state ORDER BY id DESC LIMIT 1").fetchone()
+            return dict(row) if row else {}
 
     def set_biological_state(
         self,
@@ -832,8 +924,8 @@ class Membrane:
 
         if kind == "stop":
             # M4: Halts speech and current action immediately with zero model in path.
-            # Latch + generation bump are one INSERT (atomic); stale work compares generation.
-            cs = self._write_control(stop_latched=True, generation=self.control_state()["generation"] + 1)
+            # Latch + generation bump are atomic inside BEGIN IMMEDIATE (B3-1).
+            cs = self._write_control(stop_latched=True, bump_generation=True)
             return {
                 "ok": True,
                 "override": "stop",

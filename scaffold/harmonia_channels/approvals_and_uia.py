@@ -17,12 +17,19 @@ Charter enforcement (§12 annotations):
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 import ctypes
 import hashlib
+import inspect
 import json
+import math
+import queue
 import re
+import sqlite3
 import sys
+import threading
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
@@ -283,6 +290,483 @@ def window_command(approvals: ApprovalManager, actuator: WindowActuator, text: s
     kind = "irreversible" if verb == "close" else "local_write"
     return approvals.propose(f"win-{verb}-{hashlib.sha256(app.encode()).hexdigest()[:8]}", summary=f"{verb} {app}", effect_kind=kind,
                              tool_id="window_control", targets=[f"window/{app}"], executor=lambda: actuator.perform(verb, app))
+
+
+# --------------------------------------------------------------------------- Pilot safety gates & kill switch (Focus 14 / S3, BR2-1/2, IR2-1)
+_INTEGRITY_RANK: dict[str, int] = {
+    "untrusted": 0,
+    "low": 1,
+    "medium": 2,
+    "high": 3,
+    "system": 4,
+}
+_PASSWORD_CONTROL_TYPES: frozenset[str] = frozenset({"password", "passwordbox", "secret", "pin"})
+_CONFUSABLES_TABLE = str.maketrans(
+    {
+        # Cyrillic homoglyphs
+        "\u0430": "a", "\u0410": "A",
+        "\u0432": "b", "\u0412": "B",
+        "\u0441": "c", "\u0421": "C",
+        "\u0435": "e", "\u0415": "E",
+        "\u043d": "h", "\u041d": "H",
+        "\u0456": "i", "\u0406": "I",
+        "\u0458": "j", "\u0408": "J",
+        "\u043a": "k", "\u041a": "K",
+        "\u043c": "m", "\u041c": "M",
+        "\u043e": "o", "\u041e": "O",
+        "\u0440": "p", "\u0420": "P",
+        "\u0455": "s", "\u0405": "S",
+        "\u0442": "t", "\u0422": "T",
+        "\u0445": "x", "\u0425": "X",
+        "\u0443": "y", "\u0423": "Y",
+        # Greek homoglyphs
+        "\u03b1": "a", "\u0391": "A",
+        "\u03b5": "e", "\u0395": "E",
+        "\u03bf": "o", "\u039f": "O",
+        "\u03c1": "p", "\u03a1": "P",
+        "\u03c4": "t", "\u03a4": "T",
+        "\u03c7": "x", "\u03a7": "X",
+        "\u03ba": "k", "\u039a": "K",
+        "\u03b9": "i", "\u0399": "I",
+        "\u03bd": "v",
+        # Lisu homoglyphs (BR2-2)
+        "\ua4d0": "B", "\ua4d1": "P", "\ua4d2": "D", "\ua4d3": "T",
+        "\ua4d6": "G", "\ua4d7": "K", "\ua4dc": "J", "\ua4dd": "C",
+        "\ua4de": "Z", "\ua4df": "F", "\ua4e0": "M", "\ua4e1": "N",
+        "\ua4e2": "L", "\ua4e3": "S", "\ua4e6": "V", "\ua4e7": "H",
+        "\ua4ea": "W", "\ua4eb": "X", "\ua4ec": "Y", "\ua4ee": "A",
+        "\ua4f0": "E", "\ua4f2": "I", "\ua4f3": "O", "\ua4f4": "U",
+    }
+)
+# Substring stems matched anywhere in the text (no word boundaries) so camelCase/joined UIA names
+# like PasswordManager, SignInPage, LoginWindow, mypassword, and non-English equivalents hit T3 (BR2-2).
+_SENSITIVE_SUBSTRING_RE = re.compile(
+    r"(?:"
+    r"password|passwort|kennwort|passphrase|matkhau|パスワード|пароль|密码|motdepasse|contrasena|"
+    r"senha|wachtwoord|losenord|sifre|haslo|katasandi|salasana|"
+    r"signin|signon|login|logon|credential|keychain|bitwarden|1password|keepass|"
+    r"authenticator|totp|2fa|sshkey|apikey|privatekey|"
+    r"seedphrase|metamask|ledgerlive|exodus|paypal|stripe|venmo|coinbase|zelle|cashapp|"
+    r"applepay|googlepay|amazonpay|creditcard|debitcard|"
+    r"cardnumber|checkout|billing|buynow|placeorder|paynow|"
+    r"sendmoney|transferfunds|wiretransfer|"
+    r"verificationcode|onetimecode|recoverycode|"
+    r"regedit|diskpart|diskmanagement|devicemanager|taskmanager|"
+    r"controlpanel|bitlocker|bcdedit|powershelladmin|"
+    r"uninstall|factoryreset|resetthispc|deleteaccount|"
+    r"deleteall|removeall|removeitem|cleardisk|shutdown|reboot"
+    r")",
+    re.IGNORECASE,
+)
+_LEET_TABLE = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
+# Short / ambiguous tokens matched with word or CLI-flag boundaries.
+_SENSITIVE_WORD_RE = re.compile(
+    r"(?:"
+    r"\b("
+    r"pwd|cvv|otps?|pin\s*codes?|vaults?|secrets?|payments?|purchases?|wallets?|banks?|banking|crypto|"
+    r"uac|admins?|administrators?|elevated|sudo|runas|registr(?:y|ies)|format(?:ting)?|wipe|wiping|erase|erasing"
+    r")\b"
+    r"|\brm\s+-[a-z]*[rf]"
+    r"|\bdel\s+/[sqf]"
+    r"|\brd\s+/s"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _strip_format_chars(text: str) -> str:
+    """Apply NFKD and strip ALL Unicode format ('Cf'), combining ('Mn','Me'), CGJ (U+034F), and Braille blank (U+2800)."""
+    nfkd = unicodedata.normalize("NFKD", text or "")
+    return "".join(
+        ch
+        for ch in nfkd
+        if ch not in ("\u034f", "\u2800") and unicodedata.category(ch) not in ("Cf", "Mn", "Me")
+    )
+
+
+def _script_bucket(ch: str) -> str | None:
+    if not ch.isalpha():
+        return None
+    name = unicodedata.name(ch, "")
+    if "LATIN" in name:
+        return "LATIN"
+    if "CYRILLIC" in name:
+        return "CYRILLIC"
+    if "GREEK" in name:
+        return "GREEK"
+    if "LISU" in name:
+        return "LISU"
+    if "HIRAGANA" in name or "KATAKANA" in name or "CJK" in name:
+        return "CJK"
+    if "ARABIC" in name:
+        return "ARABIC"
+    if "HEBREW" in name:
+        return "HEBREW"
+    return "OTHER"
+
+
+def _has_mixed_scripts(text: str) -> bool:
+    """Detect mixed-script spoofing (e.g. Latin + Cyrillic/Lisu/Greek homoglyphs in one string)."""
+    scripts: set[str] = set()
+    for ch in _strip_format_chars(text):
+        b = _script_bucket(ch)
+        if b is not None:
+            scripts.add(b)
+            if len(scripts) > 1:
+                return True
+    return False
+
+
+def _fold_sensitive_text(text: str) -> str:
+    return _strip_format_chars(text).translate(_CONFUSABLES_TABLE)
+
+
+@dataclass(frozen=True)
+class PilotTargetDescriptor:
+    """Metadata describing a UI Automation target before Pilot actuation (read-only; P0 titles never logged).
+
+    Integrity levels default to ``""`` (unknown) so an unread integrity level always fails closed (B4).
+    """
+
+    app_name: str
+    window_title: str = ""
+    control_type: str = ""
+    is_password: bool = False
+    integrity_level: str = ""
+    process_integrity_level: str = ""
+
+
+def classify_pilot_target(
+    target: PilotTargetDescriptor,
+    *,
+    summary: str = "",
+) -> tuple[int, str | None]:
+    """Classify a Pilot UIA target. Elevated/unknown, mixed-script, password, payment, credential, and destructive targets map to T3."""
+    target_rank = _INTEGRITY_RANK.get((target.integrity_level or "").strip().lower())
+    proc_rank = _INTEGRITY_RANK.get((target.process_integrity_level or "").strip().lower())
+    # B4: Refuse unknown/unread integrity, ANY high/system target regardless of process level, or target > process.
+    if (
+        target_rank is None
+        or proc_rank is None
+        or target_rank >= _INTEGRITY_RANK["high"]
+        or target_rank > proc_rank
+    ):
+        return 3, "elevated_integrity_refused"
+    raw_combined = " ".join(
+        part for part in (target.app_name, target.window_title, target.control_type, summary) if part
+    )
+    folded_ctrl = _fold_sensitive_text(target.control_type).strip().lower()
+    if target.is_password or folded_ctrl in _PASSWORD_CONTROL_TYPES:
+        return 3, "password_field_t3"
+    if _has_mixed_scripts(raw_combined):
+        return 3, "mixed_script_t3"
+    stripped = _strip_format_chars(raw_combined)
+    combined = stripped.translate(_CONFUSABLES_TABLE)
+    # I4-1: Strip ALL non-alphanumeric separators (bullets, en-dash, U+2011, quotes, parens, etc.)
+    # Note: compacting fails closed (T3) on rare cross-word joins like "Blog Index" -> "blogindex".
+    compact_raw = "".join(ch for ch in stripped if ch.isalnum())
+    compact = "".join(ch for ch in combined if ch.isalnum())
+    leet_compact = compact.translate(_LEET_TABLE)
+    if (
+        _SENSITIVE_SUBSTRING_RE.search(stripped)
+        or _SENSITIVE_SUBSTRING_RE.search(compact_raw)
+        or _SENSITIVE_SUBSTRING_RE.search(combined)
+        or _SENSITIVE_SUBSTRING_RE.search(compact)
+        or _SENSITIVE_SUBSTRING_RE.search(leet_compact)
+        or _SENSITIVE_WORD_RE.search(combined)
+    ):
+        return 3, "sensitive_target_t3"
+    return 1, None
+
+
+def pilot_window_command(
+    approvals: ApprovalManager,
+    actuator: WindowActuator,
+    text: str,
+    *,
+    target: PilotTargetDescriptor | None = None,
+) -> dict[str, Any]:
+    """Permissioned Pilot wrapper enforcing T3 refusal on missing, elevated, password, payment, credential, or destructive targets.
+
+    Real OS actuation remains BLOCKED until an owner grant; ``RecordingActuator`` stays default.
+    """
+    if target is None:
+        # I6: Never skip classification when target metadata is missing; fail closed at T3.
+        action_id = f"pilot-t3-{hashlib.sha256(('missing|' + (text or '')).encode()).hexdigest()[:12]}"
+        out = approvals.propose(
+            action_id,
+            summary="pilot blocked: missing target",
+            tier=3,
+            effect_kind="money",
+            tool_id="pilot_uia",
+            targets=["pilot/unknown"],
+            executor=None,
+        )
+        out["pilot_block_reason"] = "missing_target_descriptor"
+        return out
+
+    tier, block_reason = classify_pilot_target(target, summary=text)
+    if tier == 3:
+        # Never log raw P0 window titles in the summary passed to provenance.
+        safe_app = re.sub(r"[^a-zA-Z0-9._ -]+", "", target.app_name or "target").strip()[:32] or "target"
+        id_material = f"{safe_app}|{block_reason or ''}|{text or ''}"
+        action_id = f"pilot-t3-{hashlib.sha256(id_material.encode()).hexdigest()[:12]}"
+        out = approvals.propose(
+            action_id,
+            summary=f"pilot blocked on {safe_app}",
+            tier=3,
+            effect_kind="money",
+            tool_id="pilot_uia",
+            targets=[f"pilot/{safe_app}"],
+            executor=None,
+        )
+        out["pilot_block_reason"] = block_reason
+        return out
+    return window_command(approvals, actuator, text)
+
+
+class PilotAbortWatcher:
+    """Isolated-thread Pilot hardware abort watcher (double-Esc or mouse-move -> global Membrane STOP).
+
+    Runs on a dedicated watcher thread so a hung actuator thread cannot prevent stop latching.
+    Latches global STOP via ``membrane.latch_stop_isolated(actor="user")`` on its own independent
+    WAL connection (plaintext or encrypted SQLCipher) so it never shares or commits a main-thread
+    transaction (BR2-1), retries transient lock failures, verifies post-commit ``stop_latched=True``,
+    and notifies ``on_stop`` even if the DB latch fails so the actuator can halt locally (IR2-1).
+    """
+
+    def __init__(
+        self,
+        membrane: Any,
+        *,
+        approvals: ApprovalManager | None = None,
+        on_stop: Callable[[str], None] | None = None,
+        double_esc_window_s: float = 0.6,
+        mouse_move_threshold_px: float = 48.0,
+        latch_retries: int = 3,
+        latch_retry_delay_s: float = 0.015,
+        busy_timeout_ms: int = 150,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        if double_esc_window_s <= 0.0 or not math.isfinite(double_esc_window_s):
+            raise ValueError("double_esc_window_s must be finite positive")
+        if mouse_move_threshold_px <= 0.0 or not math.isfinite(mouse_move_threshold_px):
+            raise ValueError("mouse_move_threshold_px must be finite positive")
+        if isinstance(latch_retries, bool) or not isinstance(latch_retries, int) or latch_retries < 1:
+            raise ValueError("latch_retries must be an integer >= 1")
+        if isinstance(busy_timeout_ms, bool) or not isinstance(busy_timeout_ms, int) or busy_timeout_ms < 1:
+            raise ValueError("busy_timeout_ms must be an integer >= 1")
+        self.membrane = membrane
+        self.approvals = approvals
+        self.on_stop = on_stop
+        self.double_esc_window_s = float(double_esc_window_s)
+        self.mouse_move_threshold_px = float(mouse_move_threshold_px)
+        self.latch_retries = latch_retries
+        self.latch_retry_delay_s = max(0.0, float(latch_retry_delay_s))
+        self.busy_timeout_ms = busy_timeout_ms
+        self.clock = clock
+        self._isolated_accepts_timeout = False
+        iso_fn = getattr(self.membrane, "latch_stop_isolated", None)
+        if callable(iso_fn):
+            try:
+                sig = inspect.signature(iso_fn)
+                self._isolated_accepts_timeout = "busy_timeout_ms" in sig.parameters
+            except (TypeError, ValueError):
+                self._isolated_accepts_timeout = False
+
+        self._lock = threading.Lock()
+        self._queue: queue.Queue[tuple[str, Any]] = queue.Queue()
+        self._stop_thread = threading.Event()
+        self._aborted = threading.Event()
+        self._thread: threading.Thread | None = None
+
+        self._armed = False
+        self._mouse_origin: tuple[float, float] | None = None
+        self._last_esc_ts: float | None = None
+        self.abort_reason: str | None = None
+        self.abort_latency_ms: float | None = None
+        self.last_error: str | None = None
+
+    def arm(self, *, mouse_origin: tuple[float, float] | None = None) -> None:
+        with self._lock:
+            self._armed = True
+            self._mouse_origin = mouse_origin
+            self._last_esc_ts = None
+            self.abort_reason = None
+            self.abort_latency_ms = None
+            self.last_error = None
+            self._aborted.clear()
+
+    def disarm(self) -> None:
+        with self._lock:
+            self._armed = False
+            self._mouse_origin = None
+            self._last_esc_ts = None
+
+    def start(self) -> None:
+        with self._lock:
+            if self._thread is not None and self._thread.is_alive():
+                return
+            self._stop_thread.clear()
+            self._thread = threading.Thread(target=self._run_loop, name="pilot-abort-watcher", daemon=True)
+            self._thread.start()
+
+    def stop(self, timeout_s: float = 1.0) -> None:
+        self._stop_thread.set()
+        self._queue.put(("__shutdown__", None))
+        th = self._thread
+        if th is not None and th.is_alive():
+            th.join(timeout=timeout_s)
+
+    @property
+    def is_alive(self) -> bool:
+        th = self._thread
+        return th is not None and th.is_alive()
+
+    @property
+    def aborted(self) -> bool:
+        return self._aborted.is_set()
+
+    def wait_aborted(self, timeout_s: float = 0.5) -> bool:
+        return self._aborted.wait(timeout=timeout_s)
+
+    def enqueue_key(self, key: str, *, ts: float | None = None) -> None:
+        wall_t0 = time.perf_counter()
+        self._queue.put(("key", (key, self.clock() if ts is None else float(ts), wall_t0)))
+
+    def enqueue_mouse(self, x: float, y: float, *, ts: float | None = None) -> None:
+        wall_t0 = time.perf_counter()
+        self._queue.put(("mouse", (float(x), float(y), self.clock() if ts is None else float(ts), wall_t0)))
+
+    def feed_key(self, key: str, *, ts: float | None = None) -> bool:
+        wall_t0 = time.perf_counter()
+        return self._handle_key(key, self.clock() if ts is None else float(ts), wall_t0)
+
+    def feed_mouse(self, x: float, y: float, *, ts: float | None = None) -> bool:
+        wall_t0 = time.perf_counter()
+        return self._handle_mouse(float(x), float(y), self.clock() if ts is None else float(ts), wall_t0)
+
+    def _run_loop(self) -> None:
+        while not self._stop_thread.is_set():
+            try:
+                kind, data = self._queue.get(timeout=0.05)
+            except queue.Empty:
+                continue
+            if kind == "__shutdown__":
+                break
+            try:
+                if kind == "key":
+                    key, ts, wall_t0 = data
+                    self._handle_key(key, ts, wall_t0)
+                elif kind == "mouse":
+                    x, y, ts, wall_t0 = data
+                    self._handle_mouse(x, y, ts, wall_t0)
+            except Exception as exc:  # noqa: BLE001 - keep watcher thread alive so subsequent aborts still run
+                with self._lock:
+                    self.last_error = f"{type(exc).__name__}: {exc}"
+
+    def _notify_on_stop(self, reason: str) -> None:
+        if self.on_stop is None:
+            return
+        try:
+            self.on_stop(reason)
+        except Exception as exc:  # noqa: BLE001 - observer failure must never un-latch global STOP
+            with self._lock:
+                self.last_error = f"on_stop:{type(exc).__name__}: {exc}"
+
+    def _latch_membrane_stop(self, reason: str) -> None:
+        """Latch global Membrane STOP on an isolated connection with retries, then notify ``on_stop``."""
+        last_exc: Exception | None = None
+        for attempt in range(self.latch_retries):
+            try:
+                if hasattr(self.membrane, "latch_stop_isolated"):
+                    if self._isolated_accepts_timeout:
+                        res = self.membrane.latch_stop_isolated(
+                            actor="user", busy_timeout_ms=self.busy_timeout_ms
+                        )
+                    else:
+                        res = self.membrane.latch_stop_isolated(actor="user")
+                    if not isinstance(res, dict) or not res.get("stop_latched"):
+                        raise RuntimeError("isolated STOP latch returned stop_latched=False")
+                    if self.approvals is not None:
+                        self.approvals.pending = None
+                else:
+                    # Fallback for mock membranes without an isolated DB connection helper.
+                    prev_gen = (
+                        int(self.membrane.control_state().get("generation", 0))
+                        if hasattr(self.membrane, "control_state")
+                        else None
+                    )
+                    if self.approvals is not None:
+                        self.approvals.respond("stop", source="text")
+                    else:
+                        self.membrane.override("stop", actor="user")
+                    if hasattr(self.membrane, "control_state"):
+                        cs = self.membrane.control_state()
+                        if not cs.get("stop_latched") or (
+                            prev_gen is not None and int(cs.get("generation", 0)) <= prev_gen
+                        ):
+                            raise RuntimeError("STOP latch verification failed on membrane.control_state()")
+                self._notify_on_stop(reason)
+                return
+            except Exception as exc:  # noqa: BLE001 - retry transient DB locks
+                last_exc = exc
+                if attempt + 1 < self.latch_retries and self.latch_retry_delay_s > 0.0:
+                    time.sleep(self.latch_retry_delay_s)
+
+        # IR2-1: Even if the DB latch exhausted retries, still cancel local pending approval and
+        # invoke on_stop so any local actuator halts immediately; keep _armed=True and re-raise.
+        if self.approvals is not None:
+            self.approvals.pending = None
+        self._notify_on_stop(reason)
+        assert last_exc is not None
+        raise last_exc
+
+    def _trigger_abort(self, reason: str, wall_t0: float) -> bool:
+        with self._lock:
+            if not self._armed or self._aborted.is_set():
+                return False
+        # BR2-1 & B2: Latch and verify global Membrane STOP BEFORE clearing _armed or setting _aborted.
+        self._latch_membrane_stop(reason)
+        with self._lock:
+            self._armed = False
+            self.abort_reason = reason
+            self._aborted.set()
+            self.abort_latency_ms = round(max(0.0, (time.perf_counter() - wall_t0) * 1000.0), 4)
+        return True
+
+    def _handle_key(self, key: str, ts: float, wall_t0: float) -> bool:
+        norm_key = (key or "").strip().lower()
+        if norm_key not in ("escape", "esc"):
+            return False
+        trigger = False
+        with self._lock:
+            if not self._armed or self._aborted.is_set():
+                return False
+            if self._last_esc_ts is not None and 0.0 <= (ts - self._last_esc_ts) <= self.double_esc_window_s:
+                trigger = True
+            else:
+                self._last_esc_ts = ts
+        if trigger:
+            return self._trigger_abort("double_esc", wall_t0)
+        return False
+
+    def _handle_mouse(self, x: float, y: float, ts: float, wall_t0: float) -> bool:
+        if not (math.isfinite(x) and math.isfinite(y)):
+            return False
+        trigger = False
+        with self._lock:
+            if not self._armed or self._aborted.is_set():
+                return False
+            if self._mouse_origin is None:
+                self._mouse_origin = (x, y)
+                return False
+            ox, oy = self._mouse_origin
+            if math.hypot(x - ox, y - oy) >= self.mouse_move_threshold_px:
+                trigger = True
+        if trigger:
+            return self._trigger_abort("mouse_move", wall_t0)
+        return False
 
 
 class DictationSink(Protocol):

@@ -5,6 +5,7 @@ Shared helpers only; every channel module carries its own Charter §12 annotatio
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 import json
 import sys
 from pathlib import Path
@@ -30,13 +31,15 @@ def log_provenance(membrane: Any, action: str, why: str, rule_id: str, signals: 
     hit = _scan_pullback({"why": why})
     if hit:
         raise ValueError(f"M7: pull-back mechanic {hit!r} is forbidden")
-    with membrane.conn:
-        cur = membrane.conn.execute(
-            "INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json, override, override_ts) "
-            "VALUES (?, NULL, ?, ?, ?, ?, NULL, NULL)",
-            (local_now_iso(), action, why, rule_id, json.dumps(signals, default=str)),
-        )
-        return int(cur.lastrowid)
+    conn_lock = getattr(membrane, "_conn_lock", None)
+    with (conn_lock if conn_lock is not None else nullcontext()):
+        with membrane.conn:
+            cur = membrane.conn.execute(
+                "INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json, override, override_ts) "
+                "VALUES (?, NULL, ?, ?, ?, ?, NULL, NULL)",
+                (local_now_iso(), action, why, rule_id, json.dumps(signals, default=str)),
+            )
+            return int(cur.lastrowid)
 
 
 def firewall_gate(membrane: Any, *, action_id: str, tool_id: str, effect_kind: str, targets: list[str], risk_tier: int,

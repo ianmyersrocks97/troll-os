@@ -69,6 +69,11 @@ MODEL_SEATS: dict[str, dict[str, Any]] = {
     "long_context_video": {
         "model": "Qwen4-35B-A3B", "models": ["Qwen4-35B-A3B"], "roles": ["long_context", "video"],
         "target_dir": "D:/Models/qwen4", "decision": "D-LOCAL-MODEL-QWEN4",
+        "seat_base_license": "Apache-2.0",
+        "drafter_id": "Betelgeuse-AI/sagittarius-a",
+        "drafter_artifact": "Qwen4-35B-A3B-DFlash2-MXFP4.gguf",
+        "drafter_upstream_license": "Apache-2.0",
+        "drafter_upstream_sha": "94f939c574afbe8c33aee717997969d8315371c0",
         "license_gate_status": "blocked_unlicensed_drafter", "drafter_license_cleared": False,
         "match_hints": ["qwen4-35b", "qwen4"],
     },

@@ -285,3 +285,15 @@ def test_run_fit_trial_live_probe_respects_foreground_on_demand_and_min_free(mon
     t_min = trial(live_probe=True, post_fn=post, vram_sampler=lambda: {**GPU, "free_mib": 12000}, **kw)
     assert t_min["seats"]["heavy_reasoning"]["status"] == "NOT_RUN"
     assert "15500" in t_min["seats"]["heavy_reasoning"]["reason"]
+
+
+def test_long_context_seat_splits_drafter_identity_and_keeps_gate_closed():
+    seat = mft.MODEL_SEATS["long_context_video"]
+    assert seat["seat_base_license"] == "Apache-2.0"
+    assert seat["drafter_id"] == "Betelgeuse-AI/sagittarius-a"
+    assert seat["drafter_artifact"] == "Qwen4-35B-A3B-DFlash2-MXFP4.gguf"
+    assert seat["drafter_upstream_license"] == "Apache-2.0"
+    assert seat["drafter_license_cleared"] is False
+    assert seat["license_gate_status"] == "blocked_unlicensed_drafter"
+    r = sel("long_context_video", is_idle_or_night=True)
+    assert r["allowed"] is False and "licence" in r["reason"]

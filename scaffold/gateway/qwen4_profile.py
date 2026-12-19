@@ -21,6 +21,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+HANDSFREE_LEVEL = "H0"
+DATA_CLASS_MAX = "P0"
+
 QWEN4_MODEL_ID = "Qwen/Qwen4-35B-A3B"
 QWEN4_ALIAS = "qwen4-35b-a3b"
 QWEN4_LICENSE = "Apache-2.0"
@@ -31,14 +34,110 @@ STRATA_HEAVY_ALIAS = "strata-heavy"
 STRATA_DEFAULT_ROOT = Path("D:/External Tools/Strata")
 STRATA_PORT = 8081
 LLAMA_SWAP_PORT = 8080
+RETIRED_LITELLM_PORT = 4000
+BETELGEUSE_MIN_FREE_VRAM_MIB = 2048
 
 LLAMA_SERVER_EXE = Path("D:/Plans/hexGenieOS/runtime/tools/llama.cpp/b12977/llama-server.exe")
+BETELGEUSE_SERVER_EXE = Path("D:/Plans/hexGenieOS/runtime/tools/betelgeuse/v0.10.0/bel-server.exe")
 HARDWARE_PROFILE_PATH = Path(__file__).resolve().parents[1] / "config" / "hardware_profile.json"
 MANIFEST_FILENAME = "admitted_manifest.json"
+
+BETELGEUSE_PROVENANCE: dict[str, Any] = {
+    "repo": "https://github.com/Betelgeuse-AI/Betelgeuse",
+    "license": "MIT",
+    "release_tag": "v0.10.0",
+    "commit_sha": "14e996ab6dde304e9228ff833fc5872c849b9687",
+    "release_assets": {
+        "windows_x86_64_cuda13": {
+            "filename": "betelgeuse-0.10.0-windows-x86_64-cuda13.zip",
+            "size_bytes": 491695067,
+            "sha256": "73e229cd4c0fe68d58cd44fc83b61b4e65a313f99d05c76b06a4b527709db11e",
+        },
+        "windows_x86_64_cuda12": {
+            "filename": "betelgeuse-0.10.0-windows-x86_64-cuda12.zip",
+            "size_bytes": 517889294,
+            "sha256": "670a01559ecb82303341969655f90af24f0b095cbfab3922e205df70b1bdc553",
+        },
+        "linux_x86_64_cuda13": {
+            "filename": "betelgeuse-0.10.0-linux-x86_64-cuda13.tar.gz",
+            "size_bytes": 603617254,
+            "sha256": "43fb8c3eaad492f60a69ec91c6491f93777a046bc87eec9815c39bbd8c31b9a7",
+        },
+    },
+    "pins_yaml_status": "NOT_PINNED",
+    "admitted_local_binary": False,
+}
+
+QWEN4_DERIVATIVE_PROVENANCE: dict[str, dict[str, Any]] = {
+    "unsloth_ud_iq4_xs": {
+        "repo": "https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF",
+        "license_upstream": "Apache-2.0",
+        "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad",
+        "files": {
+            "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf": {
+                "size_bytes": 20516282464,
+                "sha256": "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+            },
+            "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf": {
+                "size_bytes": 11520258240,
+                "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+            },
+        },
+        "owner_license_cleared": False,
+    },
+    "ista_gsq_rco": {
+        "repo": "https://huggingface.co/ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF",
+        "license_upstream": "Apache-2.0",
+        "revision": "38e9fe264223145a2c0b52e77d569da0a1161e9f",
+        "last_modified_utc": "2026-12-16T10:00:54.000Z",
+        "post_2026_12_07_mtp_verified": True,
+        "patch_mtp_py_allowed": False,
+        "files": {
+            "Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf": {
+                "size_bytes": 15537914144,
+                "sha256": "6c9edd5ee7913f23bb57160408b0f9c7acf9d92354b84dcaba7bdbc0a0e5b033",
+            },
+            "Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf": {
+                "size_bytes": 16614736160,
+                "sha256": "9dfb9b4696d471f16497e8053fd209550858f3dd64ebee7e2572a6e76cfc54f5",
+            },
+            "ngram/Qwen4-35B-A3B-ngram-BF16.gguf": {
+                "size_bytes": 40960917696,
+                "sha256": "7acac59cc1bc60d702b85cb99bee81f9912a011b91e6051f836af5d45f70ad49",
+            },
+            "ngram/Qwen4-35B-A3B-ngram-Q8_0.gguf": {
+                "size_bytes": 21760487616,
+                "sha256": "537fac733dd303202d4d13e517fd27eb0726b4e6452a45ae6540fa5db067ba0e",
+            },
+        },
+        "owner_license_cleared": False,
+    },
+    "sagittarius_a_dflash2": {
+        "repo": "https://huggingface.co/Betelgeuse-AI/sagittarius-a",
+        "license_upstream": "Apache-2.0",
+        "revision": "94f939c574afbe8c33aee717997969d8315371c0",
+        "compatible_target_model": QWEN4_MODEL_ID,
+        "files": {
+            "Qwen4-35B-A3B-DFlash2-MXFP4.gguf": {
+                "size_bytes": 221253280,
+                "sha256": "98f618f2a6a0483f091bf52c821af20cecca4f6077b85152c9fc5141f96dff68",
+            },
+        },
+        "drafter_license_cleared": False,
+    },
+}
 
 LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 _WIN_DRIVE_RE = re.compile(r"^([A-Za-z]):")
+_EXTENDED_PREFIX_RE = re.compile(r"^(?:\\\\[?.]\\|//[?.]/)")
+_UNC_OR_DEVICE_RE = re.compile(
+    r"^(?:\\\\|//)(?:[?.][\\/])?(?:unc[\\/]|volume\{|physicaldrive|globalroot|pipe[\\/]|harddisk)",
+    re.IGNORECASE,
+)
+_LOCAL_DRIVE_RE = re.compile(r"^[A-Za-z]:$")
+_SAFE_ALIAS_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
+_ALLOWED_BETELGEUSE_EXE_NAMES: frozenset[str] = frozenset({"bel-server.exe", "bel-server"})
 
 
 def load_hardware_profile(path: str | Path = HARDWARE_PROFILE_PATH) -> dict[str, Any]:
@@ -57,28 +156,53 @@ def validate_loopback_host(host: str) -> str:
 
 
 def validate_model_storage_path(dest_path: str | Path) -> Path:
-    """Enforce D23 model storage policy: strictly refuse ANY path on C:.
+    """Enforce D23 model storage policy: strictly refuse ANY path on C:, UNC paths, or device/Volume GUID paths.
 
-    Accepts canonical model storage roots on D: (or other non-C: local drives) and raises
-    `PermissionError` for any path targeting `C:` (including drive-relative `C:foo`,
-    forward/backslash `c:/...`, or resolved paths residing on `C:`).
+    Accepts canonical local non-C: model storage roots (e.g. ``D:\\Models\\qwen4``) and raises
+    ``PermissionError`` for any path targeting ``C:`` (including drive-relative ``C:foo``,
+    forward/backslash ``c:/...``, Win32 extended-length ``\\\\?\\C:\\...`` / ``\\\\.\\C:\\...``),
+    any UNC network/loopback share (``\\\\localhost\\C$\\...``, ``\\\\?\\UNC\\...``), or any
+    Volume GUID / NT device namespace path (``\\\\?\\Volume{...}\\...``).
     """
     raw = str(dest_path).strip()
     if not raw:
         raise PermissionError("D23: refusing empty model storage path")
 
-    m = _WIN_DRIVE_RE.match(raw)
+    # Refuse UNC shares, extended UNC, Volume{...} GUIDs, and NT device paths outright (Focus 14 / B5a).
+    if _UNC_OR_DEVICE_RE.match(raw):
+        raise PermissionError(
+            f"D23: refusing UNC/Volume/device model storage path ({raw!r}); use local D:\\Models\\qwen4"
+        )
+    if (raw.startswith("\\\\") or raw.startswith("//")) and not _EXTENDED_PREFIX_RE.match(raw):
+        raise PermissionError(
+            f"D23: refusing UNC model storage path ({raw!r}); use local D:\\Models\\qwen4"
+        )
+
+    stripped = _EXTENDED_PREFIX_RE.sub("", raw)
+    if stripped != raw:
+        # After stripping \\?\ or \\.\ only an explicit non-C: local drive letter is permitted.
+        if stripped.startswith(("\\", "/")) or not _WIN_DRIVE_RE.match(stripped):
+            raise PermissionError(
+                f"D23: refusing extended/device model storage path ({raw!r}); use local D:\\Models\\qwen4"
+            )
+
+    m = _WIN_DRIVE_RE.match(stripped)
     if m and m.group(1).upper() == "C":
         raise PermissionError(f"D23: refusing model storage path on C: ({raw!r}); use D:\\Models\\qwen4")
 
-    p = Path(raw)
-    if p.drive.upper().startswith("C:"):
-        raise PermissionError(f"D23: refusing model storage path on C: ({raw!r}); use D:\\Models\\qwen4")
+    p = Path(stripped)
+    if p.drive.upper().startswith("C:") or p.drive.startswith("\\\\") or p.drive.startswith("//"):
+        raise PermissionError(f"D23: refusing model storage path ({raw!r}); use local D:\\Models\\qwen4")
 
     resolved = p.resolve()
-    if resolved.drive.upper().startswith("C:"):
+    res_drive = resolved.drive.upper()
+    if res_drive.startswith("C:") or res_drive.startswith("\\\\") or res_drive.startswith("//"):
         raise PermissionError(
-            f"D23: refusing model storage path resolving to C: ({str(resolved)!r}); use D:\\Models\\qwen4"
+            f"D23: refusing model storage path resolving to C: or UNC ({str(resolved)!r}); use D:\\Models\\qwen4"
+        )
+    if os.name == "nt" and not _LOCAL_DRIVE_RE.match(res_drive):
+        raise PermissionError(
+            f"D23: refusing non-local drive model storage path ({str(resolved)!r}); use local D:\\Models\\qwen4"
         )
     return resolved
 
@@ -392,6 +516,191 @@ def build_strata_cmd(
     ]
     if lazy:
         argv.append("--lazy")
+    return argv
+
+
+_VALID_KV_PLACEMENTS: frozenset[str] = frozenset({"auto", "host", "gpu", "hybrid"})
+
+
+def _require_gguf_artifact(path: str | Path, label: str) -> Path:
+    """Validate non-C: storage and enforce GGUF-only model artifacts (never .py / patch_mtp.py)."""
+    validated = validate_model_storage_path(path)
+    if validated.suffix.lower() != ".gguf":
+        raise PermissionError(
+            f"refusing non-GGUF {label} artifact {str(validated)!r}; "
+            "custom model scripts (e.g. patch_mtp.py) are forbidden under AGENTS.md"
+        )
+    return validated
+
+
+def _require_positive_int(value: Any, name: str, *, min_val: int = 1) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < min_val:
+        raise ValueError(f"{name} must be an integer >= {min_val}, got {value!r}")
+    return value
+
+
+def build_betelgeuse_argv(
+    model_path: str | Path,
+    *,
+    host: str = "127.0.0.1",
+    port: int | str = "${PORT}",
+    alias: str = "qwen4-35b-a3b-betelgeuse",
+    ctx_size: int = 32768,
+    min_free_vram_mib: int = BETELGEUSE_MIN_FREE_VRAM_MIB,
+    basin_kv: bool = False,
+    kv_host_mib: int = 8192,
+    kv_hot_mib: int = 1024,
+    kv_placement: str = "hybrid",
+    prefill_min_tokens: int = 4096,
+    prefill_ubatch: int = 4096,
+    ple_path: str | Path | None = None,
+    spec_type: str | None = None,
+    draft_model_path: str | Path | None = None,
+    drafter_license_cleared: bool = False,
+    spec_verify: str = "sequential",
+    allow_non_bitwise_batched: bool = False,
+    bel_server_exe: str | Path = BETELGEUSE_SERVER_EXE,
+) -> list[str]:
+    """Build a loopback-only `bel-server` argv intended to run behind `llama-swap` (${PORT}).
+
+    Enforces Focus 14 / Claude audit invariants:
+      * Loopback bind host only (`127.0.0.1` / `localhost` / `::1`).
+      * Strictly refuses standalone port 8080 (`llama-swap` owner) and retired LiteLLM port 4000.
+      * Refuses ANY model, PLE, or draft path on `C:` (D23) and refuses non-GGUF artifacts (C10).
+      * Preserves the repository's hard 2048 MiB VRAM floor (C11; never weakens to 1280 MiB).
+      * Refuses any `--spec-type` / draft model while `drafter_license_cleared` is False (C4).
+      * Defaults to sequential verification and refuses `--spec-verify batched` unless
+        `allow_non_bitwise_batched=True` is explicitly opted in (non-bitwise trajectory note).
+    """
+    bind_host = validate_loopback_host(host)
+    validated_exe = validate_model_storage_path(bel_server_exe)
+    if validated_exe.name.lower() not in _ALLOWED_BETELGEUSE_EXE_NAMES:
+        raise PermissionError(
+            f"refusing untrusted Betelgeuse executable name {validated_exe.name!r}; "
+            f"expected one of {sorted(_ALLOWED_BETELGEUSE_EXE_NAMES)}"
+        )
+    validated_model = _require_gguf_artifact(model_path, "model")
+    validated_ple = _require_gguf_artifact(ple_path, "ple") if ple_path is not None else None
+
+    if isinstance(port, bool):
+        raise ValueError(f"invalid Betelgeuse port: {port!r}")
+    if isinstance(port, int):
+        if not (1 <= port <= 65535):
+            raise ValueError(f"invalid Betelgeuse port: {port!r}")
+        if port == LLAMA_SWAP_PORT:
+            raise ValueError(
+                f"port {LLAMA_SWAP_PORT} is reserved for llama-swap; run bel-server behind llama-swap using '${{PORT}}'"
+            )
+        if port == RETIRED_LITELLM_PORT:
+            raise PermissionError(
+                f"port {RETIRED_LITELLM_PORT} (LiteLLM) is retired per Owner Ruling 3.1"
+            )
+        port_arg = str(port)
+    elif isinstance(port, str):
+        p_clean = port.strip()
+        if p_clean == "${PORT}":
+            port_arg = "${PORT}"
+        elif p_clean.isdigit():
+            p_num = int(p_clean)
+            if p_num == LLAMA_SWAP_PORT:
+                raise ValueError(
+                    f"port {LLAMA_SWAP_PORT} is reserved for llama-swap; run bel-server behind llama-swap using '${{PORT}}'"
+                )
+            if p_num == RETIRED_LITELLM_PORT:
+                raise PermissionError(
+                    f"port {RETIRED_LITELLM_PORT} (LiteLLM) is retired per Owner Ruling 3.1"
+                )
+            if not (1 <= p_num <= 65535):
+                raise ValueError(f"invalid Betelgeuse port: {port!r}")
+            port_arg = str(p_num)
+        else:
+            raise ValueError(f"invalid Betelgeuse port placeholder: {port!r} (expected '${{PORT}}' or valid port)")
+    else:
+        raise ValueError(f"invalid Betelgeuse port: {port!r}")
+
+    ctx_val = _require_positive_int(ctx_size, "ctx_size", min_val=512)
+    vram_floor = _require_positive_int(min_free_vram_mib, "min_free_vram_mib", min_val=BETELGEUSE_MIN_FREE_VRAM_MIB)
+
+    if not isinstance(alias, str) or not _SAFE_ALIAS_RE.fullmatch(alias.strip()):
+        raise ValueError(f"alias must match {_SAFE_ALIAS_RE.pattern!r}, got {alias!r}")
+
+    argv = [
+        str(validated_exe),
+        "--host",
+        bind_host,
+        "--port",
+        port_arg,
+        "-m",
+        str(validated_model),
+        "-c",
+        str(ctx_val),
+        "-np",
+        "1",
+        "--cuda-graph-min-free-mib",
+        str(vram_floor),
+    ]
+
+    if validated_ple is not None:
+        argv.extend(["--ple", str(validated_ple)])
+
+    if basin_kv:
+        kv_host_val = _require_positive_int(kv_host_mib, "kv_host_mib", min_val=256)
+        kv_hot_val = _require_positive_int(kv_hot_mib, "kv_hot_mib", min_val=64)
+        if kv_placement not in _VALID_KV_PLACEMENTS:
+            raise ValueError(f"invalid kv_placement {kv_placement!r}; expected one of {sorted(_VALID_KV_PLACEMENTS)}")
+        pf_min = _require_positive_int(prefill_min_tokens, "prefill_min_tokens", min_val=128)
+        pf_ubatch = _require_positive_int(prefill_ubatch, "prefill_ubatch", min_val=128)
+        argv.extend(
+            [
+                "-ctk",
+                "nvfp4",
+                "-ctv",
+                "nvfp4",
+                "--kv-host-mib",
+                str(kv_host_val),
+                "--kv-hot-mib",
+                str(kv_hot_val),
+                "--kv-placement",
+                kv_placement,
+                "--prefill-min-tokens",
+                str(pf_min),
+                "--prefill-ubatch",
+                str(pf_ubatch),
+            ]
+        )
+
+    if spec_type is not None or draft_model_path is not None:
+        if not drafter_license_cleared:
+            raise PermissionError(
+                "drafter_license_cleared is False: speculative decoding (--spec-type / draft model) "
+                "is refused until owner clears the Sagittarius-A drafter licence gate"
+            )
+        if spec_type != "draft-dflash2":
+            raise ValueError(
+                f"unsupported spec_type {spec_type!r}; Sagittarius-A requires 'draft-dflash2'"
+            )
+        if draft_model_path is None:
+            raise ValueError("draft_model_path is required when spec_type='draft-dflash2'")
+        validated_draft = _require_gguf_artifact(draft_model_path, "draft_model")
+        if spec_verify not in ("sequential", "batched"):
+            raise ValueError(f"invalid spec_verify {spec_verify!r}; expected 'sequential' or 'batched'")
+        if spec_verify == "batched" and not allow_non_bitwise_batched:
+            raise ValueError(
+                "spec_verify='batched' is non-bitwise-identical to sequential verification and breaks "
+                "deterministic scorers; pass allow_non_bitwise_batched=True for explicit coding-mode opt-in"
+            )
+        argv.extend(
+            [
+                "--spec-type",
+                "draft-dflash2",
+                "-md",
+                str(validated_draft),
+                "--spec-verify",
+                spec_verify,
+            ]
+        )
+
+    argv.extend(["--no-webui", "--alias", alias.strip()])
     return argv
 
 

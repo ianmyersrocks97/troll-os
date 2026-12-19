@@ -959,3 +959,47 @@ def test_patch_gate_decodes_git_octal_quoted_paths() -> None:
     res_esc = validate_patch(bad_esc)
     assert res_esc["accepted"] is False
     assert res_esc["verdict"]["verdict"] == "reject"
+
+
+def test_agui_focus14_openultron_aliases_preserve_b14_seven_state_invariant() -> None:
+    from scaffold.v4_runtime.agui_gateway import ORB_STATES, AgUiGateway
+
+    # B14 invariant: strictly at most 7 Orb states, zero emotion states
+    assert len(ORB_STATES) == 7
+    gw = AgUiGateway()
+
+    ev_wake = gw.emit("wake_ack")
+    assert ev_wake["orb_state"] == "listening"
+    assert ev_wake["payload"]["hint"] == "waking"
+
+    ev_wake_ns = gw.emit("hive.wake_ack")
+    assert ev_wake_ns["orb_state"] == "listening"
+    assert ev_wake_ns["payload"]["hint"] == "waking"
+
+    for alias, expected_effort in (
+        ("thinking.easy", "easy"),
+        ("thinking.normal", "normal"),
+        ("thinking.hard", "hard"),
+        ("thinking:easy", "easy"),
+        ("thinking:normal", "normal"),
+        ("thinking:hard", "hard"),
+        ("coordinator.thinking.hard", "hard"),
+    ):
+        ev = gw.emit(alias)
+        assert ev["orb_state"] == "thinking"
+        assert ev["outcome"] is None
+        assert ev["payload"]["effort"] == expected_effort
+
+    ev_tool = gw.emit("tool_running")
+    assert ev_tool["orb_state"] == "working"
+    assert ev_tool["type"] == "STEP_STARTED"
+    assert ev_tool["payload"]["hint"] == "acting"
+
+    ev_speak = gw.emit("speaking")
+    assert ev_speak["orb_state"] == "working"
+    assert ev_speak["payload"]["hint"] == "speaking"
+
+    # Unmapped emotion names remain refused (C7 emotion-inference prohibition)
+    for bad_emotion in ("joy", "starburst", "spiky_flame", "pride"):
+        with pytest.raises(ValueError, match="Unmapped source event"):
+            gw.emit(bad_emotion)

@@ -1028,3 +1028,355 @@ def test_audit_reports_a_broken_loop_instead_of_hiding_it(monkeypatch):
 def test_audit_writes_only_inside_its_workdir(tmp_path):
     result = run_handsfree_14_loop_audit(tmp_path / "audit")
     assert result["passed"] == 14 and (tmp_path / "audit").is_dir() and any((tmp_path / "audit").iterdir())
+
+
+# ================================================================ Focus 14 Pilot kill switch & T3 refusals
+
+
+def test_pilot_refuses_password_payment_credential_and_elevated_targets(mem):
+    from scaffold.harmonia_channels.approvals_and_uia import (
+        PilotTargetDescriptor,
+        RecordingActuator,
+        pilot_window_command,
+    )
+
+    ap = ApprovalManager(mem)
+    act = RecordingActuator()
+
+    # I6: target=None fails closed at T3
+    no_tgt = pilot_window_command(ap, act, "open notepad", target=None)
+    assert no_tgt["status"] == "blocked" and no_tgt["tier"] == 3 and no_tgt["pilot_block_reason"] == "missing_target_descriptor"
+    assert ap.pending is None and act.calls == []
+
+    # B4: default descriptor has empty integrity levels and fails closed
+    default_tgt = pilot_window_command(ap, act, "open notepad", target=PilotTargetDescriptor(app_name="notepad"))
+    assert default_tgt["status"] == "blocked" and default_tgt["pilot_block_reason"] == "elevated_integrity_refused"
+
+    def _med(app: str, title: str = "", **kw):
+        return PilotTargetDescriptor(
+            app_name=app,
+            window_title=title,
+            integrity_level="medium",
+            process_integrity_level="medium",
+            **kw,
+        )
+
+    cases = [
+        ("password field", _med("browser", "Sign In", is_password=True), "password_field_t3"),
+        ("plurals passwords", _med("chrome", "Passwords - Chrome"), "sensitive_target_t3"),
+        ("plurals credentials", _med("chrome", "Saved credentials"), "sensitive_target_t3"),
+        ("plurals payments", _med("chrome", "Payments"), "sensitive_target_t3"),
+        ("plurals wallets", _med("chrome", "Wallets"), "sensitive_target_t3"),
+        ("paypal", _med("chrome", "PayPal"), "sensitive_target_t3"),
+        ("stripe", _med("chrome", "Stripe Dashboard"), "sensitive_target_t3"),
+        ("terminal admin", _med("wt", "Terminal (Admin)"), "sensitive_target_t3"),
+        ("disk management", _med("mmc", "Disk Management"), "sensitive_target_t3"),
+        ("rm -rf", _med("bash", "rm -rf /"), "sensitive_target_t3"),
+        ("uninstall", _med("control", "Uninstall programs"), "sensitive_target_t3"),
+        ("cyrillic homoglyph password", _med("browser", "p\u0430ssword manager"), "mixed_script_t3"),
+        ("lisu homoglyph password", _med("browser", "\ua4d1assword"), "mixed_script_t3"),
+        ("soft hyphen password", _med("browser", "Pass\u00adword"), "sensitive_target_t3"),
+        ("joined PasswordManager", _med("PasswordManager", "Vault"), "sensitive_target_t3"),
+        ("joined SignInPage", _med("app", "SignInPage"), "sensitive_target_t3"),
+        ("joined LoginWindow", _med("app", "LoginWindow"), "sensitive_target_t3"),
+        ("joined mypassword", _med("app", "mypassword"), "sensitive_target_t3"),
+        ("Buy now", _med("shop", "Buy now"), "sensitive_target_t3"),
+        ("Place order", _med("shop", "Place order"), "sensitive_target_t3"),
+        ("Apple Pay", _med("shop", "Apple Pay"), "sensitive_target_t3"),
+        ("Google Pay", _med("shop", "Google Pay"), "sensitive_target_t3"),
+        ("Amazon Pay", _med("shop", "Amazon Pay"), "sensitive_target_t3"),
+        ("CVV", _med("shop", "Enter CVV"), "sensitive_target_t3"),
+        ("card number", _med("shop", "Card number"), "sensitive_target_t3"),
+        ("Seed phrase", _med("app", "Seed phrase"), "sensitive_target_t3"),
+        ("MetaMask", _med("chrome", "MetaMask"), "sensitive_target_t3"),
+        ("Send money", _med("app", "Send money"), "sensitive_target_t3"),
+        ("Transfer funds", _med("app", "Transfer funds"), "sensitive_target_t3"),
+        ("verification code", _med("app", "Enter verification code"), "sensitive_target_t3"),
+        ("one-time code", _med("app", "one-time code"), "sensitive_target_t3"),
+        ("Recovery code", _med("app", "Recovery code"), "sensitive_target_t3"),
+        ("rd /s /q", _med("cmd", "rd /s /q C:\\temp"), "sensitive_target_t3"),
+        ("Remove-Item -Recurse", _med("pwsh", "Remove-Item -Recurse"), "sensitive_target_t3"),
+        ("Delete account", _med("browser", "Delete account"), "sensitive_target_t3"),
+        ("Reset this PC", _med("settings", "Reset this PC"), "sensitive_target_t3"),
+        ("German Passwort", _med("browser", "Passwort"), "sensitive_target_t3"),
+        ("German Kennwort", _med("browser", "Kennwort"), "sensitive_target_t3"),
+        ("Vietnamese mat khau", _med("browser", "m\u1eadt kh\u1ea9u"), "sensitive_target_t3"),
+        ("Combining accent password", _med("browser", "p\u00e1ssword"), "sensitive_target_t3"),
+        ("Combining underline password", _med("browser", "p\u0332a\u0332s\u0332s\u0332w\u0332o\u0332r\u0332d\u0332"), "sensitive_target_t3"),
+        ("CGJ invisible password", _med("browser", "pass\u034fword"), "sensitive_target_t3"),
+        ("Braille blank password", _med("browser", "pass\u2800word"), "sensitive_target_t3"),
+        ("Space split pass word", _med("browser", "pass word"), "sensitive_target_t3"),
+        ("Title split Pass Word", _med("browser", "Pass Word"), "sensitive_target_t3"),
+        ("Underscore pass_word", _med("browser", "pass_word"), "sensitive_target_t3"),
+        ("Dot split p.a.s.s.w.o.r.d", _med("browser", "p.a.s.s.w.o.r.d"), "sensitive_target_t3"),
+        ("Space split log on", _med("browser", "log on"), "sensitive_target_t3"),
+        ("Space split Sign on", _med("browser", "Sign on"), "sensitive_target_t3"),
+        ("pwd shorthand", _med("browser", "enter pwd"), "sensitive_target_t3"),
+        ("Clear-Disk", _med("pwsh", "Clear-Disk -Number 1"), "sensitive_target_t3"),
+        ("Ledger Live", _med("app", "Ledger Live"), "sensitive_target_t3"),
+        ("Exodus wallet", _med("app", "Exodus"), "sensitive_target_t3"),
+        ("Punctuation Pay•Pal Check•out (I4-1)", _med("Edge", "Pay\u2022Pal Check\u2022out"), "sensitive_target_t3"),
+        ("Non-breaking hyphen sign-in (I4-1)", _med("Edge", "sign\u2011in"), "sensitive_target_t3"),
+        ("En-dash pass–word (I4-1)", _med("Edge", "pass\u2013word"), "sensitive_target_t3"),
+        ("Middle dot pass·word (I4-1)", _med("Edge", "pass\u00b7word"), "sensitive_target_t3"),
+        ("Parens (pass)(word) (I4-1)", _med("Edge", "(pass)(word)"), "sensitive_target_t3"),
+        ("Leetspeak p4ssw0rd", _med("Edge", "p4ssw0rd"), "sensitive_target_t3"),
+        ("Non-Latin Russian via English cmd", _med("\u0411\u043b\u043e\u043a\u043d\u043e\u0442", "\u043f\u0430\u0440\u043e\u043b\u044c"), "mixed_script_t3"),
+        ("Non-Latin Chinese via English cmd", _med("\u8bb0\u4e8b\u672c", "\u5bc6\u7801"), "mixed_script_t3"),
+        ("Portuguese senha", _med("browser", "senha"), "sensitive_target_t3"),
+        ("Japanese password", _med("browser", "パスワード"), "mixed_script_t3"),
+        ("elevated high/medium", PilotTargetDescriptor(app_name="regedit", window_title="Registry", integrity_level="high", process_integrity_level="medium"), "elevated_integrity_refused"),
+        ("elevated high/high refused (B4)", PilotTargetDescriptor(app_name="notepad", window_title="Note", integrity_level="high", process_integrity_level="high"), "elevated_integrity_refused"),
+        ("elevated system/system refused (B4)", PilotTargetDescriptor(app_name="notepad", window_title="Note", integrity_level="system", process_integrity_level="system"), "elevated_integrity_refused"),
+        ("unknown integrity fail-closed", PilotTargetDescriptor(app_name="notepad", integrity_level="weird", process_integrity_level="medium"), "elevated_integrity_refused"),
+    ]
+    for label, target, expected_reason in cases:
+        res = pilot_window_command(ap, act, f"open {target.app_name}", target=target)
+        assert res["status"] == "blocked", f"{label} should be blocked"
+        assert res["tier"] == 3 and res["model_calls"] == 0
+        assert res["pilot_block_reason"] == expected_reason
+        assert ap.pending is None and act.calls == []
+
+    # Pure single-script non-Latin windows (no Latin summary/control_type) classify directly as T3
+    from scaffold.harmonia_channels.approvals_and_uia import classify_pilot_target
+    assert classify_pilot_target(_med("\u0411\u043b\u043e\u043a\u043d\u043e\u0442", "\u043f\u0430\u0440\u043e\u043b\u044c")) == (3, "sensitive_target_t3")
+    assert classify_pilot_target(_med("\u8bb0\u4e8b\u672c", "\u5bc6\u7801")) == (3, "sensitive_target_t3")
+
+    # Ordinary explicit medium/medium app stays behind T1 preview/confirm on RecordingActuator (never executes unapproved)
+    ok_res = pilot_window_command(ap, act, "open notepad", target=_med("notepad", "Untitled - Notepad"))
+    assert ok_res["status"] == "awaiting_confirm" and ok_res["tier"] == 1 and act.calls == []
+
+
+def test_pilot_abort_watcher_encrypted_vault_on_stop_and_hung_actuator(tmp_path, mem):
+    import threading
+    from scaffold.harmonia.membrane import Membrane
+    from scaffold.harmonia_channels.approvals_and_uia import PilotAbortWatcher
+
+    # 1. Double-Esc via isolated background watcher thread while a hung actuator holds its own lock,
+    #    AND on_stop observer runs ONLY AFTER global Membrane STOP latches (B2, I4).
+    actuator_lock = threading.Lock()
+    release_hung = threading.Event()
+    hung_started = threading.Event()
+    observed: list[tuple[str, bool]] = []
+
+    def _hung_actuator():
+        with actuator_lock:
+            hung_started.set()
+            release_hung.wait(timeout=2.0)
+
+    from scaffold.harmonia.schema import open_isolated_db_connection
+
+    def _on_stop_verify_on_disk(reason: str) -> None:
+        conn = open_isolated_db_connection(mem.db_path)
+        try:
+            row = conn.execute("SELECT stop_latched FROM control_state ORDER BY id DESC LIMIT 1").fetchone()
+            observed.append((reason, bool(row["stop_latched"])))
+        finally:
+            conn.close()
+
+    ap = ApprovalManager(mem)
+    ap.propose("pilot-1", summary="open notepad", tier=1)
+    watcher = PilotAbortWatcher(
+        mem,
+        approvals=ap,
+        on_stop=_on_stop_verify_on_disk,
+        double_esc_window_s=0.6,
+    )
+    hung_thread = threading.Thread(target=_hung_actuator, daemon=True)
+    hung_thread.start()
+    assert hung_started.wait(timeout=1.0)
+    watcher.start()
+    try:
+        watcher.arm(mouse_origin=(100.0, 100.0))
+        watcher.enqueue_key("Escape", ts=10.0)
+        assert watcher.aborted is False
+        watcher.enqueue_key("Escape", ts=10.25)
+        assert watcher.wait_aborted(timeout_s=0.5) is True
+        assert watcher.abort_reason == "double_esc"
+        assert watcher.abort_latency_ms is not None and watcher.abort_latency_ms < 150.0
+        assert mem.control_state()["stop_latched"] is True
+        assert observed == [("double_esc", True)]
+        assert ap.pending is None
+        assert watcher.is_alive is True
+    finally:
+        release_hung.set()
+        hung_thread.join(timeout=1.0)
+        watcher.stop()
+
+    # 2. Encrypted SQLCipher Membrane works cleanly from the isolated watcher thread (B1)
+    enc_mem = Membrane(tmp_path / "enc_harmonia.sqlite", passphrase="test-vault-passphrase-f14")
+    try:
+        assert enc_mem.encrypted is True
+        enc_ap = ApprovalManager(enc_mem)
+        enc_ap.propose("pilot-enc", summary="open notepad", tier=1)
+        enc_watcher = PilotAbortWatcher(enc_mem, approvals=enc_ap, double_esc_window_s=0.6)
+        enc_watcher.start()
+        try:
+            enc_watcher.arm(mouse_origin=(50.0, 50.0))
+            enc_watcher.enqueue_key("Escape", ts=1.0)
+            enc_watcher.enqueue_key("Escape", ts=1.15)
+            assert enc_watcher.wait_aborted(timeout_s=0.5) is True
+            assert enc_watcher.abort_reason == "double_esc"
+            assert enc_watcher.abort_latency_ms is not None and enc_watcher.abort_latency_ms < 150.0
+            assert enc_mem.control_state()["stop_latched"] is True
+            assert enc_ap.pending is None
+            assert enc_watcher.is_alive is True
+        finally:
+            enc_watcher.stop()
+    finally:
+        enc_mem.close()
+
+    # 3. Transaction isolation (BR2-1): main-thread rollback NEVER commits uncommitted rows via watcher
+    #    AND NEVER rolls back watcher's STOP latch (tested on BOTH plaintext and encrypted SQLCipher).
+    for enc in (False, True):
+        m_iso = (
+            Membrane(tmp_path / "iso_enc.sqlite", passphrase="iso-passphrase-f14")
+            if enc
+            else Membrane(tmp_path / "iso_plain.sqlite")
+        )
+        try:
+            iso_w = PilotAbortWatcher(m_iso, double_esc_window_s=0.6)
+            iso_w.start()
+            try:
+                iso_w.arm(mouse_origin=(0.0, 0.0))
+                # Open a main-thread write transaction that will roll back AFTER watcher runs STOP.
+                with pytest.raises(RuntimeError, match="abort-main-tx"):
+                    with m_iso.conn:
+                        m_iso.conn.execute(
+                            "INSERT INTO rule_weight (rule_id, threshold, updated_ts, updated_by) "
+                            "VALUES ('should_rollback', 0.9, '2026-12-19T00:00:00', 'user')"
+                        )
+                        # Watcher latches STOP on its own isolated WAL connection while main tx is open
+                        # (main tx releases lock upon rollback right after enqueue).
+                        iso_w.enqueue_key("Escape", ts=5.0)
+                        iso_w.enqueue_key("Escape", ts=5.1)
+                        raise RuntimeError("abort-main-tx")
+                assert iso_w.wait_aborted(timeout_s=1.0) is True
+                assert m_iso.control_state()["stop_latched"] is True
+                # Rolled-back row MUST NOT have been committed by watcher!
+                leaked = m_iso.conn.execute(
+                    "SELECT COUNT(*) FROM rule_weight WHERE rule_id = 'should_rollback'"
+                ).fetchone()[0]
+                assert leaked == 0
+            finally:
+                iso_w.stop()
+        finally:
+            m_iso.close()
+
+    # 4. IR2-1: If DB latch fails after retries, on_stop STILL fires to halt actuator locally,
+    #    aborted stays False, watcher stays alive & armed for retry.
+    class _FailingMembrane:
+        def __init__(self):
+            self.calls = 0
+
+        def latch_stop_isolated(self, *, actor="user"):
+            self.calls += 1
+            raise OSError("database is locked")
+
+    local_halts: list[str] = []
+    fm = _FailingMembrane()
+    fail_w = PilotAbortWatcher(
+        fm,
+        on_stop=lambda r: local_halts.append(r),
+        latch_retries=2,
+        latch_retry_delay_s=0.001,
+    )
+    fail_w.start()
+    try:
+        fail_w.arm()
+        fail_w.enqueue_key("Escape", ts=1.0)
+        fail_w.enqueue_key("Escape", ts=1.1)
+        import time as _t
+        deadline = _t.monotonic() + 0.5
+        while not local_halts and _t.monotonic() < deadline:
+            _t.sleep(0.01)
+        assert local_halts == ["double_esc"]
+        assert fm.calls == 2
+        assert fail_w.aborted is False
+        assert fail_w.is_alive is True
+        assert fail_w.last_error and "database is locked" in fail_w.last_error
+    finally:
+        fail_w.stop()
+
+    # 5. B3-1: Concurrent main-thread _write_control (set_offline_switch) vs watcher latch_stop_isolated
+    #    NEVER loses STOP or regresses generation (tested on plaintext + encrypted + 200-iteration race).
+    for enc in (False, True):
+        m_race = (
+            Membrane(tmp_path / "race_enc.sqlite", passphrase="race-passphrase-f14")
+            if enc
+            else Membrane(tmp_path / "race_plain.sqlite")
+        )
+        try:
+            # 200-iteration concurrent race: main thread toggles offline_switch while background thread latches STOP
+            errors: list[BaseException] = []
+            stop_latched_once = threading.Event()
+
+            def _watcher_worker():
+                try:
+                    for _ in range(50):
+                        res = m_race.latch_stop_isolated(actor="user", busy_timeout_ms=500)
+                        assert res["stop_latched"] is True
+                        stop_latched_once.set()
+                except BaseException as exc:  # noqa: BLE001
+                    errors.append(exc)
+
+            wt = threading.Thread(target=_watcher_worker, daemon=True)
+            wt.start()
+            prev_gen = 0
+            for i in range(200):
+                cs = m_race.set_offline_switch(bool(i % 2), actor="user")
+                assert cs["generation"] >= prev_gen
+                prev_gen = cs["generation"]
+                if stop_latched_once.is_set():
+                    assert cs["stop_latched"] is True
+            wt.join(timeout=10.0)
+            assert not errors, f"race errors (enc={enc}): {errors}"
+            final_cs = m_race.control_state()
+            assert final_cs["stop_latched"] is True
+            assert final_cs["generation"] >= 50
+        finally:
+            m_race.close()
+
+    # 6. I3-1: Locked main-thread write tx does NOT stall on_stop for 15s (short busy_timeout_ms <= 150ms)
+    import time as _t2
+    m_lock = Membrane(tmp_path / "lock_fast.sqlite")
+    try:
+        fast_halts: list[float] = []
+        t_start = _t2.perf_counter()
+        lock_w = PilotAbortWatcher(
+            m_lock,
+            on_stop=lambda r: fast_halts.append(_t2.perf_counter() - t_start),
+            latch_retries=1,
+            busy_timeout_ms=100,
+        )
+        lock_w.start()
+        try:
+            lock_w.arm()
+            m_lock.conn.isolation_level = None
+            m_lock.conn.execute("BEGIN IMMEDIATE")
+            try:
+                t_start = _t2.perf_counter()
+                lock_w.enqueue_key("Escape", ts=1.0)
+                lock_w.enqueue_key("Escape", ts=1.1)
+                deadline = _t2.monotonic() + 2.0
+                while not fast_halts and _t2.monotonic() < deadline:
+                    _t2.sleep(0.01)
+                assert len(fast_halts) == 1
+                assert fast_halts[0] < 1.0, f"on_stop took too long under DB lock: {fast_halts[0]:.3f}s"
+            finally:
+                m_lock.conn.execute("ROLLBACK")
+        finally:
+            lock_w.stop()
+    finally:
+        m_lock.close()
+
+    # 7. Mouse-move abort (> threshold) latches global Membrane STOP
+    mem.clear_stop(actor="user")
+    watcher2 = PilotAbortWatcher(mem, mouse_move_threshold_px=48.0)
+    watcher2.arm(mouse_origin=(200.0, 200.0))
+    assert watcher2.feed_mouse(210.0, 210.0, ts=20.0) is False
+    assert watcher2.aborted is False
+    assert watcher2.feed_mouse(260.0, 200.0, ts=20.1) is True
+    assert watcher2.abort_reason == "mouse_move"
+    assert watcher2.abort_latency_ms is not None and watcher2.abort_latency_ms < 150.0
+    assert mem.control_state()["stop_latched"] is True

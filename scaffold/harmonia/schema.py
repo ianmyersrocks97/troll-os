@@ -192,13 +192,17 @@ def unlock_vault(db_path: str | Path, passphrase: str | None, recovery_code: str
     raise PermissionError("HV4-01: vault unlock failed (wrong passphrase or recovery code)")
 
 
-def init_vault_db(
+def init_vault_db_with_key(
     db_path: str | Path, passphrase: str | None = None, recovery_code: str | None = None
-) -> tuple[Any, bytes | None]:
-    """Open the Harmonia DB; return (connection, notes_key). notes_key is None when unencrypted."""
+) -> tuple[Any, bytes | None, str | None]:
+    """Open the Harmonia DB; return (connection, notes_key, db_key_hex).
+
+    Each connection stays single-threaded (default ``check_same_thread=True``) so independent
+    threads must open their own WAL connection instead of sharing an implicit SQLite transaction.
+    """
     path = Path(db_path)
     if passphrase is None and recovery_code is None and not vault_path(path).exists():
-        return init_db(path), None
+        return init_db(path), None, None
     path.parent.mkdir(parents=True, exist_ok=True)
     if not vault_path(path).exists() and path.exists() and path.read_bytes()[:16] == _SQLITE_MAGIC:
         raise ValueError("HV4-01: refusing to encrypt over an existing plaintext Harmonia DB; export and recreate")
@@ -217,6 +221,50 @@ def init_vault_db(
     except Exception as exc:
         conn.close()
         raise PermissionError("HV4-01: encrypted Harmonia DB could not be opened") from exc
+    return conn, notes_key, key_hex
+
+
+def open_isolated_db_connection(
+    db_path: str | Path,
+    db_key_hex: str | None = None,
+    *,
+    busy_timeout_ms: int = 150,
+) -> Any:
+    """Open a separate single-threaded WAL connection for isolated cross-thread writes (e.g. STOP latch)."""
+    path = Path(db_path)
+    timeout_ms = max(1, int(busy_timeout_ms))
+    timeout_s = max(0.05, timeout_ms / 1000.0)
+    if db_key_hex is not None:
+        import sqlcipher3.dbapi2 as sqlcipher
+
+        conn = sqlcipher.connect(str(path), timeout=timeout_s)
+        try:
+            conn.execute("PRAGMA cipher_log_level = NONE")
+            conn.execute(f"PRAGMA key = \"x'{db_key_hex}'\"")
+            conn.execute("PRAGMA cipher_compatibility = 4")
+            conn.execute(f"PRAGMA busy_timeout = {timeout_ms}")
+            conn.execute("PRAGMA foreign_keys = ON")
+            conn.row_factory = sqlcipher.Row
+        except Exception:
+            conn.close()
+            raise
+        return conn
+    conn = sqlite3.connect(str(path), timeout=timeout_s)
+    try:
+        conn.execute(f"PRAGMA busy_timeout = {timeout_ms}")
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.row_factory = sqlite3.Row
+    except Exception:
+        conn.close()
+        raise
+    return conn
+
+
+def init_vault_db(
+    db_path: str | Path, passphrase: str | None = None, recovery_code: str | None = None
+) -> tuple[Any, bytes | None]:
+    """Open the Harmonia DB; return (connection, notes_key). notes_key is None when unencrypted."""
+    conn, notes_key, _ = init_vault_db_with_key(db_path, passphrase, recovery_code)
     return conn, notes_key
 
 

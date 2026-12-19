@@ -15,11 +15,14 @@ Spec v4 §7.3 (RT-X02, RT-X03, RT-X04, U26, AX14) & D-PHONE honesty contract:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import re
 import secrets
 import sqlite3
 import time
+import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -53,6 +56,7 @@ DATA_CLASS_MAX = "P1"
 
 DOMAIN_DEVICE_PAIR = b"hive.v4.device-pair\x00"
 DOMAIN_TASK_PACKET = b"hive.v4.task-packet\x00"
+DOMAIN_REMOTE_REQUEST = b"hive.v4.remote-request\x00"
 
 DEFAULT_DB_NAME = "v4_device_mesh.sqlite"
 VALID_DEVICE_ROLES = ("phone_companion", "tv_client", "worker_node")
@@ -60,6 +64,16 @@ MIN_CHALLENGE_TTL_S = 1.0
 MAX_CHALLENGE_TTL_S = 600.0
 CONSUMED_PACKET_RETENTION_S = 3600.0
 MAX_ALLOWED_SKEW_S = 900.0
+DEFAULT_REQUEST_WINDOW_S = 60.0
+MAX_REQUEST_WINDOW_S = 300.0
+MAX_REQUEST_NONCE_LEN = 128
+_MODEL_SERVER_PORTS = frozenset({8080, 8081, 1234, 11434, 4000})
+# IR2-2: Strict allowlist for off-PC device requests (closes all model-server / llama-swap / Ollama endpoints).
+ALLOWED_REMOTE_PATH_PREFIXES: tuple[str, ...] = ("/api/v4/",)
+_VALID_HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE"})
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+_SAFE_NONCE_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_CTRL_OR_WS_RE = re.compile(r"[\x00-\x1f\x7f\s]")
 
 HARDWARE_TESTED = False
 HARDWARE_NOTE = "software protocol verified; physical Pixel 10 pairing deferred per D-PHONE"
@@ -125,6 +139,15 @@ CREATE TABLE IF NOT EXISTS consumed_packets (
 );
 
 CREATE INDEX IF NOT EXISTS idx_consumed_packets_ts ON consumed_packets(packet_ts);
+
+CREATE TABLE IF NOT EXISTS consumed_request_nonces (
+    nonce     TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL,
+    req_ts    REAL NOT NULL,
+    seen_ts   REAL NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_consumed_request_nonces_ts ON consumed_request_nonces(req_ts);
 """
 
 
@@ -252,6 +275,101 @@ def sign_task_packet(
     canonical_bytes(body)
     sig_hex = signer.sign(DOMAIN_TASK_PACKET, body)
     return {**body, "signature_hex": sig_hex}
+
+
+def _validate_request_nonce(nonce: Any) -> str:
+    n = _require_nonempty_str(nonce, "nonce")
+    if len(n) > MAX_REQUEST_NONCE_LEN or not _SAFE_NONCE_RE.fullmatch(n):
+        raise ValueError(
+            f"nonce must be 1-{MAX_REQUEST_NONCE_LEN} safe hex/base64url characters, got length {len(n)}"
+        )
+    return n
+
+
+def _check_single_path_variant(candidate: str, raw_for_err: str) -> None:
+    if not candidate.startswith("/"):
+        raise ValueError(f"request path must be a relative '/...' path, got {raw_for_err!r}")
+    if candidate.startswith("//") or "://" in candidate or "\\" in candidate:
+        raise PermissionError(f"refusing proxy/scheme/backslash request path: {raw_for_err!r}")
+    if _CTRL_OR_WS_RE.search(candidate):
+        raise ValueError(f"refusing control or whitespace characters in request path: {raw_for_err!r}")
+    path_only = candidate.split("?", 1)[0].split("#", 1)[0]
+    if "//" in path_only or ";" in path_only:
+        raise PermissionError(f"refusing duplicate-slash/matrix-param/proxy request path: {raw_for_err!r}")
+    segs = path_only.split("/")
+    if any(seg in ("..", ".") for seg in segs[1:]):
+        raise PermissionError(f"refusing path traversal in request path: {raw_for_err!r}")
+    if not any(path_only.startswith(prefix) and len(path_only) > len(prefix) for prefix in ALLOWED_REMOTE_PATH_PREFIXES):
+        raise PermissionError(
+            f"refusing remote device request outside allowlisted prefixes {ALLOWED_REMOTE_PATH_PREFIXES}: {raw_for_err!r}"
+        )
+
+
+def _validate_request_path(path: Any) -> str:
+    """Validate an internal API request path (no scheme, open proxy, encoded traversal, or model API prefixes)."""
+    if not isinstance(path, str) or not path.startswith("/"):
+        raise ValueError(f"request path must be a relative '/...' path, got {path!r}")
+    _check_single_path_variant(path, path)
+    cur = path
+    for _ in range(4):
+        nxt = urllib.parse.unquote(cur)
+        _check_single_path_variant(nxt, path)
+        if nxt == cur:
+            break
+        cur = nxt
+    else:
+        if urllib.parse.unquote(cur) != cur:
+            raise PermissionError(f"refusing deeply nested percent-encoded request path: {path!r}")
+    return path
+
+
+def _validate_request_method(method: Any) -> str:
+    m = _require_nonempty_str(method, "method").upper()
+    if m not in _VALID_HTTP_METHODS:
+        raise ValueError(f"unsupported HTTP method {method!r}; expected one of {sorted(_VALID_HTTP_METHODS)}")
+    return m
+
+
+def _body_sha256_hex(body: bytes | str) -> str:
+    if isinstance(body, str):
+        raw = body.encode("utf-8")
+    elif isinstance(body, (bytes, bytearray, memoryview)):
+        raw = bytes(body)
+    else:
+        raise TypeError("body must be bytes or str")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def sign_device_request(
+    signer: Ed25519Signer,
+    *,
+    device_id: str,
+    method: str,
+    path: str,
+    body: bytes | str = b"",
+    nonce: str | None = None,
+    ts: float | None = None,
+) -> dict[str, Any]:
+    """Sign an off-PC device request under ``DOMAIN_REMOTE_REQUEST`` (Focus 14 / S1)."""
+    if not isinstance(signer, Ed25519Signer):
+        raise TypeError("signer must be an Ed25519Signer")
+    did = _require_nonempty_str(device_id, "device_id")
+    meth = _validate_request_method(method)
+    clean_path = _validate_request_path(path)
+    digest = _body_sha256_hex(body)
+    req_nonce = secrets.token_hex(16) if nonce is None else _validate_request_nonce(nonce)
+    ts_val = time.time() if ts is None else _validate_finite_ts(ts, "ts")
+
+    envelope: dict[str, Any] = {
+        "device_id": did,
+        "method": meth,
+        "path": clean_path,
+        "body_sha256": digest,
+        "nonce": req_nonce,
+        "ts": ts_val,
+    }
+    sig_hex = signer.sign(DOMAIN_REMOTE_REQUEST, envelope)
+    return {**envelope, "signature_hex": sig_hex}
 
 
 def verify_task_packet(packet: Any, pubkey_hex: str) -> bool:
@@ -568,6 +686,227 @@ class DeviceMeshStore:
             "revoked_at": effective_revoked_at,
             "revoked_workers": revoked_workers,
             "cancelled_jobs": cancelled_jobs,
+            "hardware_tested": HARDWARE_TESTED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+    def revoke_all_devices(
+        self,
+        reason: str = "user_unpair_all",
+        *,
+        actor: str = "user",
+        guest_mode: bool = False,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Atomically unpair ALL paired devices, revoke bound workers, cancel active leases, and expire challenges."""
+        _require_user_not_guest(actor, guest_mode)
+        why = _require_nonempty_str(reason, "reason")
+        now = self._now(now_ts)
+
+        conn = self._conn()
+        revoked_devices: list[str] = []
+        revoked_workers: list[str] = []
+        cancelled_jobs: list[str] = []
+        expired_challenges = 0
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                dev_rows = conn.execute(
+                    "SELECT device_id FROM devices WHERE status = 'paired' ORDER BY device_id"
+                ).fetchall()
+                revoked_devices = [str(r["device_id"]) for r in dev_rows]
+                if revoked_devices:
+                    conn.execute(
+                        "UPDATE devices SET status = 'revoked', revoked_at = ?, revoke_reason = ? "
+                        "WHERE status = 'paired'",
+                        (now, why),
+                    )
+
+                worker_rows = conn.execute(
+                    "SELECT worker_id FROM workers WHERE device_id IS NOT NULL AND status != 'revoked' "
+                    "ORDER BY worker_id"
+                ).fetchall()
+                revoked_workers = [str(r["worker_id"]) for r in worker_rows]
+                if revoked_workers:
+                    conn.execute(
+                        "UPDATE workers SET status = 'revoked' WHERE device_id IS NOT NULL AND status != 'revoked'"
+                    )
+
+                target_workers = sorted(set(revoked_workers) | set(revoked_devices))
+                if target_workers:
+                    placeholders = ",".join("?" for _ in target_workers)
+                    active_rows = conn.execute(
+                        f"SELECT job_id FROM job_leases "
+                        f"WHERE state = 'active' AND worker_id IN ({placeholders}) ORDER BY job_id",
+                        tuple(target_workers),
+                    ).fetchall()
+                    cancelled_jobs = [str(r["job_id"]) for r in active_rows]
+                    if cancelled_jobs:
+                        conn.execute(
+                            f"UPDATE job_leases "
+                            f"SET state = 'cancelled', lease_token = NULL, cancel_reason = ?, expires_at = ? "
+                            f"WHERE state = 'active' AND worker_id IN ({placeholders})",
+                            (f"unpair_all:{why}", now, *target_workers),
+                        )
+
+                ch_cur = conn.execute(
+                    "UPDATE pairing_challenges SET consumed = 1, consumed_at = ? WHERE consumed = 0",
+                    (now,),
+                )
+                expired_challenges = int(ch_cur.rowcount or 0)
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "reason": why,
+            "revoked_at": now,
+            "revoked_devices": revoked_devices,
+            "revoked_workers": revoked_workers,
+            "cancelled_jobs": cancelled_jobs,
+            "expired_challenges": expired_challenges,
+            "hardware_tested": HARDWARE_TESTED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+    def verify_device_request(
+        self,
+        request: Any,
+        *,
+        body: bytes | str | None = b"",
+        headers: dict[str, Any] | None = None,
+        target_port: int | None = None,
+        now_ts: float | None = None,
+        max_window_s: float = DEFAULT_REQUEST_WINDOW_S,
+    ) -> dict[str, Any]:
+        """Authenticate an off-PC signed request against a paired device with ±60s window & nonce replay table.
+
+        Security invariants (Focus 14 / S1, S2, B5b, I1-I3):
+          * Never trusts ``Tailscale-User-*`` headers for authentication.
+          * Unconditionally refuses model-server API path prefixes (``/v1``, ``/api/tags``, etc.) and
+            model-server ports (8080/8081/1234/11434/4000) plus raw/percent-encoded traversal/proxy paths.
+          * Always verifies ``body_sha256`` against the actual body bytes (``None`` is treated as ``b""``;
+            the digest check is never skipped).
+          * Requires a bounded safe nonce (1-128 chars) and a live ``status='paired'`` Ed25519 device
+            signature over ``(device_id, method, path, body_sha256, nonce, ts)`` under ``DOMAIN_REMOTE_REQUEST``.
+          * Rejects replays via ``consumed_request_nonces`` pruned strictly by store-level retention.
+          * Immediately rejects requests from revoked devices (including after ``revoke_all_devices``).
+        """
+        if target_port is not None:
+            if isinstance(target_port, bool) or not isinstance(target_port, int):
+                raise ValueError(f"invalid target_port: {target_port!r}")
+            if target_port in _MODEL_SERVER_PORTS:
+                raise PermissionError(
+                    f"refusing remote device request targeting local model server port {target_port}"
+                )
+
+        ignored_ts_headers = sorted(
+            str(k) for k in (headers or {}) if str(k).lower().startswith("tailscale-")
+        )
+
+        if not isinstance(request, dict):
+            raise ValueError("request must be a dict")
+        did = _require_nonempty_str(request.get("device_id"), "device_id")
+        meth = _validate_request_method(request.get("method"))
+        clean_path = _validate_request_path(request.get("path"))
+        req_nonce = _validate_request_nonce(request.get("nonce"))
+        raw_digest = request.get("body_sha256")
+        if not isinstance(raw_digest, str) or not _SHA256_HEX_RE.match(raw_digest.strip().lower()):
+            raise ValueError("body_sha256 must be a 64-char lowercase hex SHA-256 digest")
+        digest_norm = raw_digest.strip().lower()
+        actual_body = b"" if body is None else body
+        actual_digest = _body_sha256_hex(actual_body)
+        if not secrets.compare_digest(actual_digest, digest_norm):
+            raise BadSignatureError("request body_sha256 does not match body bytes")
+
+        sig_hex = request.get("signature_hex")
+        if not isinstance(sig_hex, str) or not sig_hex.strip():
+            raise BadSignatureError("request missing signature_hex")
+
+        req_ts = _validate_finite_ts(request.get("ts"), "ts")
+        if (
+            isinstance(max_window_s, bool)
+            or not isinstance(max_window_s, (int, float))
+            or not math.isfinite(float(max_window_s))
+            or float(max_window_s) < 0.0
+            or float(max_window_s) > MAX_REQUEST_WINDOW_S
+        ):
+            raise ValueError(
+                f"max_window_s must be a finite number in [0.0, {MAX_REQUEST_WINDOW_S}] (got {max_window_s!r})"
+            )
+        window = float(max_window_s)
+        now = self._now(now_ts)
+
+        signed_payload = {
+            "device_id": did,
+            "method": meth,
+            "path": clean_path,
+            "body_sha256": digest_norm,
+            "nonce": req_nonce,
+            "ts": req_ts,
+        }
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                dev = conn.execute(
+                    "SELECT device_id, device_role, pubkey_hex, status FROM devices WHERE device_id = ?",
+                    (did,),
+                ).fetchone()
+                if dev is None:
+                    raise PairingError(f"unknown device_id: {did!r}")
+                if str(dev["status"]) != "paired":
+                    raise DeviceRevokedError(
+                        f"refusing remote request from revoked device {did!r} (status={dev['status']!r})"
+                    )
+
+                _, verifier = _normalize_pubkey_hex(str(dev["pubkey_hex"]))
+                verifier.verify(DOMAIN_REMOTE_REQUEST, signed_payload, sig_hex.strip())
+
+                if abs(now - req_ts) > window:
+                    raise PairingError(
+                        f"remote request timestamp outside allowed window ({window}s)"
+                    )
+
+                conn.execute(
+                    "DELETE FROM consumed_request_nonces WHERE req_ts < ?",
+                    (now - CONSUMED_PACKET_RETENTION_S,),
+                )
+                already = conn.execute(
+                    "SELECT 1 FROM consumed_request_nonces WHERE nonce = ?",
+                    (req_nonce,),
+                ).fetchone()
+                if already is not None:
+                    raise PairingError(f"replayed remote request nonce: {req_nonce!r}")
+
+                conn.execute(
+                    "INSERT INTO consumed_request_nonces(nonce, device_id, req_ts, seen_ts) "
+                    "VALUES (?, ?, ?, ?)",
+                    (req_nonce, did, req_ts, now),
+                )
+                conn.execute("COMMIT")
+                device_role = str(dev["device_role"])
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "authenticated": True,
+            "device_id": did,
+            "device_role": device_role,
+            "method": meth,
+            "path": clean_path,
+            "nonce": req_nonce,
+            "tailscale_headers_trusted": False,
+            "tailscale_headers_ignored": ignored_ts_headers,
             "hardware_tested": HARDWARE_TESTED,
             "hardware_note": HARDWARE_NOTE,
         }

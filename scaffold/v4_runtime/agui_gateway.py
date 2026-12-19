@@ -64,8 +64,10 @@ SOURCE_EVENT_MAP: dict[str, tuple[str, Optional[str], str]] = {
     "barge_in": ("listening", None, "STATE_DELTA"),
     "avsr.barge_in": ("listening", None, "STATE_DELTA"),
     "voice.listening": ("listening", None, "STATE_DELTA"),
+    "wake_ack": ("listening", None, "STATE_DELTA"),
     "stt.started": ("listening", None, "STATE_DELTA"),
     "tts.speaking": ("working", None, "STATE_DELTA"),
+    "speaking": ("working", None, "STATE_DELTA"),
     # Coordinator / HIVE lifecycle events
     "idle": ("idle", None, "STATE_DELTA"),
     "ready": ("idle", None, "STATE_DELTA"),
@@ -73,6 +75,12 @@ SOURCE_EVENT_MAP: dict[str, tuple[str, Optional[str], str]] = {
     "task.cancelled": ("idle", None, "STATE_DELTA"),
     "listening": ("listening", None, "STATE_DELTA"),
     "thinking": ("thinking", None, "STATE_DELTA"),
+    "thinking.easy": ("thinking", None, "STATE_DELTA"),
+    "thinking.normal": ("thinking", None, "STATE_DELTA"),
+    "thinking.hard": ("thinking", None, "STATE_DELTA"),
+    "thinking:easy": ("thinking", None, "STATE_DELTA"),
+    "thinking:normal": ("thinking", None, "STATE_DELTA"),
+    "thinking:hard": ("thinking", None, "STATE_DELTA"),
     "plan.started": ("thinking", None, "STEP_STARTED"),
     "llm.thinking": ("thinking", None, "STATE_DELTA"),
     "route.deciding": ("thinking", None, "STATE_DELTA"),
@@ -81,6 +89,7 @@ SOURCE_EVENT_MAP: dict[str, tuple[str, Optional[str], str]] = {
     "task.running": ("working", None, "RUN_STARTED"),
     "step.started": ("working", None, "STEP_STARTED"),
     "tool.running": ("working", None, "STEP_STARTED"),
+    "tool_running": ("working", None, "STEP_STARTED"),
     "needs_approval": ("needs-you", None, "STATE_DELTA"),
     "needs_you": ("needs-you", None, "STATE_DELTA"),
     "needs-you": ("needs-you", None, "STATE_DELTA"),
@@ -123,6 +132,24 @@ STATE_PRESERVING_EVENTS: frozenset[str] = frozenset(
 
 # Optional namespace prefixes on hub events ("coordinator.task" == "task").
 _SOURCE_PREFIXES: tuple[str, ...] = ("coordinator.", "hub.", "hive.")
+
+# Normalized source aliases that carry deterministic effort or presentation hints
+# while strictly keeping the B14 Orb state set at <= 7 states (zero emotion states).
+_THINKING_EFFORT_ALIASES: dict[str, str] = {
+    "thinking.easy": "easy",
+    "thinking.normal": "normal",
+    "thinking.hard": "hard",
+    "thinking:easy": "easy",
+    "thinking:normal": "normal",
+    "thinking:hard": "hard",
+}
+_EVENT_HINT_ALIASES: dict[str, str] = {
+    "wake_ack": "waking",
+    "speaking": "speaking",
+    "tts.speaking": "speaking",
+    "tool.running": "acting",
+    "tool_running": "acting",
+}
 
 
 def _normalize_source_key(source_event: str) -> str:
@@ -273,11 +300,16 @@ class AgUiGateway:
         orb_state, outcome, event_type = map_source_event(
             source_event, payload=payload, stop_to_idle=stop_to_idle
         )
-        if _normalize_source_key(source_event) in STATE_PRESERVING_EVENTS:
+        norm_key = _normalize_source_key(source_event)
+        if norm_key in STATE_PRESERVING_EVENTS:
             with self._lock:
                 orb_state, outcome = self._orb_state, self._outcome
         merged_payload = deepcopy(payload) if payload is not None else {}
         merged_payload.setdefault("source_event", source_event)
+        if norm_key in _THINKING_EFFORT_ALIASES:
+            merged_payload["effort"] = _THINKING_EFFORT_ALIASES[norm_key]
+        if norm_key in _EVENT_HINT_ALIASES:
+            merged_payload["hint"] = _EVENT_HINT_ALIASES[norm_key]
         return self.emit_raw(
             event_type,
             orb_state,

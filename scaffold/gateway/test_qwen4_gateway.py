@@ -422,3 +422,121 @@ def test_launch_gateway_litellm_retired_and_llama_swap_kept():
         launch_gateway.start_swap()
     name, argv, _env = spawn.call_args[0]
     assert name == "llama-swap" and "127.0.0.1:8080" in argv
+
+
+# --------------------------------------------------------------------------- Focus 14 Betelgeuse admission prep
+
+
+def test_betelgeuse_argv_loopback_placeholder_and_guards(d_drive_tmp_dir: Path):
+    model = d_drive_tmp_dir / "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf"
+    ple = d_drive_tmp_dir / "Qwen4-35B-A3B-ngram-BF16.gguf"
+    draft = d_drive_tmp_dir / "Qwen4-35B-A3B-DFlash2-MXFP4.gguf"
+    for p in (model, ple, draft):
+        p.write_bytes(b"GGUF")
+
+    # Default llama-swap child mode uses ${PORT}, loopback 127.0.0.1, and 2048 MiB floor
+    argv = q4.build_betelgeuse_argv(model, ple_path=ple)
+    assert "--host" in argv and "127.0.0.1" in argv
+    assert "--port" in argv and "${PORT}" in argv
+    assert "--cuda-graph-min-free-mib" in argv
+    assert argv[argv.index("--cuda-graph-min-free-mib") + 1] == "2048"
+    assert "--ple" in argv and str(ple.resolve()) in argv
+    assert "-ctk" not in argv and "--spec-type" not in argv
+
+    # BasinKV opt-in emits NVFP4 KV flags
+    argv_kv = q4.build_betelgeuse_argv(model, basin_kv=True, kv_host_mib=12288, kv_hot_mib=1024)
+    assert "-ctk" in argv_kv and "nvfp4" in argv_kv
+    assert "--kv-host-mib" in argv_kv and "12288" in argv_kv
+    assert "--prefill-min-tokens" in argv_kv
+
+    # Negative: standalone 8080 (llama-swap) and 4000 (retired LiteLLM) refused
+    with pytest.raises(ValueError, match="8080"):
+        q4.build_betelgeuse_argv(model, port=8080)
+    with pytest.raises(ValueError, match="8080"):
+        q4.build_betelgeuse_argv(model, port="8080")
+    with pytest.raises(PermissionError, match="4000"):
+        q4.build_betelgeuse_argv(model, port=4000)
+
+    # Negative: non-loopback host refused
+    with pytest.raises(PermissionError):
+        q4.build_betelgeuse_argv(model, host="0.0.0.0")
+
+    # Negative: C: drive, extended-length \\?\C:, UNC shares, and Volume GUID paths refused (D23 / B5a)
+    for bad_storage in (
+        "C:/Models/qwen4.gguf",
+        r"\\?\C:\Models\qwen4.gguf",
+        r"\\.\C:\Models\qwen4.gguf",
+        r"\\localhost\C$\Models\qwen4.gguf",
+        r"\\127.0.0.1\c$\Models\qwen4.gguf",
+        r"\\?\UNC\localhost\C$\Models\qwen4.gguf",
+        r"\\?\Volume{01234567-89ab-cdef-0123-456789abcdef}\qwen4.gguf",
+    ):
+        with pytest.raises(PermissionError, match="D23"):
+            q4.build_betelgeuse_argv(bad_storage)
+    with pytest.raises(PermissionError, match="D23"):
+        q4.build_betelgeuse_argv(model, ple_path="C:/Models/ngram.gguf")
+    with pytest.raises(PermissionError, match="D23"):
+        q4.build_betelgeuse_argv(model, bel_server_exe=r"C:\evil.exe")
+    with pytest.raises(PermissionError, match="untrusted Betelgeuse executable"):
+        q4.build_betelgeuse_argv(model, bel_server_exe=str(d_drive_tmp_dir / "evil.bat"))
+    with pytest.raises(ValueError, match="alias"):
+        q4.build_betelgeuse_argv(model, alias="bad --host 0.0.0.0")
+    with pytest.raises(ValueError, match="alias"):
+        q4.build_betelgeuse_argv(model, alias="--injected")
+    bad_py = d_drive_tmp_dir / "patch_mtp.py"
+    bad_py.write_text("print('no')", encoding="utf-8")
+    with pytest.raises(PermissionError, match="non-GGUF"):
+        q4.build_betelgeuse_argv(bad_py)
+    with pytest.raises(PermissionError, match="non-GGUF"):
+        q4.build_betelgeuse_argv(model, ple_path=bad_py)
+
+    # Negative: VRAM floor below 2048 MiB (e.g. 1280 MiB) refused (C11)
+    with pytest.raises(ValueError, match="2048"):
+        q4.build_betelgeuse_argv(model, min_free_vram_mib=1280)
+
+    # Negative: DFlash2 refused while drafter_license_cleared=False (C4)
+    with pytest.raises(PermissionError, match="drafter_license_cleared"):
+        q4.build_betelgeuse_argv(model, spec_type="draft-dflash2", draft_model_path=draft)
+
+    # Cleared drafter defaults to sequential; batched requires explicit allow_non_bitwise_batched=True
+    argv_seq = q4.build_betelgeuse_argv(
+        model,
+        spec_type="draft-dflash2",
+        draft_model_path=draft,
+        drafter_license_cleared=True,
+    )
+    assert "--spec-type" in argv_seq and "draft-dflash2" in argv_seq
+    assert "--spec-verify" in argv_seq and argv_seq[argv_seq.index("--spec-verify") + 1] == "sequential"
+
+    with pytest.raises(ValueError, match="non-bitwise"):
+        q4.build_betelgeuse_argv(
+            model,
+            spec_type="draft-dflash2",
+            draft_model_path=draft,
+            drafter_license_cleared=True,
+            spec_verify="batched",
+        )
+
+    argv_batched = q4.build_betelgeuse_argv(
+        model,
+        spec_type="draft-dflash2",
+        draft_model_path=draft,
+        drafter_license_cleared=True,
+        spec_verify="batched",
+        allow_non_bitwise_batched=True,
+    )
+    assert argv_batched[argv_batched.index("--spec-verify") + 1] == "batched"
+
+    # Unsupported spec_type refused
+    with pytest.raises(ValueError, match="draft-dflash2"):
+        q4.build_betelgeuse_argv(
+            model,
+            spec_type="draft-dspark",
+            draft_model_path=draft,
+            drafter_license_cleared=True,
+        )
+
+    # Provenance remains honest: not pinned in pins.yaml and not cleared yet
+    assert q4.BETELGEUSE_PROVENANCE["license"] == "MIT"
+    assert q4.BETELGEUSE_PROVENANCE["pins_yaml_status"] == "NOT_PINNED"
+    assert q4.QWEN4_DERIVATIVE_PROVENANCE["sagittarius_a_dflash2"]["drafter_license_cleared"] is False

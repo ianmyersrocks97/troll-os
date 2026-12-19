@@ -1443,3 +1443,199 @@ class TestPortableWindowsOps:
         assert un["user_data_removed"] is True
         assert not target_dir.exists()
         assert exp_diary.read_text(encoding="utf-8") == "private user diary entry"
+
+
+# --------------------------------------------------------------------------- Focus 14 Device Mesh Unpair-All & Remote Guard
+
+
+class TestFocus14DeviceMeshRemoteGuardAndUnpairAll:
+    def test_verify_device_request_auth_replay_tamper_ssrf_and_tailscale_header_rejection(
+        self, tmp_path: Path
+    ) -> None:
+        from scaffold.v4_runtime.device_mesh import (
+            DOMAIN_TASK_PACKET,
+            sign_device_request,
+        )
+
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        signer, _, _ = _pair_device(store, device_id="pixel-10", device_role="phone_companion", now_ts=1000.0)
+
+        body = b'{"command":"status"}'
+        req = sign_device_request(
+            signer,
+            device_id="pixel-10",
+            method="POST",
+            path="/api/v4/device/ping",
+            body=body,
+            nonce="nonce-f14-01",
+            ts=1010.0,
+        )
+
+        # Valid signed request succeeds; spoofed Tailscale-User-* headers are ignored and never trusted
+        res = store.verify_device_request(
+            req,
+            body=body,
+            headers={"Tailscale-User-Login": "attacker@evil.example", "Host": "phone.ts.net"},
+            now_ts=1020.0,
+        )
+        assert res["ok"] is True and res["authenticated"] is True
+        assert res["tailscale_headers_trusted"] is False
+        assert res["tailscale_headers_ignored"] == ["Tailscale-User-Login"]
+        assert res["hardware_tested"] is False
+
+        # Replay of the exact same nonce is rejected immediately
+        with pytest.raises(PairingError, match="replayed"):
+            store.verify_device_request(req, body=body, now_ts=1025.0)
+
+        # Tampered body OR omitted body (None/b"") fails digest check (B5b — never skipped!)
+        req2 = sign_device_request(
+            signer,
+            device_id="pixel-10",
+            method="POST",
+            path="/api/v4/device/ping",
+            body=body,
+            nonce="nonce-f14-02",
+            ts=1030.0,
+        )
+        with pytest.raises(BadSignatureError, match="body_sha256"):
+            store.verify_device_request(req2, body=b'{"command":"tampered"}', now_ts=1031.0)
+        with pytest.raises(BadSignatureError, match="body_sha256"):
+            store.verify_device_request(req2, now_ts=1031.0)
+        with pytest.raises(BadSignatureError, match="body_sha256"):
+            store.verify_device_request(req2, body=None, now_ts=1031.0)
+
+        # Oversized / invalid nonce rejected (I3)
+        with pytest.raises(ValueError, match="nonce"):
+            sign_device_request(
+                signer,
+                device_id="pixel-10",
+                method="GET",
+                path="/api/v4/device/ping",
+                nonce="a" * 1024,
+                ts=1030.0,
+            )
+        with pytest.raises(ValueError, match="nonce"):
+            store.verify_device_request({**req2, "nonce": "x" * 200}, body=body, now_ts=1031.0)
+
+        # Cross-domain signature (signed with DOMAIN_TASK_PACKET instead of DOMAIN_REMOTE_REQUEST) rejected
+        bad_sig = {**req2, "signature_hex": signer.sign(DOMAIN_TASK_PACKET, {k: v for k, v in req2.items() if k != "signature_hex"})}
+        with pytest.raises(BadSignatureError, match="signature"):
+            store.verify_device_request(bad_sig, body=body, now_ts=1031.0)
+
+        # Stale timestamp outside ±60s window rejected
+        stale = sign_device_request(
+            signer,
+            device_id="pixel-10",
+            method="GET",
+            path="/api/v4/device/ping",
+            nonce="nonce-f14-stale",
+            ts=1000.0,
+        )
+        with pytest.raises(PairingError, match="window"):
+            store.verify_device_request(stale, now_ts=1065.0)
+
+        # SSRF / model port forwarding strictly refused
+        for model_port in (8080, 8081, 1234, 11434, 4000):
+            with pytest.raises(PermissionError, match="model server port"):
+                store.verify_device_request(req2, body=body, target_port=model_port, now_ts=1031.0)
+
+        # Proxy, raw/percent-encoded traversal, matrix params, and any path outside /api/v4/ allowlist refused (I1, I2, IR2-2)
+        with pytest.raises(ValueError, match="relative"):
+            store.verify_device_request({**req2, "path": "http://127.0.0.1:8080/v1/models"}, body=body, now_ts=1031.0)
+        for bad_path in (
+            "//127.0.0.1:8080/v1/models",
+            "/api/../v1/models",
+            "/api/%2e%2e/%2e%2e/v1/models",
+            "/api/.%2e/admin",
+            "/api/%2F%2F127.0.0.1:8080",
+            "/v1/models",
+            "/v1/chat/completions",
+            "/v1;x/models",
+            "/v1.0/models",
+            "/upstream/qwen/v1/chat/completions",
+            "/api/tags",
+            "/api/pull",
+            "/api/delete",
+            "/api/create",
+            "/api/embed",
+            "/api/show",
+            "/api/ps",
+            "/completion",
+            "/slots",
+            "/props",
+            "/infill",
+            "/embedding",
+            "/models/unload",
+            "/unload",
+            "/api/v4/",
+            "/api/v4;evil/ping",
+            "/API/V4/device/ping",
+        ):
+            with pytest.raises(PermissionError):
+                store.verify_device_request({**req2, "path": bad_path}, body=body, now_ts=1031.0)
+
+    def test_revoke_all_devices_is_m3_atomic_cancels_leases_and_blocks_requests(
+        self, tmp_path: Path
+    ) -> None:
+        from scaffold.v4_runtime.device_mesh import sign_device_request
+
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        s1, _, _ = _pair_device(store, device_id="pixel-a", device_role="phone_companion", now_ts=2000.0)
+        s2, _, _ = _pair_device(store, device_id="pixel-b", device_role="phone_companion", now_ts=2001.0)
+        # Also leave an unconsumed challenge open
+        ch = store.issue_pairing_challenge("pixel-c", "phone_companion", actor="user", now_ts=2002.0)
+
+        store.register_worker("w-a", ["gpu"], device_id="pixel-a", now_ts=2003.0)
+        lease = store.dispatch_job("job-unpair-1", "sha256:abc", "gpu", lease_ttl_s=120.0, now_ts=2004.0)
+
+        # M3 enforcement: hive actor and guest_mode refused
+        with pytest.raises(PermissionError, match="user_only"):
+            store.revoke_all_devices(actor="hive", now_ts=2005.0)
+        with pytest.raises(PermissionError, match="guest_mode_forbidden"):
+            store.revoke_all_devices(actor="user", guest_mode=True, now_ts=2005.0)
+
+        # User executes "Unpair all"
+        out = store.revoke_all_devices(reason="emergency_unpair_all", actor="user", now_ts=2010.0)
+        assert out["ok"] is True
+        assert out["revoked_devices"] == ["pixel-a", "pixel-b"]
+        assert out["revoked_workers"] == ["w-a"]
+        assert out["cancelled_jobs"] == ["job-unpair-1"]
+        assert out["expired_challenges"] >= 1
+        assert out["hardware_tested"] is False
+
+        # Requests from BOTH previously paired devices are immediately rejected
+        for dev_id, sgn in (("pixel-a", s1), ("pixel-b", s2)):
+            req = sign_device_request(
+                sgn,
+                device_id=dev_id,
+                method="GET",
+                path="/api/v4/device/ping",
+                nonce=f"after-revoke-{dev_id}",
+                ts=2011.0,
+            )
+            with pytest.raises(DeviceRevokedError):
+                store.verify_device_request(req, now_ts=2011.0)
+
+        # Active lease token from w-a is rejected after unpair-all
+        with pytest.raises(StaleLeaseError):
+            store.complete_job("job-unpair-1", "w-a", lease["lease_token"], "sha256:res", now_ts=2012.0)
+
+        # Open challenge cannot be confirmed after unpair-all
+        s3, pub3 = _new_signer()
+        sig3 = s3.sign(
+            DOMAIN_DEVICE_PAIR,
+            {
+                "challenge_id": ch["challenge_id"],
+                "device_id": "pixel-c",
+                "nonce": ch["nonce"],
+            },
+        )
+        with pytest.raises(PairingError):
+            store.confirm_pairing(
+                ch["challenge_id"],
+                "pixel-c",
+                pub3,
+                sig3,
+                actor="user",
+                now_ts=2013.0,
+            )
