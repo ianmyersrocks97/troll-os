@@ -276,6 +276,20 @@ def j_f12_routes(c):
     return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
 
 
+# Focus 13 offline UDS smoke routes (Everyday Suite: Files, Office/PDF, Encrypted Comms, Utils; verified inside Debian 13.8 KVM).
+F13_ROUTES = [
+    ("f13_files_status", "GET", "/api/f13/files/status", None, ("ok", "workspace_root", "restic", "smart"), {"ok": bool, "restic": dict, "smart": dict}),
+    ("f13_office_status", "GET", "/api/f13/office/status", None, ("ok", "zero_agpl", "backends", "translation"), {"ok": bool, "zero_agpl": bool, "backends": dict}),
+    ("f13_comms_status", "GET", "/api/f13/comms/status", None, ("ok", "accounts_enabled", "mail_offline_default", "fts_on_disk"), {"ok": bool, "accounts_enabled": bool, "mail_offline_default": bool, "fts_on_disk": bool}),
+    ("f13_utils_status", "GET", "/api/f13/utils/status", None, ("ok", "clipboard_enabled", "clipboard_ram_only", "macros"), {"ok": bool, "clipboard_enabled": bool, "clipboard_ram_only": bool, "macros": dict}),
+]
+
+
+def j_f13_routes(c):
+    routes, failed = _run_route_checks(c, F13_ROUTES)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -313,6 +327,7 @@ def main(argv=None):
                   ("f9_f10_routes", lambda: j_f9_f10_routes(c)),
                   ("f11_routes", lambda: j_f11_routes(c)),
                   ("f12_routes", lambda: j_f12_routes(c)),
+                  ("f13_routes", lambda: j_f13_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]

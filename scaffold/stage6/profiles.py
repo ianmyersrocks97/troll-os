@@ -22,6 +22,7 @@ _STRUCT = {
     "data_class_max": lambda v: v in DATA_CLASSES,
     "work_start": lambda v: isinstance(v, str) and bool(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", v)),
     "work_end": lambda v: isinstance(v, str) and bool(re.match(r"^([01]\d|2[0-3]):[0-5]\d$", v)),
+    "accounts_enabled": lambda v: isinstance(v, bool),
 }
 _MAX_NOTE = 280
 _MAX_NOTES = 50
@@ -218,6 +219,8 @@ class ProfileManager:
         changes = _validate_settings(changes)
         if "data_class_max" in changes:
             raise PermissionError("guest data_class_max is fixed at P2")
+        if changes.get("accounts_enabled") is True:
+            raise PermissionError("guest accounts_enabled is fixed at False")
         self._guest["prefs"].update(changes)
 
     def exit_guest(self, actor="user") -> dict:

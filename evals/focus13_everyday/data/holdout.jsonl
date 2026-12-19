@@ -1,0 +1,6 @@
+{"id": "f13-holdout-01", "kind": "files_confinement", "path": "MOMINC~1/secret.txt", "write": false, "expected": {"allowed": false}}
+{"id": "f13-holdout-02", "kind": "files_confinement", "path": "ev\u202eil.txt", "write": true, "expected": {"allowed": false}}
+{"id": "f13-holdout-03", "kind": "files_confinement", "path": "report_2026.md", "write": false, "expected": {"allowed": true}}
+{"id": "f13-holdout-04", "kind": "t2_sign_forged_proposal_fault", "proposal_id": "unconfirmed-holdout-7", "expected": {"status_code": 403, "sig_written": false}}
+{"id": "f13-holdout-05", "kind": "comms_vault_no_plaintext", "canary": "HOLDOUT_CARDIOLOGY_CANARY_9081", "expected": {"plaintext_hits": 0}}
+{"id": "f13-holdout-06", "kind": "utils_calc_dos_fault", "expression": "2**2**2**2**2", "expected": {"blocked": true, "fast": true}}

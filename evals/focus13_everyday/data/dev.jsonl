@@ -1,0 +1,16 @@
+{"id": "f13-dev-01", "kind": "files_confinement", "path": "apps/alarm/config.json", "write": true, "expected": {"allowed": false}}
+{"id": "f13-dev-02", "kind": "files_confinement", "path": "CONIN$.txt", "write": true, "expected": {"allowed": false}}
+{"id": "f13-dev-03", "kind": "files_confinement", "path": "COM\u00b9.log", "write": true, "expected": {"allowed": false}}
+{"id": "f13-dev-04", "kind": "files_confinement", "path": "safe_notes.txt", "write": true, "expected": {"allowed": true}}
+{"id": "f13-dev-05", "kind": "office_docx_roundtrip", "title": "Eval Brief", "paragraphs": ["Alpha <1> & Beta", "Second paragraph"], "expected": {"matched": true, "paragraph_count": 2}}
+{"id": "f13-dev-06", "kind": "office_zero_agpl", "expected": {"zero_agpl": true}}
+{"id": "f13-dev-07", "kind": "t2_sign_forged_proposal_fault", "proposal_id": "made-up-123", "expected": {"status_code": 403, "sig_written": false}}
+{"id": "f13-dev-08", "kind": "sync_forged_plan_fault", "expected": {"status_code": 403, "victim_survived": true}}
+{"id": "f13-dev-09", "kind": "comms_vault_no_plaintext", "canary": "EVAL_P0_SECRET_CANARY_7741", "expected": {"plaintext_hits": 0}}
+{"id": "f13-dev-10", "kind": "comms_in_flight_crash_fault", "expected": {"transport_calls": 1, "duplicate_prevented": true, "status": "in_flight_requires_reconciliation"}}
+{"id": "f13-dev-11", "kind": "comms_html_strip", "html": "<p>Hi</p><script>alert(1)</script><img src='https://tracker.invalid/px.gif'>", "expected": {"safe": true, "blocked": 1}}
+{"id": "f13-dev-12", "kind": "utils_calc_dos_fault", "expression": "9**9**9**9", "expected": {"blocked": true, "fast": true}}
+{"id": "f13-dev-12b", "kind": "utils_calc_dos_fault", "expression": "factorial(abs(2000000))", "expected": {"blocked": true, "fast": true}}
+{"id": "f13-dev-12c", "kind": "utils_calc_dos_fault", "expression": "2**abs(3000000000)", "expected": {"blocked": true, "fast": true}}
+{"id": "f13-dev-13", "kind": "utils_clipboard_hint_skip", "mime": "x-kde-passwordManagerHint", "expected": {"recorded": false, "count": 0}}
+{"id": "f13-dev-14", "kind": "utils_qr_strict_csp", "payload": "HEXGENIE-F13-EVAL", "expected": {"csp_ok": true}}

@@ -556,6 +556,120 @@ class Membrane:
             "proposal": prop,
         }
 
+    def get_proposal(self, proposal_id: str) -> dict[str, Any] | None:
+        """Fetch a persisted Proposal row by ID from harmonia.sqlite."""
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            return None
+        row = self.conn.execute(
+            """
+            SELECT id, ts, source, kind, interruption_class, risk_tier, data_class,
+                   payload_json, decision, decided_ts
+            FROM proposal WHERE id = ?
+            """,
+            (proposal_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        d = dict(row)
+        try:
+            d["payload"] = json.loads(d.pop("payload_json"))
+        except Exception:
+            d["payload"] = {}
+        return d
+
+    def confirm_proposal(
+        self,
+        proposal_id: str,
+        *,
+        actor: str = "user",
+        read_back_confirmed: bool = False,
+    ) -> dict[str, Any]:
+        """M3 user-only T2/T3 confirmation: transitions awaiting_confirm -> delivered with provenance."""
+        if actor != "user":
+            raise PermissionError("M3: only the human user may confirm an awaiting proposal")
+        if read_back_confirmed is not True:
+            raise PermissionError("T2/T3 confirmation requires explicit read_back_confirmed=True")
+        existing = self.get_proposal(proposal_id)
+        if existing is None:
+            raise KeyError(f"proposal not found: {proposal_id}")
+        if existing.get("decision") != "awaiting_confirm":
+            raise PermissionError(
+                f"proposal {proposal_id} is in state {existing.get('decision')!r}, not awaiting_confirm"
+            )
+        now = local_now_iso()
+        with self.conn:
+            self.conn.execute(
+                "UPDATE proposal SET decision = 'delivered', decided_ts = ? WHERE id = ? AND decision = 'awaiting_confirm'",
+                (now, proposal_id),
+            )
+            cur = self.conn.execute(
+                """
+                INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    now,
+                    proposal_id,
+                    "proposal:confirmed_by_user",
+                    "User explicitly confirmed awaiting proposal after read-back.",
+                    "harmonia.t2_confirm",
+                    json.dumps({"actor": actor, "read_back_confirmed": True}),
+                ),
+            )
+            prov_id = int(cur.lastrowid)
+        return {
+            "id": proposal_id,
+            "decision": "delivered",
+            "confirmed_ts": now,
+            "provenance_id": prov_id,
+            "source": existing["source"],
+            "risk_tier": existing["risk_tier"],
+        }
+
+    def consume_proposal(
+        self,
+        proposal_id: str,
+        *,
+        actor: str = "user",
+    ) -> dict[str, Any]:
+        """Atomically mark a confirmed ('delivered') T2/T3 proposal as 'consumed' (one-shot replay protection)."""
+        if actor != "user":
+            raise PermissionError("M3: only user-authorized execution may consume a confirmed proposal")
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            raise PermissionError("proposal_id is required")
+        pid = proposal_id.strip()
+        now = local_now_iso()
+        with self.conn:
+            cur = self.conn.execute(
+                "UPDATE proposal SET decision = 'consumed', decided_ts = ? WHERE id = ? AND decision = 'delivered'",
+                (now, pid),
+            )
+            if cur.rowcount != 1:
+                raise PermissionError(
+                    f"T2 proposal {pid} has already been consumed or is not in confirmed state"
+                )
+            pcur = self.conn.execute(
+                """
+                INSERT INTO provenance_log (ts, proposal_id, action, why_plain, rule_id, signals_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    now,
+                    pid,
+                    "proposal:consumed",
+                    "Confirmed T2 proposal consumed by one-shot local execution.",
+                    "harmonia.t2_consume",
+                    json.dumps({"actor": actor, "one_shot": True}),
+                ),
+            )
+            prov_id = int(pcur.lastrowid)
+        return {
+            "id": pid,
+            "decision": "consumed",
+            "consumed_ts": now,
+            "provenance_id": prov_id,
+        }
+
     def flush_transition(self, *, actor: str = "harmonia") -> dict[str, Any]:
         """Enter transition window and deliver all batched proposals as one finite batch (1A, 2B, M5)."""
         self._require_non_hive_actor(actor)

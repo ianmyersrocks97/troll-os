@@ -49,6 +49,20 @@ MAIL_OFFLINE_DEFAULT = True
 ACCOUNTS_ENABLED = False
 DRAFT_NOTE = "local draft only; no email accounts or sending enabled per R2"
 
+
+def get_accounts_enabled(profile_settings: dict[str, Any] | None = None) -> bool:
+    """Resolve per-profile accounts_enabled flag, defaulting to False (R2 offline-first)."""
+    if isinstance(profile_settings, dict):
+        raw = profile_settings.get("accounts_enabled")
+        if isinstance(raw, bool):
+            return raw
+        prefs = profile_settings.get("prefs")
+        if isinstance(prefs, dict):
+            nested = prefs.get("accounts_enabled")
+            if isinstance(nested, bool):
+                return nested
+    return bool(ACCOUNTS_ENABLED)
+
 SIDE_TASK_KINDS = (
     "word_count",
     "extract_dates",
@@ -881,6 +895,8 @@ def _build_local_draft(
     display_subject: str,
     messages: list[dict[str, Any]],
     action_items: list[dict[str, Any]],
+    *,
+    profile_settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     latest = messages[-1]
     recipient = latest["sender"] or "(local recipient)"
@@ -908,13 +924,17 @@ def _build_local_draft(
         "body": "\n".join(lines),
         "action_items": [item["text"] for item in action_items],
         "send_blocked": True,
-        "accounts_enabled": ACCOUNTS_ENABLED,
+        "accounts_enabled": get_accounts_enabled(profile_settings),
         "mail_offline_default": MAIL_OFFLINE_DEFAULT,
         "note": DRAFT_NOTE,
     }
 
 
-def group_offline_messages(messages: list[dict[str, Any]] | list[str]) -> dict[str, Any]:
+def group_offline_messages(
+    messages: list[dict[str, Any]] | list[str],
+    *,
+    profile_settings: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Group offline .eml/dict messages into threads, extract action items, and draft local replies."""
     if not isinstance(messages, list):
         raise ValueError("messages must be a list of RFC-5322 strings or message dicts")
@@ -1000,7 +1020,13 @@ def group_offline_messages(messages: list[dict[str, Any]] | list[str]) -> dict[s
         thread_id = "thr_" + hashlib.sha256(seed.encode("utf-8")).hexdigest()[:12]
         participants = sorted({m["sender"] for m in members if m["sender"]})
         action_items = _extract_action_items(members)
-        draft = _build_local_draft(thread_id, display_subj, members, action_items)
+        draft = _build_local_draft(
+            thread_id,
+            display_subj,
+            members,
+            action_items,
+            profile_settings=profile_settings,
+        )
         drafts.append(draft)
 
         public_messages = [
@@ -1030,7 +1056,7 @@ def group_offline_messages(messages: list[dict[str, Any]] | list[str]) -> dict[s
     return {
         "ok": True,
         "mail_offline_default": MAIL_OFFLINE_DEFAULT,
-        "accounts_enabled": ACCOUNTS_ENABLED,
+        "accounts_enabled": get_accounts_enabled(profile_settings),
         "send_blocked": True,
         "message_count": n,
         "thread_count": len(threads),
@@ -1437,7 +1463,7 @@ class SideTaskAndDraftStore:
             "total_milestones": len(rows),
         }
 
-    def status(self) -> dict[str, Any]:
+    def status(self, *, profile_settings: dict[str, Any] | None = None) -> dict[str, Any]:
         """Return read-only status snapshot of side tasks, calm milestones, and offline mail defaults."""
         conn = self._conn()
         try:
@@ -1476,7 +1502,7 @@ class SideTaskAndDraftStore:
             "side_tasks": side_tasks,
             "milestones": milestones,
             "mail_offline_default": MAIL_OFFLINE_DEFAULT,
-            "accounts_enabled": ACCOUNTS_ENABLED,
+            "accounts_enabled": get_accounts_enabled(profile_settings),
         }
 
 
@@ -1495,6 +1521,7 @@ __all__ = [
     "MILESTONE_STATES",
     "SIDE_TASK_KINDS",
     "SideTaskAndDraftStore",
+    "get_accounts_enabled",
     "group_offline_messages",
     "safe_calc_expr",
     "validate_calm_text",

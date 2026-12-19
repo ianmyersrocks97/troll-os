@@ -519,6 +519,13 @@ _F12_GOOD = {
     "/api/v4/sidetasks/status": {"ok": True, "side_tasks": [], "milestones": [], "mail_offline_default": True},
 }
 
+_F13_GOOD = {
+    "/api/f13/files/status": {"ok": True, "workspace_root": "/tmp", "restic": {"installed": False}, "smart": {"status": "unavailable"}},
+    "/api/f13/office/status": {"ok": True, "zero_agpl": True, "backends": {}, "translation": {"available": False}},
+    "/api/f13/comms/status": {"ok": True, "accounts_enabled": False, "mail_offline_default": True, "fts_on_disk": False},
+    "/api/f13/utils/status": {"ok": True, "clipboard_enabled": False, "clipboard_ram_only": True, "macros": {"status": "PARKED"}},
+}
+
 
 class _FakeClient:
     """Stands in for journeys.Client: overrides maps path -> (status, data) or an Exception to raise."""
@@ -539,6 +546,8 @@ class _FakeClient:
             return 200, copy.deepcopy(_F11_GOOD[path])
         if path in _F12_GOOD:
             return 200, copy.deepcopy(_F12_GOOD[path])
+        if path in _F13_GOOD:
+            return 200, copy.deepcopy(_F13_GOOD[path])
         return 200, {"ok": True}
 
 
@@ -763,6 +772,48 @@ def test_main_full_fails_when_f12_route_fails():
     assert rc == 1 and out["pass"] is False and out["failed"] == ["f12_routes"]
     assert out["f12_routes"]["failed_routes"] == ["v4_sidetasks_status"]
     assert "canary" in out  # later journeys still ran
+
+
+def test_f13_routes_shape_and_order():
+    j = _journeys()
+    assert len(j.F13_ROUTES) == 4
+    assert {r[3] for r in j.F13_ROUTES} == {None} and {r[1] for r in j.F13_ROUTES} == {"GET"}
+    out = j.j_f13_routes(_FakeClient())
+    assert out["route_count"] == 4 and out["failed_routes"] == []
+    rc, full = _run_main_full({})
+    assert rc == 0 and full["pass"] is True and full["f13_routes"]["route_count"] == 4
+    src = (HERE / "guest/focus6_journeys.py").read_text("utf-8")
+    assert src.index('("f12_routes"') < src.index('("f13_routes"') < src.index('("canary", lambda: j_canary_write')
+    rc2, fail_out = _run_main_full({"/api/f13/comms/status": (500, {"ok": False})})
+    assert rc2 == 1 and fail_out["pass"] is False and fail_out["failed"] == ["f13_routes"]
+    assert fail_out["f13_routes"]["failed_routes"] == ["f13_comms_status"]
+    from common import SCAFFOLD
+    rows = payload_packager.entries(vlock=None)
+    for mod in (
+        "adapters_factory/f13_files_ext.py",
+        "adapters_factory/f13_utils_ext.py",
+        "docs_pipeline/office_studio.py",
+        "stage6/comms_vault.py",
+        "coordinator/routes_f13_files.py",
+        "coordinator/routes_f13_office.py",
+        "coordinator/routes_f13_comms.py",
+        "coordinator/routes_f13_utils.py",
+    ):
+        assert (SCAFFOLD / mod).is_file(), f"Focus 13 runtime module missing in working tree: {mod}"
+        assert not payload_packager.is_test(mod), f"Focus 13 runtime module misclassified as test: {mod}"
+    for dropped in (
+        "adapters_factory/test_f13_files.py",
+        "adapters_factory/test_f13_utils.py",
+        "docs_pipeline/test_office_studio.py",
+        "stage6/test_comms_vault.py",
+        "coordinator/test_focus13_coordinator.py",
+        "interface/genesis/focus13-ui.test.mjs",
+        "interface/genesis/focus13.browser.test.mjs",
+    ):
+        assert (SCAFFOLD / dropped).is_file(), f"Focus 13 test file missing in working tree: {dropped}"
+        assert payload_packager.is_test(dropped), dropped
+        assert "usr/lib/hexgenie/scaffold/" + dropped not in rows
+    assert "usr/lib/hexgenie/scaffold/interface/genesis/focus13-panels.mjs" not in rows
 
 
 def test_payload_focus11_and_focus12_packaging_expectations():

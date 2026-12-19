@@ -1013,6 +1013,23 @@ def create_app(
         finally:
             m.close()
 
+    @app.post("/api/harmonia/proposals/{proposal_id}/confirm")
+    async def confirm_harmonia_proposal(proposal_id: str, request: Request):
+        _require_user_actor(request, "M3: HIVE cannot confirm awaiting proposals")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        read_back = body.get("read_back_confirmed") is True
+        m = open_membrane()
+        try:
+            res = m.confirm_proposal(proposal_id, actor="user", read_back_confirmed=read_back)
+            hub.publish({"type": "proposal_confirmed", "id": proposal_id, "decision": res["decision"]})
+            return {"ok": True, **res}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        finally:
+            m.close()
+
     @app.get("/api/harmonia/why")
     def harmonia_why(request: Request, provenance_id: int | None = None):
         if getattr(request.state, "actor", "hive") != "user":
@@ -1040,6 +1057,7 @@ def create_app(
                 finally:
                     ts.close()
                 _kill_sensors_safe("harmonia_stop")
+                _lock_f13_vaults_safe("harmonia_stop")
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1127,6 +1145,7 @@ def create_app(
         res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
         sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
         sensor_res = _kill_sensors_safe("global_stop")
+        _lock_f13_vaults_safe("global_stop")
         return {**res, "safe_mode": sm_res, "sensors": sensor_res}
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
@@ -3505,6 +3524,7 @@ def create_app(
             pid = str(body.get("profile_id") or "")
             with _stage6_lock:
                 pm.switch_active(pid, actor="user")
+                _lock_f13_vaults_safe("profile_switch")
                 return {"ok": True, "active_profile": pm.active_profile(), "guest_active": False}
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"profile not found: {exc}") from exc
@@ -3559,6 +3579,7 @@ def create_app(
         with _stage6_lock:
             pm.enter_guest(actor="user")
             _lazy["guest_session_id"] = sid
+            _lock_f13_vaults_safe("guest_enter")
         return {"ok": True, "guest_active": True, "session_id": sid}
 
     @app.post("/api/profiles/guest/exit")
@@ -6004,6 +6025,203 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except (sqlite3.Error, OSError) as exc:
             raise HTTPException(status_code=503, detail=f"sidetasks store error: {type(exc).__name__}") from exc
+
+    # ---- Focus 13 Everyday Suite APIRouters (Files, Office/PDF, Encrypted Comms, Utils) ----
+
+    f13_workspace = (state_root / "f13_workspace").resolve()
+    f13_workspace.mkdir(parents=True, exist_ok=True)
+    _f13_plan_key = secrets.token_bytes(32)
+    _f13_vault_lockers: list[Any] = []
+
+    def _lock_f13_vaults_safe(reason: str) -> None:
+        for fn in list(_f13_vault_lockers):
+            try:
+                fn(reason)
+            except Exception:
+                pass
+
+    def _f13_register_vault_locker(fn: Any) -> None:
+        if callable(fn):
+            _f13_vault_lockers.append(fn)
+
+    def _f13_is_guest() -> bool:
+        with _stage6_lock:
+            if _lazy["profiles"] is None and (state_root / "stage6_profiles" / "profiles.sqlite").exists():
+                _get_stage6_profiles()
+            return bool(_lazy["profiles"] is not None and _lazy["profiles"].guest_active)
+
+    def _f13_active_profile_id() -> str:
+        with _stage6_lock:
+            if _lazy["profiles"] is None and (state_root / "stage6_profiles" / "profiles.sqlite").exists():
+                _get_stage6_profiles()
+            if _lazy["profiles"] is not None:
+                if _lazy["profiles"].guest_active:
+                    return "__guest__"
+                active = _lazy["profiles"].active_profile() or {}
+                if active.get("id"):
+                    return str(active["id"])
+            return "default"
+
+    def _f13_is_offline_switch() -> bool:
+        mm = open_membrane()
+        try:
+            return bool(mm.control_state().get("offline_switch"))
+        finally:
+            mm.close()
+
+    def _f13_get_profile_setting(key: str, default: Any = False, profile_id: str | None = None) -> Any:
+        with _stage6_lock:
+            if _lazy["profiles"] is None and (state_root / "stage6_profiles" / "profiles.sqlite").exists():
+                _get_stage6_profiles()
+            if _lazy["profiles"] is not None:
+                if _lazy["profiles"].guest_active:
+                    return default
+                target_prof: dict[str, Any] | None = None
+                if profile_id and profile_id != "default":
+                    try:
+                        target_prof = _lazy["profiles"].get_profile(profile_id)
+                    except KeyError:
+                        target_prof = None
+                if target_prof is None:
+                    target_prof = _lazy["profiles"].active_profile() or {}
+                boundaries = target_prof.get("boundaries") or {}
+                if isinstance(boundaries, dict) and key in boundaries:
+                    return boundaries[key]
+                prefs = target_prof.get("prefs") or {}
+                if isinstance(prefs, dict) and key in prefs:
+                    return prefs[key]
+            return default
+
+    def _f13_sign_plan_token(plan_digest: str, scope: str) -> str:
+        return hmac.new(
+            _f13_plan_key,
+            f"f13-plan:{scope}:{plan_digest}".encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+
+    def _f13_verify_plan_token(plan_digest: str, scope: str, token_val: str) -> bool:
+        if not isinstance(token_val, str) or not token_val:
+            return False
+        expected = _f13_sign_plan_token(plan_digest, scope)
+        return hmac.compare_digest(expected, token_val)
+
+    def _f13_submit_proposal(proposal: dict[str, Any]) -> dict[str, Any]:
+        mm = open_membrane()
+        try:
+            res = mm.submit(proposal, actor="user")
+            # Never broadcast P0 proposal payload fields over SSE
+            pub_prop = res["proposal"]
+            if pub_prop.get("data_class") == "P0":
+                pub_prop = {
+                    "id": pub_prop["id"],
+                    "source": pub_prop["source"],
+                    "kind": pub_prop["kind"],
+                    "risk_tier": pub_prop["risk_tier"],
+                    "data_class": "P0",
+                }
+            hub.publish({
+                "type": "proposal",
+                "decision": res["decision"],
+                "provenance_id": res["provenance_id"],
+                "proposal": pub_prop,
+            })
+            return res
+        finally:
+            mm.close()
+
+    def _f13_submit_t2_proposal(
+        tool_id: str,
+        effect_kind: str,
+        why_plain: str,
+        *,
+        data_class: str = "P1",
+        payload: dict[str, Any] | None = None,
+        rule_id: str | None = None,
+    ) -> dict[str, Any]:
+        pid = f"f13-{tool_id}-{secrets.token_hex(8)}"
+        safe_why = " ".join(str(why_plain).split()[:25])[:180] or "Confirm T2 local action after read-back."
+        prop = {
+            "id": pid,
+            "source": f"tool:{tool_id}",
+            "kind": "ask_approval",
+            "interruption_class": "timely",
+            "risk_tier": 2,
+            "data_class": data_class if data_class in ("P0", "P1", "P2") else "P1",
+            "payload": dict(payload or {"effect_kind": effect_kind, "summary": safe_why}),
+            "provenance": {
+                "why_plain": safe_why,
+                "rule_id": rule_id or f"f13.{tool_id}.t2",
+                "signals": [f"effect_kind:{effect_kind}", "risk_tier:2"],
+            },
+            "overrides": ["not_now", "stop"],
+        }
+        return _f13_submit_proposal(prop)
+
+    def _f13_verify_confirmed_t2_proposal(
+        proposal_id: str,
+        expected_tool_id: str,
+        *,
+        expected_digest: str | None = None,
+        consume: bool = True,
+    ) -> dict[str, Any]:
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            raise PermissionError("T2 proposal_id is required")
+        pid = proposal_id.strip()
+        mm = open_membrane()
+        try:
+            row = mm.get_proposal(pid)
+            if row is None:
+                raise PermissionError(f"T2 proposal not found in Harmonia Membrane: {pid}")
+            if row.get("source") != f"tool:{expected_tool_id}":
+                raise PermissionError(f"T2 proposal source mismatch: expected tool:{expected_tool_id}")
+            if int(row.get("risk_tier", 0)) < 2:
+                raise PermissionError("T2 proposal must have risk_tier >= 2")
+            if row.get("decision") != "delivered":
+                raise PermissionError(
+                    f"T2 proposal {pid} has not been confirmed by user or was already consumed (state={row.get('decision')!r})"
+                )
+            if expected_digest is not None:
+                bound = (row.get("payload") or {}).get("plan_sha256") or (row.get("payload") or {}).get("file_sha256")
+                if not bound or not hmac.compare_digest(str(bound), str(expected_digest)):
+                    raise PermissionError("T2 proposal digest does not match requested target/plan")
+            if consume:
+                consumed = mm.consume_proposal(pid, actor="user")
+                row = dict(row)
+                row["decision"] = consumed["decision"]
+                row["consumed_ts"] = consumed["consumed_ts"]
+                row["consume_provenance_id"] = consumed["provenance_id"]
+            return row
+        finally:
+            mm.close()
+
+    f13_ctx: dict[str, Any] = {
+        "workspace_root": f13_workspace,
+        "state_dir": state_root,
+        "check_origin": _check_origin,
+        "check_token": _check_token,
+        "require_user_actor": _require_user_actor,
+        "is_guest": _f13_is_guest,
+        "is_stopped": _is_stop_latched,
+        "active_profile_id": _f13_active_profile_id,
+        "submit_proposal": _f13_submit_proposal,
+        "submit_t2_proposal": _f13_submit_t2_proposal,
+        "verify_confirmed_t2_proposal": _f13_verify_confirmed_t2_proposal,
+        "sign_plan_token": _f13_sign_plan_token,
+        "verify_plan_token": _f13_verify_plan_token,
+        "register_vault_locker": _f13_register_vault_locker,
+        "get_profile_setting": _f13_get_profile_setting,
+        "offline_switch": _f13_is_offline_switch,
+    }
+
+    from scaffold.coordinator.routes_f13_files import build_router as _build_f13_files_router
+    from scaffold.coordinator.routes_f13_office import build_router as _build_f13_office_router
+    from scaffold.coordinator.routes_f13_comms import build_router as _build_f13_comms_router
+    from scaffold.coordinator.routes_f13_utils import build_router as _build_f13_utils_router
+
+    app.include_router(_build_f13_files_router(f13_ctx))
+    app.include_router(_build_f13_office_router(f13_ctx))
+    app.include_router(_build_f13_comms_router(f13_ctx))
+    app.include_router(_build_f13_utils_router(f13_ctx))
 
     return app
 

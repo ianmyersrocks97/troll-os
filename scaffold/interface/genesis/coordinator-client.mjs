@@ -230,6 +230,136 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     runSideTask: (body = {}) => req('/api/v4/sidetasks/run', {method: 'POST', body}),
     groupOfflineMail: (body = {}) => req('/api/v4/mail/group', {method: 'POST', body}),
     recordMilestone: (body = {}) => req('/api/v4/milestones/record', {method: 'POST', body}),
+    // Focus 13 Everyday Suite (Files, Office/PDF, Encrypted Comms, Utils)
+    f13FilesStatus: () => req('/api/f13/files/status'),
+    f13FilesBackupStatus: () => req('/api/f13/files/status'),
+    f13FilesBrowse: (body = {}) => req('/api/f13/files/browse', {method: 'POST', body: {
+      rel_dir: body.rel_dir ?? body.path ?? '.',
+      ...(body.query ? {query: String(body.query)} : {}),
+    }}),
+    f13FilesChecksum: (body = {}) => req('/api/f13/files/checksum', {method: 'POST', body: {
+      path: body.path,
+      algorithm: body.algorithm ?? 'sha256',
+    }}),
+    f13FilesDuplicates: (body = {}) => req('/api/f13/files/duplicates', {method: 'POST', body: {
+      target_dir: body.target_dir ?? body.path ?? '.',
+    }}),
+    f13FilesPerceptualDedupe: (body = {}) => req('/api/f13/files/perceptual-duplicates', {method: 'POST', body: {
+      folder: body.folder ?? body.path ?? '.',
+      ...(body.max_hamming !== undefined ? {max_hamming: body.max_hamming} : {}),
+    }}),
+    f13FilesArchive: (body = {}) => {
+      const target = String(body?.archive_path || 'bundle.zip')
+      const low = target.toLowerCase()
+      const ep = (low.endsWith('.tar') || low.endsWith('.tar.gz') || low.endsWith('.tgz'))
+        ? '/api/f13/files/tar/create'
+        : '/api/f13/files/zip/create'
+      const rawSources = Array.isArray(body?.source_paths)
+        ? body.source_paths
+        : (body?.source_path ? [String(body.source_path)] : ['.'])
+      return req(ep, {method: 'POST', body: {
+        source_paths: rawSources,
+        archive_path: target,
+      }})
+    },
+    f13FilesRenameDryRun: (body = {}) => req('/api/f13/files/rename/plan', {method: 'POST', body: {
+      target_dir: body.target_dir ?? body.path ?? '.',
+      prefix: body.prefix ?? '',
+      suffix: body.suffix ?? '',
+      replace_from: body.replace_from ?? body.pattern ?? '',
+      replace_to: body.replace_to ?? body.replacement ?? '',
+      apply: false,
+    }}),
+    f13FilesSyncDryRun: (body = {}) => req('/api/f13/files/sync/plan', {method: 'POST', body: {
+      src_dir: body.src_dir ?? body.source ?? '.',
+      dst_dir: body.dst_dir ?? body.destination ?? '.',
+      delete_extraneous: false,
+    }}),
+    f13OfficeStatus: () => req('/api/f13/office/status'),
+    f13OfficeCreateDocx: (body = {}) => req('/api/f13/office/docx/create', {method: 'POST', body: {
+      title: body.title ?? 'Document',
+      output_path: body.output_path ?? body.path ?? 'document.docx',
+      paragraphs: Array.isArray(body.paragraphs) ? body.paragraphs : (String(body.text ?? 'Local document').split(/\r?\n/).filter(Boolean)),
+    }}),
+    f13OfficeReadDocx: (body = {}) => req('/api/f13/office/docx/read', {method: 'POST', body: {docx_path: body.docx_path ?? body.path}}),
+    f13OfficeMarkdownToDocx: (body = {}) => req('/api/f13/office/docx/from-markdown', {method: 'POST', body: {
+      output_path: body.output_path ?? body.path ?? 'from-markdown.docx',
+      md_text: body.md_text ?? body.markdown ?? body.text ?? '',
+    }}),
+    f13OfficeMailMerge: (body = {}) => req('/api/f13/office/mail-merge', {method: 'POST', body: {
+      template_text_or_docx: body.template_text_or_docx ?? body.template_path ?? 'Hello {{name}}',
+      records: Array.isArray(body.records) && body.records.length ? body.records : [{name: 'Local Recipient', date: '2026-12-19'}],
+      output_dir: body.output_dir ?? 'mail_merge_out',
+      output_format: body.output_format ?? 'docx',
+    }}),
+    f13OfficeCreatePdf: (body = {}) => req('/api/f13/office/pdf/create', {method: 'POST', body: {
+      title: body.title ?? 'Document',
+      output_path: body.output_path ?? body.path ?? 'document.pdf',
+      lines: Array.isArray(body.lines) ? body.lines : (String(body.text ?? 'Local PDF').split(/\r?\n/).filter(Boolean)),
+    }}),
+    f13OfficeInspectPdf: (body = {}) => req('/api/f13/office/pdf/inspect', {method: 'POST', body: {pdf_path: body.pdf_path ?? body.path}}),
+    f13OfficeMergePdf: (body = {}) => req('/api/f13/office/pdf/merge', {method: 'POST', body: {
+      pdf_paths: Array.isArray(body.pdf_paths)
+        ? body.pdf_paths
+        : (Array.isArray(body.inputs) ? body.inputs : String(body.inputs ?? '').split(',').map((s) => s.trim()).filter(Boolean)),
+      output_path: body.output_path ?? 'merged.pdf',
+    }}),
+    f13OfficeSplitPdf: (body = {}) => req('/api/f13/office/pdf/split', {method: 'POST', body: {
+      pdf_path: body.pdf_path ?? body.path,
+      page_range: body.page_range ?? '1',
+      output_path: body.output_path ?? 'split-p1.pdf',
+    }}),
+    f13OfficeOcrSidecar: (body = {}) => {
+      const img = String(body.image_path ?? body.path ?? 'scan.png')
+      return req('/api/f13/office/ocr/sidecar', {method: 'POST', body: {
+        image_path: img,
+        output_txt: body.output_txt ?? (img + '.txt'),
+      }})
+    },
+    f13OfficeSignEd25519: (body = {}) => req('/api/f13/office/sign', {method: 'POST', body: {
+      file_path: body.file_path ?? body.path,
+      proposal_id: body.proposal_id ?? '',
+      signer_label: body.signer_label ?? 'local-user',
+      user_private_key_pem: body.user_private_key_pem ?? '',
+    }}),
+    f13CommsVaultStatus: () => req('/api/f13/comms/status'),
+    f13CommsVaultUnlock: (body = {}) => req('/api/f13/comms/vault/unlock', {method: 'POST', body: {
+      ...(body.profile_id ? {profile_id: String(body.profile_id)} : {}),
+      ...(body.passphrase ? {passphrase: String(body.passphrase)} : {}),
+      ...(body.recovery_code ? {recovery_code: String(body.recovery_code)} : {}),
+    }}),
+    f13CommsVaultLock: (body = {}) => req('/api/f13/comms/vault/lock', {method: 'POST', body}),
+    f13CommsMailThreads: (body = {}) => req('/api/f13/comms/mail/search', {method: 'POST', body: {
+      query: body?.query ?? '',
+      ...(body?.profile_id ? {profile_id: String(body.profile_id)} : {}),
+    }}),
+    f13CommsContacts: (opts = {}) => {
+      const q = String(opts?.query ?? opts?.q ?? '').trim()
+      return req('/api/f13/comms/contacts' + (q ? '?q=' + encodeURIComponent(q) : ''))
+    },
+    f13CommsCalendar: () => req('/api/f13/comms/calendar/events'),
+    f13CommsImportIcs: (body = {}) => req('/api/f13/comms/calendar/import-ics', {method: 'POST', body: {
+      ics: String(body?.ics ?? body?.text ?? ''),
+      ...(body?.profile_id ? {profile_id: String(body.profile_id)} : {}),
+    }}),
+    f13CommsExportIcs: () => req('/api/f13/comms/calendar/export-ics'),
+    f13CommsMeetingMinutes: (body = {}) => req('/api/f13/comms/meetings/minutes', {method: 'POST', body: {
+      title: String(body?.title ?? body?.topic ?? ''),
+      transcript_or_notes: String(body?.transcript_or_notes ?? body?.notes ?? ('Consented local notes for ' + String(body?.title ?? body?.topic ?? 'meeting'))),
+      consent_recorded: Boolean(body?.consent_recorded ?? body?.consented),
+      ...(body?.profile_id ? {profile_id: String(body.profile_id)} : {}),
+    }}),
+    f13UtilsStatus: () => req('/api/f13/utils/status'),
+    f13UtilsCalc: (body = {}) => req('/api/f13/utils/calc', {method: 'POST', body}),
+    f13UtilsUnits: (body = {}) => req('/api/f13/utils/units', {method: 'POST', body}),
+    f13UtilsTimezone: (body = {}) => req('/api/f13/utils/timezone', {method: 'POST', body}),
+    f13UtilsDateDiff: (body = {}) => req('/api/f13/utils/date-diff', {method: 'POST', body}),
+    f13UtilsCurrency: (body = {}) => req('/api/f13/utils/currency', {method: 'POST', body}),
+    f13UtilsQr: (body = {}) => req('/api/f13/utils/qr', {method: 'POST', body}),
+    f13UtilsChronometerAction: (action, body = {}) => req('/api/f13/utils/chronometer/' + encodeURIComponent(String(action || 'snapshot')), {method: 'POST', body}),
+    f13UtilsClipboardToggle: (body = {}) => req('/api/f13/utils/clipboard/toggle', {method: 'POST', body}),
+    f13UtilsClipboardPush: (body = {}) => req('/api/f13/utils/clipboard/push', {method: 'POST', body}),
+    f13UtilsClipboardClear: (body = {}) => req('/api/f13/utils/clipboard/clear', {method: 'POST', body}),
     appsList: () => req('/api/apps'),
     aguiSnapshot: () => req('/api/agui/snapshot'),
 
