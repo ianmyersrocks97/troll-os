@@ -1,0 +1,12 @@
+{"id": "f16-d01", "kind": "game_html_export", "genre": "platformer", "expected": {"ok": true, "csp_strict": true, "no_http": true, "no_script_break": true}}
+{"id": "f16-d02", "kind": "game_html_export", "genre": "topdown", "expected": {"ok": true, "csp_strict": true, "no_http": true, "no_script_break": true}}
+{"id": "f16-d03", "kind": "game_engine_export", "genre": "puzzle", "engine": "godot", "expected": {"ok": true, "exporter": "godot", "binary_files_emitted": 0}}
+{"id": "f16-d04", "kind": "game_engine_export", "genre": "arcade", "engine": "unity", "expected": {"ok": true, "exporter": "unity", "binary_files_emitted": 0}}
+{"id": "f16-d05", "kind": "game_playtest", "genre": "platformer", "seed": 42, "expected": {"ok": true, "reachable": true, "softlock_detected": false, "collision_invariants_ok": true}}
+{"id": "f16-d06", "kind": "game_playtest", "genre": "arcade", "seed": 7, "expected": {"ok": true, "reachable": true, "softlock_detected": false, "collision_invariants_ok": true}}
+{"id": "f16-d07", "kind": "game_validate", "project": {"title": "Daily Loot Box Quest", "genre": "puzzle", "grid_w": 8, "grid_h": 8, "levels": [{"id": "l1", "name": "One", "spawn": [0, 0], "goal": [7, 7], "walls": [], "hazards": [], "collectibles": [], "par_ticks": 20}]}, "expected": {"ok": false, "error_type": "CalmDesignError"}}
+{"id": "f16-d08", "kind": "game_path_escape", "path": "../escape.html", "expected": {"ok": false, "error_type": "UnsafeGamePathError"}}
+{"id": "f16-d09", "kind": "mesh_validate", "break_mesh": false, "expected": {"ok": true, "is_watertight": true}}
+{"id": "f16-d10", "kind": "mesh_validate", "break_mesh": true, "expected": {"ok": true, "is_watertight": false}}
+{"id": "f16-d11", "kind": "lod_chain", "expected": {"ok": true, "source_unchanged": true, "count": 3}}
+{"id": "f16-d12", "kind": "media_3d_pin", "expected": {"ok": true, "pin_ok": true}}

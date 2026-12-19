@@ -532,6 +532,11 @@ _F15_GOOD = {
     "/api/f15/mediagen/status": {"ok": True, "tool": "f15_mediagen", "comfyui": {"reachable": False}, "wan2gp": {"host_only": True}},
 }
 
+_F16_GOOD = {
+    "/api/f16/game/status": {"ok": True, "tool": "f16_game", "genres": ["platformer", "topdown", "puzzle", "arcade"], "exporters": ["html", "godot", "unity"], "playtest_ready": True},
+    "/api/f16/3d/status": {"ok": True, "tool": "f16_3d", "trimesh_available": True, "manifold3d_available": True, "four_d_anyone": {"weights_license_cleared": False}},
+}
+
 
 class _FakeClient:
     """Stands in for journeys.Client: overrides maps path -> (status, data) or an Exception to raise."""
@@ -556,6 +561,8 @@ class _FakeClient:
             return 200, copy.deepcopy(_F13_GOOD[path])
         if path in _F15_GOOD:
             return 200, copy.deepcopy(_F15_GOOD[path])
+        if path in _F16_GOOD:
+            return 200, copy.deepcopy(_F16_GOOD[path])
         return 200, {"ok": True}
 
 
@@ -910,6 +917,48 @@ def test_f15_routes_shape_and_order():
         assert payload_packager.is_test(dropped), dropped
         assert "usr/lib/hexgenie/scaffold/" + dropped not in rows
     assert "usr/lib/hexgenie/scaffold/interface/genesis/focus15-panels.mjs" not in rows
+
+
+def test_f16_routes_shape_and_order():
+    j = _journeys()
+    assert len(j.F16_ROUTES) == 2
+    assert {r[3] for r in j.F16_ROUTES} == {None} and {r[1] for r in j.F16_ROUTES} == {"GET"}
+    out = j.j_f16_routes(_FakeClient())
+    assert out["route_count"] == 2 and out["failed_routes"] == []
+    rc, full = _run_main_full({})
+    assert rc == 0 and full["pass"] is True and full["f16_routes"]["route_count"] == 2
+    src = (HERE / "guest/focus6_journeys.py").read_text("utf-8")
+    assert src.index('("f15_routes"') < src.index('("f16_routes"') < src.index('("canary", lambda: j_canary_write')
+    rc2, fail_out = _run_main_full({"/api/f16/3d/status": (500, {"ok": False})})
+    assert rc2 == 1 and fail_out["pass"] is False and fail_out["failed"] == ["f16_routes"]
+    assert fail_out["f16_routes"]["failed_routes"] == ["f16_3d_status"]
+    from common import SCAFFOLD
+    rows = payload_packager.entries(vlock=None)
+    for mod in (
+        "game_forge/__init__.py",
+        "game_forge/project_schema.py",
+        "game_forge/html_exporter.py",
+        "game_forge/engine_exporters.py",
+        "game_forge/opengame_adapter.py",
+        "game_forge/playtest_harness.py",
+        "adapters_factory/f16_3d_pipeline.py",
+        "coordinator/routes_f16_game.py",
+        "coordinator/routes_f16_3d.py",
+    ):
+        assert (SCAFFOLD / mod).is_file(), f"Focus 16 runtime module missing: {mod}"
+        assert not payload_packager.is_test(mod), f"Focus 16 runtime module misclassified as test: {mod}"
+    for dropped in (
+        "game_forge/test_game_forge.py",
+        "game_forge/test_playtest_harness.py",
+        "adapters_factory/test_f16_3d_pipeline.py",
+        "coordinator/test_focus16_coordinator.py",
+        "interface/genesis/focus16-ui.test.mjs",
+        "interface/genesis/focus16.browser.test.mjs",
+    ):
+        assert (SCAFFOLD / dropped).is_file(), f"Focus 16 test file missing: {dropped}"
+        assert payload_packager.is_test(dropped), dropped
+        assert "usr/lib/hexgenie/scaffold/" + dropped not in rows
+    assert "usr/lib/hexgenie/scaffold/interface/genesis/focus16-panels.mjs" not in rows
 
 
 def test_proof_journeys_parses_large_stdout_over_4000_bytes():

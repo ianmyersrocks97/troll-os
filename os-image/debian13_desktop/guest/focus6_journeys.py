@@ -303,6 +303,18 @@ def j_f15_routes(c):
     return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
 
 
+# Focus 16 offline UDS smoke routes (Game Forge & 3D Asset Pipeline; verified inside Debian 13.8 KVM).
+F16_ROUTES = [
+    ("f16_game_status", "GET", "/api/f16/game/status", None, ("ok", "tool", "genres", "exporters", "playtest_ready"), {"ok": bool, "genres": list, "exporters": list, "playtest_ready": bool}),
+    ("f16_3d_status", "GET", "/api/f16/3d/status", None, ("ok", "tool", "trimesh_available", "manifold3d_available", "four_d_anyone"), {"ok": bool, "trimesh_available": bool, "manifold3d_available": bool, "four_d_anyone": dict}),
+]
+
+
+def j_f16_routes(c):
+    routes, failed = _run_route_checks(c, F16_ROUTES)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -342,6 +354,7 @@ def main(argv=None):
                   ("f12_routes", lambda: j_f12_routes(c)),
                   ("f13_routes", lambda: j_f13_routes(c)),
                   ("f15_routes", lambda: j_f15_routes(c)),
+                  ("f16_routes", lambda: j_f16_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]

@@ -6231,6 +6231,12 @@ def create_app(
     app.include_router(_build_f15_video_router(f13_ctx))
     app.include_router(_build_f15_mediagen_router(f13_ctx))
 
+    from scaffold.coordinator.routes_f16_game import build_router as _build_f16_game_router
+    from scaffold.coordinator.routes_f16_3d import build_router as _build_f16_3d_router
+
+    app.include_router(_build_f16_game_router(f13_ctx))
+    app.include_router(_build_f16_3d_router(f13_ctx))
+
     return app
 
 
