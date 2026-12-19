@@ -267,3 +267,115 @@ def test_mixed_case_never_egress_and_failed_local_model_calls_and_boundary_overr
         r_pb.route("secret", payload_class="P1", hosted_approved=True,
                    profile_boundaries={"data_class_max": "P0"})
     assert called == [] and r_pb.profile_boundaries == {"data_class_max": "P1"}
+
+
+def test_shadow_artifact_passive_non_interference_and_failure_isolation():
+    from scaffold.learning.learned_router import train_and_evaluate_logo
+    from scaffold.learning.router_dataset import build_calibration_fixture
+
+    artifact, _ = train_and_evaluate_logo(build_calibration_fixture(seed=42), force_pure_python=True)
+    transport_plain, _ = _transport(lambda req, n: httpx.Response(200, json=_reply("local ok")))
+    transport_shadow, _ = _transport(lambda req, n: httpx.Response(200, json=_reply("local ok")))
+    skills = {"clock": lambda t: "12:00" if "time" in t else None}
+
+    r_plain = DirectRouter(transport=transport_plain, skills=skills)
+    r_shadow = DirectRouter(transport=transport_shadow, skills=skills, shadow_artifact=artifact)
+
+    for idx, (text, conf) in enumerate([
+        ("what time is it", 1.0),
+        ("summarize key themes and explain schedule draft notes", 0.9),
+        ("maybe do something unclear somehow idk", 0.2),
+    ]):
+        aid = f"shadow-{idx}"
+        out_plain = r_plain.route(text, confidence=conf, action_id=aid)
+        out_shadow = r_shadow.route(text, confidence=conf, action_id=aid)
+        assert out_shadow == out_plain
+
+    assert len(r_shadow.shadow_log) == 3
+    for entry in r_shadow.shadow_log:
+        assert set(entry) == {
+            "action_id",
+            "text_sha256",
+            "shadow_label",
+            "shadow_confidence",
+            "deterministic_mode",
+            "disagreed",
+        }
+        assert len(entry["text_sha256"]) == 64
+        assert isinstance(entry["disagreed"], bool)
+
+    # A broken shadow artifact must NEVER raise or alter deterministic routing.
+    r_shadow.set_shadow_artifact(object())
+    out_broken = r_shadow.route("what time is it", action_id="shadow-broken")
+    assert out_broken["mode"] == "zero-model" and out_broken["result"] == "12:00"
+    assert len(r_shadow.shadow_log) == 3
+
+
+def test_b11_user_overrides_undo_and_m3_actor_enforcement():
+    transport, calls = _transport(lambda req, n: httpx.Response(200, json=_reply("override local")))
+    skills = {
+        "first_skill": lambda t: "first-out" if "ping" in t else None,
+        "second_skill": lambda t: "second-out" if "ping" in t else None,
+    }
+    r = DirectRouter(transport=transport, skills=skills, user_overrides={"  Drop Me  ": "decline"})
+    assert r.list_user_overrides() == {"drop me": "decline"}
+
+    # Decline override beats skills and local model, returning B12 decline with override_applied=True.
+    declined = r.route("drop me ping", confidence=1.0)
+    assert declined["mode"] == "declined" and declined["override_applied"] is True
+    assert declined["options"] == list(DECLINE_OPTIONS) and calls == []
+
+    # Matching registered skill override runs that specific skill first with override_applied=True.
+    r.set_user_override("ping", "second_skill", reason="prefer_second", actor="user")
+    chosen = r.route("ping check", confidence=0.1)
+    assert chosen["mode"] == "zero-model" and chosen["target"] == "second_skill"
+    assert chosen["result"] == "second-out" and chosen["override_applied"] is True
+
+    # Tier-0 skill wins over local-model override when the prompt matches a registered Tier-0 skill.
+    r.set_user_override("ping", "local-model", reason="force_local", actor="user")
+    skill_wins = r.route("ping check", confidence=0.1)
+    assert skill_wins["mode"] == "zero-model" and skill_wins["target"] == "first_skill"
+    assert calls == []
+
+    # Undo restores previous override ("second_skill"), then second undo removes "ping" override.
+    u1 = r.undo_user_override(actor="user")
+    assert u1["undone"] is True and u1["key"] == "ping" and u1["restored_mode"] == "second_skill"
+    assert r.route("ping check")["target"] == "second_skill"
+    u2 = r.undo_user_override(actor="user")
+    assert u2["undone"] is True and u2["restored_mode"] is None
+    assert r.route("ping check")["target"] == "first_skill"
+
+    # M3: non-user actors are refused for both set and undo.
+    for bad_actor in ("hive", "learned_router", "system", ""):
+        with pytest.raises(PermissionError, match="M3"):
+            r.set_user_override("ping", "decline", actor=bad_actor)
+        with pytest.raises(PermissionError, match="M3"):
+            r.undo_user_override(actor=bad_actor)
+
+
+def test_b11_override_word_boundary_local_model_confidence_and_shadow_cap():
+    from scaffold.learning.learned_router import train_and_evaluate_logo
+    from scaffold.learning.router_dataset import build_calibration_fixture
+
+    artifact, _ = train_and_evaluate_logo(build_calibration_fixture(seed=42), force_pure_python=True)
+    transport, calls = _transport(lambda req, n: httpx.Response(200, json=_reply("override ok")))
+    r = DirectRouter(transport=transport, skills={}, shadow_artifact=artifact)
+
+    # Word-boundary matching: override "2" must not match "12".
+    r.set_user_override("2", "decline", actor="user")
+    assert r.route("chapter 12 overview", confidence=0.9)["mode"] == "local-model"
+    assert r.route("step 2 now", confidence=0.9)["mode"] == "declined"
+
+    # Non-skill local-model override respects confidence bar.
+    r.set_user_override("draft memo", "local-model", actor="user")
+    low = r.route("draft memo soon", confidence=0.1)
+    assert low["mode"] == "declined"
+    calls_before = len(calls)
+    high = r.route("draft memo soon", confidence=0.9)
+    assert high["mode"] == "local-model" and high["override_applied"] is True and len(calls) == calls_before + 1
+
+    # Shadow log is bounded at 500 entries.
+    for i in range(510):
+        r.route("chapter 12 overview", confidence=0.9, action_id=f"cap-{i}")
+    assert len(r.shadow_log) == 500
+    assert r.shadow_log[-1]["action_id"] == "cap-509"

@@ -1122,7 +1122,9 @@ def create_app(
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
-        return _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+        res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
+        sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
+        return {**res, "safe_mode": sm_res}
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
 
@@ -1249,7 +1251,8 @@ def create_app(
             ms = MemoryStore(ts.store)
             res = ms.forget(key.strip(), project_id=project_id, reason=reason)
             post_hits = ms.semantic_search(key.strip(), project_id=project_id, allowed_scopes=[scope])
-            return {"ok": True, **res, "hits": len(post_hits)}
+            inv = _get_v4_provenance_deps().invalidate_for_forgotten(key.strip(), project_id=project_id, reason=reason)
+            return {"ok": True, **res, "hits": len(post_hits), "invalidated_derived": inv}
         finally:
             ts.close()
 
@@ -1693,15 +1696,29 @@ def create_app(
             m.close()
 
     @app.post("/api/system/clear-stop")
-    def system_clear_stop(request: Request):
+    async def system_clear_stop(request: Request):
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot clear user stop latch")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=65_536)
+        raw_grant = body.get("grant_envelope")
+        if raw_grant is not None and not isinstance(raw_grant, dict):
+            raise HTTPException(status_code=400, detail="grant_envelope must be an object")
+        from scaffold.v4_governance.trust_ladder import StoreWriteRejected
+        sm = _get_v4_safe_mode()
+        try:
+            sm_res = sm.exit_safe_mode(
+                actor="user",
+                grant_envelope=raw_grant,
+                user_verifier=_get_v4_keys()["user_verifier"] if raw_grant is not None else None,
+            )
+        except (PermissionError, StoreWriteRejected) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
         m = open_membrane()
         try:
             cs = m.clear_stop(actor="user")
             hub.publish({"type": "override", "kind": "clear_stop", "control_state": cs})
-            return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs}
+            return {"ok": True, "stop_latched": cs["stop_latched"], "control_state": cs, "safe_mode": sm_res}
         finally:
             m.close()
 
@@ -2847,6 +2864,9 @@ def create_app(
         "router": None,
         "keys": None,
         "guest_session_id": None,
+        "retention": None,
+        "safe_mode": None,
+        "provenance_deps": None,
     }
 
     def _on_hub_event_for_agui(ev: dict[str, Any]) -> None:
@@ -2954,6 +2974,37 @@ def create_app(
                     budget_usd=0.0,
                 )
             return _lazy["ledger"]
+
+    def _get_v4_retention():
+        with _forge_lock:
+            if _lazy["retention"] is None:
+                from scaffold.v4_governance.retention import RetentionStore
+                _lazy["retention"] = RetentionStore(state_root / "v4_retention.sqlite")
+            return _lazy["retention"]
+
+    def _get_v4_safe_mode():
+        with _forge_lock:
+            if _lazy["safe_mode"] is None:
+                from scaffold.v4_governance.safe_mode import SafeModeCoordinator
+                _lazy["safe_mode"] = SafeModeCoordinator(state_root / "v4_safe_mode.json")
+            return _lazy["safe_mode"]
+
+    def _get_v4_provenance_deps():
+        with _forge_lock:
+            if _lazy["provenance_deps"] is None:
+                from scaffold.v4_governance.provenance_invalidation import ProvenanceInvalidationStore
+                _lazy["provenance_deps"] = ProvenanceInvalidationStore(state_root / "v4_provenance_deps.sqlite")
+            return _lazy["provenance_deps"]
+
+    def _record_stage6_task(goal: str, summary: dict[str, Any]) -> None:
+        with _stage6_lock:
+            if _lazy["profiles"] is not None and _lazy["profiles"].guest_active:
+                return
+            ts = open_tasks()
+            try:
+                ts.record_operation_task(kind="stage6", goal=goal, role_id="plan", summary=summary)
+            finally:
+                ts.close()
 
     def _get_stage6_profiles():
         with _stage6_lock:
@@ -3277,7 +3328,9 @@ def create_app(
                     boundaries=body.get("boundaries"),
                     actor="user",
                 )
-                return {"ok": True, "profile": pm.get_profile(pid)}
+                prof = pm.get_profile(pid)
+            _record_stage6_task(f"Create profile: {prof.get('name', pid)[:40]}", {"action": "profile_create", "profile_id": pid})
+            return {"ok": True, "profile": prof}
         except (PermissionError, ValueError) as exc:
             raise HTTPException(status_code=400 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
 
@@ -3372,7 +3425,9 @@ def create_app(
             _x51_check_cover_payload(spec)
             with _stage6_lock:
                 cid = cs.import_cover(spec, actor="user")
-                return {"ok": True, "cover_id": cid, "cover": cs.get(cid)}
+                cov = cs.get(cid)
+            _record_stage6_task(f"Import cover: {cid[:40]}", {"action": "cover_import", "cover_id": cid})
+            return {"ok": True, "cover_id": cid, "cover": cov}
         except (PermissionError, ValueError) as exc:
             raise HTTPException(status_code=400 if isinstance(exc, ValueError) else 403, detail=str(exc)) from exc
 
@@ -3411,7 +3466,9 @@ def create_app(
                     overrides=overrides,
                     actor="user",
                 )
-                return {"ok": True, "cover_id": cid, "cover": cs.get(cid)}
+                cov = cs.get(cid)
+            _record_stage6_task(f"Remix cover: {cid[:40]}", {"action": "cover_remix", "cover_id": cid, "base_id": base_id})
+            return {"ok": True, "cover_id": cid, "cover": cov}
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"base cover not found: {exc}") from exc
         except (PermissionError, ValueError) as exc:
@@ -3471,6 +3528,7 @@ def create_app(
                     pantry=pantry_map,
                     dietary_exclusions=tuple(body.get("dietary_exclusions") or ()),
                 )
+            _record_stage6_task("Create meal plan", {"action": "planning_meals", "plan_id": plan.get("plan_id")})
             return {"ok": True, **plan}
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -3499,6 +3557,7 @@ def create_app(
                     if not new_recipe_id:
                         raise ValueError("no valid replacement recipe found")
                 plan = meals.swap_meal(plan_id, day, new_recipe_id)
+            _record_stage6_task("Swap meal in plan", {"action": "planning_meals_swap", "plan_id": plan.get("plan_id")})
             return {"ok": True, **plan}
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -3559,6 +3618,7 @@ def create_app(
                 }
                 for b in raw_blocks
             ]
+            _record_stage6_task("Build daily plan", {"action": "planning_daily", "blocks": len(ser_blocks)})
             return {"ok": True, **plan, "blocks": ser_blocks, "ics": ics_out}
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -3610,6 +3670,7 @@ def create_app(
                     tid = projects.add_task(proj_id, title, depends_on=deps)
                     prev_id = tid
                 snap = _project_snapshot(projects, proj_id)
+            _record_stage6_task(f"Create project: {goal[:40]}", {"action": "planning_project", "project_id": proj_id})
             return {"ok": True, "project_id": proj_id, "goal": goal, **snap}
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -4050,13 +4111,394 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/v4/route/why")
-    def v4_route_why():
+    def v4_route_why(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read user route why/override history")
         router = _get_v4_router()
         return {
             "ok": True,
             "why_spoken": router.last_why_spoken(),
             "last_entry": (router.why_log[-1] if router.why_log else None),
             "count": len(router.why_log),
+        }
+
+    # --- Focus 9 Phase 4/5 governance, learning, skills, retention & fit-trial routes ---
+    @app.get("/api/v4/router/shadow")
+    def v4_router_shadow(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read user router shadow/overrides")
+        router = _get_v4_router()
+        art = getattr(router, "shadow_artifact", None)
+        latest = router.shadow_log[-1] if router.shadow_log else None
+        return {
+            "ok": True,
+            "version": getattr(art, "version", None),
+            "provenance": getattr(art, "provenance", None),
+            "shadow_log": list(router.shadow_log[-50:]),
+            "latest": latest,
+            "user_overrides": router.list_user_overrides(),
+        }
+
+    @app.post("/api/v4/router/override")
+    async def v4_router_override(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot set user routing overrides")
+        body = await _read_json_dict(request, max_bytes=32_768)
+        key = str(body.get("key") or "").strip()
+        mode = str(body.get("mode") or "").strip()
+        if not key or not mode:
+            raise HTTPException(status_code=400, detail="key and mode are required")
+        router = _get_v4_router()
+        try:
+            res = router.set_user_override(
+                key,
+                mode,
+                reason=str(body.get("reason") or "user_override"),
+                actor="user",
+            )
+            return {"ok": True, **res, "user_overrides": router.list_user_overrides()}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/router/override/undo")
+    async def v4_router_override_undo(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot undo user routing overrides")
+        router = _get_v4_router()
+        try:
+            res = router.undo_user_override(actor="user")
+            return {"ok": True, **res, "user_overrides": router.list_user_overrides()}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    @app.post("/api/v4/router/evaluate")
+    async def v4_router_evaluate(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot evaluate/promote learned router")
+        body = await _read_json_dict(request, max_bytes=524_288)
+        from scaffold.learning.learned_router import (
+            evaluate_promotion_gate,
+            train_and_evaluate_logo,
+        )
+        from scaffold.learning.router_dataset import (
+            DatasetValidationError,
+            RoutingExample,
+            build_calibration_fixture,
+        )
+        allow_cal = bool(body.get("allow_calibration_fixture", False))
+        raw_examples = body.get("examples")
+        raw_eval = body.get("eval_examples")
+        try:
+            if isinstance(raw_examples, list):
+                examples = [RoutingExample.from_dict(x) for x in raw_examples]
+            else:
+                examples = build_calibration_fixture(seed=int(body.get("seed", 42)))
+            if isinstance(raw_eval, list) and raw_eval:
+                train_examples = examples
+                frozen_eval = [RoutingExample.from_dict(x) for x in raw_eval]
+            else:
+                groups = sorted({ex.source_group for ex in examples})
+                if len(groups) >= 6:
+                    holdout_group = groups[-1]
+                    train_examples = [ex for ex in examples if ex.source_group != holdout_group]
+                    frozen_eval = [ex for ex in examples if ex.source_group == holdout_group]
+                else:
+                    raise ValueError("separate eval_examples required when fewer than 6 source_groups")
+            artifact, logo = train_and_evaluate_logo(
+                train_examples,
+                model_kind=str(body.get("model_kind") or "logistic_regression"),
+                version=str(body.get("version") or "v1"),
+                require_real_user_provenance=not allow_cal,
+                force_pure_python=bool(body.get("force_pure_python", False)),
+            )
+            # Compute deterministic baseline (exact_category -> zero_model, else decline) on frozen_eval.
+            base_correct = sum(
+                1 for ex in frozen_eval
+                if ("zero_model" if ex.exact_category else "decline") == ex.label
+            )
+            base_acc = base_correct / len(frozen_eval)
+            base_wrong_apply = sum(
+                1 for ex in frozen_eval
+                if ex.label == "decline" and ex.exact_category
+            ) / max(1, sum(1 for ex in frozen_eval if ex.label == "decline"))
+            gate = evaluate_promotion_gate(
+                artifact,
+                frozen_eval,
+                baseline_wrong_apply_rate=float(body.get("baseline_wrong_apply_rate", base_wrong_apply)),
+                baseline_accuracy=float(body.get("baseline_accuracy", base_acc)),
+                user_grant_envelope=body.get("grant_envelope") if isinstance(body.get("grant_envelope"), dict) else None,
+                user_verifier=_get_v4_keys()["user_verifier"],
+                allow_calibration_fixture=allow_cal,
+            )
+            return {
+                "ok": True,
+                "artifact_sha256": artifact.artifact_sha256,
+                "provenance": artifact.provenance,
+                "train_count": len(train_examples),
+                "eval_count": len(frozen_eval),
+                "baseline_accuracy": base_acc,
+                "baseline_wrong_apply_rate": base_wrong_apply,
+                "logo_metrics": logo,
+                "gate": gate,
+            }
+        except DatasetValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/skills/scan")
+    async def v4_skills_scan(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot scan arbitrary skill folders")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        raw_dir = str(body.get("skill_dir") or "").strip()
+        if not raw_dir:
+            raise HTTPException(status_code=400, detail="skill_dir is required")
+        sr = state_root.resolve()
+        target = (sr / raw_dir).resolve() if not Path(raw_dir).is_absolute() else Path(raw_dir).resolve()
+        try:
+            target.relative_to(sr)
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="skill_dir must reside inside state_root") from exc
+        from scaffold.v4_forge.skill_interop import AgentShieldScanner
+        rep = AgentShieldScanner(require_hive_metadata=bool(body.get("require_hive_metadata", True))).scan(target)
+        return {"ok": True, "report": rep.to_dict()}
+
+    @app.post("/api/v4/skills/crystallize")
+    async def v4_skills_crystallize(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot crystallize skills without user actor")
+        body = await _read_json_dict(request, max_bytes=131_072)
+        from scaffold.v4_forge.skill_interop import export_promoted_skill
+        harness_root = (state_root / "v4_skills").resolve()
+        harness_root.mkdir(parents=True, exist_ok=True)
+        try:
+            res = export_promoted_skill(
+                harness_root,
+                skill_id=str(body.get("skill_id") or "").strip(),
+                name=str(body.get("name") or "").strip(),
+                version=str(body.get("version") or "0.1.0").strip(),
+                description=str(body.get("description") or "").strip(),
+                how_it_works_steps=list(body.get("how_it_works_steps") or ()),
+                capability_spec=dict(body.get("capability_spec") or {}),
+                harness_name=str(body.get("harness_name") or "hive").strip(),
+            )
+            return {"ok": True, **res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/retention")
+    def v4_retention_list(request: Request, state: str | None = None):
+        _require_user_actor(request, "M3: HIVE cannot list user retention items")
+        try:
+            items = _get_v4_retention().list_items(state=state or None)
+            return {"ok": True, "items": items}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/retention/hold")
+    async def v4_retention_hold(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot place items in retention hold")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        item_id = str(body.get("item_id") or "").strip()
+        if not item_id:
+            raise HTTPException(status_code=400, detail="item_id is required")
+        try:
+            hold_days = int(body.get("hold_days", 30))
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="hold_days must be an integer >= 30") from exc
+        if hold_days < 30:
+            raise HTTPException(status_code=400, detail="DEC-28: hold_days must be >= 30")
+        try:
+            # Always use server wall clock (now_utc=None) so HTTP callers cannot collapse the 30-day wait.
+            rec = _get_v4_retention().hold_item(
+                item_id,
+                str(body.get("kind") or "note"),
+                str(body.get("payload_ref") or item_id),
+                str(body.get("reason") or "user_hold"),
+                actor="user",
+                hold_days=hold_days,
+                now_utc=None,
+            )
+            return {"ok": True, "item": rec}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/retention/restore")
+    async def v4_retention_restore(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot restore held items")
+        body = await _read_json_dict(request, max_bytes=32_768)
+        item_id = str(body.get("item_id") or "").strip()
+        if not item_id:
+            raise HTTPException(status_code=400, detail="item_id is required")
+        try:
+            rec = _get_v4_retention().restore_item(item_id, actor="user", now_utc=None)
+            return {"ok": True, "item": rec}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/retention/advance")
+    async def v4_retention_advance(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot advance retention queue")
+        await _read_json_dict(request, allow_empty=True, max_bytes=16_384)
+        res = _get_v4_retention().advance_holding(now_utc=None)
+        return {"ok": True, **res}
+
+    @app.post("/api/v4/retention/oblivion")
+    async def v4_retention_oblivion(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot confirm oblivion")
+        body = await _read_json_dict(request, max_bytes=32_768)
+        item_id = str(body.get("item_id") or "").strip()
+        confirm_phrase = str(body.get("confirm_phrase") or "")
+        if not item_id:
+            raise HTTPException(status_code=400, detail="item_id is required")
+        try:
+            rec = _get_v4_retention().confirm_oblivion(
+                item_id,
+                actor="user",
+                confirm_phrase=confirm_phrase,
+                now_utc=None,
+            )
+            return {"ok": True, "item": rec}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/safe-mode")
+    def v4_safe_mode_status():
+        return {"ok": True, **_get_v4_safe_mode().status()}
+
+    @app.post("/api/v4/provenance/register")
+    async def v4_provenance_register(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot register provenance derivations")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        source_key = str(body.get("source_key") or "").strip()
+        derived_id = str(body.get("derived_id") or "").strip()
+        derived_kind = str(body.get("derived_kind") or "summary").strip()
+        if not source_key or not derived_id:
+            raise HTTPException(status_code=400, detail="source_key and derived_id are required")
+        try:
+            rec = _get_v4_provenance_deps().register_derivation(
+                source_key,
+                str(body.get("project_id") or "default"),
+                derived_id,
+                derived_kind,
+            )
+            return {"ok": True, **rec}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/provenance/stale")
+    def v4_provenance_stale(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read user provenance stale list")
+        return {"ok": True, "stale": _get_v4_provenance_deps().list_stale()}
+
+    @app.get("/api/v4/models/seats")
+    def v4_models_seats():
+        from scaffold.v4_governance.vram_broker import (
+            WATERMARK_MIB,
+            load_fit_table,
+            sample_device_vram,
+        )
+        table = load_fit_table()
+        return {
+            "ok": True,
+            "schema": table.get("schema"),
+            "seats": table.get("seats", {}),
+            "baseline": table.get("baseline"),
+            "vram": sample_device_vram(),
+            "watermark_mib": WATERMARK_MIB,
+        }
+
+    @app.post("/api/v4/composition/run")
+    async def v4_composition_run(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot invoke composition runner")
+        body = await _read_json_dict(request, max_bytes=131_072)
+        spec = body.get("spec") if isinstance(body.get("spec"), dict) else body
+        from scaffold.v4_runtime.composition_runner import run_composition
+        # Safe built-in deterministic executors only; no arbitrary code execution.
+        def _det_verify(payload: Any) -> dict[str, Any]:
+            ok = isinstance(payload, dict) and "expected" in payload and payload.get("actual") == payload.get("expected")
+            return {"output": payload, "verified": bool(ok), "marker": "VER" if ok else "OBS"}
+
+        executors = {
+            "det_echo": lambda payload: {"output": payload, "marker": "OBS"},
+            "det_verify": _det_verify,
+            "det_dream": lambda payload: {"output": payload, "marker": "DRM"},
+            "det_hyp": lambda payload: {"output": payload, "marker": "HYP"},
+        }
+        try:
+            res = run_composition(spec, executors)
+            return {"ok": True, **res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/ruflo/check")
+    async def v4_ruflo_check(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot invoke ruflo check")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        from scaffold.v4_forge.ruflo_adapter import JevAdvisor, RufloAdapter
+        staging = (state_root / "v4_ruflo_staging").resolve()
+        staging.mkdir(parents=True, exist_ok=True)
+        # Allowlist comes strictly from config (apps.yaml via app_id), never from the caller body.
+        app_id = body.get("app_id")
+        tool_name = str(body.get("tool") or "")
+        raw_mem = body.get("memory_db_path")
+        if raw_mem is not None and not isinstance(raw_mem, str):
+            raise HTTPException(status_code=400, detail="memory_db_path must be a string")
+        try:
+            if isinstance(app_id, str) and app_id.strip():
+                adapter = RufloAdapter(
+                    staging,
+                    apps_yaml_path=_REPO_ROOT / "scaffold" / "config" / "apps.yaml",
+                    app_id=app_id.strip(),
+                )
+            else:
+                adapter = RufloAdapter(staging, allowed_tools=frozenset({"status"}))
+            call_res = adapter.call(
+                tool_name,
+                args=body.get("args") if isinstance(body.get("args"), dict) else None,
+                memory_db_path=raw_mem,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        # Server computes the real firewall verdict; caller-supplied verdict is never trusted.
+        m = open_membrane()
+        try:
+            fw_dec = _firewall_check(
+                m,
+                actor="user",
+                tool_id=f"ruflo.{tool_name}",
+                effect_kind="read" if tool_name == "status" else "local_write",
+                targets=[call_res["memory_db"]],
+                risk_tier=0 if tool_name == "status" else 1,
+                data_class="P0",
+                preview_plain=f"Dry-run check for ruflo tool {tool_name[:32]}.",
+            )
+            server_verdict = fw_dec.verdict
+        finally:
+            m.close()
+        advisor = JevAdvisor(timeout_s=0.5)
+        advice = advisor.advise({"tool": tool_name})
+        verdict = JevAdvisor.apply_advisory(server_verdict, advice)
+        return {
+            "ok": True,
+            "ruflo": call_res,
+            "firewall_verdict": server_verdict,
+            "jev_advice": advice,
+            "effective_verdict": verdict,
         }
 
     return app

@@ -1,0 +1,729 @@
+{
+  "baseline": [
+    {
+      "consumer_detection": "generic",
+      "free_mib": null,
+      "fullscreen": null,
+      "gpu_consumers": null,
+      "idle_s": null,
+      "note": "workload state is not controlled by this read-only trial; see gpu_snapshot",
+      "obs": "obs_off",
+      "obs_dropped": true,
+      "row_id": "idle/obs_off",
+      "sampled_utc": null,
+      "status": "NOT_RUN",
+      "total_mib": null,
+      "used_mib": null,
+      "workload": "idle"
+    },
+    {
+      "consumer_detection": "generic",
+      "free_mib": null,
+      "fullscreen": null,
+      "gpu_consumers": null,
+      "idle_s": null,
+      "note": "OBS dropped under D-OBS; row marked not_applicable_d_obs while generic GPU-consumer detection remains active",
+      "obs": "obs_on",
+      "obs_dropped": true,
+      "row_id": "idle/obs_on",
+      "sampled_utc": null,
+      "status": "not_applicable_d_obs",
+      "total_mib": null,
+      "used_mib": null,
+      "workload": "idle"
+    },
+    {
+      "consumer_detection": "generic",
+      "free_mib": null,
+      "fullscreen": null,
+      "gpu_consumers": null,
+      "idle_s": null,
+      "note": "workload state is not controlled by this read-only trial; see gpu_snapshot",
+      "obs": "obs_off",
+      "obs_dropped": true,
+      "row_id": "shell/obs_off",
+      "sampled_utc": null,
+      "status": "NOT_RUN",
+      "total_mib": null,
+      "used_mib": null,
+      "workload": "shell"
+    },
+    {
+      "consumer_detection": "generic",
+      "free_mib": null,
+      "fullscreen": null,
+      "gpu_consumers": null,
+      "idle_s": null,
+      "note": "OBS dropped under D-OBS; row marked not_applicable_d_obs while generic GPU-consumer detection remains active",
+      "obs": "obs_on",
+      "obs_dropped": true,
+      "row_id": "shell/obs_on",
+      "sampled_utc": null,
+      "status": "not_applicable_d_obs",
+      "total_mib": null,
+      "used_mib": null,
+      "workload": "shell"
+    },
+    {
+      "consumer_detection": "generic",
+      "free_mib": null,
+      "fullscreen": null,
+      "gpu_consumers": null,
+      "idle_s": null,
+      "note": "workload state is not controlled by this read-only trial; see gpu_snapshot",
+      "obs": "obs_off",
+      "obs_dropped": true,
+      "row_id": "shell+gcpu/obs_off",
+      "sampled_utc": null,
+      "status": "NOT_RUN",
+      "total_mib": null,
+      "used_mib": null,
+      "workload": "shell+gcpu"
+    },
+    {
+      "consumer_detection": "generic",
+      "free_mib": null,
+      "fullscreen": null,
+      "gpu_consumers": null,
+      "idle_s": null,
+      "note": "OBS dropped under D-OBS; row marked not_applicable_d_obs while generic GPU-consumer detection remains active",
+      "obs": "obs_on",
+      "obs_dropped": true,
+      "row_id": "shell+gcpu/obs_on",
+      "sampled_utc": null,
+      "status": "not_applicable_d_obs",
+      "total_mib": null,
+      "used_mib": null,
+      "workload": "shell+gcpu"
+    }
+  ],
+  "discovered_weights": [
+    {
+      "exists": true,
+      "format": "gguf",
+      "path": "D:/LMStudio/models/jiguack/qwen35-9b-antidoom/qwen35-9b-antidoom-run9-Q4_K_M.gguf",
+      "seat_hint": null,
+      "size_bytes": 5629108544
+    },
+    {
+      "exists": true,
+      "format": "gguf",
+      "path": "D:/LMStudio/models/lmstudio-community/gpt-oss-20b-GGUF/gpt-oss-20b-MXFP4.gguf",
+      "seat_hint": "evicted_on_demand",
+      "size_bytes": 12109565632
+    },
+    {
+      "exists": true,
+      "format": "gguf",
+      "path": "D:/LMStudio/models/lmstudio-community/Qwen3.8-27B-GGUF/mmproj-Qwen3.8-27B-BF16.gguf",
+      "seat_hint": "heavy_reasoning",
+      "size_bytes": 931145856
+    },
+    {
+      "exists": true,
+      "format": "gguf",
+      "path": "D:/LMStudio/models/lmstudio-community/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_M.gguf",
+      "seat_hint": "heavy_reasoning",
+      "size_bytes": 16810714336
+    },
+    {
+      "exists": true,
+      "format": "gguf",
+      "path": "D:/LMStudio/models/ornith-ai/Ornith-1.0-9B-GGUF/ornith-1.0-9b-Q4_K_M.gguf",
+      "seat_hint": "daily_coexistence",
+      "size_bytes": 5629108704
+    },
+    {
+      "exists": true,
+      "format": "blob",
+      "path": "D:/Ollama/models/blobs/sha256-3d0b790534fe4b79525fc3692950408dca41171676ed7e21db57af5c65ef6ab6",
+      "seat_hint": null,
+      "size_bytes": 1359279776
+    },
+    {
+      "exists": true,
+      "format": "blob",
+      "path": "D:/Ollama/models/blobs/sha256-78b329e716e7e9775973d392cd132b1f1ff1c8287a992887caeb6fd6c56ba9cc",
+      "seat_hint": null,
+      "size_bytes": 18556685856
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/colibri-p02f/model-00000.safetensors",
+      "seat_hint": null,
+      "size_bytes": 953438360
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/colibri-p02f/model-00001.safetensors",
+      "seat_hint": null,
+      "size_bytes": 1614862032
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/colibri-p02f/model-00002.safetensors",
+      "seat_hint": null,
+      "size_bytes": 1614862032
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/colibri-p02f/model-00003.safetensors",
+      "seat_hint": null,
+      "size_bytes": 1614862288
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/colibri-p02f/model-00004.safetensors",
+      "seat_hint": null,
+      "size_bytes": 1614862544
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/olmoe-source-p02f2/model-00001-of-00003.safetensors",
+      "seat_hint": null,
+      "size_bytes": 4997744872
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/olmoe-source-p02f2/model-00002-of-00003.safetensors",
+      "seat_hint": null,
+      "size_bytes": 4997235176
+    },
+    {
+      "exists": true,
+      "format": "safetensors",
+      "path": "D:/Models/olmoe-source-p02f2/model-00003-of-00003.safetensors",
+      "seat_hint": null,
+      "size_bytes": 3843741912
+    },
+    {
+      "exists": true,
+      "format": "gguf",
+      "path": "C:/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf",
+      "seat_hint": "daily_coexistence",
+      "size_bytes": 2793675360
+    }
+  ],
+  "generated_utc": "2026-12-19T01:55:01+00:00",
+  "gpu_snapshot": {
+    "consumers": [
+      {
+        "dedicated_mib": 11199.7,
+        "name": "llama-server.exe",
+        "pid": 2208
+      },
+      {
+        "dedicated_mib": 541.8,
+        "name": "dwm.exe",
+        "pid": 2136
+      },
+      {
+        "dedicated_mib": 199.1,
+        "name": "T3 Code (Beta).exe",
+        "pid": 13748
+      },
+      {
+        "dedicated_mib": 107.9,
+        "name": "ChatGPT.exe",
+        "pid": 26932
+      },
+      {
+        "dedicated_mib": 97.4,
+        "name": "csrss.exe",
+        "pid": 1568
+      },
+      {
+        "dedicated_mib": 73.3,
+        "name": "explorer.exe",
+        "pid": 10296
+      },
+      {
+        "dedicated_mib": 57.1,
+        "name": "msedge.exe",
+        "pid": 30016
+      },
+      {
+        "dedicated_mib": 56.6,
+        "name": "StreamDeck.exe",
+        "pid": 22044
+      },
+      {
+        "dedicated_mib": 46.5,
+        "name": "msedgewebview2.exe",
+        "pid": 15532
+      },
+      {
+        "dedicated_mib": 42.5,
+        "name": "vmwp.exe",
+        "pid": 20104
+      },
+      {
+        "dedicated_mib": 25.5,
+        "name": "Antigravity.exe",
+        "pid": 29936
+      },
+      {
+        "dedicated_mib": 24.6,
+        "name": "NVIDIA Overlay.exe",
+        "pid": 13908
+      },
+      {
+        "dedicated_mib": 16.3,
+        "name": "codex-computer-use-swift.exe",
+        "pid": 23948
+      },
+      {
+        "dedicated_mib": 16.2,
+        "name": "StartMenuExperienceHost.exe",
+        "pid": 12732
+      },
+      {
+        "dedicated_mib": 15.3,
+        "name": "SearchHost.exe",
+        "pid": 12708
+      },
+      {
+        "dedicated_mib": 15.3,
+        "name": "TextInputHost.exe",
+        "pid": 19768
+      },
+      {
+        "dedicated_mib": 15.1,
+        "name": "ShellExperienceHost.exe",
+        "pid": 5648
+      },
+      {
+        "dedicated_mib": 14.0,
+        "name": "ChatGPT.exe",
+        "pid": 18348
+      },
+      {
+        "dedicated_mib": 12.9,
+        "name": "ApplicationFrameHost.exe",
+        "pid": 8088
+      },
+      {
+        "dedicated_mib": 12.4,
+        "name": "sunshine.exe",
+        "pid": 8428
+      },
+      {
+        "dedicated_mib": 12.4,
+        "name": "NVIDIA Overlay.exe",
+        "pid": 12028
+      },
+      {
+        "dedicated_mib": 12.4,
+        "name": "Antigravity.exe",
+        "pid": 35456
+      },
+      {
+        "dedicated_mib": 11.0,
+        "name": "ShellHost.exe",
+        "pid": 10420
+      },
+      {
+        "dedicated_mib": 11.0,
+        "name": "CrossDeviceResume.exe",
+        "pid": 10936
+      },
+      {
+        "dedicated_mib": 10.8,
+        "name": "obs64.exe",
+        "pid": 17920
+      },
+      {
+        "dedicated_mib": 10.6,
+        "name": "LM Studio.exe",
+        "pid": 24272
+      },
+      {
+        "dedicated_mib": 9.0,
+        "name": "SystemSettings.exe",
+        "pid": 17016
+      },
+      {
+        "dedicated_mib": 6.9,
+        "name": "LockApp.exe",
+        "pid": 16172
+      },
+      {
+        "dedicated_mib": 4.3,
+        "name": "System",
+        "pid": 4
+      },
+      {
+        "dedicated_mib": 0.3,
+        "name": "ollama.exe",
+        "pid": 24004
+      },
+      {
+        "dedicated_mib": 0.0,
+        "name": "nvcontainer.exe",
+        "pid": 10112
+      },
+      {
+        "dedicated_mib": 0.0,
+        "name": "nvcontainer.exe",
+        "pid": 3380
+      },
+      {
+        "dedicated_mib": 0.0,
+        "name": "nvcontainer.exe",
+        "pid": 9492
+      }
+    ],
+    "fullscreen": false,
+    "gpu": {
+      "free_mib": 3662,
+      "total_mib": 16303,
+      "used_mib": 12336
+    },
+    "sampled_utc": "2026-12-19T01:54:50+00:00"
+  },
+  "live_probe": false,
+  "min_free_vram_mib": 2048,
+  "safe_vram_ceiling_gib": 14.7,
+  "schema_version": "model_fit_table/1",
+  "seats": {
+    "daily_coexistence": {
+      "endpoint": "http://127.0.0.1:1234/v1",
+      "license_gate_status": "cleared",
+      "match_hints": [
+        "nanbeige",
+        "ornith-1.0-9b",
+        "ornith-1.5"
+      ],
+      "measurements": {
+        "128k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "32k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "512k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "peak_vram_mib": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "short_probe": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        }
+      },
+      "model": "Nanbeige4.3-3B-Q4_K_M",
+      "models": [
+        "Nanbeige4.3-3B-Q4_K_M",
+        "Nanbeige4.2-3B",
+        "ornith-1.0-9b"
+      ],
+      "on_disk": true,
+      "reason": "live_probe not requested",
+      "roles": [
+        "daily",
+        "coexistence",
+        "worker"
+      ],
+      "served_model": "ornith-1.0-9b",
+      "server_status": "SERVING",
+      "status": "NOT_RUN",
+      "weight_bytes": 8422784064,
+      "weight_paths": [
+        "D:/LMStudio/models/ornith-ai/Ornith-1.0-9B-GGUF/ornith-1.0-9b-Q4_K_M.gguf",
+        "C:/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf"
+      ]
+    },
+    "evicted_on_demand": {
+      "endpoint": "http://127.0.0.1:1234/v1",
+      "license_gate_status": "cleared",
+      "match_hints": [
+        "gpt-oss-20b"
+      ],
+      "measurements": {
+        "128k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "32k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "512k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "peak_vram_mib": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "short_probe": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        }
+      },
+      "min_free_vram_mib": 15360,
+      "model": "gpt-oss-20b",
+      "models": [
+        "gpt-oss-20b"
+      ],
+      "on_disk": true,
+      "policy": "on_demand_only",
+      "reason": "live_probe not requested",
+      "roles": [
+        "on_demand",
+        "gpt-oss-20b"
+      ],
+      "served_model": "openai/gpt-oss-20b",
+      "server_status": "SERVING",
+      "status": "NOT_RUN",
+      "vram_8k_gib": 14.9,
+      "weight_bytes": 12109565632,
+      "weight_paths": [
+        "D:/LMStudio/models/lmstudio-community/gpt-oss-20b-GGUF/gpt-oss-20b-MXFP4.gguf"
+      ]
+    },
+    "heavy_reasoning": {
+      "endpoint": "http://127.0.0.1:1234/v1",
+      "idle_or_night_for_long_ctx": true,
+      "license_gate_status": "cleared",
+      "match_hints": [
+        "qwen3.8-27b"
+      ],
+      "measurements": {
+        "128k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "32k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "512k": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "peak_vram_mib": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        },
+        "short_probe": {
+          "reason": "live_probe not requested",
+          "status": "NOT_RUN"
+        }
+      },
+      "model": "Qwen3.8-27B-Q4_K_M",
+      "models": [
+        "Qwen3.8-27B-Q4_K_M",
+        "mmproj-Qwen3.8-27B-BF16.gguf"
+      ],
+      "obs_off_only": true,
+      "on_disk": true,
+      "reason": "live_probe not requested",
+      "roles": [
+        "heavy",
+        "reasoning"
+      ],
+      "served_model": "qwen/qwen3.8-27b",
+      "server_status": "SERVING",
+      "status": "NOT_RUN",
+      "weight_bytes": 17741860192,
+      "weight_paths": [
+        "D:/LMStudio/models/lmstudio-community/Qwen3.8-27B-GGUF/mmproj-Qwen3.8-27B-BF16.gguf",
+        "D:/LMStudio/models/lmstudio-community/Qwen3.8-27B-GGUF/Qwen3.8-27B-Q4_K_M.gguf"
+      ]
+    },
+    "local_embeddings": {
+      "endpoint": "http://127.0.0.1:1234/v1",
+      "license_gate_status": "cleared",
+      "match_hints": [
+        "nomic-embed",
+        "embeddinggemma"
+      ],
+      "measurements": {
+        "128k": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "32k": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "512k": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "peak_vram_mib": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "short_probe": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        }
+      },
+      "model": "nomic-embed-text-v1.5",
+      "models": [
+        "nomic-embed-text-v1.5",
+        "EmbeddingGemma-2"
+      ],
+      "on_disk": false,
+      "reason": "weights not on disk",
+      "roles": [
+        "embeddings",
+        "embed"
+      ],
+      "served_model": "text-embedding-nomic-embed-text-v1.5",
+      "server_status": "SERVING",
+      "status": "NOT_RUN",
+      "weight_bytes": 0,
+      "weight_paths": []
+    },
+    "long_context_video": {
+      "decision": "D-LOCAL-MODEL-QWEN4",
+      "drafter_license_cleared": false,
+      "endpoint": null,
+      "license_gate_status": "blocked_unlicensed_drafter",
+      "match_hints": [
+        "qwen4-35b",
+        "qwen4"
+      ],
+      "measurements": {
+        "128k": {
+          "reason": "licence gate blocked_unlicensed_drafter",
+          "status": "NOT_RUN"
+        },
+        "32k": {
+          "reason": "licence gate blocked_unlicensed_drafter",
+          "status": "NOT_RUN"
+        },
+        "512k": {
+          "reason": "licence gate blocked_unlicensed_drafter",
+          "status": "NOT_RUN"
+        },
+        "peak_vram_mib": {
+          "reason": "licence gate blocked_unlicensed_drafter",
+          "status": "NOT_RUN"
+        },
+        "short_probe": {
+          "reason": "licence gate blocked_unlicensed_drafter",
+          "status": "NOT_RUN"
+        }
+      },
+      "model": "Qwen4-35B-A3B",
+      "models": [
+        "Qwen4-35B-A3B"
+      ],
+      "on_disk": false,
+      "reason": "licence gate blocked_unlicensed_drafter",
+      "roles": [
+        "long_context",
+        "video"
+      ],
+      "served_model": null,
+      "server_status": "NOT_SERVING",
+      "status": "NOT_RUN",
+      "target_dir": "D:/Models/qwen4",
+      "weight_bytes": 0,
+      "weight_paths": []
+    },
+    "overnight_dreaming": {
+      "endpoint": null,
+      "license_gate_status": "cleared",
+      "match_hints": [
+        "qwen3.5-4b"
+      ],
+      "measurements": {
+        "128k": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "32k": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "512k": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "peak_vram_mib": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        },
+        "short_probe": {
+          "reason": "weights not on disk",
+          "status": "NOT_RUN"
+        }
+      },
+      "model": "Qwen3.5-4B-Q4_K_M",
+      "models": [
+        "Qwen3.5-4B-Q4_K_M"
+      ],
+      "night_or_idle_only": true,
+      "on_disk": false,
+      "reason": "weights not on disk",
+      "roles": [
+        "dreaming",
+        "overnight"
+      ],
+      "served_model": null,
+      "server_status": "NOT_SERVING",
+      "status": "NOT_RUN",
+      "vram_32k_gib": 4.3,
+      "vram_8k_gib": 3.5,
+      "weight_bytes": 0,
+      "weight_paths": []
+    }
+  },
+  "servers": {
+    "llama_swap": {
+      "models": [],
+      "reason": "URLError: <urlopen error timed out>",
+      "status": "DOWN",
+      "url": "http://127.0.0.1:8080/v1"
+    },
+    "lm_studio": {
+      "models": [
+        "openai/gpt-oss-20b",
+        "qwen35-9b-antidoom",
+        "ornith-1.0-9b",
+        "qwen/qwen3.8-27b",
+        "text-embedding-nomic-embed-text-v1.5"
+      ],
+      "reason": "",
+      "status": "SERVING",
+      "url": "http://127.0.0.1:1234/v1"
+    },
+    "ollama": {
+      "models": [
+        "myr5-hold-local:latest"
+      ],
+      "reason": "",
+      "status": "SERVING",
+      "url": "http://127.0.0.1:11434/v1"
+    },
+    "strata": {
+      "models": [],
+      "reason": "URLError: <urlopen error timed out>",
+      "status": "DOWN",
+      "url": "http://127.0.0.1:8081/v1"
+    }
+  },
+  "weight_roots": {
+    "C:/hexGenieOS/models": true,
+    "D:/LMStudio/models": true,
+    "D:/Models": true,
+    "D:/Ollama/models": true
+  }
+}

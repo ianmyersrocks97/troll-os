@@ -42,6 +42,10 @@ DOC_SUFFIXES = {".md", ".patch", ".diff", ".rst", ".txt"}
 MAX_HASH_BYTES = 5 * 1024 * 1024
 MAX_PATHS = 50_000
 BEGIN, END = "<!-- hive-doctor:begin -->", "<!-- hive-doctor:end -->"
+AGUI_REL = Path("scaffold/v4_runtime/agui_gateway.py")
+LEVEL_A_REL = Path("docs/genesis-1217/v2/level_a_u_matrix.md")
+AGUI_EXPECTED = "ag-ui/1.0"
+AGUI_RE = re.compile(r'AGUI_PROTOCOL\s*=\s*"([^"]+)"')
 
 
 def redact(obj: Any, key: str = "") -> Any:
@@ -81,8 +85,19 @@ def _iso(ts: float) -> str:
     return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat()
 
 
+def _is_reparse(e: os.DirEntry) -> bool:
+    """True for symlinks and Windows NTFS directory junctions / reparse points (0x400)."""
+    try:
+        if e.is_symlink():
+            return True
+        st = e.stat(follow_symlinks=False)
+        return bool(getattr(st, "st_file_attributes", 0) & 0x400)
+    except OSError:
+        return True
+
+
 def _walk(root: Path) -> Iterable[tuple[Path, bool]]:
-    """Yield (path, is_dir) without following links or entering SKIP_DIRS."""
+    """Yield (path, is_dir) without following links/junctions or entering SKIP_DIRS."""
     stack = [root]
     while stack:
         d = stack.pop()
@@ -91,6 +106,8 @@ def _walk(root: Path) -> Iterable[tuple[Path, bool]]:
         except OSError:
             continue
         for e in entries:
+            if _is_reparse(e):
+                continue
             is_dir = e.is_dir(follow_symlinks=False)
             if is_dir and e.name in SKIP_DIRS:
                 if e.name == ".git":
@@ -119,7 +136,7 @@ def _write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
 
 def run_inventory(roots: Iterable[str | Path], out_dir: str | Path,
                   extra_runtime: Mapping[str, Any] | None = None,
-                  env: Mapping[str, str] | None = None) -> dict:
+                  env: Mapping[str, str] | None = None, release_check: bool = False) -> dict:
     roots = [Path(r).resolve() for r in roots]
     out = Path(out_dir).resolve()
     for r in roots:
@@ -131,13 +148,15 @@ def run_inventory(roots: Iterable[str | Path], out_dir: str | Path,
     git_rows: list[dict] = []
     doc_rows: list[dict] = []
     truncated = False
+    key_files: list[str] = []
+    litellm_configs: list[str] = []
     for root in roots:
         for p, is_dir in _walk(root):
             if len(paths_rows) >= MAX_PATHS:
                 truncated = True
                 break
             try:
-                st = p.stat()
+                st = p.lstat()
             except OSError:
                 continue
             kind = "repo" if (is_dir and p.name == ".git") else ("dir" if is_dir else "file")
@@ -154,6 +173,10 @@ def run_inventory(roots: Iterable[str | Path], out_dir: str | Path,
                 })
                 continue
             suffix = p.suffix.lower()
+            if not is_dir and (suffix in (".key", ".pem") or any(part.lower() == "v4_keys" for part in p.parts)):
+                key_files.append(str(p))
+            if not is_dir and p.name.lower() == "litellm.config.yaml":
+                litellm_configs.append(str(p))
             paths_rows.append({"path": str(p), "kind": kind, "size": 0 if is_dir else st.st_size,
                                "mtime_utc": _iso(st.st_mtime),
                                "note": "sqlite_not_opened" if suffix in SQLITE_SUFFIXES else ""})
@@ -161,6 +184,22 @@ def run_inventory(roots: Iterable[str | Path], out_dir: str | Path,
                 doc_rows.append({"path": str(p), "type": "patch" if suffix in (".patch", ".diff") else "doc",
                                  "size": st.st_size, "mtime_utc": _iso(st.st_mtime), "sha256": _sha256(p)})
 
+    extra = dict(extra_runtime or {})
+    if release_check:
+        agui = None
+        for r in roots:
+            try:
+                m = AGUI_RE.search((r / AGUI_REL).read_text(encoding="utf-8"))
+            except OSError:
+                continue
+            agui = m.group(1) if m else agui
+        matrix = any((r / LEVEL_A_REL).is_file() for r in roots)
+        extra["release_health"] = {
+            "agui_protocol": agui, "level_a_u_matrix_present": matrix,
+            "key_files": key_files, "litellm_configs": litellm_configs,
+            "truncated": truncated,
+            "pass": (not truncated) and agui == AGUI_EXPECTED and matrix and not key_files and not litellm_configs,
+        }
     source = dict(os.environ if env is None else env)
     runtime = {
         "generated_utc": datetime.now(timezone.utc).isoformat(),
@@ -168,7 +207,7 @@ def run_inventory(roots: Iterable[str | Path], out_dir: str | Path,
         "git_version": _git(Path("."), "--version") or shutil.which("git"),
         "subprocess_env": {"GIT_OPTIONAL_LOCKS": "0", "WSL_UTF8": "1"},
         "env": dict(sorted(source.items())),
-        "extra": dict(extra_runtime or {}),
+        "extra": extra,
     }
     runtime = redact(runtime)
 
@@ -204,8 +243,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="hive doctor --inventory")
     ap.add_argument("roots", nargs="+")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--release-check", action="store_true",
+                    help="add runtime.json extra.release_health (AG-UI pin, Level-A matrix, no keys/litellm config)")
     a = ap.parse_args(argv)
-    print(json.dumps(run_inventory(a.roots, a.out), indent=2))
+    print(json.dumps(run_inventory(a.roots, a.out, release_check=a.release_check), indent=2))
     return 0
 
 

@@ -1,0 +1,270 @@
+"""Focus 9 Lane 1: release archive build/refusal, safe extraction, doctor --release-check, clean-folder smoke."""
+from __future__ import annotations
+
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import uuid
+from pathlib import Path
+
+import pytest
+
+from . import doctor_inventory
+from . import release_archive as ra
+
+REPO = Path(__file__).resolve().parents[2]
+HIVE_AI = Path(os.environ.get("HIVE_REPO_ROOT", "D:/Repos/hive-ai"))
+_D_SCRATCH = Path("D:/hive-work/focus9-briefs")
+
+
+@pytest.fixture
+def scratch(tmp_path):
+    """Keep temp artifacts off C: when the Focus 9 scratch dir exists."""
+    if _D_SCRATCH.is_dir():
+        d = _D_SCRATCH / "pytest-lane1" / uuid.uuid4().hex[:10]
+        d.mkdir(parents=True)
+        return d
+    return tmp_path
+
+
+def _git(repo: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                    "-C", str(repo), *args], check=True, capture_output=True)
+
+
+def _tiny_repo(root: Path, extra: dict[str, bytes] | None = None) -> Path:
+    files = {
+        "scaffold/pkg/mod.py": b"VALUE = 1\n",
+        "scaffold/pkg/test_mod.py": b"def test_x():\n    pass\n",
+        "scaffold/ui/a.test.mjs": b"// test\n",
+        "scaffold/v4_runtime/agui_gateway.py": b'AGUI_PROTOCOL = "ag-ui/1.0"\n',
+        "tools/telemetry.py": b"# telemetry\n",
+        "requirements.lock": b"x==1 --hash=sha256:00\n",
+        "docs/genesis-1217/v2/level_a_u_matrix.md": b"# matrix\n",
+        "docs/unrelated.md": b"not packaged\n",
+        **(extra or {}),
+    }
+    for rel, data in files.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "init")
+    (root / "scaffold/pkg/untracked.py").write_bytes(b"NOT_COMMITTED = 1\n")
+    return root
+
+
+def test_build_tiny_repo_deterministic_committed_only(scratch):
+    repo = _tiny_repo(scratch / "repo")
+    a = ra.build_release_archive(repo, scratch / "out1" / "r.tar.gz")
+    b = ra.build_release_archive(repo, scratch / "out2" / "r.tar.gz")
+    assert a["archive_sha256"] == b["archive_sha256"] and a["manifest_sha256"] == b["manifest_sha256"]
+    m = a["manifest"]
+    assert m["schema"] == ra.SCHEMA and m["agui_protocol"] == "ag-ui/1.0"
+    assert set(m["files"]) == {"scaffold/pkg/mod.py", "scaffold/v4_runtime/agui_gateway.py", "tools/telemetry.py",
+                               "requirements.lock", "docs/genesis-1217/v2/level_a_u_matrix.md"}
+    assert m["file_count"] == 5 and list(m["lock_digests"]) == ["requirements.lock"]
+    assert m["license_audit"]["pass"] and m["license_audit"]["forbidden_hits"] == 0
+    assert m["source_commits"]["unified-v3"] and m["source_commits"]["hive-ai"] is None
+    out = scratch / "out1" / "r.tar.gz"
+    assert Path(f"{out}.sha256").read_text().split()[0] == a["archive_sha256"]
+    with tarfile.open(out) as t:
+        names = t.getnames()
+        assert names == sorted(names) and ra.MANIFEST_NAME in names
+        assert all(x.mtime == ra.SOURCE_DATE_EPOCH and x.uid == 0 for x in t.getmembers())
+        assert t.extractfile(ra.MANIFEST_NAME).read() == Path(f"{out}.manifest.json").read_bytes()
+    assert out.read_bytes()[4:8] == b"\x00\x00\x00\x00"  # gzip mtime=0
+
+
+def test_build_tiny_repo_with_hive_ai_and_os_evidence(scratch):
+    repo = _tiny_repo(scratch / "repo")
+    hive = scratch / "hive"
+    for rel in ("src/hive/__init__.py", "README.md"):
+        (hive / rel).parent.mkdir(parents=True, exist_ok=True)
+        (hive / rel).write_bytes(b"# hive\n")
+    _git(hive, "init", "-q")
+    _git(hive, "add", "-A")
+    _git(hive, "commit", "-q", "-m", "h")
+    ev = scratch / "ev"
+    ev.mkdir()
+    (ev / "focus6-sbom.json").write_text("{}")
+    m = ra.build_release_archive(repo, scratch / "o" / "r.tar.gz", hive_ai_root=hive, os_evidence_dir=ev)["manifest"]
+    assert "hive-ai/src/hive/__init__.py" in m["files"] and "hive-ai/README.md" not in m["files"]
+    assert m["source_commits"]["hive-ai"] and list(m["os_evidence_digests"]) == ["focus6-sbom.json"]
+
+
+_PRIV = b"-----BEGIN " + b"RSA PRIVATE KEY-----\nMIIB\n"
+
+
+@pytest.mark.parametrize("rel,data,kind", [
+    ("scaffold/keys/host.key", b"k", "private_key_file"),
+    ("scaffold/certs/x.pem", b"k", "private_key_file"),
+    ("scaffold/state/hive.sqlite", b"x", "sqlite_db"),
+    ("scaffold/state/blob.bin", b"SQLite format 3\x00rest", "sqlite_db"),
+    ("scaffold/.env", b"A=1\n", "env_file"),
+    ("scaffold/cfg/litellm.config.yaml", b"model_list: []\n", "litellm_config"),
+    ("scaffold/pkg/gw.py", b"import litellm\n", "litellm_import"),
+    ("scaffold/pkg/gw2.py", b"from litellm.router import Router\n", "litellm_import"),
+    ("scaffold/pkg/lic.py", ("# License: " + "A" + "GPL-3.0-or-later\n").encode(), "forbidden_string"),
+    ("scaffold/pkg/brand.py", ("NAME = '" + "Mel" + "low'\n").encode(), "forbidden_string"),
+    ("scaffold/pkg/aws.py", b"K = 'AKIA" + b"ABCDEFGHIJKLMNOP'\n", "aws_key"),
+    ("scaffold/pkg/pk.txt", _PRIV, "private_key"),
+    ("scaffold/interface/genesis/HexGenieOS.html", b'<html><META name="HG-Coordinator" content="x"></html>',
+     "hg_coordinator_meta"),
+])
+def test_build_refuses_forbidden_members(scratch, rel, data, kind):
+    repo = _tiny_repo(scratch / "repo", {rel: data})
+    out = scratch / "o" / "r.tar.gz"
+    with pytest.raises(ra.ReleaseRefused) as e:
+        ra.build_release_archive(repo, out)
+    assert any(f["kind"] == kind and f["path"] == rel for f in e.value.findings)
+    assert not out.exists() and not Path(f"{out}.sha256").exists()
+
+
+def test_policy_exceptions_are_narrow():
+    tok = "A" + "GPL-3.0"
+    pinned = "scaffold/adapters_factory/media_3d.py"
+    res = ra.audit_members({pinned: f"X = 1  # {tok}\n".encode()})
+    assert res["forbidden_hits"] == 1  # unpinned content gets no policy exception
+    ok = ra.audit_members({"docs/x.md": f"`0` {tok} hits in the image\n".encode()})
+    assert ok["pass"] and ok["policy_mentions"][0]["reason"] == "audit_mention"
+    unpinned_py = ra.audit_members({"scaffold/pkg/x.py": f"# external {tok} tool\n".encode()})
+    assert not unpinned_py["pass"] and unpinned_py["forbidden_hits"] == 1
+    vendor = ra.VENDOR_DIR + "m.mjs"
+    v = f"// {tok}-or-later.\n".encode()
+    assert ra.audit_members({vendor: v})["forbidden_hits"] == 1
+    notice = f"| `m.mjs` | `src/m.mjs` | `{ra._sha(v)}` |\n".encode()
+    pinned_ok = ra.audit_members({vendor: v, ra.VENDOR_DIR + "NOTICE.md": notice})
+    assert pinned_ok["pass"] and pinned_ok["policy_mentions"][0]["reason"] == "owner_module_notice_pinned"
+    brand = ("mel" + "low").encode()
+    assert ra.audit_members({vendor: v + brand, ra.VENDOR_DIR + "NOTICE.md": notice})["forbidden_hits"] >= 1
+
+
+def _evil_tar(path: Path, kind: str) -> Path:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as t:
+        if kind in ("dotdot", "abs", "drive", "backslash", "dot"):
+            name = {
+                "dotdot": "../escape.py",
+                "abs": "/etc/x.py",
+                "drive": "C:/x.py",
+                "backslash": "a\\..\\x",
+                "dot": "./foo.py",
+            }[kind]
+            ti = tarfile.TarInfo(name)
+            ti.size = 1
+            t.addfile(ti, io.BytesIO(b"x"))
+        else:
+            ti = tarfile.TarInfo("link")
+            ti.type = {"symlink": tarfile.SYMTYPE, "hardlink": tarfile.LNKTYPE, "device": tarfile.CHRTYPE}[kind]
+            ti.linkname = "../../outside"
+            t.addfile(ti)
+    path.write_bytes(buf.getvalue())
+    return path
+
+
+@pytest.mark.parametrize("kind", ["dotdot", "abs", "drive", "backslash", "dot", "symlink", "hardlink", "device"])
+def test_untrusted_tar_refused(scratch, kind):
+    arc = _evil_tar(scratch / f"{kind}.tar.gz", kind)
+    with pytest.raises(ValueError):
+        ra.safe_extract(arc, scratch / "x")
+    res = ra.verify_clean_folder_smoke(arc, scratch / "smoke")
+    assert res["pass"] is False and res["checks"]["extract"]["ok"] is False
+    assert not (scratch.parent / "escape.py").exists()
+
+
+def test_sidecar_mismatch_and_nonempty_install_refused(scratch):
+    repo = _tiny_repo(scratch / "repo")
+    out = scratch / "o" / "r.tar.gz"
+    ra.build_release_archive(repo, out)
+    Path(f"{out}.sha256").write_text("0" * 64 + "  r.tar.gz\n")
+    res = ra.verify_clean_folder_smoke(out, scratch / "s1")
+    assert res["pass"] is False and res["checks"]["archive_sha256"]["ok"] is False
+    (scratch / "s2" / "install").mkdir(parents=True)
+    (scratch / "s2" / "install" / "stale.txt").write_text("x")
+    with pytest.raises(ValueError):
+        ra.safe_extract(out, scratch / "s2" / "install")
+
+
+def test_doctor_release_check(scratch):
+    root = scratch / "src"
+    (root / "scaffold/v4_runtime").mkdir(parents=True)
+    (root / "scaffold/v4_runtime/agui_gateway.py").write_text('AGUI_PROTOCOL = "ag-ui/1.0"\n')
+    (root / "docs/genesis-1217/v2").mkdir(parents=True)
+    (root / "docs/genesis-1217/v2/level_a_u_matrix.md").write_text("# m\n")
+    out = scratch / "out"
+    doctor_inventory.run_inventory([root], out, env={})
+    assert "release_health" not in json.loads((out / "runtime.json").read_text())["extra"]
+    assert doctor_inventory.main([str(root), "--out", str(out), "--release-check"]) == 0
+    h = json.loads((out / "runtime.json").read_text())["extra"]["release_health"]
+    assert h["pass"] is True and h["agui_protocol"] == "ag-ui/1.0" and h["level_a_u_matrix_present"]
+    (root / "scaffold/host.pem").write_text("k")
+    (root / "scaffold/litellm.config.yaml").write_text("x")
+    doctor_inventory.run_inventory([root], out, env={}, release_check=True)
+    h = json.loads((out / "runtime.json").read_text())["extra"]["release_health"]
+    assert h["pass"] is False and len(h["key_files"]) == 1 and len(h["litellm_configs"]) == 1
+    sub = doctor_inventory._env()
+    assert sub["GIT_OPTIONAL_LOCKS"] == "0" and sub["WSL_UTF8"] == "1"
+
+
+@pytest.mark.skipif(not (HIVE_AI / "src" / "hive").is_dir(), reason="hive-ai checkout not present")
+def test_real_repo_release_and_clean_folder_smoke(scratch):
+    out = scratch / "rel"
+    rc = ra.main(["all", "--repo", str(REPO), "--hive-ai", str(HIVE_AI), "--out-dir", str(out),
+                  "--python", sys.executable])
+    smoke = json.loads((out / "focus9-release-smoke.json").read_text())
+    failed = {k: v for k, v in smoke["checks"].items() if not v.get("ok")}
+    assert rc == 0 and smoke["pass"] is True, failed
+    m = json.loads((out / "hexgenie-release.tar.gz.manifest.json").read_text())
+    assert m["schema"] == ra.SCHEMA and m["agui_protocol"] == "ag-ui/1.0" and m["file_count"] == len(m["files"])
+    assert m["license_audit"] == {**m["license_audit"], "pass": True, "zero_litellm": True, "zero_secrets": True,
+                                  "zero_dbs": True, "forbidden_hits": 0}
+    assert all(not p.endswith((".sqlite", ".db", ".key", ".pem", "litellm.config.yaml")) for p in m["files"])
+    assert any(p.startswith("hive-ai/src/hive/") for p in m["files"])
+    c = smoke["checks"]
+    assert c["zero_model_task"]["result"]["model_calls"] == 0 and c["zero_model_task"]["result"]["cost_usd"] == 0.0
+    assert c["graceful_exit_export"]["verify"]["ok"] is True and c["static_audit"]["level_a_u_matrix_present"]
+    assert smoke["archive_sha256"] == Path(f"{out / 'hexgenie-release.tar.gz'}.sha256").read_text().split()[0]
+
+
+def test_smoke_static_audit_fails_when_agui_protocol_stripped(scratch):
+    repo = _tiny_repo(
+        scratch / "repo_no_agui",
+        {"scaffold/v4_runtime/agui_gateway.py": b"# protocol constant removed\n"},
+    )
+    out = scratch / "o_no_agui" / "r.tar.gz"
+    ra.build_release_archive(repo, out)
+    smoke = ra.verify_clean_folder_smoke(out, scratch / "s_no_agui")
+    assert smoke["pass"] is False
+    assert smoke["checks"]["static_audit"]["ok"] is False
+    assert smoke["checks"]["static_audit"]["agui_protocol"] is None
+
+
+def test_doctor_release_check_truncated_and_junction_skipped(scratch, monkeypatch):
+    root = scratch / "src_tj"
+    (root / "scaffold/v4_runtime").mkdir(parents=True)
+    (root / "scaffold/v4_runtime/agui_gateway.py").write_text('AGUI_PROTOCOL = "ag-ui/1.0"\n')
+    (root / "docs/genesis-1217/v2").mkdir(parents=True)
+    (root / "docs/genesis-1217/v2/level_a_u_matrix.md").write_text("# m\n")
+    outside = scratch / "outside_secret"
+    outside.mkdir()
+    (outside / "secret.pem").write_text("SECRET")
+    junc = root / "junc_secret"
+    junc_made = False
+    if sys.platform == "win32":
+        r = subprocess.run(["cmd", "/c", "mklink", "/J", str(junc), str(outside)], capture_output=True)
+        junc_made = r.returncode == 0
+    out = scratch / "out_tj"
+    doctor_inventory.run_inventory([root], out, env={}, release_check=True)
+    h = json.loads((out / "runtime.json").read_text())["extra"]["release_health"]
+    if junc_made:
+        assert not any("secret.pem" in k for k in h["key_files"])
+        assert h["pass"] is True
+    monkeypatch.setattr(doctor_inventory, "MAX_PATHS", 1)
+    doctor_inventory.run_inventory([root], out, env={}, release_check=True)
+    h_trunc = json.loads((out / "runtime.json").read_text())["extra"]["release_health"]
+    assert h_trunc["pass"] is False

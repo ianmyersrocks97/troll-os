@@ -16,7 +16,9 @@ Charter §12 / Owner Ruling 3.1 annotations:
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import urllib.parse
 import urllib.request
 import uuid
@@ -95,6 +97,8 @@ class DirectRouter:
         on_why: Callable[[dict[str, Any]], Any] | None = None,
         transport: Any = None,
         timeout_s: float = 120.0,
+        shadow_artifact: Any = None,
+        user_overrides: dict[str, str] | None = None,
     ):
         self.endpoint = validate_local_endpoint(endpoint)
         self.model = model
@@ -109,9 +113,128 @@ class DirectRouter:
         self.timeout_s = timeout_s
         self.why_log: list[dict[str, Any]] = []
         self.model_calls = 0
+        self.shadow_artifact: Any = shadow_artifact
+        self.shadow_log: list[dict[str, Any]] = []
+        self._user_overrides: dict[str, str] = {}
+        self._override_history: list[dict[str, Any]] = []
+        if user_overrides:
+            for k, v in user_overrides.items():
+                self.set_user_override(k, v, reason="init_user_override", actor="user")
 
     def register_skill(self, name: str, fn: Skill) -> None:
         self.skills[name] = fn
+
+    # ---- shadow mode & B11 user overrides --------------------------------------------------------
+    def set_shadow_artifact(self, artifact: Any) -> None:
+        """Attach or clear a passive shadow LearnedRouterArtifact (never alters routing)."""
+        self.shadow_artifact = artifact
+
+    @staticmethod
+    def _normalize_override_key(key: str) -> str:
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("override key must be a non-empty string")
+        return " ".join(key.strip().lower().split())
+
+    def set_user_override(
+        self,
+        key: str,
+        mode: str,
+        *,
+        reason: str = "user_override",
+        actor: str = "user",
+    ) -> dict[str, Any]:
+        """B11/M3: Set a user-owned routing override. Only actor='user' is permitted."""
+        if actor != "user":
+            raise PermissionError(f"M3: only actor='user' may set user overrides, got {actor!r}")
+        norm_key = self._normalize_override_key(key)
+        if not isinstance(mode, str) or not mode.strip():
+            raise ValueError("override mode must be a non-empty string")
+        norm_mode = mode.strip()
+        if norm_mode not in ("decline", "local-model", "zero-model") and norm_mode not in self.skills:
+            raise ValueError(
+                f"unsupported override mode {mode!r}; expected 'decline', 'local-model', 'zero-model', "
+                f"or a registered skill ({sorted(self.skills)})"
+            )
+        prev = self._user_overrides.get(norm_key)
+        self._user_overrides[norm_key] = norm_mode
+        entry = {
+            "op": "set",
+            "key": norm_key,
+            "mode": norm_mode,
+            "previous_mode": prev,
+            "reason": str(reason),
+            "actor": actor,
+        }
+        self._override_history.append(entry)
+        return dict(entry)
+
+    def undo_user_override(self, *, actor: str = "user") -> dict[str, Any]:
+        """B11/M3: Undo the most recent user override change. Only actor='user' is permitted."""
+        if actor != "user":
+            raise PermissionError(f"M3: only actor='user' may undo user overrides, got {actor!r}")
+        if not self._override_history:
+            return {"undone": False, "key": None, "removed_mode": None, "restored_mode": None}
+        last = self._override_history.pop()
+        key = last["key"]
+        prev_mode = last["previous_mode"]
+        removed_mode = last["mode"]
+        if prev_mode is None:
+            self._user_overrides.pop(key, None)
+        else:
+            self._user_overrides[key] = prev_mode
+        return {
+            "undone": True,
+            "key": key,
+            "removed_mode": removed_mode,
+            "restored_mode": prev_mode,
+        }
+
+    def list_user_overrides(self) -> dict[str, str]:
+        """Return a copy of active normalized user overrides."""
+        return dict(sorted(self._user_overrides.items()))
+
+    def _match_user_override(self, text: str) -> tuple[str, str] | None:
+        if not self._user_overrides or not isinstance(text, str):
+            return None
+        norm_text = " ".join(text.strip().lower().split())
+        if not norm_text:
+            return None
+        if norm_text in self._user_overrides:
+            return norm_text, self._user_overrides[norm_text]
+        for k in sorted(self._user_overrides, key=lambda item: (-len(item), item)):
+            if re.search(rf"(?<!\w){re.escape(k)}(?!\w)", norm_text):
+                return k, self._user_overrides[k]
+        return None
+
+    def _record_shadow(self, action_id: str, text: str, deterministic_mode: str) -> None:
+        """Passively score text with shadow_artifact; never raises and never alters routing."""
+        if self.shadow_artifact is None:
+            return
+        try:
+            from scaffold.learning.learned_router import predict as _shadow_predict
+
+            pred = _shadow_predict(self.shadow_artifact, text, exact_category=False)
+            shadow_label = str(pred["label"])
+            shadow_confidence = float(pred["confidence"])
+            mode_map = {
+                "zero-model": "zero_model",
+                "local-model": "local_model",
+                "declined": "decline",
+                "hosted-cli": "hosted_cli",
+            }
+            det_label = mode_map.get(deterministic_mode, deterministic_mode)
+            self.shadow_log.append({
+                "action_id": action_id,
+                "text_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                "shadow_label": shadow_label,
+                "shadow_confidence": shadow_confidence,
+                "deterministic_mode": deterministic_mode,
+                "disagreed": shadow_label != det_label,
+            })
+            if len(self.shadow_log) > 500:
+                del self.shadow_log[:-500]
+        except Exception:  # noqa: BLE001 - shadow mode must never break deterministic routing
+            return
 
     # ---- why log ---------------------------------------------------------------------------------
     def _why(self, action_id, target, mode, confidence, payload_class, destination, why_line, **extra) -> dict:
@@ -129,8 +252,8 @@ class DirectRouter:
                 return entry["why_line"]
         return "I haven't routed anything yet."
 
-    def _decline(self, action_id, confidence, pc, why_line, reason) -> dict:
-        e = self._why(action_id, "none", "declined", confidence, pc, "none", why_line, reason=reason)
+    def _decline(self, action_id, confidence, pc, why_line, reason, **extra) -> dict:
+        e = self._why(action_id, "none", "declined", confidence, pc, "none", why_line, reason=reason, **extra)
         return {**e, "result": None, "model_calls": 0, "options": list(DECLINE_OPTIONS)}
 
     # ---- the route -------------------------------------------------------------------------------
@@ -149,12 +272,134 @@ class DirectRouter:
         raw_pc = payload_class.strip().lower() if isinstance(payload_class, str) else payload_class
         pc = raw_pc if raw_pc in NEVER_EGRESS_CLASSES else normalize_data_class(payload_class)
 
+        out = self._route_core(
+            text,
+            action_id=action_id,
+            pc=pc,
+            confidence=confidence,
+            hosted_approved=hosted_approved,
+            profile_boundaries=profile_boundaries,
+        )
+        self._record_shadow(action_id, text, out["mode"])
+        return out
+
+    def _route_core(
+        self,
+        text: str,
+        *,
+        action_id: str,
+        pc: str,
+        confidence: float,
+        hosted_approved: bool,
+        profile_boundaries: dict[str, Any] | None,
+    ) -> dict[str, Any]:
+        override = self._match_user_override(text)
+        if override is not None:
+            matched_key, override_mode = override
+            if override_mode == "decline":
+                return self._decline(
+                    action_id,
+                    confidence,
+                    pc,
+                    "You set a routing override to decline this request, so I stopped instead of running a model. "
+                    "You can say think hosted, teach me, or skip.",
+                    "user_override:decline",
+                    override_applied=True,
+                    override_key=matched_key,
+                    override_mode=override_mode,
+                )
+            if override_mode in self.skills:
+                result = self.skills[override_mode](text)
+                if result is not None:
+                    e = self._why(
+                        action_id,
+                        override_mode,
+                        "zero-model",
+                        confidence,
+                        pc,
+                        "on-device",
+                        f"Your override ran the built-in {override_mode} skill first, so no model ran and it cost nothing.",
+                        override_applied=True,
+                        override_key=matched_key,
+                        override_mode=override_mode,
+                    )
+                    return {**e, "result": result, "model_calls": 0}
+            elif override_mode == "zero-model":
+                for name, skill in self.skills.items():
+                    result = skill(text)
+                    if result is not None:
+                        e = self._why(
+                            action_id,
+                            name,
+                            "zero-model",
+                            confidence,
+                            pc,
+                            "on-device",
+                            f"Your zero-model override answered with the built-in {name} skill, so no model ran and it cost nothing.",
+                            override_applied=True,
+                            override_key=matched_key,
+                            override_mode=override_mode,
+                        )
+                        return {**e, "result": result, "model_calls": 0}
+                return self._decline(
+                    action_id,
+                    confidence,
+                    pc,
+                    "Your zero-model override found no matching skill, so I stopped instead of calling a model. "
+                    "You can say think hosted, teach me, or skip.",
+                    "user_override:zero_model_no_skill",
+                    override_applied=True,
+                    override_key=matched_key,
+                    override_mode=override_mode,
+                )
+
+        # Tier 0 deterministic skills always take precedence over non-decline / non-skill overrides (P2 lock).
         for name, skill in self.skills.items():
             result = skill(text)
             if result is not None:
                 e = self._why(action_id, name, "zero-model", confidence, pc, "on-device",
                               f"I answered with the built-in {name} skill, so no model ran and it cost nothing.")
                 return {**e, "result": result, "model_calls": 0}
+
+        if override is not None and override[1] == "local-model":
+            matched_key, override_mode = override
+            if confidence < self.confidence_threshold:
+                return self._decline(
+                    action_id, confidence, pc,
+                    "I wasn't sure enough to answer, so I stopped instead of guessing. "
+                    "You can say think hosted, teach me, or skip.",
+                    "below_confidence",
+                )
+            try:
+                reply = self._local_chat(text)
+            except PermissionError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - unreachable local model is a graceful decline
+                return self._decline(
+                    action_id,
+                    confidence,
+                    pc,
+                    "The local model didn't answer, so I stopped rather than send this anywhere else. "
+                    "You can say think hosted, teach me, or skip.",
+                    f"local_unavailable:{type(exc).__name__}",
+                    override_applied=True,
+                    override_key=matched_key,
+                    override_mode=override_mode,
+                )
+            content = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content")
+            e = self._why(
+                action_id,
+                self.model,
+                "local-model",
+                confidence,
+                pc,
+                self.endpoint,
+                f"Your override asked the local model {self.model} on this machine; nothing left the device and it cost $0.",
+                override_applied=True,
+                override_key=matched_key,
+                override_mode=override_mode,
+            )
+            return {**e, "result": content, "model_calls": 1}
 
         if hosted_approved:
             pb = self.profile_boundaries if profile_boundaries is None else profile_boundaries

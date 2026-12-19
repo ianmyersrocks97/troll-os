@@ -314,8 +314,53 @@ class VramBroker:
         return out
 
 
+# -- model-fit seat scheduling (Focus 9 / Spec v4 §5.1) -----------------------------------------
+def _fit_module():
+    try:
+        from scaffold.gateway import model_fit_trial
+    except ImportError:  # run from a cwd where the repo root is not on sys.path
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        from scaffold.gateway import model_fit_trial
+    return model_fit_trial
+
+
+def load_fit_table(path: "str | Path | None" = None) -> dict:
+    """Read the model-fit table JSON (default scaffold/config/model_fit_table.json)."""
+    import json
+    fit = _fit_module()
+    p = Path(path) if path else fit._REPO_ROOT / fit.DEFAULT_TABLE_PATH
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def can_schedule_seat(seat_id: str, *, fit_table: "dict | None" = None, free_vram_mib: "int | None" = None,
+                      context_tokens: int = 8192, is_idle_or_night: bool = False,
+                      foreground_busy: "bool | None" = None, allow_on_demand: bool = False) -> dict:
+    """Gate a seat through model_fit_trial.select_seat_for_task. Unknown VRAM/foreground fail closed."""
+    fit = _fit_module()
+    if fit_table is None:
+        try:
+            fit_table = load_fit_table()
+        except (OSError, ValueError):
+            fit_table = {}  # missing/corrupt table: built-in Spec v4 roster policy still applies
+    if free_vram_mib is None:
+        dev = sample_device_vram()
+        free_vram_mib = dev["free_mib"] if dev else 0
+    fg_unknown = False
+    if foreground_busy is None:
+        fg = foreground_fullscreen()
+        fg_unknown = fg is None
+        foreground_busy = True if fg is None else fg
+    res = fit.select_seat_for_task(fit_table, role=seat_id, context_tokens=context_tokens,
+                                   free_vram_mib=free_vram_mib, foreground_busy=foreground_busy,
+                                   is_idle_or_night=is_idle_or_night, allow_on_demand=allow_on_demand)
+    if fg_unknown:
+        res["foreground_unknown"] = True
+    return res
+
+
 __all__ = [
     "BASELINE_FIELDS", "DATA_CLASS_MAX", "HANDSFREE_LEVEL", "PDH_COMMAND", "PDH_COUNTER",
-    "UNAVAILABLE", "VramBroker", "WATERMARK_MIB", "baseline_schema", "foreground_fullscreen",
-    "input_idle_seconds", "parse_pdh_lines", "probe_gpu_consumers", "sample_device_vram",
+    "UNAVAILABLE", "VramBroker", "WATERMARK_MIB", "baseline_schema", "can_schedule_seat",
+    "foreground_fullscreen", "input_idle_seconds", "load_fit_table", "parse_pdh_lines",
+    "probe_gpu_consumers", "sample_device_vram",
 ]

@@ -35,6 +35,7 @@ from scaffold.coordinator.role_registry import RoleRegistry  # noqa: E402
 HANDSFREE_LEVEL = "H0"  # Store layer; voice commands arrive in Focus 4
 
 MODES: tuple[str, ...] = ("do", "show", "teach", "reuse")
+OPERATION_KINDS: tuple[str, ...] = ("stage6", "v4_route", "learning", "retention")
 DEFAULT_PARAMS: dict[str, Any] = {
     "fit": "long",
     "size": 1600,
@@ -190,6 +191,57 @@ class TaskStore:
         self._add_task_id(tid)
         return rec
 
+    def record_operation_task(
+        self,
+        *,
+        kind: str,
+        goal: str,
+        role_id: str = "plan",
+        summary: dict[str, Any] | None = None,
+        mode: str = "do",
+    ) -> dict[str, Any]:
+        """Record a finished non-photo operation as a canonical TaskRecord (no files, no run)."""
+        if kind not in OPERATION_KINDS:
+            raise ValueError(f"invalid operation kind {kind!r}")
+        if mode not in MODES:
+            raise ValueError(f"invalid task mode {mode!r}")
+        self.roles.get_role(role_id)
+        clean_goal = _clean_name(goal)
+        if not clean_goal:
+            raise ValueError("operation task needs a non-empty goal")
+        clean_summary = json.loads(json.dumps(summary or {}))  # must be plain JSON
+        now = _now_ms()
+        tid = f"t-{now:x}-{uuid.uuid4().hex[:6]}"
+        rec: dict[str, Any] = {
+            "v": 1,
+            "id": tid,
+            "rev": 1,
+            "kind": kind,
+            "goal": clean_goal,
+            "mode": mode,
+            "role_id": role_id,
+            "presenter": self.roles.get_presenter(),
+            "tile_id": None,
+            "created": now,
+            "updated": now,
+            "summary": clean_summary,
+            "outputs": [],
+            "inputs": {"files": [], "params": {}},
+            "authorized": [],
+            "events": [
+                {"seq": 1, "at": now, "kind": "recorded", "data": {"kind": kind, "mode": mode, "role_id": role_id}}
+            ],
+            "trimmed": 0,
+            "corrections": [],
+            "versions": [],
+            "recovery": {"mode": mode, "step": "recorded", "version": 1},
+            "teach_steps": [],
+            "run": None,
+        }
+        self.store.set(f"task/{tid}", rec)
+        self._add_task_id(tid)
+        return rec
+
     def get_task(self, task_id: str) -> dict[str, Any]:
         if not _VALID_ID_RE.fullmatch(task_id):
             raise ValueError("invalid task_id")
@@ -214,7 +266,8 @@ class TaskStore:
             raise Fenced(f"stale task revision {expected_rev} != {cur['rev']}")
         rec["rev"] = int(cur["rev"]) + 1
         rec["updated"] = _now_ms()
-        rec["teach_steps"] = _explain_steps(rec["inputs"]["params"])
+        if rec.get("kind") in ("photo", "batch") and (rec.get("inputs") or {}).get("params"):
+            rec["teach_steps"] = _explain_steps(rec["inputs"]["params"])
         self.store.set(f"task/{tid}", rec)
         return rec
 
@@ -224,6 +277,8 @@ class TaskStore:
 
     def add_input_bytes(self, task_id: str, filename: str, raw_bytes: bytes) -> dict[str, Any]:
         rec = self.get_task(task_id)
+        if rec.get("kind") in OPERATION_KINDS:
+            raise ValueError("operation tasks do not support photo batch operations")
         if self.is_revoked(rec):
             raise PermissionError("Task authorization has been revoked")
         if len(raw_bytes) == 0 or len(raw_bytes) > MAX_INPUT_BYTES:
@@ -314,6 +369,8 @@ class TaskStore:
     def prepare_batch_run(self, task_id: str) -> dict[str, Any]:
         """Initialize or prepare a durable batch run inside TaskRecord + forge/<job> chain."""
         rec = self.get_task(task_id)
+        if rec.get("kind") in OPERATION_KINDS:
+            raise ValueError("operation tasks do not support photo batch operations")
         if self.is_revoked(rec):
             raise PermissionError("Task authorization has been revoked")
         files = rec["inputs"]["files"]
@@ -501,6 +558,8 @@ class TaskStore:
     def create_tile_from_task(self, task_id: str, name: str, editable: list[str] | None = None) -> dict[str, Any]:
         """Convert a TaskRecord's verified workflow into a reusable Forge Tile (Focus 2.4, §4B)."""
         rec = self.get_task(task_id)
+        if rec.get("kind") in OPERATION_KINDS:
+            raise ValueError("operation tasks do not support photo batch operations")
         clean_name = _clean_name(name, 60)
         if not clean_name:
             raise ValueError("Forge tile needs a non-empty name")
