@@ -129,3 +129,35 @@ def test_f15_real_server_stop_guest_and_m3_enforcement(tmp_path: Path) -> None:
     assert c.post("/api/f15/photo/pipeline", json={"src_path": "in.png", "dst_path": "s.png", "ops": []}, headers=tok).status_code == 423
     assert c.post("/api/f15/video/proxy", json={"src_path": "in.png", "dst_path": "p.mp4"}, headers=tok).status_code == 423
     assert c.post("/api/f15/mediagen/generate", json={"prompt": "mountains", "backend": "offline_svg", "output_dir": "s"}, headers=tok).status_code == 423
+
+
+def test_f15_live_routes_match_guest_journey_schema(tmp_path: Path) -> None:
+    import importlib.util
+
+    journeys_path = (
+        Path(__file__).resolve().parents[2]
+        / "os-image"
+        / "debian13_desktop"
+        / "guest"
+        / "focus6_journeys.py"
+    )
+    spec = importlib.util.spec_from_file_location("focus6_journeys_f15_parity", journeys_path)
+    assert spec is not None and spec.loader is not None
+    journeys = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(journeys)
+
+    c, _ = _make_client(tmp_path)
+    tok = {"X-HG-Token": "f15-test-tok"}
+    for name, method, path, body, req_keys, req_types in journeys.F15_ROUTES:
+        resp = c.request(method, path, json=body, headers=tok)
+        assert resp.status_code == 200, f"{name}: HTTP {resp.status_code} {resp.text}"
+        data = resp.json()
+        assert data.get("ok") is True, f"{name}: ok={data.get('ok')!r}"
+        missing = [k for k in req_keys if k not in data]
+        assert not missing, f"{name}: missing keys {missing} in {sorted(data)}"
+        bad_types = [
+            f"{k}:{type(data[k]).__name__}"
+            for k, expected in req_types.items()
+            if k in data and not isinstance(data[k], expected)
+        ]
+        assert not bad_types, f"{name}: bad types {bad_types}"

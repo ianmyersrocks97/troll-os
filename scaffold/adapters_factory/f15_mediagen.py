@@ -1483,6 +1483,7 @@ def mediagen_status(
     wan_info = wan.inspect_installation(platform_name=platform_name)
     return {
         "ok": True,
+        "tool": "f15_mediagen",
         "module": "adapters_factory.f15_mediagen",
         "spec_status": "declarative_target_spec",
         "coordinator_sockets_required": 0,
