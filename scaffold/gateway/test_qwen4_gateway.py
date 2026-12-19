@@ -77,7 +77,8 @@ def test_hardware_profile_schema_and_measured_workstation_facts():
 
     assert data["ports"] == {
         "lm_studio": 1234,
-        "litellm": 4000,
+        "litellm": None,
+        "litellm_retired_3_1": True,
         "llama_swap": 8080,
         "strata": 8081,
         "ollama": 11434,
@@ -312,8 +313,7 @@ def test_qwen4_and_strata_zero_cost_in_g1_and_cli_bridge(tmp_path, model):
         "choices": [{"message": {"role": "assistant", "content": "ok"}, "finish_reason": "stop"}],
         "usage": {"prompt_tokens": 10, "completion_tokens": 5},
     }
-    with mock.patch.object(g1_live_llm, "chat_completion", return_value=fake_reply), \
-            mock.patch.object(g1_live_llm.hive_wincred, "read", return_value="sk-fake"):
+    with mock.patch.object(g1_live_llm, "chat_completion", return_value=fake_reply):
         res = g1_live_llm.run_live_llm(store_root, ledger_path, model, "ping")
     assert res["cost_usd"] == 0.0
     ledger = g1_live_llm.usage_ledger.UsageLedger(ledger_path, g1_live_llm.PRICING)
@@ -404,3 +404,21 @@ def test_exclusive_strata_session_order_fail_closed_and_restore(tmp_path):
             "llama-swap-unload",
             "lmstudio-restore",
         ]
+
+
+# --------------------------------------------------------------------------- Owner Ruling 3.1 LiteLLM retirement
+
+
+def test_launch_gateway_litellm_retired_and_llama_swap_kept():
+    import launch_gateway
+
+    with mock.patch.object(launch_gateway, "_spawn") as spawn:
+        with pytest.raises(RuntimeError, match=r"Owner Ruling 3\.1.*:8080.*:8081.*v4_runtime/router\.py"):
+            launch_gateway.start_gateway()
+        spawn.assert_not_called()
+    assert not hasattr(launch_gateway, "master_key")
+    with mock.patch.object(launch_gateway, "_spawn", return_value=(mock.Mock(pid=1), Path("x.log"))) as spawn, \
+            mock.patch.object(launch_gateway, "_wait", return_value=200):
+        launch_gateway.start_swap()
+    name, argv, _env = spawn.call_args[0]
+    assert name == "llama-swap" and "127.0.0.1:8080" in argv

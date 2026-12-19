@@ -152,15 +152,36 @@ test('Stage 6 Live Browser E2E: Profiles, Covers (M61), Planning & AG-UI hook', 
   await page.press('#command', 'Enter')
   await page.waitForSelector('#hgMealPlanBtn')
 
+  await page.fill('#hgMealHouseholdInput', '3')
+  await page.fill('#hgMealBudgetInput', '140')
+  await page.fill('#hgMealMaxPrepInput', '45')
+  await page.fill('#hgMealDietInput', 'peanuts')
   await page.fill('#hgMealPantryInput', 'oats, rice')
   await page.click('#hgMealPlanBtn')
-  await page.waitForFunction(() => document.querySelector('#hgMealOut')?.textContent?.includes('Offline Meal Plan'))
+  await page.waitForFunction(() => {
+    const t = document.querySelector('#hgMealOut')?.textContent || ''
+    return t.includes('Offline Meal Plan') && t.includes('Total:') && t.includes('Shopping:')
+  })
   await page.click('#hgMealSwapBtn')
   await page.waitForFunction(() => document.querySelector('#hgMealOut')?.textContent?.includes('Swapped Meal'))
 
+  await page.fill('#hgDailyIcsInput', [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'BEGIN:VEVENT',
+    'UID:f8-e2e-1@hexgenie.local',
+    'DTSTART:20261218T100000',
+    'DTEND:20261218T110000',
+    'SUMMARY:Design Sync',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n'))
   await page.fill('#hgDailyTasksInput', 'Walk dog, Check backups')
   await page.click('#hgDailyPlanBtn')
-  await page.waitForFunction(() => document.querySelector('#hgDailyOut')?.textContent?.includes('BEGIN:VCALENDAR'))
+  await page.waitForFunction(() => {
+    const t = document.querySelector('#hgDailyOut')?.textContent || ''
+    return t.includes('BEGIN:VCALENDAR') && t.includes('Design Sync')
+  })
 
   await page.fill('#hgProjectGoalInput', 'Build solar shed')
   await page.click('#hgProjectPlanBtn')
@@ -168,16 +189,39 @@ test('Stage 6 Live Browser E2E: Profiles, Covers (M61), Planning & AG-UI hook', 
     const t = document.querySelector('#hgProjectOut')?.textContent || ''
     return t.includes('Project DAG · Build solar shed') && t.includes('Next actions')
   })
+  await page.fill('#hgProjectMilestoneInput', 'Foundation')
+  await page.click('#hgProjectAddMilestoneBtn')
+  await page.waitForFunction(() => document.querySelector('#hgProjectOut')?.textContent?.includes('Foundation'))
+  await page.fill('#hgProjectTaskTitleInput', 'Pour concrete pad')
+  await page.fill('#hgProjectTaskDeliverableInput', 'pad-spec.pdf')
+  await page.click('#hgProjectAddTaskBtn')
+  await page.waitForFunction(() => document.querySelector('#hgProjectOut')?.textContent?.includes('Pour concrete pad'))
+  await page.click('#hgProjectZoomBtn')
+  await page.waitForFunction(() => {
+    const t = document.querySelector('#hgProjectZoomOut')?.textContent || ''
+    return t.includes('Pour concrete pad') && t.includes('Foundation') && t.includes('pad-spec.pdf')
+  })
 
   await page.click('#hgMomStatusBtn')
   await page.waitForFunction(() => document.querySelector('#hgMomOut')?.textContent?.includes('Blocked: MOM Inc resource catalog not attached.'))
   const planEndText = await page.textContent('#hgPlanEnd')
   assert.equal(planEndText.trim(), 'End of plan.')
 
-  // 4. AG-UI 1.0 client state hook invariant
+  // 4. AG-UI 1.0 client state hook invariant + C2 live SSE seq advance
+  const seqBefore = await page.evaluate(() => window.genieAgUi?.state?.seq ?? -1)
+  assert.ok(seqBefore >= 0, `unexpected initial genieAgUi seq: ${seqBefore}`)
+  await page.evaluate(async ({baseUrl, token}) => {
+    await fetch(baseUrl + '/api/harmonia/state', {
+      method: 'POST',
+      headers: {'X-HG-Token': token, 'Content-Type': 'application/json'},
+      body: JSON.stringify({manual_lock: false}),
+    })
+  }, {baseUrl: srv.baseUrl, token})
+  await page.waitForFunction(prev => (window.genieAgUi?.state?.seq ?? -1) > prev, seqBefore)
   const agui = await page.evaluate(() => window.genieAgUi?.state ?? null)
   assert.ok(agui && agui.protocol === 'ag-ui/1.0', `unexpected genieAgUi state: ${JSON.stringify(agui)}`)
   assert.ok(ORB_STATES.has(agui.orbState), `invalid orbState: ${agui.orbState}`)
+  assert.ok(agui.seq > seqBefore, `expected AG-UI SSE seq to advance past ${seqBefore}, got ${agui.seq}`)
 
   assert.deepEqual(pageErrors, [], 'zero page/console errors during live Stage 6 session')
 })

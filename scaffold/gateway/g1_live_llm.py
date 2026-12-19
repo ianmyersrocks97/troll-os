@@ -2,8 +2,9 @@
 
 Connects arbitrary non-fixture user goals to the canonical HIVE Store
 (goal_runner.make_contract + Store + usage_ledger.UsageLedger) and to a
-local OpenAI-compatible gateway (http://127.0.0.1:4000/v1, or loopback
-:8080/v1 / :1234/v1).
+local OpenAI-compatible server (llama-swap http://127.0.0.1:8080/v1, or loopback
+Strata :8081/v1 / LM Studio :1234/v1 / Ollama :11434/v1). Host LiteLLM (:4000) is
+retired per Owner Ruling 3.1 and refused.
 
 Zero fixture allowlists, no harbor/orchard hardcoding, no closed logit-trie.
 Strict loopback-only endpoint validation, performed before any network or
@@ -35,7 +36,6 @@ _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 import gwenv  # noqa: E402
-import hive_wincred  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -47,9 +47,9 @@ if str(hive_root.HIVE_SRC) not in sys.path:
 from hive import goal_runner, storage, usage_ledger  # noqa: E402
 
 DEFAULT_DELIVERABLE = "group_summary"
-DEFAULT_ENDPOINT = "http://127.0.0.1:4000/v1"
+DEFAULT_ENDPOINT = "http://127.0.0.1:8080/v1"
 LOOPBACK_HOSTNAMES = ("127.0.0.1", "localhost", "::1")
-LITELLM_PORT = 4000
+RETIRED_LITELLM_PORT = 4000  # Owner Ruling 3.1: refused, never a default
 RECEIPT_PREFIX = "g1/live"
 MAX_PROMPT_CHARS = 2000
 _NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -75,25 +75,20 @@ def validate_endpoint(endpoint: str) -> urllib.parse.ParseResult:
         raise PermissionError("g1 bridge requires http scheme, got %r" % (parsed.scheme,))
     if parsed.hostname not in LOOPBACK_HOSTNAMES:
         raise PermissionError("g1 bridge is loopback-only; %r refused" % (parsed.hostname,))
+    if parsed.port == RETIRED_LITELLM_PORT:
+        raise PermissionError(
+            "Host LiteLLM (:4000) retired per Owner Ruling 3.1; use llama-swap :8080 or Strata :8081"
+        )
     return parsed
 
 
 def resolve_api_key(parsed: urllib.parse.ParseResult, api_key: str | None) -> str | None:
-    """Bearer token for LiteLLM :4000 from Windows Credential Manager.
+    """Optional caller-supplied bearer token; direct loopback backends need none.
 
+    Owner Ruling 3.1 retired the LiteLLM :4000 key path, so Credential Manager is never read here.
     Never printed, logged, returned or persisted in the Store or ledger.
-    Direct loopback backends (:8080, :1234) need no key.
     """
-    if api_key is not None:
-        return api_key
-    if parsed.port == LITELLM_PORT:
-        key = hive_wincred.read(gwenv.CRED_TARGET)
-        if key is None:
-            raise PermissionError(
-                "no LiteLLM bearer credential in Windows Credential Manager: %s" % gwenv.CRED_TARGET
-            )
-        return key
-    return None
+    return api_key
 
 
 def image_part(image_path: str | Path) -> dict[str, Any]:

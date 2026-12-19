@@ -42,7 +42,7 @@ EXECUTABLE_KEYS = (
     "script", "onclick", "onload", "handler", "href", "src", "url", "uri", "fetch", "exec", "eval",
     "code", "html", "import", "endpoint", "webhook",
 )
-_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u00ad]")
+_ZERO_WIDTH_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u00ad\u034f\u180e]")
 EXECUTABLE_TEXT = re.compile(
     r"(?i)(<\s*/?\s*[a-z!]|(?<![a-z0-9])(javascript|vbscript|data|blob|file):|[a-z][a-z0-9+.-]*://|//\s*[a-z0-9]|"
     r"\bon[a-z]+\s*=|\beval\s*\(|\bfunction\s*\(|=>|\$\{|\{\{|\bimport\s*\(|\brequire\s*\(|\bfetch\s*\()"

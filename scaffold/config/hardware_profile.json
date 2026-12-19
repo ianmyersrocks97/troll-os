@@ -99,7 +99,8 @@
   },
   "ports": {
     "lm_studio": 1234,
-    "litellm": 4000,
+    "litellm": null,
+    "litellm_retired_3_1": true,
     "llama_swap": 8080,
     "strata": 8081,
     "ollama": 11434

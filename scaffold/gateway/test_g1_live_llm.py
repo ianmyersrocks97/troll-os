@@ -42,12 +42,12 @@ def _fake_chat(content="live reply text", usage=None, model="incumbent"):
 class TestEndpointValidation(unittest.TestCase):
     def test_loopback_endpoints_accepted(self):
         for ep in (
-            "http://127.0.0.1:4000/v1",
             "http://127.0.0.1:8080/v1",
+            "http://127.0.0.1:8081/v1",
             "http://127.0.0.1:1234/v1",
-            "http://localhost:4000/v1",
+            "http://127.0.0.1:11434/v1",
             "http://localhost:8080/v1",
-            "http://[::1]:4000/v1",
+            "http://[::1]:8080/v1",
         ):
             p = validate_endpoint(ep)
             self.assertEqual(p.scheme, "http")
@@ -63,6 +63,17 @@ class TestEndpointValidation(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 validate_endpoint(ep)
 
+    def test_retired_litellm_4000_refused_citing_owner_ruling_3_1(self):
+        self.assertEqual(DEFAULT_ENDPOINT, "http://127.0.0.1:8080/v1")
+        for ep in ("http://127.0.0.1:4000/v1", "http://localhost:4000/v1", "http://[::1]:4000/v1"):
+            with self.assertRaisesRegex(PermissionError, "Owner Ruling 3.1"):
+                validate_endpoint(ep)
+        store_root, ledger_path = _temp_paths()
+        with patch.object(g1, "chat_completion") as mock_chat:
+            with self.assertRaises(PermissionError):
+                run_live_llm(store_root, ledger_path, "incumbent", "hi", endpoint="http://127.0.0.1:4000/v1")
+        mock_chat.assert_not_called()
+
 
 class TestCredentialHandling(unittest.TestCase):
     def test_key_not_persisted_or_returned(self):
@@ -74,10 +85,8 @@ class TestCredentialHandling(unittest.TestCase):
             captured["key"] = key
             return _fake_chat()
 
-        with patch.object(g1, "chat_completion", side_effect=fake_chat), patch.object(
-            g1.hive_wincred, "read", return_value="sk-fake-credential"
-        ):
-            result = run_live_llm(store_root, ledger_path, "incumbent", "hello world")
+        with patch.object(g1, "chat_completion", side_effect=fake_chat):
+            result = run_live_llm(store_root, ledger_path, "incumbent", "hello world", api_key="sk-fake-credential")
 
         self.assertNotIn("api_key", result)
         self.assertEqual(result["cost_usd"], 0.0)
@@ -98,11 +107,12 @@ class TestCredentialHandling(unittest.TestCase):
         ledger_text = Path(ledger_path).read_text(encoding="utf-8") if ledger_path.exists() else ""
         self.assertNotIn("sk-fake-credential", ledger_text)
 
-    def test_credential_required_for_4000_when_missing(self):
-        store_root, ledger_path = _temp_paths()
-        with patch.object(g1.hive_wincred, "read", return_value=None):
-            with self.assertRaises(PermissionError):
-                run_live_llm(store_root, ledger_path, "incumbent", "hello world")
+    def test_default_endpoint_needs_no_key(self):
+        parsed = validate_endpoint(DEFAULT_ENDPOINT)
+        self.assertIsNone(resolve_api_key(parsed, None))
+        self.assertEqual(resolve_api_key(parsed, "sk-explicit"), "sk-explicit")
+        self.assertFalse(hasattr(g1, "hive_wincred"))
+        self.assertFalse(hasattr(g1, "LITELLM_PORT"))
 
     def test_explicit_key_skips_credential_manager(self):
         store_root, ledger_path = _temp_paths()
@@ -112,17 +122,13 @@ class TestCredentialHandling(unittest.TestCase):
             read_called["n"] += 1
             raise AssertionError("credential manager must not be consulted when an explicit key is passed")
 
-        with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat()), patch.object(
-            g1.hive_wincred, "read", side_effect=fake_read
-        ):
+        with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat()):
             run_live_llm(store_root, ledger_path, "incumbent", "hello world", api_key="sk-explicit")
         self.assertEqual(read_called["n"], 0)
 
     def test_direct_backends_do_not_require_key(self):
         store_root, ledger_path = _temp_paths()
-        with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat()), patch.object(
-            g1.hive_wincred, "read", side_effect=lambda target: (_ for _ in ()).throw(AssertionError("read called"))
-        ):
+        with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat()):
             run_live_llm(store_root, ledger_path, "nanbeige4.3-3b", "hi", endpoint="http://127.0.0.1:8080/v1")
             run_live_llm(store_root, ledger_path, "qwen3.8-27b-vl", "hi", endpoint="http://127.0.0.1:1234/v1")
 
@@ -130,9 +136,7 @@ class TestCredentialHandling(unittest.TestCase):
 class TestFreeTextAndMultimodal(unittest.TestCase):
     def test_arbitrary_free_text_persists(self):
         store_root, ledger_path = _temp_paths()
-        with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat()), patch.object(
-            g1.hive_wincred, "read", return_value="sk-fake"
-        ):
+        with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat()):
             result = run_live_llm(
                 store_root, ledger_path, "incumbent", "Explain quantum computing in one sentence"
             )
@@ -177,9 +181,7 @@ class TestFreeTextAndMultimodal(unittest.TestCase):
             return _fake_chat()
 
         store_root, ledger_path = _temp_paths()
-        with patch.object(g1, "chat_completion", side_effect=fake_chat), patch.object(
-            g1.hive_wincred, "read", return_value="sk-fake"
-        ):
+        with patch.object(g1, "chat_completion", side_effect=fake_chat):
             run_live_llm(store_root, ledger_path, "local-vlm", "describe this", image_path=str(png_path))
 
         body = captured["body"]
@@ -207,9 +209,7 @@ class TestFreeTextAndMultimodal(unittest.TestCase):
             return _fake_chat()
 
         store_root, ledger_path = _temp_paths()
-        with patch.object(g1, "chat_completion", side_effect=fake_chat), patch.object(
-            g1.hive_wincred, "read", return_value="sk-fake"
-        ):
+        with patch.object(g1, "chat_completion", side_effect=fake_chat):
             run_live_llm(
                 store_root,
                 ledger_path,
@@ -227,9 +227,7 @@ class TestUsageLedgerZeroSpend(unittest.TestCase):
     def test_every_model_priced_at_zero_and_chain_verifies(self):
         for model in sorted(PRICING):
             store_root, ledger_path = _temp_paths()
-            with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat(model=model)), patch.object(
-                g1.hive_wincred, "read", return_value="sk-fake"
-            ):
+            with patch.object(g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat(model=model)):
                 run_live_llm(store_root, ledger_path, model, "prompt for " + model)
             ledger = g1.usage_ledger.UsageLedger(ledger_path, PRICING)
             self.assertTrue(ledger.verify_chain())
@@ -259,9 +257,7 @@ class TestUsageLedgerZeroSpend(unittest.TestCase):
 class TestErrorRecordingInFinally(unittest.TestCase):
     def test_failure_records_usage_and_verifies_chain(self):
         store_root, ledger_path = _temp_paths()
-        with patch.object(g1, "chat_completion", side_effect=_GatewayError("upstream refused")), patch.object(
-            g1.hive_wincred, "read", return_value="sk-fake"
-        ):
+        with patch.object(g1, "chat_completion", side_effect=_GatewayError("upstream refused")):
             with self.assertRaises(_GatewayError):
                 run_live_llm(store_root, ledger_path, "incumbent", "this will fail")
 
@@ -282,9 +278,7 @@ class TestErrorRecordingInFinally(unittest.TestCase):
 
     def test_store_receipt_records_error_without_key(self):
         store_root, ledger_path = _temp_paths()
-        with patch.object(g1, "chat_completion", side_effect=RuntimeError("boom")), patch.object(
-            g1.hive_wincred, "read", return_value="sk-secret"
-        ):
+        with patch.object(g1, "chat_completion", side_effect=RuntimeError("boom")):
             with self.assertRaises(RuntimeError):
                 run_live_llm(store_root, ledger_path, "incumbent", "fail")
         store = g1.storage.Store(store_root)
@@ -301,7 +295,7 @@ class TestErrorRecordingInFinally(unittest.TestCase):
         store_root, ledger_path = _temp_paths()
         with patch.object(g1, "_persist", side_effect=OSError("disk full")), patch.object(
             g1, "chat_completion", side_effect=lambda *a, **k: _fake_chat()
-        ), patch.object(g1.hive_wincred, "read", return_value="sk-fake"):
+        ):
             with self.assertRaises(OSError):
                 run_live_llm(store_root, ledger_path, "incumbent", "persist will fail")
 

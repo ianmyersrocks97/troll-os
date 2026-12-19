@@ -64,7 +64,10 @@ cp /payload/certs/dev.cert.pem /t/etc/rauc/keyring.pem; chmod 644 /t/etc/rauc/ke
 printf '%s\n' "$(sha256sum /payload/payload.tar | cut -c1-32)" > /t/etc/machine-id
 chroot /t systemctl set-default multi-user.target
 chroot /t systemctl enable hexgenie-apparmor-load.service hexgenie-coordinator.service \
-  hexgenie-sway.service hexgenie-healthcheck.service hexgenie-focus6-proof.service
+  hexgenie-sway.service hexgenie-healthcheck.service
+if [ -f /t/etc/systemd/system/hexgenie-focus6-proof.service ]; then
+  chroot /t systemctl enable hexgenie-focus6-proof.service
+fi
 chroot /t systemctl mask systemd-firstboot.service apt-daily.timer apt-daily-upgrade.timer e2scrub_reap.service 2>/dev/null || true
 chroot /t apparmor_parser -Q -K /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway
 chroot /t update-initramfs -c -k $KVER >/dev/null 2>&1 || chroot /t update-initramfs -u -k $KVER >/dev/null
@@ -86,6 +89,10 @@ CUR=grub; step $CUR
 mount /dev/vda2 /t/mnt/bootpart
 chroot /t grub-install --target=i386-pc --boot-directory=/mnt/bootpart --modules="part_gpt ext2" /dev/vda > /art/grub-install.log 2>&1
 cp /t/boot/grub/grub.cfg /t/mnt/bootpart/grub/grub.cfg
+# RAUC ORDER warning ("Failed getting primary slot ... No bootable slot found in ORDER") is inherent to a TRY boot:
+# grub.cfg saves <slot>_TRY=1 before boot and RAUC's primary lookup needs OK=1 && TRY=0. Boot 1 = ORDER "A B",
+# A_TRY=1, B_OK=0; boot 3 = ORDER "B A", A_TRY=1, B_OK=1 B_TRY=1. Seeds below stay unchanged (TRY must not be
+# pre-cleared); healthcheck.py marks via D-Bus Mark(good, booted) with `rauc status mark-good` as fallback.
 chroot /t grub-editenv /mnt/bootpart/grub/grubenv create
 chroot /t grub-editenv /mnt/bootpart/grub/grubenv set ORDER="A B" A_OK=1 B_OK=0 A_TRY=0 B_TRY=0
 GRUBENV=$(chroot /t grub-editenv /mnt/bootpart/grub/grubenv list | tr '\n' ' ')

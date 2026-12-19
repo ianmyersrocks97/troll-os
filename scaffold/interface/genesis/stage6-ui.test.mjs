@@ -133,9 +133,13 @@ test('all required section and control element ids exist', () => {
     'hgCoverRemixNameInput', 'hgCoverRemixAuthorInput', 'hgCoverRemixBtn',
     'hgCoverExportBtn', 'hgCoversOut', 'hgCoverActionOut',
     's6-planning',
+    'hgMealHouseholdInput', 'hgMealBudgetInput', 'hgMealMaxPrepInput', 'hgMealDietInput',
     'hgMealPantryInput', 'hgMealSwapSlotInput', 'hgMealPlanBtn', 'hgMealSwapBtn', 'hgMealOut',
-    'hgDailyEnergySelect', 'hgDailyTasksInput', 'hgDailyPlanBtn', 'hgDailyOut',
-    'hgProjectGoalInput', 'hgProjectPlanBtn', 'hgProjectOut',
+    'hgDailyEnergySelect', 'hgDailyTasksInput', 'hgDailyIcsInput', 'hgDailyPlanBtn', 'hgDailyOut',
+    'hgProjectGoalInput', 'hgProjectPlanBtn',
+    'hgProjectMilestoneInput', 'hgProjectAddMilestoneBtn',
+    'hgProjectTaskTitleInput', 'hgProjectTaskDepsInput', 'hgProjectTaskDeliverableInput', 'hgProjectAddTaskBtn',
+    'hgProjectZoomSelect', 'hgProjectZoomBtn', 'hgProjectZoomOut', 'hgProjectOut',
     'hgMomQueryInput', 'hgMomStatusBtn', 'hgMomOut', 'hgPlanEnd',
   ]
   for (const id of ids) {
@@ -569,7 +573,9 @@ test('guard: live coordinator with missing methods says offline and never throws
   const buttons = [
     'hgProfilesRefreshBtn', 'hgProfileRuleSaveBtn', 'hgProfileSwitchBtn', 'hgGuestToggleBtn',
     'hgCoversListBtn', 'hgCoverApplyBtn', 'hgCoverRemixBtn', 'hgCoverExportBtn',
-    'hgMealPlanBtn', 'hgMealSwapBtn', 'hgDailyPlanBtn', 'hgProjectPlanBtn', 'hgMomStatusBtn',
+    'hgMealPlanBtn', 'hgMealSwapBtn', 'hgDailyPlanBtn',
+    'hgProjectPlanBtn', 'hgProjectAddMilestoneBtn', 'hgProjectAddTaskBtn', 'hgProjectZoomBtn',
+    'hgMomStatusBtn',
   ]
   for (const id of buttons) {
     document.getElementById('notice').textContent = ''
@@ -603,7 +609,9 @@ test('offline file:// graceful dormancy never throws and keeps honest markers', 
   const buttons = [
     'hgProfilesRefreshBtn', 'hgProfileRuleSaveBtn', 'hgProfileSwitchBtn', 'hgGuestToggleBtn',
     'hgCoversListBtn', 'hgCoverApplyBtn', 'hgCoverRemixBtn', 'hgCoverExportBtn',
-    'hgMealPlanBtn', 'hgMealSwapBtn', 'hgDailyPlanBtn', 'hgProjectPlanBtn', 'hgMomStatusBtn',
+    'hgMealPlanBtn', 'hgMealSwapBtn', 'hgDailyPlanBtn',
+    'hgProjectPlanBtn', 'hgProjectAddMilestoneBtn', 'hgProjectAddTaskBtn', 'hgProjectZoomBtn',
+    'hgMomStatusBtn',
   ]
   for (const id of buttons) {
     await document.getElementById(id).click() // must not throw
@@ -644,7 +652,9 @@ test('rejected coordinator calls are caught cleanly without throwing', async () 
   for (const id of [
     'hgProfilesRefreshBtn', 'hgProfileRuleSaveBtn', 'hgProfileSwitchBtn', 'hgGuestToggleBtn',
     'hgCoversListBtn', 'hgCoverApplyBtn', 'hgCoverRemixBtn', 'hgCoverExportBtn',
-    'hgMealPlanBtn', 'hgMealSwapBtn', 'hgDailyPlanBtn', 'hgProjectPlanBtn', 'hgMomStatusBtn',
+    'hgMealPlanBtn', 'hgMealSwapBtn', 'hgDailyPlanBtn',
+    'hgProjectPlanBtn', 'hgProjectAddMilestoneBtn', 'hgProjectAddTaskBtn', 'hgProjectZoomBtn',
+    'hgMomStatusBtn',
   ]) {
     await document.getElementById(id).click()
   }
@@ -737,4 +747,337 @@ test('Charter M7 & static safety: zero innerHTML, zero network fetches, zero gam
     !/\bxp\b|streak|countdown|leaderboard|trophy|achievement|daily bonus/i.test(allRendered),
     'zero M7 gamification copy in rendered panels'
   )
+})
+
+test('Rank 19 meal planner controls, payload shape, and cost/prep summary rendering', async () => {
+  const calls = []
+  const ctx = {
+    coordinator: {
+      isLive: () => true,
+      mealPlan: async (payload) => {
+        calls.push(payload)
+        return {
+          id: 'mp_r19',
+          household_size: payload.household_size,
+          budget_usd: payload.budget_usd,
+          max_prep_min: payload.max_prep_min,
+          total_cost_usd: 42.5,
+          shopping_cost_usd: 31.25,
+          prep_total_min: 175,
+          prep_schedule: [
+            { day: 'mon', recipe_id: 'lentil-soup', prep_min: 35 },
+            { day: 'tue', recipe_id: 'chickpea-curry', prep_min: 30 },
+          ],
+          shopping_list: { lentils_g: 360, carrot: 2 },
+        }
+      },
+    },
+  }
+
+  createPlanningPanel(ctx).panel()
+
+  const hh = document.getElementById('hgMealHouseholdInput')
+  const bud = document.getElementById('hgMealBudgetInput')
+  const prep = document.getElementById('hgMealMaxPrepInput')
+  const diet = document.getElementById('hgMealDietInput')
+
+  assert.equal(hh.type, 'number')
+  assert.equal(hh.min, 1)
+  assert.equal(hh.max, 20)
+  assert.equal(hh.value, '2')
+  assert.equal(hh.getAttribute('aria-label'), 'Household size')
+
+  assert.equal(bud.type, 'number')
+  assert.equal(bud.min, 10)
+  assert.equal(bud.max, 1000)
+  assert.equal(bud.value, '120')
+  assert.equal(bud.getAttribute('aria-label'), 'Weekly budget (USD)')
+
+  assert.equal(prep.type, 'number')
+  assert.equal(prep.min, 10)
+  assert.equal(prep.max, 180)
+  assert.equal(prep.value, '60')
+  assert.equal(prep.getAttribute('aria-label'), 'Max prep minutes')
+
+  assert.equal(diet.type, 'text')
+  assert.equal(diet.placeholder, 'e.g. vegan, nuts, dairy')
+  assert.equal(diet.getAttribute('aria-label'), 'Dietary exclusions')
+
+  hh.value = '4'
+  bud.value = '95.5'
+  prep.value = '40'
+  diet.value = 'Vegan, Nuts, dairy'
+  document.getElementById('hgMealPantryInput').value = 'rice_g, onion'
+
+  await document.getElementById('hgMealPlanBtn').click()
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0], {
+    household_size: 4,
+    budget_usd: 95.5,
+    max_prep_min: 40,
+    pantry: ['rice_g', 'onion'],
+    dietary_exclusions: ['vegan', 'nuts', 'dairy'],
+  })
+
+  const mealOutText = document.getElementById('hgMealOut').textContent
+  assert.ok(mealOutText.includes('Total: $42.50 · Shopping: $31.25 · Prep: 175 min'), 'displays cost & prep summary')
+  assert.ok(mealOutText.includes('mon · lentil-soup'))
+  assert.ok(mealOutText.includes('Shopping list: lentils_g: 360, carrot: 2'))
+})
+
+test('Rank 21 daily planner .ics import passes ics only when non-empty', async () => {
+  const calls = []
+  const ctx = {
+    coordinator: {
+      isLive: () => true,
+      dailyPlan: async (payload) => {
+        calls.push(payload)
+        return {
+          energy_level: payload.energy_level,
+          blocks: [{ start: '2026-12-18T10:00:00', end: '2026-12-18T11:00:00', title: 'Standup', kind: 'event' }],
+          ics: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n',
+        }
+      },
+    },
+  }
+
+  createPlanningPanel(ctx).panel()
+
+  const icsInput = document.getElementById('hgDailyIcsInput')
+  assert.equal(icsInput.tagName, 'TEXTAREA')
+  assert.equal(icsInput.placeholder, 'Optional: paste VCALENDAR .ics events')
+  assert.equal(icsInput.getAttribute('aria-label'), 'Import .ics calendar')
+
+  // Whitespace-only -> omit ics key
+  icsInput.value = '   \n  '
+  document.getElementById('hgDailyTasksInput').value = 'Review PR'
+  await document.getElementById('hgDailyPlanBtn').click()
+  assert.equal(calls.length, 1)
+  assert.equal(Object.prototype.hasOwnProperty.call(calls[0], 'ics'), false, 'omits ics when blank')
+
+  // Non-empty VCALENDAR -> pass ics
+  const sampleIcs = 'BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20261218T100000\nDTEND:20261218T110000\nSUMMARY:Standup\nEND:VEVENT\nEND:VCALENDAR'
+  icsInput.value = sampleIcs
+  await document.getElementById('hgDailyPlanBtn').click()
+  assert.equal(calls.length, 2)
+  assert.equal(calls[1].ics, sampleIcs)
+  assert.ok(document.getElementById('hgDailyOut').textContent.includes('Standup'))
+})
+
+test('Rank 22 project milestone, task, and deliverable zoom UI flow + XSS safety', async () => {
+  const calls = []
+  const ctx = {
+    coordinator: {
+      isLive: () => true,
+      projectPlan: async (payload) => {
+        calls.push(['projectPlan', payload])
+        return {
+          project_id: 'prj_alpha',
+          goal: payload.goal,
+          milestones: [],
+          tasks: [
+            { id: 't_1', title: 'Define scope', depends_on: [] },
+          ],
+          next_actions: [{ id: 't_1', title: 'Define scope', status: 'todo' }],
+        }
+      },
+      projectAddMilestone: async (projectId, body) => {
+        calls.push(['projectAddMilestone', projectId, body])
+        return { ok: true, milestone_id: 'ms_1', name: body.name }
+      },
+      projectAddTask: async (projectId, body) => {
+        calls.push(['projectAddTask', projectId, body])
+        return {
+          ok: true,
+          task_id: 't_2',
+          title: body.title,
+          milestone_id: body.milestone_id,
+          depends_on: body.depends_on,
+          deliverables: body.deliverables,
+        }
+      },
+      projectZoomDeliverable: async (projectId, taskId) => {
+        calls.push(['projectZoomDeliverable', projectId, taskId])
+        return {
+          task: { id: taskId, title: 'Ship <script>alert(1)</script> bundle' },
+          status: 'doing',
+          milestone: { id: 'ms_1', name: 'Beta Release' },
+          deliverables: ['HexGenieOS.html', 'qa-notes.md'],
+          ancestors: [{ id: 't_1', title: 'Define scope', status: 'todo' }],
+          blocked_by: ['t_1'],
+        }
+      },
+    },
+  }
+
+  createPlanningPanel(ctx).panel()
+
+  // Plan project
+  document.getElementById('hgProjectGoalInput').value = 'Ship Stage 6'
+  await document.getElementById('hgProjectPlanBtn').click()
+  assert.equal(calls[0][0], 'projectPlan')
+  const zoomSelect = document.getElementById('hgProjectZoomSelect')
+  assert.equal(zoomSelect.value, 't_1', 'zoom select populated with initial task')
+
+  // Add milestone
+  document.getElementById('hgProjectMilestoneInput').value = 'Beta Release'
+  await document.getElementById('hgProjectAddMilestoneBtn').click()
+  assert.deepEqual(calls[1], ['projectAddMilestone', 'prj_alpha', { name: 'Beta Release' }])
+  assert.equal(document.getElementById('hgProjectMilestoneInput').value, '')
+  assert.ok(document.getElementById('hgProjectOut').textContent.includes('ms_1 · Beta Release'))
+
+  // Add task linked to latest milestone with deps & deliverables
+  document.getElementById('hgProjectTaskTitleInput').value = 'Ship bundle'
+  document.getElementById('hgProjectTaskDepsInput').value = 't_1'
+  document.getElementById('hgProjectTaskDeliverableInput').value = 'HexGenieOS.html, qa-notes.md'
+  await document.getElementById('hgProjectAddTaskBtn').click()
+  assert.deepEqual(calls[2], [
+    'projectAddTask',
+    'prj_alpha',
+    {
+      title: 'Ship bundle',
+      milestone_id: 'ms_1',
+      depends_on: ['t_1'],
+      deliverables: ['HexGenieOS.html', 'qa-notes.md'],
+    },
+  ])
+  assert.equal(zoomSelect.value, 't_2', 'zoom select updates and selects added task')
+
+  // Zoom deliverable
+  await document.getElementById('hgProjectZoomBtn').click()
+  assert.deepEqual(calls[3], ['projectZoomDeliverable', 'prj_alpha', 't_2'])
+  const zoomOut = document.getElementById('hgProjectZoomOut')
+  const zoomText = zoomOut.textContent
+  assert.ok(zoomText.includes('Ship <script>alert(1)</script> bundle'), 'task title rendered as literal text')
+  assert.ok(zoomText.includes('Status: doing'), 'status rendered')
+  assert.ok(zoomText.includes('Milestone: Beta Release'), 'milestone name rendered')
+  assert.ok(zoomText.includes('Deliverables: HexGenieOS.html, qa-notes.md'), 'deliverables rendered')
+  assert.ok(zoomText.includes('Ancestors: t_1 Define scope (todo)'), 'ancestor chain rendered')
+  assert.ok(zoomText.includes('Blocked by: t_1'), 'blocked_by rendered')
+  for (const tag of collectTags(zoomOut)) {
+    assert.notEqual(tag, 'SCRIPT', 'no script tag injected in zoom output')
+  }
+})
+
+test('Rank 22 guest-mode enter and exit scrub tracked project state and planning DOM', async () => {
+  const calls = []
+  const ctx = {
+    state: { activeSelection: null },
+    coordinator: {
+      isLive: () => true,
+      guestEnter: async () => ({ ok: true, guest_active: true, session_id: 'guest-99' }),
+      guestExit: async () => ({ ok: true, guest_active: false }),
+      projectPlan: async () => ({
+        project_id: 'prj_secret',
+        goal: 'Household budget',
+        tasks: [{ id: 't_sec1', title: 'Private audit', depends_on: [] }],
+        milestones: [{ id: 'ms_sec1', name: 'Q4 Close' }],
+        next_actions: [{ id: 't_sec1', title: 'Private audit' }],
+      }),
+      projectAddMilestone: async (pid, body) => {
+        calls.push(['projectAddMilestone', pid, body])
+        return { ok: true, milestone_id: 'ms_2', name: body.name }
+      },
+      projectAddTask: async (pid, body) => {
+        calls.push(['projectAddTask', pid, body])
+        return { ok: true, task_id: 't_2', title: body.title }
+      },
+      projectZoomDeliverable: async (pid, tid) => {
+        calls.push(['projectZoomDeliverable', pid, tid])
+        return {
+          task: { id: tid, title: 'Private audit' },
+          status: 'todo',
+          milestone: { id: 'ms_sec1', name: 'Q4 Close' },
+          deliverables: ['ledger.csv'],
+          ancestors: [],
+          blocked_by: [],
+        }
+      },
+    },
+  }
+
+  createProfilesPanel(ctx).panel()
+  createPlanningPanel(ctx).panel()
+
+  document.getElementById('hgProjectGoalInput').value = 'Household budget'
+  await document.getElementById('hgProjectPlanBtn').click()
+  await document.getElementById('hgProjectZoomBtn').click()
+  assert.equal(calls.length, 1)
+  assert.ok(document.getElementById('hgProjectOut').textContent.includes('Private audit'))
+  assert.ok(document.getElementById('hgProjectZoomOut').textContent.includes('ledger.csv'))
+
+  // Enter guest sandbox -> scrubs all tracked project IDs/tasks/milestones and DOM
+  await document.getElementById('hgGuestToggleBtn').click()
+  assert.ok(!document.getElementById('hgProjectOut').textContent.includes('Private audit'), 'projectOut scrubbed on guest enter')
+  assert.equal(document.getElementById('hgProjectZoomOut').textContent, '', 'projectZoomOut scrubbed on guest enter')
+  assert.equal(document.getElementById('hgProjectZoomSelect').value, '', 'zoom select cleared on guest enter')
+  assert.equal(document.getElementById('hgProjectGoalInput').value, '', 'goal input cleared on guest enter')
+
+  // Subsequent add/zoom attempts must NOT fire against old household lastProjectId
+  document.getElementById('hgProjectMilestoneInput').value = 'Guest attempt'
+  document.getElementById('hgProjectTaskTitleInput').value = 'Guest task'
+  await document.getElementById('hgProjectAddMilestoneBtn').click()
+  await document.getElementById('hgProjectAddTaskBtn').click()
+  await document.getElementById('hgProjectZoomBtn').click()
+  assert.equal(calls.length, 1, 'no milestone/task/zoom calls sent with scrubbed project id')
+
+  // Exit guest sandbox -> remains cleanly scrubbed
+  await document.getElementById('hgGuestToggleBtn').click()
+  assert.equal(document.getElementById('hgProjectZoomSelect').value, '', 'zoom select remains cleared on guest exit')
+  assert.equal(document.getElementById('hgProjectMilestoneInput').value, '', 'milestone input cleared on guest exit')
+  assert.equal(document.getElementById('hgProjectTaskTitleInput').value, '', 'task title input cleared on guest exit')
+})
+
+test('Rank 22 older coordinator mock without projectAddMilestone/projectAddTask/projectZoomDeliverable guards gracefully', async () => {
+  const ctx = {
+    coordinator: {
+      isLive: () => true,
+      projectPlan: async () => ({
+        project_id: 'prj_legacy',
+        goal: 'Legacy plan',
+        tasks: [{ id: 't_1', title: 'Step 1', depends_on: [] }],
+        next_actions: [],
+      }),
+    },
+  }
+
+  createPlanningPanel(ctx).panel()
+  await document.getElementById('hgProjectPlanBtn').click()
+
+  for (const id of ['hgProjectAddMilestoneBtn', 'hgProjectAddTaskBtn', 'hgProjectZoomBtn']) {
+    document.getElementById('notice').textContent = ''
+    await document.getElementById(id).click()
+    assert.ok(/offline/i.test(document.getElementById('notice').textContent), 'graceful offline guard for ' + id)
+  }
+})
+
+test('Rank 22 rejected projectAddMilestone/projectAddTask/projectZoomDeliverable calls render errors cleanly', async () => {
+  const ctx = {
+    coordinator: {
+      isLive: () => true,
+      projectPlan: async () => ({
+        project_id: 'prj_err',
+        goal: 'Error check',
+        tasks: [{ id: 't_1', title: 'Init', depends_on: [] }],
+        next_actions: [],
+      }),
+      projectAddMilestone: async () => { throw new Error('milestone rejected') },
+      projectAddTask: async () => { throw new Error('cycle detected') },
+      projectZoomDeliverable: async () => { throw new Error('zoom failed') },
+    },
+  }
+
+  createPlanningPanel(ctx).panel()
+  await document.getElementById('hgProjectPlanBtn').click()
+
+  document.getElementById('hgProjectMilestoneInput').value = 'M-err'
+  await document.getElementById('hgProjectAddMilestoneBtn').click()
+  assert.ok(document.getElementById('hgProjectOut').textContent.includes('milestone rejected'))
+
+  document.getElementById('hgProjectTaskTitleInput').value = 'T-err'
+  await document.getElementById('hgProjectAddTaskBtn').click()
+  assert.ok(document.getElementById('hgProjectOut').textContent.includes('cycle detected'))
+
+  await document.getElementById('hgProjectZoomBtn').click()
+  assert.ok(document.getElementById('hgProjectZoomOut').textContent.includes('zoom failed'))
 })

@@ -409,6 +409,77 @@ def test_payload_drops_tests_and_genesis_sources():
     assert "usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in rows
 
 
+# ---- Wave 1 hardening: chunked scan, --no-copyright, case-insensitive meta, product-default payload ---------
+
+def test_large_file_chunk_scan_finds_marker_past_and_across_4mib():
+    cut = image_audit.CHUNK
+    past = b"\0" * (cut + 100) + b"License: AGPL-3.0-only"
+    across = b"\0" * (cut - 4) + b"GNU AFFERO" + b"\0" * 64
+    secret = b"\0" * (cut + 10) + b"-----BEGIN " + b"EC PRIVATE KEY-----"
+    stats = {}
+    agpl, secrets, _ = image_audit.audit_files({"big1.bin": past, "big2.bin": across, "big3.bin": secret}, None, stats)
+    assert {h["path"] for h in agpl} == {"big1.bin", "big2.bin"}
+    assert [x["kind"] for x in secrets] == ["private_key"]
+    assert stats["large_files_scanned"] == 3
+    assert image_audit.audit_files({"clean.bin": b"\0" * (cut + 1)}, None, {})[0] == []
+
+
+def test_no_copyright_can_never_pass(monkeypatch=None):
+    import types
+    fake_lock = {"packages": [], "lock_sha256": "x"}
+    saved = (image_audit.audit_debs, image_audit.vendor_wheels.check, image_audit.payload_packager.entries,
+             image_audit.owner_exceptions, image_audit.json.loads)
+    try:
+        image_audit.audit_debs = lambda lock, with_copyright=True: ([], [])
+        image_audit.vendor_wheels.check = lambda v: None
+        image_audit.payload_packager.entries = lambda: {"usr/lib/hexgenie/interface/genesis/HexGenieOS.html": (b"<html>", "genesis")}
+        image_audit.owner_exceptions = lambda files: {}
+        image_audit.json.loads = lambda text: {"packages": [], "lock_sha256": "x", "wheels": []}
+        full, _ = image_audit.run(None, with_copyright=True)
+        skipped, _ = image_audit.run(None, with_copyright=False)
+    finally:
+        (image_audit.audit_debs, image_audit.vendor_wheels.check, image_audit.payload_packager.entries,
+         image_audit.owner_exceptions, image_audit.json.loads) = saved
+    assert full["pass"] is True and full["copyright_scanned"] is True
+    assert skipped["pass"] is False and skipped["copyright_scanned"] is False
+
+
+def test_html_meta_is_case_insensitive():
+    key = "usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
+    for tag in (b"<meta name=\"hg-coordinator\" content=x>", b"<META NAME='HG-COORDINATOR'>",
+                b"<  Meta\tcontent=1 name=hg-coordinator >"):
+        assert image_audit.html_meta({key: b"<html>" + tag}) == 1, tag
+    assert image_audit.html_meta({key: b"<html><meta name=\"viewport\">"}) == 0
+
+
+def test_payload_entries_default_is_product_build():
+    rows = payload_packager.entries(vlock=None)
+    assert not [p for p in rows if p.startswith("usr/libexec/hexgenie/test/")]
+    assert "usr/libexec/hexgenie/test/focus6_journeys.py" not in rows
+    proof = payload_packager.entries(vlock=None, test=True)
+    assert "usr/libexec/hexgenie/test/focus6_journeys.py" in proof and "usr/libexec/hexgenie/test/focus6_proof.py" in proof
+
+
+def test_journeys_cover_focus78_routes():
+    src = (HERE / "guest/focus6_journeys.py").read_text("utf-8")
+    for route in ("/api/profiles", "/api/covers", "/api/planning/meals", "/api/planning/daily", "/api/planning/project",
+                  "/api/apps", "/api/agui/snapshot", "/api/v4/ledger/verify", "/api/v4/revocations/check"):
+        assert route in src, route
+
+
+def test_healthcheck_prefers_dbus_mark_with_cli_fallback():
+    src = (OV / "usr/libexec/hexgenie/healthcheck.py").read_text("utf-8")
+    assert '("good", "booted")' in src and src.index("mark_good_dbus()") < src.index('"rauc", "status", "mark-good"')
+    cfg = (OV / "boot/grub/grub.cfg").read_text("utf-8")
+    assert "set A_TRY=1" in cfg  # TRY-before-boot fallback is untouched
+
+
+def test_builder_gates_proof_unit_for_product_builds():
+    src = (HERE / "guest/builder.sh").read_text("utf-8")
+    assert "if [ -f /t/etc/systemd/system/hexgenie-focus6-proof.service ]; then" in src
+    assert "hexgenie-healthcheck.service hexgenie-focus6-proof.service" not in src
+
+
 if __name__ == "__main__":  # stdlib runner (used where pytest is absent)
     import inspect
     import tempfile

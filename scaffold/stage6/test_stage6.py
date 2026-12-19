@@ -237,6 +237,15 @@ def test_cover_rejects_active_content(path, value):
         validate_cover_spec(spec)
 
 
+@pytest.mark.parametrize("mark", ["\u034f", "\u180e"])
+@pytest.mark.parametrize("token", ["javascript:", "<script", "https://", "onclick"])
+def test_cover_zero_width_obfuscation_u034f_u180e(mark, token):
+    spec = _good()
+    spec["orb_skin"] = token[:3] + mark + token[3:]
+    with pytest.raises(ValueError, match="forbidden content"):
+        validate_cover_spec(spec)
+
+
 @pytest.mark.parametrize("mutate", [
     lambda s: s["palette"].update(bg="red"),
     lambda s: s["palette"].update(bg="expression(1)"),
@@ -569,3 +578,18 @@ def test_wave3_ics_bare_cr_valarm_and_nfkc_cover_blocklist():
     bad_cover["name"] = "\uff41\uff47\uff50\uff4c theme"
     with pytest.raises(ValueError, match="forbidden content"):
         validate_cover_spec(bad_cover)
+
+
+def test_direct_coverstore_enforces_x51_and_a2ui_zero_width(cs):
+    from scaffold.v4_forge.a2ui_covers import scan as x51_scan
+
+    spec = _good()
+    spec["id"] = "fomo-cover"
+    spec["name"] = "Last chance 3-day streak"
+    with pytest.raises(ValueError):
+        cs.import_cover(spec)
+    with pytest.raises(ValueError):
+        cs.remix_cover("calm-slate", "Last chance 3-day streak", "Ian")
+    for mark in ("\u034f", "\u180e"):
+        with pytest.raises(ValueError):
+            x51_scan({"name": f"str{mark}eak"})

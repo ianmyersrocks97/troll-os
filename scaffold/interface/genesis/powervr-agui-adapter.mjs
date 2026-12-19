@@ -260,3 +260,125 @@ export function applyAgUiEvent(state, event) {
     ignoredReason: null,
   })
 }
+
+/**
+ * Live AG-UI 1.0 SSE stream consumer (seam C2):
+ * - Completely dormant when !coordinator?.isLive?.() (zero snapshot/SSE calls).
+ * - Bootstraps from /api/agui/snapshot, then subscribes via connectAgUiEvents
+ *   with dynamic lastSeq: () => state.seq for reconnect catch-up.
+ * - Idempotent close(), zero leaked timers, safe against post-close async resolution.
+ */
+export function connectAgUiStream(
+  coordinator,
+  {onState, onError, initialState, reconnectMs = 0} = {}
+) {
+  let state = initialState && typeof initialState === 'object'
+    ? Object.freeze({
+      ...createInitialAgUiState(),
+      ...initialState,
+    })
+    : createInitialAgUiState()
+  let closed = false
+  let unsubscribe = null
+
+  function apply(event) {
+    if (closed) {
+      return Object.freeze({
+        ...state,
+        applied: false,
+        ignoredReason: 'closed',
+      })
+    }
+    const next = applyAgUiEvent(state, event)
+    if (next.applied) {
+      state = next
+      if (typeof onState === 'function') {
+        onState(state, event)
+      }
+    }
+    return next
+  }
+
+  function close() {
+    if (closed) return
+    closed = true
+    const unsub = unsubscribe
+    unsubscribe = null
+    if (typeof unsub === 'function') {
+      try {
+        unsub()
+      } catch {}
+    }
+  }
+
+  if (!coordinator?.isLive?.()) {
+    return {
+      getState: () => state,
+      apply,
+      close,
+    }
+  }
+
+  function startEvents() {
+    if (closed) return
+    if (typeof coordinator.connectAgUiEvents !== 'function') return
+    try {
+      const unsub = coordinator.connectAgUiEvents(
+        event => {
+          if (closed) return
+          apply(event)
+        },
+        {
+          lastSeq: () => state.seq,
+          onError: err => {
+            if (closed) return
+            if (typeof onError === 'function') onError(err)
+          },
+          reconnectMs,
+        }
+      )
+      if (closed) {
+        if (typeof unsub === 'function') {
+          try {
+            unsub()
+          } catch {}
+        }
+        return
+      }
+      unsubscribe = typeof unsub === 'function' ? unsub : null
+    } catch (err) {
+      if (!closed && typeof onError === 'function') {
+        onError(err)
+      }
+    }
+  }
+
+  if (typeof coordinator.aguiSnapshot === 'function') {
+    let snapPromise
+    try {
+      snapPromise = Promise.resolve(coordinator.aguiSnapshot())
+    } catch (err) {
+      snapPromise = Promise.reject(err)
+    }
+    snapPromise.then(
+      snap => {
+        if (closed) return
+        if (snap) apply(snap)
+        startEvents()
+      },
+      err => {
+        if (closed) return
+        if (typeof onError === 'function') onError(err)
+        startEvents()
+      }
+    )
+  } else {
+    startEvents()
+  }
+
+  return {
+    getState: () => state,
+    apply,
+    close,
+  }
+}

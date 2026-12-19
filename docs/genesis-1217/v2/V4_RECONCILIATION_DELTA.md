@@ -1,11 +1,11 @@
 # HIVE + GenieOS Consolidated Spec v4 — Reconciliation Delta
 
-**Status:** Active integration overlay (slots below `OWNER_SETTINGS.md` [1] and `HexGenieOS-Unified-Build-Plan-v3.md` [2] until owner signs `D1`)
+**Status:** Active signed Spec v4 overlay (`D1` signed off 2026-12-18 in `OWNER_SETTINGS.md`, subject to binding owner amendments `D-OBS`, `D-OS-BASE`, `D-THINK-CLI`, `D-LOCAL-MODEL-QWEN4`, `D-PANTHEON-ROSTER`, `D-CHARTER`, `Q-H`, `R1–R7`)
 **Date:** 2026-12-18
-**Base Commit:** `hx/unified-v3` @ `6e57f1a189de30bdc68ab6e6de34d75ed6afb869` (Focus 6 — Debian 13.8 Sway Desktop OS + RAUC/GRUB A/B rollback + cross-OS launcher)
+**Base Commit:** `hx/unified-v3` @ `796f603a5095d96d2df1cf39b34d2499122de522` (Focus 7 — Stage 6 Wave 1 + Consolidated Spec v4 Integration)
 **Source Spec:** `docs/genesis-1217/v2/HIVE_GenieOS_Consolidated_Spec_v4.md` (verbatim copy; the 5 files in `owner-inputs-v2.sha256` remain untouched)
 
-> **Sole Orchestration Note (2026-12-18):** Owner transferred sole build orchestration to thread `HIVE GenieOS Build Orchestration Plan` (`92a04fd5`) after Focus 6 committed cleanly at `6e57f1a`, explicitly requiring **Claude reviews and checkers** across integration and subsequent waves. *(Pending owner confirmation/recording of this takeover and the Focus 7 plan amendment in `OWNER_SETTINGS.md`.)*
+> **Sole Orchestration Note (2026-12-18):** Owner transferred sole build orchestration to `HIVE Pantheon Spec v4 Orchestration` (`e48a5ed5-9ebf-4f4f-ae24-ce1064a7a035`) and Focus 8 execution resumed cleanly in `Genie OS Focus 8 Orchestration` (`3e8568c6-f8ee-4cdc-8393-df033a61c6a5`). Cross-family separation is enforced across all Focus 8 waves.
 
 ---
 
@@ -13,24 +13,25 @@
 
 | v4 Item | v4 Says | Binding Ruling / Built State | Disposition |
 |---|---|---|---|
-| `D1` | Authoritative plan pending | Plan v3 + `OWNER_SETTINGS.md` lead until Ian signs `D1` | **Pending owner sign-off** (overlay active; does not block Focus 7 integration) |
+| `D1` | Authoritative plan pending | Signed off 2026-12-18 in `OWNER_SETTINGS.md` | **RESOLVED (`D1` signed)** — `SqliteUsageLedger` (`$0` cap) and `TrustRegistry` revocations/tombstones wired in `server.py` (Wave 2) |
 | `D7` / `X02` | OBS coexistence pending; 6-row baseline | `D-OBS`: OBS permanently dropped | **Resolved by `D-OBS`**: generic GPU-consumer detection active; `obs_on` rows marked `not_applicable_d_obs` in `vram_broker.py` |
 | `D8` / `5.3` | Fedora `bootc` prod, Debian CI-only | `D-OS-BASE`: Debian 13 is the product OS (Focus 6 committed `6e57f1a`); Fedora `bootc` parked | **Keep Debian 13**; v4 §5.3 Fedora `bootc` is NOT executed; AVSR & `computer-use-linux` wait for bare-metal Linux cutover |
-| `D9` / `X02` | Hybrid WebGL2 + A2UI 1.0 | `R1` Canvas 2D glyphs (`engine.mjs` has no WebGL) | **Keep Canvas 2D frozen/additive**; `powervr-agui-adapter.mjs` exposes AG-UI reducer & dormant PowerVR guardrails |
-| `D10` | User-granted promotion | Compatible with Membrane T0–T3 + `scaffolding_level` | **PARTIAL** — demotion (`reject`/`rejected`/`undo`/`undone`) + Harmonia provenance wired via `TrustRegistry` (`/api/v4/trust/outcome`); grant/promotion routes, Membrane T0–T3 mapping, and user-key custody remain **deferred pending owner `D10` ruling** (Coordinator currently generates/holds the Ed25519 user key under `state_root/v4_keys/`) |
+| `D9` / `X02` | Hybrid WebGL2 + A2UI 1.0 | `R1` Canvas 2D glyphs (`engine.mjs` has no WebGL) | **Keep Canvas 2D frozen/additive**; `powervr-agui-adapter.mjs` exposes AG-UI reducer & live SSE consumer (`C2`) |
+| `D10` | User-granted promotion | Signed-off default: explicit Ed25519 user-signed grant (`B19`) | **RESOLVED (Focus 8 Wave 2)** — `POST /api/v4/trust/propose`, `POST /api/v4/trust/grant` (never auto-signs; rejects forged/store-key-signed grants 403), optional external `HIVE_USER_GRANT_PUBKEY_PATH` custody override |
 | `D11` | AVSR opt-in on desktop + webcam | `D-PHONE`, Charter §3.6 | **Compatible** (post-Linux cutover) |
-| `D12` / `X11` | Ollama through Phase 3 | `llama-swap v282` + `llama.cpp b12977` + `Strata :8081` + LM Studio incumbent | **Keep live serving stack** |
-| `D13` | Public brand TBD (`Kosm`/`Cosm`) | `Q1` adopted: keep `HexGenieOS` / `Genie` / `Genesis` | **Pending owner re-confirmation** only if Ian wants to reopen `Q1`; code IDs stay frozen |
-| `X51` | Community packs Rule 2 exemption | Covers (`M61`) in Stage 6; Game Pass unlocks parked post-core | **Covers only, zero unlocks**: both `v4_forge/a2ui_covers.py` and `stage6/covers.py` enforce zero FOMO, streaks, numeric badges, or push triggers |
-| `3.1` | Remove LiteLLM; `httpx` + `tenacity` | Host gateway pins `litellm[proxy]==1.113.3` (`:4000`) & `D-LOCAL-MODEL-QWEN4`; `D16` = `$0` paid spend | **Do NOT remove host LiteLLM without owner ruling.** All new `v4_*` and `stage6` modules import **zero** `litellm` and zero cloud SDKs; Debian vendor wheels contain no `litellm` |
+| `D12` / `X11` | Ollama through Phase 3 | `llama-swap v282` + `llama.cpp b12977` + `Strata :8081` + LM Studio incumbent | **Keep live serving stack** (direct loopback via `scaffold/v4_runtime/router.py`, no LiteLLM proxy) |
+| `D13` | Public brand TBD (`Kosm`/`Cosm`) | Branding paused per 2026-12-18 owner ruling | **PAUSED (`D13`)**: keep code identifiers (`hive`, `hexgenie`, `HexGenieOS`, `Genie`, `Genesis`) frozen until after development |
+| `X51` | Community packs Rule 2 exemption | Confirmed 2026-12-18: covers only, zero unlocks | **RESOLVED (`X51`)**: `a2ui_covers.scan` + `covers.py` enforce zero FOMO/streaks/badges/push; `U+034F` and `U+180E` zero-width obfuscation closed (Lane 2) |
+| `3.1` | Remove LiteLLM; `httpx` + `tenacity` | Owner ruled 2026-12-18: retire host LiteLLM `:4000` | **RESOLVED (`3.1`)**: `scaffold/v4_runtime/router.py` (`DirectRouter`, zero-model first, `httpx`+`tenacity` 1-retry loopback with stdlib fallback, `$0` Class A CLI gate, speech/sensor-derived/P0 refusal, B12 3-option decline, voice `why`); `g1_live_llm.py` defaults to `:8080` & refuses `:4000`; `launch_gateway.start_gateway()` retired; `hardware_profile.json` sets `litellm: null, litellm_retired_3_1: true`; `0` `litellm` imports in active `scaffold/` |
 | `3.2` | `faster-whisper==1.2.1`, `av<19`, thread cap, sentence-split TTS | Live uses `small.en int8`, Voicebox/SAPI5, `faster-whisper==1.2.1`, `av==18.1.1` | **Integrated** via lazy `safe_whisper_config()` thread cap + `av<19` check in `stt.py` and `synthesize_sentences()` in `tts.py` |
-| `3.4` | 12 frozen unseen tasks | Not yet authored; `hive-ai` has `video_mission.py`/`code_mission.py` | **Next wave** (must be authored outside builder lanes with hashed manifest committed before first run) |
-| `3.5` Export | `hive export --all` | `scaffold/harmonia/export.py` (`graceful_exit_export`) exists | **Next wave**: extend `graceful_exit_export`; do not build a second exporter |
-| `3.5` `U01–U27` | `level_a_u_matrix.md` from Dec 8 baseline | No Dec 8 `U01–U27` source file exists in `docs/genesis-1217`, `BUILD_PLAN.md`, or `MASTER_BUILD_PLAN.md` | **BLOCKED (source missing)** — do NOT fabricate rows; locate Dec 8 baseline file first |
+| `3.4` | 12 frozen unseen tasks | Independent author `claude-fable-5-2` (Focus 8 Lane 5) | **MANIFEST SEALED (Wave 4B pending)** — 12 tasks + 5 forced faults in `D:\hive-holdout\level-a-v1\` (`78` files, `evals/level_a_manifest.json` SHA-256 `4a098b21…874`); `run_level_a.py` commit gate enforces manifest predates execution (`70/70` harness tests) |
+| `3.5` Export | `hive export --all` | Extended `scaffold/harmonia/export.py` (`hexgenie.export.all.v2`) | **RESOLVED (Focus 8 Wave 2)** — `graceful_exit_export` + `verify_export_roundtrip` + CLI `--all --verify` wired into `/api/system/graceful-exit` (private keys/`.env`/`litellm.config.yaml` excluded) |
+| `3.5` `U01–U27` | `level_a_u_matrix.md` from Dec 8 baseline | `HIVE_Pantheon_Unified_Spec_v4_2026-12-08.md` (SHA-256 `5370f1e2…dcf8`) + `FINAL_RUNTIME_HANDOFF.md` | **RESOLVED (Focus 8 Lane 4)** — `docs/genesis-1217/v2/level_a_u_matrix.md` (`0 implemented_verified, 25 partial, 2 planned, 0 blocked, 0 unknown`; honest Dec 8 reconciliation from `0/23/2/0/2`) |
+| `4.1` | Quarantined router post-mortem + first non-weight promotion | `docs/genesis-1217/v2/LEVEL_A_PACKAGE_AND_POSTMORTEM.md` | **RESOLVED (Focus 8 Lane 4)** — 34 source-cited paths verified; GCPU upstream repo URL/commit confirmed `NOT_SUPPLIED` |
 | `P.3` | `uv.lock`, Python 3.12 | Repo uses `requirements*.lock` (`--require-hashes`), host runtime 3.11.9, Debian 13 image 3.13 | **Keep existing lock scheme** |
-| `P.4` | `Built-By:` / `Reviewed-By:` trailers | Repo uses receipts | **Apply trailers starting with this integration commit onward** |
+| `P.4` | `Built-By:` / `Reviewed-By:` trailers | Repo uses receipts + trailers | **Apply trailers on Focus 8 local commits** |
 | `0.2` / `P.5` | No linked worktrees / calendar timeboxes | `AGENTS.md` uses worktrees; HV4 `C10` forbids calendar blocks | **`AGENTS.md` + `C10` win** |
-| `1.2` / `1.3` / `1.4` | SQLite ledger, revocations, spend reserves | `D:\Repos\hive-ai` already has OpenSSH `capability_registry.py` + JSONL `usage_ledger.py` + `resource_leases.py` | **Keep `hive-ai` clean at `c199c54`.** Lane B's SQLite ledger & duplicate revocations remain **unwired** until Ian rules on `D1` |
+| `1.2` / `1.3` / `1.4` | SQLite ledger, revocations, spend reserves | `D:\Repos\hive-ai` clean at `c199c54`; `D1` signed off | **RESOLVED (Focus 8 Wave 2)** — `SqliteUsageLedger` (`$0` cap) + `TrustRegistry` execution-time revocations/tombstones wired lazily in `server.py` |
 
 ---
 
@@ -68,12 +69,24 @@
 
 ---
 
-## 4. Build & Review Provenance (Cross-Family Separation)
-| Component | Builder | Hardener / Fixer | Wave 3 Independent Reviewer |
-|---|---|---|---|
-| `scaffold/v4_forge/` + `scaffold/config/*.yaml` | Claude Opus 5.5 | Gemini 4 Neon | Claude Opus 5.5 / Fable 5.2 + Grok 4.7 |
-| `scaffold/v4_governance/` | Claude Sonnet 5.5 | Gemini 4 Neon | Claude Opus 5.5 / Fable 5.2 + Grok 4.7 |
-| `scaffold/v4_runtime/` + `powervr-agui-adapter.mjs` | Gemini 4 Neon | Claude Sonnet 5.5 | Grok 4.7 + Claude Opus 5.5 |
-| `scaffold/stage6/` | Claude Opus 5.5 | — | Grok 4.7 + Claude Fable 5.2 |
-| `scaffold/interface/genesis/stage6-panels.mjs` | Gemini 4 Neon | — | Claude Opus 5.5 / Fable 5.2 |
-| Focus 7 integration seams (`server.py`, `places.mjs`, `main.mjs`, `coordinator-client.mjs`, `stt.py`, `tts.py`, `vram_swap.py`, `code_and_skills.py`) | Orchestrator (Gemini Neon) | — | Claude Opus 5.5 + Claude Fable 5.2 + Grok 4.7 |
+## 4. Focus 8 Wave 1 & 2 Enforcements Closed
+- **`A2` (Win32 Job Object Sandbox):** `scaffold/v4_forge/execution_engine.py:_proc` wraps Windows execution in `scaffold.sandbox.runner.run_sandboxed` (`KILL_ON_JOB_CLOSE`, scrubbed env, path/symlink confinement; Linux POSIX path retained).
+- **`B4` (VRAM Watermark):** `scaffold/gateway/vram_swap.py:exclusive_gpu_session` runs `check_vram_watermark(..., sample=...)` and fails closed on denial.
+- **`C2` (Live AG-UI SSE Consumer):** `powervr-agui-adapter.mjs:connectAgUiStream` + `coordinator-client.mjs:connectAgUiEvents` + `main.mjs` wire live `/api/agui/snapshot` + `/api/agui/events?last_seq=` into `window.genieAgUi` (verified advancing in live Chrome E2E; dormant on `file://`).
+- **`C4` (Mid-Stream TTS Barge-In):** `/api/voice/speak` passes `voice_ctrl.cancel_event` directly into `LocalOfflineTTS.synthesize_sentences` and skips full-synthesis fallback on cancel.
+- **Rank 1 / Rank 19 / Rank 21 / Rank 22:** Active profile `boundaries` cap `check_egress` (guest = `P0`, `allow_remote=False`); Meal Planner UI adds household/budget/max-prep/diet controls; Daily Planner UI adds `.ics` import; Project Management adds full milestone/task/status/zoom API routes + UI controls + guest sealing.
+- **Focus 6 Follow-Ups (Code Hardened; Rebuild Queued for Wave 4A):** `image_audit.py` chunk-scans `>= 4 MiB` files, forces `pass: false` on `--no-copyright`, and matches `<meta name="hg-coordinator">` case-insensitively; `payload_packager.entries()` defaults to `test=False` (`disk_builder.py build --product`); `healthcheck.py` calls RAUC D-Bus `Mark("good", "booted")` via `python3-gi` first with `rauc status mark-good` fallback (GRUB TRY-before-boot safety preserved); `focus6_journeys.py` adds `f78_routes` covering 9 Focus 7/8 routes.
+- **Genesis Bundle (`HexGenieOS.html`):** Rebuilt at `1,453,230` bytes, SHA-256 `824662c8f5d6b84a92097b14eaf4e342379f60922a4335c42a0ae58553b07afd` (`build.mjs --check` PASS, `offline_integrity_gate.py` `0` violations).
+- **Focus 8 Wave 2 Verification:** `834 passed, 1 skipped, 0 failed` (11 pytest suites), `347/347` Genesis JS unit (31 files), `3/3` live Chrome Playwright E2E, `78` sealed Level-A files verified (`--verify-manifest-only`), `0` `litellm` imports, `0` `mellow` literals, `0` unexpected AGPL hits, `owner-inputs-v2.sha256` `5/5 OK`, `hive-ai` clean tracked at `c199c54`, `C:` `66.5 GB` free.
+- **Debian 13 OS Image Rebuild:** Queued for Wave 4A from Wave-3-committed `HEAD` (Focus 6 evidence `ab658928…91b3` still attests `6e57f1a`).
+
+## 5. Build & Review Provenance (Focus 8 Cross-Family Separation)
+| Component | Builder | Wave 3 Independent Reviewer |
+|---|---|---|
+| Lane 1 (`router.py`, `execution_engine.py`, `vram_swap.py`, LiteLLM retirement) | Claude Opus 5.5 | Gemini 4 Neon + Grok 4.7 (static security) |
+| Lane 2 (`export.py`, `egress.py`, `covers.py`) | Claude Sonnet 5.5 | Gemini 4 Neon + Grok 4.7 (static security) |
+| Lane 3 (`stage6-panels.mjs`, `powervr-agui-adapter.mjs`) | Gemini 4 Neon | Claude Opus 5.5 + Grok 4.7 (static security) |
+| Lane 4 (`level_a_u_matrix.md`, `LEVEL_A_PACKAGE_AND_POSTMORTEM.md`) | Gemini 4 Neon | Claude Opus 5.5 |
+| Lane 5 (`evals/` + `D:\hive-holdout\level-a-v1\`) | Claude Fable 5.2 | Gemini 4 Neon + Grok 4.7 (static security) |
+| Lane 6 (`os-image/debian13_desktop/`) | Claude Sonnet 5.5 | Gemini 4 Neon + Grok 4.7 (static security) |
+| Wave 2 integration (`server.py`, `coordinator-client.mjs`, `main.mjs`, `HexGenieOS.html`) | Orchestrator (Gemini Neon) | Claude Opus 5.5 + Grok 4.7 (static security) |

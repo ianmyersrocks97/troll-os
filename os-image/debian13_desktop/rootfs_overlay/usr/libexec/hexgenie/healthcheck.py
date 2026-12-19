@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""HexGenie boot healthcheck. Pass: `rauc status mark-good` (clears <slot>_TRY in grubenv).
+"""HexGenie boot healthcheck. Pass: mark the booted slot good (clears <slot>_TRY in grubenv).
 Fail: never marks good, prints a deterministic HX_HEALTH marker on /dev/ttyS0 and reboots, so GRUB
 skips the untrusted slot on the next boot (its TRY flag stays set).
 """
@@ -16,6 +16,15 @@ SWAYSOCK = "/run/hexgenie/sway-ipc.sock"
 INJECT = "/etc/hexgenie/inject-healthcheck-fail"
 FAIL_HOOK = "/usr/libexec/hexgenie/test/on-health-fail"  # present only in test images
 WAIT_S = 240
+# RAUC `rauc-WARNING: Failed getting primary slot: grub backend: No bootable slot found in ORDER` is expected
+# and non-fatal on a try-boot: grub.cfg sets <slot>_TRY=1 BEFORE boot, and r_boot_get_primary() accepts a slot
+# only when <slot>_OK==1 && <slot>_TRY==0 across ORDER. Boot 1 (ORDER=A B, A_TRY=1, B_OK=0) and boot 3
+# (ORDER=B A, A_TRY=1, B_OK=1 B_TRY=1) have no such slot, so any RAUC code path that asks for the primary slot
+# while TRY is still set warns. We must NOT clear A_TRY early (that would weaken GRUB's TRY-before-boot
+# fallback). `rauc status mark-good` does call that path; the D-Bus Mark("good","booted") method addresses the
+# booted slot directly and is tried first (python3-gi is in the pinned lock; busctl/gdbus are not).
+# Whether D-Bus Mark is warning-free is proven only by the next KVM boot; the CLI result is kept as fallback.
+BENIGN_WARNING = "Failed getting primary slot: grub backend: No bootable slot found in ORDER"
 
 
 def mounts():
@@ -128,16 +137,36 @@ def emit(obj):
         pass
 
 
+def mark_good_dbus():
+    """RAUC Installer.Mark("good", "booted") over the system bus -> (slot_name, message)."""
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    r = bus.call_sync("de.pengutronix.rauc", "/", "de.pengutronix.rauc.Installer", "Mark",
+                      GLib.Variant("(ss)", ("good", "booted")), GLib.VariantType("(ss)"),
+                      Gio.DBusCallFlags.NONE, 30000, None)
+    return r.unpack()
+
+
+def mark_good():
+    try:
+        name, msg = mark_good_dbus()
+        return {"mark_good_rc": 0, "mark_good": f"dbus Mark good booted: {name}: {msg}"[-300:], "mark_good_via": "dbus"}
+    except Exception as exc:  # no gi / bus / service yet: fall back to the CLI (same grubenv write)
+        mg = subprocess.run(["rauc", "status", "mark-good"], capture_output=True, text=True, timeout=60)
+        out = (mg.stdout + mg.stderr).strip()
+        return {"mark_good_rc": mg.returncode, "mark_good": out[-300:], "mark_good_via": "cli",
+                "mark_good_dbus_error": f"{type(exc).__name__}: {exc}"[:200],
+                "mark_good_benign_warning": BENIGN_WARNING in out}
+
+
 def main():
     slot = booted_slot()
     checks = run_checks()
     ok = all(checks.values())
     result = {"slot": slot, "checks": checks, "pass": ok}
     if ok:
-        mg = subprocess.run(["rauc", "status", "mark-good"], capture_output=True, text=True, timeout=60)
-        result["mark_good_rc"] = mg.returncode
-        result["mark_good"] = (mg.stdout + mg.stderr).strip()[-300:]
-        result["pass"] = mg.returncode == 0
+        result.update(mark_good())
+        result["pass"] = result["mark_good_rc"] == 0
         if result["pass"]:
             emit(result)
             return 0

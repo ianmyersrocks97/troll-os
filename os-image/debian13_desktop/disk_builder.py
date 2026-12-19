@@ -1,6 +1,8 @@
 """Build the Focus 6 bootable raw disk with a one-shot offline KVM builder VM (run in WSL as hexgenie).
 
-  python3 disk_builder.py build    -> /home/hexgenie/hx-focus6-work/hexgenie-debian13.raw (+ artifacts.raw)
+  python3 disk_builder.py build            -> proof build (test overlay + journeys included; three-boot harness)
+  python3 disk_builder.py build --product  -> product build (no test overlay / focus6_proof / focus6_journeys)
+  (output: /home/hexgenie/hx-focus6-work/hexgenie-debian13.raw + artifacts.raw)
 
 Host side is unprivileged: it only writes sparse files under WORK (native ext4 in the hexgenie WSL disk)
 and a JSON summary under RUNTIME (D:). Partitioning, package configuration, grub-install and RAUC bundle
@@ -120,8 +122,9 @@ def write_repo_index(lock: dict, vol: Path) -> None:
     (vol / "names.txt").write_text("\n".join(sorted(want)) + "\n", encoding="ascii")
 
 
-def build():
+def build(product: bool = False):
     guard()
+    include_test_overlay = not product
     lock = json.loads(LOCK.read_text("utf-8"))
     trixie_pins.verify_cache(lock)
     vlock = json.loads(vendor_wheels.VLOCK.read_text("utf-8"))
@@ -133,7 +136,7 @@ def build():
     for p in lock["packages"]:
         shutil.copyfile(DEBS / trixie_pins.deb_name(p), vol / "debs" / trixie_pins.deb_name(p))
     write_repo_index(lock, vol)
-    payload = payload_packager.write_tar(payload_packager.entries(), vol / "payload.tar")
+    payload = payload_packager.write_tar(payload_packager.entries(test=include_test_overlay), vol / "payload.tar")
     shutil.copyfile(BUILDER8 / "root.cpio.gz", vol / "root.cpio.gz")
     cert_sha = certs(vol / "certs")
     vol_img = WORK / "payload.ext4"
@@ -162,7 +165,8 @@ def build():
     rc, err, wall, console = run_qemu(argv, serial, 5400)
     result = marker(console, "HX_BUILD:")
     steps = [l.split("HX_BUILD_STEP:", 1)[1].strip() for l in console.splitlines() if "HX_BUILD_STEP:" in l]
-    summary = dict(schema="hexgenie.focus6.build.v1", qemu_rc=rc, qemu_stderr=err, wall_s=wall, steps=steps,
+    summary = dict(schema="hexgenie.focus6.build.v1", build_mode="product" if product else "proof",
+                   include_test_overlay=include_test_overlay, qemu_rc=rc, qemu_stderr=err, wall_s=wall, steps=steps,
                    guest=result, failure=marker(console, "HX_BUILD_FAIL:"), payload=payload, certs_sha256=cert_sha,
                    lock_sha256=lock["lock_sha256"], vendor_lock_sha256=vlock["lock_sha256"],
                    raw=str(RAW), raw_apparent_mib=DISK_MIB, console_sha256=sha256_file(serial) if serial.exists() else None,
@@ -178,6 +182,6 @@ def build():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["build"]:
+    if sys.argv[1:] not in (["build"], ["build", "--product"]):
         raise SystemExit(__doc__)
-    sys.exit(build())
+    sys.exit(build(product=sys.argv[2:] == ["--product"]))

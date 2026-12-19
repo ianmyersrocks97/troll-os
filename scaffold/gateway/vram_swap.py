@@ -76,11 +76,14 @@ def is_voice_priority_active():
         return _voice_priority_depth > 0
 
 
-def check_vram_watermark(need_mib=0, *, min_free_mib=2048):
-    """Pre-check helper delegating to v4_governance.vram_broker (vram_swap stays the sole evictor)."""
+def check_vram_watermark(need_mib=0, *, min_free_mib=2048, sample=None):
+    """Pre-check helper delegating to v4_governance.vram_broker (vram_swap stays the sole evictor).
+
+    `sample` reuses a reading already taken (no second nvidia-smi call); None samples live.
+    """
     from scaffold.v4_governance.vram_broker import VramBroker
     broker = VramBroker(
-        device_sampler=lambda: sample_vram_mib(),
+        device_sampler=(lambda: sample) if sample is not None else (lambda: sample_vram_mib()),
         watermark_mib=max(2048, int(min_free_mib)),
     )
     return broker.request_lease("vram_swap_precheck", int(need_mib), heavy=True)
@@ -235,6 +238,12 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
             session["fail_closed"] = True
             raise RuntimeError(f"only {after['free_mib']} MiB free after unload, "
                                f"need {min_free_mib} MiB for {target_model}")
+        # B4: the 2048 MiB watermark must still hold once the target's need is subtracted.
+        watermark = check_vram_watermark(need_mib=min_free_mib, min_free_mib=2048, sample=after)
+        session["vram_watermark_check"] = watermark
+        if not watermark.get("granted"):
+            session["fail_closed"] = True
+            raise RuntimeError(f"VRAM watermark denied for {target_model}: {watermark.get('reason')}")
         yield session
     finally:
         try:

@@ -152,6 +152,51 @@ def j_harmonia(c):
             "story_after_provenance_status": after}
 
 
+# Focus 7/8 offline UDS smoke routes: (name, method, path, body, required top-level keys, key -> type).
+# Checks are tolerant of key ordering and extra fields; every route result is recorded verbatim-ish in evidence.
+F78_ROUTES = [
+    ("profiles", "GET", "/api/profiles", None, ("ok", "profiles"), {"profiles": list}),
+    ("covers", "GET", "/api/covers", None, ("ok", "covers"), {"covers": list}),
+    ("planning_meals", "POST", "/api/planning/meals", {"pantry": ["rice", "beans"]}, ("ok",), {}),
+    ("planning_daily", "POST", "/api/planning/daily", {"events": [], "reminders": ["stretch"]}, ("ok",), {}),
+    ("planning_project", "POST", "/api/planning/project", {"goal": "Focus 8 smoke", "tasks": ["scope", "ship"]},
+     ("ok", "project_id", "tasks"), {"tasks": list}),
+    ("apps", "GET", "/api/apps", None, ("ok", "apps"), {"apps": list}),
+    ("agui_snapshot", "GET", "/api/agui/snapshot", None, (), {}),
+    # Focus 8 Wave 2 wired both /api/v4 routes in server.py.
+    ("v4_ledger_verify", "GET", "/api/v4/ledger/verify", None, (), {}),
+    ("v4_revocations_check", "GET", "/api/v4/revocations/check", None, (), {}),
+]
+
+
+def j_f78_routes(c):
+    routes, failed = {}, []
+    for name, method, path, body, keys, types in F78_ROUTES:
+        row = {"method": method, "path": path}
+        try:
+            status, data = c.call(method, path, body)
+            row["status"] = status
+            if isinstance(data, dict):
+                row["keys"] = sorted(data)[:20]
+                row["ok_field"] = data.get("ok")
+                missing = [k for k in keys if k not in data]
+                bad = [k for k, t in types.items() if k in data and not isinstance(data[k], t)]
+                if status == 200 and data.get("ok") is False:
+                    bad.append("ok=false")
+                row["schema_missing"], row["schema_bad_type"] = missing, bad
+                row["pass"] = status == 200 and not missing and not bad
+            else:
+                row["pass"] = False
+                row["error"] = f"non-JSON body ({len(data)} bytes)" if status == 200 else str(data)[:200]
+        except Exception as exc:  # one route never aborts the rest
+            row["status"], row["pass"], row["error"] = None, False, f"{type(exc).__name__}: {exc}"[:300]
+        routes[name] = row
+        if not row["pass"]:
+            failed.append(name)
+    out = {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+    return out  # main() fails the journey on failed_routes but keeps the per-route evidence
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -185,12 +230,15 @@ def main(argv=None):
     if a.mode == "full":
         steps += [("ui", lambda: j_ui(c, a.html)), ("harmonia", lambda: j_harmonia(c)),
                   ("docs", lambda: j_docs(c)), ("photo_forge", lambda: j_photo_forge(c)),
-                  ("voice", lambda: j_voice(c)), ("canary", lambda: j_canary_write(c, None))]
+                  ("voice", lambda: j_voice(c)), ("f78_routes", lambda: j_f78_routes(c)),
+                  ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]
     for name, fn in steps:
         try:
             out[name] = fn()
+            if out[name].get("failed_routes"):
+                failed.append(name)
         except Exception as exc:  # report every journey, fail closed at the end
             out[name] = {"error": f"{type(exc).__name__}: {exc}"[:600]}
             failed.append(name)

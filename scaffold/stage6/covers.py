@@ -23,7 +23,7 @@ PALETTE_KEYS = ("bg", "surface", "text", "accent", "muted")
 FONT_FAMILIES = ("system-ui", "serif", "sans-serif", "monospace", "rounded")
 DENSITIES = ("compact", "comfortable", "spacious")
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
-_ZERO_WIDTH = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u00ad]")
+_ZERO_WIDTH = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff\u00ad\u034f\u180e]")
 _SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
 _SEMVER = re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}$")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
@@ -168,6 +168,8 @@ class CoverStore:
 
     def import_cover(self, spec, actor="user") -> str:
         check_actor(actor)
+        from scaffold.v4_forge.a2ui_covers import scan as _x51_scan
+        _x51_scan(spec)
         c = validate_cover_spec(spec)
         if c["id"] in BUILTIN_COVERS:
             raise ValueError("cannot overwrite a built-in cover")
@@ -189,6 +191,8 @@ class CoverStore:
         check_actor(actor)
         base = self.get(base_id)
         overrides = dict(overrides or {})
+        from scaffold.v4_forge.a2ui_covers import scan as _x51_scan
+        _x51_scan({"base_id": base_id, "name": new_name, "author": author, "overrides": overrides})
         if {"id", "attribution"} & set(overrides):
             raise ValueError("overrides may not change id or attribution")
         new = copy.deepcopy(base)

@@ -172,6 +172,9 @@ class ExclusiveSession(unittest.TestCase):
             mock.patch.object(vram_swap, "unload_lmstudio", side_effect=lmstudio_unload),
             mock.patch.object(vram_swap, "unload_llama_swap", side_effect=swap_unload),
             mock.patch.object(vram_swap, "restore_lmstudio", side_effect=lmstudio_restore),
+            # B4 watermark is covered by WatermarkIntegration; keep these order tests deterministic.
+            mock.patch.object(vram_swap, "check_vram_watermark",
+                              return_value={"granted": True, "reason": "ok", "watermark_mib": 2048}),
         ]
         for patch in self.patches:
             patch.start()
@@ -260,6 +263,61 @@ class ExclusiveSession(unittest.TestCase):
                 sampler.assert_not_called()
         self.assertEqual(self.calls, [])
         self.assertEqual(list(self.evidence.glob("vram-swap-*.json")), [])
+
+
+class WatermarkIntegration(unittest.TestCase):
+    """B4: exclusive_gpu_session asks the 2048 MiB watermark broker after the unload/free check."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.evidence = Path(tmp.name)
+        self.calls = []
+        for name, ret in (("unload_lmstudio", ""), ("unload_llama_swap", b""), ("restore_lmstudio", "")):
+            patch = mock.patch.object(vram_swap, name, side_effect=lambda *a, _n=name, _r=ret, **k:
+                                      self.calls.append(_n) or _r)
+            patch.start()
+            self.addCleanup(patch.stop)
+        # Real broker, deterministic desktop probes (not fullscreen, idle); device comes from `sample`.
+        from scaffold.v4_governance import vram_broker
+        snap = mock.patch.object(vram_broker.VramBroker, "snapshot", lambda b: {
+            "device": b._sample(), "idle_s": 999.0, "fullscreen": False, "sampled_utc": 0.0})
+        snap.start()
+        self.addCleanup(snap.stop)
+
+    def test_watermark_called_with_need_and_stored_on_grant(self):
+        samples = [smi(15000, 16376, 1376), smi(900, 16376, 15476), smi(12000, 16376, 4376)]
+        real = vram_swap.check_vram_watermark
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples), \
+                mock.patch.object(vram_swap, "check_vram_watermark", side_effect=real) as wm:
+            with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", evidence_dir=self.evidence) as session:
+                self.assertTrue(session["vram_watermark_check"]["granted"])
+        wm.assert_called_once_with(need_mib=10000, min_free_mib=2048, sample=smi(900, 16376, 15476))
+        data = json.loads(next(self.evidence.glob("vram-swap-*.json")).read_text(encoding="utf-8"))
+        self.assertEqual(data["vram_watermark_check"]["reason"], "ok")
+        self.assertEqual(data["vram_watermark_check"]["watermark_mib"], 2048)
+        self.assertNotIn("fail_closed", data)
+
+    def test_fails_closed_when_need_would_cross_watermark(self):
+        # 11000 free clears min_free_mib=10000, but 11000 - 10000 < 2048 crosses the watermark.
+        samples = [smi(15000, 16376, 1376), smi(5376, 16376, 11000), smi(12000, 16376, 4376)]
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples):
+            with self.assertRaises(RuntimeError) as ctx:
+                with vram_swap.exclusive_gpu_session("qwen3.8-27b-vl", evidence_dir=self.evidence):
+                    self.fail("session body must not run when the watermark denies")
+        self.assertIn("would_cross_watermark", str(ctx.exception))
+        self.assertEqual(self.calls, ["unload_lmstudio", "unload_llama_swap",
+                                      "unload_llama_swap", "restore_lmstudio"])
+        data = json.loads(next(self.evidence.glob("vram-swap-*.json")).read_text(encoding="utf-8"))
+        self.assertTrue(data["fail_closed"])
+        self.assertFalse(data["vram_watermark_check"]["granted"])
+
+    def test_check_vram_watermark_reuses_sample_without_nvidia_smi(self):
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=AssertionError("no live sample")):
+            ok = vram_swap.check_vram_watermark(need_mib=4096, sample=smi(1000, 16376, 15376))
+            low = vram_swap.check_vram_watermark(need_mib=0, sample=smi(15000, 16376, 1376))
+        self.assertTrue(ok["granted"])
+        self.assertEqual((low["granted"], low["reason"]), (False, "below_watermark"))
 
 
 class Status(unittest.TestCase):

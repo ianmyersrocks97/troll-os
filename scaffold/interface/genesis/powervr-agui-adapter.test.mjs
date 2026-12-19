@@ -6,6 +6,7 @@ import {
   ORB_STATES,
   applyAgUiEvent,
   bindContextRecovery,
+  connectAgUiStream,
   createInitialAgUiState,
   createVisibilityPacer,
   detectGpuGuardrails,
@@ -260,4 +261,255 @@ test('applyAgUiEvent validates ag-ui/1.0, <=7 ORB_STATES, stale seq rejection, a
   assert.equal(snap.outcome, null)
   assert.equal(snap.seq, 5)
   assert.equal(snap.resyncCount, 1)
+})
+
+function flushMicrotasks() {
+  return new Promise(resolve => queueMicrotask(() => queueMicrotask(resolve)))
+}
+
+test('connectAgUiStream stays completely dormant when coordinator is offline or absent', () => {
+  let snapCalls = 0
+  let sseCalls = 0
+  const offlineCoord = {
+    isLive: () => false,
+    aguiSnapshot: async () => { snapCalls++; return {} },
+    connectAgUiEvents: () => { sseCalls++; return () => {} },
+  }
+
+  const seen = []
+  const stream = connectAgUiStream(offlineCoord, {onState: s => seen.push(s)})
+  assert.equal(snapCalls, 0, 'aguiSnapshot must not be called offline')
+  assert.equal(sseCalls, 0, 'connectAgUiEvents must not be called offline')
+  assert.equal(stream.getState().orbState, 'idle')
+  assert.equal(stream.getState().seq, 0)
+
+  // Null coordinator also stays dormant
+  const nullStream = connectAgUiStream(null)
+  assert.equal(nullStream.getState().orbState, 'idle')
+  nullStream.close()
+  nullStream.close() // idempotent
+
+  // Idempotent close on dormant stream
+  stream.close()
+  stream.close()
+  const afterClose = stream.apply({
+    protocol: AGUI_PROTOCOL,
+    seq: 1,
+    type: 'STATE_DELTA',
+    orb_state: 'listening',
+    outcome: null,
+  })
+  assert.equal(afterClose.applied, false)
+  assert.equal(afterClose.ignoredReason, 'closed')
+  assert.equal(seen.length, 0)
+})
+
+test('connectAgUiStream bootstraps from snapshot, advances via SSE, resyncs via lastSeq, and rejects stale seq', async () => {
+  const calls = []
+  let sseEmit = null
+  let sseOpts = null
+  let unsubCount = 0
+
+  const coord = {
+    isLive: () => true,
+    aguiSnapshot: async () => {
+      calls.push('aguiSnapshot')
+      return {
+        protocol: AGUI_PROTOCOL,
+        seq: 3,
+        type: 'STATE_SNAPSHOT',
+        orb_state: 'thinking',
+        outcome: null,
+        ts_utc: '2026-12-18T12:00:00Z',
+        payload: {last_seq: 3},
+      }
+    },
+    connectAgUiEvents: (onEvent, opts) => {
+      calls.push(['connectAgUiEvents', opts.lastSeq(), opts.reconnectMs])
+      sseEmit = onEvent
+      sseOpts = opts
+      return () => { unsubCount++ }
+    },
+  }
+
+  const states = []
+  const stream = connectAgUiStream(coord, {
+    reconnectMs: 1500,
+    onState: (st, ev) => states.push({seq: st.seq, orbState: st.orbState, type: ev.type, resyncCount: st.resyncCount}),
+  })
+
+  await flushMicrotasks()
+
+  // Snapshot applied before SSE subscription, so initial lastSeq() === 3
+  assert.deepEqual(calls, ['aguiSnapshot', ['connectAgUiEvents', 3, 1500]])
+  assert.equal(stream.getState().seq, 3)
+  assert.equal(stream.getState().orbState, 'thinking')
+  assert.equal(stream.getState().resyncCount, 1)
+  assert.equal(states.length, 1)
+
+  // Live SSE incremental advance
+  sseEmit({
+    protocol: AGUI_PROTOCOL,
+    seq: 4,
+    type: 'RUN_STARTED',
+    orb_state: 'working',
+    outcome: null,
+    payload: {task_id: 't1'},
+  })
+  assert.equal(stream.getState().seq, 4)
+  assert.equal(stream.getState().orbState, 'working')
+  assert.equal(sseOpts.lastSeq(), 4, 'lastSeq() tracks latest sequence for reconnect')
+  assert.equal(states.length, 2)
+
+  // Stale / duplicate seq rejected without firing onState or mutating state
+  sseEmit({
+    protocol: AGUI_PROTOCOL,
+    seq: 4,
+    type: 'STATE_DELTA',
+    orb_state: 'idle',
+    outcome: null,
+  })
+  sseEmit({
+    protocol: AGUI_PROTOCOL,
+    seq: 2,
+    type: 'STATE_DELTA',
+    orb_state: 'blocked',
+    outcome: null,
+  })
+  sseEmit({
+    protocol: AGUI_PROTOCOL,
+    seq: 3,
+    type: 'STATE_SNAPSHOT',
+    orb_state: 'idle',
+    outcome: null,
+  })
+  assert.equal(stream.getState().seq, 4)
+  assert.equal(stream.getState().orbState, 'working')
+  assert.equal(states.length, 2, 'stale/rollback events do not fire onState')
+
+  // Simulate reconnect resync: transport reads lastSeq() === 4 and receives evicted STATE_SNAPSHOT at seq 10
+  assert.equal(sseOpts.lastSeq(), 4)
+  sseEmit({
+    protocol: AGUI_PROTOCOL,
+    seq: 10,
+    type: 'STATE_SNAPSHOT',
+    orb_state: 'needs-you',
+    outcome: null,
+    payload: {resync_reason: 'buffer_evicted'},
+  })
+  assert.equal(stream.getState().seq, 10)
+  assert.equal(stream.getState().orbState, 'needs-you')
+  assert.equal(stream.getState().resyncCount, 2)
+  assert.equal(sseOpts.lastSeq(), 10)
+  assert.equal(states.length, 3)
+
+  // Clean idempotent close ignores subsequent SSE deliveries
+  stream.close()
+  stream.close()
+  assert.equal(unsubCount, 1, 'unsubscribe called exactly once')
+
+  sseEmit({
+    protocol: AGUI_PROTOCOL,
+    seq: 11,
+    type: 'RUN_FINISHED',
+    orb_state: 'terminal',
+    outcome: 'done',
+  })
+  assert.equal(stream.getState().seq, 10, 'post-close SSE event ignored')
+  assert.equal(states.length, 3)
+})
+
+test('connectAgUiStream protects against post-close async snapshot resolution and rejection', async () => {
+  // Case 1: close() before snapshot resolves
+  let resolveSnap
+  let sseStarted = false
+  const seen = []
+  const errors = []
+
+  const coord1 = {
+    isLive: () => true,
+    aguiSnapshot: () => new Promise(r => { resolveSnap = r }),
+    connectAgUiEvents: () => { sseStarted = true; return () => {} },
+  }
+
+  const s1 = connectAgUiStream(coord1, {
+    onState: st => seen.push(st),
+    onError: err => errors.push(err),
+  })
+  s1.close()
+
+  resolveSnap({
+    protocol: AGUI_PROTOCOL,
+    seq: 7,
+    type: 'STATE_SNAPSHOT',
+    orb_state: 'working',
+    outcome: null,
+  })
+  await flushMicrotasks()
+
+  assert.equal(s1.getState().seq, 0, 'late snapshot resolution ignored after close')
+  assert.equal(s1.getState().orbState, 'idle')
+  assert.equal(seen.length, 0, 'onState not invoked after close')
+  assert.equal(sseStarted, false, 'connectAgUiEvents never invoked after close')
+  assert.equal(errors.length, 0)
+
+  // Case 2: close() before snapshot rejects
+  let rejectSnap
+  let sseStarted2 = false
+  const errors2 = []
+  const coord2 = {
+    isLive: () => true,
+    aguiSnapshot: () => new Promise((_, rej) => { rejectSnap = rej }),
+    connectAgUiEvents: () => { sseStarted2 = true; return () => {} },
+  }
+
+  const s2 = connectAgUiStream(coord2, {onError: err => errors2.push(err)})
+  s2.close()
+  rejectSnap(new Error('network reset'))
+  await flushMicrotasks()
+
+  assert.equal(errors2.length, 0, 'late snapshot rejection ignored after close')
+  assert.equal(sseStarted2, false, 'connectAgUiEvents not started after close')
+})
+
+test('connectAgUiStream forwards snapshot and SSE errors while open and still subscribes cleanly', async () => {
+  const errors = []
+  let sseOpts = null
+  let sseEmit = null
+  const coord = {
+    isLive: () => true,
+    aguiSnapshot: async () => { throw new Error('snapshot timeout') },
+    connectAgUiEvents: (onEvent, opts) => {
+      sseEmit = onEvent
+      sseOpts = opts
+      return () => {}
+    },
+  }
+
+  const stream = connectAgUiStream(coord, {
+    onError: err => errors.push(err.message),
+  })
+  await flushMicrotasks()
+
+  assert.deepEqual(errors, ['snapshot timeout'])
+  assert.ok(sseEmit, 'still subscribes to SSE after initial snapshot error')
+  assert.equal(sseOpts.lastSeq(), 0)
+
+  sseOpts.onError(new Error('sse hiccup'))
+  assert.deepEqual(errors, ['snapshot timeout', 'sse hiccup'])
+
+  sseEmit({
+    protocol: AGUI_PROTOCOL,
+    seq: 1,
+    type: 'STATE_DELTA',
+    orb_state: 'listening',
+    outcome: null,
+  })
+  assert.equal(stream.getState().orbState, 'listening')
+  assert.equal(stream.getState().seq, 1)
+
+  // Post-close SSE error also ignored
+  stream.close()
+  sseOpts.onError(new Error('post-close error'))
+  assert.deepEqual(errors, ['snapshot timeout', 'sse hiccup'])
 })

@@ -1,0 +1,269 @@
+"""Spec v4 §3.1 direct router: skills first, loopback-only httpx+tenacity, $0 gated CLI, no LiteLLM."""
+from __future__ import annotations
+
+import ast
+import sqlite3
+from pathlib import Path
+
+import httpx
+import pytest
+
+from scaffold.v4_governance.sqlite_ledger import SqliteUsageLedger
+from scaffold.v4_runtime import router as router_mod
+from scaffold.v4_runtime.router import DECLINE_OPTIONS, DirectRouter, make_router, validate_local_endpoint
+
+HANDSFREE_LEVEL = "H3"
+DATA_CLASS_MAX = "P1"
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _reply(text="local answer"):
+    return {"choices": [{"message": {"role": "assistant", "content": text}}]}
+
+
+def _transport(handler):
+    calls = []
+
+    def wrapped(request):
+        calls.append(request)
+        return handler(request, len(calls))
+
+    return httpx.MockTransport(wrapped), calls
+
+
+def _forbidden(request, n):
+    raise AssertionError("no model call expected")
+
+
+def _ledger(tmp_path, name="ledger.sqlite"):
+    return SqliteUsageLedger(tmp_path / name, budget_usd=0.0, busy_timeout_ms=50)
+
+
+def test_module_charter_metadata():
+    assert router_mod.HANDSFREE_LEVEL == "H3" and router_mod.DATA_CLASS_MAX == "P1"
+
+
+def test_zero_model_skill_runs_before_any_model():
+    transport, calls = _transport(_forbidden)
+    r = DirectRouter(transport=transport, skills={"clock": lambda t: "12:00" if "time" in t else None})
+    out = r.route("what time is it", confidence=0.0)
+    assert out["mode"] == "zero-model" and out["result"] == "12:00"
+    assert out["model_calls"] == 0 and out["cost_usd"] == 0.0 and r.model_calls == 0 and calls == []
+    assert "clock" in r.last_why_spoken() and "no model" in r.last_why_spoken()
+
+
+def test_local_model_via_mock_transport_retries_once_on_transient_error():
+    def handler(request, n):
+        if n == 1:
+            raise httpx.ConnectError("llama-swap still loading", request=request)
+        return httpx.Response(200, json=_reply())
+
+    transport, calls = _transport(handler)
+    r = DirectRouter(transport=transport, model="local-second")
+    out = r.route("summarise this", payload_class="P1", confidence=0.9)
+    assert out["mode"] == "local-model" and out["result"] == "local answer" and out["cost_usd"] == 0.0
+    assert len(calls) == 2 and str(calls[1].url) == "http://127.0.0.1:8080/v1/chat/completions"
+    assert out["destination"] == "http://127.0.0.1:8080/v1" and out["target"] == "local-second"
+
+
+def test_retry_is_exactly_one_and_non_transient_is_not_retried():
+    t503, calls503 = _transport(lambda req, n: httpx.Response(503))
+    out = DirectRouter(transport=t503).route("hi")
+    assert len(calls503) == 2 and out["mode"] == "declined" and out["options"] == list(DECLINE_OPTIONS)
+    t400, calls400 = _transport(lambda req, n: httpx.Response(400))
+    assert DirectRouter(transport=t400).route("hi")["mode"] == "declined" and len(calls400) == 1
+
+
+def test_redirect_from_local_endpoint_refused():
+    t, calls = _transport(lambda req, n: httpx.Response(302, headers={"Location": "http://evil.example/v1"}))
+    with pytest.raises(PermissionError, match="redirect"):
+        DirectRouter(transport=t).route("hi")
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("ep", ["http://127.0.0.1:4000/v1", "http://localhost:4000/v1", "http://[::1]:4000/v1"])
+def test_retired_litellm_4000_refused(ep):
+    with pytest.raises(PermissionError, match="Owner Ruling 3.1"):
+        DirectRouter(endpoint=ep)
+
+
+@pytest.mark.parametrize("ep", ["http://10.0.0.5:8080/v1", "https://127.0.0.1:8080/v1", "http://evil.example:8080/v1",
+                                "http://127.0.0.1:9999/v1", "http://localhost.evil.com:8080/v1", "file:///etc/passwd"])
+def test_non_loopback_or_unknown_port_refused(ep):
+    with pytest.raises(PermissionError):
+        validate_local_endpoint(ep)
+
+
+def test_all_four_local_endpoints_accepted():
+    for ep in router_mod.LOCAL_ENDPOINTS.values():
+        assert validate_local_endpoint(ep) == ep
+
+
+@pytest.mark.parametrize("pc", ["speech", "sensor-derived", "P0", None, ""])
+def test_never_egress_classes_refused_and_recorded(tmp_path, pc):
+    sent = []
+    r = DirectRouter(hosted_cli=lambda t: sent.append(t) or "x", ledger=_ledger(tmp_path),
+                     standing_rules=lambda req: True)
+    with pytest.raises(PermissionError, match="X06/B15"):
+        r.route("my voice note", payload_class=pc, hosted_approved=True)
+    assert sent == []
+    last = r.why_log[-1]
+    assert last["mode"] == "declined" and last["destination"] == "refused" and last["reason"] == "X06/B15:never_egress"
+    assert "never leaves" in r.last_why_spoken()
+
+
+def test_hosted_cli_runs_only_with_rules_egress_and_zero_budget_ledger(tmp_path):
+    led = _ledger(tmp_path)
+    r = DirectRouter(hosted_cli=lambda t: "hosted answer", ledger=led, standing_rules=lambda req: True,
+                     profile_boundaries={"allow_remote": True, "data_class_max": "P1"})
+    out = r.route("plan my week", payload_class="P2", hosted_approved=True, action_id="act-1")
+    assert out["mode"] == "hosted-cli" and out["result"] == "hosted answer" and out["cost_usd"] == 0.0
+    assert led.get_reservation("act-1")["state"] == "settled" and led.verify_chain()
+
+    for kwargs, reason in (
+        ({"standing_rules": None}, "standing_rules"),
+        ({"standing_rules": lambda req: False}, "standing_rules"),
+        ({"profile_boundaries": {"allow_remote": False}}, "egress"),
+        ({"ledger": None}, "D16"),
+        ({"ledger": SqliteUsageLedger(tmp_path / "paid.sqlite", budget_usd=5.0)}, "D16"),
+        ({"hosted_cli": None}, "no_cli"),
+    ):
+        sent = []
+        base = {"hosted_cli": lambda t: sent.append(t) or "x", "ledger": _ledger(tmp_path, "l2.sqlite"),
+                "standing_rules": lambda req: True}
+        with pytest.raises(PermissionError, match=reason):
+            DirectRouter(**{**base, **kwargs}).route("plan", payload_class="P2", hosted_approved=True)
+        assert sent == []
+
+
+def test_locked_sqlite_ledger_fails_closed(tmp_path):
+    led = _ledger(tmp_path)
+    holder = sqlite3.connect(str(tmp_path / "ledger.sqlite"), timeout=0)
+    holder.execute("BEGIN EXCLUSIVE")
+    sent = []
+    try:
+        r = DirectRouter(hosted_cli=lambda t: sent.append(t) or "x", ledger=led, standing_rules=lambda req: True)
+        with pytest.raises(PermissionError, match="LedgerUnavailableError"):
+            r.route("plan", payload_class="P2", hosted_approved=True)
+    finally:
+        holder.rollback()
+        holder.close()
+    assert sent == [] and r.why_log[-1]["mode"] == "declined"
+
+
+def test_below_confidence_declines_with_three_options_and_no_call():
+    transport, calls = _transport(_forbidden)
+    seen = []
+    r = make_router(transport=transport, confidence_threshold=0.7, on_why=seen.append)
+    out = r.route("do something vague", confidence=0.4)
+    assert out["mode"] == "declined" and out["options"] == ["think hosted", "teach me", "skip"]
+    assert out["result"] is None and out["model_calls"] == 0 and calls == []
+    assert seen and seen[-1]["mode"] == "declined" and seen[-1]["reason"] == "below_confidence"
+
+
+def test_why_record_fields_and_last_why_spoken():
+    r = DirectRouter(transport=_transport(lambda req, n: httpx.Response(200, json=_reply()))[0])
+    assert r.last_why_spoken() == "I haven't routed anything yet."
+    r.route("hello", payload_class="P1", confidence=0.95, action_id="a-9")
+    rec = r.why_log[-1]
+    assert set(rec) >= {"action_id", "target", "mode", "cost_usd", "confidence", "payload_class", "destination", "why_line"}
+    assert rec["action_id"] == "a-9" and rec["mode"] == "local-model" and rec["payload_class"] == "P1"
+    spoken = r.last_why_spoken()
+    assert spoken == rec["why_line"] and 1 <= spoken.count(".") + spoken.count(";") <= 3 and "\n" not in spoken
+
+
+def test_stdlib_fallback_when_httpx_and_tenacity_absent(monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def no_wheels(name, *a, **k):
+        if name in ("httpx", "tenacity"):
+            raise ImportError(name)
+        return real_import(name, *a, **k)
+
+    attempts = []
+
+    class FakeResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def read(self):
+            return b'{"choices": [{"message": {"content": "stdlib ok"}}]}'
+
+    class FakeOpener:
+        def open(self, req, timeout):
+            attempts.append(req.full_url)
+            if len(attempts) == 1:
+                raise ConnectionRefusedError("not up yet")
+            return FakeResp()
+
+    monkeypatch.setattr(builtins, "__import__", no_wheels)
+    monkeypatch.setattr(router_mod.urllib.request, "build_opener", lambda *h: FakeOpener())
+    out = DirectRouter().route("hi")
+    assert out["result"] == "stdlib ok" and attempts == ["http://127.0.0.1:8080/v1/chat/completions"] * 2
+
+
+def test_zero_litellm_imports_across_runtime_surfaces():
+    sc = ROOT / "scaffold"
+    files = [p for d in sorted(sc.glob("v4_*")) if d.is_dir() for p in d.rglob("*.py")]
+    for d in ("stage6", "coordinator", "harmonia", "voice"):
+        files += list((sc / d).rglob("*.py"))
+    files += [sc / "gateway" / "g1_live_llm.py", sc / "gateway" / "launch_gateway.py"]
+    assert len(files) > 20
+    offenders = []
+    for f in files:
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"), filename=str(f))):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                names = [node.module or ""]
+            elif isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) in (
+                    "import_module", "__import__") and node.args and isinstance(node.args[0], ast.Constant):
+                names = [str(node.args[0].value)]
+            offenders += [f"{f.relative_to(ROOT)}:{n}" for n in names if n.split(".")[0].lower() == "litellm"]
+    assert offenders == []
+
+
+def test_hosted_cli_error_leaves_valid_last_why_spoken(tmp_path):
+    from scaffold.v4_governance.sqlite_ledger import SqliteUsageLedger
+
+    led = SqliteUsageLedger(tmp_path / "led.sqlite", budget_usd=0.0)
+
+    def _boom(_text: str) -> str:
+        raise RuntimeError("cli down")
+
+    r = DirectRouter(hosted_cli=_boom, ledger=led, standing_rules=lambda _req: True)
+    with pytest.raises(RuntimeError, match="cli down"):
+        r.route("help", payload_class="P1", hosted_approved=True)
+    spoken = r.last_why_spoken()
+    assert "RuntimeError" in spoken and "released" in spoken
+
+
+def test_mixed_case_never_egress_and_failed_local_model_calls_and_boundary_override():
+    for bad in ("Speech", " sensor-derived "):
+        r = DirectRouter()
+        with pytest.raises(PermissionError, match="never_egress"):
+            r.route("hi", payload_class=bad, hosted_approved=True)
+        assert "never leaves" in r.last_why_spoken()
+
+    def _fail(_req):
+        import httpx
+        raise httpx.ConnectError("refused")
+
+    import httpx
+    r_local = DirectRouter(transport=httpx.MockTransport(_fail))
+    out = r_local.route("hello")
+    assert out["mode"] == "declined" and r_local.model_calls == 0
+
+    called = []
+    r_pb = DirectRouter(hosted_cli=lambda t: called.append(t) or "ok", standing_rules=lambda _req: True,
+                        profile_boundaries={"data_class_max": "P1"})
+    with pytest.raises(PermissionError, match="egress:denied"):
+        r_pb.route("secret", payload_class="P1", hosted_approved=True,
+                   profile_boundaries={"data_class_max": "P0"})
+    assert called == [] and r_pb.profile_boundaries == {"data_class_max": "P1"}

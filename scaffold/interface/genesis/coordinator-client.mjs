@@ -180,8 +180,68 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     momCatalogStatus: (body = {}) => req(`/api/planning/mom-catalog${body?.query ? `?query=${encodeURIComponent(body.query)}` : ''}`),
     dailyPlan: (body = {}) => req('/api/planning/daily', {method: 'POST', body}),
     projectPlan: (body = {}) => req('/api/planning/project', {method: 'POST', body}),
+    projectAddMilestone: (projectId, body = {}) => req(`/api/planning/project/${encodeURIComponent(projectId)}/milestone`, {method: 'POST', body}),
+    projectAddTask: (projectId, body = {}) => req(`/api/planning/project/${encodeURIComponent(projectId)}/task`, {method: 'POST', body}),
+    projectTaskStatus: (projectId, taskId, status) => req(`/api/planning/project/${encodeURIComponent(projectId)}/task/${encodeURIComponent(taskId)}/status`, {method: 'POST', body: {status}}),
+    projectZoomDeliverable: (projectId, taskId) => req(`/api/planning/project/${encodeURIComponent(projectId)}/zoom/${encodeURIComponent(taskId)}`),
+    v4RouteWhy: () => req('/api/v4/route/why'),
     appsList: () => req('/api/apps'),
     aguiSnapshot: () => req('/api/agui/snapshot'),
+
+    connectAgUiEvents(onEvent, {lastSeq, onError, reconnectMs = 0} = {}) {
+      if (!meta) return () => {}
+      const fn = fetchImpl ?? globalThis.fetch
+      let closed = false
+      let controller = null
+      let retryTimer = 0
+
+      async function pump() {
+        while (!closed) {
+          controller = new AbortController()
+          try {
+            const seq = typeof lastSeq === 'function' ? lastSeq() : lastSeq
+            const qs = Number.isInteger(seq) && seq >= 0 ? `?last_seq=${encodeURIComponent(String(seq))}` : ''
+            const res = await fn(`${meta.baseUrl}/api/agui/events${qs}`, {
+              headers: {'X-HG-Token': meta.token, Accept: 'text/event-stream'},
+              signal: controller.signal,
+              cache: 'no-store',
+            })
+            if (!res.ok || !res.body) throw Error('AG-UI SSE failed: HTTP ' + res.status)
+            const reader = res.body.getReader()
+            const dec = new TextDecoder()
+            let buf = ''
+            while (!closed) {
+              const {done, value} = await reader.read()
+              if (done) break
+              buf += dec.decode(value, {stream: true}).replaceAll('\r\n', '\n')
+              let idx
+              while ((idx = buf.indexOf('\n\n')) !== -1) {
+                const rawEvent = buf.slice(0, idx)
+                buf = buf.slice(idx + 2)
+                for (const line of rawEvent.split('\n')) {
+                  if (!line.startsWith('data:')) continue
+                  const jsonStr = line.slice(5).trim()
+                  if (!jsonStr) continue
+                  try { onEvent(JSON.parse(jsonStr)) } catch {}
+                }
+              }
+            }
+          } catch (err) {
+            if (closed || err?.name === 'AbortError') break
+            onError?.(err)
+          }
+          if (closed || !(reconnectMs > 0)) break
+          await new Promise(r => { retryTimer = setTimeout(r, reconnectMs) })
+        }
+      }
+
+      pump()
+      return () => {
+        closed = true
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = 0 }
+        try { controller?.abort() } catch {}
+      }
+    },
 
     connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
       if (!meta) return () => {}

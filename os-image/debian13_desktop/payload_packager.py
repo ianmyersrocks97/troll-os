@@ -7,7 +7,7 @@ Layout inside the tar (extracted at / of ROOT_A by the offline builder):
   usr/lib/hexgenie/vendor/...                unzipped hash-pinned wheels (vendor-wheels.lock.json)
   <rootfs_overlay>/...                       etc/, usr/libexec/hexgenie/, boot/grub/grub.cfg
 
-  python3 payload_packager.py [OUT.tar]      prints {tar_sha256, files, bytes, manifest_sha256}
+  python3 payload_packager.py [OUT.tar] [--include-test-overlay]   prints {tar_sha256, files, bytes, manifest_sha256}
 """
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def wheel_members(lock: dict, wheels: Path):
 
 
 def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY, wheels=RUNTIME / "wheels",
-            vlock=VLOCK, test=True):
+            vlock=VLOCK, test=False):
     rows = {}
 
     def put(path, blob, source):
@@ -101,7 +101,7 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
         put("usr/lib/hexgenie/" + rel, (scaffold.parent / rel).read_bytes(), "repo")
     for path, blob in walk(overlay, ""):
         put(path, blob, "overlay")
-    if test:  # three-boot proof harness; product images are built with test=False
+    if test:  # three-boot proof harness; default (product) is test=False, proof builds opt in
         for path, blob in walk(HERE / "test_overlay", ""):
             put(path, blob, "test-overlay")
         for f in ("focus6_journeys.py", "focus6_proof.py"):
@@ -144,5 +144,6 @@ def write_tar(rows: dict, out: Path) -> dict:
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else RUNTIME / "hexgenie-payload.tar"
-    print(json.dumps(write_tar(entries(), target)))
+    args = [a for a in sys.argv[1:] if a != "--include-test-overlay"]
+    target = Path(args[0]) if args else RUNTIME / "hexgenie-payload.tar"
+    print(json.dumps(write_tar(entries(test="--include-test-overlay" in sys.argv[1:]), target)))

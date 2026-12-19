@@ -1656,12 +1656,25 @@ def create_app(
         ts = open_tasks()
         try:
             export_dir = state_root / "exports" / f"exit-{secrets.token_hex(6)}"
+            opt_kw: dict[str, Any] = {}
+            for kw_name, p in (
+                ("v4_episodes_db", state_root / "v4_episodes.sqlite"),
+                ("v4_trust_db", state_root / "v4_trust.sqlite"),
+                ("v4_ledger_db", state_root / "v4_usage_ledger.sqlite"),
+                ("stage6_profiles_dir", state_root / "stage6_profiles"),
+                ("stage6_covers_dir", state_root / "stage6_covers"),
+                ("stage6_planning_dir", state_root / "stage6_planning"),
+                ("config_dir", Path(__file__).resolve().parents[1] / "config"),
+            ):
+                if p.exists():
+                    opt_kw[kw_name] = p
             res = graceful_exit_export(
                 export_dir,
                 membrane=m,
                 confirm_t2=confirm_t2,
                 readback_phrase=readback_phrase,
                 hive_store=ts.store,
+                **opt_kw,
             )
             hub.publish({"type": "export", "result": {"exported_ts": res["exported_ts"], "files": res["files"]}})
             return {"ok": True, **res}
@@ -1790,6 +1803,10 @@ def create_app(
                 spoken_summary = str(res["reply"])
             elif res.get("why") and isinstance(res["why"], dict):
                 spoken_summary = res["why"].get("why_plain")
+            if res.get("command") == "why" and _lazy["router"] is not None and _lazy["router"].why_log:
+                router_why = _lazy["router"].last_why_spoken()
+                res["router_why"] = router_why
+                spoken_summary = router_why if not spoken_summary else f"{router_why} {spoken_summary}"
             hub.publish({
                 "type": "voice",
                 "payload": {
@@ -1862,20 +1879,34 @@ def create_app(
             if gen is None:
                 return {"ok": True, **budget, "spoken_audio": False, "skipped": "mic_off_or_quiet", "persisted_audio": False}
             stream_requested = bool(body.get("stream_sentences", False))
-            sentence_chunks = None
-            ttfa_ms = None
-            if stream_requested or "." in budget["spoken"][:-1] or "!" in budget["spoken"][:-1] or "?" in budget["spoken"][:-1]:
-                from scaffold.voice.tts import pcm_to_wav
-                cancel_ev = threading.Event()
-                if cs["stop_latched"]:
-                    cancel_ev.set()
-                chunks = tts_engine.synthesize_sentences(budget["spoken"], cancel_event=cancel_ev)
-                sentence_chunks = len(chunks)
-                ttfa_ms = chunks[0][3] if chunks else None
-                pcm_all = b"".join(c[2] for c in chunks)
-                wav_bytes = pcm_to_wav(pcm_all) if pcm_all else tts_engine.synthesize(budget["spoken"])
-            else:
-                wav_bytes = tts_engine.synthesize(budget["spoken"])
+            from scaffold.voice.tts import pcm_to_wav
+            cancel_ev = voice_ctrl.cancel_event
+            if cs["stop_latched"]:
+                cancel_ev.set()
+            chunks = await asyncio.to_thread(
+                tts_engine.synthesize_sentences,
+                budget["spoken"],
+                cancel_event=cancel_ev,
+            )
+            sentence_chunks = len(chunks)
+            ttfa_ms = chunks[0][3] if chunks else None
+            pcm_all = b"".join(c[2] for c in chunks)
+            cancelled = bool(cancel_ev.is_set())
+            if cancelled:
+                if not keep_speaking:
+                    voice_ctrl.end_speech(gen)
+                hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
+                return {
+                    "ok": True,
+                    **budget,
+                    "spoken_audio": False,
+                    "cancelled": True,
+                    "sentence_chunks": sentence_chunks,
+                    "ttfa_ms": ttfa_ms,
+                    "generation": gen,
+                    "persisted_audio": False,
+                }
+            wav_bytes = pcm_to_wav(pcm_all) if pcm_all else await asyncio.to_thread(tts_engine.synthesize, budget["spoken"])
             if not keep_speaking:
                 voice_ctrl.end_speech(gen)
             hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
@@ -1883,14 +1914,14 @@ def create_app(
                 "ok": True,
                 **budget,
                 "spoken_audio": True,
+                "cancelled": False,
                 "engine": tts_engine.last_engine,
                 "audio_b64": base64.b64encode(wav_bytes).decode("ascii"),
                 "generation": gen,
                 "persisted_audio": False,
+                "sentence_chunks": sentence_chunks,
+                "ttfa_ms": ttfa_ms,
             }
-            if sentence_chunks is not None:
-                resp_out["sentence_chunks"] = sentence_chunks
-                resp_out["ttfa_ms"] = ttfa_ms
             return resp_out
         finally:
             m.close()
@@ -2812,6 +2843,8 @@ def create_app(
         "app_servers": {},
         "episodes": None,
         "trust": None,
+        "ledger": None,
+        "router": None,
         "keys": None,
         "guest_session_id": None,
     }
@@ -2841,6 +2874,8 @@ def create_app(
         with _forge_lock:
             if _lazy["keys"] is None:
                 from scaffold.v4_governance.trust_ladder import (
+                    Ed25519Verifier,
+                    _check_key_path,
                     generate_host_key,
                     load_host_key,
                 )
@@ -2850,17 +2885,38 @@ def create_app(
                 user_key_path = keys_dir / "user_ed25519.key"
                 ep_key_path = keys_dir / "episode_ed25519.key"
                 forbidden = (state_root / "v4_workspace", state_root / "v4_scratch")
-                for kp in (store_key_path, user_key_path, ep_key_path):
+                ext_pub_env = os.environ.get("HIVE_USER_GRANT_PUBKEY_PATH", "").strip()
+                for kp in ((store_key_path, ep_key_path) if ext_pub_env else (store_key_path, user_key_path, ep_key_path)):
                     if not kp.exists():
                         generate_host_key(kp, forbidden_roots=forbidden)
                 store_signer = load_host_key(store_key_path, forbidden_roots=forbidden)
-                user_signer = load_host_key(user_key_path, forbidden_roots=forbidden)
                 ep_signer = load_host_key(ep_key_path, forbidden_roots=forbidden)
+                if ext_pub_env:
+                    from cryptography.hazmat.primitives import serialization
+                    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+                    pub_path = _check_key_path(Path(ext_pub_env), forbidden)
+                    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
+                    fd = os.open(str(pub_path), flags)
+                    with os.fdopen(fd, "rb") as fh:
+                        raw_pub = fh.read()
+                    pub = serialization.load_pem_public_key(raw_pub)
+                    if not isinstance(pub, Ed25519PublicKey):
+                        raise ValueError("HIVE_USER_GRANT_PUBKEY_PATH must be an Ed25519 PEM public key")
+                    user_verifier = Ed25519Verifier(pub)
+                    if user_verifier.public_bytes == store_signer.verifier.public_bytes:
+                        raise ValueError("external user grant public key must differ from store key")
+                    user_signer = None
+                    custody = "external_pubkey"
+                else:
+                    user_signer = load_host_key(user_key_path, forbidden_roots=forbidden)
+                    user_verifier = user_signer.verifier
+                    custody = "host_local_file"
                 _lazy["keys"] = {
                     "store_signer": store_signer,
                     "store_verifier": store_signer.verifier,
                     "user_signer": user_signer,
-                    "user_verifier": user_signer.verifier,
+                    "user_verifier": user_verifier,
+                    "user_key_custody": custody,
                     "episode_signer": ep_signer,
                     "episode_verifier": ep_signer.verifier,
                 }
@@ -2888,6 +2944,16 @@ def create_app(
                     user_verifier=ks["user_verifier"],
                 )
             return _lazy["trust"]
+
+    def _get_v4_ledger():
+        with _forge_lock:
+            if _lazy["ledger"] is None:
+                from scaffold.v4_governance.sqlite_ledger import SqliteUsageLedger
+                _lazy["ledger"] = SqliteUsageLedger(
+                    state_root / "v4_usage_ledger.sqlite",
+                    budget_usd=0.0,
+                )
+            return _lazy["ledger"]
 
     def _get_stage6_profiles():
         with _stage6_lock:
@@ -2930,6 +2996,34 @@ def create_app(
                     status_code=403,
                     detail="guest session active: household planning records are sealed",
                 )
+
+    def _active_profile_boundaries() -> dict[str, Any]:
+        with _stage6_lock:
+            if _lazy["profiles"] is None and (state_root / "stage6_profiles" / "profiles.sqlite").exists():
+                _get_stage6_profiles()
+            if _lazy["profiles"] is not None:
+                if _lazy["profiles"].guest_active:
+                    return {"data_class_max": "P0", "allow_remote": False}
+                active = _lazy["profiles"].active_profile() or {}
+                return dict(active.get("boundaries") or {"data_class_max": "P1"})
+            return {"data_class_max": "P1"}
+
+    def _get_v4_router():
+        with _forge_lock:
+            if _lazy["router"] is None:
+                from scaffold.v4_runtime.router import DirectRouter
+                _lazy["router"] = DirectRouter(
+                    ledger=_get_v4_ledger(),
+                    profile_boundaries=_active_profile_boundaries(),
+                    skills={
+                        "echo_status": lambda txt: (
+                            {"status": "ready", "mode": "zero-model"}
+                            if str(txt).strip().lower() in ("status", "health")
+                            else None
+                        )
+                    },
+                )
+            return _lazy["router"]
 
     _PANTRY_ALIASES: dict[str, tuple[str, float]] = {
         "rice": ("rice_g", 500.0),
@@ -3003,6 +3097,25 @@ def create_app(
 
                 def _cedar_policy_gate(action: str, ctx: dict[str, Any]) -> tuple[bool, str]:
                     actor = str(_v4_actor_var.get() or "hive")
+                    cap_id = str(ctx.get("tool_id") or action)
+                    rev = _get_v4_trust().check_revocation(
+                        store_scope="default",
+                        capability_id=cap_id,
+                        artifact_digest=ctx.get("artifact_digest"),
+                        admission_id=ctx.get("admission_id"),
+                    )
+                    if rev.get("revoked"):
+                        mm_rev = open_membrane()
+                        try:
+                            mm_rev._log_action(
+                                f"v4_gate:{action}:BLOCK",
+                                f"Revoked capability ({rev['matched_by']}: {rev['reason']})",
+                                "v4.revocation",
+                                [{"tool_id": cap_id, "actor": actor, "matched_by": rev["matched_by"], "reason": rev["reason"]}],
+                            )
+                        finally:
+                            mm_rev.close()
+                        return False, f"revoked ({rev['matched_by']}: {rev['reason']})"
                     raw_targets = [str(t) for t in (ctx.get("targets") or [str(v4_ws / ".tool-run")])]
                     targets: list[str] = []
                     for t in raw_targets:
@@ -3068,7 +3181,7 @@ def create_app(
 
                 def _disabled_backend(name: str):
                     def _raise(*_args: Any, **_kwargs: Any) -> Any:
-                        raise BackendUnavailable(f"{name} backend is disabled in Focus 7 (deferred to next wave)")
+                        raise BackendUnavailable(f"{name} backend is disabled in Focus 8 (deferred pending verified GCPU/Docker wave)")
                     return _raise
 
                 store_pub = _get_v4_keys()["store_verifier"]._pub
@@ -3401,6 +3514,7 @@ def create_app(
     @app.post("/api/planning/daily")
     async def planning_daily(request: Request):
         _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        _assert_not_guest_planning()
         body = await _read_json_dict(request, allow_empty=True, max_bytes=1_500_000)
         _, _, daily, _ = _get_stage6_planning()
         try:
@@ -3449,6 +3563,33 @@ def create_app(
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    def _project_snapshot(projects: Any, proj_id: str) -> dict[str, Any]:
+        ms_rows = projects._db.execute(
+            "SELECT id, name FROM milestones WHERE project_id=? ORDER BY rowid", (proj_id,)
+        ).fetchall()
+        milestones_out = [{"id": r[0], "name": r[1]} for r in ms_rows]
+        t_rows = projects._db.execute(
+            "SELECT id, milestone_id, title, status, deliverables FROM tasks WHERE project_id=? ORDER BY seq",
+            (proj_id,),
+        ).fetchall()
+        deps_map = projects._deps(proj_id)
+        tasks_out = [
+            {
+                "id": r[0],
+                "milestone_id": r[1],
+                "title": r[2],
+                "status": r[3],
+                "deliverables": json.loads(r[4]),
+                "depends_on": sorted(deps_map.get(r[0], ())),
+            }
+            for r in t_rows
+        ]
+        return {
+            "milestones": milestones_out,
+            "tasks": tasks_out,
+            "next_actions": projects.next_actions(proj_id),
+        }
+
     @app.post("/api/planning/project")
     async def planning_project(request: Request):
         _require_user_actor(request, "M3: HIVE cannot mutate planning state")
@@ -3460,7 +3601,6 @@ def create_app(
             tasks = body.get("tasks") or [{"title": f"Define scope for {goal[:40]}"}, {"title": "Execute core deliverable"}]
             with _stage6_lock:
                 proj_id = projects.create_project(goal)
-                created = []
                 prev_id = None
                 for item in tasks[:20]:
                     title = str(item.get("title") if isinstance(item, dict) else item).strip()
@@ -3468,12 +3608,100 @@ def create_app(
                         continue
                     deps = tuple(item.get("depends_on") or ()) if isinstance(item, dict) else ((prev_id,) if prev_id else ())
                     tid = projects.add_task(proj_id, title, depends_on=deps)
-                    created.append({"id": tid, "title": title, "depends_on": list(deps)})
                     prev_id = tid
-                next_actions = projects.next_actions(proj_id)
-            return {"ok": True, "project_id": proj_id, "goal": goal, "tasks": created, "milestones": created, "next_actions": next_actions}
+                snap = _project_snapshot(projects, proj_id)
+            return {"ok": True, "project_id": proj_id, "goal": goal, **snap}
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/planning/project/{project_id}/milestone")
+    async def planning_project_milestone(project_id: str, request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        _assert_not_guest_planning()
+        body = await _read_json_dict(request, max_bytes=262_144)
+        name = str(body.get("name") or "").strip()
+        if not name:
+            raise HTTPException(status_code=400, detail="milestone name is required")
+        _, _, _, projects = _get_stage6_planning()
+        try:
+            with _stage6_lock:
+                mid = projects.add_milestone(project_id, name)
+                snap = _project_snapshot(projects, project_id)
+            return {"ok": True, "project_id": project_id, "milestone_id": mid, "name": name, "milestone": {"id": mid, "name": name}, **snap}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"project not found: {exc}") from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/planning/project/{project_id}/task")
+    async def planning_project_task(project_id: str, request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        _assert_not_guest_planning()
+        body = await _read_json_dict(request, max_bytes=262_144)
+        title = str(body.get("title") or "").strip()
+        if not title:
+            raise HTTPException(status_code=400, detail="task title is required")
+        milestone_id = body.get("milestone_id")
+        if isinstance(milestone_id, str):
+            milestone_id = milestone_id.strip() or None
+        depends_on = list(body.get("depends_on") or ())
+        deliverables = list(body.get("deliverables") or ())
+        _, _, _, projects = _get_stage6_planning()
+        try:
+            with _stage6_lock:
+                tid = projects.add_task(
+                    project_id,
+                    title,
+                    milestone_id=milestone_id,
+                    depends_on=tuple(depends_on),
+                    deliverables=tuple(deliverables),
+                )
+                snap = _project_snapshot(projects, project_id)
+            return {
+                "ok": True,
+                "project_id": project_id,
+                "task_id": tid,
+                "title": title,
+                "milestone_id": milestone_id,
+                "depends_on": depends_on,
+                "deliverables": deliverables,
+                **snap,
+            }
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"not found: {exc}") from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/planning/project/{project_id}/task/{task_id}/status")
+    async def planning_project_task_status(project_id: str, task_id: str, request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate planning state")
+        _assert_not_guest_planning()
+        body = await _read_json_dict(request, max_bytes=262_144)
+        status = str(body.get("status") or "").strip()
+        _, _, _, projects = _get_stage6_planning()
+        try:
+            with _stage6_lock:
+                t = projects._task(task_id)
+                if t["project_id"] != project_id:
+                    raise KeyError(task_id)
+                projects.set_status(task_id, status)
+                snap = _project_snapshot(projects, project_id)
+            return {"ok": True, "project_id": project_id, "task_id": task_id, "status": status, **snap}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"task not found: {exc}") from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/planning/project/{project_id}/zoom/{task_id}")
+    def planning_project_zoom(project_id: str, task_id: str):
+        _assert_not_guest_planning()
+        _, _, _, projects = _get_stage6_planning()
+        try:
+            with _stage6_lock:
+                zoom = projects.zoom_deliverable(project_id, task_id)
+            return {"ok": True, **zoom}
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=f"task not found: {exc}") from exc
 
     # --- V4 App Forge + Cedar/Membrane-gated Tool Execution (seams A1/A8/A9) ---
     @app.get("/api/apps")
@@ -3595,6 +3823,241 @@ def create_app(
         finally:
             m.close()
         return {"ok": True, "store_scope": store_scope, "capability_id": capability_id, "level": new_level}
+
+    # --- D1 SQLite Usage Ledger, Revocations, D10 User Grants & 3.1 Direct Router ---
+    @app.get("/api/v4/ledger/verify")
+    def v4_ledger_verify():
+        from scaffold.v4_governance.sqlite_ledger import LedgerUnavailableError
+        try:
+            led = _get_v4_ledger()
+            rep = led.chain_report()
+            return {"ok": bool(rep.get("ok")), **rep, "budget_usd": 0.0, "spend_micro": led.spend_micro()}
+        except LedgerUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.post("/api/v4/ledger/reserve")
+    async def v4_ledger_reserve(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot reserve spend directly")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        from scaffold.v4_governance.sqlite_ledger import (
+            BudgetExceededError,
+            LedgerUnavailableError,
+            ReservationStateError,
+        )
+        try:
+            led = _get_v4_ledger()
+            res = led.reserve(
+                idempotency_key=str(body.get("idempotency_key") or ""),
+                max_cost_usd=float(body.get("max_cost_usd", 0.0)),
+                purpose=str(body.get("purpose") or ""),
+                ttl_s=float(body.get("ttl_s", 300.0)),
+            )
+            return {"ok": True, "reservation": res}
+        except BudgetExceededError as exc:
+            raise HTTPException(status_code=402, detail=str(exc)) from exc
+        except LedgerUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except (TypeError, ValueError, ReservationStateError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/ledger/settle")
+    async def v4_ledger_settle(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot settle spend directly")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        from scaffold.v4_governance.sqlite_ledger import (
+            BudgetExceededError,
+            LedgerUnavailableError,
+            ReservationStateError,
+        )
+        try:
+            led = _get_v4_ledger()
+            res = led.settle(
+                idempotency_key=str(body.get("idempotency_key") or ""),
+                actual_cost_usd=float(body.get("actual_cost_usd", 0.0)),
+            )
+            return {"ok": True, "reservation": res}
+        except BudgetExceededError as exc:
+            raise HTTPException(status_code=402, detail=str(exc)) from exc
+        except LedgerUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (TypeError, ValueError, ReservationStateError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/ledger/release")
+    async def v4_ledger_release(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot release spend reservations directly")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        from scaffold.v4_governance.sqlite_ledger import (
+            LedgerUnavailableError,
+            ReservationStateError,
+        )
+        try:
+            led = _get_v4_ledger()
+            res = led.release(idempotency_key=str(body.get("idempotency_key") or ""))
+            return {"ok": True, "reservation": res}
+        except LedgerUnavailableError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (TypeError, ValueError, ReservationStateError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/revocations/check")
+    def v4_revocations_check(
+        store_scope: str = "default",
+        capability_id: str | None = None,
+        artifact_digest: str | None = None,
+        admission_id: str | None = None,
+    ):
+        tr = _get_v4_trust()
+        res = tr.check_revocation(
+            store_scope=store_scope,
+            capability_id=capability_id,
+            artifact_digest=artifact_digest,
+            admission_id=admission_id,
+        )
+        return {"ok": True, **res}
+
+    @app.post("/api/v4/revocations")
+    async def v4_revocations_apply(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot modify revocations")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        from scaffold.v4_governance.trust_ladder import (
+            BadSignatureError,
+            StaleWriteError,
+            StoreWriteRejected,
+            UnsignedWriteError,
+        )
+        tr = _get_v4_trust()
+        if isinstance(body.get("envelope"), dict):
+            env = body["envelope"]
+        else:
+            op = str(body.get("op") or "").strip()
+            if op not in ("revoke", "unrevoke"):
+                raise HTTPException(status_code=400, detail="op must be revoke or unrevoke")
+            payload = {
+                "op": op,
+                "store_scope": str(body.get("store_scope") or "default"),
+                "capability_id": body.get("capability_id") or "*",
+                "artifact_digest": body.get("artifact_digest") or "*",
+                "admission_id": body.get("admission_id") or "*",
+                "reason": str(body.get("reason") or ""),
+            }
+            env = _get_v4_keys()["store_signer"].sign_write(payload)
+        try:
+            res = tr.apply_signed(env)
+        except StaleWriteError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except (StoreWriteRejected, BadSignatureError, UnsignedWriteError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        m = open_membrane()
+        try:
+            m._log_action(
+                f"v4_revocation:{res['state']}",
+                f"Signed revocation state={res['state']} key={res['key']}",
+                "v4.revocation",
+                [{"state": res["state"], "key": list(res["key"]), "replayed": res["replayed"]}],
+            )
+        finally:
+            m.close()
+        return {"ok": True, "state": res["state"], "key": list(res["key"]), "replayed": res["replayed"]}
+
+    @app.post("/api/v4/trust/propose")
+    async def v4_trust_propose(request: Request):
+        # B19/D10: HIVE may propose promotions (leaves level unchanged); only user actor + Ed25519 grant_envelope may promote.
+        body = await _read_json_dict(request, max_bytes=65_536)
+        tr = _get_v4_trust()
+        store_scope = str(body.get("store_scope") or "default")
+        capability_id = str(body.get("capability_id") or "").strip()
+        if not capability_id:
+            raise HTTPException(status_code=400, detail="capability_id is required")
+        try:
+            prop = tr.propose_promotion(store_scope, capability_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        m = open_membrane()
+        try:
+            m._log_action(
+                "v4_trust:propose_promotion",
+                f"Proposed promotion for {capability_id} from {prop['from_level']} to {prop['to_level']} (user grant required).",
+                "v4.trust_ladder.b19",
+                [prop],
+            )
+        finally:
+            m.close()
+        return {"ok": True, **prop}
+
+    @app.post("/api/v4/trust/grant")
+    async def v4_trust_grant(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot self-grant trust promotions")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        from scaffold.v4_governance.trust_ladder import (
+            BadSignatureError,
+            StoreWriteRejected,
+            UnsignedWriteError,
+        )
+        grant_env = body.get("grant_envelope")
+        if not isinstance(grant_env, dict):
+            raise HTTPException(status_code=403, detail="D10/B19: explicit Ed25519 user-signed grant_envelope is required")
+        try:
+            proposal_id = int(body.get("proposal_id"))
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="proposal_id must be an integer") from exc
+        tr = _get_v4_trust()
+        try:
+            res = tr.grant_promotion(proposal_id, grant_env)
+        except (StoreWriteRejected, BadSignatureError, UnsignedWriteError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        m = open_membrane()
+        try:
+            m._log_action(
+                "v4_trust:grant_promotion",
+                f"User-granted promotion for {res['capability_id']} to {res['level']}.",
+                "v4.trust_ladder.d10",
+                [{"proposal_id": proposal_id, **res, "custody": _get_v4_keys()["user_key_custody"]}],
+            )
+        finally:
+            m.close()
+        return {"ok": True, "proposal_id": proposal_id, **res, "user_key_custody": _get_v4_keys()["user_key_custody"]}
+
+    @app.post("/api/v4/route")
+    async def v4_route(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot invoke user routing endpoint")
+        body = await _read_json_dict(request, max_bytes=131_072)
+        text = body.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise HTTPException(status_code=400, detail="text is required")
+        router = _get_v4_router()
+        try:
+            res = router.route(
+                text,
+                payload_class=body.get("payload_class"),
+                confidence=float(body.get("confidence", 1.0)),
+                hosted_approved=bool(body.get("hosted_approved", False)),
+                action_id=body.get("action_id"),
+                profile_boundaries=_active_profile_boundaries(),
+            )
+            return {"ok": True, **res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/route/why")
+    def v4_route_why():
+        router = _get_v4_router()
+        return {
+            "ok": True,
+            "why_spoken": router.last_why_spoken(),
+            "last_entry": (router.why_log[-1] if router.why_log else None),
+            "count": len(router.why_log),
+        }
 
     return app
 

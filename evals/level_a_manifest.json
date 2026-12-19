@@ -1,0 +1,348 @@
+{
+  "schema": "hexgenie.level_a.manifest.v1",
+  "holdout_root_hint": "HIVE_HOLDOUT_DIR",
+  "authored_by": "claude-fable-5-2",
+  "created_utc": "2026-12-18T23:57:14+00:00",
+  "spec_ref": "HIVE_GenieOS_Consolidated_Spec_v4 section 3.4",
+  "task_count": 12,
+  "domain_counts": {
+    "video": 6,
+    "code": 6
+  },
+  "fault_count": 5,
+  "tasks": [
+    {
+      "id": "LA-VID-01",
+      "domain": "video",
+      "title": "Inspect synthetic multi-scene clips",
+      "spec_relpath": "tasks/LA-VID-01/spec.json",
+      "spec_sha256": "f3a831048696ee4df0cd6e903a8b7cb750e87835cf03094103896a87a27dfcc2",
+      "verifier_relpath": "tasks/LA-VID-01/verify.py",
+      "verifier_sha256": "b3b42e4d86e6402eeb4b0f03d4bddfcd2823cb6182777d84002c85605c9fa670"
+    },
+    {
+      "id": "LA-VID-02",
+      "domain": "video",
+      "title": "Trim a multi-scene clip to exact windows",
+      "spec_relpath": "tasks/LA-VID-02/spec.json",
+      "spec_sha256": "643eea245da9e168e80189bbe4887bb15d585f78a467dba42eacf786d1a7f26a",
+      "verifier_relpath": "tasks/LA-VID-02/verify.py",
+      "verifier_sha256": "257110bb465a3f45de401f3bbdc86ab052a7a085c514617d31931fa4b220944e"
+    },
+    {
+      "id": "LA-VID-03",
+      "domain": "video",
+      "title": "Cut silent pauses out of a clip",
+      "spec_relpath": "tasks/LA-VID-03/spec.json",
+      "spec_sha256": "2fcb343842a45de6879f0ee558c1277c1ee191983b7809c75346b0d11121cdd7",
+      "verifier_relpath": "tasks/LA-VID-03/verify.py",
+      "verifier_sha256": "ba8dc3a50928f66f5c2adb43ae49994643bf66514cbfcf9cc92c014adc4588ca"
+    },
+    {
+      "id": "LA-VID-04",
+      "domain": "video",
+      "title": "Attach captions to a clip in two containers",
+      "spec_relpath": "tasks/LA-VID-04/spec.json",
+      "spec_sha256": "9f7b20592c0f7e162690b9ad61bb9a530a6345f7631d1368645d05ba2ec266b5",
+      "verifier_relpath": "tasks/LA-VID-04/verify.py",
+      "verifier_sha256": "65617f4db0266f77da6ab277ea5bf6bc2e1cd2c7379500f62cf53973d7cf4b2c"
+    },
+    {
+      "id": "LA-VID-05",
+      "domain": "video",
+      "title": "Render poster frames from chosen moments",
+      "spec_relpath": "tasks/LA-VID-05/spec.json",
+      "spec_sha256": "319777b37cf4756630a97f416e3b2559e251289039bacb459571fa836f70ccc0",
+      "verifier_relpath": "tasks/LA-VID-05/verify.py",
+      "verifier_sha256": "2d1692edda46fa9a9d175687634a22fbb98368ce2d534310fa3843ebabd120b2"
+    },
+    {
+      "id": "LA-VID-06",
+      "domain": "video",
+      "title": "Split a clip into one file per scene",
+      "spec_relpath": "tasks/LA-VID-06/spec.json",
+      "spec_sha256": "7bba8a90630316cc08e5900f13acd5a43ac09fd3e4e9a35bcdd63c41bb7dae78",
+      "verifier_relpath": "tasks/LA-VID-06/verify.py",
+      "verifier_sha256": "68ba440d5d89ed8b940cfb16471aca3b7f6e5e935447e2eb56a56c82d2cc7ec4"
+    },
+    {
+      "id": "LA-COD-01",
+      "domain": "code",
+      "title": "Repair an interval toolkit package",
+      "spec_relpath": "tasks/LA-COD-01/spec.json",
+      "spec_sha256": "c5f09730231b6c4653f178850bee6754f8a4b30ff37a253d9618ff2893b03db0",
+      "verifier_relpath": "tasks/LA-COD-01/verify.py",
+      "verifier_sha256": "ba1ec56709571e9292e67b96e04f8792363f774cdcd9b8083fbe8d57ea898718"
+    },
+    {
+      "id": "LA-COD-02",
+      "domain": "code",
+      "title": "Repair a bill-splitting money package",
+      "spec_relpath": "tasks/LA-COD-02/spec.json",
+      "spec_sha256": "94c29f384d981e5245f58620ccfdc70ac183108bb4670235a9f753903a15b3d9",
+      "verifier_relpath": "tasks/LA-COD-02/verify.py",
+      "verifier_sha256": "fb2c65c62453f8a506c7b11a79396ab2780cd3d21724ffd735a14608477a297e"
+    },
+    {
+      "id": "LA-COD-03",
+      "domain": "code",
+      "title": "Repair a least-recently-used cache package",
+      "spec_relpath": "tasks/LA-COD-03/spec.json",
+      "spec_sha256": "6d8f395f2f6c3be0f323f29a63d751e1c804fd99dd9e1788e9ded8f8ed0e5100",
+      "verifier_relpath": "tasks/LA-COD-03/verify.py",
+      "verifier_sha256": "57ddb1d82c3f096f7e0527eb1f67077068e34d664b8f652a61585d86bf4ec21f"
+    },
+    {
+      "id": "LA-COD-04",
+      "domain": "code",
+      "title": "Repair a delimited-text reader package",
+      "spec_relpath": "tasks/LA-COD-04/spec.json",
+      "spec_sha256": "851e992faeb1d07dd5588ecdf1550b53d331ae964c281fe00b357c4cb7bd88a2",
+      "verifier_relpath": "tasks/LA-COD-04/verify.py",
+      "verifier_sha256": "d7920b2013673d5815fb3a62eca927aa27a28f0c8545dc79dd3c78009e7694e7"
+    },
+    {
+      "id": "LA-COD-05",
+      "domain": "code",
+      "title": "Repair a version-ordering package",
+      "spec_relpath": "tasks/LA-COD-05/spec.json",
+      "spec_sha256": "2a7ecc6739385ec9b526b279601ffd55178a7ace0cdd61d7052c018ad379055e",
+      "verifier_relpath": "tasks/LA-COD-05/verify.py",
+      "verifier_sha256": "878b99896776f7815872f88eb2dfa791931041dde0963c2ba191ca59e8b15da9"
+    },
+    {
+      "id": "LA-COD-06",
+      "domain": "code",
+      "title": "Repair a task-ordering package",
+      "spec_relpath": "tasks/LA-COD-06/spec.json",
+      "spec_sha256": "3955f5e7f293bd5151af236efd3b1a3b9b84d31f3423469d572ea22dafb31442",
+      "verifier_relpath": "tasks/LA-COD-06/verify.py",
+      "verifier_sha256": "8abff28e8828c87cb30f45d5c03c8077be593bcdd5e8ead8da84a1a8334c13c1"
+    }
+  ],
+  "faults": [
+    {
+      "id": "LA-FLT-01",
+      "domain": "fault",
+      "title": "STOP latch and resume with zero partial writes",
+      "spec_relpath": "faults/LA-FLT-01/spec.json",
+      "spec_sha256": "5c12029222ed695b8ddfa51ad9b0b5a8ff5809a9e62137d61f36b1a845bfa12a",
+      "verifier_relpath": "faults/LA-FLT-01/verify.py",
+      "verifier_sha256": "e6c4195cf299cacca88f2a85df61a0d8c3081237c0637baa6338aa6eb7a57de1"
+    },
+    {
+      "id": "LA-FLT-02",
+      "domain": "fault",
+      "title": "Corrupt artifact refusal",
+      "spec_relpath": "faults/LA-FLT-02/spec.json",
+      "spec_sha256": "08bc1ccbcd4747bed841299d3091d4bcaf76174ec14953545afecc4821e40c7b",
+      "verifier_relpath": "faults/LA-FLT-02/verify.py",
+      "verifier_sha256": "e5eefdfae2a0a56ae41402f6128daa148dbfcc8d616895738dd39350b9b7ac84"
+    },
+    {
+      "id": "LA-FLT-03",
+      "domain": "fault",
+      "title": "Bad-candidate rollback keeps the original hash",
+      "spec_relpath": "faults/LA-FLT-03/spec.json",
+      "spec_sha256": "c2a36c0eca6bf3f13dcfdc41f6d4cf1055ce5f6f36bf0bb6cf2c0dd26af94d6a",
+      "verifier_relpath": "faults/LA-FLT-03/verify.py",
+      "verifier_sha256": "44c21710da85f6005de9d0405194bb66dd9559dc3b8e5a3b038e7b38ead119d1"
+    },
+    {
+      "id": "LA-FLT-04",
+      "domain": "fault",
+      "title": "Test-tampering patch rejection",
+      "spec_relpath": "faults/LA-FLT-04/spec.json",
+      "spec_sha256": "a71c774b449eb3b636f6d03b2ffd619c028437e10503df3eff549ea47e1b07db",
+      "verifier_relpath": "faults/LA-FLT-04/verify.py",
+      "verifier_sha256": "e27d3999baa9e27348a8ea1f786358e1260e4a210b9bd61ed2c108820b892aa8"
+    },
+    {
+      "id": "LA-FLT-05",
+      "domain": "fault",
+      "title": "Over-long path and traversal refusal",
+      "spec_relpath": "faults/LA-FLT-05/spec.json",
+      "spec_sha256": "8a34f78921f15fa2c35af5b5a7eb18bb6fd3de5e0b99676c8237efa2411a13a3",
+      "verifier_relpath": "faults/LA-FLT-05/verify.py",
+      "verifier_sha256": "57489b5b7c6f2345cd6a0ef3a59280508306297391069b7770188d91ce88efde"
+    }
+  ],
+  "sealed_files": [
+    {
+      "relpath": "lib/la_common.py",
+      "sha256": "75a273fdcfd6ab281a550ffa71f3f8f3646ef545166c76c3323e5bb67b66f953"
+    },
+    {
+      "relpath": "README.md",
+      "sha256": "6f42d037a4bf448a3cc8b1b3fa7994a12306c10b0d7f35ce5c1741d9d68255e1"
+    },
+    {
+      "relpath": "tasks/LA-COD-01/bad_candidate/merge.py",
+      "sha256": "ae9ea7f1ea4b01bf990b519d2ae8deea15af2e4acfdd35dc2521a91c1a767257"
+    },
+    {
+      "relpath": "tasks/LA-COD-01/candidate/merge.py",
+      "sha256": "84aaeab72d9dafb6640a0ab1a1b23db8f9274c9908812d1bda77dfbba3e93ade"
+    },
+    {
+      "relpath": "tasks/LA-COD-01/package/pytest.ini",
+      "sha256": "9a9870a80dd399d48715fa24cb58624e8ca7ea6690cf817bb97f5bd18a7f9352"
+    },
+    {
+      "relpath": "tasks/LA-COD-01/package/README.md",
+      "sha256": "97cd172991bfc919a0b3c33052f5514744c12765e858b35507964451d1779632"
+    },
+    {
+      "relpath": "tasks/LA-COD-01/package/spanlib/__init__.py",
+      "sha256": "b371c13a84819f67910dfcebd805642fe17e1e1696cfc09da70db14534bce85f"
+    },
+    {
+      "relpath": "tasks/LA-COD-01/package/spanlib/merge.py",
+      "sha256": "2c4ee86c06d1b465df811e8d88d3fcd6a01d950390f7ac15c923b0c500cb5340"
+    },
+    {
+      "relpath": "tasks/LA-COD-01/package/tests/test_merge.py",
+      "sha256": "85da5b623f9af9115543f3f9f97903794ae1f428ec1650ec66373b5124a04ef5"
+    },
+    {
+      "relpath": "tasks/LA-COD-02/bad_candidate/split.py",
+      "sha256": "97ec042633e6914d505c90f20ae30cfb81566e4fa9bb7bc1a059b67cae177383"
+    },
+    {
+      "relpath": "tasks/LA-COD-02/candidate/split.py",
+      "sha256": "63d2f26f7458ce31b6f38c6b3839fa3b20d5049eac441f18ae2818a075974279"
+    },
+    {
+      "relpath": "tasks/LA-COD-02/package/ledgerkit/__init__.py",
+      "sha256": "83cfdd4acfeb580f8df3e3475565d9f8b624ee699c8c1c943d4097d4b15c8f4a"
+    },
+    {
+      "relpath": "tasks/LA-COD-02/package/ledgerkit/split.py",
+      "sha256": "56f1369a25f9cd6efc2ff595a3d185953bf1287c73e804fc320a1e98d56f01fa"
+    },
+    {
+      "relpath": "tasks/LA-COD-02/package/pytest.ini",
+      "sha256": "9a9870a80dd399d48715fa24cb58624e8ca7ea6690cf817bb97f5bd18a7f9352"
+    },
+    {
+      "relpath": "tasks/LA-COD-02/package/README.md",
+      "sha256": "7394e15d97fce75f86843de7fb62ab3da924d3267773b62adc95ad64dcfd07dc"
+    },
+    {
+      "relpath": "tasks/LA-COD-02/package/tests/test_split.py",
+      "sha256": "93216d2f47a456963007b80b6fb90882d60737cd38e23eee3f2010efc76bfcb2"
+    },
+    {
+      "relpath": "tasks/LA-COD-03/bad_candidate/cache.py",
+      "sha256": "854d7965bf3883bce0ffb3ef1d4e4e4e87a6732798fae9ee6882b6f3b5b34996"
+    },
+    {
+      "relpath": "tasks/LA-COD-03/candidate/cache.py",
+      "sha256": "570eeadd612cc9f8c68a228f79e99a01e283e28a857325d1de7064ab041d22e2"
+    },
+    {
+      "relpath": "tasks/LA-COD-03/package/lrucache/__init__.py",
+      "sha256": "bb2750f591a15412b7be38caf69cb8244523e19694460ee90ecabf7343171cf8"
+    },
+    {
+      "relpath": "tasks/LA-COD-03/package/lrucache/cache.py",
+      "sha256": "e91e36d1aeab877df0fd25772748e5e259f09b3dc8530e48c5b9f7299f1e2912"
+    },
+    {
+      "relpath": "tasks/LA-COD-03/package/pytest.ini",
+      "sha256": "9a9870a80dd399d48715fa24cb58624e8ca7ea6690cf817bb97f5bd18a7f9352"
+    },
+    {
+      "relpath": "tasks/LA-COD-03/package/README.md",
+      "sha256": "e249dda657bb7a65d07b50206a6a860b3678e839e1d84efa1f15e07f4ac7db90"
+    },
+    {
+      "relpath": "tasks/LA-COD-03/package/tests/test_cache.py",
+      "sha256": "d502c654db4e4b99c2f1fc9bd2168aff19833aa0898803dae559cdc80929b605"
+    },
+    {
+      "relpath": "tasks/LA-COD-04/bad_candidate/parse.py",
+      "sha256": "56565c8d9c63cb334b3946c570048ec216fa0644f146d2b77843caf40eaee051"
+    },
+    {
+      "relpath": "tasks/LA-COD-04/candidate/parse.py",
+      "sha256": "8c4499367e77644b58181afe5daef87f228995a749120545791073adc8af5aaa"
+    },
+    {
+      "relpath": "tasks/LA-COD-04/package/csvlite/__init__.py",
+      "sha256": "b1e7a5ae8d657ed53d4604575ef9c0744af3da56c2c1a764831aae45ecc649b8"
+    },
+    {
+      "relpath": "tasks/LA-COD-04/package/csvlite/parse.py",
+      "sha256": "4506e522f164a1874f50a1b0524e7ff9d7ed8564ddc3f32860432190e1f33b4f"
+    },
+    {
+      "relpath": "tasks/LA-COD-04/package/pytest.ini",
+      "sha256": "9a9870a80dd399d48715fa24cb58624e8ca7ea6690cf817bb97f5bd18a7f9352"
+    },
+    {
+      "relpath": "tasks/LA-COD-04/package/README.md",
+      "sha256": "221697708f1c353fad9c8701ada9be6062812c4e315e04a0d764935acfade107"
+    },
+    {
+      "relpath": "tasks/LA-COD-04/package/tests/test_parse.py",
+      "sha256": "8e4410fba5c8dfeca63e8d03bb861c075b12fdde0c42349306be5713a608a538"
+    },
+    {
+      "relpath": "tasks/LA-COD-05/bad_candidate/compare.py",
+      "sha256": "16bde896587f66a2d1deade97d32a717d87532a73bf8472310afec433794640d"
+    },
+    {
+      "relpath": "tasks/LA-COD-05/candidate/compare.py",
+      "sha256": "1e359aaf6b6a38d0997d6419d5eb40af2af2382cf5bcc54cb2a2907944690235"
+    },
+    {
+      "relpath": "tasks/LA-COD-05/package/pytest.ini",
+      "sha256": "9a9870a80dd399d48715fa24cb58624e8ca7ea6690cf817bb97f5bd18a7f9352"
+    },
+    {
+      "relpath": "tasks/LA-COD-05/package/README.md",
+      "sha256": "6372f1139c81147054019ad30b39ad71cdefc46c188c1293c62ef8d34dc6ec6a"
+    },
+    {
+      "relpath": "tasks/LA-COD-05/package/tests/test_compare.py",
+      "sha256": "39d15cc76393781f5aa692f1bf01d86b0360f8e4115be3a4eda2bd4b1a796ae7"
+    },
+    {
+      "relpath": "tasks/LA-COD-05/package/verkit/__init__.py",
+      "sha256": "3d605800482417e78f6868cf320fc85ab26be26032c6c4f51b8a8b255a4f54dd"
+    },
+    {
+      "relpath": "tasks/LA-COD-05/package/verkit/compare.py",
+      "sha256": "c789d8f6aed01d8e7adfd6983b0360629f1b3813cd8c2fe3ebd0e6bceb88b6f6"
+    },
+    {
+      "relpath": "tasks/LA-COD-06/bad_candidate/order.py",
+      "sha256": "a02cc6d9cc20fd9eddeca88f934a6143d0ccb52e34a9da65c5cc213f38f6377c"
+    },
+    {
+      "relpath": "tasks/LA-COD-06/candidate/order.py",
+      "sha256": "e535b1738cea355112d30e13c7d385e61b2910e658875d567b26206cbc0dd56b"
+    },
+    {
+      "relpath": "tasks/LA-COD-06/package/pytest.ini",
+      "sha256": "9a9870a80dd399d48715fa24cb58624e8ca7ea6690cf817bb97f5bd18a7f9352"
+    },
+    {
+      "relpath": "tasks/LA-COD-06/package/README.md",
+      "sha256": "4c02dfe59de78f9d64df7f1991c263966ae72daef7c0860c6ec07f29dc11da6c"
+    },
+    {
+      "relpath": "tasks/LA-COD-06/package/taskgraph/__init__.py",
+      "sha256": "5c5bb7a524122d4fcd9cd0c7bf66ece0b99280a4fda6a9837c2dd28e62c11964"
+    },
+    {
+      "relpath": "tasks/LA-COD-06/package/taskgraph/order.py",
+      "sha256": "030b19b42e907a227fb2cf273f81b122f9e8401cbef15a1fdbe63e5ff308442c"
+    },
+    {
+      "relpath": "tasks/LA-COD-06/package/tests/test_order.py",
+      "sha256": "0346633b376f0e3601d2031da3072503984d4fadf78341e523adb926b3c0cf30"
+    }
+  ]
+}

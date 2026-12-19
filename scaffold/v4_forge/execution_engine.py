@@ -181,7 +181,23 @@ def expand_argv(
 
 
 def _proc(argv: list[str], timeout: float, cwd: Path, extra_env: dict[str, str] | None = None) -> Outcome:
-    try:
+    if os.name == "nt":
+        # A2: Win32 Job Object (KILL_ON_JOB_CLOSE) + scrubbed env + path/symlink confinement.
+        from scaffold.sandbox.runner import SandboxPolicy, run_sandboxed
+
+        env_extra = {"PYTHONUTF8": "1", **(extra_env or {})}
+        res = run_sandboxed(argv, SandboxPolicy(workspace=Path(cwd), timeout_s=timeout,
+                                                max_output_bytes=MAX_OUTPUT_BYTES, env_extra=env_extra), cwd=cwd)
+        if res.timed_out:
+            raise subprocess.TimeoutExpired(argv, timeout)
+        if res.refused:
+            if res.rule_id == "sandbox.spawn_failed":
+                raise BackendUnavailable(f"'{Path(argv[0]).name}' is not installed")
+            if res.rule_id == "sandbox.bad_argv":
+                raise ConfigError(res.why_plain)
+            raise PermissionError(f"{res.rule_id}: {res.why_plain}")
+        return Outcome(res.returncode, (res.stdout + res.stderr).encode("utf-8")[:MAX_OUTPUT_BYTES])
+    try:  # POSIX (Debian 13): no Job Objects; scrubbed env + argv-only, no shell
         p = subprocess.run(
             argv,
             shell=False,

@@ -8,6 +8,52 @@ import { el, p, h, row, button, say } from './controls.mjs'
 const OFFLINE = 'Offline on this device — coordinator unavailable.'
 const MOM_BLOCKED = 'Blocked: MOM Inc resource catalog not attached.'
 
+const guestScrubByCtx = new WeakMap()
+let latestPlanningScrub = null
+
+function registerGuestScrub(ctx, fn) {
+  latestPlanningScrub = fn
+  if (ctx && typeof ctx === 'object') {
+    let set = guestScrubByCtx.get(ctx)
+    if (!set) {
+      set = new Set()
+      guestScrubByCtx.set(ctx, set)
+    }
+    set.add(fn)
+  }
+}
+
+function notifyGuestTransition(ctx, active) {
+  const called = new Set()
+  if (ctx && typeof ctx === 'object') {
+    const set = guestScrubByCtx.get(ctx)
+    if (set) {
+      for (const fn of set) {
+        called.add(fn)
+        fn(active)
+      }
+    }
+  }
+  if (latestPlanningScrub && !called.has(latestPlanningScrub)) {
+    latestPlanningScrub(active)
+  }
+}
+
+function parseIntOr(raw, fallback) {
+  const n = Number.parseInt(String(raw ?? '').trim(), 10)
+  return Number.isFinite(n) ? n : fallback
+}
+
+function parseFloatOr(raw, fallback) {
+  const n = Number.parseFloat(String(raw ?? '').trim())
+  return Number.isFinite(n) ? n : fallback
+}
+
+function formatUsd(val) {
+  const n = Number(val)
+  return Number.isFinite(n) ? n.toFixed(2) : '0.00'
+}
+
 function textNode(tag, text, attr = {}) {
   const node = el(tag, attr)
   node.textContent = String(text ?? '')
@@ -210,6 +256,7 @@ export function createProfilesPanel(ctx = {}) {
       }
       renderBadges()
       renderProfiles(loadedProfiles)
+      if (guestActive) notifyGuestTransition(ctx, true)
     } catch (e) {
       renderProfiles([], String(e?.message ?? e))
     }
@@ -304,6 +351,7 @@ export function createProfilesPanel(ctx = {}) {
         renderBadges()
         rulesOut.replaceChildren(textNode('p', 'Guest sandbox active — household boundary rules are sealed.', { className: 'quiet' }))
         renderProfiles([], 'Guest sandbox active — household profiles are sealed.')
+        notifyGuestTransition(ctx, true)
         say('Guest sandbox active — profile memory isolated.')
       } catch (e) {
         say(String(e?.message ?? e))
@@ -323,6 +371,7 @@ export function createProfilesPanel(ctx = {}) {
         renderBadges()
         renderRules([])
         renderProfiles([], 'Guest sandbox exited. Press Refresh profiles to load household profiles.')
+        notifyGuestTransition(ctx, false)
         say('Guest sandbox exited and scrubbed.')
       } catch (e) {
         say(String(e?.message ?? e))
@@ -573,10 +622,47 @@ export function createPlanningPanel(ctx = {}) {
   const isLive = () => !!ctx?.coordinator?.isLive?.()
 
   let lastMealPlanId = null
+  let lastProjectId = null
+  let lastProjectGoal = ''
+  let lastTasks = []
+  let lastMilestones = []
+  let lastNextActions = []
 
   const section = el('section', { id: 's6-planning', 'aria-label': 'Offline Planning' })
 
-  // 1. Meal / Pantry planner + swap
+  // 1. Meal / Pantry planner + swap (Rank 19)
+  const householdInput = el('input', {
+    id: 'hgMealHouseholdInput',
+    type: 'number',
+    min: 1,
+    max: 20,
+    value: '2',
+    'aria-label': 'Household size',
+  })
+  const budgetInput = el('input', {
+    id: 'hgMealBudgetInput',
+    type: 'number',
+    min: 10,
+    max: 1000,
+    value: '120',
+    'aria-label': 'Weekly budget (USD)',
+  })
+  const maxPrepInput = el('input', {
+    id: 'hgMealMaxPrepInput',
+    type: 'number',
+    min: 10,
+    max: 180,
+    value: '60',
+    'aria-label': 'Max prep minutes',
+  })
+  const dietInput = el('input', {
+    id: 'hgMealDietInput',
+    type: 'text',
+    value: '',
+    placeholder: 'e.g. vegan, nuts, dairy',
+    maxLength: 200,
+    'aria-label': 'Dietary exclusions',
+  })
   const pantryInput = el('input', {
     id: 'hgMealPantryInput',
     type: 'text',
@@ -601,6 +687,16 @@ export function createPlanningPanel(ctx = {}) {
     }
     const meals = extractList(res, ['meals', 'prep_schedule', 'plan', 'items'])
     const kids = [textNode('strong', headingLabel)]
+    if (
+      res && typeof res === 'object'
+      && (res.total_cost_usd != null || res.shopping_cost_usd != null || res.prep_total_min != null)
+    ) {
+      const summaryParts = []
+      if (res.total_cost_usd != null) summaryParts.push('Total: $' + formatUsd(res.total_cost_usd))
+      if (res.shopping_cost_usd != null) summaryParts.push('Shopping: $' + formatUsd(res.shopping_cost_usd))
+      if (res.prep_total_min != null) summaryParts.push('Prep: ' + String(res.prep_total_min) + ' min')
+      kids.push(textNode('p', summaryParts.join(' · '), { className: 'quiet' }))
+    }
     if (meals.length) {
       for (const m of meals) {
         if (typeof m === 'string') {
@@ -645,7 +741,13 @@ export function createPlanningPanel(ctx = {}) {
       return
     }
     try {
-      const res = await coord.mealPlan({ pantry: splitCsv(pantryInput.value) })
+      const res = await coord.mealPlan({
+        household_size: parseIntOr(householdInput.value, 2),
+        budget_usd: parseFloatOr(budgetInput.value, 120),
+        max_prep_min: parseIntOr(maxPrepInput.value, 60),
+        pantry: splitCsv(pantryInput.value),
+        dietary_exclusions: splitCsv(dietInput.value).map((s) => s.toLowerCase()),
+      })
       renderMeals(res, 'Offline Meal Plan')
     } catch (e) {
       mealOut.replaceChildren(textNode('p', String(e?.message ?? e)))
@@ -672,7 +774,7 @@ export function createPlanningPanel(ctx = {}) {
   })
   mealSwapBtn.id = 'hgMealSwapBtn'
 
-  // 2. Daily .ics energy planner
+  // 2. Daily .ics energy planner (Rank 21)
   const energySelect = el('select', { id: 'hgDailyEnergySelect', 'aria-label': 'Daily energy level' })
   for (const level of ['low', 'medium', 'high']) {
     energySelect.append(textNode('option', level, { value: level }))
@@ -687,6 +789,13 @@ export function createPlanningPanel(ctx = {}) {
     maxLength: 260,
     'aria-label': 'Daily tasks',
   })
+  const dailyIcsInput = el('textarea', {
+    id: 'hgDailyIcsInput',
+    value: '',
+    rows: 4,
+    placeholder: 'Optional: paste VCALENDAR .ics events',
+    'aria-label': 'Import .ics calendar',
+  })
   const dailyOut = el('div', { id: 'hgDailyOut', 'aria-live': 'polite' })
 
   const dailyPlanBtn = button('Plan day (.ics)', async () => {
@@ -697,12 +806,15 @@ export function createPlanningPanel(ctx = {}) {
       return
     }
     const level = String(energySelect.value ?? 'medium')
+    const icsText = String(dailyIcsInput.value ?? '').trim()
+    const payload = {
+      energy: level,
+      energy_level: level,
+      tasks: splitCsv(dailyTasksInput.value),
+    }
+    if (icsText) payload.ics = icsText
     try {
-      const res = await coord.dailyPlan({
-        energy: level,
-        energy_level: level,
-        tasks: splitCsv(dailyTasksInput.value),
-      })
+      const res = await coord.dailyPlan(payload)
       const blocks = extractList(res, ['blocks', 'events', 'schedule'])
       const kids = [textNode('strong', 'Daily Energy Plan · ' + String(res?.energy_level ?? res?.energy ?? level))]
       for (const b of blocks) {
@@ -727,7 +839,7 @@ export function createPlanningPanel(ctx = {}) {
   })
   dailyPlanBtn.id = 'hgDailyPlanBtn'
 
-  // 3. Project DAG milestones / next-actions
+  // 3. Project DAG milestones / tasks / deliverable zoom (Rank 22)
   const projectGoalInput = el('input', {
     id: 'hgProjectGoalInput',
     type: 'text',
@@ -736,7 +848,159 @@ export function createPlanningPanel(ctx = {}) {
     maxLength: 260,
     'aria-label': 'Project goal',
   })
+  const projectMilestoneInput = el('input', {
+    id: 'hgProjectMilestoneInput',
+    type: 'text',
+    value: '',
+    placeholder: 'Milestone name',
+    maxLength: 200,
+    'aria-label': 'Milestone name',
+  })
+  const projectTaskTitleInput = el('input', {
+    id: 'hgProjectTaskTitleInput',
+    type: 'text',
+    value: '',
+    placeholder: 'Task title',
+    maxLength: 200,
+    'aria-label': 'Task title',
+  })
+  const projectTaskDepsInput = el('input', {
+    id: 'hgProjectTaskDepsInput',
+    type: 'text',
+    value: '',
+    placeholder: 'Depends on task IDs (comma-separated)',
+    maxLength: 260,
+    'aria-label': 'Task dependencies',
+  })
+  const projectTaskDeliverableInput = el('input', {
+    id: 'hgProjectTaskDeliverableInput',
+    type: 'text',
+    value: '',
+    placeholder: 'Deliverables (comma-separated)',
+    maxLength: 260,
+    'aria-label': 'Task deliverables',
+  })
+  const projectZoomSelect = el('select', {
+    id: 'hgProjectZoomSelect',
+    'aria-label': 'Task to zoom',
+  })
   const projectOut = el('div', { id: 'hgProjectOut', 'aria-live': 'polite' })
+  const projectZoomOut = el('div', { id: 'hgProjectZoomOut', 'aria-live': 'polite' })
+
+  function syncZoomSelect(tasks, preferredId = '') {
+    const prev = preferredId || String(projectZoomSelect.value ?? '').trim()
+    const opts = []
+    const ids = []
+    for (const t of tasks) {
+      const id = typeof t === 'string' ? t : String(t?.id ?? '')
+      if (!id) continue
+      const label = typeof t === 'string' ? t : (id + ' · ' + String(t?.title ?? t?.name ?? id))
+      ids.push(id)
+      opts.push(textNode('option', label, { value: id }))
+    }
+    if (!opts.length) {
+      projectZoomSelect.replaceChildren(textNode('option', 'No tasks loaded', { value: '' }))
+      projectZoomSelect.value = ''
+      return
+    }
+    projectZoomSelect.replaceChildren(...opts)
+    projectZoomSelect.value = ids.includes(prev) ? prev : ids[0]
+  }
+  syncZoomSelect([])
+
+  function renderProjectState() {
+    const kids = [textNode('strong', 'Project DAG · ' + String(lastProjectGoal || 'plan'))]
+    if (lastMilestones.length) {
+      kids.push(textNode('strong', 'Milestones'))
+      for (const m of lastMilestones) {
+        if (typeof m === 'string') {
+          kids.push(textNode('p', 'Milestone: ' + m, { className: 'quiet' }))
+        } else {
+          const title = String(m?.id ? (m.id + ' · ') : '') + String(m?.name ?? m?.title ?? 'milestone')
+          kids.push(el('div', { className: 'hold-frame' }, textNode('strong', title)))
+        }
+      }
+    }
+    for (const t of lastTasks) {
+      if (typeof t === 'string') {
+        kids.push(textNode('p', 'Task: ' + t, { className: 'quiet' }))
+      } else {
+        const title = String(t?.id ? (t.id + ' · ') : '') + String(t?.title ?? t?.name ?? 'task')
+        const deps = Array.isArray(t?.depends_on) && t.depends_on.length
+          ? 'Depends on: ' + t.depends_on.map(String).join(', ')
+          : 'No prerequisites'
+        const deliv = Array.isArray(t?.deliverables) && t.deliverables.length
+          ? ' · Deliverables: ' + t.deliverables.map(String).join(', ')
+          : ''
+        kids.push(el('div', { className: 'hold-frame' }, textNode('strong', title), textNode('p', deps + deliv, { className: 'quiet' })))
+      }
+    }
+    if (lastNextActions.length) {
+      kids.push(textNode('strong', 'Next actions'))
+      for (const a of lastNextActions) {
+        const line = typeof a === 'string' ? a : String(a?.title ?? a?.action ?? a?.id ?? '')
+        kids.push(textNode('p', line, { className: 'quiet' }))
+      }
+    }
+    projectOut.replaceChildren(...kids)
+  }
+
+  function renderZoom(res) {
+    const taskTitle = String(res?.task?.title ?? res?.title ?? res?.task?.id ?? 'task')
+    const status = String(res?.status ?? res?.task?.status ?? 'unknown')
+    const msName = res?.milestone && typeof res.milestone === 'object'
+      ? String(res.milestone.name ?? res.milestone.title ?? res.milestone.id ?? 'None')
+      : (typeof res?.milestone === 'string' && res.milestone.trim() ? res.milestone.trim() : 'None')
+    const deliverables = Array.isArray(res?.deliverables) ? res.deliverables.map(String).filter(Boolean) : []
+    const ancestors = Array.isArray(res?.ancestors) ? res.ancestors : []
+    const blockedBy = Array.isArray(res?.blocked_by) ? res.blocked_by : []
+
+    const ancestorText = ancestors.length
+      ? ancestors.map((a) => {
+        if (typeof a === 'string') return a
+        const idPart = a?.id ? String(a.id) + ' ' : ''
+        const titlePart = String(a?.title ?? a?.name ?? a?.id ?? 'task')
+        const stPart = a?.status ? ' (' + String(a.status) + ')' : ''
+        return idPart + titlePart + stPart
+      }).join(' → ')
+      : 'None'
+
+    const blockedText = blockedBy.length
+      ? blockedBy.map((b) => (typeof b === 'string' ? b : String(b?.title ?? b?.id ?? ''))).filter(Boolean).join(', ')
+      : 'None'
+
+    projectZoomOut.replaceChildren(
+      el('div', { className: 'hold-frame' },
+        textNode('strong', 'Deliverable zoom: ' + taskTitle),
+        textNode('p', 'Status: ' + status + ' · Milestone: ' + msName, { className: 'quiet' }),
+        textNode('p', 'Deliverables: ' + (deliverables.length ? deliverables.join(', ') : 'None'), { className: 'quiet' }),
+        textNode('p', 'Ancestors: ' + ancestorText, { className: 'quiet' }),
+        textNode('p', 'Blocked by: ' + blockedText, { className: 'quiet' }))
+    )
+  }
+
+  function scrubForGuest(active) {
+    lastMealPlanId = null
+    lastProjectId = null
+    lastProjectGoal = ''
+    lastTasks = []
+    lastMilestones = []
+    lastNextActions = []
+    projectGoalInput.value = ''
+    projectMilestoneInput.value = ''
+    projectTaskTitleInput.value = ''
+    projectTaskDepsInput.value = ''
+    projectTaskDeliverableInput.value = ''
+    syncZoomSelect([])
+    mealOut.replaceChildren(
+      textNode('p', active ? 'Guest sandbox active — household meal plans are sealed.' : 'Guest sandbox exited.', { className: 'quiet' })
+    )
+    projectOut.replaceChildren(
+      textNode('p', active ? 'Guest sandbox active — household project records are sealed.' : 'Guest sandbox exited.', { className: 'quiet' })
+    )
+    projectZoomOut.replaceChildren()
+  }
+  registerGuestScrub(ctx, scrubForGuest)
 
   const projectPlanBtn = button('Plan project DAG', async () => {
     const coord = ctx?.coordinator
@@ -747,33 +1011,156 @@ export function createPlanningPanel(ctx = {}) {
     }
     try {
       const res = await coord.projectPlan({ goal: String(projectGoalInput.value ?? '').trim() })
-      const milestones = extractList(res, ['milestones', 'nodes', 'dag'])
-      const nextActions = extractList(res, ['next_actions', 'actions'])
-      const kids = [textNode('strong', 'Project DAG · ' + String(res?.goal ?? (projectGoalInput.value || 'plan')))]
-      for (const m of milestones) {
-        if (typeof m === 'string') {
-          kids.push(textNode('p', 'Milestone: ' + m, { className: 'quiet' }))
-        } else {
-          const title = String(m?.id ? (m.id + ' · ') : '') + String(m?.title ?? m?.name ?? 'milestone')
-          const deps = Array.isArray(m?.depends_on) && m.depends_on.length
-            ? 'Depends on: ' + m.depends_on.map(String).join(', ')
-            : 'No prerequisites'
-          kids.push(el('div', { className: 'hold-frame' }, textNode('strong', title), textNode('p', deps, { className: 'quiet' })))
-        }
+      lastProjectId = (res && typeof res === 'object' && (res.project_id || res.id))
+        ? String(res.project_id ?? res.id)
+        : null
+      lastProjectGoal = String(res?.goal ?? (projectGoalInput.value || 'plan'))
+      const rawTasks = Array.isArray(res?.tasks) ? res.tasks : null
+      const rawMilestones = Array.isArray(res?.milestones) ? res.milestones : null
+      if (rawTasks) {
+        lastTasks = rawTasks.slice()
+        const taskIds = new Set(
+          lastTasks.map((t) => (typeof t === 'string' ? t : String(t?.id ?? ''))).filter(Boolean)
+        )
+        lastMilestones = rawMilestones
+          ? rawMilestones.filter((m) => {
+            const mid = typeof m === 'string' ? m : String(m?.id ?? '')
+            return mid && !taskIds.has(mid)
+          })
+          : []
+      } else {
+        lastTasks = extractList(res, ['milestones', 'nodes', 'dag']).slice()
+        lastMilestones = []
       }
-      if (nextActions.length) {
-        kids.push(textNode('strong', 'Next actions'))
-        for (const a of nextActions) {
-          const line = typeof a === 'string' ? a : String(a?.title ?? a?.action ?? a?.id ?? '')
-          kids.push(textNode('p', line, { className: 'quiet' }))
-        }
-      }
-      projectOut.replaceChildren(...kids)
+      lastNextActions = extractList(res, ['next_actions', 'actions']).slice()
+      syncZoomSelect(lastTasks)
+      projectZoomOut.replaceChildren()
+      renderProjectState()
     } catch (e) {
       projectOut.replaceChildren(textNode('p', String(e?.message ?? e)))
     }
   })
   projectPlanBtn.id = 'hgProjectPlanBtn'
+
+  const projectAddMilestoneBtn = button('Add milestone', async () => {
+    const coord = ctx?.coordinator
+    if (!(isLive() && typeof coord?.projectAddMilestone === 'function')) {
+      say(OFFLINE)
+      projectOut.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      return
+    }
+    if (!lastProjectId) {
+      say('Create a project plan first.')
+      projectOut.replaceChildren(textNode('p', 'Create a project plan first.', { className: 'quiet' }))
+      return
+    }
+    const name = String(projectMilestoneInput.value ?? '').trim()
+    if (!name) {
+      say('Enter a milestone name first.')
+      return
+    }
+    try {
+      const res = await coord.projectAddMilestone(lastProjectId, { name })
+      const mid = res?.milestone_id ?? res?.milestone?.id ?? res?.id ?? null
+      const mName = String(res?.name ?? res?.milestone?.name ?? name)
+      if (Array.isArray(res?.milestones)) {
+        lastMilestones = res.milestones.slice()
+      } else {
+        lastMilestones = [...lastMilestones, { id: mid ? String(mid) : undefined, name: mName }]
+      }
+      projectMilestoneInput.value = ''
+      renderProjectState()
+      say('Milestone added: ' + mName + '.')
+    } catch (e) {
+      projectOut.replaceChildren(textNode('p', String(e?.message ?? e)))
+    }
+  })
+  projectAddMilestoneBtn.id = 'hgProjectAddMilestoneBtn'
+
+  const projectAddTaskBtn = button('Add task', async () => {
+    const coord = ctx?.coordinator
+    if (!(isLive() && typeof coord?.projectAddTask === 'function')) {
+      say(OFFLINE)
+      projectOut.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      return
+    }
+    if (!lastProjectId) {
+      say('Create a project plan first.')
+      projectOut.replaceChildren(textNode('p', 'Create a project plan first.', { className: 'quiet' }))
+      return
+    }
+    const title = String(projectTaskTitleInput.value ?? '').trim()
+    if (!title) {
+      say('Enter a task title first.')
+      return
+    }
+    const depends_on = splitCsv(projectTaskDepsInput.value)
+    const deliverables = splitCsv(projectTaskDeliverableInput.value)
+    const latestMs = lastMilestones.length ? lastMilestones[lastMilestones.length - 1] : null
+    const milestone_id = latestMs && typeof latestMs === 'object' && latestMs.id ? String(latestMs.id) : null
+    try {
+      const res = await coord.projectAddTask(lastProjectId, {
+        title,
+        milestone_id,
+        depends_on,
+        deliverables,
+      })
+      const tid = res?.task_id ?? res?.task?.id ?? res?.id ?? null
+      if (Array.isArray(res?.tasks)) {
+        lastTasks = res.tasks.slice()
+      } else {
+        lastTasks = [
+          ...lastTasks,
+          {
+            id: tid ? String(tid) : undefined,
+            title: String(res?.task?.title ?? res?.title ?? title),
+            milestone_id: res?.task?.milestone_id ?? milestone_id,
+            depends_on,
+            deliverables,
+          },
+        ]
+      }
+      if (Array.isArray(res?.next_actions)) {
+        lastNextActions = res.next_actions.slice()
+      }
+      syncZoomSelect(lastTasks, tid ? String(tid) : '')
+      projectTaskTitleInput.value = ''
+      projectTaskDepsInput.value = ''
+      projectTaskDeliverableInput.value = ''
+      renderProjectState()
+      say('Task added: ' + title + '.')
+    } catch (e) {
+      projectOut.replaceChildren(textNode('p', String(e?.message ?? e)))
+    }
+  })
+  projectAddTaskBtn.id = 'hgProjectAddTaskBtn'
+
+  const projectZoomBtn = button('Zoom deliverable', async () => {
+    const coord = ctx?.coordinator
+    if (!(isLive() && typeof coord?.projectZoomDeliverable === 'function')) {
+      say(OFFLINE)
+      projectZoomOut.replaceChildren(textNode('p', OFFLINE, { className: 'quiet' }))
+      return
+    }
+    if (!lastProjectId) {
+      say('Create a project plan first.')
+      projectZoomOut.replaceChildren(textNode('p', 'Create a project plan first.', { className: 'quiet' }))
+      return
+    }
+    const taskId = String(projectZoomSelect.value ?? '').trim()
+    if (!taskId) {
+      say('Select a task to zoom first.')
+      projectZoomOut.replaceChildren(textNode('p', 'Select a task to zoom first.', { className: 'quiet' }))
+      return
+    }
+    try {
+      const res = await coord.projectZoomDeliverable(lastProjectId, taskId)
+      renderZoom(res)
+    } catch (e) {
+      projectZoomOut.replaceChildren(textNode('p', String(e?.message ?? e)))
+    }
+  })
+  projectZoomBtn.id = 'hgProjectZoomBtn'
 
   // 4. Honest MOM Inc Resource Discovery panel
   const momQueryInput = el('input', {
@@ -845,6 +1232,10 @@ export function createPlanningPanel(ctx = {}) {
       h('Offline Planning (Meals, Daily .ics, Project DAG & MOM Inc)'),
       p('Plan meals from your pantry, generate local .ics energy blocks, map project milestones, and inspect MOM Inc resource availability without external fetches.', 'quiet'),
       h('Meal & Pantry Planner'),
+      el('label', { className: 'line' }, 'Household size', householdInput),
+      el('label', { className: 'line' }, 'Weekly budget (USD)', budgetInput),
+      el('label', { className: 'line' }, 'Max prep minutes', maxPrepInput),
+      el('label', { className: 'line' }, 'Dietary exclusions', dietInput),
       el('label', { className: 'line' }, 'Pantry', pantryInput),
       el('label', { className: 'line' }, 'Swap slot', swapSlotInput),
       row(mealPlanBtn, mealSwapBtn),
@@ -852,11 +1243,21 @@ export function createPlanningPanel(ctx = {}) {
       h('Daily .ics Energy Planner'),
       el('label', { className: 'line' }, 'Energy level', energySelect),
       el('label', { className: 'line' }, 'Daily tasks', dailyTasksInput),
+      el('label', { className: 'line' }, 'Import .ics calendar', dailyIcsInput),
       row(dailyPlanBtn),
       dailyOut,
       h('Project DAG Milestones & Next-Actions'),
       el('label', { className: 'line' }, 'Project goal', projectGoalInput),
       row(projectPlanBtn),
+      el('label', { className: 'line' }, 'Milestone name', projectMilestoneInput),
+      row(projectAddMilestoneBtn),
+      el('label', { className: 'line' }, 'Task title', projectTaskTitleInput),
+      el('label', { className: 'line' }, 'Task dependencies', projectTaskDepsInput),
+      el('label', { className: 'line' }, 'Task deliverables', projectTaskDeliverableInput),
+      row(projectAddTaskBtn),
+      el('label', { className: 'line' }, 'Task to zoom', projectZoomSelect),
+      row(projectZoomBtn),
+      projectZoomOut,
       projectOut,
       h('MOM Inc Resource Discovery'),
       el('label', { className: 'line' }, 'Resource query', momQueryInput),
@@ -867,5 +1268,5 @@ export function createPlanningPanel(ctx = {}) {
     return [section]
   }
 
-  return { panel }
+  return { panel, scrubForGuest }
 }

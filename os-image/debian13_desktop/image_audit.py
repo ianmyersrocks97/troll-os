@@ -102,11 +102,36 @@ def scan_secrets(name: str, blob: bytes):
     return out
 
 
-def audit_files(files: dict[str, bytes], policy: list | None = None):
+CHUNK = 4 << 20
+OVERLAP = 4096  # longer than any AGPL / secret match plus the 60-byte context window
+
+
+def scan_chunked(name: str, blob: bytes, policy: list | None = None):
+    """Scan every byte of a large blob in bounded overlapping chunks (no size-based skip)."""
+    agpl, secrets, seen = [], [], set()
+    for off in range(0, len(blob), CHUNK):
+        part = blob[max(0, off - OVERLAP): off + CHUNK + OVERLAP]
+        for h in scan_agpl(name, part, policy):
+            key = (h["match"], h["context"])
+            if key not in seen:
+                seen.add(key)
+                agpl.append(h)
+        for s in scan_secrets(name, part):
+            if s not in secrets:
+                secrets.append(s)
+    return agpl, secrets
+
+
+def audit_files(files: dict[str, bytes], policy: list | None = None, stats: dict | None = None):
     agpl, secrets, licences = [], [], {}
     for name, blob in sorted(files.items()):
-        is_text = name.endswith(TEXT_SUFFIX) or "/dist-info/" in name or name.endswith(("METADATA", "LICENSE"))
-        if is_text or len(blob) < 4 << 20:
+        if len(blob) >= CHUNK:  # large files are scanned too (chunked), never skipped
+            a, s = scan_chunked(name, blob, policy)
+            agpl += a
+            secrets += s
+            if stats is not None:
+                stats["large_files_scanned"] = stats.get("large_files_scanned", 0) + 1
+        else:
             agpl += scan_agpl(name, blob, policy)
             secrets += scan_secrets(name, blob)
         if name.endswith(".dist-info/METADATA"):
@@ -117,10 +142,13 @@ def audit_files(files: dict[str, bytes], policy: list | None = None):
     return agpl, secrets, licences
 
 
+HG_META = re.compile(rb"<\s*meta\b[^>]*\bname\s*=\s*['\"]?hg-coordinator['\"]?", re.I)
+
+
 def html_meta(files):
     html = files.get("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", b"")
     need(html, "HexGenieOS.html missing from payload")
-    return html.count(b'<meta name="hg-coordinator"')
+    return len(HG_META.findall(html))
 
 
 def deb_copyright(deb: Path):
@@ -159,8 +187,8 @@ def run(payload: Path | None, with_copyright=True):
             files = {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
     else:
         files = {p: b for p, (b, _s) in payload_packager.entries().items()}
-    policy = []
-    agpl, secrets, licences = audit_files(files, policy)
+    policy, stats = [], {}
+    agpl, secrets, licences = audit_files(files, policy, stats)
     deb_rows, deb_hits = audit_debs(lock, with_copyright=with_copyright)
     meta = html_meta(files)
     sbom = {
@@ -176,8 +204,10 @@ def run(payload: Path | None, with_copyright=True):
               "debian_packages": len(deb_rows), "wheels": len(vlock["wheels"]), "payload_files": len(files),
               "sbom_sha256": sbom["sbom_sha256"], "agpl_policy_mentions": policy,
               "mellow_hits": sum("mellow" in h["match"].lower() for h in agpl + deb_hits),
-              "owner_agpl_exception": owner_exceptions(files)}
-    result["pass"] = not result["agpl_hits"] and not secrets and meta == 0
+              "owner_agpl_exception": owner_exceptions(files),
+              "large_files_scanned": stats.get("large_files_scanned", 0)}
+    result["copyright_scanned"] = with_copyright  # --no-copyright can never certify a pass
+    result["pass"] = bool(with_copyright and not result["agpl_hits"] and not secrets and meta == 0)
     return result, sbom
 
 
