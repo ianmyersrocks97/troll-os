@@ -98,7 +98,9 @@ def _git(repo: Path, *args: str) -> bytes:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
     env.update(GIT_OPTIONAL_LOCKS="0", WSL_UTF8="1")
     # git follows worktree `.git` file pointers itself; safe.directory=* covers foreign-owned worktrees.
-    p = subprocess.run(["git", "-c", "safe.directory=*", "-c", "core.fsmonitor=false", "--no-optional-locks",
+    # core.autocrlf=false + core.eol=lf keep git archive byte-identical across Windows and Linux.
+    p = subprocess.run(["git", "-c", "safe.directory=*", "-c", "core.fsmonitor=false",
+                        "-c", "core.autocrlf=false", "-c", "core.eol=lf", "--no-optional-locks",
                         "-C", str(repo), *args], capture_output=True, env=env, timeout=300, check=False)
     if p.returncode != 0:
         raise RuntimeError(f"git {' '.join(args[:2])} failed in {repo}: {p.stderr.decode('utf-8', 'replace')[:300]}")

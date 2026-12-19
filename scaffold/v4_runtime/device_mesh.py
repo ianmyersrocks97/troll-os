@@ -58,6 +58,8 @@ DEFAULT_DB_NAME = "v4_device_mesh.sqlite"
 VALID_DEVICE_ROLES = ("phone_companion", "tv_client", "worker_node")
 MIN_CHALLENGE_TTL_S = 1.0
 MAX_CHALLENGE_TTL_S = 600.0
+CONSUMED_PACKET_RETENTION_S = 3600.0
+MAX_ALLOWED_SKEW_S = 900.0
 
 HARDWARE_TESTED = False
 HARDWARE_NOTE = "software protocol verified; physical Pixel 10 pairing deferred per D-PHONE"
@@ -121,6 +123,8 @@ CREATE TABLE IF NOT EXISTS consumed_packets (
     packet_ts REAL NOT NULL,
     seen_ts   REAL NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_consumed_packets_ts ON consumed_packets(packet_ts);
 """
 
 
@@ -589,8 +593,11 @@ class DeviceMeshStore:
             or not isinstance(max_skew_s, (int, float))
             or not math.isfinite(float(max_skew_s))
             or float(max_skew_s) < 0.0
+            or float(max_skew_s) > MAX_ALLOWED_SKEW_S
         ):
-            raise ValueError(f"max_skew_s must be a finite non-negative number (got {max_skew_s!r})")
+            raise ValueError(
+                f"max_skew_s must be a finite number in [0.0, {MAX_ALLOWED_SKEW_S}] (got {max_skew_s!r})"
+            )
         skew_limit = float(max_skew_s)
         now = self._now(now_ts)
         src_clean = src.strip()
@@ -627,6 +634,14 @@ class DeviceMeshStore:
                     raise PairingError(
                         f"task packet timestamp outside allowed skew ({skew_limit}s)"
                     )
+
+                # Prune replay rows strictly older than the fixed store-level retention window.
+                # NEVER prune using caller-supplied max_skew_s, so a strict max_skew_s=0 call
+                # cannot delete rows that a subsequent call with a larger skew window could accept.
+                conn.execute(
+                    "DELETE FROM consumed_packets WHERE packet_ts < ?",
+                    (now - CONSUMED_PACKET_RETENTION_S,),
+                )
 
                 already = conn.execute(
                     "SELECT 1 FROM consumed_packets WHERE packet_id = ?",
@@ -1156,6 +1171,7 @@ class DeviceMeshStore:
 
 
 __all__ = [
+    "CONSUMED_PACKET_RETENTION_S",
     "DATA_CLASS_MAX",
     "DEFAULT_DB_NAME",
     "DOMAIN_DEVICE_PAIR",
@@ -1166,6 +1182,7 @@ __all__ = [
     "HANDSFREE_LEVEL",
     "HARDWARE_NOTE",
     "HARDWARE_TESTED",
+    "MAX_ALLOWED_SKEW_S",
     "MAX_CHALLENGE_TTL_S",
     "MIN_CHALLENGE_TTL_S",
     "PairingError",

@@ -12351,7 +12351,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	// interface/genesis/voice-panel.mjs
-	var OFFLINE$5 = "Voice panel is offline on this device.";
+	var OFFLINE$6 = "Voice panel is offline on this device.";
 	function earconFreqs(kind) {
 		switch (kind) {
 			case "listening": return [660, 880];
@@ -12452,7 +12452,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (live) refresh();
 		const micToggle = button("Mic off", async () => {
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -12470,7 +12470,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		micToggle.id = "hgMicToggle";
 		const quietToggle = button("Quiet mode", async () => {
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -12504,7 +12504,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		const cmdBtn = button("Run voice command", async () => {
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				return;
 			}
 			const text = cmdInput.value.trim();
@@ -12534,7 +12534,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		const speakBtn = button("Speak reply", async () => {
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				return;
 			}
 			const text = speakText.value.trim();
@@ -12563,7 +12563,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const file = upload.files?.[0];
 			if (!file) return;
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				upload.value = "";
 				return;
 			}
@@ -12609,7 +12609,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		const intentStartBtn = button("Start intent", async () => {
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -12642,7 +12642,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		intentReadbackBtn.id = "hgVoiceIntentReadback";
 		const windDownBtn = button("Wind down", async () => {
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -12659,7 +12659,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		windDownBtn.id = "hgVoiceWindDownBtn";
 		const notNowBtn = button("Not now", async () => {
 			if (!live) {
-				say(OFFLINE$5);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -13016,7 +13016,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/focus5-panels.mjs
-	var OFFLINE$4 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$5 = "Offline on this device — coordinator unavailable.";
 	function createStoryPanel(api) {
 		const isLive = () => !!api.coordinator?.isLive?.();
 		let loadedScenes = [];
@@ -13041,7 +13041,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh timeline", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.storyTimeline === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13096,7 +13096,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const optimizeBtn = button("Optimize learning", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.learningOptimize === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13110,7 +13110,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const rollbackBtn = button("Rollback learning", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.learningRollback === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13129,7 +13129,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const sandboxCheckBtn = button("Check sandbox target", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.sandboxCheck === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13144,7 +13144,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const skillsLoadBtn = button("Load skills", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.skillsList === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13159,7 +13159,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function loadCatalog() {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.factoryCatalog === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13183,7 +13183,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const tutorBtn = button("Tutor lesson", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.tutorLesson === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13241,7 +13241,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const meshBuildBtn = button("Build mesh", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.factoryMesh === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13270,7 +13270,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const coachCheckBtn = button("Coach check", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.coachCheck === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13289,7 +13289,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ambientDimBtn = button("Ambient dim", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.ambientAction === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13304,7 +13304,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ambientUndoBtn = button("Ambient undo", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.ambientAction === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13319,7 +13319,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const audit14Btn = button("Audit 14", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.harmoniaAudit === "function")) {
-				say(OFFLINE$4);
+				say(OFFLINE$5);
 				return;
 			}
 			try {
@@ -13351,7 +13351,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/stage6-panels.mjs
-	var OFFLINE$3 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$4 = "Offline on this device — coordinator unavailable.";
 	var MOM_BLOCKED = "Blocked: MOM Inc resource catalog not attached.";
 	var guestScrubByCtx = /* @__PURE__ */ new WeakMap();
 	var latestPlanningScrub = null;
@@ -13389,7 +13389,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const n = Number(val);
 		return Number.isFinite(n) ? n.toFixed(2) : "0.00";
 	}
-	function textNode$3(tag, text, attr = {}) {
+	function textNode$4(tag, text, attr = {}) {
 		const node = el(tag, attr);
 		node.textContent = String(text ?? "");
 		return node;
@@ -13453,12 +13453,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			id: "s6-profiles",
 			"aria-label": "Multi-Profile Privacy"
 		});
-		const activeBadge = textNode$3("span", "Active profile: default", {
+		const activeBadge = textNode$4("span", "Active profile: default", {
 			id: "hgProfileActiveBadge",
 			role: "status",
 			"aria-live": "polite"
 		});
-		const guestBadge = textNode$3("span", "Guest sandbox: off", {
+		const guestBadge = textNode$4("span", "Guest sandbox: off", {
 			id: "hgGuestBadge",
 			role: "status",
 			"aria-live": "polite"
@@ -13474,7 +13474,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (s && !unique.includes(s)) unique.push(s);
 			}
 			if (!unique.length) unique.push("default", "work", "household");
-			profileSelect.replaceChildren(...unique.map((id) => textNode$3("option", id, { value: id })));
+			profileSelect.replaceChildren(...unique.map((id) => textNode$4("option", id, { value: id })));
 			if (unique.includes(activeProfileId)) profileSelect.value = activeProfileId;
 			else profileSelect.value = unique[0];
 		}
@@ -13507,15 +13507,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		function renderRules(rules) {
 			activeRules = Array.isArray(rules) ? rules.map((r) => String(r)).filter(Boolean) : [];
 			if (!activeRules.length) {
-				rulesOut.replaceChildren(textNode$3("p", "No boundary rules saved for " + activeProfileId + " yet.", { className: "quiet" }));
+				rulesOut.replaceChildren(textNode$4("p", "No boundary rules saved for " + activeProfileId + " yet.", { className: "quiet" }));
 				return;
 			}
-			rulesOut.replaceChildren(...activeRules.map((rule, i) => el("div", { className: "hold-frame" }, textNode$3("strong", "Boundary rule " + (i + 1)), textNode$3("p", rule, { className: "quiet" }))));
+			rulesOut.replaceChildren(...activeRules.map((rule, i) => el("div", { className: "hold-frame" }, textNode$4("strong", "Boundary rule " + (i + 1)), textNode$4("p", rule, { className: "quiet" }))));
 		}
 		function renderProfiles(profiles, note = "") {
 			const kids = [];
-			if (note) kids.push(textNode$3("p", note, { className: "quiet" }));
-			if (!profiles.length && !note) kids.push(textNode$3("p", "No household profiles loaded yet.", { className: "quiet" }));
+			if (note) kids.push(textNode$4("p", note, { className: "quiet" }));
+			if (!profiles.length && !note) kids.push(textNode$4("p", "No household profiles loaded yet.", { className: "quiet" }));
 			for (const item of profiles) {
 				const id = profileIdOf(item);
 				const label = item && typeof item === "object" && (item.label || item.name) ? String(item.label || item.name) : id;
@@ -13524,16 +13524,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const rules = profileRulesOf(item);
 				const summary = rules.length ? "Boundary rules: " + rules.join("; ") : "No boundary rules";
 				const marker = id === activeProfileId ? " (active)" : "";
-				kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", label + marker + scope), textNode$3("p", summary, { className: "quiet" })));
+				kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", label + marker + scope), textNode$4("p", summary, { className: "quiet" })));
 			}
-			kids.push(textNode$3("p", "End of profiles.", { className: "quiet" }));
+			kids.push(textNode$4("p", "End of profiles.", { className: "quiet" }));
 			profilesOut.replaceChildren(...kids);
 		}
 		const refreshBtn = button("Refresh profiles", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.profilesList === "function")) {
-				say(OFFLINE$3);
-				renderProfiles([], OFFLINE$3);
+				say(OFFLINE$4);
+				renderProfiles([], OFFLINE$4);
 				return;
 			}
 			try {
@@ -13563,7 +13563,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ruleSaveBtn = button("Save boundary rule", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.profileUpdate === "function")) {
-				say(OFFLINE$3);
+				say(OFFLINE$4);
 				return;
 			}
 			const rule = String(ruleInput.value ?? "").trim();
@@ -13585,14 +13585,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				ruleInput.value = "";
 				say("Boundary rule saved for " + activeProfileId + ".");
 			} catch (e) {
-				rulesOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				rulesOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		ruleSaveBtn.id = "hgProfileRuleSaveBtn";
 		const switchBtn = button("Switch profile", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.profileSwitch === "function")) {
-				say(OFFLINE$3);
+				say(OFFLINE$4);
 				return;
 			}
 			const targetId = String(profileSelect.value ?? "").trim() || "default";
@@ -13610,7 +13610,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (loadedProfiles.length) renderProfiles(loadedProfiles);
 				say("Switched to profile: " + activeProfileId + ".");
 			} catch (e) {
-				profilesOut.replaceChildren(textNode$3("p", String(e?.message ?? e)), textNode$3("p", "End of profiles.", { className: "quiet" }));
+				profilesOut.replaceChildren(textNode$4("p", String(e?.message ?? e)), textNode$4("p", "End of profiles.", { className: "quiet" }));
 			}
 		});
 		switchBtn.id = "hgProfileSwitchBtn";
@@ -13618,7 +13618,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const coord = ctx?.coordinator;
 			if (!guestActive) {
 				if (!(isLive() && typeof coord?.guestEnter === "function")) {
-					say(OFFLINE$3);
+					say(OFFLINE$4);
 					return;
 				}
 				try {
@@ -13629,7 +13629,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					activeRules = [];
 					ruleInput.value = "";
 					renderBadges();
-					rulesOut.replaceChildren(textNode$3("p", "Guest sandbox active — household boundary rules are sealed.", { className: "quiet" }));
+					rulesOut.replaceChildren(textNode$4("p", "Guest sandbox active — household boundary rules are sealed.", { className: "quiet" }));
 					renderProfiles([], "Guest sandbox active — household profiles are sealed.");
 					notifyGuestTransition(ctx, true);
 					say("Guest sandbox active — profile memory isolated.");
@@ -13638,7 +13638,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			} else {
 				if (!(isLive() && typeof coord?.guestExit === "function")) {
-					say(OFFLINE$3);
+					say(OFFLINE$4);
 					return;
 				}
 				try {
@@ -13661,7 +13661,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		guestToggleBtn.id = "hgGuestToggleBtn";
 		renderBadges();
 		renderRules([]);
-		renderProfiles([], isLive() ? "Press Refresh profiles to load household profiles." : OFFLINE$3);
+		renderProfiles([], isLive() ? "Press Refresh profiles to load household profiles." : OFFLINE$4);
 		function panel() {
 			renderBadges();
 			section.replaceChildren(h("Multi-Profile Privacy & Guest Sandbox"), p("Keep household profiles separated with explicit boundary rules and an isolated Guest Sandbox. Dormant on file://.", "quiet"), row(activeBadge, guestBadge), row(refreshBtn, guestToggleBtn), el("label", { className: "line" }, "Household profile", profileSelect), row(switchBtn), el("label", { className: "line" }, "Boundary rule", ruleInput), row(ruleSaveBtn), rulesOut, profilesOut);
@@ -13682,13 +13682,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function syncCoverOptions(covers) {
 			if (!covers.length) {
-				coverSelect.replaceChildren(textNode$3("option", "calm-slate", { value: "calm-slate" }));
+				coverSelect.replaceChildren(textNode$4("option", "calm-slate", { value: "calm-slate" }));
 				coverSelect.value = "calm-slate";
 				return;
 			}
 			coverSelect.replaceChildren(...covers.map((c) => {
 				const id = typeof c === "string" ? c : String(c?.id ?? c?.cover_id ?? c?.name ?? "cover");
-				return textNode$3("option", typeof c === "string" ? c : String(c?.name ?? c?.title ?? id), { value: id });
+				return textNode$4("option", typeof c === "string" ? c : String(c?.name ?? c?.title ?? id), { value: id });
 			}));
 			const first = covers[0];
 			coverSelect.value = typeof first === "string" ? first : String(first?.id ?? first?.cover_id ?? first?.name ?? "cover");
@@ -13720,32 +13720,32 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function renderCovers(covers, note = "") {
 			const kids = [];
-			if (note) kids.push(textNode$3("p", note, { className: "quiet" }));
-			if (!covers.length && !note) kids.push(textNode$3("p", "No declarative community covers loaded yet.", { className: "quiet" }));
+			if (note) kids.push(textNode$4("p", note, { className: "quiet" }));
+			if (!covers.length && !note) kids.push(textNode$4("p", "No declarative community covers loaded yet.", { className: "quiet" }));
 			for (const c of covers) {
 				if (typeof c === "string") {
-					kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", c), textNode$3("p", "Declarative offline cover", { className: "quiet" })));
+					kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", c), textNode$4("p", "Declarative offline cover", { className: "quiet" })));
 					continue;
 				}
 				const title = String(c?.name ?? c?.title ?? c?.id ?? "untitled cover");
 				const meta = coverMetaOf(c);
 				const desc = c?.description ? String(c.description) : "";
 				const cardKids = [
-					textNode$3("strong", title),
-					textNode$3("p", "Author: " + meta.author + " · License: " + meta.license, { className: "quiet" }),
-					textNode$3("p", "Attribution: " + meta.attribution, { className: "quiet" })
+					textNode$4("strong", title),
+					textNode$4("p", "Author: " + meta.author + " · License: " + meta.license, { className: "quiet" }),
+					textNode$4("p", "Attribution: " + meta.attribution, { className: "quiet" })
 				];
-				if (desc) cardKids.push(textNode$3("p", desc, { className: "quiet" }));
+				if (desc) cardKids.push(textNode$4("p", desc, { className: "quiet" }));
 				kids.push(el("div", { className: "hold-frame" }, ...cardKids));
 			}
-			kids.push(textNode$3("p", "End of covers.", { className: "quiet" }));
+			kids.push(textNode$4("p", "End of covers.", { className: "quiet" }));
 			coversOut.replaceChildren(...kids);
 		}
 		const listBtn = button("Load covers", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coversList === "function")) {
-				say(OFFLINE$3);
-				renderCovers([], OFFLINE$3);
+				say(OFFLINE$4);
+				renderCovers([], OFFLINE$4);
 				return;
 			}
 			try {
@@ -13760,7 +13760,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const applyBtn = button("Preview / Apply cover", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coverApply === "function")) {
-				say(OFFLINE$3);
+				say(OFFLINE$4);
 				return;
 			}
 			const coverId = String(coverSelect.value ?? "").trim();
@@ -13771,17 +13771,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const meta = cover.author != null || cover.license != null || cover.attribution != null ? coverMetaOf(cover) : null;
 				const detail = meta ? "Declarative offline cover · Author: " + meta.author + " · License: " + meta.license + " · Attribution: " + meta.attribution : "Declarative offline cover";
 				const status = res && res.ok === false ? "refused" : "applied";
-				coverActionOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Cover " + status + ": " + name), textNode$3("p", detail, { className: "quiet" })));
+				coverActionOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$4("strong", "Cover " + status + ": " + name), textNode$4("p", detail, { className: "quiet" })));
 				say("Cover " + status + ": " + name);
 			} catch (e) {
-				coverActionOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				coverActionOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		applyBtn.id = "hgCoverApplyBtn";
 		const remixBtn = button("Remix with attribution", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coverRemix === "function")) {
-				say(OFFLINE$3);
+				say(OFFLINE$4);
 				return;
 			}
 			const sourceId = String(coverSelect.value ?? "").trim();
@@ -13803,17 +13803,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					author: remix.author ?? remix.attribution?.author ?? (author || "local"),
 					derived_from: remix.derived_from ?? "Remixed from " + sourceId
 				});
-				coverActionOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Remixed cover: " + remixName), textNode$3("p", "Author: " + meta.author + " · License: " + meta.license, { className: "quiet" }), textNode$3("p", "Attribution: " + meta.attribution, { className: "quiet" })));
+				coverActionOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$4("strong", "Remixed cover: " + remixName), textNode$4("p", "Author: " + meta.author + " · License: " + meta.license, { className: "quiet" }), textNode$4("p", "Attribution: " + meta.attribution, { className: "quiet" })));
 				say("Cover remixed with attribution preserved.");
 			} catch (e) {
-				coverActionOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				coverActionOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		remixBtn.id = "hgCoverRemixBtn";
 		const exportBtn = button("Export-clean check", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coverExport === "function")) {
-				say(OFFLINE$3);
+				say(OFFLINE$4);
 				return;
 			}
 			const coverId = String(coverSelect.value ?? "").trim();
@@ -13824,14 +13824,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const detail = res?.reason ?? res?.why_plain ?? (leaks.length ? "Leaks: " + leaks.map(String).join("; ") : null) ?? (clean ? "No private data or scripts detected." : "Blocked by export safety check.");
 				const meta = res?.author != null || res?.license != null || res?.attribution != null ? coverMetaOf(res) : null;
 				const metaSuffix = meta ? " · License: " + meta.license + " · Attribution: " + meta.attribution : "";
-				coverActionOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Export-clean check: " + (clean ? "clean" : "blocked")), textNode$3("p", String(detail) + metaSuffix, { className: "quiet" })));
+				coverActionOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$4("strong", "Export-clean check: " + (clean ? "clean" : "blocked")), textNode$4("p", String(detail) + metaSuffix, { className: "quiet" })));
 				say("Export-clean check: " + (clean ? "clean." : "blocked."));
 			} catch (e) {
-				coverActionOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				coverActionOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		exportBtn.id = "hgCoverExportBtn";
-		renderCovers([], isLive() ? "Press Load covers to inspect declarative offline covers." : OFFLINE$3);
+		renderCovers([], isLive() ? "Press Load covers to inspect declarative offline covers." : OFFLINE$4);
 		function panel() {
 			section.replaceChildren(h("Declarative Community Covers (M61)"), p("Offline declarative skins with plain-text author, license and attribution metadata. No scripts or remote assets.", "quiet"), row(listBtn), el("label", { className: "line" }, "Selected cover", coverSelect), row(applyBtn, exportBtn), el("label", { className: "line" }, "Remix name", remixNameInput), el("label", { className: "line" }, "Remix author", remixAuthorInput), row(remixBtn), coverActionOut, coversOut);
 			return [section];
@@ -13910,39 +13910,39 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				"plan",
 				"items"
 			]);
-			const kids = [textNode$3("strong", headingLabel)];
+			const kids = [textNode$4("strong", headingLabel)];
 			if (res && typeof res === "object" && (res.total_cost_usd != null || res.shopping_cost_usd != null || res.prep_total_min != null)) {
 				const summaryParts = [];
 				if (res.total_cost_usd != null) summaryParts.push("Total: $" + formatUsd$1(res.total_cost_usd));
 				if (res.shopping_cost_usd != null) summaryParts.push("Shopping: $" + formatUsd$1(res.shopping_cost_usd));
 				if (res.prep_total_min != null) summaryParts.push("Prep: " + String(res.prep_total_min) + " min");
-				kids.push(textNode$3("p", summaryParts.join(" · "), { className: "quiet" }));
+				kids.push(textNode$4("p", summaryParts.join(" · "), { className: "quiet" }));
 			}
-			if (meals.length) for (const m of meals) if (typeof m === "string") kids.push(textNode$3("p", m, { className: "quiet" }));
+			if (meals.length) for (const m of meals) if (typeof m === "string") kids.push(textNode$4("p", m, { className: "quiet" }));
 			else {
 				const title = String(m?.slot ?? m?.day ?? "meal") + " · " + String(m?.title ?? m?.name ?? m?.recipe_id ?? m?.meal ?? "dish");
 				const ing = Array.isArray(m?.ingredients) ? "Ingredients: " + m.ingredients.map(String).join(", ") : m?.prep_min != null ? "Prep: " + String(m.prep_min) + " min" : String(m?.notes ?? "");
-				kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", title), textNode$3("p", ing, { className: "quiet" })));
+				kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", title), textNode$4("p", ing, { className: "quiet" })));
 			}
 			else if (res?.meal && typeof res.meal === "object") {
 				const m = res.meal;
 				const title = String(m.slot ?? m.day ?? "meal") + " · " + String(m.title ?? m.name ?? m.recipe_id ?? "dish");
 				const ing = Array.isArray(m.ingredients) ? "Ingredients: " + m.ingredients.map(String).join(", ") : String(m.notes ?? "");
-				kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", title), textNode$3("p", ing, { className: "quiet" })));
-			} else if (res?.days && typeof res.days === "object") for (const [day, recipe] of Object.entries(res.days)) kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", day + " · " + String(recipe))));
-			else kids.push(textNode$3("p", String(res?.summary ?? "Meal plan updated."), { className: "quiet" }));
-			if (Array.isArray(res?.grocery_list) && res.grocery_list.length) kids.push(textNode$3("p", "Grocery list: " + res.grocery_list.map(String).join(", "), { className: "quiet" }));
+				kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", title), textNode$4("p", ing, { className: "quiet" })));
+			} else if (res?.days && typeof res.days === "object") for (const [day, recipe] of Object.entries(res.days)) kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", day + " · " + String(recipe))));
+			else kids.push(textNode$4("p", String(res?.summary ?? "Meal plan updated."), { className: "quiet" }));
+			if (Array.isArray(res?.grocery_list) && res.grocery_list.length) kids.push(textNode$4("p", "Grocery list: " + res.grocery_list.map(String).join(", "), { className: "quiet" }));
 			else if (res?.shopping_list && typeof res.shopping_list === "object") {
 				const entries = Object.entries(res.shopping_list).map(([k, v]) => k + ": " + String(v));
-				if (entries.length) kids.push(textNode$3("p", "Shopping list: " + entries.join(", "), { className: "quiet" }));
+				if (entries.length) kids.push(textNode$4("p", "Shopping list: " + entries.join(", "), { className: "quiet" }));
 			}
 			mealOut.replaceChildren(...kids);
 		}
 		const mealPlanBtn = button("Build meal plan", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.mealPlan === "function")) {
-				say(OFFLINE$3);
-				mealOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				mealOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			try {
@@ -13954,15 +13954,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					dietary_exclusions: splitCsv(dietInput.value).map((s) => s.toLowerCase())
 				}), "Offline Meal Plan");
 			} catch (e) {
-				mealOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				mealOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		mealPlanBtn.id = "hgMealPlanBtn";
 		const mealSwapBtn = button("Swap meal", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.mealSwap === "function")) {
-				say(OFFLINE$3);
-				mealOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				mealOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			const slot = String(swapSlotInput.value ?? "").trim() || "mon";
@@ -13975,7 +13975,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (lastMealPlanId) payload.plan_id = lastMealPlanId;
 				renderMeals(await coord.mealSwap(payload), "Swapped Meal · " + slot);
 			} catch (e) {
-				mealOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				mealOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		mealSwapBtn.id = "hgMealSwapBtn";
@@ -13987,7 +13987,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			"low",
 			"medium",
 			"high"
-		]) energySelect.append(textNode$3("option", level, { value: level }));
+		]) energySelect.append(textNode$4("option", level, { value: level }));
 		energySelect.value = "medium";
 		const dailyTasksInput = el("input", {
 			id: "hgDailyTasksInput",
@@ -14011,8 +14011,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const dailyPlanBtn = button("Plan day (.ics)", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.dailyPlan === "function")) {
-				say(OFFLINE$3);
-				dailyOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				dailyOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			const level = String(energySelect.value ?? "medium");
@@ -14030,18 +14030,18 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					"events",
 					"schedule"
 				]);
-				const kids = [textNode$3("strong", "Daily Energy Plan · " + String(res?.energy_level ?? res?.energy ?? level))];
-				for (const b of blocks) if (typeof b === "string") kids.push(textNode$3("p", b, { className: "quiet" }));
+				const kids = [textNode$4("strong", "Daily Energy Plan · " + String(res?.energy_level ?? res?.energy ?? level))];
+				for (const b of blocks) if (typeof b === "string") kids.push(textNode$4("p", b, { className: "quiet" }));
 				else {
 					const span = [b?.start, b?.end].filter(Boolean).join("–");
 					const title = (span ? span + " · " : "") + String(b?.title ?? b?.task ?? b?.summary ?? "block");
 					const note = b?.energy ? "Energy: " + String(b.energy) : b?.kind ? String(b.kind) : String(b?.notes ?? "");
-					kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", title), textNode$3("p", note, { className: "quiet" })));
+					kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", title), textNode$4("p", note, { className: "quiet" })));
 				}
-				if (typeof res?.ics === "string" && res.ics.trim()) kids.push(textNode$3("pre", res.ics.slice(0, 800), { className: "quiet" }));
+				if (typeof res?.ics === "string" && res.ics.trim()) kids.push(textNode$4("pre", res.ics.slice(0, 800), { className: "quiet" }));
 				dailyOut.replaceChildren(...kids);
 			} catch (e) {
-				dailyOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				dailyOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		dailyPlanBtn.id = "hgDailyPlanBtn";
@@ -14106,10 +14106,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (!id) continue;
 				const label = typeof t === "string" ? t : id + " · " + String(t?.title ?? t?.name ?? id);
 				ids.push(id);
-				opts.push(textNode$3("option", label, { value: id }));
+				opts.push(textNode$4("option", label, { value: id }));
 			}
 			if (!opts.length) {
-				projectZoomSelect.replaceChildren(textNode$3("option", "No tasks loaded", { value: "" }));
+				projectZoomSelect.replaceChildren(textNode$4("option", "No tasks loaded", { value: "" }));
 				projectZoomSelect.value = "";
 				return;
 			}
@@ -14118,27 +14118,27 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		syncZoomSelect([]);
 		function renderProjectState() {
-			const kids = [textNode$3("strong", "Project DAG · " + String(lastProjectGoal || "plan"))];
+			const kids = [textNode$4("strong", "Project DAG · " + String(lastProjectGoal || "plan"))];
 			if (lastMilestones.length) {
-				kids.push(textNode$3("strong", "Milestones"));
-				for (const m of lastMilestones) if (typeof m === "string") kids.push(textNode$3("p", "Milestone: " + m, { className: "quiet" }));
+				kids.push(textNode$4("strong", "Milestones"));
+				for (const m of lastMilestones) if (typeof m === "string") kids.push(textNode$4("p", "Milestone: " + m, { className: "quiet" }));
 				else {
 					const title = String(m?.id ? m.id + " · " : "") + String(m?.name ?? m?.title ?? "milestone");
-					kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", title)));
+					kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", title)));
 				}
 			}
-			for (const t of lastTasks) if (typeof t === "string") kids.push(textNode$3("p", "Task: " + t, { className: "quiet" }));
+			for (const t of lastTasks) if (typeof t === "string") kids.push(textNode$4("p", "Task: " + t, { className: "quiet" }));
 			else {
 				const title = String(t?.id ? t.id + " · " : "") + String(t?.title ?? t?.name ?? "task");
 				const deps = Array.isArray(t?.depends_on) && t.depends_on.length ? "Depends on: " + t.depends_on.map(String).join(", ") : "No prerequisites";
 				const deliv = Array.isArray(t?.deliverables) && t.deliverables.length ? " · Deliverables: " + t.deliverables.map(String).join(", ") : "";
-				kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", title), textNode$3("p", deps + deliv, { className: "quiet" })));
+				kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", title), textNode$4("p", deps + deliv, { className: "quiet" })));
 			}
 			if (lastNextActions.length) {
-				kids.push(textNode$3("strong", "Next actions"));
+				kids.push(textNode$4("strong", "Next actions"));
 				for (const a of lastNextActions) {
 					const line = typeof a === "string" ? a : String(a?.title ?? a?.action ?? a?.id ?? "");
-					kids.push(textNode$3("p", line, { className: "quiet" }));
+					kids.push(textNode$4("p", line, { className: "quiet" }));
 				}
 			}
 			projectOut.replaceChildren(...kids);
@@ -14158,7 +14158,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				return idPart + titlePart + stPart;
 			}).join(" → ") : "None";
 			const blockedText = blockedBy.length ? blockedBy.map((b) => typeof b === "string" ? b : String(b?.title ?? b?.id ?? "")).filter(Boolean).join(", ") : "None";
-			projectZoomOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Deliverable zoom: " + taskTitle), textNode$3("p", "Status: " + status + " · Milestone: " + msName, { className: "quiet" }), textNode$3("p", "Deliverables: " + (deliverables.length ? deliverables.join(", ") : "None"), { className: "quiet" }), textNode$3("p", "Ancestors: " + ancestorText, { className: "quiet" }), textNode$3("p", "Blocked by: " + blockedText, { className: "quiet" })));
+			projectZoomOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$4("strong", "Deliverable zoom: " + taskTitle), textNode$4("p", "Status: " + status + " · Milestone: " + msName, { className: "quiet" }), textNode$4("p", "Deliverables: " + (deliverables.length ? deliverables.join(", ") : "None"), { className: "quiet" }), textNode$4("p", "Ancestors: " + ancestorText, { className: "quiet" }), textNode$4("p", "Blocked by: " + blockedText, { className: "quiet" })));
 		}
 		function scrubForGuest(active) {
 			lastMealPlanId = null;
@@ -14173,16 +14173,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			projectTaskDepsInput.value = "";
 			projectTaskDeliverableInput.value = "";
 			syncZoomSelect([]);
-			mealOut.replaceChildren(textNode$3("p", active ? "Guest sandbox active — household meal plans are sealed." : "Guest sandbox exited.", { className: "quiet" }));
-			projectOut.replaceChildren(textNode$3("p", active ? "Guest sandbox active — household project records are sealed." : "Guest sandbox exited.", { className: "quiet" }));
+			mealOut.replaceChildren(textNode$4("p", active ? "Guest sandbox active — household meal plans are sealed." : "Guest sandbox exited.", { className: "quiet" }));
+			projectOut.replaceChildren(textNode$4("p", active ? "Guest sandbox active — household project records are sealed." : "Guest sandbox exited.", { className: "quiet" }));
 			projectZoomOut.replaceChildren();
 		}
 		registerGuestScrub(ctx, scrubForGuest);
 		const projectPlanBtn = button("Plan project DAG", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectPlan === "function")) {
-				say(OFFLINE$3);
-				projectOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				projectOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			try {
@@ -14211,20 +14211,20 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				projectZoomOut.replaceChildren();
 				renderProjectState();
 			} catch (e) {
-				projectOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				projectOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		projectPlanBtn.id = "hgProjectPlanBtn";
 		const projectAddMilestoneBtn = button("Add milestone", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectAddMilestone === "function")) {
-				say(OFFLINE$3);
-				projectOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				projectOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			if (!lastProjectId) {
 				say("Create a project plan first.");
-				projectOut.replaceChildren(textNode$3("p", "Create a project plan first.", { className: "quiet" }));
+				projectOut.replaceChildren(textNode$4("p", "Create a project plan first.", { className: "quiet" }));
 				return;
 			}
 			const name = String(projectMilestoneInput.value ?? "").trim();
@@ -14245,20 +14245,20 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				renderProjectState();
 				say("Milestone added: " + mName + ".");
 			} catch (e) {
-				projectOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				projectOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		projectAddMilestoneBtn.id = "hgProjectAddMilestoneBtn";
 		const projectAddTaskBtn = button("Add task", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectAddTask === "function")) {
-				say(OFFLINE$3);
-				projectOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				projectOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			if (!lastProjectId) {
 				say("Create a project plan first.");
-				projectOut.replaceChildren(textNode$3("p", "Create a project plan first.", { className: "quiet" }));
+				projectOut.replaceChildren(textNode$4("p", "Create a project plan first.", { className: "quiet" }));
 				return;
 			}
 			const title = String(projectTaskTitleInput.value ?? "").trim();
@@ -14294,32 +14294,32 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				renderProjectState();
 				say("Task added: " + title + ".");
 			} catch (e) {
-				projectOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				projectOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		projectAddTaskBtn.id = "hgProjectAddTaskBtn";
 		const projectZoomBtn = button("Zoom deliverable", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectZoomDeliverable === "function")) {
-				say(OFFLINE$3);
-				projectZoomOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				projectZoomOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			if (!lastProjectId) {
 				say("Create a project plan first.");
-				projectZoomOut.replaceChildren(textNode$3("p", "Create a project plan first.", { className: "quiet" }));
+				projectZoomOut.replaceChildren(textNode$4("p", "Create a project plan first.", { className: "quiet" }));
 				return;
 			}
 			const taskId = String(projectZoomSelect.value ?? "").trim();
 			if (!taskId) {
 				say("Select a task to zoom first.");
-				projectZoomOut.replaceChildren(textNode$3("p", "Select a task to zoom first.", { className: "quiet" }));
+				projectZoomOut.replaceChildren(textNode$4("p", "Select a task to zoom first.", { className: "quiet" }));
 				return;
 			}
 			try {
 				renderZoom(await coord.projectZoomDeliverable(lastProjectId, taskId));
 			} catch (e) {
-				projectZoomOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				projectZoomOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		projectZoomBtn.id = "hgProjectZoomBtn";
@@ -14335,12 +14335,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			id: "hgMomOut",
 			"aria-live": "polite"
 		});
-		momOut.replaceChildren(textNode$3("p", MOM_BLOCKED, { className: "quiet" }));
+		momOut.replaceChildren(textNode$4("p", MOM_BLOCKED, { className: "quiet" }));
 		const momStatusBtn = button("Check MOM Inc catalog", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.momCatalogStatus === "function")) {
-				say(OFFLINE$3);
-				momOut.replaceChildren(textNode$3("p", MOM_BLOCKED, { className: "quiet" }), textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$4);
+				momOut.replaceChildren(textNode$4("p", MOM_BLOCKED, { className: "quiet" }), textNode$4("p", OFFLINE$4, { className: "quiet" }));
 				return;
 			}
 			try {
@@ -14353,28 +14353,28 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const attachedFlag = res?.catalog_attached ?? res?.attached;
 				if (!res || attachedFlag === false || res.status === "unattached" || res.blocked === true || typeof res.status === "string" && /^blocked/i.test(res.status) || attachedFlag !== true && !resources.length) {
 					const extra = res?.why_plain ?? res?.reason ?? (typeof res?.status === "string" && res.status !== "unattached" ? res.status : "");
-					const kids = [textNode$3("p", MOM_BLOCKED, { className: "quiet" })];
-					if (extra && String(extra) !== MOM_BLOCKED) kids.push(textNode$3("p", String(extra), { className: "quiet" }));
+					const kids = [textNode$4("p", MOM_BLOCKED, { className: "quiet" })];
+					if (extra && String(extra) !== MOM_BLOCKED) kids.push(textNode$4("p", String(extra), { className: "quiet" }));
 					momOut.replaceChildren(...kids);
 					return;
 				}
-				const kids = [textNode$3("strong", "MOM Inc Resource Catalog · attached (" + String(res.count ?? resources.length) + ")")];
-				for (const r of resources) if (typeof r === "string") kids.push(textNode$3("p", r, { className: "quiet" }));
+				const kids = [textNode$4("strong", "MOM Inc Resource Catalog · attached (" + String(res.count ?? resources.length) + ")")];
+				for (const r of resources) if (typeof r === "string") kids.push(textNode$4("p", r, { className: "quiet" }));
 				else {
 					const metaParts = [
 						r?.summary ?? r?.category ?? "",
 						r?.source ? "Source: " + String(r.source) : "",
 						r?.date ? String(r.date) : ""
 					].filter(Boolean);
-					kids.push(el("div", { className: "hold-frame" }, textNode$3("strong", String(r?.title ?? r?.name ?? r?.id ?? "resource")), textNode$3("p", metaParts.join(" · "), { className: "quiet" })));
+					kids.push(el("div", { className: "hold-frame" }, textNode$4("strong", String(r?.title ?? r?.name ?? r?.id ?? "resource")), textNode$4("p", metaParts.join(" · "), { className: "quiet" })));
 				}
 				momOut.replaceChildren(...kids);
 			} catch (e) {
-				momOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
+				momOut.replaceChildren(textNode$4("p", String(e?.message ?? e)));
 			}
 		});
 		momStatusBtn.id = "hgMomStatusBtn";
-		const planEnd = textNode$3("p", "End of plan.", {
+		const planEnd = textNode$4("p", "End of plan.", {
 			id: "hgPlanEnd",
 			className: "quiet"
 		});
@@ -14388,10 +14388,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	// interface/genesis/focus9-panels.mjs
-	var OFFLINE$2 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$3 = "Offline on this device — coordinator unavailable.";
 	var CONFIRM_OBLIVION_PHRASE = "CONFIRM OBLIVION";
 	var D10_SHADOW_NOTE = "Learned router runs in read-only shadow mode. D10 prevents auto-promotion without a user-signed grant.";
-	function textNode$2(tag, text, attr = {}) {
+	function textNode$3(tag, text, attr = {}) {
 		const node = el(tag, attr);
 		node.textContent = String(text ?? "");
 		return node;
@@ -14493,7 +14493,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		return "NOT_RUN" + reason;
 	}
-	function attachFieldId$2(labelNode, id, placeholder = "") {
+	function attachFieldId$3(labelNode, id, placeholder = "") {
 		const kids = labelNode?._children ?? labelNode?.children ?? [];
 		let field = null;
 		for (let i = 0; i < kids.length; i++) if (kids[i]?.tagName === "INPUT") {
@@ -14525,15 +14525,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			"aria-live": "polite"
 		});
 		function renderShadowSummary(shadowRes, latestShadow) {
-			const kids = [textNode$2("strong", "Learned Router Shadow View (Read-Only)"), textNode$2("p", D10_SHADOW_NOTE, { className: "quiet" })];
-			if (!isLive()) kids.push(textNode$2("p", OFFLINE$2, { className: "quiet" }));
+			const kids = [textNode$3("strong", "Learned Router Shadow View (Read-Only)"), textNode$3("p", D10_SHADOW_NOTE, { className: "quiet" })];
+			if (!isLive()) kids.push(textNode$3("p", OFFLINE$3, { className: "quiet" }));
 			else if (shadowRes && typeof shadowRes === "object") {
 				const total = Array.isArray(shadowRes.shadow_log) ? shadowRes.shadow_log.length : Array.isArray(shadowRes.entries) ? shadowRes.entries.length : shadowRes.total_observations ?? shadowRes.count ?? 0;
 				const modelVer = shadowRes.version ?? shadowRes.artifact_version ?? "none";
 				const prov = shadowRes.provenance ?? "unloaded";
-				kids.push(textNode$2("p", "Artifact: " + String(modelVer) + " · Provenance: " + String(prov) + " · Observations: " + String(total), { className: "quiet" }));
-				kids.push(textNode$2("p", "Latest shadow prediction: " + formatShadowPrediction(latestShadow), { className: "quiet" }));
-			} else kids.push(textNode$2("p", "Latest shadow prediction: " + formatShadowPrediction(latestShadow), { className: "quiet" }));
+				kids.push(textNode$3("p", "Artifact: " + String(modelVer) + " · Provenance: " + String(prov) + " · Observations: " + String(total), { className: "quiet" }));
+				kids.push(textNode$3("p", "Latest shadow prediction: " + formatShadowPrediction(latestShadow), { className: "quiet" }));
+			} else kids.push(textNode$3("p", "Latest shadow prediction: " + formatShadowPrediction(latestShadow), { className: "quiet" }));
 			shadowSummary.replaceChildren(...kids);
 		}
 		const inspectToggleBtn = button("Inspect last route", async () => {
@@ -14547,9 +14547,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RouteWhy === "function")) {
-				inspectDetail.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Inspect Layer (B22)"), textNode$2("p", OFFLINE$2, { className: "quiet" })), textNode$2("p", "End of inspect.", { className: "quiet" }));
+				inspectDetail.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Inspect Layer (B22)"), textNode$3("p", OFFLINE$3, { className: "quiet" })), textNode$3("p", "End of inspect.", { className: "quiet" }));
 				renderShadowSummary(null, null);
-				say(OFFLINE$2);
+				say(OFFLINE$3);
 				return;
 			}
 			try {
@@ -14568,11 +14568,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const whySpoken = String(whyRes?.why_spoken ?? entry.why_line ?? "No routed action recorded yet.");
 				const latestShadow = extractShadowLatest(whyRes, entry, shadowRes);
 				const shadowText = formatShadowPrediction(latestShadow);
-				inspectDetail.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Latest Routed Action"), textNode$2("p", "Action ID: " + actionId, { className: "quiet" }), textNode$2("p", "Target: " + target + " · Mode: " + mode + " · Cost: $" + costUsd, { className: "quiet" }), textNode$2("p", "Why: " + whySpoken, { className: "quiet" }), textNode$2("p", "Shadow prediction: " + shadowText, { className: "quiet" })), textNode$2("p", "End of inspect.", { className: "quiet" }));
+				inspectDetail.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Latest Routed Action"), textNode$3("p", "Action ID: " + actionId, { className: "quiet" }), textNode$3("p", "Target: " + target + " · Mode: " + mode + " · Cost: $" + costUsd, { className: "quiet" }), textNode$3("p", "Why: " + whySpoken, { className: "quiet" }), textNode$3("p", "Shadow prediction: " + shadowText, { className: "quiet" })), textNode$3("p", "End of inspect.", { className: "quiet" }));
 				renderShadowSummary(shadowRes, latestShadow);
 				say("Inspect layer opened.");
 			} catch (e) {
-				inspectDetail.replaceChildren(textNode$2("p", String(e?.message ?? e)), textNode$2("p", "End of inspect.", { className: "quiet" }));
+				inspectDetail.replaceChildren(textNode$3("p", String(e?.message ?? e)), textNode$3("p", "End of inspect.", { className: "quiet" }));
 				say(String(e?.message ?? e));
 			}
 		});
@@ -14599,21 +14599,21 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const speechText = String(report.speech_text ?? "").trim() || builtSpeech;
 			lastWeeklySpeech = speechText;
 			const durationLine = estNum != null ? "Estimated duration: " + estNum.toFixed(1) + "s (under 60s budget)" : "Estimated duration: under 60s budget";
-			weeklyOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Weekly Capability Report (B18)"), textNode$2("p", "Learned: " + (learned.length ? learned.join(", ") : "none"), { className: "quiet" }), textNode$2("p", "Now zero-model: " + (nowZero.length ? nowZero.join(", ") : "none"), { className: "quiet" }), textNode$2("p", "Retired: " + (retired.length ? retired.join(", ") : "none"), { className: "quiet" }), textNode$2("p", durationLine, { className: "quiet" }), textNode$2("p", "Spoken text: " + speechText, { className: "quiet" })), textNode$2("p", "End of weekly report.", { className: "quiet" }));
+			weeklyOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Weekly Capability Report (B18)"), textNode$3("p", "Learned: " + (learned.length ? learned.join(", ") : "none"), { className: "quiet" }), textNode$3("p", "Now zero-model: " + (nowZero.length ? nowZero.join(", ") : "none"), { className: "quiet" }), textNode$3("p", "Retired: " + (retired.length ? retired.join(", ") : "none"), { className: "quiet" }), textNode$3("p", durationLine, { className: "quiet" }), textNode$3("p", "Spoken text: " + speechText, { className: "quiet" })), textNode$3("p", "End of weekly report.", { className: "quiet" }));
 			return speechText;
 		}
 		const weeklyReportBtn = button("Load weekly report", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4EpisodesReport === "function")) {
-				weeklyOut.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				say(OFFLINE$2);
+				weeklyOut.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$3);
 				return;
 			}
 			try {
 				renderWeeklyReport(await coord.v4EpisodesReport());
 				say("Weekly report loaded.");
 			} catch (e) {
-				weeklyOut.replaceChildren(textNode$2("p", String(e?.message ?? e)));
+				weeklyOut.replaceChildren(textNode$3("p", String(e?.message ?? e)));
 				say(String(e?.message ?? e));
 			}
 		});
@@ -14623,7 +14623,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const hasVoiceSpeak = typeof coord?.voiceSpeak === "function";
 			const hasSpeakVoice = typeof coord?.speakVoice === "function";
 			if (!(isLive() && (hasVoiceSpeak || hasSpeakVoice))) {
-				say(OFFLINE$2);
+				say(OFFLINE$3);
 				return;
 			}
 			try {
@@ -14642,7 +14642,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const overrideKeyRow = input("Override key", "", (val) => {
 			overrideKeyDraft = val;
 		}, 160);
-		const overrideKeyInput = attachFieldId$2(overrideKeyRow, "hgOverrideKeyInput", "e.g. summarize_note or resize_photo");
+		const overrideKeyInput = attachFieldId$3(overrideKeyRow, "hgOverrideKeyInput", "e.g. summarize_note or resize_photo");
 		const overrideModeSelect = el("select", {
 			id: "hgOverrideModeSelect",
 			"aria-label": "Override routing mode"
@@ -14651,7 +14651,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			"zero-model",
 			"local-model",
 			"decline"
-		]) overrideModeSelect.append(textNode$2("option", modeOpt, { value: modeOpt }));
+		]) overrideModeSelect.append(textNode$3("option", modeOpt, { value: modeOpt }));
 		overrideModeSelect.value = "zero-model";
 		const overrideStatus = el("div", {
 			id: "hgOverrideStatus",
@@ -14660,14 +14660,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const overrideApplyBtn = button("Apply override", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RouterOverride === "function")) {
-				overrideStatus.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				say(OFFLINE$2);
+				overrideStatus.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$3);
 				return;
 			}
 			const key = String(overrideKeyInput?.value ?? overrideKeyDraft ?? "").trim();
 			const mode = String(overrideModeSelect.value ?? "zero-model").trim();
 			if (!key) {
-				overrideStatus.replaceChildren(textNode$2("p", "Enter an override key first.", { className: "quiet" }));
+				overrideStatus.replaceChildren(textNode$3("p", "Enter an override key first.", { className: "quiet" }));
 				say("Enter an override key first.");
 				return;
 			}
@@ -14678,10 +14678,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				});
 				const appliedKey = String(res?.key ?? key);
 				const appliedMode = String(res?.mode ?? mode);
-				overrideStatus.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Override active: " + appliedKey + " -> " + appliedMode), textNode$2("p", "User override takes priority over learned shadow weights (B11).", { className: "quiet" })));
+				overrideStatus.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Override active: " + appliedKey + " -> " + appliedMode), textNode$3("p", "User override takes priority over learned shadow weights (B11).", { className: "quiet" })));
 				say("Routing override applied: " + appliedKey + " -> " + appliedMode + ".");
 			} catch (e) {
-				overrideStatus.replaceChildren(textNode$2("p", String(e?.message ?? e)));
+				overrideStatus.replaceChildren(textNode$3("p", String(e?.message ?? e)));
 				say(String(e?.message ?? e));
 			}
 		});
@@ -14689,24 +14689,24 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const overrideUndoBtn = button("Undo override", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RouterOverrideUndo === "function")) {
-				overrideStatus.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				say(OFFLINE$2);
+				overrideStatus.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$3);
 				return;
 			}
 			try {
 				const res = await coord.v4RouterOverrideUndo();
 				const undoneKey = res?.undone?.key ?? res?.key ?? null;
 				const note = undoneKey ? "Undid routing override for " + String(undoneKey) + "." : res?.undone === false ? "No routing override to undo." : "Last routing override undone.";
-				overrideStatus.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Override undo"), textNode$2("p", note, { className: "quiet" })));
+				overrideStatus.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Override undo"), textNode$3("p", note, { className: "quiet" })));
 				say(note);
 			} catch (e) {
-				overrideStatus.replaceChildren(textNode$2("p", String(e?.message ?? e)));
+				overrideStatus.replaceChildren(textNode$3("p", String(e?.message ?? e)));
 				say(String(e?.message ?? e));
 			}
 		});
 		overrideUndoBtn.id = "hgOverrideUndoBtn";
-		weeklyOut.replaceChildren(textNode$2("p", isLive() ? "Press Load weekly report to view the B18 summary." : OFFLINE$2, { className: "quiet" }));
-		overrideStatus.replaceChildren(textNode$2("p", isLive() ? "No routing override applied yet." : OFFLINE$2, { className: "quiet" }));
+		weeklyOut.replaceChildren(textNode$3("p", isLive() ? "Press Load weekly report to view the B18 summary." : OFFLINE$3, { className: "quiet" }));
+		overrideStatus.replaceChildren(textNode$3("p", isLive() ? "No routing override applied yet." : OFFLINE$3, { className: "quiet" }));
 		renderShadowSummary(null, null);
 		function panel() {
 			section.replaceChildren(h("Inspect Layer (B22)"), p("One gesture reveals why the latest action was routed, its cost, and the read-only shadow prediction.", "quiet"), row(inspectToggleBtn), inspectDetail, h("Weekly Capability Report (B18)"), p("Plain summary of what was learned, what now runs with zero model, and what was retired (under 60 seconds spoken).", "quiet"), row(weeklyReportBtn, weeklySpeakBtn), weeklyOut, h("User Routing Override (B11) & Shadow Router (D10)"), overrideKeyRow, el("label", { className: "line" }, "Routing mode", overrideModeSelect), row(overrideApplyBtn, overrideUndoBtn), overrideStatus, shadowSummary);
@@ -14733,12 +14733,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const holdItemRow = input("Item ID to hold", "", (val) => {
 			holdItemDraft = val;
 		}, 160);
-		const holdItemInput = attachFieldId$2(holdItemRow, "hgHoldItemInput", "e.g. note-draft-42");
+		const holdItemInput = attachFieldId$3(holdItemRow, "hgHoldItemInput", "e.g. note-draft-42");
 		let holdReasonDraft = "";
 		const holdReasonRow = input("Hold reason", "", (val) => {
 			holdReasonDraft = val;
 		}, 200);
-		const holdReasonInput = attachFieldId$2(holdReasonRow, "hgHoldReasonInput", "e.g. superseded draft");
+		const holdReasonInput = attachFieldId$3(holdReasonRow, "hgHoldReasonInput", "e.g. superseded draft");
 		const oblivionItemSelect = el("select", {
 			id: "hgOblivionItemSelect",
 			"aria-label": "P08 item awaiting oblivion confirmation"
@@ -14747,25 +14747,25 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const oblivionConfirmRow = input("Confirmation phrase", "", (val) => {
 			oblivionConfirmDraft = val;
 		}, 40);
-		const oblivionConfirmInput = attachFieldId$2(oblivionConfirmRow, "hgOblivionConfirmInput", "Type CONFIRM OBLIVION");
+		const oblivionConfirmInput = attachFieldId$3(oblivionConfirmRow, "hgOblivionConfirmInput", "Type CONFIRM OBLIVION");
 		function syncOblivionSelect(items) {
 			const p08Items = items.filter((it) => isP08State(it?.state));
 			if (!p08Items.length) {
-				oblivionItemSelect.replaceChildren(textNode$2("option", "No P08 items awaiting confirmation", { value: "" }));
+				oblivionItemSelect.replaceChildren(textNode$3("option", "No P08 items awaiting confirmation", { value: "" }));
 				oblivionItemSelect.value = "";
 				return;
 			}
 			oblivionItemSelect.replaceChildren(...p08Items.map((it) => {
 				const id = String(it.item_id ?? "");
-				return textNode$2("option", id + " (" + String(it.kind ?? "note") + ")", { value: id });
+				return textNode$3("option", id + " (" + String(it.kind ?? "note") + ")", { value: id });
 			}));
 			oblivionItemSelect.value = String(p08Items[0].item_id ?? "");
 		}
 		async function restoreItem(itemId) {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionRestore === "function")) {
-				holdingStatus.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				say(OFFLINE$2);
+				holdingStatus.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$3);
 				return;
 			}
 			try {
@@ -14776,25 +14776,25 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					state: nextState
 				} : it);
 				renderHoldingList(loadedItems);
-				holdingStatus.replaceChildren(textNode$2("p", "Restored " + String(itemId) + " -> " + nextState + ".", { className: "quiet" }));
+				holdingStatus.replaceChildren(textNode$3("p", "Restored " + String(itemId) + " -> " + nextState + ".", { className: "quiet" }));
 				say("Restored item " + String(itemId) + ".");
 			} catch (e) {
-				holdingStatus.replaceChildren(textNode$2("p", String(e?.message ?? e)));
+				holdingStatus.replaceChildren(textNode$3("p", String(e?.message ?? e)));
 				say(String(e?.message ?? e));
 			}
 		}
 		function renderHoldingList(items, note = "") {
 			syncOblivionSelect(items);
 			const kids = [];
-			if (note) kids.push(textNode$2("p", note, { className: "quiet" }));
-			if (!items.length && !note) kids.push(textNode$2("p", "No items in holding or oblivion queue.", { className: "quiet" }));
+			if (note) kids.push(textNode$3("p", note, { className: "quiet" }));
+			if (!items.length && !note) kids.push(textNode$3("p", "No items in holding or oblivion queue.", { className: "quiet" }));
 			for (const item of items) {
 				const itemId = String(item?.item_id ?? "unknown");
 				const kind = String(item?.kind ?? "note");
 				const state = String(item?.state ?? "P07_HOLDING");
 				const reason = String(item?.reason ?? "none");
 				const holdUntil = formatUtc(item?.hold_until_utc);
-				const cardKids = [textNode$2("strong", itemId + " · " + kind + " · " + state), textNode$2("p", "Reason: " + reason + " · Hold until: " + holdUntil, { className: "quiet" })];
+				const cardKids = [textNode$3("strong", itemId + " · " + kind + " · " + state), textNode$3("p", "Reason: " + reason + " · Hold until: " + holdUntil, { className: "quiet" })];
 				if (isP07State(state) || isP08State(state)) {
 					const restoreBtn = button("Restore " + itemId, () => restoreItem(itemId));
 					restoreBtn.setAttribute("data-item-id", itemId);
@@ -14807,14 +14807,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					"data-state": state
 				}, ...cardKids));
 			}
-			kids.push(textNode$2("p", "End of holding list.", { className: "quiet" }));
+			kids.push(textNode$3("p", "End of holding list.", { className: "quiet" }));
 			holdingList.replaceChildren(...kids);
 		}
 		const refreshBtn = button("Refresh holding list", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionList === "function")) {
-				renderHoldingList([], OFFLINE$2);
-				say(OFFLINE$2);
+				renderHoldingList([], OFFLINE$3);
+				say(OFFLINE$3);
 				return;
 			}
 			try {
@@ -14830,14 +14830,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const holdBtn = button("Place in 30-day holding", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionHold === "function")) {
-				holdingStatus.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				say(OFFLINE$2);
+				holdingStatus.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$3);
 				return;
 			}
 			const itemId = String(holdItemInput?.value ?? holdItemDraft ?? "").trim();
 			const reason = String(holdReasonInput?.value ?? holdReasonDraft ?? "").trim() || "user_hold";
 			if (!itemId) {
-				holdingStatus.replaceChildren(textNode$2("p", "Enter an item ID to place in holding.", { className: "quiet" }));
+				holdingStatus.replaceChildren(textNode$3("p", "Enter an item ID to place in holding.", { className: "quiet" }));
 				say("Enter an item ID to place in holding.");
 				return;
 			}
@@ -14861,10 +14861,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				holdItemDraft = "";
 				holdReasonDraft = "";
 				renderHoldingList(loadedItems);
-				holdingStatus.replaceChildren(textNode$2("p", "Placed " + heldRecord.item_id + " in " + heldRecord.state + " (hold until " + formatUtc(heldRecord.hold_until_utc) + ").", { className: "quiet" }));
+				holdingStatus.replaceChildren(textNode$3("p", "Placed " + heldRecord.item_id + " in " + heldRecord.state + " (hold until " + formatUtc(heldRecord.hold_until_utc) + ").", { className: "quiet" }));
 				say("Item placed in 30-day holding.");
 			} catch (e) {
-				holdingStatus.replaceChildren(textNode$2("p", String(e?.message ?? e)));
+				holdingStatus.replaceChildren(textNode$3("p", String(e?.message ?? e)));
 				say(String(e?.message ?? e));
 			}
 		});
@@ -14872,19 +14872,19 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const oblivionConfirmBtn = button("Confirm permanent oblivion", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionOblivion === "function")) {
-				holdingStatus.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				say(OFFLINE$2);
+				holdingStatus.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
+				say(OFFLINE$3);
 				return;
 			}
 			const itemId = String(oblivionItemSelect.value ?? "").trim();
 			const phrase = String(oblivionConfirmInput?.value ?? oblivionConfirmDraft ?? "").trim();
 			if (!itemId) {
-				holdingStatus.replaceChildren(textNode$2("p", "No P08 item selected for oblivion.", { className: "quiet" }));
+				holdingStatus.replaceChildren(textNode$3("p", "No P08 item selected for oblivion.", { className: "quiet" }));
 				say("No P08 item selected for oblivion.");
 				return;
 			}
 			if (phrase !== CONFIRM_OBLIVION_PHRASE) {
-				holdingStatus.replaceChildren(textNode$2("p", "Type CONFIRM OBLIVION exactly to confirm permanent erasure. Nothing was erased.", { className: "quiet" }));
+				holdingStatus.replaceChildren(textNode$3("p", "Type CONFIRM OBLIVION exactly to confirm permanent erasure. Nothing was erased.", { className: "quiet" }));
 				say("Type CONFIRM OBLIVION to confirm permanent erasure.");
 				return;
 			}
@@ -14901,16 +14901,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				if (oblivionConfirmInput) oblivionConfirmInput.value = "";
 				oblivionConfirmDraft = "";
 				renderHoldingList(loadedItems);
-				holdingStatus.replaceChildren(textNode$2("p", "Confirmed oblivion for " + itemId + " -> " + nextState + ".", { className: "quiet" }));
+				holdingStatus.replaceChildren(textNode$3("p", "Confirmed oblivion for " + itemId + " -> " + nextState + ".", { className: "quiet" }));
 				say("Oblivion confirmed for " + itemId + ".");
 			} catch (e) {
-				holdingStatus.replaceChildren(textNode$2("p", String(e?.message ?? e)));
+				holdingStatus.replaceChildren(textNode$3("p", String(e?.message ?? e)));
 				say(String(e?.message ?? e));
 			}
 		});
 		oblivionConfirmBtn.id = "hgOblivionConfirmBtn";
-		holdingStatus.replaceChildren(textNode$2("p", isLive() ? "Holding drawer ready. Nothing is erased without explicit confirmation." : OFFLINE$2, { className: "quiet" }));
-		renderHoldingList([], isLive() ? "Press Refresh holding list to view held items." : OFFLINE$2);
+		holdingStatus.replaceChildren(textNode$3("p", isLive() ? "Holding drawer ready. Nothing is erased without explicit confirmation." : OFFLINE$3, { className: "quiet" }));
+		renderHoldingList([], isLive() ? "Press Refresh holding list to view held items." : OFFLINE$3);
 		function panel() {
 			section.replaceChildren(h("30-Day Holding Drawer (DEC-28 · P07 / P08)"), p("Items wait in P07 Holding for 30 days and move to P08 Oblivion Queue only after expiry. Permanent erasure never happens automatically.", "quiet"), row(refreshBtn), holdingStatus, holdingList, h("Place Item in Holding (P07)"), holdItemRow, holdReasonRow, row(holdBtn), h("Explicit Oblivion Confirmation (P08 Only)"), p("Only items already in P08 Oblivion Queue can be permanently erased, and only after typing CONFIRM OBLIVION.", "quiet"), el("label", { className: "line" }, "P08 item", oblivionItemSelect), oblivionConfirmRow, row(oblivionConfirmBtn));
 			return [section];
@@ -14933,7 +14933,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function renderVram(res, note = "") {
 			if (note) {
-				vramOut.replaceChildren(textNode$2("p", note, { className: "quiet" }));
+				vramOut.replaceChildren(textNode$3("p", note, { className: "quiet" }));
 				return;
 			}
 			const v = res?.vram ?? res?.vram_snapshot ?? res?.gpu ?? res ?? {};
@@ -14945,18 +14945,18 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			let summary;
 			if (freeMib != null && Number.isFinite(Number(freeMib))) summary = "VRAM watermark: " + (watermarkOk ? "OK" : "BELOW FLOOR") + " · Free: " + String(Math.round(Number(freeMib))) + " MiB" + (totalMib != null && Number.isFinite(Number(totalMib)) ? " / " + String(Math.round(Number(totalMib))) + " MiB" : "") + " · Floor: " + String(minFreeMib) + " MiB · Safe ceiling: " + String(safeCeilingGib) + " GiB";
 			else summary = "VRAM watermark: not measured · Floor: " + String(minFreeMib) + " MiB · Safe ceiling: " + String(safeCeilingGib) + " GiB";
-			vramOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Live VRAM Watermark Check (B4)"), textNode$2("p", summary, { className: "quiet" })));
+			vramOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$3("strong", "Live VRAM Watermark Check (B4)"), textNode$3("p", summary, { className: "quiet" })));
 		}
 		function renderSeats(seats, note = "") {
 			if (note) {
-				tableOut.replaceChildren(textNode$2("p", note, { className: "quiet" }), textNode$2("p", "End of model seats.", { className: "quiet" }));
+				tableOut.replaceChildren(textNode$3("p", note, { className: "quiet" }), textNode$3("p", "End of model seats.", { className: "quiet" }));
 				return;
 			}
 			if (!seats.length) {
-				tableOut.replaceChildren(textNode$2("p", "No model seats reported.", { className: "quiet" }), textNode$2("p", "End of model seats.", { className: "quiet" }));
+				tableOut.replaceChildren(textNode$3("p", "No model seats reported.", { className: "quiet" }), textNode$3("p", "End of model seats.", { className: "quiet" }));
 				return;
 			}
-			const headerRow = el("tr", {}, textNode$2("th", "Seat ID"), textNode$2("th", "Model"), textNode$2("th", "License Gate"), textNode$2("th", "Policy"), textNode$2("th", "Measurement Status"));
+			const headerRow = el("tr", {}, textNode$3("th", "Seat ID"), textNode$3("th", "Model"), textNode$3("th", "License Gate"), textNode$3("th", "Policy"), textNode$3("th", "Measurement Status"));
 			const bodyRows = seats.map((seat) => {
 				const seatId = String(seat?.seat_id ?? seat?.id ?? "unknown");
 				const model = String(seat?.model ?? seat?.model_name ?? seat?.name ?? "unknown");
@@ -14966,17 +14966,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				return el("tr", {
 					"data-seat-id": seatId,
 					"data-license-gate": licenseGate
-				}, textNode$2("td", seatId), textNode$2("td", model), textNode$2("td", licenseGate), textNode$2("td", policy), textNode$2("td", status));
+				}, textNode$3("td", seatId), textNode$3("td", model), textNode$3("td", licenseGate), textNode$3("td", policy), textNode$3("td", status));
 			});
 			const table = el("table", { className: "hold-frame" }, el("thead", {}, headerRow), el("tbody", {}, ...bodyRows));
-			tableOut.replaceChildren(table, textNode$2("p", "End of model seats.", { className: "quiet" }));
+			tableOut.replaceChildren(table, textNode$3("p", "End of model seats.", { className: "quiet" }));
 		}
 		const refreshBtn = button("Refresh model seats", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4ModelSeats === "function")) {
-				renderVram(null, OFFLINE$2);
-				renderSeats([], OFFLINE$2);
-				say(OFFLINE$2);
+				renderVram(null, OFFLINE$3);
+				renderSeats([], OFFLINE$3);
+				say(OFFLINE$3);
 				return;
 			}
 			try {
@@ -14992,8 +14992,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		refreshBtn.id = "hgModelSeatsRefreshBtn";
-		renderVram(null, isLive() ? "Press Refresh model seats to check live VRAM watermark." : OFFLINE$2);
-		renderSeats([], isLive() ? "Press Refresh model seats to inspect 16 GB VRAM fit-trial seats." : OFFLINE$2);
+		renderVram(null, isLive() ? "Press Refresh model seats to check live VRAM watermark." : OFFLINE$3);
+		renderSeats([], isLive() ? "Press Refresh model seats to inspect 16 GB VRAM fit-trial seats." : OFFLINE$3);
 		function panel() {
 			section.replaceChildren(h("16 GB VRAM Fit-Trial Model Seats (Spec v4 §5.1)"), p("Honest local seat roster, license gates, scheduling policy, and live VRAM watermark. Unserved seats report NOT_RUN.", "quiet"), row(refreshBtn), vramOut, tableOut);
 			return [section];
@@ -15001,7 +15001,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/focus10-panels.mjs
-	var OFFLINE$1 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$2 = "Offline on this device — coordinator unavailable.";
 	var PACK_OPTIONS = [
 		["plain", "Plain"],
 		["greek", "Greek"],
@@ -15019,12 +15019,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"room_sensor"
 	];
 	var MAX_DIGEST_ITEMS = 3;
-	function textNode$1(tag, text, attr = {}) {
+	function textNode$2(tag, text, attr = {}) {
 		const node = el(tag, attr);
 		node.textContent = String(text ?? "");
 		return node;
 	}
-	function attachFieldId$1(labelNode, id, opts = {}) {
+	function attachFieldId$2(labelNode, id, opts = {}) {
 		const kids = labelNode?._children ?? labelNode?.children ?? [];
 		let field = null;
 		for (let i = 0; i < kids.length; i++) if (kids[i]?.tagName === "INPUT") {
@@ -15053,7 +15053,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (!Number.isInteger(n) || n < 0 || n > 23) return null;
 		return n;
 	}
-	function countCollection$1(val) {
+	function countCollection$2(val) {
 		if (Array.isArray(val)) return val.length;
 		if (typeof val === "number" && Number.isFinite(val)) return val;
 		if (val && typeof val === "object") return Object.keys(val).length;
@@ -15134,13 +15134,13 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			id: "hgOnboardPackSelect",
 			"aria-label": "Theme pack"
 		});
-		for (const [val, label] of PACK_OPTIONS) packSelect.append(textNode$1("option", label, { value: val }));
+		for (const [val, label] of PACK_OPTIONS) packSelect.append(textNode$2("option", label, { value: val }));
 		packSelect.value = "plain";
 		const editionSelect = el("select", {
 			id: "hgOnboardEditionSelect",
 			"aria-label": "Edition"
 		});
-		for (const [val, label] of EDITION_OPTIONS) editionSelect.append(textNode$1("option", label, { value: val }));
+		for (const [val, label] of EDITION_OPTIONS) editionSelect.append(textNode$2("option", label, { value: val }));
 		editionSelect.value = "edition.butler";
 		function renderOnboarding(rawRes) {
 			const snap = extractOnboarding(rawRes);
@@ -15157,9 +15157,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				currentNextActId = firstPending ? String(firstPending.act_id ?? "") : null;
 			}
 			hasLoaded = true;
-			progressEl.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Completed " + String(completedCount) + " of " + String(total) + " acts."), textNode$1("p", "Pack: " + pack + " · Edition: " + edition + (currentNextActId ? " · Next act: " + currentNextActId : " · All acts completed"), { className: "quiet" })), textNode$1("p", "End of onboarding acts.", { className: "quiet" }));
+			progressEl.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Completed " + String(completedCount) + " of " + String(total) + " acts."), textNode$2("p", "Pack: " + pack + " · Edition: " + edition + (currentNextActId ? " · Next act: " + currentNextActId : " · All acts completed"), { className: "quiet" })), textNode$2("p", "End of onboarding acts.", { className: "quiet" }));
 			if (!acts.length) {
-				actListEl.replaceChildren(textNode$1("p", "No onboarding acts reported yet.", { className: "quiet" }));
+				actListEl.replaceChildren(textNode$2("p", "No onboarding acts reported yet.", { className: "quiet" }));
 				return;
 			}
 			const cards = acts.map((act, idx) => {
@@ -15172,8 +15172,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const done = !!act?.completed;
 				const stateLabel = done ? "done" : "pending";
 				const slotText = slotIds.length ? slotIds.join(", ") : "none";
-				const kids = [textNode$1("strong", headingText + " · " + stateLabel), textNode$1("p", "Act ID: " + actId + " · Slots: " + slotText, { className: "quiet" })];
-				if (act?.summary) kids.push(textNode$1("p", String(act.summary), { className: "quiet" }));
+				const kids = [textNode$2("strong", headingText + " · " + stateLabel), textNode$2("p", "Act ID: " + actId + " · Slots: " + slotText, { className: "quiet" })];
+				if (act?.summary) kids.push(textNode$2("p", String(act.summary), { className: "quiet" }));
 				return el("div", {
 					className: "hold-frame",
 					"data-act-id": actId,
@@ -15185,17 +15185,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh onboarding", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingStatus === "function")) {
-				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
-				say(OFFLINE$1);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
+				say(OFFLINE$2);
 				return;
 			}
 			try {
 				renderOnboarding(await coord.v4OnboardingStatus());
-				statusEl.replaceChildren(textNode$1("p", "Onboarding status refreshed.", { className: "quiet" }));
+				statusEl.replaceChildren(textNode$2("p", "Onboarding status refreshed.", { className: "quiet" }));
 				say("Onboarding status refreshed.");
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				statusEl.replaceChildren(textNode$1("p", msg));
+				statusEl.replaceChildren(textNode$2("p", msg));
 				say(msg);
 			}
 		});
@@ -15203,27 +15203,27 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		packSelect.onchange = async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingPack === "function")) {
-				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
-				say(OFFLINE$1);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
+				say(OFFLINE$2);
 				return;
 			}
 			const pack = String(packSelect.value ?? "plain");
 			try {
 				renderOnboarding(await coord.v4OnboardingPack({ pack }));
 				const note = "Theme pack switched to " + pack + " (display labels only).";
-				statusEl.replaceChildren(textNode$1("p", note, { className: "quiet" }));
+				statusEl.replaceChildren(textNode$2("p", note, { className: "quiet" }));
 				say(note);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				statusEl.replaceChildren(textNode$1("p", msg));
+				statusEl.replaceChildren(textNode$2("p", msg));
 				say(msg);
 			}
 		};
 		editionSelect.onchange = async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingEdition === "function")) {
-				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
-				say(OFFLINE$1);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
+				say(OFFLINE$2);
 				return;
 			}
 			const edition = String(editionSelect.value ?? "edition.butler");
@@ -15232,19 +15232,19 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				renderOnboarding(res);
 				const deleted = res?.records_deleted != null ? Number(res.records_deleted) : 0;
 				const note = "Edition switched to " + edition + " (records deleted: " + String(deleted) + ").";
-				statusEl.replaceChildren(textNode$1("p", note, { className: "quiet" }));
+				statusEl.replaceChildren(textNode$2("p", note, { className: "quiet" }));
 				say(note);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				statusEl.replaceChildren(textNode$1("p", msg));
+				statusEl.replaceChildren(textNode$2("p", msg));
 				say(msg);
 			}
 		};
 		const completeBtn = button("Complete next act", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingComplete === "function")) {
-				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
-				say(OFFLINE$1);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
+				say(OFFLINE$2);
 				return;
 			}
 			try {
@@ -15252,25 +15252,25 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const actId = currentNextActId || (!hasLoaded ? "intro" : null);
 				if (!actId) {
 					const doneMsg = "All onboarding acts are already completed.";
-					statusEl.replaceChildren(textNode$1("p", doneMsg, { className: "quiet" }));
+					statusEl.replaceChildren(textNode$2("p", doneMsg, { className: "quiet" }));
 					say(doneMsg);
 					return;
 				}
 				const res = await coord.v4OnboardingComplete({ act_id: actId });
 				renderOnboarding(res);
 				const note = "Completed act " + String(res?.completed_act ?? actId) + ".";
-				statusEl.replaceChildren(textNode$1("p", note, { className: "quiet" }));
+				statusEl.replaceChildren(textNode$2("p", note, { className: "quiet" }));
 				say(note);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				statusEl.replaceChildren(textNode$1("p", msg));
+				statusEl.replaceChildren(textNode$2("p", msg));
 				say(msg);
 			}
 		});
 		completeBtn.id = "hgOnboardCompleteBtn";
-		progressEl.replaceChildren(textNode$1("p", isLive() ? "Completed 0 of 12 acts. Press Refresh onboarding to load progress." : OFFLINE$1, { className: "quiet" }), textNode$1("p", "End of onboarding acts.", { className: "quiet" }));
-		actListEl.replaceChildren(textNode$1("p", isLive() ? "Press Refresh onboarding to view the 12 canonical acts." : OFFLINE$1, { className: "quiet" }));
-		statusEl.replaceChildren(textNode$1("p", isLive() ? "Onboarding ready. Switching pack or edition preserves all completed acts." : OFFLINE$1, { className: "quiet" }));
+		progressEl.replaceChildren(textNode$2("p", isLive() ? "Completed 0 of 12 acts. Press Refresh onboarding to load progress." : OFFLINE$2, { className: "quiet" }), textNode$2("p", "End of onboarding acts.", { className: "quiet" }));
+		actListEl.replaceChildren(textNode$2("p", isLive() ? "Press Refresh onboarding to view the 12 canonical acts." : OFFLINE$2, { className: "quiet" }));
+		statusEl.replaceChildren(textNode$2("p", isLive() ? "Onboarding ready. Switching pack or edition preserves all completed acts." : OFFLINE$2, { className: "quiet" }));
 		function panel() {
 			section.replaceChildren(h("Interactive 12-Act Onboarding (T06 · T55)"), p("Plain canonical acts in Spec v4 order. Theme packs change display labels only; edition switches delete zero records.", "quiet"), row(refreshBtn, completeBtn), el("label", { className: "line" }, "Theme pack", packSelect), el("label", { className: "line" }, "Edition", editionSelect), statusEl, progressEl, actListEl);
 			return [section];
@@ -15295,8 +15295,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function resolveDigestItem(itemId) {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4NeedsYouResolve === "function")) {
-				renderDigestList([], 0, currentQuietActive, OFFLINE$1);
-				say(OFFLINE$1);
+				renderDigestList([], 0, currentQuietActive, OFFLINE$2);
+				say(OFFLINE$2);
 				return;
 			}
 			try {
@@ -15318,9 +15318,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const extraDeferred = Array.isArray(items) && items.length > MAX_DIGEST_ITEMS ? items.length - MAX_DIGEST_ITEMS : 0;
 			const effectiveDeferred = Math.max(Number.isFinite(Number(deferredCount)) ? Number(deferredCount) : 0, extraDeferred);
 			const kids = [];
-			if (note) kids.push(textNode$1("p", note, { className: "quiet" }));
-			kids.push(textNode$1("p", "Quiet window: " + (quietActive ? "active" : "inactive") + " · Deferred items: " + String(effectiveDeferred), { className: "quiet" }));
-			if (!capped.length && !note) kids.push(textNode$1("p", "No pending items waiting for you.", { className: "quiet" }));
+			if (note) kids.push(textNode$2("p", note, { className: "quiet" }));
+			kids.push(textNode$2("p", "Quiet window: " + (quietActive ? "active" : "inactive") + " · Deferred items: " + String(effectiveDeferred), { className: "quiet" }));
+			if (!capped.length && !note) kids.push(textNode$2("p", "No pending items waiting for you.", { className: "quiet" }));
 			for (const item of capped) {
 				const itemId = String(item?.item_id ?? item?.id ?? "unknown");
 				const missionId = String(item?.mission_id ?? "general");
@@ -15333,16 +15333,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				kids.push(el("div", {
 					className: "hold-frame",
 					"data-item-id": itemId
-				}, textNode$1("strong", itemId + " · " + missionId + " (" + priorityLabel + ")"), textNode$1("p", question, { className: "quiet" }), textNode$1("p", "Non-acting default on expiry: " + defaultAction, { className: "quiet" }), row(resolveBtn)));
+				}, textNode$2("strong", itemId + " · " + missionId + " (" + priorityLabel + ")"), textNode$2("p", question, { className: "quiet" }), textNode$2("p", "Non-acting default on expiry: " + defaultAction, { className: "quiet" }), row(resolveBtn)));
 			}
-			kids.push(textNode$1("p", String(endMarker || "End of return digest."), { className: "quiet" }));
+			kids.push(textNode$2("p", String(endMarker || "End of return digest."), { className: "quiet" }));
 			digestList.replaceChildren(...kids);
 		}
 		const digestRefreshBtn = button("Refresh return digest", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4NeedsYouDigest === "function")) {
-				renderDigestList([], 0, false, OFFLINE$1);
-				say(OFFLINE$1);
+				renderDigestList([], 0, false, OFFLINE$2);
+				say(OFFLINE$2);
 				return;
 			}
 			try {
@@ -15372,7 +15372,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const quietStartRow = input("Quiet start hour (0-23 UTC)", "22", (val) => {
 			quietStartDraft = val;
 		}, 2);
-		const quietStartInput = attachFieldId$1(quietStartRow, "hgQuietStartInput", {
+		const quietStartInput = attachFieldId$2(quietStartRow, "hgQuietStartInput", {
 			type: "number",
 			min: 0,
 			max: 23
@@ -15381,7 +15381,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const quietEndRow = input("Quiet end hour (0-23 UTC)", "7", (val) => {
 			quietEndDraft = val;
 		}, 2);
-		const quietEndInput = attachFieldId$1(quietEndRow, "hgQuietEndInput", {
+		const quietEndInput = attachFieldId$2(quietEndRow, "hgQuietEndInput", {
 			type: "number",
 			min: 0,
 			max: 23
@@ -15393,15 +15393,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const quietSaveBtn = button("Save quiet hours", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4QuietHoursSet === "function")) {
-				quietStatus.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
-				say(OFFLINE$1);
+				quietStatus.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
+				say(OFFLINE$2);
 				return;
 			}
 			const startHour = parseHourInput(quietStartInput?.value ?? quietStartDraft);
 			const endHour = parseHourInput(quietEndInput?.value ?? quietEndDraft);
 			if (startHour === null || endHour === null) {
 				const errMsg = "Enter whole hours between 0 and 23.";
-				quietStatus.replaceChildren(textNode$1("p", errMsg, { className: "quiet" }));
+				quietStatus.replaceChildren(textNode$2("p", errMsg, { className: "quiet" }));
 				say(errMsg);
 				return;
 			}
@@ -15413,11 +15413,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const savedStart = res?.start_hour ?? startHour;
 				const savedEnd = res?.end_hour ?? endHour;
 				const summary = Number(savedStart) === Number(savedEnd) ? "Quiet hours saved: disabled (" + formatHour(savedStart) + " to " + formatHour(savedEnd) + " UTC)." : "Quiet hours saved: " + formatHour(savedStart) + " to " + formatHour(savedEnd) + " UTC.";
-				quietStatus.replaceChildren(textNode$1("p", summary, { className: "quiet" }));
+				quietStatus.replaceChildren(textNode$2("p", summary, { className: "quiet" }));
 				say(summary);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				quietStatus.replaceChildren(textNode$1("p", msg));
+				quietStatus.replaceChildren(textNode$2("p", msg));
 				say(msg);
 			}
 		});
@@ -15439,28 +15439,28 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const active = !!indicatorVisible || activeKinds.length > 0;
 			sensorIndicator.setAttribute("data-indicator", active ? "active" : "off");
 			const label = active ? "Sensor active" + (activeKinds.length ? " · " + activeKinds.join(", ") : "") : "Sensors off";
-			sensorIndicator.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", label), textNode$1("p", active ? "RAM-only local buffer; zero hosted sensor egress." : "All local sensors are off.", { className: "quiet" })));
+			sensorIndicator.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", label), textNode$2("p", active ? "RAM-only local buffer; zero hosted sensor egress." : "All local sensors are off.", { className: "quiet" })));
 		}
 		function renderSensorAudit(audit, note = "") {
 			if (note) {
-				sensorAuditOut.replaceChildren(textNode$1("p", note, { className: "quiet" }));
+				sensorAuditOut.replaceChildren(textNode$2("p", note, { className: "quiet" }));
 				return;
 			}
 			if (!audit || typeof audit !== "object") {
-				sensorAuditOut.replaceChildren(textNode$1("p", "Sensor privacy audit not loaded yet.", { className: "quiet" }));
+				sensorAuditOut.replaceChildren(textNode$2("p", "Sensor privacy audit not loaded yet.", { className: "quiet" }));
 				return;
 			}
 			const passVal = audit.pass === true ? "true" : "false";
 			const indicatorConsistent = audit.indicator_consistent === true ? "true" : "false";
 			const diskWrites = audit.disk_writes ?? 0;
 			const outboundSockets = audit.outbound_sockets ?? 0;
-			sensorAuditOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Sensor Privacy Audit (B15)"), textNode$1("p", "pass: " + passVal + " · indicator_consistent: " + indicatorConsistent, { className: "quiet" }), textNode$1("p", "disk_writes: " + String(diskWrites) + " · outbound_sockets: " + String(outboundSockets), { className: "quiet" })));
+			sensorAuditOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Sensor Privacy Audit (B15)"), textNode$2("p", "pass: " + passVal + " · indicator_consistent: " + indicatorConsistent, { className: "quiet" }), textNode$2("p", "disk_writes: " + String(diskWrites) + " · outbound_sockets: " + String(outboundSockets), { className: "quiet" })));
 		}
 		async function toggleSensor(kind) {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4SensorToggle === "function")) {
-				renderSensorAudit(null, OFFLINE$1);
-				say(OFFLINE$1);
+				renderSensorAudit(null, OFFLINE$2);
+				say(OFFLINE$2);
 				return;
 			}
 			const nextEnabled = !currentSensors[kind]?.enabled;
@@ -15500,15 +15500,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					className: "hold-frame",
 					"data-sensor": kind,
 					"data-enabled": String(isEnabled)
-				}, textNode$1("strong", kind + " · " + (isEnabled ? "on" : "off")), textNode$1("p", "RAM-only: " + String(s.ram_only !== false) + " · Retention: " + String(s.retention_window_s ?? 0) + "s · Hosted egress: " + String(!!s.hosted_egress_allowed), { className: "quiet" }), row(toggleBtn));
+				}, textNode$2("strong", kind + " · " + (isEnabled ? "on" : "off")), textNode$2("p", "RAM-only: " + String(s.ram_only !== false) + " · Retention: " + String(s.retention_window_s ?? 0) + "s · Hosted egress: " + String(!!s.hosted_egress_allowed), { className: "quiet" }), row(toggleBtn));
 			});
 			sensorList.replaceChildren(...cards);
 		}
 		const sensorKillBtn = button("Kill all sensors", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4SensorKill === "function")) {
-				renderSensorAudit(null, OFFLINE$1);
-				say(OFFLINE$1);
+				renderSensorAudit(null, OFFLINE$2);
+				say(OFFLINE$2);
 				return;
 			}
 			try {
@@ -15527,11 +15527,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		sensorKillBtn.id = "hgSensorKillBtn";
-		renderDigestList([], 0, false, isLive() ? "Press Refresh return digest to check pending items." : OFFLINE$1);
-		quietStatus.replaceChildren(textNode$1("p", isLive() ? "Default quiet window: 22:00 to 07:00 UTC." : OFFLINE$1, { className: "quiet" }));
+		renderDigestList([], 0, false, isLive() ? "Press Refresh return digest to check pending items." : OFFLINE$2);
+		quietStatus.replaceChildren(textNode$2("p", isLive() ? "Default quiet window: 22:00 to 07:00 UTC." : OFFLINE$2, { className: "quiet" }));
 		renderSensorIndicator(currentSensors, false);
 		renderSensorList(currentSensors);
-		renderSensorAudit(null, isLive() ? "Sensors default off. Toggle a sensor or press Kill all sensors to inspect audit status." : OFFLINE$1);
+		renderSensorAudit(null, isLive() ? "Sensors default off. Toggle a sensor or press Kill all sensors to inspect audit status." : OFFLINE$2);
 		function panel() {
 			section.replaceChildren(h("Needs-You Return Digest (B4)"), p("Shows at most 3 pending items per return. Expired items take their non-acting default.", "quiet"), row(digestRefreshBtn), digestList, h("Quiet Hours (DEC-31)"), quietStartRow, quietEndRow, row(quietSaveBtn), quietStatus, h("Sensor Privacy Contract (B15)"), p("All sensors default off, stay RAM-only with zero hosted egress, and stop immediately via the kill switch.", "quiet"), sensorIndicator, row(sensorKillBtn), sensorList, sensorAuditOut);
 			return [section];
@@ -15558,36 +15558,36 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function renderProjection(res, note = "") {
 			if (note) {
-				projSummary.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of projection.", { className: "quiet" }));
-				projValidation.replaceChildren(textNode$1("p", note, { className: "quiet" }));
+				projSummary.replaceChildren(textNode$2("p", note, { className: "quiet" }), textNode$2("p", "End of projection.", { className: "quiet" }));
+				projValidation.replaceChildren(textNode$2("p", note, { className: "quiet" }));
 				return;
 			}
 			const proj = res?.projection && typeof res.projection === "object" ? res.projection : res || {};
 			const reg = proj?.registry && typeof proj.registry === "object" ? proj.registry : proj;
 			const schema = String(proj?.schema ?? "unknown");
-			const positions = countCollection$1(reg?.positions);
-			const places = countCollection$1(reg?.places);
-			const domains = countCollection$1(reg?.domains);
-			const capabilities = countCollection$1(reg?.capabilities ?? proj?.capabilities);
-			const systemAreas = countCollection$1(reg?.system_areas ?? proj?.system_areas);
-			const recipeTemplates = countCollection$1(reg?.recipe_templates ?? proj?.recipe_templates);
-			projSummary.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Public Projection · " + schema), textNode$1("p", "Positions: " + String(positions) + " · Places: " + String(places) + " · Domains: " + String(domains), { className: "quiet" }), textNode$1("p", "Capabilities: " + String(capabilities) + " · System areas: " + String(systemAreas) + " · Recipe templates: " + String(recipeTemplates), { className: "quiet" })), textNode$1("p", "End of projection.", { className: "quiet" }));
+			const positions = countCollection$2(reg?.positions);
+			const places = countCollection$2(reg?.places);
+			const domains = countCollection$2(reg?.domains);
+			const capabilities = countCollection$2(reg?.capabilities ?? proj?.capabilities);
+			const systemAreas = countCollection$2(reg?.system_areas ?? proj?.system_areas);
+			const recipeTemplates = countCollection$2(reg?.recipe_templates ?? proj?.recipe_templates);
+			projSummary.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Public Projection · " + schema), textNode$2("p", "Positions: " + String(positions) + " · Places: " + String(places) + " · Domains: " + String(domains), { className: "quiet" }), textNode$2("p", "Capabilities: " + String(capabilities) + " · System areas: " + String(systemAreas) + " · Recipe templates: " + String(recipeTemplates), { className: "quiet" })), textNode$2("p", "End of projection.", { className: "quiet" }));
 			const validation = res?.validation ?? res?.projection_validation ?? null;
 			if (validation && typeof validation === "object") {
 				const errs = Array.isArray(validation.errors) ? validation.errors.map(String) : [];
-				if (validation.ok === true && errs.length === 0) projValidation.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Validation: Valid"), textNode$1("p", "Zero schema, path, or pack-leak violations.", { className: "quiet" })));
-				else projValidation.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Validation: Invalid"), ...errs.map((err) => textNode$1("p", err, { className: "quiet" }))));
-			} else if (res?.valid === true || proj?.schema === "hive-public-projection-v1" && res?.ok !== false) projValidation.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Validation: Valid"), textNode$1("p", "Projection schema matched.", { className: "quiet" })));
-			else projValidation.replaceChildren(textNode$1("p", "Validation: Invalid", { className: "quiet" }));
+				if (validation.ok === true && errs.length === 0) projValidation.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Validation: Valid"), textNode$2("p", "Zero schema, path, or pack-leak violations.", { className: "quiet" })));
+				else projValidation.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Validation: Invalid"), ...errs.map((err) => textNode$2("p", err, { className: "quiet" }))));
+			} else if (res?.valid === true || proj?.schema === "hive-public-projection-v1" && res?.ok !== false) projValidation.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Validation: Valid"), textNode$2("p", "Projection schema matched.", { className: "quiet" })));
+			else projValidation.replaceChildren(textNode$2("p", "Validation: Invalid", { className: "quiet" }));
 		}
 		function renderCalibration(res, note = "") {
 			if (note) {
-				calibSummary.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of calibration.", { className: "quiet" }));
+				calibSummary.replaceChildren(textNode$2("p", note, { className: "quiet" }), textNode$2("p", "End of calibration.", { className: "quiet" }));
 				return;
 			}
 			const verifiers = extractVerifiers(res);
 			if (!verifiers.length) {
-				calibSummary.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Verifier Calibration (DEC-15)"), textNode$1("p", "Registered verifiers: none registered", { className: "quiet" })), textNode$1("p", "End of calibration.", { className: "quiet" }));
+				calibSummary.replaceChildren(el("div", { className: "hold-frame" }, textNode$2("strong", "Verifier Calibration (DEC-15)"), textNode$2("p", "Registered verifiers: none registered", { className: "quiet" })), textNode$2("p", "End of calibration.", { className: "quiet" }));
 				return;
 			}
 			const cards = verifiers.map((v) => {
@@ -15599,18 +15599,18 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				return el("div", {
 					className: "hold-frame",
 					"data-verifier-id": vid
-				}, textNode$1("strong", vid), textNode$1("p", "n_accepts: " + nAccepts + " · upper_error_bound: " + upper, { className: "quiet" }), textNode$1("p", "Stage 5%: " + stage5 + " · Stage 1%: " + stage1, { className: "quiet" }));
+				}, textNode$2("strong", vid), textNode$2("p", "n_accepts: " + nAccepts + " · upper_error_bound: " + upper, { className: "quiet" }), textNode$2("p", "Stage 5%: " + stage5 + " · Stage 1%: " + stage1, { className: "quiet" }));
 			});
-			calibSummary.replaceChildren(...cards, textNode$1("p", "End of calibration.", { className: "quiet" }));
+			calibSummary.replaceChildren(...cards, textNode$2("p", "End of calibration.", { className: "quiet" }));
 		}
 		const refreshBtn = button("Refresh projection & calibration", async () => {
 			const coord = api?.coordinator;
 			const hasProj = typeof coord?.v4Projection === "function";
 			const hasCalib = typeof coord?.v4Calibration === "function";
 			if (!(isLive() && (hasProj || hasCalib))) {
-				renderProjection(null, OFFLINE$1);
-				renderCalibration(null, OFFLINE$1);
-				say(OFFLINE$1);
+				renderProjection(null, OFFLINE$2);
+				renderCalibration(null, OFFLINE$2);
+				say(OFFLINE$2);
 				return;
 			}
 			let lastError = null;
@@ -15620,20 +15620,20 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderProjection(null, lastError);
 			}
-			else renderProjection(null, OFFLINE$1);
+			else renderProjection(null, OFFLINE$2);
 			if (hasCalib) try {
 				renderCalibration(await coord.v4Calibration());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
 				renderCalibration(null, lastError);
 			}
-			else renderCalibration(null, OFFLINE$1);
+			else renderCalibration(null, OFFLINE$2);
 			say(lastError || "Projection and calibration refreshed.");
 		});
 		refreshBtn.id = "hgProjRefreshBtn";
-		projSummary.replaceChildren(textNode$1("p", isLive() ? "Press Refresh projection & calibration to load the public projection." : OFFLINE$1, { className: "quiet" }), textNode$1("p", "End of projection.", { className: "quiet" }));
-		projValidation.replaceChildren(textNode$1("p", isLive() ? "Validation pending refresh." : OFFLINE$1, { className: "quiet" }));
-		calibSummary.replaceChildren(textNode$1("p", isLive() ? "Press Refresh projection & calibration to inspect registered verifiers." : OFFLINE$1, { className: "quiet" }), textNode$1("p", "End of calibration.", { className: "quiet" }));
+		projSummary.replaceChildren(textNode$2("p", isLive() ? "Press Refresh projection & calibration to load the public projection." : OFFLINE$2, { className: "quiet" }), textNode$2("p", "End of projection.", { className: "quiet" }));
+		projValidation.replaceChildren(textNode$2("p", isLive() ? "Validation pending refresh." : OFFLINE$2, { className: "quiet" }));
+		calibSummary.replaceChildren(textNode$2("p", isLive() ? "Press Refresh projection & calibration to inspect registered verifiers." : OFFLINE$2, { className: "quiet" }), textNode$2("p", "End of calibration.", { className: "quiet" }));
 		function panel() {
 			section.replaceChildren(h("Public Projection & Verifier Calibration (T54 · DEC-15)"), p("Inspects the sanitized public projection registry, validation status, and Clopper-Pearson verifier calibration floors.", "quiet"), row(refreshBtn), projSummary, projValidation, calibSummary);
 			return [section];
@@ -15641,7 +15641,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/focus11-panels.mjs
-	var OFFLINE = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$1 = "Offline on this device — coordinator unavailable.";
 	var R3_GRANT_NOTICE = "R3 Reforge code changes require an explicit user-signed Ed25519 grant — HIVE never auto-grants.";
 	var HARDWARE_STATUS_NOTE = "Hardware status: software-verified (physical Pixel 10 deferred per D-PHONE)";
 	var COSMETIC_SLOT_NOTE = "Cosmetic display label only — never changes lock, level, or permissions.";
@@ -15658,12 +15658,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"X02",
 		"X03"
 	];
-	function textNode(tag, text, attr = {}) {
+	function textNode$1(tag, text, attr = {}) {
 		const node = el(tag, attr);
 		node.textContent = String(text ?? "");
 		return node;
 	}
-	function attachFieldId(labelNode, id, opts = {}) {
+	function attachFieldId$1(labelNode, id, opts = {}) {
 		const kids = labelNode?._children ?? labelNode?.children ?? [];
 		let field = null;
 		for (let i = 0; i < kids.length; i++) if (kids[i]?.tagName === "INPUT") {
@@ -15678,31 +15678,31 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		return field;
 	}
-	function getClient(opts) {
+	function getClient$1(opts) {
 		return opts?.coordinator ?? opts?.client ?? null;
 	}
-	function isClientLive(opts) {
-		const c = getClient(opts);
+	function isClientLive$1(opts) {
+		const c = getClient$1(opts);
 		if (!c) return false;
 		return typeof c.isLive === "function" ? !!c.isLive() : true;
 	}
-	function resolveMethod(client, ...names) {
+	function resolveMethod$1(client, ...names) {
 		if (!client || typeof client !== "object") return null;
 		for (const name of names) if (typeof client[name] === "function") return client[name].bind(client);
 		return null;
 	}
-	function notify(opts, msg) {
+	function notify$1(opts, msg) {
 		const text = String(msg ?? "");
 		if (typeof opts?.onStatus === "function") opts.onStatus(text);
 		say(text);
 	}
-	function countCollection(val) {
+	function countCollection$1(val) {
 		if (Array.isArray(val)) return val.length;
 		if (typeof val === "number" && Number.isFinite(val)) return val;
 		if (val && typeof val === "object") return Object.keys(val).length;
 		return 0;
 	}
-	function shortHash(sha) {
+	function shortHash$1(sha) {
 		const s = String(sha ?? "").trim();
 		if (!s) return "none";
 		return s.length > 12 ? s.slice(0, 12) : s;
@@ -15753,7 +15753,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function renderSmoke(res, note = "") {
 			if (note) {
-				smokeOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of capability coverage.", { className: "quiet" }));
+				smokeOut.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of capability coverage.", { className: "quiet" }));
 				return;
 			}
 			const caps = Array.isArray(res?.capabilities) ? res.capabilities : [];
@@ -15761,28 +15761,28 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const total = Number.isFinite(Number(summary.total)) ? Number(summary.total) : caps.length;
 			const passed = Number.isFinite(Number(summary.passed)) ? Number(summary.passed) : caps.filter((c) => c?.passed === true || c?.ok === true || String(c?.readiness ?? c?.status ?? "").toLowerCase() === "ready").length;
 			const modelCalls = Number.isFinite(Number(summary.model_calls)) ? Number(summary.model_calls) : Number.isFinite(Number(res?.model_calls)) ? Number(res.model_calls) : 0;
-			const kids = [el("div", { className: "hold-frame" }, textNode("strong", "W09c 6-Capability Smoke (" + String(passed) + " of " + String(total) + " ready)"), textNode("p", "Scope: " + CANONICAL_W09C_CAPS.join(" / ") + " · model_calls: " + String(modelCalls), { className: "quiet" }))];
-			if (!caps.length) kids.push(textNode("p", "No capability smoke records returned yet.", { className: "quiet" }));
+			const kids = [el("div", { className: "hold-frame" }, textNode$1("strong", "W09c 6-Capability Smoke (" + String(passed) + " of " + String(total) + " ready)"), textNode$1("p", "Scope: " + CANONICAL_W09C_CAPS.join(" / ") + " · model_calls: " + String(modelCalls), { className: "quiet" }))];
+			if (!caps.length) kids.push(textNode$1("p", "No capability smoke records returned yet.", { className: "quiet" }));
 			else for (const cap of caps) {
 				const capId = String(cap?.capability_id ?? cap?.id ?? cap?.code ?? "unknown");
 				const capName = String(cap?.name ?? cap?.label ?? capId);
 				const readiness = String(cap?.readiness ?? cap?.status ?? (cap?.passed === true || cap?.ok === true ? "ready" : "pending"));
 				const capCalls = Number.isFinite(Number(cap?.model_calls)) ? Number(cap.model_calls) : 0;
 				const detail = cap?.note ?? cap?.detail ?? cap?.verifier ?? "";
-				const cardKids = [textNode("strong", capId + " · " + capName + " · " + readiness), textNode("p", "Readiness: " + readiness + " · model_calls: " + String(capCalls), { className: "quiet" })];
-				if (detail) cardKids.push(textNode("p", String(detail), { className: "quiet" }));
+				const cardKids = [textNode$1("strong", capId + " · " + capName + " · " + readiness), textNode$1("p", "Readiness: " + readiness + " · model_calls: " + String(capCalls), { className: "quiet" })];
+				if (detail) cardKids.push(textNode$1("p", String(detail), { className: "quiet" }));
 				kids.push(el("div", {
 					className: "hold-frame",
 					"data-capability-id": capId,
 					"data-readiness": readiness
 				}, ...cardKids));
 			}
-			kids.push(textNode("p", "End of capability coverage.", { className: "quiet" }));
+			kids.push(textNode$1("p", "End of capability coverage.", { className: "quiet" }));
 			smokeOut.replaceChildren(...kids);
 		}
 		function renderSchedule(res, note = "") {
 			if (note) {
-				scheduleOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of schedule gate.", { className: "quiet" }));
+				scheduleOut.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of schedule gate.", { className: "quiet" }));
 				return;
 			}
 			const orderOk = res?.dependency_order_ok === true;
@@ -15791,8 +15791,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const kids = [el("div", {
 				className: "hold-frame",
 				"data-dependency-order-ok": String(orderOk)
-			}, textNode("strong", "U07 Schedule Dependency Gate · " + (orderOk ? "Valid" : "Blocked")), textNode("p", "Invariants (" + CANONICAL_U07_INVARIANTS.join(" / ") + "): " + invariantLine, { className: "quiet" }), textNode("p", "Work orders evaluated: " + String(orders.length), { className: "quiet" }))];
-			if (!orders.length) kids.push(textNode("p", "No scheduled work orders in queue.", { className: "quiet" }));
+			}, textNode$1("strong", "U07 Schedule Dependency Gate · " + (orderOk ? "Valid" : "Blocked")), textNode$1("p", "Invariants (" + CANONICAL_U07_INVARIANTS.join(" / ") + "): " + invariantLine, { className: "quiet" }), textNode$1("p", "Work orders evaluated: " + String(orders.length), { className: "quiet" }))];
+			if (!orders.length) kids.push(textNode$1("p", "No scheduled work orders in queue.", { className: "quiet" }));
 			else for (const wo of orders) {
 				const woId = String(wo?.work_order_id ?? wo?.id ?? "unknown");
 				const st = String(wo?.status ?? wo?.state ?? "queued");
@@ -15803,14 +15803,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					className: "hold-frame",
 					"data-work-order-id": woId,
 					"data-status": st
-				}, textNode("strong", woId + " · " + st), textNode("p", meta, { className: "quiet" })));
+				}, textNode$1("strong", woId + " · " + st), textNode$1("p", meta, { className: "quiet" })));
 			}
-			kids.push(textNode("p", "End of schedule gate.", { className: "quiet" }));
+			kids.push(textNode$1("p", "End of schedule gate.", { className: "quiet" }));
 			scheduleOut.replaceChildren(...kids);
 		}
 		function renderRecipes(res, note = "") {
 			if (note) {
-				recipesOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of recipe graph.", { className: "quiet" }));
+				recipesOut.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of recipe graph.", { className: "quiet" }));
 				return;
 			}
 			const recipes = Array.isArray(res?.recipes) ? res.recipes : [];
@@ -15818,8 +15818,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const kids = [el("div", {
 				className: "hold-frame",
 				"data-stale-count": String(staleCount)
-			}, textNode("strong", "U04 Recipe Graph Requalification"), textNode("p", "Recipes: " + String(recipes.length) + " · stale_count: " + String(staleCount), { className: "quiet" }))];
-			if (!recipes.length) kids.push(textNode("p", "No recipes registered in the graph.", { className: "quiet" }));
+			}, textNode$1("strong", "U04 Recipe Graph Requalification"), textNode$1("p", "Recipes: " + String(recipes.length) + " · stale_count: " + String(staleCount), { className: "quiet" }))];
+			if (!recipes.length) kids.push(textNode$1("p", "No recipes registered in the graph.", { className: "quiet" }));
 			else for (const rcp of recipes) {
 				const rcpId = String(rcp?.recipe_id ?? rcp?.id ?? "unknown");
 				const st = String(rcp?.state ?? rcp?.status ?? (rcp?.stale ? "stale" : "qualified"));
@@ -15829,22 +15829,22 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					className: "hold-frame",
 					"data-recipe-id": rcpId,
 					"data-stale": String(isStale)
-				}, textNode("strong", rcpId + " · " + st), textNode("p", "Stale: " + String(isStale) + " · Dependencies: " + (deps.length ? deps.join(", ") : "none"), { className: "quiet" })));
+				}, textNode$1("strong", rcpId + " · " + st), textNode$1("p", "Stale: " + String(isStale) + " · Dependencies: " + (deps.length ? deps.join(", ") : "none"), { className: "quiet" })));
 			}
-			kids.push(textNode("p", "End of recipe graph.", { className: "quiet" }));
+			kids.push(textNode$1("p", "End of recipe graph.", { className: "quiet" }));
 			recipesOut.replaceChildren(...kids);
 		}
 		const refreshBtn = button("Refresh coverage & gates", async () => {
-			const client = getClient(opts);
-			const getSmoke = resolveMethod(client, "getCoverageSmoke", "v4CoverageSmoke");
-			const getGate = resolveMethod(client, "getScheduleGate", "v4ScheduleGate");
-			const getGraph = resolveMethod(client, "getRecipeGraph", "v4RecipesGraph", "v4RecipeGraph");
-			if (!(isClientLive(opts) && (getSmoke || getGate || getGraph))) {
-				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				renderSmoke(null, OFFLINE);
-				renderSchedule(null, OFFLINE);
-				renderRecipes(null, OFFLINE);
-				notify(opts, OFFLINE);
+			const client = getClient$1(opts);
+			const getSmoke = resolveMethod$1(client, "getCoverageSmoke", "v4CoverageSmoke");
+			const getGate = resolveMethod$1(client, "getScheduleGate", "v4ScheduleGate");
+			const getGraph = resolveMethod$1(client, "getRecipeGraph", "v4RecipesGraph", "v4RecipeGraph");
+			if (!(isClientLive$1(opts) && (getSmoke || getGate || getGraph))) {
+				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				renderSmoke(null, OFFLINE$1);
+				renderSchedule(null, OFFLINE$1);
+				renderRecipes(null, OFFLINE$1);
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			let lastError = null;
@@ -15854,51 +15854,51 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderSmoke(null, lastError);
 			}
-			else renderSmoke(null, OFFLINE);
+			else renderSmoke(null, OFFLINE$1);
 			if (getGate) try {
 				renderSchedule(await getGate());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
 				renderSchedule(null, lastError);
 			}
-			else renderSchedule(null, OFFLINE);
+			else renderSchedule(null, OFFLINE$1);
 			if (getGraph) try {
 				renderRecipes(await getGraph());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
 				renderRecipes(null, lastError);
 			}
-			else renderRecipes(null, OFFLINE);
+			else renderRecipes(null, OFFLINE$1);
 			const msg = lastError || "Coverage, schedule gate, and recipe graph refreshed.";
-			statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
-			notify(opts, msg);
+			statusEl.replaceChildren(textNode$1("p", msg, { className: "quiet" }));
+			notify$1(opts, msg);
 		});
 		refreshBtn.id = "hgCovRefreshBtn";
 		const runSmokeBtn = button("Run 6-capability smoke", async () => {
-			const runSmoke = resolveMethod(getClient(opts), "runCoverageSmoke", "v4CoverageSmokeRun");
-			if (!(isClientLive(opts) && runSmoke)) {
-				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				notify(opts, OFFLINE);
+			const runSmoke = resolveMethod$1(getClient$1(opts), "runCoverageSmoke", "v4CoverageSmokeRun");
+			if (!(isClientLive$1(opts) && runSmoke)) {
+				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			try {
 				renderSmoke(await runSmoke());
 				const msg = "6-capability deterministic smoke completed (model_calls: 0).";
-				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
-				notify(opts, msg);
+				statusEl.replaceChildren(textNode$1("p", msg, { className: "quiet" }));
+				notify$1(opts, msg);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				statusEl.replaceChildren(textNode("p", msg));
+				statusEl.replaceChildren(textNode$1("p", msg));
 				renderSmoke(null, msg);
-				notify(opts, msg);
+				notify$1(opts, msg);
 			}
 		});
 		runSmokeBtn.id = "hgCovRunSmokeBtn";
-		const live = isClientLive(opts);
-		statusEl.replaceChildren(textNode("p", live ? "Press Refresh coverage & gates to inspect W09c, U07, and U04 status." : OFFLINE, { className: "quiet" }));
-		renderSmoke(null, live ? "Press Refresh coverage & gates or Run 6-capability smoke to inspect C02/C03/C07/C08/C09/C20." : OFFLINE);
-		renderSchedule(null, live ? "Press Refresh coverage & gates to inspect U07 invariants (X01/X02/X03)." : OFFLINE);
-		renderRecipes(null, live ? "Press Refresh coverage & gates to inspect U04 recipe graph requalification." : OFFLINE);
+		const live = isClientLive$1(opts);
+		statusEl.replaceChildren(textNode$1("p", live ? "Press Refresh coverage & gates to inspect W09c, U07, and U04 status." : OFFLINE$1, { className: "quiet" }));
+		renderSmoke(null, live ? "Press Refresh coverage & gates or Run 6-capability smoke to inspect C02/C03/C07/C08/C09/C20." : OFFLINE$1);
+		renderSchedule(null, live ? "Press Refresh coverage & gates to inspect U07 invariants (X01/X02/X03)." : OFFLINE$1);
+		renderRecipes(null, live ? "Press Refresh coverage & gates to inspect U04 recipe graph requalification." : OFFLINE$1);
 		function panel() {
 			section.replaceChildren(h("Capability Coverage & Dependency Gates (W09c · U07 · U04)"), p("Deterministic local verification across C02, C03, C07, C08, C09, and C20 with zero model calls, U07 dependency invariants (X01/X02/X03), and U04 recipe requalification.", "quiet"), row(refreshBtn, runSmokeBtn), statusEl, h("W09c 6-Capability Smoke"), smokeOut, h("U07 Schedule Dependency Gate"), scheduleOut, h("U04 Recipe Graph Requalification"), recipesOut);
 			return [section];
@@ -15915,7 +15915,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const grantNotice = el("div", {
 			id: "hgReforgeGrantNotice",
 			className: "hold-frame"
-		}, textNode("strong", "R3 Grant Policy"), textNode("p", R3_GRANT_NOTICE, { className: "quiet" }));
+		}, textNode$1("strong", "R3 Grant Policy"), textNode$1("p", R3_GRANT_NOTICE, { className: "quiet" }));
 		const statusEl = el("div", {
 			id: "hgReforgeStatus",
 			"aria-live": "polite"
@@ -15930,27 +15930,27 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function renderZones(zones, note = "") {
 			if (note) {
-				zonesOut.replaceChildren(textNode("p", note, { className: "quiet" }));
+				zonesOut.replaceChildren(textNode$1("p", note, { className: "quiet" }));
 				return;
 			}
 			const list = Array.isArray(zones) ? zones.map(String) : [];
 			if (!list.length) {
-				zonesOut.replaceChildren(el("div", { className: "hold-frame" }, textNode("strong", "Immutable Forbidden Zones"), textNode("p", "No forbidden zones reported yet.", { className: "quiet" })));
+				zonesOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Immutable Forbidden Zones"), textNode$1("p", "No forbidden zones reported yet.", { className: "quiet" })));
 				return;
 			}
-			zonesOut.replaceChildren(el("div", { className: "hold-frame" }, textNode("strong", "Immutable Forbidden Zones (" + String(list.length) + ")"), ...list.map((z) => textNode("p", z, { className: "quiet" }))));
+			zonesOut.replaceChildren(el("div", { className: "hold-frame" }, textNode$1("strong", "Immutable Forbidden Zones (" + String(list.length) + ")"), ...list.map((z) => textNode$1("p", z, { className: "quiet" }))));
 		}
 		async function handleRollback(proposalId) {
-			const client = getClient(opts);
-			const rollbackFn = resolveMethod(client, "rollbackReforge", "v4ReforgeRollback");
-			if (!(isClientLive(opts) && rollbackFn)) {
-				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				notify(opts, OFFLINE);
+			const client = getClient$1(opts);
+			const rollbackFn = resolveMethod$1(client, "rollbackReforge", "v4ReforgeRollback");
+			if (!(isClientLive$1(opts) && rollbackFn)) {
+				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			try {
 				const res = await rollbackFn(proposalId);
-				const getProposals = resolveMethod(client, "getReforgeProposals", "v4ReforgeProposals");
+				const getProposals = resolveMethod$1(client, "getReforgeProposals", "v4ReforgeProposals");
 				if (getProposals) {
 					const refreshed = await getProposals();
 					currentForbiddenZones = Array.isArray(refreshed?.forbidden_zones) ? refreshed.forbidden_zones : currentForbiddenZones;
@@ -15968,37 +15968,37 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					renderProposals(currentProposals);
 				}
 				const msg = "Rolled back proposal " + String(proposalId) + ".";
-				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
-				notify(opts, msg);
+				statusEl.replaceChildren(textNode$1("p", msg, { className: "quiet" }));
+				notify$1(opts, msg);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				statusEl.replaceChildren(textNode("p", msg));
-				notify(opts, msg);
+				statusEl.replaceChildren(textNode$1("p", msg));
+				notify$1(opts, msg);
 			}
 		}
 		function renderProposals(proposals, note = "") {
 			if (note) {
-				proposalsOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of reforge proposals.", { className: "quiet" }));
+				proposalsOut.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of reforge proposals.", { className: "quiet" }));
 				return;
 			}
 			const list = Array.isArray(proposals) ? proposals : [];
 			if (!list.length) {
-				proposalsOut.replaceChildren(textNode("p", "No bounded reforge proposals recorded.", { className: "quiet" }), textNode("p", "End of reforge proposals.", { className: "quiet" }));
+				proposalsOut.replaceChildren(textNode$1("p", "No bounded reforge proposals recorded.", { className: "quiet" }), textNode$1("p", "End of reforge proposals.", { className: "quiet" }));
 				return;
 			}
 			const cards = list.map((prop, idx) => {
 				const pid = String(prop?.proposal_id ?? prop?.id ?? "proposal-" + String(idx + 1));
 				const cls = String(prop?.adaptation_class ?? prop?.class ?? "unknown");
 				const st = String(prop?.status ?? "proposed");
-				const shaPrefix = shortHash(prop?.proposal_sha256 ?? prop?.sha256);
+				const shaPrefix = shortHash$1(prop?.proposal_sha256 ?? prop?.sha256);
 				const grantState = prop?.grant_status ?? prop?.r3_grant_status ?? (prop?.grant_id ? "signed (" + String(prop.grant_id) + ")" : "none");
 				const kids = [
-					textNode("strong", pid + " · " + cls + " · " + st),
-					textNode("p", "adaptation_class: " + cls + " · status: " + st + " · proposal_sha256: " + shaPrefix, { className: "quiet" }),
-					textNode("p", "Grant status: " + String(grantState), { className: "quiet" })
+					textNode$1("strong", pid + " · " + cls + " · " + st),
+					textNode$1("p", "adaptation_class: " + cls + " · status: " + st + " · proposal_sha256: " + shaPrefix, { className: "quiet" }),
+					textNode$1("p", "Grant status: " + String(grantState), { className: "quiet" })
 				];
-				if (prop?.target_path) kids.push(textNode("p", "Target: " + String(prop.target_path), { className: "quiet" }));
-				if (prop?.summary) kids.push(textNode("p", String(prop.summary), { className: "quiet" }));
+				if (prop?.target_path) kids.push(textNode$1("p", "Target: " + String(prop.target_path), { className: "quiet" }));
+				if (prop?.summary) kids.push(textNode$1("p", String(prop.summary), { className: "quiet" }));
 				if (st.toLowerCase() === "applied") {
 					const rbBtn = button("Rollback " + pid, () => handleRollback(pid));
 					rbBtn.setAttribute("data-action", "rollback-reforge");
@@ -16011,15 +16011,15 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					"data-status": st
 				}, ...kids);
 			});
-			proposalsOut.replaceChildren(...cards, textNode("p", "End of reforge proposals.", { className: "quiet" }));
+			proposalsOut.replaceChildren(...cards, textNode$1("p", "End of reforge proposals.", { className: "quiet" }));
 		}
 		const refreshBtn = button("Refresh reforge proposals", async () => {
-			const getProposals = resolveMethod(getClient(opts), "getReforgeProposals", "v4ReforgeProposals");
-			if (!(isClientLive(opts) && getProposals)) {
-				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				renderZones([], OFFLINE);
-				renderProposals([], OFFLINE);
-				notify(opts, OFFLINE);
+			const getProposals = resolveMethod$1(getClient$1(opts), "getReforgeProposals", "v4ReforgeProposals");
+			if (!(isClientLive$1(opts) && getProposals)) {
+				statusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				renderZones([], OFFLINE$1);
+				renderProposals([], OFFLINE$1);
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			try {
@@ -16029,21 +16029,21 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				renderZones(currentForbiddenZones);
 				renderProposals(currentProposals);
 				const msg = "Reforge proposals refreshed.";
-				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
-				notify(opts, msg);
+				statusEl.replaceChildren(textNode$1("p", msg, { className: "quiet" }));
+				notify$1(opts, msg);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				statusEl.replaceChildren(textNode("p", msg));
+				statusEl.replaceChildren(textNode$1("p", msg));
 				renderZones([], msg);
 				renderProposals([], msg);
-				notify(opts, msg);
+				notify$1(opts, msg);
 			}
 		});
 		refreshBtn.id = "hgReforgeRefreshBtn";
-		const live = isClientLive(opts);
-		statusEl.replaceChildren(textNode("p", live ? "Press Refresh reforge proposals to inspect proposals, R3 grants, and forbidden zones." : OFFLINE, { className: "quiet" }));
-		renderZones([], live ? "Immutable forbidden zones will appear after refresh." : OFFLINE);
-		renderProposals([], live ? "Press Refresh reforge proposals to load proposals." : OFFLINE);
+		const live = isClientLive$1(opts);
+		statusEl.replaceChildren(textNode$1("p", live ? "Press Refresh reforge proposals to inspect proposals, R3 grants, and forbidden zones." : OFFLINE$1, { className: "quiet" }));
+		renderZones([], live ? "Immutable forbidden zones will appear after refresh." : OFFLINE$1);
+		renderProposals([], live ? "Press Refresh reforge proposals to load proposals." : OFFLINE$1);
 		function panel() {
 			section.replaceChildren(h("Bounded Reforge & R3 Grants (W15)"), p("Inspects bounded reforge proposals, immutable forbidden zones, R3 grant requirements, and 1-step rollback.", "quiet"), grantNotice, row(refreshBtn), statusEl, h("Immutable Forbidden Zones"), zonesOut, h("Reforge Proposals"), proposalsOut);
 			return [section];
@@ -16061,7 +16061,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const hardwareBanner = el("div", {
 			id: "hgMeshHardwareStatus",
 			className: "hold-frame"
-		}, textNode("strong", "Mesh Hardware Verification"), textNode("p", HARDWARE_STATUS_NOTE, { className: "quiet" }));
+		}, textNode$1("strong", "Mesh Hardware Verification"), textNode$1("p", HARDWARE_STATUS_NOTE, { className: "quiet" }));
 		const meshStatusEl = el("div", {
 			id: "hgMeshStatus",
 			"aria-live": "polite"
@@ -16082,18 +16082,18 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const deviceNameRow = input("Pairing device label", "", (val) => {
 			deviceNameDraft = val;
 		}, 64);
-		const deviceNameInput = attachFieldId(deviceNameRow, "hgMeshDeviceNameInput", { placeholder: "e.g. tablet-living-room" });
+		const deviceNameInput = attachFieldId$1(deviceNameRow, "hgMeshDeviceNameInput", { placeholder: "e.g. tablet-living-room" });
 		async function handleRevokeDevice(deviceId) {
-			const client = getClient(opts);
-			const revokeFn = resolveMethod(client, "revokeMeshDevice", "v4MeshRevoke");
-			if (!(isClientLive(opts) && revokeFn)) {
-				meshStatusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				notify(opts, OFFLINE);
+			const client = getClient$1(opts);
+			const revokeFn = resolveMethod$1(client, "revokeMeshDevice", "v4MeshRevoke");
+			if (!(isClientLive$1(opts) && revokeFn)) {
+				meshStatusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			try {
 				await revokeFn(deviceId);
-				const getMesh = resolveMethod(client, "getMeshStatus", "v4MeshStatus");
+				const getMesh = resolveMethod$1(client, "getMeshStatus", "v4MeshStatus");
 				if (getMesh) renderMesh(await getMesh());
 				else {
 					currentDevices = currentDevices.map((d) => {
@@ -16106,22 +16106,22 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 					renderDevices(currentDevices);
 				}
 				const msg = "Revoked mesh device " + String(deviceId) + ".";
-				meshStatusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
-				notify(opts, msg);
+				meshStatusEl.replaceChildren(textNode$1("p", msg, { className: "quiet" }));
+				notify$1(opts, msg);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				meshStatusEl.replaceChildren(textNode("p", msg));
-				notify(opts, msg);
+				meshStatusEl.replaceChildren(textNode$1("p", msg));
+				notify$1(opts, msg);
 			}
 		}
 		function renderDevices(devices, note = "") {
 			if (note) {
-				devicesOut.replaceChildren(textNode("p", note, { className: "quiet" }));
+				devicesOut.replaceChildren(textNode$1("p", note, { className: "quiet" }));
 				return;
 			}
 			const list = Array.isArray(devices) ? devices : [];
 			if (!list.length) {
-				devicesOut.replaceChildren(textNode("p", "No paired mesh devices yet.", { className: "quiet" }));
+				devicesOut.replaceChildren(textNode$1("p", "No paired mesh devices yet.", { className: "quiet" }));
 				return;
 			}
 			const cards = list.map((dev, idx) => {
@@ -16130,7 +16130,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const role = String(dev?.role ?? dev?.platform ?? "peer");
 				const revoked = dev?.revoked === true || String(dev?.status ?? "").toLowerCase() === "revoked";
 				const st = revoked ? "revoked" : String(dev?.status ?? "paired");
-				const kids = [textNode("strong", name + " (" + devId + ") · " + st), textNode("p", "Role: " + role + " · Status: " + st, { className: "quiet" })];
+				const kids = [textNode$1("strong", name + " (" + devId + ") · " + st), textNode$1("p", "Role: " + role + " · Status: " + st, { className: "quiet" })];
 				if (!revoked) {
 					const revBtn = button("Revoke " + devId, () => handleRevokeDevice(devId));
 					revBtn.setAttribute("data-action", "revoke-device");
@@ -16147,12 +16147,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		function renderLeases(workers, leases, note = "") {
 			if (note) {
-				leasesOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of device mesh.", { className: "quiet" }));
+				leasesOut.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of device mesh.", { className: "quiet" }));
 				return;
 			}
 			const wList = Array.isArray(workers) ? workers : [];
 			const lList = Array.isArray(leases) ? leases : [];
-			const kids = [el("div", { className: "hold-frame" }, textNode("strong", "Workers & Leases"), textNode("p", "Workers: " + String(wList.length) + " · Active leases: " + String(lList.length), { className: "quiet" }))];
+			const kids = [el("div", { className: "hold-frame" }, textNode$1("strong", "Workers & Leases"), textNode$1("p", "Workers: " + String(wList.length) + " · Active leases: " + String(lList.length), { className: "quiet" }))];
 			for (const w of wList) {
 				const wid = String(w?.worker_id ?? w?.id ?? "worker");
 				const wst = String(w?.status ?? w?.state ?? "online");
@@ -16160,9 +16160,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				kids.push(el("div", {
 					className: "hold-frame",
 					"data-worker-id": wid
-				}, textNode("strong", "Worker " + wid + " · " + wst), textNode("p", caps ? "Capabilities: " + caps : "State: " + wst, { className: "quiet" })));
+				}, textNode$1("strong", "Worker " + wid + " · " + wst), textNode$1("p", caps ? "Capabilities: " + caps : "State: " + wst, { className: "quiet" })));
 			}
-			if (!lList.length) kids.push(textNode("p", "No active worker leases.", { className: "quiet" }));
+			if (!lList.length) kids.push(textNode$1("p", "No active worker leases.", { className: "quiet" }));
 			else for (const ls of lList) {
 				const lid = String(ls?.lease_id ?? ls?.id ?? "lease");
 				const wid = String(ls?.worker_id ?? "unassigned");
@@ -16171,9 +16171,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				kids.push(el("div", {
 					className: "hold-frame",
 					"data-lease-id": lid
-				}, textNode("strong", "Lease " + lid + " · " + st), textNode("p", "Worker: " + wid + " · Task: " + task, { className: "quiet" })));
+				}, textNode$1("strong", "Lease " + lid + " · " + st), textNode$1("p", "Worker: " + wid + " · Task: " + task, { className: "quiet" })));
 			}
-			kids.push(textNode("p", "End of device mesh.", { className: "quiet" }));
+			kids.push(textNode$1("p", "End of device mesh.", { className: "quiet" }));
 			leasesOut.replaceChildren(...kids);
 		}
 		function renderMesh(res) {
@@ -16187,12 +16187,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const slotIdRow = input("Slot ID", "slot:position:S01", (val) => {
 			slotIdDraft = val;
 		}, 80);
-		const slotIdInput = attachFieldId(slotIdRow, "hgSlotIdInput", { placeholder: "slot:position:S01" });
+		const slotIdInput = attachFieldId$1(slotIdRow, "hgSlotIdInput", { placeholder: "slot:position:S01" });
 		let slotLabelDraft = "";
 		const slotLabelRow = input("Cosmetic display label", "", (val) => {
 			slotLabelDraft = val;
 		}, 64);
-		const slotLabelInput = attachFieldId(slotLabelRow, "hgSlotLabelInput", { placeholder: "Display label only" });
+		const slotLabelInput = attachFieldId$1(slotLabelRow, "hgSlotLabelInput", { placeholder: "Display label only" });
 		const slotStatusEl = el("div", {
 			id: "hgSlotStatus",
 			"aria-live": "polite"
@@ -16203,41 +16203,41 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function renderSlotsWorld(res, note = "") {
 			if (note) {
-				slotsWorldOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of slot catalog.", { className: "quiet" }));
+				slotsWorldOut.replaceChildren(textNode$1("p", note, { className: "quiet" }), textNode$1("p", "End of slot catalog.", { className: "quiet" }));
 				return;
 			}
 			const pack = String(res?.pack ?? "plain");
-			const menuCount = countCollection(res?.menus);
-			const worldCount = countCollection(res?.world_map);
+			const menuCount = countCollection$1(res?.menus);
+			const worldCount = countCollection$1(res?.world_map);
 			const customLabels = res?.custom_labels && typeof res.custom_labels === "object" ? res.custom_labels : res?.labels && typeof res.labels === "object" ? res.labels : {};
 			const customEntries = Object.entries(customLabels);
-			const kids = [el("div", { className: "hold-frame" }, textNode("strong", "Slot World Catalog · Pack: " + pack), textNode("p", "Menus: " + String(menuCount) + " · World map entries: " + String(worldCount), { className: "quiet" }), textNode("p", COSMETIC_SLOT_NOTE, { className: "quiet" }))];
+			const kids = [el("div", { className: "hold-frame" }, textNode$1("strong", "Slot World Catalog · Pack: " + pack), textNode$1("p", "Menus: " + String(menuCount) + " · World map entries: " + String(worldCount), { className: "quiet" }), textNode$1("p", COSMETIC_SLOT_NOTE, { className: "quiet" }))];
 			if (customEntries.length) for (const [sid, lbl] of customEntries) kids.push(el("div", {
 				className: "hold-frame",
 				"data-slot-id": String(sid)
-			}, textNode("strong", String(sid)), textNode("p", "Display label: " + String(lbl), { className: "quiet" })));
+			}, textNode$1("strong", String(sid)), textNode$1("p", "Display label: " + String(lbl), { className: "quiet" })));
 			else if (Array.isArray(res?.slots) && res.slots.length) for (const s of res.slots.slice(0, 12)) {
 				const sid = String(s?.slot_id ?? s?.id ?? "slot");
 				const lbl = String(s?.display_label ?? s?.label ?? s?.plain_name ?? sid);
 				kids.push(el("div", {
 					className: "hold-frame",
 					"data-slot-id": sid
-				}, textNode("strong", sid), textNode("p", "Display label: " + lbl, { className: "quiet" })));
+				}, textNode$1("strong", sid), textNode$1("p", "Display label: " + lbl, { className: "quiet" })));
 			}
-			else kids.push(textNode("p", "No custom cosmetic slot overrides set.", { className: "quiet" }));
-			kids.push(textNode("p", "End of slot catalog.", { className: "quiet" }));
+			else kids.push(textNode$1("p", "No custom cosmetic slot overrides set.", { className: "quiet" }));
+			kids.push(textNode$1("p", "End of slot catalog.", { className: "quiet" }));
 			slotsWorldOut.replaceChildren(...kids);
 		}
 		const refreshBtn = button("Refresh mesh & slots", async () => {
-			const client = getClient(opts);
-			const getMesh = resolveMethod(client, "getMeshStatus", "v4MeshStatus");
-			const getSlots = resolveMethod(client, "getSlotsWorld", "v4SlotsWorld");
-			if (!(isClientLive(opts) && (getMesh || getSlots))) {
-				meshStatusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				renderDevices([], OFFLINE);
-				renderLeases([], [], OFFLINE);
-				renderSlotsWorld(null, OFFLINE);
-				notify(opts, OFFLINE);
+			const client = getClient$1(opts);
+			const getMesh = resolveMethod$1(client, "getMeshStatus", "v4MeshStatus");
+			const getSlots = resolveMethod$1(client, "getSlotsWorld", "v4SlotsWorld");
+			if (!(isClientLive$1(opts) && (getMesh || getSlots))) {
+				meshStatusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				renderDevices([], OFFLINE$1);
+				renderLeases([], [], OFFLINE$1);
+				renderSlotsWorld(null, OFFLINE$1);
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			let lastError = null;
@@ -16249,8 +16249,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				renderLeases([], [], lastError);
 			}
 			else {
-				renderDevices([], OFFLINE);
-				renderLeases([], [], OFFLINE);
+				renderDevices([], OFFLINE$1);
+				renderLeases([], [], OFFLINE$1);
 			}
 			if (getSlots) try {
 				renderSlotsWorld(await getSlots());
@@ -16258,17 +16258,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderSlotsWorld(null, lastError);
 			}
-			else renderSlotsWorld(null, OFFLINE);
+			else renderSlotsWorld(null, OFFLINE$1);
 			const msg = lastError || "Device mesh and slot catalog refreshed.";
-			meshStatusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
-			notify(opts, msg);
+			meshStatusEl.replaceChildren(textNode$1("p", msg, { className: "quiet" }));
+			notify$1(opts, msg);
 		});
 		refreshBtn.id = "hgMeshRefreshBtn";
 		const challengeBtn = button("Create pairing challenge", async () => {
-			const createChallenge = resolveMethod(getClient(opts), "createPairingChallenge", "v4MeshPairChallenge", "v4MeshChallenge");
-			if (!(isClientLive(opts) && createChallenge)) {
-				challengeOut.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				notify(opts, OFFLINE);
+			const createChallenge = resolveMethod$1(getClient$1(opts), "createPairingChallenge", "v4MeshPairChallenge", "v4MeshChallenge");
+			if (!(isClientLive$1(opts) && createChallenge)) {
+				challengeOut.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			const deviceLabel = String(deviceNameInput?.value ?? deviceNameDraft ?? "").trim();
@@ -16280,29 +16280,29 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				challengeOut.replaceChildren(el("div", {
 					className: "hold-frame",
 					"data-challenge-id": cid
-				}, textNode("strong", "Pairing challenge " + cid), textNode("p", "Code: " + code + expires, { className: "quiet" })));
-				notify(opts, "Pairing challenge created.");
+				}, textNode$1("strong", "Pairing challenge " + cid), textNode$1("p", "Code: " + code + expires, { className: "quiet" })));
+				notify$1(opts, "Pairing challenge created.");
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				challengeOut.replaceChildren(textNode("p", msg));
-				notify(opts, msg);
+				challengeOut.replaceChildren(textNode$1("p", msg));
+				notify$1(opts, msg);
 			}
 		});
 		challengeBtn.id = "hgMeshChallengeBtn";
 		const slotSaveBtn = button("Save slot label", async () => {
-			const client = getClient(opts);
-			const setLabel = resolveMethod(client, "setSlotLabel", "v4SlotLabelSet", "v4SlotsLabel");
-			if (!(isClientLive(opts) && setLabel)) {
-				slotStatusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
-				notify(opts, OFFLINE);
+			const client = getClient$1(opts);
+			const setLabel = resolveMethod$1(client, "setSlotLabel", "v4SlotLabelSet", "v4SlotsLabel");
+			if (!(isClientLive$1(opts) && setLabel)) {
+				slotStatusEl.replaceChildren(textNode$1("p", OFFLINE$1, { className: "quiet" }));
+				notify$1(opts, OFFLINE$1);
 				return;
 			}
 			const slotId = String(slotIdInput?.value ?? slotIdDraft ?? "").trim();
 			const label = String(slotLabelInput?.value ?? slotLabelDraft ?? "").trim();
 			if (!slotId || !label) {
 				const errMsg = "Enter both a slot ID and a cosmetic display label.";
-				slotStatusEl.replaceChildren(textNode("p", errMsg, { className: "quiet" }));
-				notify(opts, errMsg);
+				slotStatusEl.replaceChildren(textNode$1("p", errMsg, { className: "quiet" }));
+				notify$1(opts, errMsg);
 				return;
 			}
 			try {
@@ -16310,26 +16310,26 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				const savedId = String(res?.slot_id ?? slotId);
 				const savedLabel = String(res?.label ?? res?.display_label ?? label);
 				const msg = "Saved cosmetic label for " + savedId + ": " + savedLabel + " (Cosmetic display label only — never changes lock, level, or permissions.)";
-				slotStatusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
-				const getSlots = resolveMethod(client, "getSlotsWorld", "v4SlotsWorld");
+				slotStatusEl.replaceChildren(textNode$1("p", msg, { className: "quiet" }));
+				const getSlots = resolveMethod$1(client, "getSlotsWorld", "v4SlotsWorld");
 				if (getSlots) try {
 					renderSlotsWorld(await getSlots());
 				} catch {}
-				notify(opts, msg);
+				notify$1(opts, msg);
 			} catch (e) {
 				const msg = String(e?.message ?? e);
-				slotStatusEl.replaceChildren(textNode("p", msg));
-				notify(opts, msg);
+				slotStatusEl.replaceChildren(textNode$1("p", msg));
+				notify$1(opts, msg);
 			}
 		});
 		slotSaveBtn.id = "hgSlotSaveBtn";
-		const live = isClientLive(opts);
-		meshStatusEl.replaceChildren(textNode("p", live ? "Press Refresh mesh & slots to inspect paired devices, worker leases, and slot labels." : OFFLINE, { className: "quiet" }));
-		challengeOut.replaceChildren(textNode("p", live ? "No active pairing challenge." : OFFLINE, { className: "quiet" }));
-		renderDevices([], live ? "Press Refresh mesh & slots to load paired devices." : OFFLINE);
-		renderLeases([], [], live ? "Press Refresh mesh & slots to load workers and leases." : OFFLINE);
-		slotStatusEl.replaceChildren(textNode("p", live ? COSMETIC_SLOT_NOTE : OFFLINE, { className: "quiet" }));
-		renderSlotsWorld(null, live ? "Press Refresh mesh & slots to inspect the slot world catalog." : OFFLINE);
+		const live = isClientLive$1(opts);
+		meshStatusEl.replaceChildren(textNode$1("p", live ? "Press Refresh mesh & slots to inspect paired devices, worker leases, and slot labels." : OFFLINE$1, { className: "quiet" }));
+		challengeOut.replaceChildren(textNode$1("p", live ? "No active pairing challenge." : OFFLINE$1, { className: "quiet" }));
+		renderDevices([], live ? "Press Refresh mesh & slots to load paired devices." : OFFLINE$1);
+		renderLeases([], [], live ? "Press Refresh mesh & slots to load workers and leases." : OFFLINE$1);
+		slotStatusEl.replaceChildren(textNode$1("p", live ? COSMETIC_SLOT_NOTE : OFFLINE$1, { className: "quiet" }));
+		renderSlotsWorld(null, live ? "Press Refresh mesh & slots to inspect the slot world catalog." : OFFLINE$1);
 		function panel() {
 			section.replaceChildren(h("Device Mesh & Cosmetic Slot Editor (W14 · W07a)"), hardwareBanner, row(refreshBtn), meshStatusEl, h("Device Pairing (RT-X02 / RT-X04)"), deviceNameRow, row(challengeBtn), challengeOut, h("Paired Devices"), devicesOut, h("Workers & Leases"), leasesOut, h("Cosmetic Slot Label Editor (W07a)"), p(COSMETIC_SLOT_NOTE, "quiet"), slotIdRow, slotLabelRow, row(slotSaveBtn), slotStatusEl, slotsWorldOut);
 			return [section];
@@ -16339,6 +16339,667 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var createCoveragePanel = buildCoveragePanel;
 	var createReforgePanel = buildReforgePanel;
 	var createMeshPanel = buildMeshPanel;
+	// interface/genesis/focus12-panels.mjs
+	var OFFLINE = "Offline on this device — coordinator unavailable.";
+	var FOUNDRY_HW_NOTICE = "Hardware status: W13 contract & Ed25519 gated-serving verified (live LoRA weight training deferred)";
+	var FOUNDRY_GRANT_NOTICE = "Adapter & compounding promotions require an explicit user-signed Ed25519 grant — HIVE never auto-promotes.";
+	var PUBLISH_NO_DEPLOY_NOTICE = "Local staging preview only — HIVE never pushes or deploys to public websites automatically.";
+	var MAIL_OFFLINE_NOTICE = "Email accounts are off by default (R2) — local draft grouping only; nothing is sent.";
+	function textNode(tag, text, attr = {}) {
+		const node = el(tag, attr);
+		node.textContent = String(text ?? "");
+		return node;
+	}
+	function attachFieldId(labelNode, id, opts = {}) {
+		const kids = labelNode?._children ?? labelNode?.children ?? [];
+		let field = null;
+		for (let i = 0; i < kids.length; i++) if (kids[i]?.tagName === "INPUT") {
+			field = kids[i];
+			break;
+		}
+		if (!field && typeof labelNode?.querySelector === "function") field = labelNode.querySelector("input");
+		if (field) {
+			field.id = id;
+			if (opts.placeholder) field.placeholder = opts.placeholder;
+			if (opts.type) field.type = opts.type;
+		}
+		return field;
+	}
+	function getClient(opts) {
+		return opts?.coordinator ?? opts?.client ?? null;
+	}
+	function isClientLive(opts) {
+		const c = getClient(opts);
+		if (!c) return false;
+		return typeof c.isLive === "function" ? !!c.isLive() : true;
+	}
+	function resolveMethod(client, ...names) {
+		if (!client || typeof client !== "object") return null;
+		for (const name of names) if (typeof client[name] === "function") return client[name].bind(client);
+		return null;
+	}
+	function notify(opts, msg) {
+		const text = String(msg ?? "");
+		if (typeof opts?.onStatus === "function") opts.onStatus(text);
+		say(text);
+	}
+	function shortHash(sha) {
+		const s = String(sha ?? "").trim();
+		if (!s) return "none";
+		return s.length > 12 ? s.slice(0, 12) : s;
+	}
+	function countCollection(val) {
+		if (Array.isArray(val)) return val.length;
+		if (typeof val === "number" && Number.isFinite(val)) return val;
+		if (val && typeof val === "object") return Object.keys(val).length;
+		return 0;
+	}
+	function buildFoundryPanel(opts = {}) {
+		const section = el("section", {
+			id: "f12-foundry",
+			"aria-label": "Adapter Foundry and Compounding Harness"
+		});
+		const hwNotice = el("div", {
+			id: "hgFoundryHwNotice",
+			className: "hold-frame"
+		}, textNode("strong", "Adapter Foundry Hardware Status"), textNode("p", FOUNDRY_HW_NOTICE, { className: "quiet" }));
+		const grantNotice = el("div", {
+			id: "hgFoundryGrantNotice",
+			className: "hold-frame"
+		}, textNode("strong", "D10 Promotion Gate Policy"), textNode("p", FOUNDRY_GRANT_NOTICE, { className: "quiet" }));
+		const statusEl = el("div", {
+			id: "hgFoundryStatus",
+			"aria-live": "polite"
+		});
+		const adaptersOut = el("div", {
+			id: "hgFoundryAdaptersOut",
+			"aria-live": "polite"
+		});
+		const compoundingOut = el("div", {
+			id: "hgCompoundingOut",
+			"aria-live": "polite"
+		});
+		function renderAdapters(res, note = "") {
+			if (note) {
+				adaptersOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of adapter foundry.", { className: "quiet" }));
+				return;
+			}
+			const adapters = Array.isArray(res?.adapters) ? res.adapters : [];
+			const hwLive = res?.hardware_live_trained === true;
+			const kids = [el("div", {
+				className: "hold-frame",
+				"data-hardware-live-trained": String(hwLive)
+			}, textNode("strong", "W13 Adapter Foundry Registry (" + String(adapters.length) + ")"), textNode("p", "hardware_live_trained: " + String(hwLive) + " · Ed25519 gated serving active", { className: "quiet" }))];
+			if (!adapters.length) kids.push(textNode("p", "No adapters registered in the local foundry yet.", { className: "quiet" }));
+			else for (let i = 0; i < adapters.length; i++) {
+				const ad = adapters[i];
+				const aid = String(ad?.adapter_id ?? ad?.id ?? "adapter-" + String(i + 1));
+				const domain = String(ad?.domain ?? ad?.base_model ?? ad?.task ?? "general");
+				const st = String(ad?.status ?? ad?.state ?? "staged");
+				const grant = String(ad?.grant_status ?? (ad?.grant_id ? "signed (" + String(ad.grant_id) + ")" : "awaiting user Ed25519 grant"));
+				const digest = shortHash(ad?.sha256 ?? ad?.weights_sha256 ?? ad?.manifest_sha256);
+				const cardKids = [textNode("strong", aid + " · " + domain + " · " + st), textNode("p", "Status: " + st + " · Grant: " + grant + " · Digest: " + digest, { className: "quiet" })];
+				if (ad?.note ?? ad?.summary) cardKids.push(textNode("p", String(ad.note ?? ad.summary), { className: "quiet" }));
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-adapter-id": aid,
+					"data-status": st
+				}, ...cardKids));
+			}
+			kids.push(textNode("p", "End of adapter foundry.", { className: "quiet" }));
+			adaptersOut.replaceChildren(...kids);
+		}
+		function renderCompounding(res, note = "") {
+			if (note) {
+				compoundingOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of compounding trials.", { className: "quiet" }));
+				return;
+			}
+			let trials = [];
+			if (Array.isArray(res?.trials)) trials = res.trials;
+			else if (res?.trial && typeof res.trial === "object") trials = [res.trial];
+			else if (res?.cycle && typeof res.cycle === "object") trials = [res.cycle];
+			const summary = res?.summary && typeof res.summary === "object" ? res.summary : {};
+			const total = Number.isFinite(Number(summary.total ?? summary.trials)) ? Number(summary.total ?? summary.trials) : trials.length;
+			const passed = Number.isFinite(Number(summary.passed ?? summary.improved)) ? Number(summary.passed ?? summary.improved) : trials.filter((t) => t?.passed === true || t?.ok === true || String(t?.decision ?? t?.status ?? "").toLowerCase() === "eligible").length;
+			const autoPromoted = summary.auto_promoted === true || res?.auto_promoted === true;
+			const kids = [el("div", {
+				className: "hold-frame",
+				"data-auto-promoted": String(autoPromoted)
+			}, textNode("strong", "W08a MS3 Compounding Harness (" + String(passed) + " of " + String(total) + " eligible)"), textNode("p", "Trials: " + String(total) + " · auto_promoted: " + String(autoPromoted) + " · Ed25519 user grant required", { className: "quiet" }))];
+			if (!trials.length) kids.push(textNode("p", "No compounding trials recorded yet.", { className: "quiet" }));
+			else for (let i = 0; i < trials.length; i++) {
+				const tr = trials[i];
+				const tid = String(tr?.trial_id ?? tr?.cycle_id ?? tr?.id ?? "trial-" + String(i + 1));
+				const st = String(tr?.status ?? tr?.decision ?? tr?.outcome ?? (tr?.passed === true ? "eligible" : "held"));
+				const scorePart = tr?.score !== void 0 ? " · Score: " + String(tr.score) : "";
+				const deltaPart = tr?.delta !== void 0 ? " · Delta: " + String(tr.delta) : "";
+				const cardKids = [textNode("strong", tid + " · " + st), textNode("p", "Decision: " + st + scorePart + deltaPart, { className: "quiet" })];
+				if (tr?.note ?? tr?.reason ?? tr?.summary) cardKids.push(textNode("p", String(tr.note ?? tr.reason ?? tr.summary), { className: "quiet" }));
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-trial-id": tid,
+					"data-status": st
+				}, ...cardKids));
+			}
+			kids.push(textNode("p", "End of compounding trials.", { className: "quiet" }));
+			compoundingOut.replaceChildren(...kids);
+		}
+		const refreshBtn = button("Refresh foundry & compounding", async () => {
+			const client = getClient(opts);
+			const getAdapters = resolveMethod(client, "getFoundryAdapters", "v4FoundryAdapters");
+			const getCompounding = resolveMethod(client, "getCompoundingStatus", "v4CompoundingStatus");
+			if (!(isClientLive(opts) && (getAdapters || getCompounding))) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				renderAdapters(null, OFFLINE);
+				renderCompounding(null, OFFLINE);
+				notify(opts, OFFLINE);
+				return;
+			}
+			let lastError = null;
+			if (getAdapters) try {
+				renderAdapters(await getAdapters());
+			} catch (e) {
+				lastError = String(e?.message ?? e);
+				renderAdapters(null, lastError);
+			}
+			else renderAdapters(null, OFFLINE);
+			if (getCompounding) try {
+				renderCompounding(await getCompounding());
+			} catch (e) {
+				lastError = String(e?.message ?? e);
+				renderCompounding(null, lastError);
+			}
+			else renderCompounding(null, OFFLINE);
+			const msg = lastError || "Adapter foundry and compounding harness refreshed.";
+			statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+			notify(opts, msg);
+		});
+		refreshBtn.id = "hgFoundryRefreshBtn";
+		const runCompoundingBtn = button("Run compounding cycle", async () => {
+			const client = getClient(opts);
+			const runCycle = resolveMethod(client, "runCompoundingCycle", "v4CompoundingRun");
+			if (!(isClientLive(opts) && runCycle)) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				notify(opts, OFFLINE);
+				return;
+			}
+			try {
+				const res = await runCycle();
+				const getCompounding = resolveMethod(client, "getCompoundingStatus", "v4CompoundingStatus");
+				if (Array.isArray(res?.trials)) renderCompounding(res);
+				else if (getCompounding) try {
+					renderCompounding(await getCompounding());
+				} catch {
+					renderCompounding(res);
+				}
+				else renderCompounding(res);
+				const msg = "Compounding evaluation cycle completed (Ed25519 user grant required before promotion).";
+				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+				notify(opts, msg);
+			} catch (e) {
+				const msg = String(e?.message ?? e);
+				statusEl.replaceChildren(textNode("p", msg));
+				renderCompounding(null, msg);
+				notify(opts, msg);
+			}
+		});
+		runCompoundingBtn.id = "hgCompoundingRunBtn";
+		const live = isClientLive(opts);
+		statusEl.replaceChildren(textNode("p", live ? "Press Refresh foundry & compounding to inspect W13 adapters and W08a MS3 trials." : OFFLINE, { className: "quiet" }));
+		renderAdapters(null, live ? "Press Refresh foundry & compounding to inspect W13 adapter registry." : OFFLINE);
+		renderCompounding(null, live ? "Press Refresh foundry & compounding or Run compounding cycle to inspect trials." : OFFLINE);
+		function panel() {
+			section.replaceChildren(h("Adapter Foundry & Compounding Harness (W13 · W08a)"), p("Inspects Ed25519-gated adapter manifests and bounded compounding trials without automatic promotion.", "quiet"), hwNotice, grantNotice, row(refreshBtn, runCompoundingBtn), statusEl, h("W13 Adapter Foundry"), adaptersOut, h("W08a MS3 Compounding Trials"), compoundingOut);
+			return [section];
+		}
+		return { panel };
+	}
+	function buildPublishPanel(opts = {}) {
+		let lastPreview = null;
+		const section = el("section", {
+			id: "f12-publish",
+			"aria-label": "W12 Full Coverage and Sanitized Projection Publisher"
+		});
+		const noDeployNotice = el("div", {
+			id: "hgPublishNoDeployNotice",
+			className: "hold-frame"
+		}, textNode("strong", "Local Staging Boundary"), textNode("p", PUBLISH_NO_DEPLOY_NOTICE, { className: "quiet" }));
+		const statusEl = el("div", {
+			id: "hgPublishStatus",
+			"aria-live": "polite"
+		});
+		const w12Out = el("div", {
+			id: "hgW12Out",
+			"aria-live": "polite"
+		});
+		const publishOut = el("div", {
+			id: "hgPublishOut",
+			"aria-live": "polite"
+		});
+		function renderW12(res, note = "") {
+			if (note) {
+				w12Out.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of W12 coverage.", { className: "quiet" }));
+				return;
+			}
+			const caps = Array.isArray(res?.capabilities) ? res.capabilities : [];
+			const areas = Array.isArray(res?.system_areas) ? res.system_areas : [];
+			const summary = res?.summary && typeof res.summary === "object" ? res.summary : {};
+			const totalCaps = Number.isFinite(Number(summary.total_capabilities ?? summary.total)) ? Number(summary.total_capabilities ?? summary.total) : caps.length;
+			const passedCaps = Number.isFinite(Number(summary.passed_capabilities ?? summary.passed)) ? Number(summary.passed_capabilities ?? summary.passed) : caps.filter((c) => c?.passed === true || c?.ok === true || String(c?.readiness ?? c?.status ?? "").toLowerCase() === "ready").length;
+			const totalAreas = Number.isFinite(Number(summary.total_system_areas ?? summary.system_areas_total)) ? Number(summary.total_system_areas ?? summary.system_areas_total) : areas.length;
+			const passedAreas = Number.isFinite(Number(summary.passed_system_areas ?? summary.system_areas_passed)) ? Number(summary.passed_system_areas ?? summary.system_areas_passed) : areas.filter((a) => a?.passed === true || a?.ok === true || String(a?.status ?? a?.readiness ?? "").toLowerCase() === "ready").length;
+			const modelCalls = Number.isFinite(Number(summary.model_calls)) ? Number(summary.model_calls) : Number.isFinite(Number(res?.model_calls)) ? Number(res.model_calls) : 0;
+			const kids = [el("div", {
+				className: "hold-frame",
+				"data-model-calls": String(modelCalls)
+			}, textNode("strong", "W12 Full Matrix (" + String(passedCaps) + " of " + String(totalCaps) + " capabilities · " + String(passedAreas) + " of " + String(totalAreas) + " system areas)"), textNode("p", "model_calls: " + String(modelCalls) + " · Deterministic local verification", { className: "quiet" }))];
+			if (!caps.length && !areas.length) kids.push(textNode("p", "No W12 coverage entries returned yet.", { className: "quiet" }));
+			else {
+				for (const cap of caps) {
+					const cid = String(cap?.capability_id ?? cap?.id ?? cap?.code ?? "cap");
+					const cname = String(cap?.name ?? cap?.label ?? cid);
+					const state = String(cap?.readiness ?? cap?.status ?? (cap?.passed === true || cap?.ok === true ? "ready" : "pending"));
+					const cardKids = [textNode("strong", cid + " · " + cname + " · " + state), textNode("p", "Readiness: " + state, { className: "quiet" })];
+					if (cap?.note ?? cap?.detail) cardKids.push(textNode("p", String(cap.note ?? cap.detail), { className: "quiet" }));
+					kids.push(el("div", {
+						className: "hold-frame",
+						"data-capability-id": cid,
+						"data-readiness": state
+					}, ...cardKids));
+				}
+				for (const area of areas) {
+					const aid = String(area?.area_id ?? area?.system_area_id ?? area?.id ?? "sys");
+					const aname = String(area?.name ?? area?.label ?? aid);
+					const state = String(area?.status ?? area?.readiness ?? (area?.passed === true || area?.ok === true ? "ready" : "pending"));
+					const cardKids = [textNode("strong", aid + " · " + aname + " · " + state), textNode("p", "System area status: " + state, { className: "quiet" })];
+					if (area?.note ?? area?.detail) cardKids.push(textNode("p", String(area.note ?? area.detail), { className: "quiet" }));
+					kids.push(el("div", {
+						className: "hold-frame",
+						"data-system-area-id": aid,
+						"data-status": state
+					}, ...cardKids));
+				}
+			}
+			kids.push(textNode("p", "End of W12 coverage.", { className: "quiet" }));
+			w12Out.replaceChildren(...kids);
+		}
+		function renderPublish(res, note = "") {
+			if (note) {
+				publishOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of publication preview.", { className: "quiet" }));
+				return;
+			}
+			const merged = res && typeof res === "object" ? res : {};
+			const projection = merged.projection && typeof merged.projection === "object" ? merged.projection : lastPreview?.projection && typeof lastPreview.projection === "object" ? lastPreview.projection : {};
+			const validation = merged.validation && typeof merged.validation === "object" ? merged.validation : lastPreview?.validation && typeof lastPreview.validation === "object" ? lastPreview.validation : {};
+			const rulesOk = typeof merged.export_rules_ok === "boolean" ? merged.export_rules_ok : typeof lastPreview?.export_rules_ok === "boolean" ? lastPreview.export_rules_ok : validation.ok === true;
+			const projKeys = Object.keys(projection);
+			const valIssues = Array.isArray(validation.issues) ? validation.issues : Array.isArray(validation.errors) ? validation.errors : [];
+			const kids = [el("div", {
+				className: "hold-frame",
+				"data-export-rules-ok": String(rulesOk)
+			}, textNode("strong", "W07c Sanitized Projection Preview · export_rules_ok: " + String(rulesOk)), textNode("p", "Projection fields: " + String(projKeys.length) + " · Validation issues: " + String(valIssues.length), { className: "quiet" }))];
+			if (merged.bundle_path || merged.stage_dir || merged.bundle_id || merged.staged === true) {
+				const stageId = String(merged.bundle_id ?? merged.stage_id ?? "local-stage");
+				const stagePath = String(merged.bundle_path ?? merged.stage_dir ?? merged.output_dir ?? "local staging directory");
+				const digest = shortHash(merged.manifest_sha256 ?? merged.bundle_sha256 ?? merged.sha256);
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-staged": "true"
+				}, textNode("strong", "Staged Local Bundle · " + stageId), textNode("p", "Path: " + stagePath + " · Digest: " + digest, { className: "quiet" })));
+			}
+			if (projKeys.length) for (const k of projKeys.slice(0, 12)) {
+				const val = projection[k];
+				const summaryVal = val && typeof val === "object" ? "entries: " + String(countCollection(val)) : String(val ?? "");
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-projection-key": k
+				}, textNode("strong", k), textNode("p", summaryVal, { className: "quiet" })));
+			}
+			else kids.push(textNode("p", "No sanitized projection fields loaded yet.", { className: "quiet" }));
+			if (valIssues.length) for (const issue of valIssues) kids.push(textNode("p", "Validation note: " + String(issue), { className: "quiet" }));
+			kids.push(textNode("p", "End of publication preview.", { className: "quiet" }));
+			publishOut.replaceChildren(...kids);
+		}
+		const refreshBtn = button("Refresh W12 & publish preview", async () => {
+			const client = getClient(opts);
+			const getW12 = resolveMethod(client, "getCoverageW12", "v4CoverageW12");
+			const getPreview = resolveMethod(client, "getPublishPreview", "v4PublishPreview");
+			if (!(isClientLive(opts) && (getW12 || getPreview))) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				renderW12(null, OFFLINE);
+				renderPublish(null, OFFLINE);
+				notify(opts, OFFLINE);
+				return;
+			}
+			let lastError = null;
+			if (getW12) try {
+				renderW12(await getW12());
+			} catch (e) {
+				lastError = String(e?.message ?? e);
+				renderW12(null, lastError);
+			}
+			else renderW12(null, OFFLINE);
+			if (getPreview) try {
+				const prev = await getPreview();
+				lastPreview = prev;
+				renderPublish(prev);
+			} catch (e) {
+				lastError = String(e?.message ?? e);
+				renderPublish(null, lastError);
+			}
+			else renderPublish(null, OFFLINE);
+			const msg = lastError || "W12 coverage matrix and sanitized publication preview refreshed.";
+			statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+			notify(opts, msg);
+		});
+		refreshBtn.id = "hgPublishRefreshBtn";
+		const runW12Btn = button("Run W12 26-cap / 11-sys coverage", async () => {
+			const runW12 = resolveMethod(getClient(opts), "runCoverageW12", "v4CoverageW12Run");
+			if (!(isClientLive(opts) && runW12)) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				notify(opts, OFFLINE);
+				return;
+			}
+			try {
+				const res = await runW12();
+				renderW12(res);
+				const callsCount = Number.isFinite(Number(res?.summary?.model_calls)) ? Number(res.summary.model_calls) : Number.isFinite(Number(res?.model_calls)) ? Number(res.model_calls) : 0;
+				const msg = "W12 deterministic coverage run completed (model_calls: " + String(callsCount) + ").";
+				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+				notify(opts, msg);
+			} catch (e) {
+				const msg = String(e?.message ?? e);
+				statusEl.replaceChildren(textNode("p", msg));
+				renderW12(null, msg);
+				notify(opts, msg);
+			}
+		});
+		runW12Btn.id = "hgW12RunBtn";
+		const stageBtn = button("Stage local publication bundle", async () => {
+			const stageBundle = resolveMethod(getClient(opts), "stagePublishBundle", "v4PublishStage");
+			if (!(isClientLive(opts) && stageBundle)) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				notify(opts, OFFLINE);
+				return;
+			}
+			try {
+				const res = await stageBundle();
+				if (res?.projection) lastPreview = res;
+				renderPublish(res);
+				const msg = "Local publication bundle staged (export_rules_ok: " + String(res?.export_rules_ok !== false) + "; nothing deployed).";
+				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+				notify(opts, msg);
+			} catch (e) {
+				const msg = String(e?.message ?? e);
+				statusEl.replaceChildren(textNode("p", msg));
+				renderPublish(null, msg);
+				notify(opts, msg);
+			}
+		});
+		stageBtn.id = "hgPublishStageBtn";
+		const live = isClientLive(opts);
+		statusEl.replaceChildren(textNode("p", live ? "Press Refresh W12 & publish preview to inspect full coverage and local staging rules." : OFFLINE, { className: "quiet" }));
+		renderW12(null, live ? "Press Refresh W12 & publish preview or Run W12 26-cap / 11-sys coverage." : OFFLINE);
+		renderPublish(null, live ? "Press Refresh W12 & publish preview to inspect sanitized projection export rules." : OFFLINE);
+		function panel() {
+			section.replaceChildren(h("Full Coverage & Sanitized Publisher (W12 · W07c)"), p("Deterministic 26-capability / 11-system verification with zero model calls and local-only sanitized publication staging.", "quiet"), noDeployNotice, row(refreshBtn, runW12Btn, stageBtn), statusEl, h("W12 26-Capability / 11-System Coverage"), w12Out, h("W07c Sanitized Projection Preview"), publishOut);
+			return [section];
+		}
+		return { panel };
+	}
+	function buildSideTaskPanel(opts = {}) {
+		let currentSideTasks = [];
+		let currentMilestones = [];
+		let currentMailOffline = true;
+		let currentMailDrafts = [];
+		const section = el("section", {
+			id: "f12-sidetask",
+			"aria-label": "Isolated Side Tasks, Local Mail Drafts and Calm Milestones"
+		});
+		const mailNotice = el("div", {
+			id: "hgMailOfflineNotice",
+			className: "hold-frame"
+		}, textNode("strong", "R2 Local Mail Policy"), textNode("p", MAIL_OFFLINE_NOTICE, { className: "quiet" }));
+		const statusEl = el("div", {
+			id: "hgSideTaskStatus",
+			"aria-live": "polite"
+		});
+		const sideTaskOut = el("div", {
+			id: "hgSideTaskOut",
+			"aria-live": "polite"
+		});
+		const milestonesOut = el("div", {
+			id: "hgMilestonesOut",
+			"aria-live": "polite"
+		});
+		let queryDraft = "";
+		const queryRow = input("Isolated side-task query", "", (val) => {
+			queryDraft = val;
+		}, 160);
+		const queryInput = attachFieldId(queryRow, "hgSideTaskQueryInput", { placeholder: "e.g. group local drafts by topic" });
+		let milestoneTitleDraft = "";
+		const milestoneTitleRow = input("Calm milestone title", "", (val) => {
+			milestoneTitleDraft = val;
+		}, 120);
+		const milestoneTitleInput = attachFieldId(milestoneTitleRow, "hgMilestoneTitleInput", { placeholder: "e.g. Finished chapter outline" });
+		let milestoneDomainDraft = "learning";
+		const milestoneDomainRow = input("Milestone domain", "learning", (val) => {
+			milestoneDomainDraft = val;
+		}, 48);
+		const milestoneDomainInput = attachFieldId(milestoneDomainRow, "hgMilestoneDomainInput", { placeholder: "e.g. learning, code, craft" });
+		function renderSideTasks(sideTasks, mailOffline, mailDrafts, note = "") {
+			if (note) {
+				sideTaskOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of side tasks.", { className: "quiet" }));
+				return;
+			}
+			const list = Array.isArray(sideTasks) ? sideTasks : [];
+			const drafts = Array.isArray(mailDrafts) ? mailDrafts : [];
+			const offlineFlag = mailOffline !== false;
+			const kids = [el("div", {
+				className: "hold-frame",
+				"data-mail-offline-default": String(offlineFlag)
+			}, textNode("strong", "W10 Isolated Side-Tasks & Local Draft Groups"), textNode("p", "mail_offline_default: " + String(offlineFlag) + " · Side tasks: " + String(list.length) + " · Local draft groups: " + String(drafts.length), { className: "quiet" }))];
+			if (!list.length) kids.push(textNode("p", "No isolated side tasks recorded yet.", { className: "quiet" }));
+			else for (let i = 0; i < list.length; i++) {
+				const st = list[i];
+				const tid = String(st?.task_id ?? st?.side_task_id ?? st?.id ?? "sidetask-" + String(i + 1));
+				const state = String(st?.status ?? st?.state ?? "completed");
+				const query = String(st?.query ?? st?.prompt ?? st?.title ?? st?.kind ?? tid);
+				const isolated = st?.isolated !== false;
+				const cardKids = [textNode("strong", tid + " · " + state), textNode("p", "Query: " + query + " · isolated: " + String(isolated), { className: "quiet" })];
+				if (st?.result ?? st?.summary ?? st?.output) {
+					const outText = typeof (st.result ?? st.summary ?? st.output) === "string" ? String(st.result ?? st.summary ?? st.output) : JSON.stringify(st.result ?? st.summary ?? st.output);
+					cardKids.push(textNode("p", "Result: " + outText, { className: "quiet" }));
+				}
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-side-task-id": tid,
+					"data-status": state
+				}, ...cardKids));
+			}
+			if (drafts.length) for (let i = 0; i < drafts.length; i++) {
+				const dr = drafts[i];
+				const did = String(dr?.draft_id ?? dr?.group_id ?? dr?.id ?? "draft-" + String(i + 1));
+				const subj = String(dr?.subject ?? dr?.topic ?? dr?.title ?? did);
+				const grp = String(dr?.group ?? dr?.folder ?? "local");
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-draft-id": did
+				}, textNode("strong", "Local Draft · " + subj), textNode("p", "Group: " + grp + " · Offline draft only (never sent)", { className: "quiet" })));
+			}
+			kids.push(textNode("p", "End of side tasks.", { className: "quiet" }));
+			sideTaskOut.replaceChildren(...kids);
+		}
+		function renderMilestones(milestones, note = "") {
+			if (note) {
+				milestonesOut.replaceChildren(textNode("p", note, { className: "quiet" }), textNode("p", "End of milestones.", { className: "quiet" }));
+				return;
+			}
+			const list = Array.isArray(milestones) ? milestones : [];
+			const kids = [el("div", { className: "hold-frame" }, textNode("strong", "Calm Milestones Log"), textNode("p", "Quiet personal record of completed work — no timers, no pressure.", { className: "quiet" }))];
+			if (!list.length) kids.push(textNode("p", "No milestones recorded yet.", { className: "quiet" }));
+			else for (let i = 0; i < list.length; i++) {
+				const ms = list[i];
+				const mid = String(ms?.milestone_id ?? ms?.id ?? "milestone-" + String(i + 1));
+				const title = String(ms?.title ?? ms?.label ?? ms?.name ?? mid);
+				const domain = String(ms?.domain ?? ms?.category ?? "general");
+				const stamp = ms?.recorded_at ?? ms?.created_at ?? "";
+				const meta = "Domain: " + domain + (stamp ? " · Recorded: " + String(stamp) : "");
+				kids.push(el("div", {
+					className: "hold-frame",
+					"data-milestone-id": mid,
+					"data-domain": domain
+				}, textNode("strong", title), textNode("p", meta, { className: "quiet" })));
+			}
+			kids.push(textNode("p", "End of milestones.", { className: "quiet" }));
+			milestonesOut.replaceChildren(...kids);
+		}
+		function applyStatusResponse(res) {
+			currentSideTasks = Array.isArray(res?.side_tasks) ? res.side_tasks : [];
+			currentMilestones = Array.isArray(res?.milestones) ? res.milestones : [];
+			currentMailOffline = res?.mail_offline_default !== false;
+			currentMailDrafts = Array.isArray(res?.mail_drafts) ? res.mail_drafts : Array.isArray(res?.draft_groups) ? res.draft_groups : [];
+			renderSideTasks(currentSideTasks, currentMailOffline, currentMailDrafts);
+			renderMilestones(currentMilestones);
+		}
+		const refreshBtn = button("Refresh side tasks & milestones", async () => {
+			const getStatus = resolveMethod(getClient(opts), "getSideTasksStatus", "v4SideTasksStatus");
+			if (!(isClientLive(opts) && getStatus)) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				renderSideTasks([], true, [], OFFLINE);
+				renderMilestones([], OFFLINE);
+				notify(opts, OFFLINE);
+				return;
+			}
+			try {
+				applyStatusResponse(await getStatus());
+				const msg = "Side tasks, local mail drafts, and calm milestones refreshed.";
+				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+				notify(opts, msg);
+			} catch (e) {
+				const msg = String(e?.message ?? e);
+				statusEl.replaceChildren(textNode("p", msg));
+				renderSideTasks([], true, [], msg);
+				renderMilestones([], msg);
+				notify(opts, msg);
+			}
+		});
+		refreshBtn.id = "hgSideTaskRefreshBtn";
+		const runSideTaskBtn = button("Run isolated side task", async () => {
+			const client = getClient(opts);
+			const runTask = resolveMethod(client, "runSideTask", "v4SideTaskRun");
+			if (!(isClientLive(opts) && runTask)) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				notify(opts, OFFLINE);
+				return;
+			}
+			const query = String(queryInput?.value ?? queryDraft ?? "").trim();
+			if (!query) {
+				const errMsg = "Enter a query for the isolated side task.";
+				statusEl.replaceChildren(textNode("p", errMsg, { className: "quiet" }));
+				notify(opts, errMsg);
+				return;
+			}
+			try {
+				const res = await runTask({ query });
+				const getStatus = resolveMethod(client, "getSideTasksStatus", "v4SideTasksStatus");
+				if (getStatus) try {
+					applyStatusResponse(await getStatus());
+				} catch {
+					const item = res?.side_task ?? res?.task ?? {
+						task_id: res?.task_id ?? "side-task",
+						query,
+						status: res?.status ?? "completed",
+						isolated: true
+					};
+					currentSideTasks = [...currentSideTasks, item];
+					renderSideTasks(currentSideTasks, currentMailOffline, currentMailDrafts);
+				}
+				else {
+					const item = res?.side_task ?? res?.task ?? {
+						task_id: res?.task_id ?? "side-task",
+						query,
+						status: res?.status ?? "completed",
+						isolated: true
+					};
+					currentSideTasks = Array.isArray(res?.side_tasks) ? res.side_tasks : [...currentSideTasks, item];
+					renderSideTasks(currentSideTasks, currentMailOffline, currentMailDrafts);
+				}
+				const msg = "Isolated side task finished without touching main thread context.";
+				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+				notify(opts, msg);
+			} catch (e) {
+				const msg = String(e?.message ?? e);
+				statusEl.replaceChildren(textNode("p", msg));
+				notify(opts, msg);
+			}
+		});
+		runSideTaskBtn.id = "hgSideTaskRunBtn";
+		const saveMilestoneBtn = button("Record calm milestone", async () => {
+			const client = getClient(opts);
+			const saveMs = resolveMethod(client, "recordMilestone", "v4MilestoneRecord");
+			if (!(isClientLive(opts) && saveMs)) {
+				statusEl.replaceChildren(textNode("p", OFFLINE, { className: "quiet" }));
+				notify(opts, OFFLINE);
+				return;
+			}
+			const title = String(milestoneTitleInput?.value ?? milestoneTitleDraft ?? "").trim();
+			const domain = String(milestoneDomainInput?.value ?? milestoneDomainDraft ?? "").trim() || "general";
+			if (!title) {
+				const errMsg = "Enter a milestone title to record.";
+				statusEl.replaceChildren(textNode("p", errMsg, { className: "quiet" }));
+				notify(opts, errMsg);
+				return;
+			}
+			try {
+				const res = await saveMs({
+					title,
+					domain
+				});
+				const getStatus = resolveMethod(client, "getSideTasksStatus", "v4SideTasksStatus");
+				if (getStatus) try {
+					applyStatusResponse(await getStatus());
+				} catch {
+					const item = res?.milestone ?? {
+						milestone_id: res?.milestone_id ?? "ms",
+						title,
+						domain
+					};
+					currentMilestones = [...currentMilestones, item];
+					renderMilestones(currentMilestones);
+				}
+				else {
+					const item = res?.milestone ?? {
+						milestone_id: res?.milestone_id ?? "ms",
+						title,
+						domain
+					};
+					currentMilestones = Array.isArray(res?.milestones) ? res.milestones : [...currentMilestones, item];
+					renderMilestones(currentMilestones);
+				}
+				const msg = "Recorded calm milestone: " + title + " (" + domain + ").";
+				statusEl.replaceChildren(textNode("p", msg, { className: "quiet" }));
+				notify(opts, msg);
+			} catch (e) {
+				const msg = String(e?.message ?? e);
+				statusEl.replaceChildren(textNode("p", msg));
+				notify(opts, msg);
+			}
+		});
+		saveMilestoneBtn.id = "hgMilestoneSaveBtn";
+		const live = isClientLive(opts);
+		statusEl.replaceChildren(textNode("p", live ? "Press Refresh side tasks & milestones to inspect W10 tasks, local mail drafts, and milestones." : OFFLINE, { className: "quiet" }));
+		renderSideTasks([], true, [], live ? "Press Refresh side tasks & milestones to load isolated side tasks." : OFFLINE);
+		renderMilestones([], live ? "Press Refresh side tasks & milestones to load calm milestones." : OFFLINE);
+		function panel() {
+			section.replaceChildren(h("Isolated Side-Tasks, Local Mail Drafts & Milestones (W10 · R2)"), p("Runs isolated local side queries, organizes offline draft mail locally, and records calm personal milestones.", "quiet"), mailNotice, row(refreshBtn), statusEl, h("W10 Isolated Side-Task"), queryRow, row(runSideTaskBtn), sideTaskOut, h("Calm Milestones"), milestoneTitleRow, milestoneDomainRow, row(saveMilestoneBtn), milestonesOut);
+			return [section];
+		}
+		return { panel };
+	}
+	var createFoundryPanel = buildFoundryPanel;
+	var createPublishPanel = buildPublishPanel;
+	var createSideTaskPanel = buildSideTaskPanel;
 	// interface/genesis/places.mjs
 	var keyOf = (s) => s[0].toUpperCase() + s.slice(1);
 	var names = {
@@ -16376,6 +17037,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		coverage: "Coverage & Schedule",
 		reforge: "Bounded Reforge (W15)",
 		mesh: "Device Mesh & Slots",
+		foundry: "Adapter Foundry & MS3",
+		publish: "W12 Coverage & Publish",
+		sidetask: "Side-Tasks & Milestones",
 		help: "Guide",
 		setup: "First steps",
 		sleep: "Rest",
@@ -16423,6 +17087,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const coveragePanel = createCoveragePanel(api);
 		const reforgePanel = createReforgePanel(api);
 		const meshPanel = createMeshPanel(api);
+		const foundryPanel = createFoundryPanel(api);
+		const publishPanel = createPublishPanel(api);
+		const sideTaskPanel = createSideTaskPanel(api);
 		const back = [];
 		let number = "", message = restored("message", readText, "");
 		let step = restored("step", (s) => {
@@ -16471,7 +17138,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				h("Appearance"),
 				row(link("hold"), link("forge"), link("map"), link("packs"), link("text")),
 				h("On this device"),
-				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
+				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
 				p("No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.", "quiet"),
 				el("details", {}, el("summary", {}, "Local storage and permissions"), rest.settings(), p("Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself."), button("Forget saved drafts", () => {
 					if (!confirm("Remove both saved message and work drafts from this browser? Open working copies will remain.")) return;
@@ -17250,6 +17917,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			if (key === "coverage") return coveragePanel.panel();
 			if (key === "reforge") return reforgePanel.panel();
 			if (key === "mesh") return meshPanel.panel();
+			if (key === "foundry") return foundryPanel.panel();
+			if (key === "publish") return publishPanel.panel();
+			if (key === "sidetask") return sideTaskPanel.panel();
 			const liveCoord = !!api.coordinator?.isLive?.();
 			return [
 				h("Try a sentence"),
@@ -32774,6 +33444,35 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				}
 			}),
 			getOpsInstallStatus: () => req("/api/v4/ops/install-status"),
+			getCoverageW12: () => req("/api/v4/coverage/w12"),
+			runCoverageW12: (body = {}) => req("/api/v4/coverage/w12/run", {
+				method: "POST",
+				body
+			}),
+			getPublishPreview: () => req("/api/v4/publish/preview"),
+			stagePublishBundle: (body = {}) => req("/api/v4/publish/stage", {
+				method: "POST",
+				body
+			}),
+			getFoundryAdapters: () => req("/api/v4/foundry/adapters"),
+			getCompoundingStatus: () => req("/api/v4/compounding/status"),
+			runCompoundingCycle: (body = {}) => req("/api/v4/compounding/run", {
+				method: "POST",
+				body
+			}),
+			getSideTasksStatus: () => req("/api/v4/sidetasks/status"),
+			runSideTask: (body = {}) => req("/api/v4/sidetasks/run", {
+				method: "POST",
+				body
+			}),
+			groupOfflineMail: (body = {}) => req("/api/v4/mail/group", {
+				method: "POST",
+				body
+			}),
+			recordMilestone: (body = {}) => req("/api/v4/milestones/record", {
+				method: "POST",
+				body
+			}),
 			appsList: () => req("/api/apps"),
 			aguiSnapshot: () => req("/api/agui/snapshot"),
 			connectAgUiEvents(onEvent, { lastSeq, onError, reconnectMs = 0 } = {}) {
@@ -33390,7 +34089,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			projection: ["explain", "Public projection registry and verifier calibration floors."],
 			coverage: ["explain", "W09c capability coverage smoke, schedule dependency gate, and recipe graph."],
 			reforge: ["explain", "W15 bounded Reforge proposals, R3 grant verification, and 1-step rollback."],
-			mesh: ["explain", "W14 device mesh pairing, worker leases, and W07a cosmetic slot editor."]
+			mesh: ["explain", "W14 device mesh pairing, worker leases, and W07a cosmetic slot editor."],
+			foundry: ["explain", "W13 LoRA adapter foundry and W08a MS3 compounding evaluation harness."],
+			publish: ["explain", "W12 26-capability smoke coverage and W07c local publication staging."],
+			sidetask: ["explain", "W10 isolated side-tasks, R2 offline mail drafts, and calm X51 milestones."]
 		}[key] || ["navigate", "Choose a setting or a place."];
 		signal(type, phrase, {
 			value: panels.step / 4,
@@ -33471,7 +34173,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			projection: 1,
 			coverage: 1,
 			reforge: 1,
-			mesh: 1
+			mesh: 1,
+			foundry: 1,
+			publish: 1,
+			sidetask: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
 			hold.rest?.("stop");

@@ -35,14 +35,25 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "RecipeNotFoundError": (".recipe_graph", "RecipeNotFoundError"),
     "StaleRecipeError": (".recipe_graph", "StaleRecipeError"),
     "diff_recipes": (".recipe_graph", "diff_recipes"),
+    "CompoundingCase": (".compounding_harness", "CompoundingCase"),
+    "CompoundingGrantError": (".compounding_harness", "CompoundingGrantError"),
+    "CompoundingHarnessStore": (".compounding_harness", "CompoundingHarnessStore"),
+    "CompoundingRefused": (".compounding_harness", "CompoundingRefused"),
+    "DOMAIN_COMPOUNDING_PROMOTE": (".compounding_harness", "DOMAIN_COMPOUNDING_PROMOTE"),
+    "TransformRecipe": (".compounding_harness", "TransformRecipe"),
+    "builtin_unseen_date_normalization_cases": (".compounding_harness", "builtin_unseen_date_normalization_cases"),
+    "sign_compounding_grant": (".compounding_harness", "sign_compounding_grant"),
 }
 
 __all__ = [
-    "AnkiConnectAdapter", "ComponentNode", "Correction", "CyclicGraphError", "Decision",
-    "LockedPositionViolation", "Recipe", "RecipeGraph", "RecipeGraphRegistry", "RecipeNotFoundError",
-    "RecursiveLearner", "ScaffoldLedger", "SealedHoldout", "Signer", "StaleRecipeError",
-    "TutorSession", "VALID_ACTIVITIES", "compare_against_null_arm", "compare_topologies",
-    "diff_recipes", "enforce_mode_activity", "optimize_recipe", "split_corrections", "verify_answer",
+    "AnkiConnectAdapter", "ComponentNode", "CompoundingCase", "CompoundingGrantError",
+    "CompoundingHarnessStore", "CompoundingRefused", "Correction", "CyclicGraphError",
+    "DOMAIN_COMPOUNDING_PROMOTE", "Decision", "LockedPositionViolation", "Recipe",
+    "RecipeGraph", "RecipeGraphRegistry", "RecipeNotFoundError", "RecursiveLearner",
+    "ScaffoldLedger", "SealedHoldout", "Signer", "StaleRecipeError", "TransformRecipe",
+    "TutorSession", "VALID_ACTIVITIES", "builtin_unseen_date_normalization_cases",
+    "compare_against_null_arm", "compare_topologies", "diff_recipes", "enforce_mode_activity",
+    "optimize_recipe", "sign_compounding_grant", "split_corrections", "verify_answer",
 ]
 
 

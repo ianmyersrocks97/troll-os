@@ -23,6 +23,7 @@ import io
 import json
 import os
 import re
+import secrets
 import tarfile
 import tempfile
 import time
@@ -84,6 +85,9 @@ class IntegrityError(WindowsOpsError):
 
 class ExportRequiredError(WindowsOpsError, PermissionError):
     """B17 graceful-exit guard: refusing to erase user data without export_verified=True."""
+
+
+ExportGuardError = ExportRequiredError
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -411,13 +415,78 @@ def _relative_subdir(parent: Path, child: Path | None) -> str | None:
         return None
 
 
-def _verify_export_receipt(export_receipt_path: str | Path | None) -> Path:
-    """Verify an on-disk B17 export receipt (non-symlink JSON + digest verification if present)."""
+def _is_same_or_inside(candidate: Path, root: Path | None) -> bool:
+    """Return True if candidate equals root or resides anywhere inside root."""
+    if root is None:
+        return False
+    cand_norm = Path(os.path.normcase(str(candidate.resolve(strict=False))))
+    root_norm = Path(os.path.normcase(str(root.resolve(strict=False))))
+    try:
+        cand_norm.relative_to(root_norm)
+        return True
+    except ValueError:
+        return False
+
+
+def _preflight_scan_tree(root: Path, *, label: str) -> list[Path]:
+    """Recursively scan a directory tree with _reject_links and _assert_safe_target before any deletion."""
+    _assert_safe_target(root, label=label)
+    _reject_links(root)
+    if not root.exists():
+        return []
+    if root.is_symlink() or _is_link(root):
+        raise ProtectedPathError(f"refusing symlink/junction {label}: {root}")
+    regular_files: list[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        cur = Path(dirpath)
+        _reject_links(cur)
+        _assert_safe_target(cur, label=label)
+        for dname in dirnames:
+            dpath = cur / dname
+            if dpath.is_symlink() or _is_link(dpath):
+                raise ProtectedPathError(f"refusing symlink/junction inside {label}: {dpath}")
+            _reject_links(dpath)
+            _assert_safe_target(dpath, label=label)
+        for fname in filenames:
+            fpath = cur / fname
+            if fpath.is_symlink() or _is_link(fpath):
+                raise ProtectedPathError(f"refusing symlink/junction inside {label}: {fpath}")
+            _reject_links(fpath)
+            _assert_safe_target(fpath, label=label)
+            if fpath.is_file():
+                regular_files.append(fpath)
+    regular_files.sort()
+    return regular_files
+
+
+def _verify_export_receipt(
+    export_receipt_path: str | Path | None,
+    *,
+    target_root: Path | None = None,
+    data_root: Path | None = None,
+    data_files: list[Path] | None = None,
+    install_receipt: dict[str, Any] | None = None,
+) -> Path:
+    """Verify an on-disk external B17 export receipt and bind it to actual data_dir contents."""
     if export_receipt_path is None:
         raise ExportRequiredError(
             "B17 graceful-exit violation: export_receipt_path is required when preserve_user_data=False"
         )
     receipt_file = _assert_safe_target(export_receipt_path, label="export_receipt_path")
+    receipt_dir = receipt_file.parent
+
+    # Blocking #6: refuse export receipt or export directory inside target_dir or data_dir
+    # so uninstall can never wipe its own backup.
+    for forbidden_label, forbidden_root in (("target_dir", target_root), ("data_dir", data_root)):
+        if _is_same_or_inside(receipt_file, forbidden_root):
+            raise ProtectedPathError(
+                f"B17 export receipt may not reside inside {forbidden_label}: {receipt_file}"
+            )
+        if _is_same_or_inside(receipt_dir, forbidden_root):
+            raise ProtectedPathError(
+                f"B17 export directory may not reside inside {forbidden_label}: {receipt_dir}"
+            )
+
     if not receipt_file.is_file():
         raise ExportRequiredError(f"B17 export receipt file not found: {receipt_file}")
     try:
@@ -459,7 +528,17 @@ def _verify_export_receipt(export_receipt_path: str | Path | None) -> Path:
             "(expected verify.ok=True, ok=True+sha256, or schema+files)"
         )
 
-    receipt_dir = receipt_file.parent
+    receipt_dir_resolved = receipt_dir.resolve(strict=False)
+    receipt_file_resolved = receipt_file.resolve(strict=False)
+    verified_file_digests = 0
+    verified_exported_hashes: set[str] = set()
+
+    def _assert_external_export_file(exported_path: Path, desc: str) -> None:
+        for forbidden_label, forbidden_root in (("target_dir", target_root), ("data_dir", data_root)):
+            if _is_same_or_inside(exported_path, forbidden_root):
+                raise ProtectedPathError(
+                    f"B17 exported file ({desc}) may not reside inside {forbidden_label}: {exported_path}"
+                )
 
     # Recompute artifact sha256 if sha256 and an artifact path are both present.
     if sha_val is not None:
@@ -480,49 +559,140 @@ def _verify_export_receipt(export_receipt_path: str | Path | None) -> Path:
                     artifact = _ensure_under_root(receipt_dir, clean_rel)
                 else:
                     artifact = _assert_safe_target(ref_path, label=path_key)
+                    if receipt_dir_resolved not in artifact.parents:
+                        raise ExportRequiredError(
+                            f"B17 export receipt {path_key}={ref!r} must reside inside receipt directory"
+                        )
+                _assert_external_export_file(artifact, path_key)
+                if artifact.resolve(strict=False) == receipt_file_resolved:
+                    raise ExportRequiredError(
+                        f"B17 export receipt {path_key} may not reference the receipt itself"
+                    )
                 if not artifact.is_file() or _sha256_file(artifact) != expected_sha:
                     raise ExportRequiredError(
                         f"B17 export receipt digest mismatch for {path_key}={ref!r}"
                     )
+                verified_file_digests += 1
+                verified_exported_hashes.add(expected_sha)
 
-    # Recompute per-file digests when 'files' contains SHA-256 entries.
-    if isinstance(files_val, dict):
-        for rel, digest in files_val.items():
-            try:
-                clean_rel = _validate_rel_member(rel)
-            except UnsafeArchiveError as exc:
-                raise ExportRequiredError(f"B17 export receipt has unsafe file entry {rel!r}") from exc
-            if not isinstance(digest, str) or not SHA256_RE.match(digest.strip().lower()):
-                raise ExportRequiredError(f"B17 export receipt has invalid digest for {rel!r}")
-            entry_path = _ensure_under_root(receipt_dir, clean_rel)
-            if not entry_path.is_file() or _sha256_file(entry_path) != digest.strip().lower():
-                raise ExportRequiredError(
-                    f"B17 export file missing or SHA-256 mismatch: {clean_rel!r}"
-                )
-    elif isinstance(files_val, list):
-        for item in files_val:
-            if isinstance(item, dict):
-                rel = item.get("path") if "path" in item else item.get("name")
+    # Recompute per-file digests when 'files' is present; reject unhashed string-only entries.
+    if "files" in doc and files_val is not None:
+        if isinstance(files_val, dict):
+            for rel, digest in files_val.items():
                 try:
                     clean_rel = _validate_rel_member(rel)
                 except UnsafeArchiveError as exc:
                     raise ExportRequiredError(f"B17 export receipt has unsafe file entry {rel!r}") from exc
-                item_sha = item.get("sha256")
-                if item_sha is not None:
+                if not isinstance(digest, str) or not SHA256_RE.match(digest.strip().lower()):
+                    raise ExportRequiredError(f"B17 export receipt has invalid digest for {rel!r}")
+                entry_path = _ensure_under_root(receipt_dir, clean_rel)
+                _assert_external_export_file(entry_path, clean_rel)
+                if entry_path.resolve(strict=False) == receipt_file_resolved:
+                    raise ExportRequiredError(
+                        "B17 export receipt 'files' may not reference the receipt itself"
+                    )
+                expected_hex = digest.strip().lower()
+                if not entry_path.is_file() or _sha256_file(entry_path) != expected_hex:
+                    raise ExportRequiredError(
+                        f"B17 export file missing or SHA-256 mismatch: {clean_rel!r}"
+                    )
+                verified_file_digests += 1
+                verified_exported_hashes.add(expected_hex)
+        elif isinstance(files_val, list):
+            for item in files_val:
+                if isinstance(item, dict):
+                    rel = item.get("path") if "path" in item else item.get("name")
+                    try:
+                        clean_rel = _validate_rel_member(rel)
+                    except UnsafeArchiveError as exc:
+                        raise ExportRequiredError(f"B17 export receipt has unsafe file entry {rel!r}") from exc
+                    item_sha = item.get("sha256")
                     if not isinstance(item_sha, str) or not SHA256_RE.match(item_sha.strip().lower()):
-                        raise ExportRequiredError(f"B17 export receipt has invalid digest for {clean_rel!r}")
+                        raise ExportRequiredError(
+                            f"B17 export receipt missing or invalid sha256 digest for {clean_rel!r}"
+                        )
                     entry_path = _ensure_under_root(receipt_dir, clean_rel)
-                    if not entry_path.is_file() or _sha256_file(entry_path) != item_sha.strip().lower():
+                    _assert_external_export_file(entry_path, clean_rel)
+                    if entry_path.resolve(strict=False) == receipt_file_resolved:
+                        raise ExportRequiredError(
+                            "B17 export receipt 'files' may not reference the receipt itself"
+                        )
+                    expected_hex = item_sha.strip().lower()
+                    if not entry_path.is_file() or _sha256_file(entry_path) != expected_hex:
                         raise ExportRequiredError(
                             f"B17 export file missing or SHA-256 mismatch: {clean_rel!r}"
                         )
-            elif isinstance(item, str):
-                try:
-                    _validate_rel_member(item)
-                except UnsafeArchiveError as exc:
-                    raise ExportRequiredError(f"B17 export receipt has unsafe file entry {item!r}") from exc
-            else:
-                raise ExportRequiredError("B17 export receipt 'files' list contains invalid entry")
+                    verified_file_digests += 1
+                    verified_exported_hashes.add(expected_hex)
+                elif isinstance(item, str):
+                    raise ExportRequiredError(
+                        f"B17 export receipt unhashed string file entry refused: {item!r}"
+                    )
+                else:
+                    raise ExportRequiredError("B17 export receipt 'files' list contains invalid entry")
+        else:
+            raise ExportRequiredError("B17 export receipt 'files' must be a mapping or list of hashed entries")
+
+    if verified_file_digests < 1:
+        raise ExportRequiredError(
+            "B17 export receipt must verify at least one on-disk exported file SHA-256 digest"
+        )
+
+    # Important #2: bind optional install_id / source_data_dir metadata and require every
+    # regular file currently in data_dir to have its exact SHA-256 present in the verified export.
+    if "install_id" in doc and doc["install_id"] is not None:
+        exp_install_id = doc["install_id"]
+        if not isinstance(exp_install_id, str) or not exp_install_id.strip():
+            raise ExportRequiredError("B17 export receipt has invalid install_id")
+        if install_receipt is not None and install_receipt.get("install_id"):
+            if exp_install_id.strip() != str(install_receipt["install_id"]).strip():
+                raise ExportRequiredError(
+                    "B17 export receipt install_id does not match install_receipt.json"
+                )
+
+    if "source_data_dir" in doc and doc["source_data_dir"] is not None:
+        raw_src_dir = doc["source_data_dir"]
+        if not isinstance(raw_src_dir, str) or not raw_src_dir.strip():
+            raise ExportRequiredError("B17 export receipt has invalid source_data_dir")
+        try:
+            src_dir_resolved = _assert_safe_target(raw_src_dir, label="source_data_dir")
+        except ProtectedPathError as exc:
+            raise ExportRequiredError(
+                f"B17 export receipt has unsafe source_data_dir: {raw_src_dir!r}"
+            ) from exc
+        expected_data_root = data_root
+        if (
+            expected_data_root is None
+            and install_receipt is not None
+            and isinstance(install_receipt.get("data_dir"), str)
+            and install_receipt["data_dir"].strip()
+        ):
+            expected_data_root = Path(install_receipt["data_dir"]).resolve(strict=False)
+        if expected_data_root is not None:
+            if os.path.normcase(str(src_dir_resolved)) != os.path.normcase(
+                str(expected_data_root.resolve(strict=False))
+            ):
+                raise ExportRequiredError(
+                    "B17 export receipt source_data_dir does not match data_dir"
+                )
+
+    if data_files is not None:
+        for df in data_files:
+            if df.is_symlink() or _is_link(df):
+                raise ProtectedPathError(f"refusing symlink/junction in data_dir: {df}")
+            if not df.is_file():
+                continue
+            df_sha = _sha256_file(df)
+            if df_sha not in verified_exported_hashes:
+                rel_label = (
+                    df.relative_to(data_root).as_posix()
+                    if data_root is not None and _is_same_or_inside(df, data_root)
+                    else str(df)
+                )
+                raise ExportRequiredError(
+                    f"B17 export receipt does not cover user data file {rel_label!r} "
+                    f"(sha256={df_sha} not found in verified external export)"
+                )
 
     return receipt_file
 
@@ -602,8 +772,10 @@ class PortableInstallManager:
                 installed_dirs.add(rel_parent.as_posix())
                 rel_parent = rel_parent.parent
 
+        install_id = f"inst_{secrets.token_hex(8)}"
         receipt = {
             "schema": RECEIPT_SCHEMA,
+            "install_id": install_id,
             "installed_at": time.time(),
             "archive_name": arch.name,
             "archive_sha256": archive_sha,
@@ -624,6 +796,7 @@ class PortableInstallManager:
 
         return {
             "ok": True,
+            "install_id": install_id,
             "target_dir": str(target_root),
             "data_dir": str(data_root) if data_root is not None else None,
             "receipt_path": str(receipt_path),
@@ -785,8 +958,14 @@ class PortableInstallManager:
             or receipt.get("manifest_sha256") != manifest_sha
         )
         if receipt_needs_write:
+            preserved_install_id = (
+                str(receipt["install_id"])
+                if receipt and isinstance(receipt.get("install_id"), str) and receipt["install_id"].strip()
+                else f"inst_{secrets.token_hex(8)}"
+            )
             new_receipt = {
                 "schema": RECEIPT_SCHEMA,
+                "install_id": preserved_install_id,
                 "installed_at": receipt.get("installed_at", time.time()) if receipt else time.time(),
                 "repaired_at": time.time(),
                 "archive_name": arch.name,
@@ -829,13 +1008,10 @@ class PortableInstallManager:
     ) -> dict[str, Any]:
         """Cleanly remove every installed file recorded in install_receipt.json (B17 safe)."""
         target_root = _assert_safe_target(target_dir, label="target_dir")
-        verified_export_receipt: Path | None = None
-        if not preserve_user_data:
-            if not export_verified:
-                raise ExportRequiredError(
-                    "B17 graceful-exit violation: refusing to remove user data without export_verified=True"
-                )
-            verified_export_receipt = _verify_export_receipt(export_receipt_path)
+        if not preserve_user_data and not export_verified:
+            raise ExportRequiredError(
+                "B17 graceful-exit violation: refusing to remove user data without export_verified=True"
+            )
 
         receipt = self._load_receipt(target_root)
         if receipt is None:
@@ -856,17 +1032,23 @@ class PortableInstallManager:
                 )
             _ensure_under_root(target_root, nested_data_prefix)
 
-        removed_files: list[str] = []
-        candidate_dirs: set[Path] = set()
+        # Important #1: Pre-flight recursive link & safety scan of BOTH target_dir and data_dir
+        # BEFORE unlinking or removing ANY file (including app files and install_receipt.json).
+        _preflight_scan_tree(target_root, label="target_dir")
+        data_dir_regular_files = (
+            _preflight_scan_tree(data_root, label="data_dir")
+            if (data_root is not None and data_root.exists())
+            else []
+        )
 
+        # Validate every target path & candidate directory before touching disk.
+        planned_file_targets: list[tuple[str, Path]] = []
+        candidate_dirs: set[Path] = set()
         for rel in expected_files:
             dest = _ensure_under_root(target_root, rel)
-            if dest.exists():
-                if dest.is_symlink() or _is_link(dest):
-                    raise ProtectedPathError(f"refusing to unlink symlink/junction: {dest}")
-                if dest.is_file():
-                    dest.unlink()
-                    removed_files.append(rel)
+            if dest.exists() and (dest.is_symlink() or _is_link(dest)):
+                raise ProtectedPathError(f"refusing to unlink symlink/junction: {dest}")
+            planned_file_targets.append((rel, dest))
             cur = dest.parent
             while cur != target_root and target_root in cur.parents:
                 candidate_dirs.add(cur)
@@ -878,6 +1060,29 @@ class PortableInstallManager:
                 candidate_dirs.add(dpath)
 
         receipt_path = target_root / RECEIPT_NAME
+        _reject_links(receipt_path)
+
+        # Blocking #6 & Important #2: Verify external B17 export receipt and bind to actual
+        # data_dir contents BEFORE deleting a single file.
+        verified_export_receipt: Path | None = None
+        if not preserve_user_data:
+            verified_export_receipt = _verify_export_receipt(
+                export_receipt_path,
+                target_root=target_root,
+                data_root=data_root,
+                data_files=data_dir_regular_files,
+                install_receipt=receipt,
+            )
+
+        removed_files: list[str] = []
+        for rel, dest in planned_file_targets:
+            if dest.exists():
+                if dest.is_symlink() or _is_link(dest):
+                    raise ProtectedPathError(f"refusing to unlink symlink/junction: {dest}")
+                if dest.is_file():
+                    dest.unlink()
+                    removed_files.append(rel)
+
         if receipt_path.exists():
             receipt_path.unlink()
 
@@ -995,6 +1200,7 @@ class PortableInstallManager:
 
 __all__ = [
     "DATA_CLASS_MAX",
+    "ExportGuardError",
     "ExportRequiredError",
     "HANDSFREE_LEVEL",
     "IntegrityError",

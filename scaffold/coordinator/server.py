@@ -2882,6 +2882,10 @@ def create_app(
         "slot_labels": None,
         "device_mesh": None,
         "windows_ops": None,
+        "w12_smoke": None,
+        "adapter_foundry": None,
+        "compounding": None,
+        "sidetasks": None,
     }
 
     def _on_hub_event_for_agui(ev: dict[str, Any]) -> None:
@@ -3094,6 +3098,54 @@ def create_app(
                 from scaffold.v4_governance.windows_ops import PortableInstallManager
                 _lazy["windows_ops"] = PortableInstallManager()
             return _lazy["windows_ops"]
+
+    def _get_v4_w12_smoke():
+        with _forge_lock:
+            if _lazy["w12_smoke"] is None:
+                from scaffold.v4_governance.capability_smoke_w12 import W12CoverageSmokeStore
+                _lazy["w12_smoke"] = W12CoverageSmokeStore(state_root / "v4_capability_smoke_w12.sqlite")
+            return _lazy["w12_smoke"]
+
+    def _load_w12_publish_inputs():
+        if _is_guest_active():
+            return None, None
+        smoke_db = state_root / "v4_capability_smoke_w12.sqlite"
+        tip_anchor = state_root / "v4_capability_smoke_w12.sqlite.tip_anchor"
+        with _forge_lock:
+            smoke_exists = smoke_db.exists()
+            anchor_exists = tip_anchor.exists()
+            if smoke_exists and smoke_db.stat().st_size == 0:
+                raise HTTPException(status_code=503, detail="W12 coverage store is empty/corrupt")
+            if _lazy["w12_smoke"] is None and not smoke_exists and not anchor_exists:
+                return None, None
+            store = _get_v4_w12_smoke()
+            return store.to_flat_projection_overrides(), store.evidence_index()
+
+    def _get_v4_adapter_foundry():
+        with _forge_lock:
+            if _lazy["adapter_foundry"] is None:
+                from scaffold.gateway.adapter_foundry import AdapterFoundryRegistry
+                ks = _get_v4_keys()
+                _lazy["adapter_foundry"] = AdapterFoundryRegistry(
+                    state_root / "v4_adapter_foundry.sqlite",
+                    user_verifier=ks["user_verifier"],
+                    store_verifier=ks["store_verifier"],
+                )
+            return _lazy["adapter_foundry"]
+
+    def _get_v4_compounding():
+        with _forge_lock:
+            if _lazy["compounding"] is None:
+                from scaffold.learning.compounding_harness import CompoundingHarnessStore
+                _lazy["compounding"] = CompoundingHarnessStore(state_root / "v4_compounding.sqlite")
+            return _lazy["compounding"]
+
+    def _get_stage6_sidetasks():
+        with _stage6_lock:
+            if _lazy["sidetasks"] is None:
+                from scaffold.stage6.side_tasks_and_drafts import SideTaskAndDraftStore
+                _lazy["sidetasks"] = SideTaskAndDraftStore(state_root / "stage6_sidetasks.sqlite")
+            return _lazy["sidetasks"]
 
     def _is_stop_latched() -> bool:
         mm = open_membrane()
@@ -5499,6 +5551,459 @@ def create_app(
             "protected_roots": list(PROTECTED_ROOT_PATTERNS),
             **res,
         }
+
+    # --- Focus 12: W12 Full Coverage Smoke, W07c Sanitized Projection Publisher, W13 Adapter Foundry, W08a MS3 Compounding, W10 Side-Tasks, Rank 24 Mail Drafts, Rank 16 Calm Milestones ---
+    @app.get("/api/v4/coverage/w12")
+    async def v4_coverage_w12_status():
+        if _is_guest_active():
+            from scaffold.v4_governance.capability_smoke_w12 import (
+                ALL_CAPABILITY_IDS,
+                ALL_SYSTEM_AREA_IDS,
+                CAPABILITY_NAMES,
+                SYSTEM_AREA_NAMES,
+            )
+            return {
+                "ok": True,
+                "capabilities": [{"id": cid, "name": CAPABILITY_NAMES[cid], "readiness": "UNKNOWN"} for cid in ALL_CAPABILITY_IDS],
+                "system_areas": [{"id": sid, "name": SYSTEM_AREA_NAMES[sid], "readiness": "UNKNOWN"} for sid in ALL_SYSTEM_AREA_IDS],
+                "summary": {
+                    "total_capabilities": len(ALL_CAPABILITY_IDS),
+                    "capabilities_smoke_passed": 0,
+                    "total_system_areas": len(ALL_SYSTEM_AREA_IDS),
+                    "system_areas_smoke_passed": 0,
+                    "total_cases_run": 0,
+                    "model_calls": 0,
+                },
+                "model_calls": 0,
+            }
+        try:
+            return _get_v4_w12_smoke().latest_status()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"W12 coverage store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/coverage/w12/run")
+    async def v4_coverage_w12_run(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot trigger W12 coverage smoke runs")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot run W12 coverage writes")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before running W12 coverage")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=32_768)
+        extra_keys = {k for k in body.keys() if k != "targets"}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        targets = body.get("targets")
+        if targets is not None:
+            if not isinstance(targets, list) or not all(isinstance(t, str) for t in targets):
+                raise HTTPException(status_code=400, detail="targets must be a list of strings or null")
+        from scaffold.v4_governance.capability_smoke_w12 import TamperDetectedError
+        try:
+            store = _get_v4_w12_smoke()
+            store.run_smoke(targets=targets)
+            latest = store.latest_status()
+            return {"ok": True, **latest}
+        except (sqlite3.Error, OSError, TamperDetectedError) as exc:
+            raise HTTPException(status_code=503, detail=f"W12 coverage store error: {type(exc).__name__}") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/publish/preview")
+    async def v4_publish_preview(release_id: str = "focus12-dev"):
+        from scaffold.v4_governance.capability_smoke_w12 import TamperDetectedError
+        from scaffold.v4_governance.projection_publisher import (
+            PublicationError,
+            build_publication_bundle,
+            validate_projection_export_rules,
+        )
+        try:
+            overrides, ev_index = _load_w12_publish_inputs()
+            bundle = build_publication_bundle(
+                status_overrides=overrides,
+                evidence_index=ev_index,
+                release_id=release_id,
+            )
+            validation = validate_projection_export_rules(
+                bundle["projection"],
+                evidence_index=ev_index,
+                status_overrides=overrides,
+            )
+            return {
+                "ok": True,
+                "projection": bundle["projection"],
+                "validation": validation,
+                "export_rules_ok": bool(validation.get("ok") and not validation.get("errors")),
+                "release_id": bundle["release_id"],
+                "bundle_sha256": bundle["bundle_sha256"],
+                "manifest_sha256": bundle["manifest_sha256"],
+            }
+        except HTTPException:
+            raise
+        except (sqlite3.Error, OSError, TamperDetectedError) as exc:
+            raise HTTPException(status_code=503, detail=f"W12 coverage store error: {type(exc).__name__}") from exc
+        except (PublicationError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"publication preview error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/publish/stage")
+    async def v4_publish_stage(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot stage public projection bundles")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot stage publication bundles")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before staging publication")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("release_id", "source_head")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        release_id = body.get("release_id") or "focus12-dev"
+        source_head = body.get("source_head")
+        if not isinstance(release_id, str) or (source_head is not None and not isinstance(source_head, str)):
+            raise HTTPException(status_code=400, detail="release_id must be a string and source_head string or null")
+        from scaffold.v4_governance.capability_smoke_w12 import TamperDetectedError
+        from scaffold.v4_governance.projection_publisher import (
+            PublicationContainmentError,
+            PublicationError,
+            PublicationSanitizationError,
+            stage_publication_bundle,
+        )
+        try:
+            overrides, ev_index = _load_w12_publish_inputs()
+            staging_dir = (state_root / "v4_publish_stage").resolve()
+            staging_dir.mkdir(parents=True, exist_ok=True)
+            res = stage_publication_bundle(
+                staging_dir,
+                status_overrides=overrides,
+                evidence_index=ev_index,
+                source_head=source_head,
+                release_id=release_id,
+            )
+            return {
+                "ok": True,
+                "staged_dir": str(staging_dir),
+                "manifest_sha256": res["manifest_sha256"],
+                "bundle_sha256": res.get("bundle_sha256"),
+                "files": res["files"],
+            }
+        except (sqlite3.Error, OSError, TamperDetectedError) as exc:
+            raise HTTPException(status_code=503, detail=f"publication stage I/O error: {type(exc).__name__}") from exc
+        except (PublicationContainmentError, PublicationSanitizationError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (PublicationError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/foundry/adapters")
+    async def v4_foundry_adapters_list(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot inspect adapter foundry as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot inspect owner adapter foundry")
+        try:
+            return _get_v4_adapter_foundry().list_adapters()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"adapter foundry store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/foundry/register")
+    async def v4_foundry_register(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot register LoRA adapters directly")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot register LoRA adapters")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before registering adapters")
+        body = await _read_json_dict(request, max_bytes=32_768)
+        allowed = {
+            "adapter_id", "base_seat_id", "base_model_sha256", "artifact_name",
+            "spdx_license", "adapter_vram_mib", "rank", "target_modules",
+            "eval_receipt_sha256", "trust_remote_code", "base_model_id",
+        }
+        extra_keys = {k for k in body.keys() if k not in allowed}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.gateway.adapter_foundry import (
+            AdapterAdmissionError,
+            AdapterFoundryError,
+            AdapterRefused,
+        )
+        adapter_id = body.get("adapter_id")
+        base_seat_id = body.get("base_seat_id")
+        base_model_sha256 = body.get("base_model_sha256")
+        artifact_name = body.get("artifact_name")
+        spdx_license = body.get("spdx_license")
+        adapter_vram_mib = body.get("adapter_vram_mib")
+        rank = body.get("rank")
+        target_modules = body.get("target_modules")
+        eval_receipt_sha256 = body.get("eval_receipt_sha256")
+        trust_remote_code = body.get("trust_remote_code", False)
+        base_model_id = body.get("base_model_id")
+        if not all(isinstance(v, str) and v for v in (adapter_id, base_seat_id, base_model_sha256, artifact_name, spdx_license, eval_receipt_sha256)):
+            raise HTTPException(status_code=400, detail="required string fields missing")
+        if any(ord(c) < 32 or ord(c) == 127 for c in artifact_name):
+            raise HTTPException(status_code=400, detail="artifact_name must not contain control characters")
+        if artifact_name in (".", "..") or "/" in artifact_name or "\\" in artifact_name or ".." in artifact_name or ":" in artifact_name:
+            raise HTTPException(status_code=403, detail="artifact_name must be a plain filename inside v4_foundry_artifacts")
+        if artifact_name != Path(artifact_name).name:
+            raise HTTPException(status_code=403, detail="artifact_name must be a single basename")
+        if isinstance(adapter_vram_mib, bool) or not isinstance(adapter_vram_mib, (int, float)):
+            raise HTTPException(status_code=400, detail="adapter_vram_mib must be a finite number")
+        if isinstance(rank, bool) or not isinstance(rank, int):
+            raise HTTPException(status_code=400, detail="rank must be an integer")
+        if not isinstance(target_modules, list) or not all(isinstance(m, str) for m in target_modules):
+            raise HTTPException(status_code=400, detail="target_modules must be a list of strings")
+        if not isinstance(trust_remote_code, bool):
+            raise HTTPException(status_code=400, detail="trust_remote_code must be a boolean")
+        if base_model_id is not None and not isinstance(base_model_id, str):
+            raise HTTPException(status_code=400, detail="base_model_id must be a string or null")
+        try:
+            art_root = (state_root / "v4_foundry_artifacts").resolve()
+            art_root.mkdir(parents=True, exist_ok=True)
+            art_path = (art_root / artifact_name).resolve()
+        except OSError as exc:
+            raise HTTPException(status_code=503, detail=f"adapter foundry artifact storage error: {type(exc).__name__}") from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=f"invalid artifact_name: {exc}") from exc
+        try:
+            art_path.relative_to(art_root)
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="artifact path escapes v4_foundry_artifacts") from exc
+        try:
+            rec = _get_v4_adapter_foundry().register_adapter(
+                adapter_id=adapter_id,
+                base_seat_id=base_seat_id,
+                base_model_sha256=base_model_sha256,
+                artifact_path=art_path,
+                spdx_license=spdx_license,
+                adapter_vram_mib=float(adapter_vram_mib),
+                rank=rank,
+                target_modules=target_modules,
+                eval_receipt_sha256=eval_receipt_sha256,
+                actor="user",
+                guest_mode=False,
+                trust_remote_code=trust_remote_code,
+                base_model_id=base_model_id,
+            )
+            return {"ok": True, "adapter": rec}
+        except (AdapterAdmissionError, AdapterRefused, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (AdapterFoundryError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"adapter foundry store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/foundry/promote")
+    async def v4_foundry_promote(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot promote LoRA adapters directly")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot promote LoRA adapters")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before promoting adapters")
+        body = await _read_json_dict(request, max_bytes=32_768)
+        extra_keys = {k for k in body.keys() if k not in ("adapter_id", "grant")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.gateway.adapter_foundry import (
+            AdapterFoundryError,
+            AdapterGrantError,
+            AdapterRefused,
+            AdapterTamperError,
+        )
+        from scaffold.v4_governance.trust_ladder import StoreWriteRejected
+        adapter_id = body.get("adapter_id")
+        grant = body.get("grant")
+        if not isinstance(adapter_id, str) or not adapter_id.strip():
+            raise HTTPException(status_code=400, detail="adapter_id string is required")
+        if not isinstance(grant, dict):
+            raise HTTPException(status_code=403, detail="user-signed Ed25519 promotion grant dict is required")
+        try:
+            rec = _get_v4_adapter_foundry().promote_to_serving(
+                adapter_id=adapter_id.strip(),
+                grant=grant,
+                actor="user",
+                guest_mode=False,
+                stop_latched=False,
+            )
+            return {"ok": True, "adapter": rec}
+        except (AdapterGrantError, AdapterRefused, AdapterTamperError, StoreWriteRejected, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (AdapterFoundryError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"adapter foundry store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/compounding/status")
+    async def v4_compounding_status(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot inspect compounding trials as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot inspect owner compounding trials")
+        try:
+            return _get_v4_compounding().status()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"compounding store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/compounding/run")
+    async def v4_compounding_run(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot run compounding cycles directly")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot run compounding cycles")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before running compounding cycle")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=65_536)
+        allowed = {"domain", "origin_mode", "target_mode", "min_pass_rate", "incumbent_recipe", "candidate_recipe"}
+        extra_keys = {k for k in body.keys() if k not in allowed}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.learning.compounding_harness import (
+            CompoundingRefused,
+            builtin_unseen_date_normalization_cases,
+        )
+        domain = body.get("domain") or "dates_unseen"
+        origin_mode = body.get("origin_mode") or "experiment"
+        target_mode = body.get("target_mode") or "duty"
+        min_pass_rate = body.get("min_pass_rate", 0.8)
+        incumbent_recipe = body.get("incumbent_recipe")
+        candidate_recipe = body.get("candidate_recipe")
+        if not all(isinstance(v, str) for v in (domain, origin_mode, target_mode)):
+            raise HTTPException(status_code=400, detail="domain, origin_mode, and target_mode must be strings")
+        if isinstance(min_pass_rate, bool) or not isinstance(min_pass_rate, (int, float)):
+            raise HTTPException(status_code=400, detail="min_pass_rate must be a finite number")
+        if incumbent_recipe is not None and not isinstance(incumbent_recipe, dict):
+            raise HTTPException(status_code=400, detail="incumbent_recipe must be an object or null")
+        if candidate_recipe is not None and not isinstance(candidate_recipe, dict):
+            raise HTTPException(status_code=400, detail="candidate_recipe must be an object or null")
+        try:
+            trial = _get_v4_compounding().run_compounding_cycle(
+                domain=domain,
+                cases=builtin_unseen_date_normalization_cases(),
+                incumbent_recipe=incumbent_recipe,
+                candidate_recipe=candidate_recipe,
+                origin_mode=origin_mode,
+                target_mode=target_mode,
+                min_pass_rate=float(min_pass_rate),
+                actor="user",
+                guest_mode=False,
+            )
+            return {"ok": True, "trial": trial, "verdict": trial["verdict"]}
+        except (CompoundingRefused, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"compounding store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/sidetasks/status")
+    async def v4_sidetasks_status(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot inspect owner side-tasks/milestones")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot inspect owner side-tasks or milestones")
+        try:
+            return _get_stage6_sidetasks().status()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"sidetasks store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/sidetasks/run")
+    async def v4_sidetasks_run(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot invoke user side-tasks")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot run side-tasks")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before running side-tasks")
+        body = await _read_json_dict(request, max_bytes=131_072)
+        extra_keys = {k for k in body.keys() if k not in ("kind", "payload", "query", "foreground_state")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        kind = body.get("kind")
+        payload = body.get("payload")
+        query = body.get("query")
+        if kind is None and isinstance(query, str) and query.strip():
+            kind = "word_count"
+            payload = query
+        if not isinstance(kind, str) or payload is None:
+            raise HTTPException(status_code=400, detail="kind + payload (or query string) are required")
+        try:
+            store = _get_stage6_sidetasks()
+            res = store.run_side_task(
+                kind=kind,
+                payload=payload,
+                foreground_state=body.get("foreground_state"),
+                stop_latched=False,
+                guest_mode=False,
+                actor="user",
+            )
+            out = {"ok": True, "result": res, "foreground_untouched": bool(res.get("foreground_untouched", True))}
+            if isinstance(query, str):
+                out["query"] = query
+            return out
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"sidetasks store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mail/group")
+    async def v4_mail_group(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot group local messages directly")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot group or draft mail")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before grouping messages")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        extra_keys = {k for k in body.keys() if k != "messages"}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        messages = body.get("messages")
+        if not isinstance(messages, list):
+            raise HTTPException(status_code=400, detail="messages list is required")
+        from scaffold.stage6.side_tasks_and_drafts import group_offline_messages
+        try:
+            res = group_offline_messages(messages)
+            return {"ok": True, **res}
+        except (ValueError, TypeError, IndexError, OverflowError, AttributeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"mail grouping store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/milestones/record")
+    async def v4_milestones_record(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot record personal milestones")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot persist milestones")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before recording milestones")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        allowed = {"domain", "title", "note", "parent_id", "state", "shared_with"}
+        extra_keys = {k for k in body.keys() if k not in allowed}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        domain = body.get("domain")
+        title = body.get("title")
+        note = body.get("note", "")
+        parent_id = body.get("parent_id")
+        state = body.get("state", "planned")
+        shared_with = body.get("shared_with")
+        if not isinstance(domain, str) or not isinstance(title, str) or not isinstance(note, str) or not isinstance(state, str):
+            raise HTTPException(status_code=400, detail="domain, title, note, and state must be strings")
+        if parent_id is not None and not isinstance(parent_id, str):
+            raise HTTPException(status_code=400, detail="parent_id must be a string or null")
+        if shared_with is not None and not isinstance(shared_with, str):
+            raise HTTPException(status_code=400, detail="shared_with must be a string or null")
+        try:
+            ms = _get_stage6_sidetasks().add_milestone(
+                domain=domain,
+                title=title,
+                note=note,
+                parent_id=parent_id,
+                state=state,
+                shared_with=shared_with,
+                actor="user",
+                guest_mode=False,
+                stop_latched=False,
+            )
+            return {"ok": True, "milestone": ms}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"sidetasks store error: {type(exc).__name__}") from exc
 
     return app
 

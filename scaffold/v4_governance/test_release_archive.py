@@ -268,3 +268,69 @@ def test_doctor_release_check_truncated_and_junction_skipped(scratch, monkeypatc
     doctor_inventory.run_inventory([root], out, env={}, release_check=True)
     h_trunc = json.loads((out / "runtime.json").read_text())["extra"]["release_health"]
     assert h_trunc["pass"] is False
+
+
+def test_archive_disables_autocrlf_and_preserves_lf_digests(scratch, monkeypatch):
+    trixie_lf = b'{\n  "suite": "trixie",\n  "packages": ["python3"]\n}\n'
+    wheels_lf = b'{\n  "wheels": ["pyyaml==6.0"]\n}\n'
+    repo = _tiny_repo(
+        scratch / "repo_autocrlf",
+        {
+            "os-image/debian13_desktop/trixie-desktop.lock.json": trixie_lf,
+            "os-image/debian13_desktop/vendor-wheels.lock.json": wheels_lf,
+            "scaffold/pkg/config.json": b'{\n  "ok": true\n}\n',
+        },
+    )
+    # Simulate Git for Windows core.autocrlf=true in the repo config.
+    _git(repo, "config", "core.autocrlf", "true")
+
+    archive_cmds: list[list[str]] = []
+    real_run = subprocess.run
+
+    def spy_run(cmd, *args, **kwargs):
+        if isinstance(cmd, list) and "archive" in cmd:
+            archive_cmds.append(list(cmd))
+        return real_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(ra.subprocess, "run", spy_run)
+
+    out = scratch / "out_autocrlf" / "r.tar.gz"
+    res = ra.build_release_archive(repo, out)
+    assert archive_cmds, "expected git archive to be invoked"
+    for cmd in archive_cmds:
+        pairs = [(cmd[i], cmd[i + 1]) for i in range(len(cmd) - 1) if cmd[i] == "-c"]
+        assert ("-c", "core.autocrlf=false") in pairs
+        assert ("-c", "core.eol=lf") in pairs
+
+    m = res["manifest"]
+    with tarfile.open(out, mode="r:gz") as t:
+        for member in t.getmembers():
+            if not member.isfile() or member.name == ra.MANIFEST_NAME:
+                continue
+            archived_bytes = t.extractfile(member).read()
+            assert b"\r\n" not in archived_bytes, f"unexpected CRLF injected into {member.name}"
+            blob = real_run(
+                ["git", "-C", str(repo), "cat-file", "blob", f"HEAD:{member.name}"],
+                check=True,
+                capture_output=True,
+            ).stdout
+            assert archived_bytes == blob
+            assert m["files"][member.name] == ra._sha(blob)
+
+    assert m["lock_digests"]["os-image/debian13_desktop/trixie-desktop.lock.json"] == ra._sha(trixie_lf)
+    assert m["lock_digests"]["os-image/debian13_desktop/vendor-wheels.lock.json"] == ra._sha(wheels_lf)
+
+
+def test_real_repo_os_locks_match_git_blob_digests():
+    members = ra._archive_members(REPO, list(ra.OS_LOCKS))
+    for rel in ra.OS_LOCKS:
+        assert rel in members
+        archived_bytes, _ = members[rel]
+        assert b"\r\n" not in archived_bytes, f"unexpected CRLF in {rel}"
+        blob = subprocess.run(
+            ["git", "-C", str(REPO), "cat-file", "blob", f"HEAD:{rel}"],
+            check=True,
+            capture_output=True,
+        ).stdout
+        assert archived_bytes == blob
+        assert ra._sha(archived_bytes) == ra._sha(blob)

@@ -261,6 +261,21 @@ def j_f11_routes(c):
     return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
 
 
+# Focus 12 offline UDS smoke routes (additive to F78_ROUTES, F9_F10_ROUTES, and F11_ROUTES; verified inside Debian 13.8 KVM).
+F12_ROUTES = [
+    ("v4_coverage_w12", "GET", "/api/v4/coverage/w12", None, ("ok", "capabilities", "system_areas", "summary"), {"capabilities": list, "system_areas": list, "summary": dict}),
+    ("v4_publish_preview", "GET", "/api/v4/publish/preview", None, ("ok", "projection", "validation", "export_rules_ok"), {"projection": dict, "validation": dict, "export_rules_ok": bool}),
+    ("v4_foundry_adapters", "GET", "/api/v4/foundry/adapters", None, ("ok", "adapters", "hardware_live_trained"), {"adapters": list, "hardware_live_trained": bool}),
+    ("v4_compounding_status", "GET", "/api/v4/compounding/status", None, ("ok", "trials", "summary"), {"trials": list, "summary": dict}),
+    ("v4_sidetasks_status", "GET", "/api/v4/sidetasks/status", None, ("ok", "side_tasks", "milestones", "mail_offline_default"), {"side_tasks": list, "milestones": list, "mail_offline_default": bool}),
+]
+
+
+def j_f12_routes(c):
+    routes, failed = _run_route_checks(c, F12_ROUTES)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -297,6 +312,7 @@ def main(argv=None):
                   ("voice", lambda: j_voice(c)), ("f78_routes", lambda: j_f78_routes(c)),
                   ("f9_f10_routes", lambda: j_f9_f10_routes(c)),
                   ("f11_routes", lambda: j_f11_routes(c)),
+                  ("f12_routes", lambda: j_f12_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]

@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from scaffold.v4_governance.trust_ladder import BadSignatureError, Ed25519Signer
 from scaffold.v4_governance import windows_ops
 from scaffold.v4_governance.windows_ops import (
+    ExportGuardError,
     ExportRequiredError,
     IntegrityError,
     PortableInstallManager,
@@ -29,12 +30,14 @@ from scaffold.v4_governance.windows_ops import (
 )
 from scaffold.v4_runtime import device_mesh
 from scaffold.v4_runtime.device_mesh import (
+    CONSUMED_PACKET_RETENTION_S,
     DOMAIN_DEVICE_PAIR,
     DOMAIN_TASK_PACKET,
     DeviceMeshError,
     DeviceMeshStore,
     DeviceRevokedError,
     HARDWARE_NOTE,
+    MAX_ALLOWED_SKEW_S,
     PairingError,
     StaleLeaseError,
     StopLatchedError,
@@ -532,6 +535,133 @@ class TestDeviceMeshProtocol:
         with pytest.raises(StaleLeaseError, match="expired"):
             store.complete_job("job-exp", "w1", lease["lease_token"], "sha256:r", now_ts=536.0)
 
+    def test_consumed_packets_bounded_pruning_on_accept(self, tmp_path: Path) -> None:
+        db_path = tmp_path / "v4_device_mesh.sqlite"
+        store = DeviceMeshStore(db_path)
+        signer, _, _ = _pair_device(store, device_id="phone-prune", now_ts=900.0)
+
+        # Accept 3 older packets at t=1000, 1050, 1100 and 1 boundary packet at t=1200
+        old_pkts = []
+        for idx, ts in enumerate((1000.0, 1050.0, 1100.0)):
+            pkt = sign_task_packet(
+                signer,
+                packet_id=f"pkt-old-{idx}",
+                task_id="task-prune",
+                step_index=idx,
+                payload={"idx": idx},
+                source_device_id="phone-prune",
+                ts=ts,
+            )
+            assert store.accept_task_packet(pkt, now_ts=ts + 1.0, max_skew_s=300.0)["ok"] is True
+            old_pkts.append(pkt)
+
+        boundary_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-boundary",
+            task_id="task-prune",
+            step_index=3,
+            payload={"idx": 3},
+            source_device_id="phone-prune",
+            ts=1200.0,
+        )
+        assert store.accept_task_packet(boundary_pkt, now_ts=1205.0, max_skew_s=300.0)["ok"] is True
+
+        # Confirm all 4 rows currently exist
+        with sqlite3.connect(str(db_path)) as conn:
+            before_ids = {
+                r[0] for r in conn.execute("SELECT packet_id FROM consumed_packets").fetchall()
+            }
+        assert before_ids == {"pkt-old-0", "pkt-old-1", "pkt-old-2", "pkt-boundary"}
+
+        # Accept a fresh packet at now_ts=1200.0 + CONSUMED_PACKET_RETENTION_S -> cutoff is 1200.0
+        # Rows strictly older than 1200.0 MUST be pruned; boundary (1200.0) and fresh kept!
+        prune_now = 1200.0 + CONSUMED_PACKET_RETENTION_S
+        fresh_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-fresh",
+            task_id="task-prune",
+            step_index=4,
+            payload={"idx": 4},
+            source_device_id="phone-prune",
+            ts=prune_now - 5.0,
+        )
+        assert store.accept_task_packet(fresh_pkt, now_ts=prune_now, max_skew_s=300.0)["ok"] is True
+
+        with sqlite3.connect(str(db_path)) as conn:
+            after_ids = {
+                r[0] for r in conn.execute("SELECT packet_id FROM consumed_packets").fetchall()
+            }
+        assert after_ids == {"pkt-boundary", "pkt-fresh"}
+
+        # Boundary packet still cannot be replayed at t=1500.0 (within 300s skew)
+        with pytest.raises(PairingError, match="task packet replay rejected"):
+            store.accept_task_packet(boundary_pkt, now_ts=1500.0, max_skew_s=300.0)
+
+        # Pruned old packet still cannot be replayed because it fails skew validation
+        with pytest.raises(PairingError, match="skew"):
+            store.accept_task_packet(old_pkts[0], now_ts=prune_now, max_skew_s=300.0)
+
+    def test_consumed_packets_fixed_retention_blocks_max_skew_zero_replay_attack(
+        self, tmp_path: Path
+    ) -> None:
+        assert CONSUMED_PACKET_RETENTION_S == 3600.0
+        assert MAX_ALLOWED_SKEW_S == 900.0
+
+        db_path = tmp_path / "v4_device_mesh.sqlite"
+        store = DeviceMeshStore(db_path)
+        signer, _, _ = _pair_device(store, device_id="phone-skew0", now_ts=900.0)
+
+        # 1. Accept victim packet at t=1000.0
+        victim_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-victim",
+            task_id="task-skew",
+            step_index=0,
+            payload={"cmd": "run"},
+            source_device_id="phone-skew0",
+            ts=1000.0,
+        )
+        assert store.accept_task_packet(victim_pkt, now_ts=1005.0, max_skew_s=300.0)["ok"] is True
+
+        # 2. A second call with max_skew_s=0.0 MUST NOT prune pkt-victim from consumed_packets
+        tight_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-tight",
+            task_id="task-skew",
+            step_index=1,
+            payload={"cmd": "ping"},
+            source_device_id="phone-skew0",
+            ts=1100.0,
+        )
+        assert store.accept_task_packet(tight_pkt, now_ts=1100.0, max_skew_s=0.0)["ok"] is True
+
+        with sqlite3.connect(str(db_path)) as conn:
+            kept_ids = {
+                r[0] for r in conn.execute("SELECT packet_id FROM consumed_packets").fetchall()
+            }
+        assert "pkt-victim" in kept_ids
+
+        # 3. Replaying pkt-victim under max_skew_s=300.0 MUST STILL be rejected as a replay!
+        with pytest.raises(PairingError, match="task packet replay rejected"):
+            store.accept_task_packet(victim_pkt, now_ts=1101.0, max_skew_s=300.0)
+
+        # 4. Out-of-range / NaN / Inf / bool max_skew_s MUST raise ValueError
+        for bad_skew in (-0.1, MAX_ALLOWED_SKEW_S + 0.1, 3600.0, float("nan"), float("inf"), float("-inf"), True, False):
+            with pytest.raises(ValueError, match="max_skew_s"):
+                store.accept_task_packet(tight_pkt, now_ts=1100.0, max_skew_s=bad_skew)  # type: ignore[arg-type]
+
+        # 5. Upper boundary max_skew_s == MAX_ALLOWED_SKEW_S is accepted
+        upper_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-upper-bound",
+            task_id="task-skew",
+            step_index=2,
+            payload={"cmd": "ok"},
+            source_device_id="phone-skew0",
+            ts=1100.0,
+        )
+        assert store.accept_task_packet(upper_pkt, now_ts=2000.0, max_skew_s=MAX_ALLOWED_SKEW_S)["ok"] is True
+
 
 # ============================================================================================
 # Part B: windows_ops.py (W07b, U22, T48, AX15, B17)
@@ -904,9 +1034,21 @@ class TestPortableWindowsOps:
         receipt["data_dir"] = str(victim_dir)
         receipt_path.write_text(json.dumps(receipt, indent=2), encoding="utf-8")
 
-        # Even with a valid B17 export receipt, uninstall MUST refuse deleting outside data_dir
-        export_receipt = tmp_path / "verified_export.json"
-        export_receipt.write_text(json.dumps({"verify": {"ok": True}}), encoding="utf-8")
+        # Even with a valid B17 export receipt (with a real hashed file), uninstall MUST refuse deleting outside data_dir
+        export_dir = tmp_path / "valid_b17_export"
+        export_dir.mkdir()
+        exported_blob = export_dir / "snapshot.json"
+        exported_blob.write_text('{"exported":true}', encoding="utf-8")
+        export_receipt = export_dir / "verified_export.json"
+        export_receipt.write_text(
+            json.dumps({
+                "verify": {"ok": True},
+                "files": {
+                    "snapshot.json": hashlib.sha256(exported_blob.read_bytes()).hexdigest(),
+                },
+            }),
+            encoding="utf-8",
+        )
 
         with pytest.raises(ProtectedPathError, match="outside target_dir"):
             mgr.uninstall(
@@ -918,6 +1060,95 @@ class TestPortableWindowsOps:
         # Fail-closed: neither victim_dir nor installed files were deleted
         assert victim_file.read_text(encoding="utf-8") == "do not delete"
         assert (target_dir / "app" / "run.py").is_file()
+
+    def test_b17_export_receipt_hardening_requires_real_recomputed_sha256(
+        self, tmp_path: Path
+    ) -> None:
+        files = {"app/run.py": b"print(1)\n"}
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "HardenedPortable"
+        nested_data = target_dir / "user_data"
+
+        mgr = PortableInstallManager(target_dir, data_dir=nested_data)
+        mgr.install_from_archive(archive, manifest, target_dir, data_dir=nested_data)
+        (nested_data / "prefs.json").write_text('{"theme":"calm"}', encoding="utf-8")
+
+        exp_dir = tmp_path / "exports"
+        exp_dir.mkdir()
+        real_export_file = exp_dir / "prefs.json"
+        real_export_file.write_text('{"theme":"calm"}', encoding="utf-8")
+        real_sha = hashlib.sha256(real_export_file.read_bytes()).hexdigest()
+
+        outside_file = tmp_path / "outside.json"
+        outside_file.write_text('{"outside":true}', encoding="utf-8")
+        outside_sha = hashlib.sha256(outside_file.read_bytes()).hexdigest()
+
+        # 1. Bare {"verify":{"ok":true}} with no verified file digests MUST be rejected
+        bare_verify = exp_dir / "bare_verify.json"
+        bare_verify.write_text(json.dumps({"verify": {"ok": True}}), encoding="utf-8")
+        with pytest.raises(ExportRequiredError, match="verify at least one"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=bare_verify,
+            )
+
+        # 2. ok=True + sha256 without an on-disk file path MUST be rejected
+        bare_sha = exp_dir / "bare_sha.json"
+        bare_sha.write_text(json.dumps({"ok": True, "sha256": real_sha}), encoding="utf-8")
+        with pytest.raises(ExportRequiredError, match="verify at least one"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=bare_sha,
+            )
+
+        # 3. String-only unhashed entries in 'files' (nonexistent OR existing) MUST be rejected
+        for name, payload in (
+            ("str_nonexistent.json", {"schema": "hexgenie.export.v1", "files": ["ghost.json"]}),
+            ("str_unhashed.json", {"schema": "hexgenie.export.v1", "files": ["prefs.json"]}),
+            (
+                "dict_missing_sha.json",
+                {"schema": "hexgenie.export.v1", "files": [{"path": "prefs.json"}]},
+            ),
+            (
+                "outside_abs.json",
+                {"ok": True, "sha256": outside_sha, "export_path": str(outside_file)},
+            ),
+        ):
+            bad_receipt = exp_dir / name
+            bad_receipt.write_text(json.dumps(payload), encoding="utf-8")
+            with pytest.raises(ExportRequiredError):
+                mgr.uninstall(
+                    target_dir,
+                    preserve_user_data=False,
+                    export_verified=True,
+                    export_receipt_path=bad_receipt,
+                )
+
+        # User data must still be completely intact after all rejected attempts
+        assert (nested_data / "prefs.json").is_file()
+
+        # 4. Valid list-of-dicts with real on-disk file + matching SHA-256 succeeds
+        good_list_receipt = exp_dir / "good_list.json"
+        good_list_receipt.write_text(
+            json.dumps({
+                "verify": {"ok": True},
+                "files": [{"path": "prefs.json", "sha256": real_sha}],
+            }),
+            encoding="utf-8",
+        )
+        res = mgr.uninstall(
+            target_dir,
+            preserve_user_data=False,
+            export_verified=True,
+            export_receipt_path=good_list_receipt,
+        )
+        assert res["ok"] is True
+        assert res["user_data_removed"] is True
+        assert not target_dir.exists()
 
     def test_symlink_target_dir_refused(self, tmp_path: Path) -> None:
         real_dir = tmp_path / "real_target"
@@ -961,3 +1192,254 @@ class TestPortableWindowsOps:
         assert rep["untouched_files"] == ["app/a.py"]
         assert (target_dir / RECEIPT_NAME).is_file()
         assert (data_dir / "save.db").read_bytes() == b"userdata"
+
+    def test_b17_preflight_scan_junction_in_data_dir_leaves_app_untouched(
+        self, tmp_path: Path
+    ) -> None:
+        files = {"app/run.py": b"print('keep')\n"}
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "PreflightPortable"
+        nested_data = target_dir / "user_data"
+
+        mgr = PortableInstallManager(target_dir, data_dir=nested_data)
+        mgr.install_from_archive(archive, manifest, target_dir, data_dir=nested_data)
+        prefs_file = nested_data / "prefs.json"
+        prefs_file.write_text('{"theme":"calm"}', encoding="utf-8")
+
+        outside_victim = tmp_path / "OutsideTarget"
+        outside_victim.mkdir()
+        (outside_victim / "secret.txt").write_text("do not touch", encoding="utf-8")
+
+        junction_in_data = nested_data / "linked_sub"
+        if not _make_junction_or_symlink(junction_in_data, outside_victim):
+            pytest.skip("OS does not permit symlink or directory junction creation")
+
+        # Valid external B17 export receipt covering prefs.json
+        ext_export = tmp_path / "external_export"
+        ext_export.mkdir()
+        exp_prefs = ext_export / "prefs.json"
+        exp_prefs.write_bytes(prefs_file.read_bytes())
+        exp_receipt = ext_export / "manifest.json"
+        exp_receipt.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "files": {"prefs.json": hashlib.sha256(exp_prefs.read_bytes()).hexdigest()},
+            }),
+            encoding="utf-8",
+        )
+
+        # Important #1: uninstall with remove_data (preserve_user_data=False) MUST fail pre-flight
+        # BEFORE deleting app/run.py, install_receipt.json, or any file in data_dir.
+        with pytest.raises(ProtectedPathError):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=exp_receipt,
+            )
+        assert (target_dir / "app" / "run.py").read_bytes() == b"print('keep')\n"
+        assert (target_dir / RECEIPT_NAME).is_file()
+        assert prefs_file.is_file()
+        assert (outside_victim / "secret.txt").read_text(encoding="utf-8") == "do not touch"
+
+        # Also pre-flight refuses preserve_user_data=True before deleting app/run.py
+        with pytest.raises(ProtectedPathError):
+            mgr.uninstall(target_dir, preserve_user_data=True)
+        assert (target_dir / "app" / "run.py").read_bytes() == b"print('keep')\n"
+        assert (target_dir / RECEIPT_NAME).is_file()
+
+    def test_b17_refuses_export_receipt_or_files_inside_target_or_data_dir(
+        self, tmp_path: Path
+    ) -> None:
+        files = {"app/run.py": b"print(1)\n"}
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "SelfBackupPortable"
+        nested_data = target_dir / "user_data"
+
+        mgr = PortableInstallManager(target_dir, data_dir=nested_data)
+        mgr.install_from_archive(archive, manifest, target_dir, data_dir=nested_data)
+        prefs_file = nested_data / "prefs.json"
+        prefs_file.write_text('{"theme":"calm"}', encoding="utf-8")
+        prefs_sha = hashlib.sha256(prefs_file.read_bytes()).hexdigest()
+
+        # 1. Export receipt inside data_dir MUST be refused (Blocking #6)
+        in_data_receipt = nested_data / "export_manifest.json"
+        in_data_receipt.write_text(
+            json.dumps({"schema": "hexgenie.export.v1", "files": {"prefs.json": prefs_sha}}),
+            encoding="utf-8",
+        )
+        with pytest.raises(ProtectedPathError):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=in_data_receipt,
+            )
+        assert (target_dir / "app" / "run.py").is_file()
+        assert prefs_file.is_file()
+        in_data_receipt.unlink()
+
+        # 2. Export receipt inside target_dir (separate backup subdir) MUST be refused (Blocking #6)
+        in_target_dir = target_dir / "backup"
+        in_target_dir.mkdir()
+        (in_target_dir / "prefs.json").write_bytes(prefs_file.read_bytes())
+        in_target_receipt = in_target_dir / "manifest.json"
+        in_target_receipt.write_text(
+            json.dumps({"schema": "hexgenie.export.v1", "files": {"prefs.json": prefs_sha}}),
+            encoding="utf-8",
+        )
+        with pytest.raises(ProtectedPathError):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=in_target_receipt,
+            )
+        assert (target_dir / "app" / "run.py").is_file()
+        assert prefs_file.is_file()
+
+        # 3. Receipt in parent dir referencing exported file inside target_dir/data_dir MUST be refused
+        parent_receipt = tmp_path / "sneaky_manifest.json"
+        parent_receipt.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "files": {"SelfBackupPortable/user_data/prefs.json": prefs_sha},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(ProtectedPathError):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=parent_receipt,
+            )
+        assert (target_dir / "app" / "run.py").is_file()
+        assert prefs_file.is_file()
+
+    def test_b17_refuses_unrelated_incomplete_or_mismatched_export_receipt(
+        self, tmp_path: Path
+    ) -> None:
+        files = {"app/run.py": b"print(1)\n"}
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "BoundExportPortable"
+        nested_data = target_dir / "user_data"
+
+        mgr = PortableInstallManager(target_dir, data_dir=nested_data)
+        inst = mgr.install_from_archive(archive, manifest, target_dir, data_dir=nested_data)
+        install_id = inst["install_id"]
+
+        prefs_file = nested_data / "prefs.json"
+        prefs_file.write_text('{"theme":"calm"}', encoding="utf-8")
+        diary_file = nested_data / "journal" / "diary.txt"
+        diary_file.parent.mkdir(parents=True, exist_ok=True)
+        diary_file.write_text("private user diary entry", encoding="utf-8")
+
+        prefs_sha = hashlib.sha256(prefs_file.read_bytes()).hexdigest()
+        diary_sha = hashlib.sha256(diary_file.read_bytes()).hexdigest()
+
+        ext_dir = tmp_path / "external_exports"
+        ext_dir.mkdir()
+
+        # 1. Completely unrelated external export receipt MUST be refused (Important #2)
+        unrelated_file = ext_dir / "other.txt"
+        unrelated_file.write_text("unrelated data", encoding="utf-8")
+        unrelated_receipt = ext_dir / "unrelated_manifest.json"
+        unrelated_receipt.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "files": {"other.txt": hashlib.sha256(unrelated_file.read_bytes()).hexdigest()},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(ExportGuardError, match="does not cover user data file"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=unrelated_receipt,
+            )
+        assert (target_dir / "app" / "run.py").is_file()
+        assert diary_file.read_text(encoding="utf-8") == "private user diary entry"
+
+        # 2. Partial export receipt (covers prefs.json but missing diary.txt) MUST be refused
+        exp_prefs = ext_dir / "prefs.json"
+        exp_prefs.write_bytes(prefs_file.read_bytes())
+        partial_receipt = ext_dir / "partial_manifest.json"
+        partial_receipt.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "files": {"prefs.json": prefs_sha},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(ExportGuardError, match="does not cover user data file"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=partial_receipt,
+            )
+        assert diary_file.is_file()
+
+        # 3. Complete export files, but mismatched install_id or source_data_dir MUST be refused
+        exp_diary = ext_dir / "diary.txt"
+        exp_diary.write_bytes(diary_file.read_bytes())
+
+        wrong_id_receipt = ext_dir / "wrong_id.json"
+        wrong_id_receipt.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "install_id": "inst_different_install",
+                "files": {"prefs.json": prefs_sha, "diary.txt": diary_sha},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(ExportGuardError, match="install_id"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=wrong_id_receipt,
+            )
+
+        wrong_src_receipt = ext_dir / "wrong_src.json"
+        wrong_src_receipt.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "source_data_dir": str(tmp_path / "some_other_data_dir"),
+                "files": {"prefs.json": prefs_sha, "diary.txt": diary_sha},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(ExportGuardError, match="source_data_dir"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=wrong_src_receipt,
+            )
+        assert (target_dir / "app" / "run.py").is_file()
+        assert diary_file.is_file()
+
+        # 4. Complete external export receipt matching ALL data_dir hashes + install_id + source_data_dir succeeds
+        full_receipt = ext_dir / "full_manifest.json"
+        full_receipt.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "install_id": install_id,
+                "source_data_dir": str(nested_data),
+                "files": {"prefs.json": prefs_sha, "diary.txt": diary_sha},
+            }),
+            encoding="utf-8",
+        )
+        un = mgr.uninstall(
+            target_dir,
+            preserve_user_data=False,
+            export_verified=True,
+            export_receipt_path=full_receipt,
+        )
+        assert un["ok"] is True
+        assert un["user_data_removed"] is True
+        assert not target_dir.exists()
+        assert exp_diary.read_text(encoding="utf-8") == "private user diary entry"
