@@ -603,6 +603,34 @@ def test_main_full_fails_when_f9_f10_route_fails():
     assert "canary" in out  # later journeys still ran
 
 
+def test_proof_journeys_parses_large_stdout_over_4000_bytes():
+    import importlib.util
+    import types
+    had_pwd = "pwd" in sys.modules
+    orig_pwd = sys.modules.get("pwd")
+    if not had_pwd:
+        sys.modules["pwd"] = types.ModuleType("pwd")
+    try:
+        spec = importlib.util.spec_from_file_location("focus6_proof_test", HERE / "guest/focus6_proof.py")
+        proof = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(proof)
+    finally:
+        if not had_pwd:
+            sys.modules.pop("pwd", None)
+        elif orig_pwd is not None:
+            sys.modules["pwd"] = orig_pwd
+    payload = json.dumps({"pass": True, "failed": [], "padding": "x" * 6000, "canary": {"state_canary_sha256": "abc"}})
+    assert len(payload) > 4000
+    orig_run = proof.subprocess.run
+    proof.subprocess.run = lambda *a, **k: types.SimpleNamespace(returncode=0, stdout=payload + "\n", stderr="")
+    try:
+        parsed = proof.journeys("full")
+    finally:
+        proof.subprocess.run = orig_run
+    assert parsed["pass"] is True and parsed["failed"] == []
+    assert parsed["canary"]["state_canary_sha256"] == "abc"
+
+
 if __name__ == "__main__":  # stdlib runner (used where pytest is absent)
     import inspect
     import tempfile

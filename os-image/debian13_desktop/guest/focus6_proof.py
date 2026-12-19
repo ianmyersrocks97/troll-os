@@ -23,10 +23,10 @@ SWAYSOCK = "/run/hexgenie/sway-ipc.sock"
 ART = "/run/hx-artifacts"  # / is read-only
 
 
-def sh(argv, timeout=180, env=None):
+def sh(argv, timeout=180, env=None, max_out=4000):
     try:
         r = subprocess.run(argv, capture_output=True, text=True, timeout=timeout, env=env)
-        return {"rc": r.returncode, "out": r.stdout[-4000:], "err": r.stderr[-2000:]}
+        return {"rc": r.returncode, "out": (r.stdout[-max_out:] if max_out else r.stdout), "err": r.stderr[-2000:]}
     except Exception as exc:
         return {"rc": -1, "out": "", "err": repr(exc)}
 
@@ -113,7 +113,7 @@ def apparmor():
 
 
 def journeys(*args):
-    r = sh(["/usr/bin/python3", "-IB", f"{TEST}/focus6_journeys.py", *args], timeout=600)
+    r = sh(["/usr/bin/python3", "-IB", f"{TEST}/focus6_journeys.py", *args], timeout=600, max_out=65536)
     try:
         return json.loads(r["out"].strip().splitlines()[-1])
     except (ValueError, IndexError):
