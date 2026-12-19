@@ -501,6 +501,16 @@ _F9_F10_GOOD = {
     "/api/v4/sensors": {"ok": True, "sensors": {}, "audit": {}},
 }
 
+_F11_GOOD = {
+    "/api/v4/coverage/smoke": {"ok": True, "capabilities": [], "summary": {}},
+    "/api/v4/schedule/gate": {"ok": True, "work_orders": [], "dependency_order_ok": True},
+    "/api/v4/recipes/graph": {"ok": True, "recipes": [], "stale_count": 0},
+    "/api/v4/reforge/proposals": {"ok": True, "proposals": [], "forbidden_zones": []},
+    "/api/v4/slots/world": {"ok": True, "pack": "plain", "menus": {}, "world_map": {}},
+    "/api/v4/mesh/status": {"ok": True, "devices": [], "workers": [], "leases": []},
+    "/api/v4/ops/install-status": {"ok": True, "portable_verifier_ready": True},
+}
+
 
 class _FakeClient:
     """Stands in for journeys.Client: overrides maps path -> (status, data) or an Exception to raise."""
@@ -517,6 +527,8 @@ class _FakeClient:
             return o
         if path in _F9_F10_GOOD:
             return 200, copy.deepcopy(_F9_F10_GOOD[path])
+        if path in _F11_GOOD:
+            return 200, copy.deepcopy(_F11_GOOD[path])
         return 200, {"ok": True}
 
 
@@ -600,6 +612,76 @@ def test_main_full_fails_when_f9_f10_route_fails():
     rc, out = _run_main_full({"/api/v4/sensors": (500, {"ok": False})})
     assert rc == 1 and out["pass"] is False and out["failed"] == ["f9_f10_routes"]
     assert out["f9_f10_routes"]["failed_routes"] == ["v4_sensors"]
+    assert "canary" in out  # later journeys still ran
+
+
+# ---- Focus 11 guest journey routes ------------------------------------------------------------------------
+
+def test_f11_routes_shape_and_prior_routes_intact():
+    j = _journeys()
+    assert len(j.F78_ROUTES) == 9
+    assert len(j.F9_F10_ROUTES) == 9
+    assert len(j.F11_ROUTES) == 7
+    assert {r[3] for r in j.F11_ROUTES} == {None} and {r[1] for r in j.F11_ROUTES} == {"GET"}
+    assert {r[2]: (r[0], r[4], r[5]) for r in j.F11_ROUTES} == {
+        "/api/v4/coverage/smoke": ("v4_coverage_smoke", ("ok", "capabilities", "summary"),
+                                   {"capabilities": list, "summary": dict}),
+        "/api/v4/schedule/gate": ("v4_schedule_gate", ("ok", "work_orders", "dependency_order_ok"),
+                                  {"work_orders": list, "dependency_order_ok": bool}),
+        "/api/v4/recipes/graph": ("v4_recipes_graph", ("ok", "recipes", "stale_count"),
+                                  {"recipes": list, "stale_count": int}),
+        "/api/v4/reforge/proposals": ("v4_reforge_proposals", ("ok", "proposals", "forbidden_zones"),
+                                      {"proposals": list, "forbidden_zones": list}),
+        "/api/v4/slots/world": ("v4_slots_world", ("ok", "pack", "menus", "world_map"),
+                                {"menus": dict, "world_map": dict}),
+        "/api/v4/mesh/status": ("v4_mesh_status", ("ok", "devices", "workers", "leases"),
+                                {"devices": list, "workers": list, "leases": list}),
+        "/api/v4/ops/install-status": ("v4_ops_install_status", ("ok", "portable_verifier_ready"),
+                                       {"portable_verifier_ready": bool}),
+    }
+    f11_paths = {r[2] for r in j.F11_ROUTES}
+    assert not f11_paths & {r[2] for r in j.F78_ROUTES}
+    assert not f11_paths & {r[2] for r in j.F9_F10_ROUTES}
+
+
+def test_f11_journey_passes_when_all_routes_good():
+    j = _journeys()
+    out = j.j_f11_routes(_FakeClient())
+    assert out["failed_routes"] == [] and out["route_count"] == 7 and len(out["routes"]) == 7
+    assert all(row["pass"] and row["status"] == 200 for row in out["routes"].values())
+
+
+@pytest.mark.parametrize("bad", ["status500", "missing_key", "bad_type", "ok_false", "raises", "non_json"])
+def test_f11_journey_records_failure_and_continues(bad):
+    j = _journeys()
+    path = "/api/v4/reforge/proposals"  # mid-list route: later routes must still run
+    override = {"status500": (500, {"ok": False, "error": "boom"}),
+                "missing_key": (200, {"ok": True, "proposals": []}),
+                "bad_type": (200, {"ok": True, "proposals": {}, "forbidden_zones": []}),
+                "ok_false": (200, {"ok": False, "proposals": [], "forbidden_zones": []}),
+                "raises": OSError("uds gone"),
+                "non_json": (200, b"<html>")}[bad]
+    c = _FakeClient({path: override})
+    out = j.j_f11_routes(c)
+    assert out["failed_routes"] == ["v4_reforge_proposals"] and out["route_count"] == 7
+    assert out["routes"]["v4_reforge_proposals"]["pass"] is False
+    assert [p for _, p in c.calls] == [r[2] for r in j.F11_ROUTES]  # every route was still attempted
+    assert out["routes"]["v4_ops_install_status"]["pass"] is True
+
+
+def test_main_full_runs_f11_routes_before_canary():
+    rc, out = _run_main_full({})
+    assert rc == 0 and out["pass"] is True and out["failed"] == []
+    assert out["f11_routes"]["route_count"] == 7
+    src = (HERE / "guest/focus6_journeys.py").read_text("utf-8")
+    assert (src.index('("f78_routes"') < src.index('("f9_f10_routes"')
+            < src.index('("f11_routes"') < src.index('("canary", lambda: j_canary_write'))
+
+
+def test_main_full_fails_when_f11_route_fails():
+    rc, out = _run_main_full({"/api/v4/ops/install-status": (500, {"ok": False})})
+    assert rc == 1 and out["pass"] is False and out["failed"] == ["f11_routes"]
+    assert out["f11_routes"]["failed_routes"] == ["v4_ops_install_status"]
     assert "canary" in out  # later journeys still ran
 
 

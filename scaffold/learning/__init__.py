@@ -27,12 +27,22 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "compare_against_null_arm": (".trial_comparator", "compare_against_null_arm"),
     "compare_topologies": (".trial_comparator", "compare_topologies"),
     "enforce_mode_activity": (".trial_comparator", "enforce_mode_activity"),
+    "ComponentNode": (".recipe_graph", "ComponentNode"),
+    "CyclicGraphError": (".recipe_graph", "CyclicGraphError"),
+    "LockedPositionViolation": (".recipe_graph", "LockedPositionViolation"),
+    "RecipeGraph": (".recipe_graph", "RecipeGraph"),
+    "RecipeGraphRegistry": (".recipe_graph", "RecipeGraphRegistry"),
+    "RecipeNotFoundError": (".recipe_graph", "RecipeNotFoundError"),
+    "StaleRecipeError": (".recipe_graph", "StaleRecipeError"),
+    "diff_recipes": (".recipe_graph", "diff_recipes"),
 }
 
 __all__ = [
-    "AnkiConnectAdapter", "Correction", "Decision", "Recipe", "RecursiveLearner", "ScaffoldLedger",
-    "SealedHoldout", "Signer", "TutorSession", "VALID_ACTIVITIES", "compare_against_null_arm",
-    "compare_topologies", "enforce_mode_activity", "optimize_recipe", "split_corrections", "verify_answer",
+    "AnkiConnectAdapter", "ComponentNode", "Correction", "CyclicGraphError", "Decision",
+    "LockedPositionViolation", "Recipe", "RecipeGraph", "RecipeGraphRegistry", "RecipeNotFoundError",
+    "RecursiveLearner", "ScaffoldLedger", "SealedHoldout", "Signer", "StaleRecipeError",
+    "TutorSession", "VALID_ACTIVITIES", "compare_against_null_arm", "compare_topologies",
+    "diff_recipes", "enforce_mode_activity", "optimize_recipe", "split_corrections", "verify_answer",
 ]
 
 

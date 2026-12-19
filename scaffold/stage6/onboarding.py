@@ -20,11 +20,13 @@ from pathlib import Path
 from typing import Any
 
 from . import UnsafePathError, _is_link, check_path_text
+from .pack_and_slots import load_slots_and_packs, resolve_slot_title
 
 HANDSFREE_LEVEL = "H3"
 DATA_CLASS_MAX = "P0"
 
-VALID_PACKS = ("plain", "greek", "starship")
+_SLOTS_CATALOG = load_slots_and_packs()
+VALID_PACKS: tuple[str, ...] = tuple(_SLOTS_CATALOG["packs"])
 VALID_EDITIONS = ("edition.butler", "edition.genie", "edition.pantheon")
 
 DEFAULT_PACK = "plain"
@@ -67,168 +69,87 @@ def _load_optional_slot_plain_names(yaml_path: Path | None = None) -> dict[str, 
     return names
 
 
-def _build_twelve_acts() -> tuple[dict[str, Any], ...]:
-    opt = _load_optional_slot_plain_names()
+_NON_SLOT_ACT_TITLES: dict[str, dict[str, str]] = {
+    "first_quest": {
+        "plain": "First task",
+        "greek": "First Quest",
+        "starship": "First Mission",
+    },
+    "nightfall": {
+        "plain": "Nightfall",
+        "greek": "Nightfall",
+        "starship": "Night Watch",
+    },
+}
 
-    def _plain(slot_code: str, fallback: str) -> str:
-        return opt.get(slot_code, fallback)
+_ACT_SPECS: tuple[tuple[int, str, list[str], str], ...] = (
+    (1, "intro", [], "Choose your look, voice, and edition before starting the guided tour."),
+    (2, "slot:position:S01", ["slot:position:S01"], "Meet the lead position that takes requests and decides who does what."),
+    (3, "slot:place:P11", ["slot:place:P11"], "See how pending permission prompts show who, what, and why before anything runs."),
+    (4, "slot:position:S07+slot:place:P12", ["slot:position:S07", "slot:place:P12"], "Set memory, disk, and protected-app limits so local work stays within budget."),
+    (5, "slot:place:P02", ["slot:place:P02"], "Track running, paused, waiting, and finished jobs on a timeline with instant Stop."),
+    (6, "slot:place:P03", ["slot:place:P03"], "Ask side questions and receive sourced answers without stopping the main job."),
+    (7, "slot:place:P05", ["slot:place:P05"], "Inspect stored facts, past jobs, and evidence, and choose what to keep, fix, or forget."),
+    (8, "slot:place:P07", ["slot:place:P07"], "Review recently removed items and their retention window so discarded work can be restored."),
+    (9, "slot:place:P13", ["slot:place:P13"], "Configure overnight background learning hours, review progress, and open past reports."),
+    (10, "first_quest", [], "Complete one small local end-to-end job and inspect the checked result."),
+    (11, "slot:place:P10", ["slot:place:P10"], "Audit every granted permission by holder, scope, and date, and narrow or revoke access."),
+    (12, "nightfall", [], "Finish onboarding, confirm quiet hours, and preview how the morning report summarizes activity."),
+)
 
-    s01 = _plain("S01", "Operator")
-    p11 = _plain("P11", "Permission request")
-    p12 = _plain("P12", _plain("S07", "Resources"))
-    p02 = _plain("P02", "Jobs")
-    p03 = _plain("P03", "Questions")
-    p05 = _plain("P05", "Memory")
-    p07 = _plain("P07", "Recently removed")
-    p13 = _plain("P13", "Background learning")
-    p10 = _plain("P10", "Permissions")
 
-    return (
-        {
-            "index": 1,
-            "act_id": "intro",
-            "slot_ids": [],
-            "plain_title": "Welcome",
-            "summary": "Choose your look, voice, and edition before starting the guided tour.",
-            "pack_titles": {
-                "plain": "Welcome",
-                "greek": "Arrival at Mount Olympus",
-                "starship": "Welcome Aboard The Bridge",
-            },
-        },
-        {
-            "index": 2,
-            "act_id": "slot:position:S01",
-            "slot_ids": ["slot:position:S01"],
-            "plain_title": s01,
-            "summary": "Meet the lead position that takes requests and decides who does what.",
-            "pack_titles": {
-                "plain": s01,
-                "greek": "Zeus",
-                "starship": "Captain",
-            },
-        },
-        {
-            "index": 3,
-            "act_id": "slot:place:P11",
-            "slot_ids": ["slot:place:P11"],
-            "plain_title": p11,
-            "summary": "See how pending permission prompts show who, what, and why before anything runs.",
-            "pack_titles": {
-                "plain": p11,
-                "greek": "The Gates",
-                "starship": "Boarding Hatch",
-            },
-        },
-        {
-            "index": 4,
-            "act_id": "slot:position:S07+slot:place:P12",
-            "slot_ids": ["slot:position:S07", "slot:place:P12"],
-            "plain_title": p12,
-            "summary": "Set memory, disk, and protected-app limits so local work stays within budget.",
-            "pack_titles": {
-                "plain": p12,
-                "greek": "Atlas & The Pillars",
-                "starship": "Quartermaster & Reactor Core",
-            },
-        },
-        {
-            "index": 5,
-            "act_id": "slot:place:P02",
-            "slot_ids": ["slot:place:P02"],
-            "plain_title": p02,
-            "summary": "Track running, paused, waiting, and finished jobs on a timeline with instant Stop.",
-            "pack_titles": {
-                "plain": p02,
-                "greek": "The Loom",
-                "starship": "Mission Board",
-            },
-        },
-        {
-            "index": 6,
-            "act_id": "slot:place:P03",
-            "slot_ids": ["slot:place:P03"],
-            "plain_title": p03,
-            "summary": "Ask side questions and receive sourced answers without stopping the main job.",
-            "pack_titles": {
-                "plain": p03,
-                "greek": "Delphi",
-                "starship": "Star Charts Desk",
-            },
-        },
-        {
-            "index": 7,
-            "act_id": "slot:place:P05",
-            "slot_ids": ["slot:place:P05"],
-            "plain_title": p05,
-            "summary": "Inspect stored facts, past jobs, and evidence, and choose what to keep, fix, or forget.",
-            "pack_titles": {
-                "plain": p05,
-                "greek": "Pool of Mnemosyne",
-                "starship": "Ship's Log Hall",
-            },
-        },
-        {
-            "index": 8,
-            "act_id": "slot:place:P07",
-            "slot_ids": ["slot:place:P07"],
-            "plain_title": p07,
-            "summary": "Review recently removed items and their retention window so discarded work can be restored.",
-            "pack_titles": {
-                "plain": p07,
-                "greek": "Asphodel",
-                "starship": "Cargo Hold",
-            },
-        },
-        {
-            "index": 9,
-            "act_id": "slot:place:P13",
-            "slot_ids": ["slot:place:P13"],
-            "plain_title": p13,
-            "summary": "Configure overnight background learning hours, review progress, and open past reports.",
-            "pack_titles": {
-                "plain": p13,
-                "greek": "Cave of Hypnos",
-                "starship": "Lower decks, night watch",
-            },
-        },
-        {
-            "index": 10,
-            "act_id": "first_quest",
-            "slot_ids": [],
-            "plain_title": "First task",
-            "summary": "Complete one small local end-to-end job and inspect the checked result.",
-            "pack_titles": {
-                "plain": "First task",
-                "greek": "First Quest",
-                "starship": "First Mission",
-            },
-        },
-        {
-            "index": 11,
-            "act_id": "slot:place:P10",
-            "slot_ids": ["slot:place:P10"],
-            "plain_title": p10,
-            "summary": "Audit every granted permission by holder, scope, and date, and narrow or revoke access.",
-            "pack_titles": {
-                "plain": p10,
-                "greek": "Styx",
-                "starship": "Articles Office",
-            },
-        },
-        {
-            "index": 12,
-            "act_id": "nightfall",
-            "slot_ids": [],
-            "plain_title": "Nightfall",
-            "summary": "Finish onboarding, confirm quiet hours, and preview how the morning report summarizes activity.",
-            "pack_titles": {
-                "plain": "Nightfall",
-                "greek": "Nightfall",
-                "starship": "Night Watch",
-            },
-        },
-    )
+def _resolve_act_pack_titles(
+    act_id: str,
+    slot_ids: list[str],
+    catalog: dict[str, Any],
+) -> dict[str, str]:
+    packs: tuple[str, ...] = tuple(catalog["packs"])
+    if slot_ids:
+        titles: dict[str, str] = {}
+        for pack in packs:
+            parts: list[str] = []
+            for sid in slot_ids:
+                label = resolve_slot_title(sid, pack=pack, catalog=catalog)
+                if not parts or parts[-1] != label:
+                    parts.append(label)
+            titles[pack] = " & ".join(parts)
+        return titles
+
+    if act_id == "intro":
+        titles = {}
+        for pack in packs:
+            home_title = resolve_slot_title("slot:place:P01", pack=pack, catalog=catalog)
+            if pack == "plain":
+                titles[pack] = "Welcome"
+            elif pack == "greek":
+                titles[pack] = f"Arrival at {home_title}"
+            elif pack == "starship":
+                titles[pack] = f"Welcome Aboard {home_title}"
+            else:
+                titles[pack] = f"Welcome to {home_title}"
+        return titles
+
+    non_slot = _NON_SLOT_ACT_TITLES[act_id]
+    plain_default = non_slot["plain"]
+    return {pack: non_slot.get(pack, plain_default) for pack in packs}
+
+
+def _build_twelve_acts(catalog: dict[str, Any] | None = None) -> tuple[dict[str, Any], ...]:
+    cat = _SLOTS_CATALOG if catalog is None else catalog
+    acts: list[dict[str, Any]] = []
+    for index, act_id, slot_ids, summary in _ACT_SPECS:
+        pack_titles = _resolve_act_pack_titles(act_id, slot_ids, cat)
+        acts.append(
+            {
+                "index": index,
+                "act_id": act_id,
+                "slot_ids": list(slot_ids),
+                "plain_title": pack_titles["plain"],
+                "summary": summary,
+                "pack_titles": pack_titles,
+            }
+        )
+    return tuple(acts)
 
 
 TWELVE_ACTS: tuple[dict[str, Any], ...] = _build_twelve_acts()
@@ -237,7 +158,7 @@ _ACT_ID_SET: frozenset[str] = frozenset(act["act_id"] for act in TWELVE_ACTS)
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS onboarding_meta (
     id          INTEGER PRIMARY KEY CHECK (id = 1),
-    pack        TEXT NOT NULL CHECK (pack IN ('plain', 'greek', 'starship')),
+    pack        TEXT NOT NULL CHECK (length(pack) > 0),
     edition     TEXT NOT NULL CHECK (edition IN ('edition.butler', 'edition.genie', 'edition.pantheon')),
     updated_utc REAL NOT NULL
 );

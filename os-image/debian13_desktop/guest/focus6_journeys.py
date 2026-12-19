@@ -244,6 +244,23 @@ def j_f9_f10_routes(c):
     return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
 
 
+# Focus 11 offline UDS smoke routes (additive to F78_ROUTES and F9_F10_ROUTES; verified inside Debian 13.8 KVM).
+F11_ROUTES = [
+    ("v4_coverage_smoke", "GET", "/api/v4/coverage/smoke", None, ("ok", "capabilities", "summary"), {"capabilities": list, "summary": dict}),
+    ("v4_schedule_gate", "GET", "/api/v4/schedule/gate", None, ("ok", "work_orders", "dependency_order_ok"), {"work_orders": list, "dependency_order_ok": bool}),
+    ("v4_recipes_graph", "GET", "/api/v4/recipes/graph", None, ("ok", "recipes", "stale_count"), {"recipes": list, "stale_count": int}),
+    ("v4_reforge_proposals", "GET", "/api/v4/reforge/proposals", None, ("ok", "proposals", "forbidden_zones"), {"proposals": list, "forbidden_zones": list}),
+    ("v4_slots_world", "GET", "/api/v4/slots/world", None, ("ok", "pack", "menus", "world_map"), {"menus": dict, "world_map": dict}),
+    ("v4_mesh_status", "GET", "/api/v4/mesh/status", None, ("ok", "devices", "workers", "leases"), {"devices": list, "workers": list, "leases": list}),
+    ("v4_ops_install_status", "GET", "/api/v4/ops/install-status", None, ("ok", "portable_verifier_ready"), {"portable_verifier_ready": bool}),
+]
+
+
+def j_f11_routes(c):
+    routes, failed = _run_route_checks(c, F11_ROUTES)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -279,6 +296,7 @@ def main(argv=None):
                   ("docs", lambda: j_docs(c)), ("photo_forge", lambda: j_photo_forge(c)),
                   ("voice", lambda: j_voice(c)), ("f78_routes", lambda: j_f78_routes(c)),
                   ("f9_f10_routes", lambda: j_f9_f10_routes(c)),
+                  ("f11_routes", lambda: j_f11_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]

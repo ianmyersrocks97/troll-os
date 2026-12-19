@@ -1,0 +1,963 @@
+"""Tests for Focus 11 Lane 5: W14 Device Pairing / Two-Worker Dispatch & W07b Portable Windows Ops."""
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import os
+import socket
+import sqlite3
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from scaffold.v4_governance.trust_ladder import BadSignatureError, Ed25519Signer
+from scaffold.v4_governance import windows_ops
+from scaffold.v4_governance.windows_ops import (
+    ExportRequiredError,
+    IntegrityError,
+    PortableInstallManager,
+    ProtectedPathError,
+    RECEIPT_NAME,
+    RELEASE_MANIFEST_NAME,
+    UnsafeArchiveError,
+    is_protected_path,
+)
+from scaffold.v4_runtime import device_mesh
+from scaffold.v4_runtime.device_mesh import (
+    DOMAIN_DEVICE_PAIR,
+    DOMAIN_TASK_PACKET,
+    DeviceMeshError,
+    DeviceMeshStore,
+    DeviceRevokedError,
+    HARDWARE_NOTE,
+    PairingError,
+    StaleLeaseError,
+    StopLatchedError,
+    UnsafePathError,
+    sign_task_packet,
+    verify_task_packet,
+)
+
+
+def _new_signer() -> tuple[Ed25519Signer, str]:
+    signer = Ed25519Signer(Ed25519PrivateKey.generate())
+    return signer, signer.verifier.public_bytes.hex()
+
+
+def _pair_device(
+    store: DeviceMeshStore,
+    *,
+    device_id: str = "pixel10-sim-1",
+    device_name: str = "Pixel 10 Companion",
+    device_role: str = "phone_companion",
+    now_ts: float = 1_700_000_000.0,
+) -> tuple[Ed25519Signer, str, dict]:
+    signer, pub_hex = _new_signer()
+    ch = store.issue_pairing_challenge(
+        device_name, device_role=device_role, ttl_s=120.0, now_ts=now_ts
+    )
+    sig = signer.sign(
+        DOMAIN_DEVICE_PAIR,
+        {"challenge_id": ch["challenge_id"], "device_id": device_id, "nonce": ch["nonce"]},
+    )
+    paired = store.confirm_pairing(
+        ch["challenge_id"], device_id, pub_hex, sig, now_ts=now_ts + 5.0
+    )
+    return signer, pub_hex, paired
+
+
+def _build_archive_and_manifest(
+    out_dir: Path,
+    files: dict[str, bytes],
+    *,
+    archive_name: str = "hexgenie-portable.tar.gz",
+    include_embedded_manifest: bool = True,
+    tamper_archive_file: str | None = None,
+    extra_unmanifested: tuple[str, bytes] | None = None,
+) -> tuple[Path, Path, dict]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    manifest = {
+        "schema": "hexgenie.release.archive.v1",
+        "file_count": len(files),
+        "files": {k: hashlib.sha256(v).hexdigest() for k, v in sorted(files.items())},
+    }
+    manifest_bytes = json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8")
+    manifest_path = out_dir / "release.manifest.json"
+    manifest_path.write_bytes(manifest_bytes)
+
+    archive_path = out_dir / archive_name
+    with tarfile.open(archive_path, mode="w:gz") as tf:
+        for rel, content in sorted(files.items()):
+            payload = (content + b"CORRUPTED") if rel == tamper_archive_file else content
+            info = tarfile.TarInfo(name=rel)
+            info.size = len(payload)
+            info.mode = 0o644
+            tf.addfile(info, io.BytesIO(payload))
+        if include_embedded_manifest:
+            minfo = tarfile.TarInfo(name=RELEASE_MANIFEST_NAME)
+            minfo.size = len(manifest_bytes)
+            minfo.mode = 0o644
+            tf.addfile(minfo, io.BytesIO(manifest_bytes))
+        if extra_unmanifested is not None:
+            ename, ebytes = extra_unmanifested
+            einfo = tarfile.TarInfo(name=ename)
+            einfo.size = len(ebytes)
+            einfo.mode = 0o644
+            tf.addfile(einfo, io.BytesIO(ebytes))
+    return archive_path, manifest_path, manifest
+
+
+def _make_junction_or_symlink(link_path: Path, target_dir: Path) -> bool:
+    """Create a symlink or Windows directory junction; returns False if OS disallows both."""
+    try:
+        os.symlink(str(target_dir), str(link_path), target_is_directory=True)
+        return True
+    except OSError:
+        if sys.platform == "win32":
+            res = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(link_path), str(target_dir)],
+                capture_output=True,
+                check=False,
+            )
+            return res.returncode == 0
+        return False
+
+
+# ============================================================================================
+# Part A: device_mesh.py (RT-X02, RT-X03, RT-X04, D-PHONE)
+# ============================================================================================
+
+
+class TestDeviceMeshProtocol:
+    def test_metadata_and_dphone_honesty_contract(self, tmp_path: Path) -> None:
+        assert device_mesh.HANDSFREE_LEVEL == "H0"
+        assert device_mesh.DATA_CLASS_MAX == "P1"
+
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        st = store.status()
+        assert st["ok"] is True
+        assert st["hardware_tested"] is False
+        assert st["hardware_note"] == HARDWARE_NOTE
+        assert "Pixel 10" in st["hardware_note"]
+        assert "D-PHONE" in st["hardware_note"]
+        assert st["devices"] == []
+        assert st["workers"] == []
+        assert st["leases"] == []
+
+    def test_pairing_challenge_validation_and_m3_enforcement(self, tmp_path: Path) -> None:
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+
+        # M3: actor must be user; guest_mode refused
+        with pytest.raises(PermissionError):
+            store.issue_pairing_challenge("MyPhone", actor="agent")
+        with pytest.raises(PermissionError):
+            store.issue_pairing_challenge("MyPhone", guest_mode=True)
+
+        # Invalid device role
+        with pytest.raises(ValueError):
+            store.issue_pairing_challenge("MyPhone", device_role="admin_root")
+
+        # Invalid TTL values (bool, NaN, inf, out of [1, 600])
+        for bad_ttl in (True, False, 0, -10.0, 0.5, 601.0, float("nan"), float("inf"), float("-inf")):
+            with pytest.raises(ValueError):
+                store.issue_pairing_challenge("MyPhone", ttl_s=bad_ttl)
+
+        # Valid challenge produces 32-byte random hex nonce
+        c1 = store.issue_pairing_challenge("Phone A", device_role="phone_companion", ttl_s=120.0, now_ts=1000.0)
+        c2 = store.issue_pairing_challenge("TV B", device_role="tv_client", ttl_s=600.0, now_ts=1000.0)
+        assert len(c1["nonce"]) == 64
+        assert bytes.fromhex(c1["nonce"]) != bytes.fromhex(c2["nonce"])
+        assert c1["expires_at"] == 1120.0
+        assert c2["expires_at"] == 1600.0
+
+    def test_pairing_confirm_expiry_replay_and_forged_sig(self, tmp_path: Path) -> None:
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        signer, pub_hex = _new_signer()
+        other_signer, _ = _new_signer()
+
+        # 1. Expired challenge must fail
+        ch_exp = store.issue_pairing_challenge("Phone Exp", ttl_s=30.0, now_ts=1000.0)
+        sig_exp = signer.sign(
+            DOMAIN_DEVICE_PAIR,
+            {"challenge_id": ch_exp["challenge_id"], "device_id": "dev-exp", "nonce": ch_exp["nonce"]},
+        )
+        with pytest.raises(PairingError, match="expired"):
+            store.confirm_pairing(ch_exp["challenge_id"], "dev-exp", pub_hex, sig_exp, now_ts=1030.1)
+
+        # 2. Forged signature / wrong key / cross-domain signature must fail
+        ch = store.issue_pairing_challenge("Phone Main", ttl_s=120.0, now_ts=2000.0)
+        forged_sig = other_signer.sign(
+            DOMAIN_DEVICE_PAIR,
+            {"challenge_id": ch["challenge_id"], "device_id": "dev-main", "nonce": ch["nonce"]},
+        )
+        with pytest.raises(BadSignatureError):
+            store.confirm_pairing(ch["challenge_id"], "dev-main", pub_hex, forged_sig, now_ts=2010.0)
+
+        wrong_domain_sig = signer.sign(
+            DOMAIN_TASK_PACKET,
+            {"challenge_id": ch["challenge_id"], "device_id": "dev-main", "nonce": ch["nonce"]},
+        )
+        with pytest.raises(BadSignatureError):
+            store.confirm_pairing(ch["challenge_id"], "dev-main", pub_hex, wrong_domain_sig, now_ts=2010.0)
+
+        # M3/guest_mode refused on confirm
+        valid_sig = signer.sign(
+            DOMAIN_DEVICE_PAIR,
+            {"challenge_id": ch["challenge_id"], "device_id": "dev-main", "nonce": ch["nonce"]},
+        )
+        with pytest.raises(PermissionError):
+            store.confirm_pairing(ch["challenge_id"], "dev-main", pub_hex, valid_sig, now_ts=2010.0, actor="worker")
+        with pytest.raises(PermissionError):
+            store.confirm_pairing(ch["challenge_id"], "dev-main", pub_hex, valid_sig, now_ts=2010.0, guest_mode=True)
+
+        # 3. Valid confirmation succeeds at exact expiry boundary (now <= expires_at)
+        res = store.confirm_pairing(ch["challenge_id"], "dev-main", pub_hex, valid_sig, now_ts=2120.0)
+        assert res["ok"] is True
+        assert res["status"] == "paired"
+        assert res["hardware_tested"] is False
+
+        # 4. Single-use replay MUST fail even with fresh valid signature for another device_id
+        replay_sig = signer.sign(
+            DOMAIN_DEVICE_PAIR,
+            {"challenge_id": ch["challenge_id"], "device_id": "dev-replay", "nonce": ch["nonce"]},
+        )
+        with pytest.raises(PairingError, match="replay"):
+            store.confirm_pairing(ch["challenge_id"], "dev-replay", pub_hex, replay_sig, now_ts=2015.0)
+
+    def test_rt_x03_signed_task_packet_and_tamper_detection(self, tmp_path: Path) -> None:
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        signer, pub_hex, _ = _pair_device(store, device_id="phone-1")
+        _, wrong_pub = _new_signer()
+
+        packet = sign_task_packet(
+            signer,
+            packet_id="pkt-001",
+            task_id="task-42",
+            step_index=3,
+            payload={"action": "summarize", "items": [1, 2, 3]},
+            source_device_id="phone-1",
+            ts=1_700_000_100.0,
+        )
+        assert verify_task_packet(packet, pub_hex) is True
+        assert verify_task_packet(packet, wrong_pub) is False
+
+        accepted = store.accept_task_packet(packet, now_ts=1_700_000_105.0)
+        assert accepted["ok"] is True
+        assert accepted["packet_id"] == "pkt-001"
+
+        # Tamper every critical field -> must fail verification
+        for field, mutated in (
+            ("payload", {"action": "exfiltrate", "items": [1, 2, 3]}),
+            ("step_index", 4),
+            ("task_id", "task-99"),
+            ("packet_id", "pkt-002"),
+            ("source_device_id", "phone-2"),
+            ("ts", 1_700_000_101.0),
+        ):
+            tampered = dict(packet)
+            tampered[field] = mutated
+            assert verify_task_packet(tampered, pub_hex) is False
+            if field != "source_device_id":
+                with pytest.raises(BadSignatureError):
+                    store.accept_task_packet(tampered, now_ts=1_700_000_105.0)
+
+        # Injected extra field must also fail verification
+        injected = {**packet, "injected": True}
+        assert verify_task_packet(injected, pub_hex) is False
+
+    def test_rt_x03_task_packet_replay_and_timestamp_skew_rejection(self, tmp_path: Path) -> None:
+        db_path = tmp_path / "v4_device_mesh.sqlite"
+        store = DeviceMeshStore(db_path)
+        signer, _, _ = _pair_device(store, device_id="phone-replay", now_ts=1000.0)
+
+        # 1. Expired packet (> max_skew_s in the past) rejected with PairingError
+        old_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-old",
+            task_id="task-1",
+            step_index=0,
+            payload={"k": 1},
+            source_device_id="phone-replay",
+            ts=1000.0,
+        )
+        with pytest.raises(PairingError, match="skew"):
+            store.accept_task_packet(old_pkt, now_ts=1300.1, max_skew_s=300.0)
+
+        # 2. Future-skewed packet (> max_skew_s in the future) rejected with PairingError
+        future_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-future",
+            task_id="task-1",
+            step_index=0,
+            payload={"k": 2},
+            source_device_id="phone-replay",
+            ts=1600.1,
+        )
+        with pytest.raises(PairingError, match="skew"):
+            store.accept_task_packet(future_pkt, now_ts=1300.0, max_skew_s=300.0)
+
+        # 3. Invalid / bool / non-finite ts rejected with PairingError
+        for bad_ts in (True, False, float("nan"), float("inf"), "1000"):
+            bad_pkt = dict(old_pkt)
+            bad_pkt["ts"] = bad_ts
+            with pytest.raises(PairingError, match="timestamp"):
+                store.accept_task_packet(bad_pkt, now_ts=1000.0)
+
+        # 4. Valid fresh packet accepted once, then replay rejected (including after reopen)
+        fresh_pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-once",
+            task_id="task-1",
+            step_index=1,
+            payload={"k": 3},
+            source_device_id="phone-replay",
+            ts=1500.0,
+        )
+        res = store.accept_task_packet(fresh_pkt, now_ts=1510.0, max_skew_s=300.0)
+        assert res["ok"] is True
+        assert res["packet_id"] == "pkt-once"
+
+        with pytest.raises(PairingError, match="task packet replay rejected"):
+            store.accept_task_packet(fresh_pkt, now_ts=1511.0, max_skew_s=300.0)
+
+        reopened = DeviceMeshStore(db_path)
+        with pytest.raises(PairingError, match="task packet replay rejected"):
+            reopened.accept_task_packet(fresh_pkt, now_ts=1512.0, max_skew_s=300.0)
+
+    def test_revocation_cancels_active_leases_and_blocks_packets(self, tmp_path: Path) -> None:
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        signer, _, _ = _pair_device(store, device_id="node-a", device_role="worker_node", now_ts=100.0)
+
+        store.register_worker("worker-a", ["render", "ocr"], device_id="node-a", now_ts=105.0)
+        lease = store.dispatch_job("job-rev-1", "sha256:aaa", "render", lease_ttl_s=60.0, now_ts=110.0)
+        assert lease["worker_id"] == "worker-a"
+
+        pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-before-rev",
+            task_id="task-1",
+            step_index=0,
+            payload={"cmd": "ping"},
+            source_device_id="node-a",
+            ts=115.0,
+        )
+        assert store.accept_task_packet(pkt, now_ts=116.0)["ok"] is True
+
+        # M3 enforced on revoke
+        with pytest.raises(PermissionError):
+            store.revoke_device("node-a", actor="agent")
+        with pytest.raises(PermissionError):
+            store.revoke_device("node-a", guest_mode=True)
+
+        rev = store.revoke_device("node-a", reason="lost_device", now_ts=120.0)
+        assert rev["status"] == "revoked"
+        assert rev["already_revoked"] is False
+        assert rev["revoked_at"] == 120.0
+        assert rev["reason"] == "lost_device"
+        assert rev["cancelled_jobs"] == ["job-rev-1"]
+        assert rev["revoked_workers"] == ["worker-a"]
+
+        # Re-revoking an already-revoked device is idempotent and does NOT overwrite revoked_at
+        rev_again = store.revoke_device("node-a", reason="second_call", now_ts=999.0)
+        assert rev_again["ok"] is True
+        assert rev_again["status"] == "revoked"
+        assert rev_again["already_revoked"] is True
+        assert rev_again["revoked_at"] == 120.0
+        assert rev_again["reason"] == "lost_device"
+        assert rev_again["cancelled_jobs"] == []
+
+        # Cancelled job MUST NOT be revived even when another healthy worker is available
+        store.register_worker("worker-healthy-backup", ["render"], now_ts=125.0)
+        with pytest.raises(DeviceRevokedError, match="cancelled"):
+            store.dispatch_job("job-rev-1", "sha256:aaa", "render", now_ts=126.0)
+
+        # Future task packets from revoked device are refused
+        with pytest.raises(DeviceRevokedError):
+            store.accept_task_packet(pkt, now_ts=121.0)
+
+        # Cancelled lease cannot be heartbeated or completed
+        with pytest.raises(StaleLeaseError):
+            store.heartbeat("job-rev-1", "worker-a", lease["lease_token"], now_ts=121.0)
+        with pytest.raises(StaleLeaseError):
+            store.complete_job("job-rev-1", "worker-a", lease["lease_token"], "sha256:res", now_ts=122.0)
+
+        # Cannot register new worker bound to revoked or unknown device
+        with pytest.raises(DeviceRevokedError):
+            store.register_worker("worker-a2", ["render"], device_id="node-a")
+        with pytest.raises(PairingError):
+            store.register_worker("worker-unpaired", ["render"], device_id="never-paired")
+
+    def test_rt_x04_two_worker_crash_failover_stale_ack_idempotency_and_stop_latch(
+        self, tmp_path: Path
+    ) -> None:
+        store = DeviceMeshStore(tmp_path / "v4_device_mesh.sqlite")
+        store.register_worker("worker-a", ["transcribe", "vision"], now_ts=1000.0)
+        store.register_worker("worker-b", ["transcribe"], now_ts=1000.0)
+
+        # Stop-latch refuses dispatch and failover
+        with pytest.raises(StopLatchedError):
+            store.dispatch_job("job-stop", "sha256:111", "transcribe", stop_latched=True, now_ts=1001.0)
+        with pytest.raises(StopLatchedError):
+            store.failover_expired_leases(now_ts=1001.0, stop_latched=True)
+
+        # 1. Dispatch job to Worker A (attempt 1)
+        lease_a = store.dispatch_job(
+            "job-1",
+            "sha256:payload1",
+            "transcribe",
+            lease_ttl_s=30.0,
+            preferred_worker_id="worker-a",
+            now_ts=1000.0,
+        )
+        assert lease_a["worker_id"] == "worker-a"
+        assert lease_a["attempt"] == 1
+        assert lease_a["expires_at"] == 1030.0
+        token_a = lease_a["lease_token"]
+
+        # 2. Worker A heartbeats once (extends to 1050.0)
+        hb = store.heartbeat("job-1", "worker-a", token_a, extend_s=30.0, now_ts=1020.0)
+        assert hb["expires_at"] == 1050.0
+
+        # Failover before expiry does nothing
+        early = store.failover_expired_leases(now_ts=1049.0)
+        assert early["reassigned_count"] == 0
+
+        # 3. Worker A crashes; after expiry (t=1051.0), failover reassigns strictly to Worker B
+        fo = store.failover_expired_leases(now_ts=1051.0)
+        assert fo["reassigned_count"] == 1
+        reassigned = fo["reassigned"][0]
+        assert reassigned["job_id"] == "job-1"
+        assert reassigned["previous_worker_id"] == "worker-a"
+        assert reassigned["worker_id"] == "worker-b"
+        assert reassigned["attempt"] == 2
+        token_b = reassigned["lease_token"]
+        assert token_b != token_a
+
+        # 4. Crashed Worker A wakes up and sends late heartbeat / late completion -> REJECTED
+        with pytest.raises(StaleLeaseError):
+            store.heartbeat("job-1", "worker-a", token_a, now_ts=1052.0)
+        with pytest.raises(StaleLeaseError):
+            store.complete_job("job-1", "worker-a", token_a, "sha256:stale_result", now_ts=1052.0)
+
+        # 5. Worker B completes job cleanly
+        done = store.complete_job("job-1", "worker-b", token_b, "sha256:good_result", now_ts=1060.0)
+        assert done["ok"] is True
+        assert done["state"] == "completed"
+        assert done["worker_id"] == "worker-b"
+        assert done["attempt"] == 2
+        assert done["result_digest"] == "sha256:good_result"
+
+        # 6. Worker A late-ack AFTER Worker B completed is still rejected
+        with pytest.raises(StaleLeaseError):
+            store.complete_job("job-1", "worker-a", token_a, "sha256:stale_after", now_ts=1061.0)
+
+        # 7. Idempotent zero-duplicate dispatch returns existing completion receipt
+        replay = store.dispatch_job("job-1", "sha256:payload1", "transcribe", now_ts=1070.0)
+        assert replay["ok"] is True
+        assert replay["idempotent_replay"] is True
+        assert replay["state"] == "completed"
+        assert replay["worker_id"] == "worker-b"
+        assert replay["result_digest"] == "sha256:good_result"
+        assert replay["attempt"] == 2
+
+        # 8. Single-worker expiry orphans lease and invalidates token
+        solo = store.dispatch_job("job-vision", "sha256:v1", "vision", lease_ttl_s=10.0, now_ts=2000.0)
+        fo_solo = store.failover_expired_leases(now_ts=2015.0)
+        assert fo_solo["orphaned_count"] == 1
+        assert fo_solo["orphaned"][0]["job_id"] == "job-vision"
+        with pytest.raises(StaleLeaseError):
+            store.complete_job("job-vision", "worker-a", solo["lease_token"], "sha256:late", now_ts=2016.0)
+
+        # 9. Status payload exposes sanitized leases (no raw lease_token) + D-PHONE honesty
+        st = store.status()
+        assert st["hardware_tested"] is False
+        assert len(st["workers"]) == 2
+        assert len(st["leases"]) == 2
+        for lrow in st["leases"]:
+            assert "lease_token" not in lrow
+
+    def test_symlink_or_junction_db_path_refused(self, tmp_path: Path) -> None:
+        real_dir = tmp_path / "real_dir"
+        real_dir.mkdir()
+        link_dir = tmp_path / "link_dir"
+        if not _make_junction_or_symlink(link_dir, real_dir):
+            pytest.skip("OS does not permit symlink or directory junction creation")
+        with pytest.raises(UnsafePathError):
+            DeviceMeshStore(link_dir / "v4_device_mesh.sqlite")
+
+    def test_zero_network_sockets_wal_mode_and_expired_complete_rejection(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def _deny_net(*args, **kwargs):
+            raise AssertionError("network socket access forbidden in device_mesh")
+
+        monkeypatch.setattr(socket, "create_connection", _deny_net)
+        monkeypatch.setattr(socket.socket, "connect", _deny_net)
+        monkeypatch.setattr(socket.socket, "connect_ex", _deny_net)
+
+        db_path = tmp_path / "v4_device_mesh.sqlite"
+        store = DeviceMeshStore(db_path)
+
+        # Verify SQLite WAL mode is enabled on disk
+        with sqlite3.connect(str(db_path)) as conn:
+            mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
+        assert str(mode).lower() == "wal"
+
+        # Full pairing + task packet + dispatch + expired completion rejection with network disabled
+        signer, pub_hex, _ = _pair_device(store, device_id="offline-dev", now_ts=500.0)
+        pkt = sign_task_packet(
+            signer,
+            packet_id="pkt-off-1",
+            task_id="t-off",
+            step_index=0,
+            payload={"ok": True},
+            source_device_id="offline-dev",
+            ts=510.0,
+        )
+        assert store.accept_task_packet(pkt, now_ts=515.0)["ok"] is True
+
+        # Cross-domain signature (signed under DOMAIN_DEVICE_PAIR) must fail verify_task_packet
+        body = {k: v for k, v in pkt.items() if k != "signature_hex"}
+        cross_pkt = {**body, "signature_hex": signer.sign(DOMAIN_DEVICE_PAIR, body)}
+        assert verify_task_packet(cross_pkt, pub_hex) is False
+
+        store.register_worker("w1", ["cpu"], device_id="offline-dev", now_ts=520.0)
+        lease = store.dispatch_job("job-exp", "sha256:p", "cpu", lease_ttl_s=10.0, now_ts=525.0)
+        # Attempting to complete after expiry (even before failover runs) must raise StaleLeaseError
+        with pytest.raises(StaleLeaseError, match="expired"):
+            store.complete_job("job-exp", "w1", lease["lease_token"], "sha256:r", now_ts=536.0)
+
+
+# ============================================================================================
+# Part B: windows_ops.py (W07b, U22, T48, AX15, B17)
+# ============================================================================================
+
+
+class TestPortableWindowsOps:
+    def test_metadata_and_protected_root_refusals(self, tmp_path: Path) -> None:
+        assert windows_ops.HANDSFREE_LEVEL == "H0"
+        assert windows_ops.DATA_CLASS_MAX == "P0"
+
+        protected_samples = [
+            r"C:\Program Files\HexGenie",
+            r"C:\Program Files (x86)\HexGenie",
+            r"C:\Windows\System32\HexGenie",
+            r"HKLM\Software\HexGenie",
+            r"HKEY_CURRENT_USER\Software\HexGenie",
+            r"D:\MOM Inc.\portable",
+            r"D:\MOM-Postiz\portable",
+            r"D:\work\apps\alarm\portable",
+            r"D:\.git\objects",
+            r"D:\b2\portable",
+            r"D:\foo\b3\portable",
+            r"D:\b4\portable",
+            r"C:\\",
+            r"D:\\",
+            # Rev 2 Blocking-1 bypass probes (extended prefix, UNC, trailing space/dot, GLOBALROOT, device, NUL/ctrl)
+            r"\\?\C:\Windows\Temp\hx",
+            r"\\?\C:\Program Files\hx",
+            r"\\localhost\C$\Windows\Temp\hx",
+            r"C:\Windows \Temp\hx",
+            r"\\?\GLOBALROOT\Device\HarddiskVolume3\Windows\Temp",
+            r"\\?\UNC\localhost\C$\Windows\Temp\hx",
+            r"//server/share/portable",
+            r"\\.\PhysicalDrive0",
+            r"\\.\C:\Windows\Temp\hx",
+            r"C:\Windows.\Temp\hx",
+            r"C:\Program Files .\hx",
+            "D:\\safe\\dir\x00evil",
+            "D:\\safe\\dir\n",
+        ]
+        for bad in protected_samples:
+            assert is_protected_path(bad) is True, f"expected protected: {bad!r}"
+
+        # Safe temp folder is NOT protected
+        safe_target = tmp_path / "portable_app"
+        assert is_protected_path(safe_target) is False
+
+        # Archive + manifest for install refusal tests
+        archive, manifest, _ = _build_archive_and_manifest(
+            tmp_path / "dist",
+            {"app/main.py": b"print('hi')\n"},
+        )
+        mgr = PortableInstallManager()
+        for bad in (
+            r"C:\Program Files\HexGenie",
+            r"C:\Windows\HexGenie",
+            r"HKEY_LOCAL_MACHINE\Software\HexGenie",
+            r"D:\MOM Inc.\HexGenie",
+            r"D:\MOM-Postiz\HexGenie",
+            r"D:\workspace\apps\alarm\HexGenie",
+            r"D:\.git\HexGenie",
+            r"D:\b2\HexGenie",
+            r"\\?\C:\Windows\Temp\hx",
+            r"\\?\C:\Program Files\hx",
+            r"\\localhost\C$\Windows\Temp\hx",
+            r"C:\Windows \Temp\hx",
+            r"\\?\GLOBALROOT\Device\HarddiskVolume3\Windows\Temp",
+            r"\\?\UNC\localhost\C$\Windows\Temp\hx",
+            r"//server/share/portable",
+            r"\\.\C:\Windows\Temp\hx",
+            "D:\\safe\\bad\x00path",
+            "D:\\safe\\bad\tpath",
+            str(tmp_path / "safe" / ".." / "escape"),
+        ):
+            with pytest.raises(ProtectedPathError):
+                mgr.install_from_archive(archive, manifest, bad)
+
+    def test_archive_size_and_member_caps_refused(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        mgr = PortableInstallManager()
+        dist = tmp_path / "dist"
+        target = tmp_path / "never_installed"
+
+        # 1. Archive file exceeding MAX_ARCHIVE_BYTES refused before reading
+        arch_big, man_big, _ = _build_archive_and_manifest(
+            dist / "big_arch", {"app/data.bin": b"A" * 4096}
+        )
+        monkeypatch.setattr(windows_ops, "MAX_ARCHIVE_BYTES", 64)
+        with pytest.raises(UnsafeArchiveError, match="MAX_ARCHIVE_BYTES"):
+            mgr.install_from_archive(arch_big, man_big, target)
+        assert not target.exists()
+
+        # 2. Single member exceeding MAX_MEMBER_BYTES refused before extraction
+        monkeypatch.setattr(windows_ops, "MAX_ARCHIVE_BYTES", 1024 * 1024)
+        monkeypatch.setattr(windows_ops, "MAX_MEMBER_BYTES", 512)
+        arch_mem, man_mem, _ = _build_archive_and_manifest(
+            dist / "big_member", {"app/blob.bin": b"B" * 2048}
+        )
+        with pytest.raises(UnsafeArchiveError, match="MAX_MEMBER_BYTES"):
+            mgr.install_from_archive(arch_mem, man_mem, target)
+        assert not target.exists()
+
+        # 3. Member count exceeding MAX_MEMBER_COUNT refused
+        monkeypatch.setattr(windows_ops, "MAX_MEMBER_BYTES", 1024 * 1024)
+        monkeypatch.setattr(windows_ops, "MAX_MEMBER_COUNT", 3)
+        many_files = {f"app/f{i}.txt": f"v{i}".encode("utf-8") for i in range(5)}
+        arch_many, man_many, _ = _build_archive_and_manifest(dist / "many", many_files)
+        with pytest.raises(UnsafeArchiveError, match="MAX_MEMBER_COUNT"):
+            mgr.install_from_archive(arch_many, man_many, target)
+        assert not target.exists()
+
+    def test_unsafe_archive_entries_and_integrity_failures_refused(self, tmp_path: Path) -> None:
+        mgr = PortableInstallManager()
+        dist = tmp_path / "dist"
+        dist.mkdir()
+
+        # 1. Path traversal inside tar
+        trav_tar = dist / "traversal.tar.gz"
+        with tarfile.open(trav_tar, "w:gz") as tf:
+            info = tarfile.TarInfo(name="../evil.txt")
+            data = b"pwn"
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+        man_ok = dist / "man_ok.json"
+        man_ok.write_text(
+            json.dumps({"files": {"good.txt": hashlib.sha256(b"ok").hexdigest()}}),
+            encoding="utf-8",
+        )
+        target = tmp_path / "install_never_created"
+        with pytest.raises(UnsafeArchiveError):
+            mgr.install_from_archive(trav_tar, man_ok, target)
+        assert not target.exists()
+
+        # 2. Symlink entry inside tar
+        sym_tar = dist / "symlink.tar.gz"
+        with tarfile.open(sym_tar, "w:gz") as tf:
+            sinfo = tarfile.TarInfo(name="link_out")
+            sinfo.type = tarfile.SYMTYPE
+            sinfo.linkname = "/etc/passwd"
+            tf.addfile(sinfo)
+        with pytest.raises(UnsafeArchiveError):
+            mgr.install_from_archive(sym_tar, man_ok, target)
+        assert not target.exists()
+
+        # 3. Drive-letter path inside tar
+        drv_tar = dist / "drive.tar.gz"
+        with tarfile.open(drv_tar, "w:gz") as tf:
+            dinfo = tarfile.TarInfo(name="C:/Windows/evil.dll")
+            dinfo.size = 3
+            tf.addfile(dinfo, io.BytesIO(b"bad"))
+        with pytest.raises(UnsafeArchiveError):
+            mgr.install_from_archive(drv_tar, man_ok, target)
+        assert not target.exists()
+
+        # 4. SHA-256 mismatch against manifest
+        bad_arch, bad_man, _ = _build_archive_and_manifest(
+            dist / "tampered",
+            {"app/core.py": b"v1"},
+            tamper_archive_file="app/core.py",
+        )
+        with pytest.raises(IntegrityError):
+            mgr.install_from_archive(bad_arch, bad_man, target)
+        assert not target.exists()
+
+        # 5. Unmanifested extra file in archive
+        extra_arch, extra_man, _ = _build_archive_and_manifest(
+            dist / "extra",
+            {"app/core.py": b"v1"},
+            extra_unmanifested=("app/backdoor.py", b"evil"),
+        )
+        with pytest.raises(IntegrityError):
+            mgr.install_from_archive(extra_arch, extra_man, target)
+        assert not target.exists()
+
+    def test_full_lifecycle_install_verify_corrupt_repair_and_b17_uninstall(
+        self, tmp_path: Path
+    ) -> None:
+        files = {
+            "bin/hexgenie.py": b"def main():\n    return 'ok'\n",
+            "config/defaults.json": b'{"mode":"portable"}\n',
+            "docs/README.txt": b"HexGenie Portable Edition\n",
+        }
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "HexGeniePortable"
+        data_dir = tmp_path / "HexGenieUserData"
+
+        mgr = PortableInstallManager()
+        # Before install: read-only status says not installed
+        pre_status = mgr.get_install_status(target_dir)
+        assert pre_status["ok"] is True
+        assert pre_status["installed"] is False
+        assert pre_status["registry_writes"] == 0
+
+        # 1. Install
+        inst = mgr.install_from_archive(archive, manifest, target_dir, data_dir=data_dir)
+        assert inst["ok"] is True
+        assert inst["installed_count"] == 3
+        assert inst["registry_writes"] == 0
+        assert inst["privileged_ops"] == 0
+        assert (target_dir / RECEIPT_NAME).is_file()
+
+        # Populate user data in data_dir (must survive repair & preserve_user_data uninstall)
+        user_note = data_dir / "notes" / "journal.txt"
+        user_note.parent.mkdir(parents=True, exist_ok=True)
+        user_note.write_text("precious user journal", encoding="utf-8")
+
+        # 2. Verify clean install & status endpoint summary
+        ver = mgr.verify_install(target_dir)
+        assert ver == {"ok": True, "missing": [], "corrupted": [], "extra": [], "verified_count": 3}
+
+        st = mgr.get_install_status()
+        assert st["installed"] is True
+        assert st["verified"] is True
+        assert st["file_count"] == 3
+        assert st["portable"] is True
+
+        # 3. Corrupt one file, delete another, leave third healthy, plus test extra detection
+        healthy_path = target_dir / "docs" / "README.txt"
+        os.utime(healthy_path, (1_700_000_000, 1_700_000_000))
+        healthy_mtime_before = healthy_path.stat().st_mtime
+
+        (target_dir / "bin" / "hexgenie.py").write_bytes(b"CORRUPTED BY BITFLIP")
+        (target_dir / "config" / "defaults.json").unlink()
+        rogue = target_dir / "bin" / "stray.tmp"
+        rogue.write_text("rogue", encoding="utf-8")
+
+        ver_broken = mgr.verify_install(target_dir)
+        assert ver_broken["ok"] is False
+        assert ver_broken["corrupted"] == ["bin/hexgenie.py"]
+        assert ver_broken["missing"] == ["config/defaults.json"]
+        assert ver_broken["extra"] == ["bin/stray.tmp"]
+        assert ver_broken["verified_count"] == 1
+
+        # Remove rogue file and run repair: restores ONLY the 2 damaged/missing files
+        rogue.unlink()
+        rep = mgr.repair_install(archive, manifest, target_dir)
+        assert rep["ok"] is True
+        assert rep["repaired_files"] == ["bin/hexgenie.py", "config/defaults.json"]
+        assert rep["untouched_files"] == ["docs/README.txt"]
+        assert rep["verified_count"] == 3
+        # Healthy file was not overwritten
+        assert healthy_path.stat().st_mtime == healthy_mtime_before
+        # User data completely untouched
+        assert user_note.read_text(encoding="utf-8") == "precious user journal"
+
+        ver_after = mgr.verify_install(target_dir)
+        assert ver_after["ok"] is True
+        assert ver_after["verified_count"] == 3
+
+        # 4. B17 graceful-exit safety: refuse unexported user-data wipe
+        with pytest.raises(ExportRequiredError):
+            mgr.uninstall(target_dir, preserve_user_data=False, export_verified=False)
+        assert (target_dir / "bin" / "hexgenie.py").is_file()
+        assert user_note.is_file()
+
+        # 5. Clean uninstall preserving user data -> 0 orphans, target_dir removed, data_dir intact
+        un = mgr.uninstall(target_dir, preserve_user_data=True)
+        assert un["ok"] is True
+        assert un["orphans"] == []
+        assert un["removed_count"] == 3
+        assert un["user_data_preserved"] is True
+        assert un["target_dir_removed"] is True
+        assert not target_dir.exists()
+        assert user_note.read_text(encoding="utf-8") == "precious user journal"
+
+        post_status = mgr.get_install_status(target_dir)
+        assert post_status["installed"] is False
+        assert post_status["verified"] is False
+
+    def test_uninstall_with_verified_export_and_nested_data_dir(self, tmp_path: Path) -> None:
+        files = {"app/run.py": b"print(1)\n"}
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "NestedPortable"
+        nested_data = target_dir / "user_data"
+
+        mgr = PortableInstallManager(target_dir, data_dir=nested_data)
+        mgr.install_from_archive(archive, manifest, target_dir, data_dir=nested_data)
+        (nested_data / "prefs.json").write_text('{"theme":"dark"}', encoding="utf-8")
+
+        # Verify ignores nested user_data (does not flag as extra)
+        ver = mgr.verify_install(target_dir)
+        assert ver["ok"] is True
+        assert ver["extra"] == []
+
+        # B17 forged boolean alone (export_verified=True without on-disk export_receipt_path) MUST fail
+        with pytest.raises(ExportRequiredError):
+            mgr.uninstall(target_dir, preserve_user_data=False, export_verified=True)
+        assert (nested_data / "prefs.json").is_file()
+
+        # Non-existent or tampered export receipt MUST fail
+        missing_receipt = tmp_path / "no_such_receipt.json"
+        with pytest.raises(ExportRequiredError):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=missing_receipt,
+            )
+
+        export_dir = tmp_path / "b17_export"
+        export_dir.mkdir()
+        exported_prefs = export_dir / "prefs.json"
+        exported_prefs.write_text('{"theme":"dark"}', encoding="utf-8")
+        bad_manifest = export_dir / "bad_manifest.json"
+        bad_manifest.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "files": {"prefs.json": "0" * 64},
+            }),
+            encoding="utf-8",
+        )
+        with pytest.raises(ExportRequiredError, match="SHA-256 mismatch"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=bad_manifest,
+            )
+        assert (nested_data / "prefs.json").is_file()
+
+        # Valid on-disk export receipt with verified digest succeeds cleanly
+        good_manifest = export_dir / "manifest.json"
+        good_manifest.write_text(
+            json.dumps({
+                "schema": "hexgenie.export.v1",
+                "files": {
+                    "prefs.json": hashlib.sha256(exported_prefs.read_bytes()).hexdigest(),
+                },
+            }),
+            encoding="utf-8",
+        )
+        # export_verified=False still fails even with a valid receipt
+        with pytest.raises(ExportRequiredError):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=False,
+                export_receipt_path=good_manifest,
+            )
+
+        un = mgr.uninstall(
+            target_dir,
+            preserve_user_data=False,
+            export_verified=True,
+            export_receipt_path=good_manifest,
+        )
+        assert un["ok"] is True
+        assert un["orphans"] == []
+        assert un["user_data_removed"] is True
+        assert not nested_data.exists()
+        assert not target_dir.exists()
+
+    def test_uninstall_refuses_tampered_data_dir_outside_target_dir(self, tmp_path: Path) -> None:
+        files = {"app/run.py": b"print(1)\n"}
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "PortableApp"
+        victim_dir = tmp_path / "PreciousOutsideFolder"
+        victim_dir.mkdir()
+        victim_file = victim_dir / "keep_me.txt"
+        victim_file.write_text("do not delete", encoding="utf-8")
+
+        mgr = PortableInstallManager()
+        mgr.install_from_archive(archive, manifest, target_dir)
+
+        # Tamper install_receipt.json so data_dir points outside target_dir
+        receipt_path = target_dir / RECEIPT_NAME
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+        receipt["data_dir"] = str(victim_dir)
+        receipt_path.write_text(json.dumps(receipt, indent=2), encoding="utf-8")
+
+        # Even with a valid B17 export receipt, uninstall MUST refuse deleting outside data_dir
+        export_receipt = tmp_path / "verified_export.json"
+        export_receipt.write_text(json.dumps({"verify": {"ok": True}}), encoding="utf-8")
+
+        with pytest.raises(ProtectedPathError, match="outside target_dir"):
+            mgr.uninstall(
+                target_dir,
+                preserve_user_data=False,
+                export_verified=True,
+                export_receipt_path=export_receipt,
+            )
+        # Fail-closed: neither victim_dir nor installed files were deleted
+        assert victim_file.read_text(encoding="utf-8") == "do not delete"
+        assert (target_dir / "app" / "run.py").is_file()
+
+    def test_symlink_target_dir_refused(self, tmp_path: Path) -> None:
+        real_dir = tmp_path / "real_target"
+        real_dir.mkdir()
+        link_dir = tmp_path / "link_target"
+        if not _make_junction_or_symlink(link_dir, real_dir):
+            pytest.skip("OS does not permit symlink or directory junction creation")
+        archive, manifest, _ = _build_archive_and_manifest(
+            tmp_path / "dist", {"app/run.py": b"x\n"}
+        )
+        mgr = PortableInstallManager()
+        with pytest.raises(ProtectedPathError):
+            mgr.install_from_archive(archive, manifest, link_dir)
+
+    def test_repair_restores_deleted_receipt_without_overwriting_healthy_files(
+        self, tmp_path: Path
+    ) -> None:
+        files = {
+            "app/a.py": b"alpha\n",
+            "app/b.py": b"beta\n",
+        }
+        archive, manifest, _ = _build_archive_and_manifest(tmp_path / "dist", files)
+        target_dir = tmp_path / "PortableReceiptRepair"
+        data_dir = tmp_path / "UserDataKeep"
+
+        mgr = PortableInstallManager()
+        mgr.install_from_archive(archive, manifest, target_dir, data_dir=data_dir)
+        (data_dir / "save.db").write_bytes(b"userdata")
+
+        # Delete receipt and corrupt only app/b.py
+        (target_dir / RECEIPT_NAME).unlink()
+        (target_dir / "app" / "b.py").write_bytes(b"corrupt")
+
+        ver_missing_receipt = mgr.verify_install(target_dir)
+        assert ver_missing_receipt["ok"] is False
+        assert ver_missing_receipt["error"] == "missing_or_invalid_receipt"
+
+        rep = mgr.repair_install(archive, manifest, target_dir)
+        assert rep["ok"] is True
+        assert rep["repaired_files"] == ["app/b.py"]
+        assert rep["untouched_files"] == ["app/a.py"]
+        assert (target_dir / RECEIPT_NAME).is_file()
+        assert (data_dir / "save.db").read_bytes() == b"userdata"

@@ -1,0 +1,1178 @@
+"""RT-X02 Thin-Client Pairing, RT-X03 Signed Portable Task Packet, and RT-X04 Two-Worker Lease Dispatch.
+
+Spec v4 §7.3 (RT-X02, RT-X03, RT-X04, U26, AX14) & D-PHONE honesty contract:
+- Pure local SQLite WAL + Ed25519 cryptography. Zero network sockets opened, zero paid spend.
+- Honesty contract (D-PHONE): status payloads always report ``hardware_tested=False`` and the
+  explicit D-PHONE deferral note (software protocol verified; physical Pixel 10 pairing deferred).
+- M3 enforcement: pairing issuance, confirmation, and device revocation require ``actor="user"``
+  and refuse ``guest_mode=True``.
+- Single-use random 32-byte hex challenges with finite positive TTL (1 <= ttl_s <= 600), domain-
+  separated Ed25519 signatures (``DOMAIN_DEVICE_PAIR``), and immediate revocation that cancels
+  active leases and rejects future task packets from revoked devices.
+- Two-worker single-owner lease dispatch with strict crash failover to a different healthy worker,
+  new lease token invalidating the crashed worker's stale token (``StaleLeaseError``), idempotent
+  zero-duplicate completion receipts, and global ``stop_latched`` refusal.
+"""
+from __future__ import annotations
+
+import json
+import math
+import secrets
+import sqlite3
+import time
+from pathlib import Path
+from typing import Any, Callable, Iterable
+
+try:
+    from scaffold.v4_governance.sqlite_ledger import (
+        DEFAULT_BUSY_TIMEOUT_MS,
+        assert_local_sqlite_path,
+    )
+    from scaffold.v4_governance.trust_ladder import (
+        BadSignatureError,
+        Ed25519Signer,
+        Ed25519Verifier,
+        _is_link,
+        canonical_bytes,
+    )
+except ImportError:  # pragma: no cover - fallback for direct script invocation
+    from v4_governance.sqlite_ledger import (  # type: ignore
+        DEFAULT_BUSY_TIMEOUT_MS,
+        assert_local_sqlite_path,
+    )
+    from v4_governance.trust_ladder import (  # type: ignore
+        BadSignatureError,
+        Ed25519Signer,
+        Ed25519Verifier,
+        _is_link,
+        canonical_bytes,
+    )
+
+HANDSFREE_LEVEL = "H0"
+DATA_CLASS_MAX = "P1"
+
+DOMAIN_DEVICE_PAIR = b"hive.v4.device-pair\x00"
+DOMAIN_TASK_PACKET = b"hive.v4.task-packet\x00"
+
+DEFAULT_DB_NAME = "v4_device_mesh.sqlite"
+VALID_DEVICE_ROLES = ("phone_companion", "tv_client", "worker_node")
+MIN_CHALLENGE_TTL_S = 1.0
+MAX_CHALLENGE_TTL_S = 600.0
+
+HARDWARE_TESTED = False
+HARDWARE_NOTE = "software protocol verified; physical Pixel 10 pairing deferred per D-PHONE"
+
+_TASK_PACKET_REQUIRED_KEYS = frozenset(
+    ("packet_id", "task_id", "step_index", "payload", "source_device_id", "ts")
+)
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS pairing_challenges (
+    challenge_id          TEXT PRIMARY KEY,
+    device_name           TEXT NOT NULL,
+    device_role           TEXT NOT NULL CHECK (device_role IN ('phone_companion','tv_client','worker_node')),
+    nonce                 TEXT NOT NULL UNIQUE,
+    issued_at             REAL NOT NULL,
+    expires_at            REAL NOT NULL,
+    consumed              INTEGER NOT NULL DEFAULT 0 CHECK (consumed IN (0, 1)),
+    consumed_at           REAL,
+    consumed_by_device_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS devices (
+    device_id     TEXT PRIMARY KEY,
+    device_name   TEXT NOT NULL,
+    device_role   TEXT NOT NULL CHECK (device_role IN ('phone_companion','tv_client','worker_node')),
+    pubkey_hex    TEXT NOT NULL,
+    status        TEXT NOT NULL CHECK (status IN ('paired','revoked')),
+    paired_at     REAL NOT NULL,
+    revoked_at    REAL,
+    revoke_reason TEXT
+);
+
+CREATE TABLE IF NOT EXISTS workers (
+    worker_id         TEXT PRIMARY KEY,
+    capabilities_json TEXT NOT NULL,
+    device_id         TEXT,
+    status            TEXT NOT NULL CHECK (status IN ('healthy','offline','revoked')),
+    registered_at     REAL NOT NULL,
+    last_heartbeat_at REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS job_leases (
+    job_id              TEXT PRIMARY KEY,
+    payload_digest      TEXT NOT NULL,
+    required_capability TEXT NOT NULL,
+    state               TEXT NOT NULL CHECK (state IN ('active','completed','cancelled','orphaned')),
+    worker_id           TEXT,
+    lease_token         TEXT,
+    attempt             INTEGER NOT NULL DEFAULT 1 CHECK (attempt >= 1),
+    lease_ttl_s         REAL NOT NULL CHECK (lease_ttl_s > 0),
+    leased_at           REAL,
+    expires_at          REAL,
+    completed_at        REAL,
+    result_digest       TEXT,
+    cancel_reason       TEXT
+);
+
+CREATE TABLE IF NOT EXISTS consumed_packets (
+    packet_id TEXT PRIMARY KEY,
+    device_id TEXT NOT NULL,
+    packet_ts REAL NOT NULL,
+    seen_ts   REAL NOT NULL
+);
+"""
+
+
+class DeviceMeshError(RuntimeError):
+    """Base error for device pairing and lease dispatch operations."""
+
+
+class PairingError(DeviceMeshError):
+    """Pairing challenge missing, expired, replayed, or malformed."""
+
+
+class DeviceRevokedError(DeviceMeshError):
+    """Operation refused because the device or bound worker has been revoked."""
+
+
+class StaleLeaseError(DeviceMeshError):
+    """Lease token is stale, expired, unknown, or owned by a different worker."""
+
+
+class StopLatchedError(DeviceMeshError):
+    """Operation refused because global stop is latched."""
+
+
+class UnsafePathError(ValueError):
+    """SQLite database path or sidecar traverses a symlink or junction."""
+
+
+def _reject_links(path: str | Path) -> Path:
+    """Refuse symlinks and Windows junctions/reparse points on path and its ancestors."""
+    p = Path(path)
+    for ancestor in (p, *p.parents):
+        if ancestor.is_symlink() or (ancestor.exists() and _is_link(ancestor)):
+            raise UnsafePathError(f"refusing symlink/junction path: {ancestor}")
+    return p
+
+
+def _require_user_not_guest(actor: str, guest_mode: bool) -> None:
+    if guest_mode:
+        raise PermissionError("guest_mode_forbidden")
+    if actor != "user":
+        raise PermissionError("user_only")
+
+
+def _require_nonempty_str(value: Any, name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a non-empty string")
+    return value.strip()
+
+
+def _validate_finite_positive(
+    value: Any,
+    name: str,
+    *,
+    min_val: float | None = None,
+    max_val: float | None = None,
+) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite positive number (got {type(value).__name__})")
+    fval = float(value)
+    if not math.isfinite(fval) or fval <= 0.0:
+        raise ValueError(f"{name} must be a finite positive number (got {value!r})")
+    if min_val is not None and fval < min_val:
+        raise ValueError(f"{name} must be >= {min_val} (got {fval})")
+    if max_val is not None and fval > max_val:
+        raise ValueError(f"{name} must be <= {max_val} (got {fval})")
+    return fval
+
+
+def _validate_finite_ts(value: Any, name: str = "now_ts") -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    fval = float(value)
+    if not math.isfinite(fval):
+        raise ValueError(f"{name} must be finite")
+    return fval
+
+
+def _normalize_pubkey_hex(pubkey_hex: Any) -> tuple[str, Ed25519Verifier]:
+    if not isinstance(pubkey_hex, str) or not pubkey_hex.strip():
+        raise PairingError("pubkey_hex must be a non-empty hex string")
+    cleaned = pubkey_hex.strip().lower()
+    try:
+        raw = bytes.fromhex(cleaned)
+    except ValueError as exc:
+        raise PairingError("pubkey_hex is not valid hex") from exc
+    if len(raw) != 32:
+        raise PairingError(f"Ed25519 public key must be 32 bytes (got {len(raw)})")
+    try:
+        verifier = Ed25519Verifier(raw)
+    except Exception as exc:  # pragma: no cover - defensive
+        raise PairingError("invalid Ed25519 public key") from exc
+    return raw.hex(), verifier
+
+
+# -- RT-X03 Signed Portable Task Packet -------------------------------------------------------
+def sign_task_packet(
+    signer: Ed25519Signer,
+    *,
+    packet_id: str,
+    task_id: str,
+    step_index: int,
+    payload: Any,
+    source_device_id: str,
+    ts: float | None = None,
+) -> dict[str, Any]:
+    """Create an Ed25519-signed portable task packet under ``DOMAIN_TASK_PACKET``."""
+    if not isinstance(signer, Ed25519Signer):
+        raise TypeError("signer must be an Ed25519Signer")
+    pid = _require_nonempty_str(packet_id, "packet_id")
+    tid = _require_nonempty_str(task_id, "task_id")
+    src = _require_nonempty_str(source_device_id, "source_device_id")
+    if isinstance(step_index, bool) or not isinstance(step_index, int) or step_index < 0:
+        raise ValueError("step_index must be a non-negative integer")
+    ts_val = time.time() if ts is None else _validate_finite_ts(ts, "ts")
+
+    body: dict[str, Any] = {
+        "packet_id": pid,
+        "task_id": tid,
+        "step_index": step_index,
+        "payload": payload,
+        "source_device_id": src,
+        "ts": ts_val,
+    }
+    # Ensure payload is canonically JSON-serializable before signing.
+    canonical_bytes(body)
+    sig_hex = signer.sign(DOMAIN_TASK_PACKET, body)
+    return {**body, "signature_hex": sig_hex}
+
+
+def verify_task_packet(packet: Any, pubkey_hex: str) -> bool:
+    """Verify a signed task packet against ``pubkey_hex`` under ``DOMAIN_TASK_PACKET``."""
+    if not isinstance(packet, dict):
+        return False
+    sig_hex = packet.get("signature_hex")
+    if not isinstance(sig_hex, str) or not sig_hex:
+        return False
+    body = {k: v for k, v in packet.items() if k != "signature_hex"}
+    if not _TASK_PACKET_REQUIRED_KEYS.issubset(body.keys()):
+        return False
+    if set(body.keys()) != _TASK_PACKET_REQUIRED_KEYS:
+        return False
+    step_index = body.get("step_index")
+    if isinstance(step_index, bool) or not isinstance(step_index, int) or step_index < 0:
+        return False
+    for key in ("packet_id", "task_id", "source_device_id"):
+        if not isinstance(body.get(key), str) or not body[key].strip():
+            return False
+    ts_val = body.get("ts")
+    if isinstance(ts_val, bool) or not isinstance(ts_val, (int, float)) or not math.isfinite(ts_val):
+        return False
+    try:
+        _, verifier = _normalize_pubkey_hex(pubkey_hex)
+        verifier.verify(DOMAIN_TASK_PACKET, body, sig_hex)
+    except (PairingError, BadSignatureError, TypeError, ValueError):
+        return False
+    return True
+
+
+# -- RT-X02 + RT-X04 SQLite WAL Store ---------------------------------------------------------
+class DeviceMeshStore:
+    """Local SQLite WAL store for thin-client pairing and two-worker crash-failover dispatch."""
+
+    def __init__(
+        self,
+        db_path: str | Path,
+        *,
+        busy_timeout_ms: int = DEFAULT_BUSY_TIMEOUT_MS,
+        clock: Callable[[], float] = time.time,
+    ):
+        raw_path = Path(db_path)
+        _reject_links(raw_path)
+        if raw_path.exists() and raw_path.is_dir():
+            raw_path = raw_path / DEFAULT_DB_NAME
+        _reject_links(raw_path)
+        assert_local_sqlite_path(raw_path)
+
+        raw_path.parent.mkdir(parents=True, exist_ok=True)
+        _reject_links(raw_path)
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(f"{raw_path}{suffix}")
+            if sidecar.exists() or sidecar.is_symlink():
+                _reject_links(sidecar)
+
+        self.path = raw_path
+        self.busy_timeout_ms = int(busy_timeout_ms)
+        self._clock = clock
+
+        conn = self._conn()
+        try:
+            mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+            if str(mode).lower() != "wal":
+                raise DeviceMeshError(f"WAL mode unavailable on {self.path} (got {mode!r})")
+            conn.executescript(_SCHEMA)
+        finally:
+            conn.close()
+
+    def _now(self, now_ts: float | None = None) -> float:
+        return float(self._clock()) if now_ts is None else _validate_finite_ts(now_ts, "now_ts")
+
+    def _conn(self) -> sqlite3.Connection:
+        _reject_links(self.path)
+        for suffix in ("-wal", "-shm"):
+            sidecar = Path(f"{self.path}{suffix}")
+            if sidecar.exists() or sidecar.is_symlink():
+                _reject_links(sidecar)
+        conn = sqlite3.connect(
+            str(self.path),
+            timeout=self.busy_timeout_ms / 1000.0,
+            isolation_level=None,
+        )
+        conn.row_factory = sqlite3.Row
+        conn.execute(f"PRAGMA busy_timeout={self.busy_timeout_ms}")
+        conn.execute("PRAGMA synchronous=FULL")
+        conn.execute("PRAGMA foreign_keys=ON")
+        return conn
+
+    # ---- RT-X02 Pairing -----------------------------------------------------------------
+    def issue_pairing_challenge(
+        self,
+        device_name: str,
+        device_role: str = "phone_companion",
+        ttl_s: float = 120.0,
+        *,
+        actor: str = "user",
+        guest_mode: bool = False,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Issue a single-use random 32-byte nonce pairing challenge (M3 user-only)."""
+        _require_user_not_guest(actor, guest_mode)
+        name = _require_nonempty_str(device_name, "device_name")
+        if device_role not in VALID_DEVICE_ROLES:
+            raise ValueError(
+                f"invalid device_role {device_role!r}; expected one of {VALID_DEVICE_ROLES}"
+            )
+        ttl = _validate_finite_positive(
+            ttl_s, "ttl_s", min_val=MIN_CHALLENGE_TTL_S, max_val=MAX_CHALLENGE_TTL_S
+        )
+        now = self._now(now_ts)
+        challenge_id = f"ch_{secrets.token_hex(16)}"
+        nonce = secrets.token_hex(32)
+        expires_at = now + ttl
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                conn.execute(
+                    "INSERT INTO pairing_challenges("
+                    "challenge_id, device_name, device_role, nonce, issued_at, expires_at, consumed"
+                    ") VALUES (?, ?, ?, ?, ?, ?, 0)",
+                    (challenge_id, name, device_role, nonce, now, expires_at),
+                )
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "challenge_id": challenge_id,
+            "device_name": name,
+            "device_role": device_role,
+            "nonce": nonce,
+            "issued_at": now,
+            "expires_at": expires_at,
+            "ttl_s": ttl,
+            "hardware_tested": HARDWARE_TESTED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+    def confirm_pairing(
+        self,
+        challenge_id: str,
+        device_id: str,
+        pubkey_hex: str,
+        signature_hex: str,
+        *,
+        now_ts: float | None = None,
+        actor: str = "user",
+        guest_mode: bool = False,
+    ) -> dict[str, Any]:
+        """Verify Ed25519 challenge signature, consume challenge (single-use), and persist device."""
+        _require_user_not_guest(actor, guest_mode)
+        cid = _require_nonempty_str(challenge_id, "challenge_id")
+        did = _require_nonempty_str(device_id, "device_id")
+        sig = _require_nonempty_str(signature_hex, "signature_hex")
+        pub_norm, verifier = _normalize_pubkey_hex(pubkey_hex)
+        now = self._now(now_ts)
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute(
+                    "SELECT challenge_id, device_name, device_role, nonce, expires_at, consumed "
+                    "FROM pairing_challenges WHERE challenge_id = ?",
+                    (cid,),
+                ).fetchone()
+                if row is None:
+                    raise PairingError(f"unknown pairing challenge: {cid!r}")
+                if int(row["consumed"]) != 0:
+                    raise PairingError(f"pairing challenge already consumed (replay refused): {cid!r}")
+                if now > float(row["expires_at"]):
+                    raise PairingError(f"pairing challenge expired: {cid!r}")
+
+                signed_payload = {
+                    "challenge_id": cid,
+                    "device_id": did,
+                    "nonce": str(row["nonce"]),
+                }
+                verifier.verify(DOMAIN_DEVICE_PAIR, signed_payload, sig)
+
+                existing = conn.execute(
+                    "SELECT status FROM devices WHERE device_id = ?",
+                    (did,),
+                ).fetchone()
+                if existing is not None:
+                    raise PairingError(
+                        f"device_id {did!r} already registered with status={existing['status']!r}"
+                    )
+
+                conn.execute(
+                    "UPDATE pairing_challenges "
+                    "SET consumed = 1, consumed_at = ?, consumed_by_device_id = ? "
+                    "WHERE challenge_id = ?",
+                    (now, did, cid),
+                )
+                conn.execute(
+                    "INSERT INTO devices("
+                    "device_id, device_name, device_role, pubkey_hex, status, paired_at"
+                    ") VALUES (?, ?, ?, ?, 'paired', ?)",
+                    (did, str(row["device_name"]), str(row["device_role"]), pub_norm, now),
+                )
+                conn.execute("COMMIT")
+                device_name = str(row["device_name"])
+                device_role = str(row["device_role"])
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "device_id": did,
+            "device_name": device_name,
+            "device_role": device_role,
+            "pubkey_hex": pub_norm,
+            "status": "paired",
+            "paired_at": now,
+            "hardware_tested": HARDWARE_TESTED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+    def revoke_device(
+        self,
+        device_id: str,
+        reason: str = "user_revoked",
+        *,
+        actor: str = "user",
+        guest_mode: bool = False,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Immediately revoke a paired device and cancel all active leases held by it."""
+        _require_user_not_guest(actor, guest_mode)
+        did = _require_nonempty_str(device_id, "device_id")
+        why = _require_nonempty_str(reason, "reason")
+        now = self._now(now_ts)
+
+        conn = self._conn()
+        already_revoked = False
+        effective_revoked_at = now
+        effective_reason = why
+        revoked_workers: list[str] = []
+        cancelled_jobs: list[str] = []
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                dev = conn.execute(
+                    "SELECT device_id, status, revoked_at, revoke_reason FROM devices WHERE device_id = ?",
+                    (did,),
+                ).fetchone()
+                if dev is None:
+                    raise PairingError(f"unknown device_id: {did!r}")
+
+                if str(dev["status"]) == "revoked":
+                    already_revoked = True
+                    effective_revoked_at = (
+                        float(dev["revoked_at"]) if dev["revoked_at"] is not None else now
+                    )
+                    effective_reason = str(dev["revoke_reason"] or why)
+                    conn.execute("COMMIT")
+                else:
+                    conn.execute(
+                        "UPDATE devices SET status = 'revoked', revoked_at = ?, revoke_reason = ? "
+                        "WHERE device_id = ?",
+                        (now, why, did),
+                    )
+
+                    worker_rows = conn.execute(
+                        "SELECT worker_id FROM workers WHERE device_id = ?",
+                        (did,),
+                    ).fetchall()
+                    revoked_workers = [str(r["worker_id"]) for r in worker_rows]
+                    if revoked_workers:
+                        conn.execute(
+                            "UPDATE workers SET status = 'revoked' WHERE device_id = ?",
+                            (did,),
+                        )
+
+                    target_workers = sorted(set(revoked_workers) | {did})
+                    placeholders = ",".join("?" for _ in target_workers)
+                    active_rows = conn.execute(
+                        f"SELECT job_id FROM job_leases "
+                        f"WHERE state = 'active' AND worker_id IN ({placeholders})",
+                        tuple(target_workers),
+                    ).fetchall()
+                    cancelled_jobs = [str(r["job_id"]) for r in active_rows]
+                    if cancelled_jobs:
+                        conn.execute(
+                            f"UPDATE job_leases "
+                            f"SET state = 'cancelled', lease_token = NULL, cancel_reason = ?, expires_at = ? "
+                            f"WHERE state = 'active' AND worker_id IN ({placeholders})",
+                            (f"device_revoked:{why}", now, *target_workers),
+                        )
+                    conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "device_id": did,
+            "status": "revoked",
+            "already_revoked": already_revoked,
+            "reason": effective_reason,
+            "revoked_at": effective_revoked_at,
+            "revoked_workers": revoked_workers,
+            "cancelled_jobs": cancelled_jobs,
+            "hardware_tested": HARDWARE_TESTED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+    def accept_task_packet(
+        self,
+        packet: Any,
+        *,
+        now_ts: float | None = None,
+        max_skew_s: float = 300.0,
+    ) -> dict[str, Any]:
+        """Validate a signed portable task packet against a paired device with skew and replay protection."""
+        if not isinstance(packet, dict):
+            raise ValueError("packet must be a dict")
+        src = packet.get("source_device_id")
+        if not isinstance(src, str) or not src.strip():
+            raise ValueError("packet missing source_device_id")
+        pid = packet.get("packet_id")
+        if not isinstance(pid, str) or not pid.strip():
+            raise ValueError("packet missing packet_id")
+        if (
+            isinstance(max_skew_s, bool)
+            or not isinstance(max_skew_s, (int, float))
+            or not math.isfinite(float(max_skew_s))
+            or float(max_skew_s) < 0.0
+        ):
+            raise ValueError(f"max_skew_s must be a finite non-negative number (got {max_skew_s!r})")
+        skew_limit = float(max_skew_s)
+        now = self._now(now_ts)
+        src_clean = src.strip()
+        pid_clean = pid.strip()
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                dev = conn.execute(
+                    "SELECT device_id, pubkey_hex, status FROM devices WHERE device_id = ?",
+                    (src_clean,),
+                ).fetchone()
+                if dev is None:
+                    raise PairingError(f"unknown source device: {src!r}")
+                if str(dev["status"]) != "paired":
+                    raise DeviceRevokedError(
+                        f"refusing task packet from revoked device {src!r} (status={dev['status']!r})"
+                    )
+
+                raw_ts = packet.get("ts")
+                if (
+                    isinstance(raw_ts, bool)
+                    or not isinstance(raw_ts, (int, float))
+                    or not math.isfinite(float(raw_ts))
+                ):
+                    raise PairingError("task packet timestamp must be a finite number")
+                packet_ts = float(raw_ts)
+
+                if not verify_task_packet(packet, str(dev["pubkey_hex"])):
+                    raise BadSignatureError("task packet signature verification failed")
+
+                if abs(now - packet_ts) > skew_limit:
+                    raise PairingError(
+                        f"task packet timestamp outside allowed skew ({skew_limit}s)"
+                    )
+
+                already = conn.execute(
+                    "SELECT 1 FROM consumed_packets WHERE packet_id = ?",
+                    (pid_clean,),
+                ).fetchone()
+                if already is not None:
+                    raise PairingError("task packet replay rejected")
+
+                try:
+                    conn.execute(
+                        "INSERT INTO consumed_packets(packet_id, device_id, packet_ts, seen_ts) "
+                        "VALUES (?, ?, ?, ?)",
+                        (pid_clean, str(dev["device_id"]), packet_ts, now),
+                    )
+                except sqlite3.IntegrityError as exc:
+                    raise PairingError("task packet replay rejected") from exc
+
+                conn.execute("COMMIT")
+                device_id_out = str(dev["device_id"])
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "packet_id": packet["packet_id"],
+            "task_id": packet["task_id"],
+            "step_index": packet["step_index"],
+            "source_device_id": device_id_out,
+            "device_status": "paired",
+            "seen_ts": now,
+        }
+
+    # ---- RT-X04 Two-Worker Lease Dispatch & Crash Failover ------------------------------
+    def register_worker(
+        self,
+        worker_id: str,
+        capabilities: Iterable[str],
+        *,
+        device_id: str | None = None,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Register or refresh a healthy worker node (if device_id given, must be actively paired)."""
+        wid = _require_nonempty_str(worker_id, "worker_id")
+        if isinstance(capabilities, (str, bytes)):
+            raise ValueError("capabilities must be an iterable of strings, not a bare string")
+        caps = sorted({_require_nonempty_str(c, "capability") for c in capabilities})
+        if not caps:
+            raise ValueError("capabilities must contain at least one capability")
+        did = _require_nonempty_str(device_id, "device_id") if device_id is not None else None
+        now = self._now(now_ts)
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                if did is not None:
+                    dev = conn.execute(
+                        "SELECT status FROM devices WHERE device_id = ?",
+                        (did,),
+                    ).fetchone()
+                    if dev is None:
+                        raise PairingError(f"cannot bind worker {wid!r} to unpaired device {did!r}")
+                    if str(dev["status"]) != "paired":
+                        raise DeviceRevokedError(
+                            f"cannot bind worker {wid!r} to revoked device {did!r}"
+                        )
+                conn.execute(
+                    "INSERT INTO workers("
+                    "worker_id, capabilities_json, device_id, status, registered_at, last_heartbeat_at"
+                    ") VALUES (?, ?, ?, 'healthy', ?, ?) "
+                    "ON CONFLICT(worker_id) DO UPDATE SET "
+                    "capabilities_json = excluded.capabilities_json, "
+                    "device_id = excluded.device_id, "
+                    "status = 'healthy', "
+                    "last_heartbeat_at = excluded.last_heartbeat_at",
+                    (wid, json.dumps(caps), did, now, now),
+                )
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "worker_id": wid,
+            "capabilities": caps,
+            "device_id": did,
+            "status": "healthy",
+            "registered_at": now,
+        }
+
+    def _eligible_workers(
+        self,
+        conn: sqlite3.Connection,
+        required_capability: str,
+        *,
+        exclude_worker_id: str | None = None,
+    ) -> list[str]:
+        rows = conn.execute(
+            "SELECT w.worker_id, w.capabilities_json, w.device_id, d.status AS dev_status "
+            "FROM workers w "
+            "LEFT JOIN devices d ON d.device_id = w.device_id "
+            "WHERE w.status = 'healthy' "
+            "ORDER BY w.worker_id ASC"
+        ).fetchall()
+        eligible: list[str] = []
+        for row in rows:
+            wid = str(row["worker_id"])
+            if exclude_worker_id is not None and wid == exclude_worker_id:
+                continue
+            if row["device_id"] is not None and row["dev_status"] != "paired":
+                continue
+            caps = json.loads(str(row["capabilities_json"]))
+            if required_capability in caps:
+                eligible.append(wid)
+        return eligible
+
+    def dispatch_job(
+        self,
+        job_id: str,
+        payload_digest: str,
+        required_capability: str,
+        *,
+        lease_ttl_s: float = 30.0,
+        preferred_worker_id: str | None = None,
+        stop_latched: bool = False,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Assign a single-owner lease to a healthy capable worker; idempotent on completed jobs."""
+        if stop_latched:
+            raise StopLatchedError("dispatch refused: stop_latched is True")
+        jid = _require_nonempty_str(job_id, "job_id")
+        pdig = _require_nonempty_str(payload_digest, "payload_digest")
+        req_cap = _require_nonempty_str(required_capability, "required_capability")
+        ttl = _validate_finite_positive(lease_ttl_s, "lease_ttl_s", min_val=0.1, max_val=86400.0)
+        pref = _require_nonempty_str(preferred_worker_id, "preferred_worker_id") if preferred_worker_id is not None else None
+        now = self._now(now_ts)
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                existing = conn.execute(
+                    "SELECT * FROM job_leases WHERE job_id = ?",
+                    (jid,),
+                ).fetchone()
+                if existing is not None:
+                    state = str(existing["state"])
+                    if state == "completed":
+                        conn.execute("COMMIT")
+                        return {
+                            "ok": True,
+                            "idempotent_replay": True,
+                            "job_id": jid,
+                            "state": "completed",
+                            "worker_id": str(existing["worker_id"]),
+                            "attempt": int(existing["attempt"]),
+                            "result_digest": str(existing["result_digest"]),
+                            "completed_at": float(existing["completed_at"]),
+                        }
+                    if state == "cancelled":
+                        cancel_reason = str(existing["cancel_reason"] or "")
+                        if cancel_reason.startswith("device_revoked:"):
+                            raise DeviceRevokedError(
+                                f"job_id {jid!r} was cancelled due to device revocation "
+                                f"({cancel_reason}); cannot revive"
+                            )
+                        raise StaleLeaseError(
+                            f"job_id {jid!r} is cancelled ({cancel_reason or 'cancelled'}); cannot revive"
+                        )
+                    if state == "active" and now <= float(existing["expires_at"]):
+                        if (
+                            str(existing["payload_digest"]) != pdig
+                            or str(existing["required_capability"]) != req_cap
+                        ):
+                            raise DeviceMeshError(
+                                f"job_id {jid!r} is already active with different payload/capability"
+                            )
+                        conn.execute("COMMIT")
+                        return {
+                            "ok": True,
+                            "idempotent_replay": True,
+                            "already_active": True,
+                            "job_id": jid,
+                            "state": "active",
+                            "worker_id": str(existing["worker_id"]),
+                            "lease_token": str(existing["lease_token"]),
+                            "attempt": int(existing["attempt"]),
+                            "leased_at": float(existing["leased_at"]),
+                            "expires_at": float(existing["expires_at"]),
+                        }
+
+                eligible = self._eligible_workers(conn, req_cap)
+                if not eligible:
+                    raise DeviceMeshError(
+                        f"no healthy worker available for capability {req_cap!r}"
+                    )
+                chosen = pref if (pref is not None and pref in eligible) else eligible[0]
+                lease_token = f"lt_{secrets.token_hex(24)}"
+                expires_at = now + ttl
+
+                if existing is None:
+                    attempt = 1
+                    conn.execute(
+                        "INSERT INTO job_leases("
+                        "job_id, payload_digest, required_capability, state, worker_id, "
+                        "lease_token, attempt, lease_ttl_s, leased_at, expires_at"
+                        ") VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)",
+                        (jid, pdig, req_cap, chosen, lease_token, attempt, ttl, now, expires_at),
+                    )
+                else:
+                    attempt = int(existing["attempt"]) + 1
+                    conn.execute(
+                        "UPDATE job_leases "
+                        "SET payload_digest = ?, required_capability = ?, state = 'active', "
+                        "worker_id = ?, lease_token = ?, attempt = ?, lease_ttl_s = ?, "
+                        "leased_at = ?, expires_at = ?, cancel_reason = NULL "
+                        "WHERE job_id = ?",
+                        (pdig, req_cap, chosen, lease_token, attempt, ttl, now, expires_at, jid),
+                    )
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "idempotent_replay": False,
+            "job_id": jid,
+            "state": "active",
+            "worker_id": chosen,
+            "lease_token": lease_token,
+            "attempt": attempt,
+            "leased_at": now,
+            "expires_at": expires_at,
+        }
+
+    def heartbeat(
+        self,
+        job_id: str,
+        worker_id: str,
+        lease_token: str,
+        *,
+        extend_s: float = 30.0,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Extend an active, unexpired lease held by the matching worker and lease token."""
+        jid = _require_nonempty_str(job_id, "job_id")
+        wid = _require_nonempty_str(worker_id, "worker_id")
+        tok = _require_nonempty_str(lease_token, "lease_token")
+        ext = _validate_finite_positive(extend_s, "extend_s", min_val=0.1, max_val=86400.0)
+        now = self._now(now_ts)
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute(
+                    "SELECT * FROM job_leases WHERE job_id = ?",
+                    (jid,),
+                ).fetchone()
+                if row is None:
+                    raise StaleLeaseError(f"unknown job_id: {jid!r}")
+                if str(row["state"]) != "active":
+                    raise StaleLeaseError(
+                        f"job {jid!r} is not active (state={row['state']!r})"
+                    )
+                if str(row["worker_id"]) != wid or not secrets.compare_digest(
+                    str(row["lease_token"] or ""), tok
+                ):
+                    raise StaleLeaseError(f"stale or mismatched lease token for job {jid!r}")
+                if now > float(row["expires_at"]):
+                    raise StaleLeaseError(f"lease expired for job {jid!r}")
+
+                wrow = conn.execute(
+                    "SELECT w.status, w.device_id, d.status AS dev_status "
+                    "FROM workers w LEFT JOIN devices d ON d.device_id = w.device_id "
+                    "WHERE w.worker_id = ?",
+                    (wid,),
+                ).fetchone()
+                if wrow is None or str(wrow["status"]) != "healthy" or (
+                    wrow["device_id"] is not None and wrow["dev_status"] != "paired"
+                ):
+                    raise DeviceRevokedError(f"worker {wid!r} is not healthy/paired")
+
+                new_expires = now + ext
+                conn.execute(
+                    "UPDATE job_leases SET expires_at = ? WHERE job_id = ?",
+                    (new_expires, jid),
+                )
+                conn.execute(
+                    "UPDATE workers SET last_heartbeat_at = ? WHERE worker_id = ?",
+                    (now, wid),
+                )
+                attempt = int(row["attempt"])
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "job_id": jid,
+            "worker_id": wid,
+            "lease_token": tok,
+            "attempt": attempt,
+            "expires_at": new_expires,
+        }
+
+    def failover_expired_leases(
+        self,
+        *,
+        now_ts: float | None = None,
+        stop_latched: bool = False,
+    ) -> dict[str, Any]:
+        """Reassign expired active leases strictly to a different healthy worker with a new token."""
+        if stop_latched:
+            raise StopLatchedError("failover refused: stop_latched is True")
+        now = self._now(now_ts)
+        reassigned: list[dict[str, Any]] = []
+        orphaned: list[dict[str, Any]] = []
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                expired_rows = conn.execute(
+                    "SELECT * FROM job_leases "
+                    "WHERE state = 'active' AND expires_at < ? "
+                    "ORDER BY job_id ASC",
+                    (now,),
+                ).fetchall()
+                for row in expired_rows:
+                    jid = str(row["job_id"])
+                    old_wid = str(row["worker_id"])
+                    req_cap = str(row["required_capability"])
+                    old_attempt = int(row["attempt"])
+                    ttl = float(row["lease_ttl_s"])
+
+                    candidates = self._eligible_workers(
+                        conn, req_cap, exclude_worker_id=old_wid
+                    )
+                    if candidates:
+                        new_wid = candidates[0]
+                        new_attempt = old_attempt + 1
+                        new_token = f"lt_{secrets.token_hex(24)}"
+                        new_expires = now + ttl
+                        conn.execute(
+                            "UPDATE job_leases "
+                            "SET worker_id = ?, lease_token = ?, attempt = ?, "
+                            "leased_at = ?, expires_at = ? "
+                            "WHERE job_id = ?",
+                            (new_wid, new_token, new_attempt, now, new_expires, jid),
+                        )
+                        reassigned.append(
+                            {
+                                "job_id": jid,
+                                "previous_worker_id": old_wid,
+                                "worker_id": new_wid,
+                                "attempt": new_attempt,
+                                "lease_token": new_token,
+                                "leased_at": now,
+                                "expires_at": new_expires,
+                            }
+                        )
+                    else:
+                        conn.execute(
+                            "UPDATE job_leases "
+                            "SET state = 'orphaned', lease_token = NULL "
+                            "WHERE job_id = ?",
+                            (jid,),
+                        )
+                        orphaned.append(
+                            {
+                                "job_id": jid,
+                                "previous_worker_id": old_wid,
+                                "attempt": old_attempt,
+                                "reason": "no_alternate_healthy_worker",
+                            }
+                        )
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "checked_at": now,
+            "reassigned": reassigned,
+            "orphaned": orphaned,
+            "reassigned_count": len(reassigned),
+            "orphaned_count": len(orphaned),
+        }
+
+    def complete_job(
+        self,
+        job_id: str,
+        worker_id: str,
+        lease_token: str,
+        result_digest: str,
+        *,
+        now_ts: float | None = None,
+    ) -> dict[str, Any]:
+        """Complete a leased job iff worker_id + lease_token match current active unexpired owner."""
+        jid = _require_nonempty_str(job_id, "job_id")
+        wid = _require_nonempty_str(worker_id, "worker_id")
+        tok = _require_nonempty_str(lease_token, "lease_token")
+        rdig = _require_nonempty_str(result_digest, "result_digest")
+        now = self._now(now_ts)
+
+        conn = self._conn()
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                row = conn.execute(
+                    "SELECT * FROM job_leases WHERE job_id = ?",
+                    (jid,),
+                ).fetchone()
+                if row is None:
+                    raise StaleLeaseError(f"unknown job_id: {jid!r}")
+                if str(row["state"]) != "active":
+                    raise StaleLeaseError(
+                        f"job {jid!r} cannot be completed from state {row['state']!r}"
+                    )
+                if str(row["worker_id"]) != wid or not secrets.compare_digest(
+                    str(row["lease_token"] or ""), tok
+                ):
+                    raise StaleLeaseError(
+                        f"stale lease rejected for job {jid!r} from worker {wid!r}"
+                    )
+                if now > float(row["expires_at"]):
+                    raise StaleLeaseError(
+                        f"expired lease rejected for job {jid!r} from worker {wid!r}"
+                    )
+
+                wrow = conn.execute(
+                    "SELECT w.status, w.device_id, d.status AS dev_status "
+                    "FROM workers w LEFT JOIN devices d ON d.device_id = w.device_id "
+                    "WHERE w.worker_id = ?",
+                    (wid,),
+                ).fetchone()
+                if wrow is None or str(wrow["status"]) != "healthy" or (
+                    wrow["device_id"] is not None and wrow["dev_status"] != "paired"
+                ):
+                    raise DeviceRevokedError(f"worker {wid!r} is not healthy/paired")
+
+                conn.execute(
+                    "UPDATE job_leases "
+                    "SET state = 'completed', completed_at = ?, result_digest = ? "
+                    "WHERE job_id = ?",
+                    (now, rdig, jid),
+                )
+                attempt = int(row["attempt"])
+                conn.execute("COMMIT")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+        finally:
+            conn.close()
+
+        return {
+            "ok": True,
+            "job_id": jid,
+            "state": "completed",
+            "worker_id": wid,
+            "attempt": attempt,
+            "result_digest": rdig,
+            "completed_at": now,
+        }
+
+    def status(self) -> dict[str, Any]:
+        """Return read-only mesh snapshot with mandatory D-PHONE honesty fields."""
+        conn = self._conn()
+        try:
+            dev_rows = conn.execute(
+                "SELECT device_id, device_name, device_role, pubkey_hex, status, "
+                "paired_at, revoked_at, revoke_reason "
+                "FROM devices ORDER BY device_id ASC"
+            ).fetchall()
+            wrk_rows = conn.execute(
+                "SELECT worker_id, capabilities_json, device_id, status, "
+                "registered_at, last_heartbeat_at "
+                "FROM workers ORDER BY worker_id ASC"
+            ).fetchall()
+            lease_rows = conn.execute(
+                "SELECT job_id, payload_digest, required_capability, state, worker_id, "
+                "attempt, lease_ttl_s, leased_at, expires_at, completed_at, "
+                "result_digest, cancel_reason "
+                "FROM job_leases ORDER BY job_id ASC"
+            ).fetchall()
+        finally:
+            conn.close()
+
+        devices = [dict(r) for r in dev_rows]
+        workers = [
+            {
+                "worker_id": str(r["worker_id"]),
+                "capabilities": json.loads(str(r["capabilities_json"])),
+                "device_id": r["device_id"],
+                "status": str(r["status"]),
+                "registered_at": float(r["registered_at"]),
+                "last_heartbeat_at": float(r["last_heartbeat_at"]),
+            }
+            for r in wrk_rows
+        ]
+        leases = [dict(r) for r in lease_rows]
+
+        return {
+            "ok": True,
+            "devices": devices,
+            "workers": workers,
+            "leases": leases,
+            "hardware_tested": HARDWARE_TESTED,
+            "hardware_note": HARDWARE_NOTE,
+        }
+
+
+__all__ = [
+    "DATA_CLASS_MAX",
+    "DEFAULT_DB_NAME",
+    "DOMAIN_DEVICE_PAIR",
+    "DOMAIN_TASK_PACKET",
+    "DeviceMeshError",
+    "DeviceMeshStore",
+    "DeviceRevokedError",
+    "HANDSFREE_LEVEL",
+    "HARDWARE_NOTE",
+    "HARDWARE_TESTED",
+    "MAX_CHALLENGE_TTL_S",
+    "MIN_CHALLENGE_TTL_S",
+    "PairingError",
+    "StaleLeaseError",
+    "StopLatchedError",
+    "UnsafePathError",
+    "VALID_DEVICE_ROLES",
+    "sign_task_packet",
+    "verify_task_packet",
+]

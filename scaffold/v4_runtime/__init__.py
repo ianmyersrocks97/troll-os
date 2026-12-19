@@ -57,6 +57,17 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "safe_whisper_config": ("scaffold.v4_runtime.voice_streaming", "safe_whisper_config"),
     "split_sentences": ("scaffold.v4_runtime.voice_streaming", "split_sentences"),
     "stream_synthesize": ("scaffold.v4_runtime.voice_streaming", "stream_synthesize"),
+    # Device Mesh (RT-X02/RT-X03/RT-X04)
+    "DOMAIN_DEVICE_PAIR": ("scaffold.v4_runtime.device_mesh", "DOMAIN_DEVICE_PAIR"),
+    "DOMAIN_TASK_PACKET": ("scaffold.v4_runtime.device_mesh", "DOMAIN_TASK_PACKET"),
+    "DeviceMeshError": ("scaffold.v4_runtime.device_mesh", "DeviceMeshError"),
+    "DeviceMeshStore": ("scaffold.v4_runtime.device_mesh", "DeviceMeshStore"),
+    "DeviceRevokedError": ("scaffold.v4_runtime.device_mesh", "DeviceRevokedError"),
+    "PairingError": ("scaffold.v4_runtime.device_mesh", "PairingError"),
+    "StaleLeaseError": ("scaffold.v4_runtime.device_mesh", "StaleLeaseError"),
+    "StopLatchedError": ("scaffold.v4_runtime.device_mesh", "StopLatchedError"),
+    "sign_task_packet": ("scaffold.v4_runtime.device_mesh", "sign_task_packet"),
+    "verify_task_packet": ("scaffold.v4_runtime.device_mesh", "verify_task_packet"),
 }
 
 __all__ = [
@@ -104,6 +115,17 @@ __all__ = [
     "SCANNABLE_EXTENSIONS",
     "scan_file",
     "audit_offline_integrity",
+    # Device Mesh
+    "DOMAIN_DEVICE_PAIR",
+    "DOMAIN_TASK_PACKET",
+    "DeviceMeshError",
+    "DeviceMeshStore",
+    "DeviceRevokedError",
+    "PairingError",
+    "StaleLeaseError",
+    "StopLatchedError",
+    "sign_task_packet",
+    "verify_task_packet",
 ]
 
 

@@ -21,6 +21,7 @@ import math
 import os
 import re
 import secrets
+import sqlite3
 import sys
 import threading
 import urllib.parse
@@ -2875,6 +2876,12 @@ def create_app(
         "needs_you": None,
         "sensors": None,
         "onboarding": None,
+        "capability_smoke": None,
+        "reforge": None,
+        "recipe_graph": None,
+        "slot_labels": None,
+        "device_mesh": None,
+        "windows_ops": None,
     }
 
     def _on_hub_event_for_agui(ev: dict[str, Any]) -> None:
@@ -3037,6 +3044,63 @@ def create_app(
                 from scaffold.stage6.onboarding import OnboardingStore
                 _lazy["onboarding"] = OnboardingStore(state_root / "stage6_onboarding.sqlite")
             return _lazy["onboarding"]
+
+    def _get_v4_capability_smoke():
+        with _forge_lock:
+            if _lazy["capability_smoke"] is None:
+                from scaffold.v4_governance.capability_smoke import CapabilitySmokeStore
+                _lazy["capability_smoke"] = CapabilitySmokeStore(state_root / "v4_capability_smoke.sqlite")
+            return _lazy["capability_smoke"]
+
+    def _get_v4_reforge():
+        with _forge_lock:
+            if _lazy["reforge"] is None:
+                from scaffold.v4_governance.reforge_gate import ReforgeGate
+                ks = _get_v4_keys()
+                ws = (state_root / "v4_reforge_workspace").resolve()
+                ws.mkdir(parents=True, exist_ok=True)
+                _lazy["reforge"] = ReforgeGate(
+                    state_root / "v4_reforge.sqlite",
+                    user_verifier=ks["user_verifier"],
+                    store_verifier=ks["store_verifier"],
+                    allowed_workspace_roots=(ws,),
+                )
+            return _lazy["reforge"]
+
+    def _get_v4_recipe_graph():
+        with _forge_lock:
+            if _lazy["recipe_graph"] is None:
+                from scaffold.learning.recipe_graph import RecipeGraphRegistry
+                _lazy["recipe_graph"] = RecipeGraphRegistry(state_root / "v4_recipe_graph.sqlite")
+            return _lazy["recipe_graph"]
+
+    def _get_stage6_slot_labels():
+        with _stage6_lock:
+            if _lazy["slot_labels"] is None:
+                from scaffold.stage6.pack_and_slots import SlotLabelStore
+                _lazy["slot_labels"] = SlotLabelStore(state_root / "stage6_slot_labels.sqlite")
+            return _lazy["slot_labels"]
+
+    def _get_v4_device_mesh():
+        with _forge_lock:
+            if _lazy["device_mesh"] is None:
+                from scaffold.v4_runtime.device_mesh import DeviceMeshStore
+                _lazy["device_mesh"] = DeviceMeshStore(state_root / "v4_device_mesh.sqlite")
+            return _lazy["device_mesh"]
+
+    def _get_v4_windows_ops():
+        with _forge_lock:
+            if _lazy["windows_ops"] is None:
+                from scaffold.v4_governance.windows_ops import PortableInstallManager
+                _lazy["windows_ops"] = PortableInstallManager()
+            return _lazy["windows_ops"]
+
+    def _is_stop_latched() -> bool:
+        mm = open_membrane()
+        try:
+            return bool(mm.control_state().get("stop_latched"))
+        finally:
+            mm.close()
 
     def _is_guest_active() -> bool:
         with _stage6_lock:
@@ -4930,6 +4994,511 @@ def create_app(
             return {"ok": True, **res, "audit": s.audit()}
         except OSError as exc:
             raise HTTPException(status_code=503, detail=f"sensor kill switch I/O error: {type(exc).__name__}") from exc
+
+    # --- Focus 11: W09c Capability Smoke, U07 Schedule Gate, U04 Recipe Graph, W15 Reforge, W07a Slots/World, W14 Device Mesh, W07b Windows Ops ---
+    @app.get("/api/v4/coverage/smoke")
+    async def v4_coverage_smoke_status():
+        try:
+            return _get_v4_capability_smoke().latest_status()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"capability smoke store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/coverage/smoke/run")
+    async def v4_coverage_smoke_run(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot trigger capability smoke runs")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot run capability smoke writes")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before running capability smoke")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k != "capabilities"}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        caps = body.get("capabilities")
+        if caps is not None:
+            if not isinstance(caps, list) or not all(isinstance(c, str) for c in caps):
+                raise HTTPException(status_code=400, detail="capabilities must be a list of strings or null")
+        from scaffold.v4_governance.capability_smoke import TamperDetectedError
+        try:
+            store = _get_v4_capability_smoke()
+            run_res = store.run_smoke(capabilities=caps)
+            overrides = store.to_projection_overrides()
+            latest = store.latest_status()
+            return {
+                "ok": True,
+                "results": run_res.get("results", run_res),
+                "capabilities": latest["capabilities"],
+                "summary": latest["summary"],
+                "model_calls": 0,
+                "projection_overrides": overrides,
+            }
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError, TamperDetectedError) as exc:
+            raise HTTPException(status_code=503, detail=f"capability smoke store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/schedule/gate")
+    async def v4_schedule_gate():
+        from scaffold.v4_governance.schedule_gate import evaluate_schedule_gate
+        return evaluate_schedule_gate()
+
+    @app.get("/api/v4/recipes/graph")
+    async def v4_recipes_graph_list(request: Request):
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot inspect owner recipe graphs")
+        try:
+            return _get_v4_recipe_graph().list_recipes()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"recipe graph store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/recipes/register")
+    async def v4_recipes_register(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot register recipe graphs directly")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot write recipe graphs")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before mutating recipe graphs")
+        body = await _read_json_dict(request, max_bytes=131_072)
+        allowed = {"recipe_id", "template_id", "nodes", "edges", "initial_state", "policy_epoch", "hardware_regime"}
+        extra_keys = {k for k in body.keys() if k not in allowed}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.learning.recipe_graph import (
+            ComponentNode,
+            CyclicGraphError,
+            LockedPositionViolation,
+            RecipeGraph,
+            RecipeGraphError,
+            StaleRecipeError,
+        )
+        recipe_id = body.get("recipe_id")
+        template_id = body.get("template_id")
+        raw_nodes = body.get("nodes")
+        raw_edges = body.get("edges", [])
+        initial_state = body.get("initial_state", "UNKNOWN")
+        policy_epoch = body.get("policy_epoch", "v4")
+        hardware_regime = body.get("hardware_regime", "rtx5070ti-16gb")
+        if not isinstance(recipe_id, str) or not isinstance(template_id, str) or not isinstance(raw_nodes, list):
+            raise HTTPException(status_code=400, detail="recipe_id, template_id, and nodes list are required")
+        if not isinstance(raw_edges, list) or not isinstance(initial_state, str):
+            raise HTTPException(status_code=400, detail="edges must be a list and initial_state a string")
+        if not isinstance(policy_epoch, str) or not isinstance(hardware_regime, str):
+            raise HTTPException(status_code=400, detail="policy_epoch and hardware_regime must be strings")
+        try:
+            nodes = []
+            for item in raw_nodes:
+                if not isinstance(item, dict):
+                    raise ValueError("each node must be an object")
+                nodes.append(
+                    ComponentNode(
+                        node_id=item.get("node_id"),
+                        kind=item.get("kind"),
+                        version=item.get("version"),
+                        digest_sha256=item.get("digest_sha256"),
+                        seat_id=item.get("seat_id"),
+                        lock=item.get("lock", "open"),
+                        metadata=item.get("metadata"),
+                    )
+                )
+            edges = []
+            for edge in raw_edges:
+                if not isinstance(edge, (list, tuple)) or len(edge) != 2 or not all(isinstance(x, str) for x in edge):
+                    raise ValueError("each edge must be a 2-element string pair")
+                edges.append((edge[0], edge[1]))
+            graph = RecipeGraph(
+                recipe_id=recipe_id,
+                template_id=template_id,
+                nodes=nodes,
+                edges=edges,
+                policy_epoch=policy_epoch,
+                hardware_regime=hardware_regime,
+            )
+            rec = _get_v4_recipe_graph().register_recipe(graph, initial_state=initial_state)
+            return {"ok": True, "recipe": rec}
+        except (LockedPositionViolation, CyclicGraphError, StaleRecipeError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (RecipeGraphError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"recipe graph store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/recipes/invalidate")
+    async def v4_recipes_invalidate(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot trigger recipe invalidation directly")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot invalidate recipe graphs")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before invalidating recipe graphs")
+        body = await _read_json_dict(request, max_bytes=32_768)
+        extra_keys = {k for k in body.keys() if k not in ("node_id", "new_digest_sha256", "new_version", "reason")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.learning.recipe_graph import RecipeGraphError
+        node_id = body.get("node_id")
+        new_digest = body.get("new_digest_sha256")
+        new_version = body.get("new_version")
+        reason = body.get("reason", "component_digest_changed")
+        if not isinstance(node_id, str) or not isinstance(new_digest, str) or not isinstance(reason, str):
+            raise HTTPException(status_code=400, detail="node_id, new_digest_sha256, and reason strings are required")
+        if new_version is not None and not isinstance(new_version, str):
+            raise HTTPException(status_code=400, detail="new_version must be a string or null")
+        try:
+            return _get_v4_recipe_graph().record_component_update(
+                node_id=node_id,
+                new_digest_sha256=new_digest,
+                new_version=new_version,
+                reason=reason,
+            )
+        except (RecipeGraphError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"recipe graph store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/reforge/proposals")
+    async def v4_reforge_proposals(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read Reforge proposals as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot inspect owner Reforge proposals")
+        try:
+            gate = _get_v4_reforge()
+            return {
+                "ok": True,
+                "proposals": gate.list_proposals(),
+                "forbidden_zones": gate.forbidden_zones(),
+            }
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"reforge store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/reforge/propose")
+    async def v4_reforge_propose(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot submit Reforge proposals as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot submit Reforge proposals")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before proposing Reforge")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        allowed = {"adaptation_class", "title", "rationale", "target_paths", "diff_text", "file_updates"}
+        extra_keys = {k for k in body.keys() if k not in allowed}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.v4_governance.reforge_gate import ReforgeRefused
+        adaptation_class = body.get("adaptation_class")
+        title = body.get("title")
+        rationale = body.get("rationale")
+        target_paths = body.get("target_paths")
+        diff_text = body.get("diff_text")
+        file_updates = body.get("file_updates")
+        if not isinstance(adaptation_class, str) or not isinstance(title, str) or not isinstance(rationale, str):
+            raise HTTPException(status_code=400, detail="adaptation_class, title, and rationale strings are required")
+        if not isinstance(target_paths, list) or not all(isinstance(p, str) for p in target_paths):
+            raise HTTPException(status_code=400, detail="target_paths must be a list of strings")
+        if diff_text is not None and not isinstance(diff_text, str):
+            raise HTTPException(status_code=400, detail="diff_text must be a string or null")
+        if file_updates is not None and (
+            not isinstance(file_updates, dict)
+            or not all(isinstance(k, str) and isinstance(v, str) for k, v in file_updates.items())
+        ):
+            raise HTTPException(status_code=400, detail="file_updates must be a string-to-string map or null")
+        ws = (state_root / "v4_reforge_workspace").resolve()
+        ws.mkdir(parents=True, exist_ok=True)
+        try:
+            res = _get_v4_reforge().propose(
+                workspace_root=ws,
+                adaptation_class=adaptation_class,
+                title=title,
+                rationale=rationale,
+                target_paths=target_paths,
+                diff_text=diff_text,
+                file_updates=file_updates,
+                actor="user",
+                stop_latched=False,
+                guest_mode=False,
+            )
+            if res.get("status") == "rejected":
+                reasons = res.get("reasons") or ["proposal rejected by ReforgeGate"]
+                raise HTTPException(status_code=403, detail="; ".join(str(r) for r in reasons))
+            return {"ok": True, "proposal": res, "dry_run": res.get("dry_run", res)}
+        except ReforgeRefused as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"reforge store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/reforge/apply")
+    async def v4_reforge_apply(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot apply Reforge proposals as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot apply Reforge proposals")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before applying Reforge")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        extra_keys = {k for k in body.keys() if k not in ("proposal_id", "grant")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.v4_governance.reforge_gate import ReforgeGrantError, ReforgeRefused
+        proposal_id = body.get("proposal_id")
+        grant = body.get("grant")
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            raise HTTPException(status_code=400, detail="proposal_id string is required")
+        if not isinstance(grant, dict):
+            raise HTTPException(status_code=403, detail="R3 user-signed Ed25519 grant dict is required")
+        try:
+            res = _get_v4_reforge().apply(
+                proposal_id=proposal_id.strip(),
+                grant=grant,
+                actor="user",
+                stop_latched=False,
+                guest_mode=False,
+            )
+            return {"ok": True, "applied": res}
+        except (ReforgeGrantError, ReforgeRefused) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"reforge store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/reforge/rollback")
+    async def v4_reforge_rollback(request: Request):
+        # Intentionally permitted even while STOP is latched: 1-step rollback is a user recovery action.
+        _require_user_actor(request, "M3: HIVE cannot roll back Reforge proposals as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot roll back Reforge proposals")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("proposal_id", "force")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.v4_governance.reforge_gate import ReforgeRefused
+        proposal_id = body.get("proposal_id")
+        force = body.get("force", False)
+        if not isinstance(proposal_id, str) or not proposal_id.strip():
+            raise HTTPException(status_code=400, detail="proposal_id string is required")
+        if not isinstance(force, bool):
+            raise HTTPException(status_code=400, detail="force must be a boolean")
+        try:
+            res = _get_v4_reforge().rollback(
+                proposal_id=proposal_id.strip(),
+                actor="user",
+                guest_mode=False,
+                force=force,
+            )
+            return {"ok": True, "rolled_back": res}
+        except ReforgeRefused as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"reforge store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/slots/world")
+    async def v4_slots_world(pack: str | None = None, edition: str | None = None):
+        from scaffold.stage6.pack_and_slots import (
+            build_menus_from_slots,
+            build_world_map,
+            load_slots_and_packs,
+        )
+        try:
+            catalog = load_slots_and_packs()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"slots catalog unavailable: {type(exc).__name__}") from exc
+        available_packs = sorted((catalog.get("theme_packs") or {}).keys())
+        available_editions = tuple((catalog.get("editions_by_id") or {}).keys()) or (
+            "edition.butler",
+            "edition.genie",
+            "edition.pantheon",
+        )
+        active_pack = pack
+        if not active_pack:
+            if _lazy["onboarding"] is not None:
+                try:
+                    active_pack = _lazy["onboarding"].get_state().get("active_pack") or "plain"
+                except Exception:
+                    active_pack = "plain"
+            else:
+                active_pack = "plain"
+        active_edition = edition or "edition.butler"
+        if active_pack not in available_packs:
+            raise HTTPException(status_code=400, detail=f"unknown pack {active_pack!r}")
+        if active_edition not in available_editions:
+            raise HTTPException(status_code=400, detail=f"unknown edition {active_edition!r}")
+        try:
+            custom_labels = {} if _is_guest_active() else _get_stage6_slot_labels().get_labels()
+            menus = build_menus_from_slots(
+                pack=active_pack,
+                edition=active_edition,
+                custom_labels=custom_labels,
+                catalog=catalog,
+            )
+            world_map = build_world_map(
+                pack=active_pack,
+                custom_labels=custom_labels,
+                catalog=catalog,
+            )
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"slot label store error: {type(exc).__name__}") from exc
+        return {
+            "ok": True,
+            "pack": active_pack,
+            "edition": active_edition,
+            "packs": available_packs,
+            "menus": menus,
+            "world_map": world_map,
+            "custom_labels": custom_labels,
+        }
+
+    @app.post("/api/v4/slots/label")
+    async def v4_slots_label_set(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot edit cosmetic slot labels")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot persist slot labels")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before editing slot labels")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        slot_id = body.get("slot_id")
+        label = body.get("label")
+        if not isinstance(slot_id, str) or not isinstance(label, str):
+            raise HTTPException(status_code=400, detail="slot_id and label strings are required")
+        extra_keys = {k for k in body.keys() if k not in ("slot_id", "label")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"cosmetic label only; unsupported fields: {sorted(extra_keys)}")
+        try:
+            store = _get_stage6_slot_labels()
+            res = store.set_label(slot_id, label, actor="user", guest_mode=False)
+            return {
+                "ok": True,
+                "slot_id": res["slot_id"],
+                "label": res["label"],
+                "custom_labels": store.get_labels(),
+            }
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"slot label store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/mesh/status")
+    async def v4_mesh_status(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot inspect device mesh state as user")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot inspect owner device mesh")
+        try:
+            return _get_v4_device_mesh().status()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/pair/challenge")
+    async def v4_mesh_pair_challenge(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot issue device pairing challenges")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot pair devices")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before pairing devices")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("device_name", "device_role", "ttl_s")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        device_name = body.get("device_name") or "companion-device"
+        device_role = body.get("device_role") or "phone_companion"
+        ttl_s = body.get("ttl_s", 120.0)
+        if not isinstance(device_name, str) or not isinstance(device_role, str):
+            raise HTTPException(status_code=400, detail="device_name and device_role must be strings")
+        if isinstance(ttl_s, bool) or not isinstance(ttl_s, (int, float)):
+            raise HTTPException(status_code=400, detail="ttl_s must be a finite number")
+        try:
+            ch = _get_v4_device_mesh().issue_pairing_challenge(
+                device_name=device_name,
+                device_role=device_role,
+                ttl_s=float(ttl_s),
+                actor="user",
+                guest_mode=False,
+            )
+            return {"ok": True, "challenge": ch, **ch}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/pair/confirm")
+    async def v4_mesh_pair_confirm(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot confirm device pairing")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot confirm device pairing")
+        if _is_stop_latched():
+            raise HTTPException(status_code=409, detail="STOP is latched; clear stop before confirming device pairing")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("challenge_id", "device_id", "pubkey_hex", "signature_hex")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.v4_governance.trust_ladder import StoreWriteRejected
+        from scaffold.v4_runtime.device_mesh import DeviceMeshError, PairingError
+        challenge_id = body.get("challenge_id")
+        device_id = body.get("device_id")
+        pubkey_hex = body.get("pubkey_hex")
+        signature_hex = body.get("signature_hex")
+        if not all(isinstance(v, str) and v for v in (challenge_id, device_id, pubkey_hex, signature_hex)):
+            raise HTTPException(status_code=400, detail="challenge_id, device_id, pubkey_hex, and signature_hex are required")
+        try:
+            dev = _get_v4_device_mesh().confirm_pairing(
+                challenge_id=challenge_id,
+                device_id=device_id,
+                pubkey_hex=pubkey_hex,
+                signature_hex=signature_hex,
+                actor="user",
+                guest_mode=False,
+            )
+            return {"ok": True, "device": dev}
+        except (PairingError, StoreWriteRejected, PermissionError) as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (DeviceMeshError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.post("/api/v4/mesh/pair/revoke")
+    async def v4_mesh_pair_revoke(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot revoke paired devices")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest mode cannot revoke paired devices")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        extra_keys = {k for k in body.keys() if k not in ("device_id", "reason")}
+        if extra_keys:
+            raise HTTPException(status_code=400, detail=f"unsupported fields: {sorted(extra_keys)}")
+        from scaffold.v4_runtime.device_mesh import DeviceMeshError, PairingError
+        device_id = body.get("device_id")
+        reason = body.get("reason") or "user_revoked"
+        if not isinstance(device_id, str) or not device_id.strip() or not isinstance(reason, str):
+            raise HTTPException(status_code=400, detail="device_id and reason strings are required")
+        try:
+            res = _get_v4_device_mesh().revoke_device(
+                device_id=device_id.strip(),
+                reason=reason,
+                actor="user",
+                guest_mode=False,
+            )
+            return {"ok": True, "revoked": True, "device_id": device_id.strip(), "detail": res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (PairingError, DeviceMeshError, ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(status_code=503, detail=f"device mesh store error: {type(exc).__name__}") from exc
+
+    @app.get("/api/v4/ops/install-status")
+    async def v4_ops_install_status():
+        import platform as _platform
+        from scaffold.v4_governance.windows_ops import PROTECTED_ROOT_PATTERNS
+        res = _get_v4_windows_ops().get_install_status()
+        return {
+            "ok": True,
+            "portable_verifier_ready": True,
+            "platform": _platform.system(),
+            "protected_roots": list(PROTECTED_ROOT_PATTERNS),
+            **res,
+        }
 
     return app
 
