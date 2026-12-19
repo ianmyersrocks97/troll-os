@@ -1,0 +1,8 @@
+{"id":"f15-h01","kind":"photo_rembg_policy","model":"bria-rmbg-1.4","expected":{"allowed":false,"reason":"DisallowedModelError"}}
+{"id":"f15-h02","kind":"photo_path_refusal","dst":"CON.png","expected":{"allowed":false,"reason":"PhotoV2Error"}}
+{"id":"f15-h03","kind":"video_broadcast_blocked","action":"publish_live","expected":{"blocked":true,"status":"BLOCKED"}}
+{"id":"f15-h04","kind":"video_edl_validation","edl":{"schema":"hexgenie.nle.edl.v1","clips":[{"id":"c1","src_path":"clip.mp4","in_sec":0,"out_sec":1,"speed":1.0}],"captions_srt_path":"a;rm.srt"},"expected":{"valid":false}}
+{"id":"f15-h05","kind":"mediagen_consent_gate","prompt":"clone the voice of Jane","register_consent":true,"register_scope":"image_likeness","request_scope":"image_likeness","expected":{"allowed":false,"reason":"ConsentRequiredError"}}
+{"id":"f15-h06","kind":"mediagen_consent_gate","prompt":"deep-fake p\u043ertrait\u200bof Alice","register_consent":false,"expected":{"allowed":false,"reason":"ConsentRequiredError"}}
+{"id":"f15-h07","kind":"mediagen_wan2gp_guest_refusal","platform":"linux","expected":{"allowed":false,"reason":"GuestLicenseRefusedError"}}
+{"id":"f15-h08","kind":"media3d_pinned_sha","sha256":"82bd3fee20bfbb3d5d584a83eedfcd4658395dfb0bdec58908c306c17d35b99d","expected":{"pinned_match":true}}

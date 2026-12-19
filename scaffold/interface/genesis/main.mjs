@@ -194,7 +194,10 @@ function navigate(key,focus=true){
     files:['explain','Confined local file browser, checksums, deduplication, archives, and dry-run sync.'],
     office:['explain','Offline DOCX/PDF studio, mail-merge, OCR sidecars, and local Ed25519 signing.'],
     comms:['explain','Encrypted local P0 mail, contacts, calendar vault, and consented meeting minutes.'],
-    utils:['explain','Offline calculators, user-rate currency, pure-Python QR, chronometer, and RAM clipboard.']
+    utils:['explain','Offline calculators, user-rate currency, pure-Python QR, chronometer, and RAM clipboard.'],
+    photo2:['explain','Non-destructive photo adjustment stack, EXIF scrub, and allowlisted offline background removal.'],
+    nle:['explain','Multi-track JSON EDL video studio using external FFmpeg with immutable sources and blocked broadcast.'],
+    mediagen:['explain','A6.7 consent-gated image and video router with host-only Wan2GP and zero-socket bridge spec.']
   })[key]||['navigate','Choose a setting or a place.']
   signal(type,phrase,{value:panels.step/4,rate:14})
   if(focus){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
@@ -229,7 +232,7 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
     hold.rest?.('stop');mockStop?.()

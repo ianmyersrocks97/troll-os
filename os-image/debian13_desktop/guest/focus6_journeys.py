@@ -290,6 +290,19 @@ def j_f13_routes(c):
     return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
 
 
+# Focus 15 offline UDS smoke routes (Creative Media Studio: Photo v2, Video NLE, MediaGen Bridge; verified inside Debian 13.8 KVM).
+F15_ROUTES = [
+    ("f15_photo_status", "GET", "/api/f15/photo/status", None, ("ok", "tool", "allowed_models", "auto_download"), {"ok": bool, "allowed_models": list, "auto_download": bool}),
+    ("f15_video_status", "GET", "/api/f15/video/status", None, ("ok", "tool", "ffmpeg_available", "broadcast_status"), {"ok": bool, "ffmpeg_available": bool, "broadcast_status": str}),
+    ("f15_mediagen_status", "GET", "/api/f15/mediagen/status", None, ("ok", "tool", "comfyui", "wan2gp"), {"ok": bool, "comfyui": dict, "wan2gp": dict}),
+]
+
+
+def j_f15_routes(c):
+    routes, failed = _run_route_checks(c, F15_ROUTES)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -328,6 +341,7 @@ def main(argv=None):
                   ("f11_routes", lambda: j_f11_routes(c)),
                   ("f12_routes", lambda: j_f12_routes(c)),
                   ("f13_routes", lambda: j_f13_routes(c)),
+                  ("f15_routes", lambda: j_f15_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]

@@ -6223,6 +6223,14 @@ def create_app(
     app.include_router(_build_f13_comms_router(f13_ctx))
     app.include_router(_build_f13_utils_router(f13_ctx))
 
+    from scaffold.coordinator.routes_f15_photo import build_router as _build_f15_photo_router
+    from scaffold.coordinator.routes_f15_video import build_router as _build_f15_video_router
+    from scaffold.coordinator.routes_f15_mediagen import build_router as _build_f15_mediagen_router
+
+    app.include_router(_build_f15_photo_router(f13_ctx))
+    app.include_router(_build_f15_video_router(f13_ctx))
+    app.include_router(_build_f15_mediagen_router(f13_ctx))
+
     return app
 
 

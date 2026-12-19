@@ -526,6 +526,12 @@ _F13_GOOD = {
     "/api/f13/utils/status": {"ok": True, "clipboard_enabled": False, "clipboard_ram_only": True, "macros": {"status": "PARKED"}},
 }
 
+_F15_GOOD = {
+    "/api/f15/photo/status": {"ok": True, "tool": "f15_photo_v2", "allowed_models": ["birefnet", "isnet", "u2net"], "auto_download": False},
+    "/api/f15/video/status": {"ok": True, "tool": "f15_video_nle", "ffmpeg_available": True, "broadcast_status": "BLOCKED: needs grant"},
+    "/api/f15/mediagen/status": {"ok": True, "tool": "f15_mediagen", "comfyui": {"reachable": False}, "wan2gp": {"host_only": True}},
+}
+
 
 class _FakeClient:
     """Stands in for journeys.Client: overrides maps path -> (status, data) or an Exception to raise."""
@@ -548,6 +554,8 @@ class _FakeClient:
             return 200, copy.deepcopy(_F12_GOOD[path])
         if path in _F13_GOOD:
             return 200, copy.deepcopy(_F13_GOOD[path])
+        if path in _F15_GOOD:
+            return 200, copy.deepcopy(_F15_GOOD[path])
         return 200, {"ok": True}
 
 
@@ -863,6 +871,45 @@ def test_payload_focus11_and_focus12_packaging_expectations():
         assert not payload_packager.is_test(f12_runtime), f12_runtime
     assert "usr/lib/hexgenie/scaffold/interface/genesis/focus12-panels.mjs" not in rows
     assert "usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in rows
+
+
+def test_f15_routes_shape_and_order():
+    j = _journeys()
+    assert len(j.F15_ROUTES) == 3
+    assert {r[3] for r in j.F15_ROUTES} == {None} and {r[1] for r in j.F15_ROUTES} == {"GET"}
+    out = j.j_f15_routes(_FakeClient())
+    assert out["route_count"] == 3 and out["failed_routes"] == []
+    rc, full = _run_main_full({})
+    assert rc == 0 and full["pass"] is True and full["f15_routes"]["route_count"] == 3
+    src = (HERE / "guest/focus6_journeys.py").read_text("utf-8")
+    assert src.index('("f13_routes"') < src.index('("f15_routes"') < src.index('("canary", lambda: j_canary_write')
+    rc2, fail_out = _run_main_full({"/api/f15/mediagen/status": (500, {"ok": False})})
+    assert rc2 == 1 and fail_out["pass"] is False and fail_out["failed"] == ["f15_routes"]
+    assert fail_out["f15_routes"]["failed_routes"] == ["f15_mediagen_status"]
+    from common import SCAFFOLD
+    rows = payload_packager.entries(vlock=None)
+    for mod in (
+        "adapters_factory/f15_photo_v2.py",
+        "adapters_factory/f15_video_nle.py",
+        "adapters_factory/f15_mediagen.py",
+        "coordinator/routes_f15_photo.py",
+        "coordinator/routes_f15_video.py",
+        "coordinator/routes_f15_mediagen.py",
+    ):
+        assert (SCAFFOLD / mod).is_file(), f"Focus 15 runtime module missing: {mod}"
+        assert not payload_packager.is_test(mod), f"Focus 15 runtime module misclassified as test: {mod}"
+    for dropped in (
+        "adapters_factory/test_f15_photo_v2.py",
+        "adapters_factory/test_f15_video_nle.py",
+        "adapters_factory/test_f15_mediagen.py",
+        "coordinator/test_focus15_coordinator.py",
+        "interface/genesis/focus15-ui.test.mjs",
+        "interface/genesis/focus15.browser.test.mjs",
+    ):
+        assert (SCAFFOLD / dropped).is_file(), f"Focus 15 test file missing: {dropped}"
+        assert payload_packager.is_test(dropped), dropped
+        assert "usr/lib/hexgenie/scaffold/" + dropped not in rows
+    assert "usr/lib/hexgenie/scaffold/interface/genesis/focus15-panels.mjs" not in rows
 
 
 def test_proof_journeys_parses_large_stdout_over_4000_bytes():

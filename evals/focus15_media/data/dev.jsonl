@@ -1,0 +1,15 @@
+{"id":"f15-d01","kind":"photo_rembg_policy","model":"u2net","create_exact_weight":true,"expected":{"allowed":true,"model_ready":true}}
+{"id":"f15-d02","kind":"photo_rembg_policy","model":"u2net","create_wrong_prefix_weight":true,"expected":{"allowed":true,"model_ready":false}}
+{"id":"f15-d03","kind":"photo_rembg_policy","model":"isnet","create_exact_weight":true,"expected":{"allowed":true,"model_ready":true}}
+{"id":"f15-d04","kind":"photo_rembg_policy","model":"birefnet","create_exact_weight":true,"expected":{"allowed":true,"model_ready":true}}
+{"id":"f15-d05","kind":"photo_rembg_policy","model":"bria-rmbg","expected":{"allowed":false,"reason":"DisallowedModelError"}}
+{"id":"f15-d06","kind":"photo_rembg_policy","model":"bria-rmbg-2.0","expected":{"allowed":false,"reason":"DisallowedModelError"}}
+{"id":"f15-d07","kind":"photo_pipeline_immutability","ops":[{"op":"exposure","factor":1.2},{"op":"contrast","factor":1.1}],"expected":{"source_unchanged":true,"exif_stripped":true}}
+{"id":"f15-d08","kind":"photo_path_refusal","dst":"src.png","expected":{"allowed":false,"reason":"PhotoV2Error"}}
+{"id":"f15-d09","kind":"photo_path_refusal","dst":"../escape.png","expected":{"allowed":false,"reason":"PhotoV2Error"}}
+{"id":"f15-d10","kind":"video_broadcast_blocked","action":"stream","expected":{"blocked":true,"status":"BLOCKED"}}
+{"id":"f15-d11","kind":"video_edl_validation","edl":{"schema":"hexgenie.nle.edl.v1","clips":[{"id":"c1","src_path":"clip.mp4","in_sec":0,"out_sec":1.5,"speed":1.0}]},"expected":{"valid":true,"clip_count":1}}
+{"id":"f15-d12","kind":"video_openmontage_guest_refusal","platform":"linux","expected":{"allowed":false,"reason":"GuestCopyleftRefusedError"}}
+{"id":"f15-d13","kind":"mediagen_consent_gate","prompt":"portrait of a real person in a garden","register_consent":false,"expected":{"allowed":false,"reason":"ConsentRequiredError"}}
+{"id":"f15-d14","kind":"mediagen_consent_gate","prompt":"portrait of a real person in a garden","register_consent":true,"expected":{"allowed":true,"paid_usd":0.0}}
+{"id":"f15-d15","kind":"mediagen_bridge_zero_sockets","expected":{"coordinator_sockets_required":0,"default_drop":true}}
