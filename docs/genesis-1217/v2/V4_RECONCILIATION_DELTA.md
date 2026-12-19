@@ -3,7 +3,8 @@
 **Status:** Active signed Spec v4 overlay (`D1` signed off 2026-12-18 in `OWNER_SETTINGS.md`, subject to binding owner amendments `D-OBS`, `D-OS-BASE`, `D-THINK-CLI`, `D-LOCAL-MODEL-QWEN4`, `D-PANTHEON-ROSTER`, `D-CHARTER`, `Q-H`, `R1–R7`)
 **Date:** 2026-12-18
 **Base Commit:** `hx/unified-v3` @ `796f603a5095d96d2df1cf39b34d2499122de522` (Focus 7 — Stage 6 Wave 1 + Consolidated Spec v4 Integration)
-**Wave 3 Commit:** `hx/unified-v3` @ `3cff45e1c73dbfa43722bfb8f2552075c7262771` (Focus 8 Waves 1–3; Wave 4A Debian 13.8 KVM proof & Wave 4B Level-A holdout completed)
+**Focus 8 Wave 3 Commit:** `hx/unified-v3` @ `3cff45e1c73dbfa43722bfb8f2552075c7262771` (Focus 8 Waves 1–3; finalized docs at `cf44e692f8160f1366325d2abaee6bffeddd34ca`)
+**Focus 9 Wave 3 Commit:** `hx/unified-v3` @ `a26e34f5e8c6926827f3d4d907d2987a34889737` (Focus 9 Waves 1–3; §3.5 clean-folder release archive smoke verified)
 **Source Spec:** `docs/genesis-1217/v2/HIVE_GenieOS_Consolidated_Spec_v4.md` (verbatim copy; the 5 files in `owner-inputs-v2.sha256` remain untouched)
 
 > **Sole Orchestration Note (2026-12-18):** Owner transferred sole build orchestration to `HIVE Pantheon Spec v4 Orchestration` (`e48a5ed5-9ebf-4f4f-ae24-ce1064a7a035`) and Focus 8 execution resumed cleanly in `Genie OS Focus 8 Orchestration` (`3e8568c6-f8ee-4cdc-8393-df033a61c6a5`). Cross-family separation is enforced across all Focus 8 waves.
@@ -27,7 +28,7 @@
 | `3.2` | `faster-whisper==1.2.1`, `av<19`, thread cap, sentence-split TTS | Live uses `small.en int8`, Voicebox/SAPI5, `faster-whisper==1.2.1`, `av==18.1.1` | **Integrated** via lazy `safe_whisper_config()` thread cap + `av<19` check in `stt.py` and `synthesize_sentences()` in `tts.py` |
 | `3.4` | 12 frozen unseen tasks | Independent author `claude-fable-5-2` (Focus 8 Lane 5) | **VERIFIED (Focus 8 Wave 4B)** — `evals/level_a_manifest.json` (`4a098b21…874`, committed in `3cff45e` at `2026-12-18T16:44:16-08:00` strictly prior to run `2026-12-19T00:54:08Z`); `level_a_verdict.json` SHA-256 `df336602…06d3`: **`PASS`** (`12/12` accepted [`6/6` video, `6/6` code], `0` hard fails, `5/5` forced faults, 4 verbs/task; deterministic unattended batch `b16` basis — not field human telemetry) |
 | `3.5` Export | `hive export --all` | Extended `scaffold/harmonia/export.py` (`hexgenie.export.all.v2`) | **RESOLVED (Focus 8 Wave 2)** — `graceful_exit_export` + `verify_export_roundtrip` + CLI `--all --verify` wired into `/api/system/graceful-exit` (private keys/`.env`/`litellm.config.yaml` excluded) |
-| `3.5` `U01–U27` | `level_a_u_matrix.md` from Dec 8 baseline | `HIVE_Pantheon_Unified_Spec_v4_2026-12-08.md` (SHA-256 `5370f1e2…dcf8`) + `FINAL_RUNTIME_HANDOFF.md` | **RESOLVED (Focus 8 Lane 4)** — `docs/genesis-1217/v2/level_a_u_matrix.md` (`0 implemented_verified, 25 partial, 2 planned, 0 blocked, 0 unknown`; honest Dec 8 reconciliation from `0/23/2/0/2`) |
+| `3.5` `U01–U27` | `level_a_u_matrix.md` from Dec 8 baseline | `HIVE_Pantheon_Unified_Spec_v4_2026-12-08.md` (SHA-256 `5370f1e2…dcf8`) + `FINAL_RUNTIME_HANDOFF.md` | **RESOLVED (Focus 8 Lane 4)** — `docs/genesis-1217/v2/level_a_u_matrix.md` (`0 implemented_verified, 25 partial, 2 planned, 0 blocked, 0 unknown` in Focus 8; Focus 9 = `0/26/1/0/0`, see §6) |
 | `4.1` | Quarantined router post-mortem + first non-weight promotion | `docs/genesis-1217/v2/LEVEL_A_PACKAGE_AND_POSTMORTEM.md` | **RESOLVED (Focus 8 Lane 4)** — 34 source-cited paths verified; GCPU upstream repo URL/commit confirmed `NOT_SUPPLIED` |
 | `P.3` | `uv.lock`, Python 3.12 | Repo uses `requirements*.lock` (`--require-hashes`), host runtime 3.11.9, Debian 13 image 3.13 | **Keep existing lock scheme** |
 | `P.4` | `Built-By:` / `Reviewed-By:` trailers | Repo uses receipts + trailers | **Apply trailers on Focus 8 local commits** |
@@ -93,3 +94,43 @@
 | Wave 4A (Debian 13.8 rebuild, full copyright SBOM, 3-boot KVM proof) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 5) |
 | Wave 4B (Level-A 12-task holdout execution on committed `3cff45e`) | Lane 5 author: Claude Fable 5.2; Run: Orchestrator | Gemini 4 Neon (Rev 4, non-Claude) + Claude Opus 5.5 (Rev 5) |
 | Wave 4C (`CAPABILITY_LEDGER`, Delta, Matrix, Post-mortem & Receipt updates) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 5) |
+
+---
+
+## 6. Focus 9 — Release Archive Closure & Phase 4–5 Foundation (`a26e34f`)
+
+- **Base -> Wave 3 Commit:** `cf44e692f8160f1366325d2abaee6bffeddd34ca` -> `a26e34f5e8c6926827f3d4d907d2987a34889737` (`33` files changed, `+10,364 / -214`; local unpushed). **Debian 13.8 OS image NOT rebuilt in Focus 9** (last rebuilt from `3cff45e` in Focus 8 Wave 4A; `os_evidence_digests` pinned in release manifest).
+- **Spec v4 §3.5 Release Archive & Clean-Folder Smoke (LIVE from `a26e34f`):**
+  - `scaffold/v4_governance/release_archive.py` + `doctor_inventory.py --release-check` (NTFS junction/reparse skip, `lstat()`, case-insensitive `v4_keys`, `not truncated` gate; `safe_extract` refuses traversal/drive/dot/link members; `static_audit` refuses stripped `AGUI_PROTOCOL`; drops exact `scaffold/config/litellm.config.yaml`).
+  - Archive: `D:\hive-work\focus9-briefs\release-smoke\hexgenie-release.tar.gz` (`4,503,767` bytes, `629` manifest-listed files / `630` tar entries incl. `RELEASE_MANIFEST.json`, SHA-256 `988394bef30b66febce3f6df76fb06d219feff69f87be5afeb0297cb3d585624`, `SOURCE_DATE_EPOCH=1797292800`).
+  - Manifest: `hexgenie-release.tar.gz.manifest.json` (`77,463` bytes, SHA-256 `d1cc2cba9446f8d8ed23ffa64ecca31f0f78dfab991dd4161a5da650987efde0`, `license_audit.pass: true`, `forbidden_hits: 0`, `zero_dbs: true`, `zero_litellm: true`, `zero_secrets: true`, `36` policy mentions: `17` `.md` `audit_mention`, `10` `pinned_policy`, `6` `owner_module_notice_pinned`, `3` `owner_notice`).
+  - Smoke receipt: `focus9-release-smoke.json` (`2,381` bytes, SHA-256 `468eae9a7863fd9e9858ed4516788f1d4d0eec6a451a5e9361d9317463182b22`, `pass: true`, `wall_s: 9.047`, `6/6` checks `ok: true`, `zero_model_task`: `imported_from_install: true`, `model_calls: 0`, `cost_usd: 0.0`, `graceful_exit_export`: `verify.ok: true`, `private_keys_exported: []`).
+- **Phase 4.2–4.5 Learned Router & `B11` Overrides (Foundation):**
+  - `scaffold/learning/{router_dataset,learned_router}.py` (pure-JSON CPU artifacts, zero `pickle`/`joblib`/`litellm`, LOGO CV, §4.2 floors `100` examples / `30` declines / `5` groups, `P2` exact-category lock, `D10` promotion gate requiring Ed25519 user grant + artifact signature unless `allow_calibration_fixture=True`, degraded pure-Python `nearest_centroid` fallback without `sklearn`/`numpy`).
+  - `scaffold/v4_runtime/router.py` (`DirectRouter` passive bounded 500-entry shadow log; `B11`/`M3` user overrides + undo with word-boundary matching; Tier-0 skills run before non-decline overrides; `local-model` override respects confidence bar).
+- **Phase 5.1 16 GB VRAM Model Fit-Trial & `B7` Broker:**
+  - `scaffold/gateway/model_fit_trial.py`, `scaffold/config/model_fit_table.json` (read-only host discovery; all 6 seats honestly `NOT_RUN`, `Qwen4-35B-A3B` blocked by license gate, LM Studio `:1234` and Ollama `:11434` observed up, llama-swap/Strata down; `obs_on` marked `not_applicable_d_obs`), `scaffold/v4_governance/vram_broker.py` (`load_fit_table`, fail-closed `can_schedule_seat`; `MODEL_SEATS` authoritative for both policy fields and `roles`).
+- **Phase 5.2 Adapter Containment & Composition Runner:**
+  - `scaffold/v4_forge/skill_interop.py` (`AgentShieldScanner`, `export_promoted_skill`, `import_third_party_skill` with reparse/junction pruning, post-copy TOCTOU re-scan, multiline `subprocess(..., shell=True)` + `code.subprocess_call`, expanded secret/prompt rules), `scaffold/v4_forge/ruflo_adapter.py` (`RufloAdapter` allowlist-first + `staging_dir`/`.swarm` confinement with symlink/reparse `lstat` walk outside `except OSError`; `JevAdvisor` tighten-only), and `scaffold/v4_runtime/composition_runner.py` (depth `<= 2`, `DEC-08` locked positions blocking decoy `spec` and child downgrade, `DEC-17` vote-never-earns-`VER`, `DRM` survival).
+- **DEC-28 Retention (`U24`), Safe-Mode Drain (`U09`), Provenance Invalidation (`U19`), Stage 6 `TaskRecord` (`U03`/`U06`):**
+  - `scaffold/v4_governance/{retention,safe_mode,provenance_invalidation}.py`, `scaffold/coordinator/task_store.py` (`OPERATION_KINDS`, `record_operation_task` wired on non-guest Stage 6 mutations under `_stage6_lock`; photo/batch/tile methods refuse `OPERATION_KINDS`).
+  - `scaffold/coordinator/server.py` (all Focus 9 routes lazily imported; M3 `_require_user_actor` on mutating routes plus `GET /api/v4/{retention,provenance/stale,router/shadow,route/why}`; retention routes ignore caller `now_utc` and require `hold_days >= 30`; `ruflo/check` uses `apps.yaml` allowlist, real server `EffectFirewall` verdict, and `memory_db_path` type check; `clear-stop` maps `StoreWriteRejected -> 403` and non-dict grant `-> 400`; `router/evaluate` holds out last sorted `source_group` and computes real baseline).
+- **Genesis UI & Degraded Debian 13 Import Compatibility:**
+  - `scaffold/interface/genesis/focus9-panels.mjs` (`inspect`, `holding`, `models` panels), `coordinator-client.mjs`, `places.mjs`, `main.mjs`, rebuilt `HexGenieOS.html` (`1,485,042` bytes, SHA-256 `f0ae01f12e9ea5e0509e86a9a8147cfa3b6ad88b89651dfef9b53d3585edcd21`, `build.mjs --check` PASS, `offline_integrity_gate` `0` violations, `0` `<meta name="hg-coordinator">` tags).
+  - PEP 562 lazy `__getattr__` exports in `scaffold/learning/__init__.py` and `scaffold/v4_runtime/__init__.py`.
+- **Verification Summary (Post-r4):**
+  - 11-suite targeted pytest: **`314 passed, 1 skipped in 189.42s`** (skip: `test_symlinked_file_rejected`, Windows unprivileged).
+  - JS/E2E: `focus9-ui.test.mjs` **`9/9` pass**, `focus9.browser.test.mjs` **`1/1` pass (`9.89s`)**, `stage6.browser.test.mjs` + `focus9.browser.test.mjs` **`2/2` pass** pre-r4.
+  - Static policy scan (`282` non-test non-vendor files under `scaffold/`): `0` banned imports, `0` secrets, `0` `hg-coordinator` meta tags; `owner-inputs-v2.sha256` `5/5 True`; `D:\Repos\hive-ai` clean tracked at `c199c54`; `C:` free `66.17 GB`.
+- **Cross-Family Build & Review Provenance (Focus 9):**
+
+| Component | Builder | Independent Reviewer (Wave 3 Final) |
+|---|---|---|
+| Lane 1 (`release_archive.py`, `doctor_inventory.py`) | Claude Opus 5.5 | Gemini 4 Neon (Rev 1 r3 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
+| Lane 2 (`router_dataset.py`, `learned_router.py`, `router.py`) | Gemini 4 Neon *(replacing quota-exhausted Codex)* | Claude Opus 5.5 (Rev 2 r2 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
+| Lane 3 (`model_fit_trial.py`, `model_fit_table.json`, `vram_broker.py`) | Claude Sonnet 5.5 | Gemini 4 Neon (Rev 1 r3 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
+| Lane 4 (`skill_interop.py`, `ruflo_adapter.py`, `composition_runner.py`) | Claude Sonnet 5.5 *(replacing hook-blocked Cursor)* | Gemini 4 Neon (Rev 1 r3 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
+| Lane 5 (`retention.py`, `safe_mode.py`, `provenance_invalidation.py`, `task_store.py`) | Claude Fable 5.2 | Gemini 4 Neon (Rev 1 r3 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
+| Lane 6 (`focus9-panels.mjs`, `focus9-ui.test.mjs`, `focus9.browser.test.mjs`) | Gemini 4 Neon | Claude Opus 5.5 (Rev 2 r2 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
+| Wave 2/3 integration (`server.py`, `coordinator-client.mjs`, `places.mjs`, `main.mjs`, `HexGenieOS.html`, PEP 562 `__init__.py`, hardening fixes) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 2 r2 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
+| Wave 4 (Docs, Receipt & §3.5 Smoke Proof) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 4) |
