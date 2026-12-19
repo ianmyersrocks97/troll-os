@@ -1038,6 +1038,7 @@ def create_app(
                             ts.pause_batch(t["id"])
                 finally:
                     ts.close()
+                _kill_sensors_safe("harmonia_stop")
             hub.publish({"type": "override", "result": res})
             return res
         except PermissionError as exc:
@@ -1124,7 +1125,8 @@ def create_app(
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
         res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
         sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
-        return {**res, "safe_mode": sm_res}
+        sensor_res = _kill_sensors_safe("global_stop")
+        return {**res, "safe_mode": sm_res, "sensors": sensor_res}
 
     # ---- Focus 3 / HV4 Firewall, Memory, Docs/Spreadsheets/Deck & System routes ----
 
@@ -1809,6 +1811,7 @@ def create_app(
                 finally:
                     ts.close()
                 res["paused_tasks"] = paused
+                res["sensors"] = _kill_sensors_safe("voice_stop")
             cs = m.control_state()
             spoken_summary = None
             hr = res.get("result")
@@ -1963,7 +1966,8 @@ def create_app(
                     paused.append(t["id"])
         finally:
             ts.close()
-        out = {"ok": True, **res, "paused_tasks": paused}
+        sensor_res = _kill_sensors_safe("barge_in_stop")
+        out = {"ok": True, **res, "paused_tasks": paused, "sensors": sensor_res}
         hub.publish({"type": "stop", "result": out})
         hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state}})
         return out
@@ -2867,6 +2871,10 @@ def create_app(
         "retention": None,
         "safe_mode": None,
         "provenance_deps": None,
+        "calibration": None,
+        "needs_you": None,
+        "sensors": None,
+        "onboarding": None,
     }
 
     def _on_hub_event_for_agui(ev: dict[str, Any]) -> None:
@@ -2995,6 +3003,44 @@ def create_app(
                 from scaffold.v4_governance.provenance_invalidation import ProvenanceInvalidationStore
                 _lazy["provenance_deps"] = ProvenanceInvalidationStore(state_root / "v4_provenance_deps.sqlite")
             return _lazy["provenance_deps"]
+
+    def _get_v4_calibration():
+        with _forge_lock:
+            if _lazy["calibration"] is None:
+                from scaffold.v4_governance.verifier_calibration import VerifierCalibrationStore
+                _lazy["calibration"] = VerifierCalibrationStore(state_root / "v4_calibration.sqlite")
+            return _lazy["calibration"]
+
+    def _get_v4_needs_you():
+        with _forge_lock:
+            if _lazy["needs_you"] is None:
+                from scaffold.v4_governance.needs_you_and_sensors import NeedsYouQueue
+                _lazy["needs_you"] = NeedsYouQueue(state_root / "v4_needs_you.sqlite")
+            return _lazy["needs_you"]
+
+    def _get_v4_sensors():
+        with _forge_lock:
+            if _lazy["sensors"] is None:
+                from scaffold.v4_governance.needs_you_and_sensors import SensorContract
+                _lazy["sensors"] = SensorContract(state_root / "v4_sensors.json")
+            return _lazy["sensors"]
+
+    def _kill_sensors_safe(reason: str) -> dict[str, Any]:
+        try:
+            return _get_v4_sensors().kill_switch(actor="user", reason=reason)
+        except Exception as exc:  # noqa: BLE001 - stop paths must never fail on sensor store I/O
+            return {"killed": False, "error": f"{type(exc).__name__}: {exc}"}
+
+    def _get_stage6_onboarding():
+        with _stage6_lock:
+            if _lazy["onboarding"] is None:
+                from scaffold.stage6.onboarding import OnboardingStore
+                _lazy["onboarding"] = OnboardingStore(state_root / "stage6_onboarding.sqlite")
+            return _lazy["onboarding"]
+
+    def _is_guest_active() -> bool:
+        with _stage6_lock:
+            return bool(_lazy["profiles"] is not None and _lazy["profiles"].guest_active)
 
     def _record_stage6_task(goal: str, summary: dict[str, Any]) -> None:
         with _stage6_lock:
@@ -4153,7 +4199,20 @@ def create_app(
                 reason=str(body.get("reason") or "user_override"),
                 actor="user",
             )
-            return {"ok": True, **res, "user_overrides": router.list_user_overrides()}
+            ep_id = None
+            try:
+                ep_id = _get_v4_episodes().log(
+                    task_id=f"router-override:{key[:64]}",
+                    capability_id="v4.router.override",
+                    outcome="edit",
+                    edit_diff=json.dumps({"key": key, "mode": mode}, sort_keys=True),
+                )
+            except Exception:  # noqa: BLE001 - episode logging must never break routing override
+                ep_id = None
+            out = {"ok": True, **res, "user_overrides": router.list_user_overrides()}
+            if ep_id is not None:
+                out["episode_id"] = ep_id
+            return out
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
@@ -4165,7 +4224,29 @@ def create_app(
         router = _get_v4_router()
         try:
             res = router.undo_user_override(actor="user")
-            return {"ok": True, **res, "user_overrides": router.list_user_overrides()}
+            ep_id = None
+            if res.get("undone"):
+                try:
+                    undone_key = str(res.get("key") or "")
+                    ep_id = _get_v4_episodes().log(
+                        task_id=f"router-override-undo:{undone_key[:64]}",
+                        capability_id="v4.router.override",
+                        outcome="undo",
+                        edit_diff=json.dumps(
+                            {
+                                "key": res.get("key"),
+                                "removed_mode": res.get("removed_mode"),
+                                "restored_mode": res.get("restored_mode"),
+                            },
+                            sort_keys=True,
+                        ),
+                    )
+                except Exception:  # noqa: BLE001 - episode logging must never break undo
+                    ep_id = None
+            out = {"ok": True, **res, "user_overrides": router.list_user_overrides()}
+            if ep_id is not None:
+                out["episode_id"] = ep_id
+            return out
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
@@ -4500,6 +4581,355 @@ def create_app(
             "jev_advice": advice,
             "effective_verdict": verdict,
         }
+
+    # --- Focus 10 Pantheon Projection, Calibration, Trial Comparator, Onboarding, Needs-You & Sensors ---
+    @app.get("/api/v4/projection")
+    def v4_projection():
+        from scaffold.v4_governance.pantheon_projection import (
+            build_current_projection,
+            validate_projection,
+        )
+        proj = build_current_projection(source_head=None)
+        val = validate_projection(proj)
+        return {"ok": bool(val.get("ok")), "projection": proj, "validation": val}
+
+    @app.get("/api/v4/calibration")
+    def v4_calibration():
+        store = _get_v4_calibration()
+        rows = [{**v, **store.calibration_report(v["verifier_id"])} for v in store.list_verifiers()]
+        return {"ok": True, "verifiers": rows}
+
+    @app.post("/api/v4/calibration/record")
+    async def v4_calibration_record(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot record verifier adjudications")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        verifier_id = body.get("verifier_id")
+        if not isinstance(verifier_id, str) or not verifier_id.strip():
+            raise HTTPException(status_code=400, detail="verifier_id must be a non-empty string")
+        verifier_id = verifier_id.strip()
+        has_kind = "kind" in body and body.get("kind") is not None
+        has_fam = "model_family" in body and body.get("model_family") is not None
+        has_case = "case_id" in body and body.get("case_id") is not None
+        if has_kind != has_fam:
+            raise HTTPException(status_code=400, detail="kind and model_family must be provided together")
+        if not has_kind and not has_case:
+            raise HTTPException(status_code=400, detail="provide registration (kind, model_family) or adjudication (case_id)")
+        store = _get_v4_calibration()
+        try:
+            if has_kind:
+                kind = body.get("kind")
+                model_family = body.get("model_family")
+                exact = body.get("exact", True)
+                if not isinstance(kind, str) or not kind.strip():
+                    raise HTTPException(status_code=400, detail="kind must be a non-empty string")
+                if not isinstance(model_family, str) or not model_family.strip():
+                    raise HTTPException(status_code=400, detail="model_family must be a non-empty string")
+                if not isinstance(exact, bool):
+                    raise HTTPException(status_code=400, detail="exact must be a boolean")
+                store.register_verifier(verifier_id, kind=kind.strip(), model_family=model_family.strip(), exact=exact)
+            adj = None
+            if has_case:
+                case_id = body.get("case_id")
+                builder_family = body.get("builder_family")
+                verifier_verdict = body.get("verifier_verdict")
+                ground_truth = body.get("ground_truth")
+                if not isinstance(case_id, str) or not case_id.strip():
+                    raise HTTPException(status_code=400, detail="case_id must be a non-empty string")
+                if not isinstance(builder_family, str) or not builder_family.strip():
+                    raise HTTPException(status_code=400, detail="builder_family must be a non-empty string")
+                if not isinstance(verifier_verdict, bool) or not isinstance(ground_truth, bool):
+                    raise HTTPException(status_code=400, detail="verifier_verdict and ground_truth must be booleans")
+                adj = store.record_adjudication(
+                    verifier_id,
+                    case_id=case_id.strip(),
+                    builder_family=builder_family.strip(),
+                    verifier_verdict=verifier_verdict,
+                    ground_truth=ground_truth,
+                )
+            report = store.calibration_report(verifier_id)
+            return {"ok": True, "verifier_id": verifier_id, "adjudication": adj, "report": report}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/trials/compare")
+    async def v4_trials_compare(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot run trial comparisons")
+        body = await _read_json_dict(request, max_bytes=262_144)
+        from scaffold.learning.trial_comparator import (
+            compare_against_null_arm,
+            compare_topologies,
+            enforce_mode_activity,
+        )
+        mode = body.get("mode")
+        try:
+            if mode == "null_arm":
+                min_cases = body.get("min_cases", 1)
+                require_zero_reg = body.get("require_zero_regressions", True)
+                if isinstance(min_cases, bool) or not isinstance(min_cases, int):
+                    raise HTTPException(status_code=400, detail="min_cases must be an integer")
+                if not isinstance(require_zero_reg, bool):
+                    raise HTTPException(status_code=400, detail="require_zero_regressions must be a boolean")
+                res = compare_against_null_arm(
+                    body.get("candidate_runs"),
+                    body.get("null_arm_runs"),
+                    min_cases=min_cases,
+                    require_zero_regressions=require_zero_reg,
+                )
+            elif mode == "topologies":
+                topo_runs = body.get("topology_runs")
+                if not isinstance(topo_runs, dict):
+                    raise HTTPException(status_code=400, detail="topology_runs must be an object")
+                res = compare_topologies(topo_runs)
+            elif mode == "mode_activity":
+                output_markers = body.get("output_markers", [])
+                verified = body.get("verified", False)
+                if not isinstance(output_markers, list):
+                    raise HTTPException(status_code=400, detail="output_markers must be a list")
+                if not isinstance(verified, bool):
+                    raise HTTPException(status_code=400, detail="verified must be a boolean")
+                res = enforce_mode_activity(
+                    body.get("activity"),
+                    output_markers=output_markers,
+                    verified=verified,
+                    target_binding=body.get("target_binding", "duty"),
+                )
+            else:
+                raise HTTPException(status_code=400, detail="mode must be null_arm, topologies, or mode_activity")
+            return {**(res if isinstance(res, dict) else {}), "ok": True, "mode": mode, "result": res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError, KeyError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/onboarding")
+    def v4_onboarding_status(request: Request, pack: str | None = None):
+        _require_user_actor(request, "M3: HIVE cannot read user onboarding preferences")
+        ob = _get_stage6_onboarding()
+        try:
+            snap = ob.status()
+            if pack is not None:
+                snap["acts"] = ob.list_acts(pack=pack)
+                snap["pack_preview"] = pack
+            return {"ok": True, **snap}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/onboarding/complete")
+    async def v4_onboarding_complete(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot mutate user onboarding")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="guest_mode_onboarding_refused")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        act_id = body.get("act_id")
+        if not isinstance(act_id, str) or not act_id.strip():
+            raise HTTPException(status_code=400, detail="act_id must be a non-empty string")
+        preferences = body.get("preferences")
+        if preferences is not None and not isinstance(preferences, dict):
+            raise HTTPException(status_code=400, detail="preferences must be an object or null")
+        try:
+            res = _get_stage6_onboarding().complete_act(
+                act_id.strip(),
+                preferences=preferences,
+                actor="user",
+                guest_active=_is_guest_active(),
+            )
+            return {"ok": True, **res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/onboarding/pack")
+    async def v4_onboarding_pack(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot change user theme pack")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="guest_mode_onboarding_refused")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        pack = body.get("pack")
+        if not isinstance(pack, str):
+            raise HTTPException(status_code=400, detail="pack must be a string")
+        try:
+            res = _get_stage6_onboarding().set_pack(pack, actor="user")
+            return {"ok": True, **res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/onboarding/edition")
+    async def v4_onboarding_edition(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot change user edition")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="guest_mode_onboarding_refused")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        edition = body.get("edition")
+        if not isinstance(edition, str):
+            raise HTTPException(status_code=400, detail="edition must be a string")
+        try:
+            res = _get_stage6_onboarding().set_edition(edition, actor="user")
+            return {"ok": True, **res}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/needs-you/digest")
+    def v4_needs_you_digest(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read user needs-you digest")
+        q = _get_v4_needs_you()
+        digest = q.return_digest(limit=3)
+        return {"ok": True, **digest, "quiet_hours": q.get_quiet_hours()}
+
+    @app.post("/api/v4/needs-you/enqueue")
+    async def v4_needs_you_enqueue(request: Request):
+        body = await _read_json_dict(request, max_bytes=65_536)
+        item_id = body.get("item_id")
+        mission_id = body.get("mission_id")
+        question = body.get("question")
+        default_action = body.get("default_action", "defer")
+        expires_in_s = body.get("expires_in_s", 86400.0)
+        urgent = body.get("urgent", False)
+        for fname, val in (("item_id", item_id), ("mission_id", mission_id), ("question", question)):
+            if not isinstance(val, str) or not val.strip():
+                raise HTTPException(status_code=400, detail=f"{fname} must be a non-empty string")
+        if not isinstance(default_action, str):
+            raise HTTPException(status_code=400, detail="default_action must be a string")
+        if isinstance(expires_in_s, bool) or not isinstance(expires_in_s, (int, float)):
+            raise HTTPException(status_code=400, detail="expires_in_s must be a finite positive number")
+        try:
+            expires_f = float(expires_in_s)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise HTTPException(status_code=400, detail="expires_in_s must be a finite positive number") from exc
+        if not math.isfinite(expires_f) or expires_f <= 0:
+            raise HTTPException(status_code=400, detail="expires_in_s must be a finite positive number")
+        if not isinstance(urgent, bool):
+            raise HTTPException(status_code=400, detail="urgent must be a boolean")
+        try:
+            item = _get_v4_needs_you().enqueue(
+                item_id.strip(),
+                mission_id=mission_id.strip(),
+                question=question.strip(),
+                default_action=default_action,
+                expires_in_s=expires_f,
+                urgent=urgent,
+            )
+            return {"ok": True, "item": item}
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/needs-you/resolve")
+    async def v4_needs_you_resolve(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot resolve user needs-you items")
+        body = await _read_json_dict(request, max_bytes=32_768)
+        item_id = body.get("item_id")
+        decision = body.get("decision")
+        if not isinstance(item_id, str) or not item_id.strip():
+            raise HTTPException(status_code=400, detail="item_id must be a non-empty string")
+        if not isinstance(decision, str) or not decision.strip():
+            raise HTTPException(status_code=400, detail="decision must be a non-empty string")
+        q = _get_v4_needs_you()
+        try:
+            item = q.resolve(item_id.strip(), decision=decision.strip(), actor="user")
+            return {"ok": True, "item": item, "digest": q.return_digest(limit=3)}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/v4/needs-you/quiet-hours")
+    async def v4_needs_you_quiet_hours(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot alter user quiet hours")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        start_hour = body.get("start_hour")
+        end_hour = body.get("end_hour")
+        for fname, val in (("start_hour", start_hour), ("end_hour", end_hour)):
+            if isinstance(val, bool) or not isinstance(val, int) or not 0 <= val <= 23:
+                raise HTTPException(status_code=400, detail=f"{fname} must be an integer between 0 and 23")
+        try:
+            qh = _get_v4_needs_you().set_quiet_hours(start_hour, end_hour, actor="user")
+            return {"ok": True, **qh, "quiet_hours": qh}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/v4/sensors")
+    def v4_sensors_status(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot inspect user sensor status")
+        s = _get_v4_sensors()
+        try:
+            return {"ok": True, **s.status(), "audit": s.audit()}
+        except (OSError, ValueError) as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="sensor state file corrupt or unreadable; invoke /api/v4/sensors/kill to reset all sensors off",
+            ) from exc
+
+    @app.post("/api/v4/sensors/toggle")
+    async def v4_sensors_toggle(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot toggle user sensors")
+        body = await _read_json_dict(request, max_bytes=16_384)
+        kind = body.get("kind")
+        enabled = body.get("enabled")
+        retention_window_s = body.get("retention_window_s", 0)
+        if not isinstance(kind, str) or not kind.strip():
+            raise HTTPException(status_code=400, detail="kind must be a non-empty string")
+        if not isinstance(enabled, bool):
+            raise HTTPException(status_code=400, detail="enabled must be a boolean")
+        if isinstance(retention_window_s, bool) or not isinstance(retention_window_s, int):
+            raise HTTPException(status_code=400, detail="retention_window_s must be an integer")
+        s = _get_v4_sensors()
+        try:
+            snap = s.set_sensor(
+                kind.strip(),
+                enabled=enabled,
+                retention_window_s=retention_window_s,
+                actor="user",
+            )
+            return {"ok": True, **snap, "audit": s.audit()}
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        except ValueError as exc:
+            msg = str(exc)
+            if "corrupt sensor state" in msg or isinstance(exc, (json.JSONDecodeError, UnicodeDecodeError)):
+                raise HTTPException(
+                    status_code=503,
+                    detail="sensor state file corrupt or unreadable; invoke /api/v4/sensors/kill to reset all sensors off",
+                ) from exc
+            raise HTTPException(status_code=400, detail=msg) from exc
+        except KeyError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="sensor state file corrupt or unreadable; invoke /api/v4/sensors/kill to reset all sensors off",
+            ) from exc
+        except TypeError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="sensor state file corrupt or unreadable; invoke /api/v4/sensors/kill to reset all sensors off",
+            ) from exc
+
+    @app.post("/api/v4/sensors/kill")
+    async def v4_sensors_kill(request: Request):
+        _require_user_actor(request, "M3: HIVE cannot invoke user sensor kill switch")
+        body = await _read_json_dict(request, allow_empty=True, max_bytes=16_384)
+        raw_reason = body.get("reason")
+        if raw_reason is not None and not isinstance(raw_reason, str):
+            raise HTTPException(status_code=400, detail="reason must be a string or null")
+        reason = (raw_reason.strip()[:200] if isinstance(raw_reason, str) else "") or "user_kill_switch"
+        s = _get_v4_sensors()
+        try:
+            res = s.kill_switch(actor="user", reason=reason)
+            return {"ok": True, **res, "audit": s.audit()}
+        except OSError as exc:
+            raise HTTPException(status_code=503, detail=f"sensor kill switch I/O error: {type(exc).__name__}") from exc
 
     return app
 

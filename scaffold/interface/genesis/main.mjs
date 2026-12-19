@@ -181,7 +181,10 @@ function navigate(key,focus=true){
     clock:['watch','Your local time.'],
     inspect:['explain','Inspect routing, weekly report, and user overrides.'],
     holding:['rest','30-day holding queue and restore drawer.'],
-    models:['explain','Local 16 GB VRAM model seat roster and limits.']
+    models:['explain','Local 16 GB VRAM model seat roster and limits.'],
+    onboarding:['steps','12-act onboarding, theme pack, and edition settings.'],
+    sensors:['explain','Needs-you digest, quiet hours, and sensor privacy contract.'],
+    projection:['explain','Public projection registry and verifier calibration floors.']
   })[key]||['navigate','Choose a setting or a place.']
   signal(type,phrase,{value:panels.step/4,rate:14})
   if(focus){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
@@ -216,7 +219,7 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
     hold.rest?.('stop');mockStop?.()

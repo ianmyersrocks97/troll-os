@@ -480,6 +480,129 @@ def test_builder_gates_proof_unit_for_product_builds():
     assert "hexgenie-healthcheck.service hexgenie-focus6-proof.service" not in src
 
 
+# ---- Focus 9/10 guest journey routes ----------------------------------------------------------------------
+def _journeys():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("focus6_journeys_under_test", HERE / "guest/focus6_journeys.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_F9_F10_GOOD = {
+    "/api/v4/safe-mode": {"ok": True, "active": False},
+    "/api/v4/models/seats": {"ok": True, "seats": {}},
+    "/api/v4/retention": {"ok": True, "items": []},
+    "/api/v4/router/shadow": {"ok": True, "shadow_log": [], "user_overrides": {}},
+    "/api/v4/provenance/stale": {"ok": True, "stale": []},
+    "/api/v4/projection": {"ok": True, "projection": {}, "validation": {}},
+    "/api/v4/onboarding": {"ok": True, "acts": [], "total_acts": 0},
+    "/api/v4/needs-you/digest": {"ok": True, "items": [], "end_marker": "End."},
+    "/api/v4/sensors": {"ok": True, "sensors": {}, "audit": {}},
+}
+
+
+class _FakeClient:
+    """Stands in for journeys.Client: overrides maps path -> (status, data) or an Exception to raise."""
+
+    def __init__(self, overrides=None):
+        self.overrides, self.calls = overrides or {}, []
+
+    def call(self, method, path, body=None, accept="application/json"):
+        self.calls.append((method, path))
+        o = self.overrides.get(path)
+        if isinstance(o, Exception):
+            raise o
+        if o is not None:
+            return o
+        if path in _F9_F10_GOOD:
+            return 200, copy.deepcopy(_F9_F10_GOOD[path])
+        return 200, {"ok": True}
+
+
+def test_f78_routes_unchanged():
+    j = _journeys()
+    assert [(r[0], r[1], r[2]) for r in j.F78_ROUTES] == [
+        ("profiles", "GET", "/api/profiles"), ("covers", "GET", "/api/covers"),
+        ("planning_meals", "POST", "/api/planning/meals"), ("planning_daily", "POST", "/api/planning/daily"),
+        ("planning_project", "POST", "/api/planning/project"), ("apps", "GET", "/api/apps"),
+        ("agui_snapshot", "GET", "/api/agui/snapshot"), ("v4_ledger_verify", "GET", "/api/v4/ledger/verify"),
+        ("v4_revocations_check", "GET", "/api/v4/revocations/check")]
+
+
+def test_f9_f10_routes_shape():
+    j = _journeys()
+    assert len(j.F9_F10_ROUTES) == 9
+    assert {r[3] for r in j.F9_F10_ROUTES} == {None} and {r[1] for r in j.F9_F10_ROUTES} == {"GET"}
+    assert {r[2]: (r[0], r[4], r[5]) for r in j.F9_F10_ROUTES} == {
+        "/api/v4/safe-mode": ("v4_safe_mode", ("ok", "active"), {"active": bool}),
+        "/api/v4/models/seats": ("v4_models_seats", ("ok", "seats"), {"seats": dict}),
+        "/api/v4/retention": ("v4_retention", ("ok", "items"), {"items": list}),
+        "/api/v4/router/shadow": ("v4_router_shadow", ("ok", "shadow_log", "user_overrides"),
+                                  {"shadow_log": list, "user_overrides": dict}),
+        "/api/v4/provenance/stale": ("v4_provenance_stale", ("ok", "stale"), {"stale": list}),
+        "/api/v4/projection": ("v4_projection", ("ok", "projection", "validation"),
+                               {"projection": dict, "validation": dict}),
+        "/api/v4/onboarding": ("v4_onboarding", ("ok", "acts", "total_acts"), {"acts": list}),
+        "/api/v4/needs-you/digest": ("v4_needs_you_digest", ("ok", "items", "end_marker"), {"items": list}),
+        "/api/v4/sensors": ("v4_sensors", ("ok", "sensors", "audit"), {"sensors": dict, "audit": dict})}
+    assert not {r[2] for r in j.F9_F10_ROUTES} & {r[2] for r in j.F78_ROUTES}
+
+
+def test_f9_f10_journey_passes_when_all_routes_good():
+    j = _journeys()
+    out = j.j_f9_f10_routes(_FakeClient())
+    assert out["failed_routes"] == [] and out["route_count"] == 9 and len(out["routes"]) == 9
+    assert all(row["pass"] and row["status"] == 200 for row in out["routes"].values())
+
+
+@pytest.mark.parametrize("bad", ["status500", "missing_key", "bad_type", "ok_false", "raises", "non_json"])
+def test_f9_f10_journey_records_failure_and_continues(bad):
+    j = _journeys()
+    path = "/api/v4/router/shadow"  # mid-list route: later routes must still run
+    override = {"status500": (500, {"ok": False, "error": "boom"}),
+                "missing_key": (200, {"ok": True, "shadow_log": []}),
+                "bad_type": (200, {"ok": True, "shadow_log": {}, "user_overrides": {}}),
+                "ok_false": (200, {"ok": False, "shadow_log": [], "user_overrides": {}}),
+                "raises": OSError("uds gone"),
+                "non_json": (200, b"<html>")}[bad]
+    c = _FakeClient({path: override})
+    out = j.j_f9_f10_routes(c)
+    assert out["failed_routes"] == ["v4_router_shadow"] and out["route_count"] == 9
+    assert out["routes"]["v4_router_shadow"]["pass"] is False
+    assert [p for _, p in c.calls] == [r[2] for r in j.F9_F10_ROUTES]  # every route was still attempted
+    assert out["routes"]["v4_sensors"]["pass"] is True
+
+
+def _run_main_full(overrides):
+    import contextlib
+    import io
+    j = _journeys()
+    ok = lambda *a, **k: {"ok": True}  # noqa: E731
+    for name in ("j_health", "j_ui", "j_harmonia", "j_docs", "j_photo_forge", "j_voice", "j_f78_routes", "j_canary_write"):
+        setattr(j, name, ok)
+    j.Client = lambda *a, **k: _FakeClient(overrides)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = j.main(["full", "--tcp", "127.0.0.1:1", "--token", "t"])
+    return rc, json.loads(buf.getvalue())
+
+
+def test_main_full_runs_f9_f10_routes_before_canary():
+    rc, out = _run_main_full({})
+    assert rc == 0 and out["pass"] is True and out["failed"] == []
+    assert out["f9_f10_routes"]["route_count"] == 9
+    src = (HERE / "guest/focus6_journeys.py").read_text("utf-8")
+    assert src.index('("f78_routes"') < src.index('("f9_f10_routes"') < src.index('("canary", lambda: j_canary_write')
+
+
+def test_main_full_fails_when_f9_f10_route_fails():
+    rc, out = _run_main_full({"/api/v4/sensors": (500, {"ok": False})})
+    assert rc == 1 and out["pass"] is False and out["failed"] == ["f9_f10_routes"]
+    assert out["f9_f10_routes"]["failed_routes"] == ["v4_sensors"]
+    assert "canary" in out  # later journeys still ran
+
+
 if __name__ == "__main__":  # stdlib runner (used where pytest is absent)
     import inspect
     import tempfile

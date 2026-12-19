@@ -23,11 +23,16 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "ScaffoldLedger": (".tutor_engine", "ScaffoldLedger"),
     "TutorSession": (".tutor_engine", "TutorSession"),
     "verify_answer": (".tutor_engine", "verify_answer"),
+    "VALID_ACTIVITIES": (".trial_comparator", "VALID_ACTIVITIES"),
+    "compare_against_null_arm": (".trial_comparator", "compare_against_null_arm"),
+    "compare_topologies": (".trial_comparator", "compare_topologies"),
+    "enforce_mode_activity": (".trial_comparator", "enforce_mode_activity"),
 }
 
 __all__ = [
     "AnkiConnectAdapter", "Correction", "Decision", "Recipe", "RecursiveLearner", "ScaffoldLedger",
-    "SealedHoldout", "Signer", "TutorSession", "optimize_recipe", "split_corrections", "verify_answer",
+    "SealedHoldout", "Signer", "TutorSession", "VALID_ACTIVITIES", "compare_against_null_arm",
+    "compare_topologies", "enforce_mode_activity", "optimize_recipe", "split_corrections", "verify_answer",
 ]
 
 

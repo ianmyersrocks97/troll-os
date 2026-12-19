@@ -1,0 +1,225 @@
+# HexGenie Pantheon slot catalog (Spec v4 sections 2-4 and 10). Theme-neutral registry data.
+# Cross-checked read-only against the hive-ai slot registry, capability registry and theme packs.
+# theme_packs carry display names only; a pack can never change lock, level, permission or recipe.
+schema: hexgenie.pantheon.slots.v1
+spec: HIVE_Pantheon_Unified_Spec_v4_2026-12-08
+slots_version: "1.0.0"
+positions:
+  - {id: "slot:position:S01", key: LEAD, plain_name: "Operator", job: "Takes requests; decides who does what", lock: open, starts_as: "RULES script, then SOLO once a model qualifies", advanced: false}
+  - {id: "slot:position:S02", key: CONTINUITY, plain_name: "Overseer", job: "Keeps every job alive across restarts; nothing lost or repeated", lock: locked, starts_as: "RULES", advanced: false}
+  - {id: "slot:position:S03", key: MESSENGER, plain_name: "Courier", job: "Carries work between positions; delivers side answers and notices", lock: locked, starts_as: "RULES", advanced: false}
+  - {id: "slot:position:S04", key: REMEMBERER, plain_name: "Memory keeper", job: "Stores what happened; hands each position what it needs", lock: split, starts_as: "RULES store", advanced: false}
+  - {id: "slot:position:S05", key: JUDGE, plain_name: "Checker", job: "Checks results against the request; sends defects back", lock: split, starts_as: "RULES exact checks", advanced: false}
+  - {id: "slot:position:S06", key: CLEARER, plain_name: "Cleanup", job: "Clears temporary things; moves removed items to P07", lock: locked, starts_as: "RULES", advanced: false}
+  - {id: "slot:position:S07", key: BEARER, plain_name: "Resources", job: "Decides what fits in memory; protects named apps", lock: locked, starts_as: "RULES", advanced: false}
+  - {id: "slot:position:S08", key: GUARD, plain_name: "Gatekeeper", job: "Blocks any action outside granted permissions", lock: locked, starts_as: "RULES", advanced: false}
+  - {id: "slot:position:S09", key: WATCHER, plain_name: "Monitor", job: "Counts cost and time; shows what is running", lock: locked, starts_as: "RULES", advanced: false}
+  - {id: "slot:position:S10", key: MAKER, plain_name: "Builder", job: "Builds tools, skills and positions; applies look changes", lock: open, starts_as: "SOLO", advanced: false}
+  - {id: "slot:position:S11", key: DREAMER, plain_name: "Background learner", job: "Indexes new material; turns checked work into lessons", lock: open, starts_as: "SOLO, sandbox only", advanced: false}
+  - {id: "slot:position:S12", key: HERALD, plain_name: "Reporter", job: "Reports what was done, learned, removed and what needs the user", lock: split, starts_as: "RULES from the ledger", advanced: false}
+  - {id: "slot:position:S13", key: ROUTER, plain_name: "Router", job: "Picks which composition handles each job", lock: split, starts_as: "RULES", advanced: true}
+  - {id: "slot:position:S14", key: RULEKEEPER, plain_name: "Rule keeper", job: "Holds standing instructions every position follows", lock: locked, starts_as: "RULES", advanced: true}
+  - {id: "slot:position:S15", key: TRAINER, plain_name: "Trainer", job: "Runs Trials; trains specialists", lock: locked, starts_as: "RULES trial harness", advanced: true}
+  - {id: "slot:position:S16", key: MENDER, plain_name: "Repairer", job: "Runs self-checks; repairs failed work", lock: open, starts_as: "RULES, then SOLO; recommends only", advanced: true}
+  - {id: "slot:position:S17", key: ARCHITECT, plain_name: "Architect", job: "Proposes changes to HIVE itself", lock: open, starts_as: "SOLO; proposes only", advanced: true}
+  - {id: "slot:position:S18", key: BRINGER, plain_name: "Updater", job: "Fetches new models and updates from outside", lock: split, starts_as: "RULES acquisition pipeline", advanced: true}
+  - {id: "slot:position:S19", key: THREADS, plain_name: "Job lifecycle", job: "Starts, measures and ends each job", lock: locked, starts_as: "RULES, inside the S02 service", advanced: true}
+  - {id: "slot:position:S20", key: FERRY, plain_name: "Mover", job: "Moves unfinished work between brains without loss", lock: locked, starts_as: "RULES", advanced: true}
+  - {id: "slot:position:S21", key: CONTEST, plain_name: "Challenger", job: "Runs competing approaches; keeps the best", lock: locked, starts_as: "RULES tournament harness", advanced: true}
+places:
+  - {id: "slot:place:P01", key: MEETING, plain_name: "Home", required: true, region: above}
+  - {id: "slot:place:P02", key: BOARD, plain_name: "Jobs", required: true, region: center}
+  - {id: "slot:place:P03", key: ASK, plain_name: "Questions", required: true, region: center}
+  - {id: "slot:place:P04", key: WORKSHOP, plain_name: "Workshop", required: true, region: center}
+  - {id: "slot:place:P05", key: ARCHIVE, plain_name: "Memory", required: true, region: center}
+  - {id: "slot:place:P06", key: GALLERY, plain_name: "Results", required: true, region: above}
+  - {id: "slot:place:P07", key: HOLDING, plain_name: "Recently removed", required: true, region: below}
+  - {id: "slot:place:P08", key: OBLIVION, plain_name: "Erase", required: false, region: below}
+  - {id: "slot:place:P09", key: QUARANTINE, plain_name: "Sandbox", required: false, region: below}
+  - {id: "slot:place:P10", key: LEDGER, plain_name: "Permissions", required: true, region: edge}
+  - {id: "slot:place:P11", key: GATE, plain_name: "Permission request", required: false, region: edge}
+  - {id: "slot:place:P12", key: GAUGE, plain_name: "Resources", required: false, region: below}
+  - {id: "slot:place:P13", key: DEEP, plain_name: "Background learning", required: true, region: below}
+  - {id: "slot:place:P14", key: PROVING, plain_name: "Trials", required: false, region: center}
+domains:
+  - {id: "slot:domain:D01", key: MEDIA, plain_name: "Media"}
+  - {id: "slot:domain:D02", key: WRITING, plain_name: "Writing"}
+  - {id: "slot:domain:D03", key: FIND, plain_name: "Search"}
+  - {id: "slot:domain:D04", key: RESEARCH, plain_name: "Research"}
+  - {id: "slot:domain:D05", key: CODE, plain_name: "Code"}
+  - {id: "slot:domain:D06", key: NUMBERS, plain_name: "Numbers"}
+  - {id: "slot:domain:D07", key: WATCHES, plain_name: "Routines"}
+  - {id: "slot:domain:D08", key: STYLE, plain_name: "Design"}
+  - {id: "slot:domain:D09", key: LIVE, plain_name: "Live"}
+capabilities:
+  - {id: "hive:cap:C01", name: "Language generation"}
+  - {id: "hive:cap:C02", name: "Mathematical reasoning"}
+  - {id: "hive:cap:C03", name: "Programming"}
+  - {id: "hive:cap:C04", name: "Prompt routing"}
+  - {id: "hive:cap:C05", name: "Classification"}
+  - {id: "hive:cap:C06", name: "Memory embeddings"}
+  - {id: "hive:cap:C07", name: "Search re-ranking"}
+  - {id: "hive:cap:C08", name: "Information extraction"}
+  - {id: "hive:cap:C09", name: "Contradiction detection"}
+  - {id: "hive:cap:C10", name: "Summarization"}
+  - {id: "hive:cap:C11", name: "Translation"}
+  - {id: "hive:cap:C12", name: "Object detection"}
+  - {id: "hive:cap:C13", name: "Image classification"}
+  - {id: "hive:cap:C14", name: "Image segmentation"}
+  - {id: "hive:cap:C15", name: "Visual depth perception"}
+  - {id: "hive:cap:C16", name: "Facial landmarks"}
+  - {id: "hive:cap:C17", name: "Gesture recognition"}
+  - {id: "hive:cap:C18", name: "Body tracking"}
+  - {id: "hive:cap:C19", name: "Video understanding"}
+  - {id: "hive:cap:C20", name: "Document recognition"}
+  - {id: "hive:cap:C21", name: "Speech detection"}
+  - {id: "hive:cap:C22", name: "Wake-word detection"}
+  - {id: "hive:cap:C23", name: "Speech recognition"}
+  - {id: "hive:cap:C24", name: "Speech synthesis"}
+  - {id: "hive:cap:C25", name: "Environmental audio"}
+  - {id: "hive:cap:C26", name: "Noise suppression"}
+system_areas:
+  - {id: "hive:sys:SYS01", name: "Planning and decomposition"}
+  - {id: "hive:sys:SYS02", name: "Tool execution and media generation"}
+  - {id: "hive:sys:SYS03", name: "Research and evidence synthesis"}
+  - {id: "hive:sys:SYS04", name: "Learning and retention"}
+  - {id: "hive:sys:SYS05", name: "Model/component discovery and acquisition"}
+  - {id: "hive:sys:SYS06", name: "Modular specialization"}
+  - {id: "hive:sys:SYS07", name: "Scheduling and continuity"}
+  - {id: "hive:sys:SYS08", name: "Multimodal fusion"}
+  - {id: "hive:sys:SYS09", name: "Permissions, privacy and recovery"}
+  - {id: "hive:sys:SYS10", name: "Personalization and portability"}
+  - {id: "hive:sys:SYS11", name: "Optimization and capability evolution"}
+recipe_templates:
+  - {id: "hive:rcp:RCP01", name: "Zero-model deterministic", topology_class: RULES}
+  - {id: "hive:rcp:RCP02", name: "Classical retrieval", topology_class: RULES}
+  - {id: "hive:rcp:RCP03", name: "Hybrid retrieval and non-generative reranker", topology_class: RELAY}
+  - {id: "hive:rcp:RCP04", name: "Small discriminative task head", topology_class: SOLO}
+  - {id: "hive:rcp:RCP05", name: "Single-model direct", topology_class: SOLO}
+  - {id: "hive:rcp:RCP06", name: "One shared base, several roles", topology_class: RELAY}
+  - {id: "hive:rcp:RCP07", name: "Heterogeneous serial cascade", topology_class: RELAY}
+  - {id: "hive:rcp:RCP08", name: "Visual perception stack", topology_class: RELAY}
+  - {id: "hive:rcp:RCP09", name: "Speech and acoustic stack", topology_class: RELAY}
+  - {id: "hive:rcp:RCP10", name: "Bounded council, repair and learning", topology_class: CHORUS}
+editions:
+  - {id: edition.butler, max_level: simple}
+  - {id: edition.genie, max_level: guided}
+  - {id: edition.pantheon, max_level: full}
+seven_controls: [stop, permissions, activity, memory, data_export, limits, why_result]
+markers: [OBS, VER, MEM, INF, HYP, SIM, DRM, DIS, UNK, REF]
+readiness: [UNKNOWN, NOT_DISCOVERED, DISCOVERED, AVAILABLE, SMOKE_PASSED, TRIAL_READY, QUALIFIED_SCOPED, INCONCLUSIVE, BLOCKED, REJECTED, REVOKED]
+# W01 alias table: each stored seat ID maps to exactly one position slot (round-trips, T51).
+seat_aliases:
+  "seat:S01": "slot:position:S01"
+  "seat:S02": "slot:position:S02"
+  "seat:S03": "slot:position:S03"
+  "seat:S04": "slot:position:S04"
+  "seat:S05": "slot:position:S05"
+  "seat:S06": "slot:position:S06"
+  "seat:S07": "slot:position:S07"
+  "seat:S08": "slot:position:S08"
+  "seat:S09": "slot:position:S09"
+  "seat:S10": "slot:position:S10"
+  "seat:S11": "slot:position:S11"
+  "seat:S12": "slot:position:S12"
+  "seat:S13": "slot:position:S13"
+  "seat:S14": "slot:position:S14"
+  "seat:S15": "slot:position:S15"
+  "seat:S16": "slot:position:S16"
+  "seat:S17": "slot:position:S17"
+  "seat:S18": "slot:position:S18"
+  "seat:S19": "slot:position:S19"
+  "seat:S20": "slot:position:S20"
+  "seat:S21": "slot:position:S21"
+theme_packs:
+  plain: {}  # required fallback: plain names from the registry, no entries to load
+  greek:
+    "slot:position:S01": "Zeus"
+    "slot:position:S02": "Kronos"
+    "slot:position:S03": "Hermes"
+    "slot:position:S04": "Mnemosyne"
+    "slot:position:S05": "Athena"
+    "slot:position:S06": "Hades"
+    "slot:position:S07": "Atlas"
+    "slot:position:S08": "Cerberus"
+    "slot:position:S09": "Argus"
+    "slot:position:S10": "Hephaestus"
+    "slot:position:S11": "Morpheus"
+    "slot:position:S12": "Eos"
+    "slot:position:S13": "Hecate"
+    "slot:position:S14": "Hera"
+    "slot:position:S15": "Chiron"
+    "slot:position:S16": "Asclepius"
+    "slot:position:S17": "Daedalus"
+    "slot:position:S18": "Prometheus"
+    "slot:position:S19": "The Fates"
+    "slot:position:S20": "Charon"
+    "slot:position:S21": "Eris"
+    "slot:place:P01": "Mount Olympus"
+    "slot:place:P02": "The Loom"
+    "slot:place:P03": "Delphi"
+    "slot:place:P04": "The Forge"
+    "slot:place:P05": "Pool of Mnemosyne"
+    "slot:place:P06": "Elysium"
+    "slot:place:P07": "Asphodel"
+    "slot:place:P08": "Lethe"
+    "slot:place:P09": "Tartarus"
+    "slot:place:P10": "Styx"
+    "slot:place:P11": "The Gates"
+    "slot:place:P12": "The Pillars"
+    "slot:place:P13": "Cave of Hypnos"
+    "slot:place:P14": "Mount Pelion"
+    "slot:domain:D01": "Apollo"
+    "slot:domain:D02": "Calliope"
+    "slot:domain:D03": "Artemis"
+    "slot:domain:D04": "The Oracle"
+    "slot:domain:D05": "Talos"
+    "slot:domain:D06": "Urania"
+    "slot:domain:D07": "Demeter"
+    "slot:domain:D08": "Aphrodite"
+    "slot:domain:D09": "Dionysus"
+  starship:
+    "slot:position:S01": "Captain"
+    "slot:position:S02": "Chronometer Chief"
+    "slot:position:S03": "Comms Officer"
+    "slot:position:S04": "Archivist"
+    "slot:position:S05": "Inspector"
+    "slot:position:S06": "Deck Chief"
+    "slot:position:S07": "Quartermaster"
+    "slot:position:S08": "Security Chief"
+    "slot:position:S09": "Sensor Operator"
+    "slot:position:S10": "Chief Engineer"
+    "slot:position:S11": "Night Analyst"
+    "slot:position:S12": "Dispatch Officer"
+    "slot:position:S13": "Navigator"
+    "slot:position:S14": "Regulations Officer"
+    "slot:position:S15": "Flight Instructor"
+    "slot:position:S16": "Damage Control"
+    "slot:position:S17": "Naval Architect"
+    "slot:position:S18": "Supply Liaison"
+    "slot:position:S19": "Duty Roster Officer"
+    "slot:position:S20": "Shuttle Pilot"
+    "slot:position:S21": "Drill Marshal"
+    "slot:place:P01": "The Bridge"
+    "slot:place:P02": "Mission Board"
+    "slot:place:P03": "Star Charts Desk"
+    "slot:place:P04": "Engineering Bay"
+    "slot:place:P05": "Ship's Log Hall"
+    "slot:place:P06": "Trophy Atrium"
+    "slot:place:P07": "Cargo Hold"
+    "slot:place:P08": "Airlock"
+    "slot:place:P09": "Containment Bay"
+    "slot:place:P10": "Articles Office"
+    "slot:place:P11": "Boarding Hatch"
+    "slot:place:P12": "Reactor Core"
+    "slot:place:P13": "Lower decks, night watch"
+    "slot:place:P14": "Simulator Deck"
+    "slot:domain:D01": "Broadcast Chief"
+    "slot:domain:D02": "Ship's Scribe"
+    "slot:domain:D03": "Scout"
+    "slot:domain:D04": "Science Officer"
+    "slot:domain:D05": "Systems Wright"
+    "slot:domain:D06": "Ship's Mathematician"
+    "slot:domain:D07": "Rota Officer"
+    "slot:domain:D08": "Fleet Designer"
+    "slot:domain:D09": "Live Ops Officer"

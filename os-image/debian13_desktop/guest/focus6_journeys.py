@@ -197,6 +197,53 @@ def j_f78_routes(c):
     return out  # main() fails the journey on failed_routes but keeps the per-route evidence
 
 
+# Focus 9/10 offline UDS smoke routes (additive to F78_ROUTES; verified inside Debian 13.8 KVM).
+F9_F10_ROUTES = [
+    ("v4_safe_mode", "GET", "/api/v4/safe-mode", None, ("ok", "active"), {"active": bool}),
+    ("v4_models_seats", "GET", "/api/v4/models/seats", None, ("ok", "seats"), {"seats": dict}),
+    ("v4_retention", "GET", "/api/v4/retention", None, ("ok", "items"), {"items": list}),
+    ("v4_router_shadow", "GET", "/api/v4/router/shadow", None, ("ok", "shadow_log", "user_overrides"), {"shadow_log": list, "user_overrides": dict}),
+    ("v4_provenance_stale", "GET", "/api/v4/provenance/stale", None, ("ok", "stale"), {"stale": list}),
+    ("v4_projection", "GET", "/api/v4/projection", None, ("ok", "projection", "validation"), {"projection": dict, "validation": dict}),
+    ("v4_onboarding", "GET", "/api/v4/onboarding", None, ("ok", "acts", "total_acts"), {"acts": list}),
+    ("v4_needs_you_digest", "GET", "/api/v4/needs-you/digest", None, ("ok", "items", "end_marker"), {"items": list}),
+    ("v4_sensors", "GET", "/api/v4/sensors", None, ("ok", "sensors", "audit"), {"sensors": dict, "audit": dict}),
+]
+
+
+def _run_route_checks(c, routes):
+    # Same per-route check as j_f78_routes (kept separate so that journey stays byte-identical).
+    results, failed = {}, []
+    for name, method, path, body, keys, types in routes:
+        row = {"method": method, "path": path}
+        try:
+            status, data = c.call(method, path, body)
+            row["status"] = status
+            if isinstance(data, dict):
+                row["keys"] = sorted(data)[:20]
+                row["ok_field"] = data.get("ok")
+                missing = [k for k in keys if k not in data]
+                bad = [k for k, t in types.items() if k in data and not isinstance(data[k], t)]
+                if status == 200 and data.get("ok") is False:
+                    bad.append("ok=false")
+                row["schema_missing"], row["schema_bad_type"] = missing, bad
+                row["pass"] = status == 200 and not missing and not bad
+            else:
+                row["pass"] = False
+                row["error"] = f"non-JSON body ({len(data)} bytes)" if status == 200 else str(data)[:200]
+        except Exception as exc:  # one route never aborts the rest
+            row["status"], row["pass"], row["error"] = None, False, f"{type(exc).__name__}: {exc}"[:300]
+        results[name] = row
+        if not row["pass"]:
+            failed.append(name)
+    return results, failed
+
+
+def j_f9_f10_routes(c):
+    routes, failed = _run_route_checks(c, F9_F10_ROUTES)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -231,6 +278,7 @@ def main(argv=None):
         steps += [("ui", lambda: j_ui(c, a.html)), ("harmonia", lambda: j_harmonia(c)),
                   ("docs", lambda: j_docs(c)), ("photo_forge", lambda: j_photo_forge(c)),
                   ("voice", lambda: j_voice(c)), ("f78_routes", lambda: j_f78_routes(c)),
+                  ("f9_f10_routes", lambda: j_f9_f10_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]
