@@ -4,7 +4,8 @@
 **Date:** 2026-12-18
 **Base Commit:** `hx/unified-v3` @ `796f603a5095d96d2df1cf39b34d2499122de522` (Focus 7 — Stage 6 Wave 1 + Consolidated Spec v4 Integration)
 **Focus 8 Wave 3 Commit:** `hx/unified-v3` @ `3cff45e1c73dbfa43722bfb8f2552075c7262771` (Focus 8 Waves 1–3; finalized docs at `cf44e692f8160f1366325d2abaee6bffeddd34ca`)
-**Focus 9 Wave 3 Commit:** `hx/unified-v3` @ `a26e34f5e8c6926827f3d4d907d2987a34889737` (Focus 9 Waves 1–3; §3.5 clean-folder release archive smoke verified)
+**Focus 9 Wave 3 Commit:** `hx/unified-v3` @ `a26e34f5e8c6926827f3d4d907d2987a34889737` (Focus 9 Waves 1–3; finalized docs at `b2c7a7ac74919c8e76f69cd7dc9f0477927e114a`)
+**Focus 10 Wave 3/OS Commits:** `hx/unified-v3` @ `5f3d74e0dd80668cc6d6f8fd64f084df32e1a3df` (Waves 1–3) + `e4e893573ede23271ff7f3c2c10c1b0a3db4a8a9` (`focus6_proof.py` `max_out=65536`; Debian 13.8 KVM + §3.5 release smoke verified)
 **Source Spec:** `docs/genesis-1217/v2/HIVE_GenieOS_Consolidated_Spec_v4.md` (verbatim copy; the 5 files in `owner-inputs-v2.sha256` remain untouched)
 
 > **Sole Orchestration Note (2026-12-18):** Owner transferred sole build orchestration to `HIVE Pantheon Spec v4 Orchestration` (`e48a5ed5-9ebf-4f4f-ae24-ce1064a7a035`) and Focus 8 execution resumed cleanly in `Genie OS Focus 8 Orchestration` (`3e8568c6-f8ee-4cdc-8393-df033a61c6a5`). Cross-family separation is enforced across all Focus 8 waves.
@@ -134,3 +135,34 @@
 | Lane 6 (`focus9-panels.mjs`, `focus9-ui.test.mjs`, `focus9.browser.test.mjs`) | Gemini 4 Neon | Claude Opus 5.5 (Rev 2 r2 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
 | Wave 2/3 integration (`server.py`, `coordinator-client.mjs`, `places.mjs`, `main.mjs`, `HexGenieOS.html`, PEP 562 `__init__.py`, hardening fixes) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 2 r2 PASS) + Grok 4.7 (Rev 3 r4 read-only PASS) |
 | Wave 4 (Docs, Receipt & §3.5 Smoke Proof) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 4) |
+
+---
+
+## 6. Focus 10 Deliverables — Pantheon Projection, Calibration, Controls, Onboarding & Live Debian 13.8 KVM (`5f3d74e` + `e4e8935`)
+
+- **Delivered Scope (all 6 Wave 1 file-disjoint lanes + Wave 2 lazy Coordinator & Genesis UI + Wave 3 hardening):**
+  - **Lane 1 (`scaffold/config/pantheon_slots.yaml`, `scaffold/v4_governance/pantheon_projection.py`):** 21 positions, 14 places, 9 domains, 26 capabilities, 11 system areas, 10 recipe templates, 3 editions, 7 controls, 10 markers, 11 readiness values, `plain`/`greek`/`starship` theme packs, `lint_pack_strings`, edition-independent `project_edition_contract` (`records_deleted: 0`), `validate_projection` (fail-closed on `inventory_ref != null`, unhashable `evidence[].manifest`, non-dict containers, private paths, and pack leaks in both `registry` and `status`).
+  - **Lane 2 (`scaffold/v4_governance/verifier_calibration.py`, `scaffold/learning/trial_comparator.py`):** Exact Clopper-Pearson upper bound (`STAGE_5PCT_FLOOR=59`, `STAGE_1PCT_FLOOR=299`, single read transaction, `independent_family_ok` gating stage flags, `_reject_links`), null-arm comparator (finite `cost_usd`/`latency_s`, regression block), topology comparator (duplicate `case_id` refusal, DRM containment), and `T53` `enforce_mode_activity` (`dream -> duty` & unverified `experiment -> duty` refused, strict `bool`).
+  - **Lane 3 (`scaffold/v4_governance/needs_you_and_sensors.py`):** `B4` needs-you queue (`<=3` return digest, non-acting defaults `defer|skip|pause`, finite `expires_in_s`), `DEC-31` quiet/night window (M3), `B15` `SensorContract` (4 sensors default off, RAM-only, strict `_load()` schema validation, dynamic `audit()`, `_reject_links`, atomic `os.replace` `kill_switch` with corrupt-state recovery).
+  - **Lane 4 (`scaffold/stage6/onboarding.py`):** Canonical Spec v4 §7.2 12-act onboarding, cosmetic theme packs, `T55` zero-deletion edition switches, WAL assertion, M3 actor gate, and fail-closed Guest Mode refusal.
+  - **Lane 5 (`scaffold/interface/genesis/focus10-panels.mjs`, `focus10-ui.test.mjs`, `focus10.browser.test.mjs`):** Pure `./controls.mjs` `textContent`-only `onboarding`, `sensors`, and `projection` panels (`main.mjs` + `places.mjs` + `coordinator-client.mjs` wired; `HexGenieOS.html` `1,517,661` bytes, SHA-256 `cda6f4e4571359d0ff698e5c41f849667ef2e1831b547e6ed26a684ad7ae5574`, `build.mjs --check` PASS, `offline_integrity_gate.py` `0` violations, `0` `<meta name="hg-coordinator">` tags).
+  - **Lane 6 (`os-image/debian13_desktop/guest/focus6_journeys.py`, `focus6_proof.py`, `test_debian13_desktop.py`):** Added `F9_F10_ROUTES` (9 GET routes; `F78_ROUTES` untouched) and Commit 1b (`e4e8935`) raised `focus6_proof.py` `journeys()` stdout cap (`max_out=65536`) after the first KVM run passed all routes but truncated stdout at 4000 bytes.
+  - **Wave 2/3 Coordinator (`scaffold/coordinator/server.py`, `scaffold/learning/__init__.py`):** Strictly lazy accessors & PEP 562 `trial_comparator` exports, 15 Focus 10 route handlers (M3 gates on sensitive GETs/POSTs, guest zero-write refusal on `/api/v4/onboarding/{complete,pack,edition}` before store open, `503` on corrupt/unreadable sensor state across GET/toggle, `400` on overflow/NaN/non-bool inputs), `_kill_sensors_safe` wired on all 4 stop paths (`/api/stop`, `/api/harmonia/override` `kind=stop`, `/api/voice/command` `command=stop`, `/api/voice/barge-in`), and `B1` auto-episode logging (`edit`/`undo`, JSON `str` `edit_diff`) on `/api/v4/router/override` and `/undo`.
+- **Verification Summary:**
+  - Wave 2 12-suite pytest: `406 passed, 1 skipped, 0 failed` (`405` + 1 fixed assertion key -> `10/10` `test_focus10_coordinator.py` in `19.78s`); post-r2 7-suite pytest: `217 passed, 0 failed`; post-r3 3-suite pytest: `56 passed in 24.00s` (Opus r3: `56 passed in 39.00s`); Commit 1b `test_debian13_desktop.py`: `57 passed in 5.21s`.
+  - Genesis JS: `focus10-ui.test.mjs` `8/8` pass; full 33-file batch `363/364` (`touch-boards.test.mjs:32` parallel-batch flake, `2/2` standalone). Live Chrome Playwright E2E: `3/3` pass (`14.42s`; Focus 10 `1/1` rerun post-r2 in `9.07s`).
+  - Wave 4A Debian 13.8 KVM proof (`e4e8935`, `archive-focus8-3cff45e/` preserved): `focus6-sbom.json` `e5eee8ff…ba53` (internal `f0a85321…7027`, `514` `.deb`s, `17` wheels, `1,065` product files, `0` non-vendor `test_`/`focus6_*`), `focus6-image-audit.json` `597f394a…5115` (`pass: true`, `copyright_scanned: true`, `0` AGPL/mellow/secret/meta hits), `focus6-build-result.json` `1788cfd0…0e1f` (`pass: true`, `234.7s`, `dpkg_ii: 625`), `focus6-kvm-evidence.json` `426e7c29…85c4` (**`18/18` verdict booleans `true`**, `f78_routes` `9/9` HTTP `200`, **`f9_f10_routes` `9/9` HTTP `200`** over `AF_UNIX`, WebKit2GTK `2.52.6` kiosk rendering `1,517,661`-byte `HexGenieOS.html`, voice `barge_in_cancel_ms: 0.0172`, `model_calls: 0`, RAUC D-Bus `mark_good_via: "dbus"`, `0` real `ORDER` warnings on Boots 1 & 3, canary `d77cb627…490f` intact Boot 1 -> Boot 3).
+  - Wave 4B §3.5 release archive smoke (`e4e8935`, `D:\hive-work\focus10-briefs\release-smoke`): `hexgenie-release.tar.gz` (`4,552,517` bytes, `636` files, SHA-256 `57f40ef8…6005`), manifest `2391b4a3…3e91`, smoke `bd566dfb…3745` (`pass: true`, `6/6` checks `ok: true`, `wall_s: 18.844`).
+  - Invariants: `owner-inputs-v2.sha256` `5/5 True`, `D:\Repos\hive-ai` clean tracked at `c199c54cbf773f4c07580193ad5ac1f369e2f5f2`, `C:` free `63.29 GB`.
+- **Cross-Family Build & Review Provenance (Focus 10):**
+
+| Component | Builder | Independent Reviewer (Wave 3 Final) |
+|---|---|---|
+| Lane 1 (`pantheon_slots.yaml`, `pantheon_projection.py`) | Claude Opus 5.5 | Gemini 4 Neon (Rev 1 r2 PASS) + Grok 4.7 (Rev 3 r2 read-only PASS) |
+| Lane 2 (`verifier_calibration.py`, `trial_comparator.py`) | Claude Sonnet 5.5 | Gemini 4 Neon (Rev 1 r2 PASS) + Grok 4.7 (Rev 3 r2 read-only PASS) |
+| Lane 3 (`needs_you_and_sensors.py`) | Claude Fable 5.2 | Gemini 4 Neon (Rev 1 r2 PASS) + Claude Opus 5.5 (Rev 2 r3 PASS) + Grok 4.7 (Rev 3 r2 read-only PASS) |
+| Lane 4 (`onboarding.py`) | Gemini 4 Neon | Claude Opus 5.5 (Rev 2 r2/r3 PASS) + Grok 4.7 (Rev 3 r2 read-only PASS) |
+| Lane 5 (`focus10-panels.mjs`, JS/E2E tests) | Gemini 4 Neon | Claude Opus 5.5 (Rev 2 r2 PASS) + Grok 4.7 (Rev 3 r2 read-only PASS) |
+| Lane 6 (`focus6_journeys.py` `F9_F10_ROUTES`, `test_debian13_desktop.py`) | Claude Sonnet 5.5 | Gemini 4 Neon (Rev 1 r2 PASS) + Grok 4.7 (Rev 3 r2 read-only PASS) |
+| Wave 2/3 integration (`server.py`, `learning/__init__.py`, `coordinator-client.mjs`, `places.mjs`, `main.mjs`, `HexGenieOS.html`, hardening fixes) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 2 r3 PASS) + Grok 4.7 (Rev 3 r2 read-only PASS) |
+| Wave 4 (`focus6_proof.py` `e4e8935`, Debian 13.8 KVM, §3.5 Smoke, Docs & Receipt) | Orchestrator (Gemini Neon) | Claude Opus 5.5 (Rev 4) |
