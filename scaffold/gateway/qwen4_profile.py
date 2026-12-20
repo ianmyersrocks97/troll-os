@@ -128,6 +128,33 @@ QWEN4_DERIVATIVE_PROVENANCE: dict[str, dict[str, Any]] = {
 }
 
 LOOPBACK_HOSTS: frozenset[str] = frozenset({"127.0.0.1", "localhost", "::1"})
+def license_record() -> dict[str, Any]:
+    """Distinguish the upstream model, local quantizations and the optional drafter.
+
+    A license identifier on a model card is evidence of the author's declaration.
+    It cannot grant a local load, adapter use, speculative decoding or redistribution.
+    """
+    draft = QWEN4_DERIVATIVE_PROVENANCE["sagittarius_a_dflash2"]
+    (file_name, metadata), = draft["files"].items()
+    return {
+        "base_id": QWEN4_MODEL_ID,
+        "seat_base_license": QWEN4_LICENSE,
+        "base_license_status": "verified_upstream",
+        "base_revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+        "base_license_sha256": "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a",
+        "base_artifact_status": "pending_owner_review",
+        "drafter_optional": True,
+        "drafter_id": draft["repo"].removeprefix("https://huggingface.co/"),
+        "drafter_artifact": file_name,
+        "drafter_sha256": metadata["sha256"],
+        "drafter_upstream_license": draft["license_upstream"],
+        "drafter_upstream_sha": draft["revision"],
+        "drafter_license_source": "model_card",
+        "drafter_license_cleared": draft["drafter_license_cleared"],
+        "license_gate_status": "blocked_pending_artifact_review",
+    }
+
+
 _SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 _WIN_DRIVE_RE = re.compile(r"^([A-Za-z]):")
 _EXTENDED_PREFIX_RE = re.compile(r"^(?:\\\\[?.]\\|//[?.]/)")

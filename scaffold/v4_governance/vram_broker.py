@@ -332,6 +332,84 @@ def load_fit_table(path: "str | Path | None" = None) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def _valid_timing(row: dict, limit: int | None = None) -> bool:
+    """Check the recorded interval, token budget and rounded aggregate speed together."""
+    if any(type(row.get(k)) is not int for k in ("max_tokens", "completion_tokens")):
+        return False
+    if limit is not None:
+        if any(type(row.get(k)) is not int for k in ("context_tokens", "prompt_tokens")):
+            return False
+        if row["context_tokens"] != limit or row["prompt_tokens"] != limit - 16:
+            return False
+    n = row["completion_tokens"]
+    first, elapsed, rate = (row.get(k, -1) for k in ("ttft_ms", "elapsed_ms", "tok_per_s"))
+    timeout = 30_000 if limit is None else 300_000
+    if not (row["max_tokens"] == 16 and 1 <= n <= 16 and 0 <= first <= elapsed
+            and 0 < elapsed <= timeout and rate > 0):
+        return False
+    # The writer rounds time to 0.1 ms and speed to two or four decimal places.
+    half_step = .005 if limit is None else .00005
+    return ((rate - half_step) * (elapsed - .05) <= n * 1000
+            <= (rate + half_step) * (elapsed + .05))
+
+
+def model_seat_summary(table: dict) -> dict:
+    """Expose roster rules and aggregate measurements without local model or process paths."""
+    import math
+    fit = _fit_module()
+    seats = {}
+    if not isinstance(table, dict) or not isinstance(table.get("seats"), dict) or not isinstance(table.get("baseline", []), list):
+        raise ValueError("Invalid model fit table")
+    recorded = table["seats"]
+    for key, rule in fit.MODEL_SEATS.items():
+        # A historical trial can describe performance. Only current policy describes clearance.
+        row = {k: rule[k] for k in ("model", "license_gate_status", "policy", "night_or_idle_only",
+                                     "idle_or_night_for_long_ctx", "drafter_license_cleared",
+                                     "base_license_status", "base_artifact_status") if k in rule}
+        entry = recorded.get(key)
+        values = entry.get("measurements") if isinstance(entry, dict) else None
+        # The portable table omits diagnostics. A raw trial that names another
+        # resident cannot supply timings for the current roster's model.
+        if isinstance(entry, dict) and entry.get("served_model") is not None:
+            if not fit.matches_trial_model(key, entry["served_model"]):
+                values = None
+        row["measurements"] = {}
+        for tier in ("short_probe", "32k", "128k", "512k", "peak_vram_mib"):
+            result = {"status": "NOT_RUN"}
+            raw = values.get(tier) if isinstance(values, dict) else None
+            if (rule["license_gate_status"] == "cleared" and isinstance(raw, dict)
+                    and raw.get("status") == "MEASURED" and entry.get("status", "MEASURED") == "MEASURED"):
+                for name in ("completion_tokens", "max_tokens", "ttft_ms", "elapsed_ms", "tok_per_s", "mib",
+                             "prompt_tokens", "context_tokens"):
+                    val = raw.get(name)
+                    if type(val) in (int, float) and 0 <= val <= 1e12 and math.isfinite(val):
+                        result[name] = val
+                if tier == "short_probe":
+                    valid = _valid_timing(result)
+                elif tier in fit.CONTEXT_LIMITS:
+                    valid = key == "daily_coexistence" and _valid_timing(result, fit.CONTEXT_LIMITS[tier])
+                else:
+                    valid = result.get("mib", 0) > 0
+                result = {**result, "status": "MEASURED"} if valid else {"status": "NOT_RUN"}
+            row["measurements"][tier] = result
+        row["status"] = row["measurements"]["short_probe"]["status"]
+        seats[key] = row
+    # Labels come from the roster. Never forward arbitrary strings or nested objects from a file.
+    baseline = []
+    for spec in baseline_schema():
+        item = {k: spec[k] for k in ("row_id", "workload", "obs_dropped")}
+        item["status"] = "not_applicable_d_obs" if spec["obs"] == "obs_on" else "NOT_RUN"
+        rows = [r for r in table.get("baseline", []) if isinstance(r, dict) and r.get("row_id") == spec["row_id"]]
+        if len(rows) == 1 and spec["obs"] == "obs_off" and rows[0].get("status") == "MEASURED":
+            sizes = {k: rows[0].get(k) for k in ("used_mib", "free_mib", "total_mib")}
+            if (all(type(v) is int and 0 <= v <= 2**31 for v in sizes.values())
+                    and 0 < sizes["total_mib"] >= sizes["free_mib"] + sizes["used_mib"]):
+                item.update(sizes, status="MEASURED")
+        baseline.append(item)
+    return {"schema": fit.SCHEMA_VERSION, "seats": seats, "baseline": baseline,
+            "measurement_source": "saved_trial"}
+
+
 def can_schedule_seat(seat_id: str, *, fit_table: "dict | None" = None, free_vram_mib: "int | None" = None,
                       context_tokens: int = 8192, is_idle_or_night: bool = False,
                       foreground_busy: "bool | None" = None, allow_on_demand: bool = False) -> dict:
@@ -361,6 +439,6 @@ def can_schedule_seat(seat_id: str, *, fit_table: "dict | None" = None, free_vra
 __all__ = [
     "BASELINE_FIELDS", "DATA_CLASS_MAX", "HANDSFREE_LEVEL", "PDH_COMMAND", "PDH_COUNTER",
     "UNAVAILABLE", "VramBroker", "WATERMARK_MIB", "baseline_schema", "can_schedule_seat",
-    "foreground_fullscreen", "input_idle_seconds", "load_fit_table", "parse_pdh_lines",
+    "foreground_fullscreen", "input_idle_seconds", "load_fit_table", "model_seat_summary", "parse_pdh_lines",
     "probe_gpu_consumers", "sample_device_vram",
 ]

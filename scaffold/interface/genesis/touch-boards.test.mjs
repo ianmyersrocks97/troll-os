@@ -4,15 +4,18 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {BOARD_MATERIALS, createSkin} from './touch-skin.mjs'
 
-test('All six owner physics boards boot, produce distinct finite fields, and settle on reset offline', async () => {
+test('All six owner physics boards boot, produce distinct finite fields, and settle on reset offline', async t => {
+  // Jelly stamps inputs with performance.now(). Its events and the simulated
+  // frames must use the same clock, even if importing the boards took seconds.
+  let nowMs = 100
+  t.mock.method(performance, 'now', () => nowMs)
   const realFetch = globalThis.fetch
   globalThis.fetch = () => { throw Error('network must not be touched by touch physics') }
   try {
     assert.deepEqual(BOARD_MATERIALS, ['jelly', 'water', 'paper', 'cloth', 'fire', 'crystal'])
     const signatures = []
     for (const mat of BOARD_MATERIALS) {
-      let nowMs = 100
-      const skin = createSkin({provider: mat, vibrate: () => true, now: () => nowMs})
+      const skin = createSkin({provider: mat, vibrate: () => true})
       await skin.ready()
       assert.equal(skin.provider, mat)
       assert.ok(skin.constants && typeof skin.constants === 'object', mat + ' constants loaded')

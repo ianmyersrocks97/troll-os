@@ -10,6 +10,9 @@ import importlib
 HANDSFREE_LEVEL = "H3"
 DATA_CLASS_MAX = "P0"
 
+# Shared by lesson validation and the solver. Reading the menu requires no SymPy.
+TUTOR_KINDS = ("linear", "quadratic", "derivative", "integral", "expand")
+
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "Correction": (".recursive_loop", "Correction"),
     "Decision": (".recursive_loop", "Decision"),

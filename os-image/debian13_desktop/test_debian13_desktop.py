@@ -489,9 +489,52 @@ def _journeys():
     return mod
 
 
+_F20_SEATS = {
+    "ok": True, "measurement_source": "saved_trial", "watermark_mib": 2048,
+    "seats": {
+        "daily_coexistence": {"model": "Nanbeige4.3-3B-Q4_K_M", "status": "MEASURED",
+                              "license_gate_status": "cleared",
+                              "measurements": {"short_probe": {"status": "MEASURED", "completion_tokens": 16,
+                                                                "ttft_ms": 203.3, "tok_per_s": 49.09, "elapsed_ms": 325.9},
+                                               **{k: {"status": "NOT_RUN"} for k in ("32k", "128k", "512k")}}},
+        "long_context_video": {"license_gate_status": "blocked_pending_artifact_review",
+                               "drafter_license_cleared": False, "status": "NOT_RUN",
+                               "measurements": {"short_probe": {"status": "NOT_RUN"}}},
+        **{k: {"status": "NOT_RUN"} for k in
+           ("evicted_on_demand", "heavy_reasoning", "local_embeddings", "overnight_dreaming")},
+    },
+}
+
+
+def test_saved_model_trial_checks_use_the_same_response_and_reject_false_success():
+    checks = {"saved_workstation_trial", "context_counts", "artifact_review", "private_paths_absent"}
+    path = "/api/v4/models/seats"
+    j = _journeys()
+    c = _FakeClient()
+    good = j.j_f9_f10_routes(c)
+    assert good["semantics"] == dict.fromkeys(checks, True) and not good["semantic_failed"]
+    assert c.calls.count(("GET", path)) == 1
+    for name, change in (
+        ("saved_workstation_trial", lambda d: d.update(measurement_source="guest")),
+        ("saved_workstation_trial", lambda d: d["seats"]["daily_coexistence"]["measurements"]["short_probe"].update(
+            tok_per_s=4909)),
+        ("context_counts", lambda d: d["seats"]["daily_coexistence"]["measurements"].update(
+            {"32k": {"status": "MEASURED", "tok_per_s": 49.09}})),
+        ("artifact_review", lambda d: d["seats"]["long_context_video"].update(drafter_license_cleared=True)),
+        ("private_paths_absent", lambda d: d.update(baseline=[{"workload": "D:/private"}])),
+    ):
+        bad = copy.deepcopy(_F20_SEATS)
+        change(bad)
+        rc, result = _run_main_full({path: (200, bad)})
+        assert rc == 1 and result["failed"] == ["f9_f10_routes"]
+        record = result["f9_f10_routes"]
+        assert not record["failed_routes"] and record["semantic_failed"] == [name]
+        assert "D:/private" not in json.dumps(record)
+
+
 _F9_F10_GOOD = {
     "/api/v4/safe-mode": {"ok": True, "active": False},
-    "/api/v4/models/seats": {"ok": True, "seats": {}},
+    "/api/v4/models/seats": _F20_SEATS,
     "/api/v4/retention": {"ok": True, "items": []},
     "/api/v4/router/shadow": {"ok": True, "shadow_log": [], "user_overrides": {}},
     "/api/v4/provenance/stale": {"ok": True, "stale": []},

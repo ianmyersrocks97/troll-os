@@ -257,9 +257,57 @@ def _run_route_checks(c, routes):
     return results, failed
 
 
+def _seat_evidence(data):
+    # These are saved workstation timings served over the UDS. No inference happens here.
+    def recorded(d):
+        seats = d["seats"]
+        if (d["ok"] is not True or d["measurement_source"] != "saved_trial" or d["watermark_mib"] != 2048
+                or set(seats) != {"daily_coexistence", "long_context_video", "evicted_on_demand",
+                                  "heavy_reasoning", "local_embeddings", "overnight_dreaming"}):
+            return False
+        daily = seats["daily_coexistence"]
+        measurements = daily["measurements"]
+        short = measurements["short_probe"]
+        return (daily["model"] == "Nanbeige4.3-3B-Q4_K_M" and daily["license_gate_status"] == "cleared"
+                and short["status"] == daily["status"] == "MEASURED" and short["completion_tokens"] == 16
+                and short["ttft_ms"] == 203.3 and short["tok_per_s"] == 49.09 and short["elapsed_ms"] == 325.9)
+
+    def tiers(d):
+        samples = d["seats"]["daily_coexistence"]["measurements"]
+        for name, limit in (("32k", 32768), ("128k", 131072), ("512k", 524288)):
+            row = samples[name]
+            if row == {"status": "NOT_RUN"}:
+                continue
+            if (name == "512k" or row["status"] != "MEASURED" or row["context_tokens"] != limit
+                    or row["prompt_tokens"] != limit - 16 or row["max_tokens"] != 16
+                    or type(row["completion_tokens"]) is not int or not 1 <= row["completion_tokens"] <= 16
+                    or not 0 <= row["ttft_ms"] <= row["elapsed_ms"] <= 300000 or not row["tok_per_s"] > 0):
+                return False
+        return True
+
+    def blocked(d):
+        video = d["seats"]["long_context_video"]
+        return (video["license_gate_status"] == "blocked_pending_artifact_review"
+                and video["drafter_license_cleared"] is False and video["status"] == "NOT_RUN"
+                and all(v == {"status": "NOT_RUN"} for v in video["measurements"].values()))
+
+    def private(d):
+        wire = json.dumps(d, allow_nan=False).lower()
+        return not any(s in wire for s in ("127.0.0.1", "localhost", "://", ":\\", ":/", "/home/", "/mnt/",
+                                           "weight_path", "target_dir", "endpoint", "gpu_consumers", "diagnostics"))
+
+    return {name: _judge(check, data) for name, check in
+            (("saved_workstation_trial", recorded), ("context_counts", tiers),
+             ("artifact_review", blocked), ("private_paths_absent", private))}
+
+
 def j_f9_f10_routes(c):
-    routes, failed = _run_route_checks(c, F9_F10_ROUTES)
-    return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
+    rec = _Recorder(c)
+    routes, failed = _run_route_checks(rec, F9_F10_ROUTES)
+    data = rec.seen.get(("GET", "/api/v4/models/seats"), (None, None))[1]
+    checks = _seat_evidence(data)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes),
+            "semantics": checks, "semantic_failed": [k for k, ok in checks.items() if not ok]}
 
 
 # Focus 11 offline UDS smoke routes (additive to F78_ROUTES and F9_F10_ROUTES; verified inside Debian 13.8 KVM).

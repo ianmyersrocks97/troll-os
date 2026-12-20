@@ -521,6 +521,52 @@ test('Spec v4 §5.1 model seats table: honest NOT_RUN, blocked_unlicensed_drafte
   assert.ok(tableTxt.trimEnd().endsWith('End of model seats.'))
 })
 
+test('short timing stays separate from long contexts and does not claim missing telemetry', async () => {
+  const probe = { status: 'MEASURED', completion_tokens: 16, tok_per_s: 49.09, ttft_ms: 203.3, max_tokens: 16, elapsed_ms: 325.9 }
+  const record = { status: 'MEASURED', model: 'Local model', obs_off_only: true,
+    measurements: { short_probe: probe, '32k': { status: 'NOT_RUN' } } }
+  const coordinator = { isLive: () => true, v4ModelSeats: async () => ({
+    ok: true, seats: { daily_coexistence: record }, vram: { free_mib: 2400 }, watermark_mib: 2500,
+  }) }
+  createModelSeatsPanel({ coordinator }).panel()
+  const refresh = async () => {
+    await document.getElementById('hgModelSeatsRefreshBtn').click()
+    return collectText(document.getElementById('hgModelSeatsTable'))
+  }
+  const text = await refresh()
+  assert.match(text, /Short run · 16 tokens · 49\.09 tok\/s · 203 ms to first token/)
+  assert.match(text, /32k \/ 128k \/ 512k NOT_RUN/)
+  assert.doesNotMatch(text, /obs_off_only/)
+  assert.match(collectText(document.getElementById('hgModelSeatsVram')), /BELOW FLOOR/)
+  for (const bad of [null, { ...probe, completion_tokens: 0 }, { ...probe, tok_per_s: NaN },
+                     { ...probe, ttft_ms: null }, { ...probe, status: 'NOT_RUN' },
+                     { ...probe, elapsed_ms: 30001 }, { ...probe, elapsed_ms: undefined },
+                     { ...probe, ttft_ms: 350 }, { ...probe, tok_per_s: 500 },
+                     { ...probe, max_tokens: 12 }]) {
+    record.measurements.short_probe = bad
+    const missing = await refresh()
+    assert.match(missing, /Short run · NOT_RUN/)
+    assert.doesNotMatch(missing, /tok\/s|NaN|MEASURED/)
+  }
+  const full = { ...probe, prompt_tokens: 32752, context_tokens: 32768, max_tokens: 16,
+    ttft_ms: 1840.5, elapsed_ms: 2000, tok_per_s: 8 }
+  for (const bad of [{ status: 'MEASURED', tok_per_s: 17 }, { ...full, prompt_tokens: 16 },
+                     { ...full, ttft_ms: 2001 }, { ...full, elapsed_ms: 0 }, { ...full, tok_per_s: 800 }]) {
+    record.measurements['32k'] = bad
+    assert.match(await refresh(), /32k \/ 128k \/ 512k NOT_RUN/)
+  }
+  record.measurements['32k'] = full
+  record.measurements['128k'] = full
+  assert.match(await refresh(), /32k 8\.00 tok\/s · 1841 ms to first token · 128k NOT_RUN · 512k NOT_RUN/)
+  delete record.status
+  record.reason = 'C:/private/failure'
+  assert.doesNotMatch(await refresh(), /tok\/s|C:\/private|cleared/)
+  record.status = 'C:/private/diagnostics'
+  record.license_gate_status = 'C:/private/extra'
+  assert.doesNotMatch(await refresh(), /tok\/s|C:\/private|cleared/)
+  assert.match(await refresh(), /unavailable/)
+})
+
 test('offline file:// dormancy, missing optional methods, and rejected calls never throw', async () => {
   // 1. Offline mode (isLive() === false)
   const offlineApi = { coordinator: { isLive: () => false } }

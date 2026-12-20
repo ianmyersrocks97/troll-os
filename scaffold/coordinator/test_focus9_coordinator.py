@@ -44,6 +44,32 @@ def test_import_server_pulls_no_focus9_lazy_modules():
     assert proc.returncode == 0, f"Unexpected eager imports: stdout={proc.stdout} stderr={proc.stderr}"
 
 
+def test_model_seats_open_without_starting_optional_engines(tmp_path):
+    """Exercise the packaged app on an empty profile with no optional feature open."""
+    from scaffold import hive_root
+
+    code = """
+import sys
+from pathlib import Path
+from fastapi.testclient import TestClient
+from scaffold.coordinator.server import create_app
+
+app = create_app(Path(sys.argv[1]), token='cold-user', hive_token='cold-worker', use_dbos=False)
+with TestClient(app) as client:
+    reply = client.get('/api/v4/models/seats', headers={'X-HG-Token': 'cold-user'})
+    if reply.status_code != 200 or len(reply.json()['seats']) != 6:
+        raise SystemExit('seat projection unavailable')
+    heavy = ('sympy', 'scipy.signal', 'optuna', 'mcp.server.mcpserver')
+    bad = [name for name in heavy if name in sys.modules]
+    if bad:
+        raise SystemExit('Unexpected eager imports: ' + ', '.join(bad))
+"""
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(REPO_ROOT), str(hive_root.HIVE_SRC)]))
+    proc = subprocess.run([sys.executable, "-B", "-c", code, str(tmp_path / "cold")],
+                          cwd=REPO_ROOT, capture_output=True, text=True, env=env, timeout=120)
+    assert proc.returncode == 0, (proc.stdout, proc.stderr)
+
+
 def test_focus9_modules_import_without_optional_wheels():
     from scaffold import hive_root
 
@@ -412,5 +438,85 @@ def test_focus9_retention_skills_composition_ruflo_and_seats(tmp_path: Path):
     assert r_seats.status_code == 200
     seats = r_seats.json()["seats"]
     assert "evicted_on_demand" in seats
-    assert seats["long_context_video"]["license_gate_status"] == "blocked_unlicensed_drafter"
+    assert seats["long_context_video"]["license_gate_status"] == "blocked_pending_artifact_review"
     assert r_seats.json()["watermark_mib"] == 2048
+
+def test_model_panel_uses_current_license_rules_and_omits_local_paths(tmp_path, monkeypatch):
+    from scaffold.v4_governance import vram_broker as broker
+
+    secret = "not-a-public-model-path"
+    timing = {"status": "MEASURED", "completion_tokens": 16, "tok_per_s": 49.09, "ttft_ms": 203.3,
+              "elapsed_ms": 325.9, "max_tokens": 16, "path": secret}
+    trial = {
+        "baseline": [
+            {k: secret for k in ("row_id", "workload", "status", "obs_dropped", "free_mib", "used_mib", "total_mib")},
+            {"row_id": "idle/obs_off", "gpu_consumers": [secret], "note": secret, "status": "MEASURED",
+             "workload": secret, "free_mib": 10, "used_mib": secret, "total_mib": 20},
+            {"row_id": "shell/obs_off", "status": "MEASURED", "free_mib": 3000, "used_mib": 12200, "total_mib": 16303},
+        ],
+        "seats": {
+            "daily_coexistence": {"endpoint": secret, "weight_paths": [secret], "model": secret,
+                                  "measurements": {"short_probe": timing, "32k": {"status": "NOT_RUN", "reason": secret}}},
+            "long_context_video": {"license_gate_status": "cleared", "target_dir": secret,
+                                   "measurements": {"short_probe": timing},
+                                   "status": "MEASURED", "drafter_license_cleared": True},
+            "unrecognized": {"status": secret},
+        },
+    }
+    monkeypatch.setattr(broker, "load_fit_table", lambda: trial)
+    monkeypatch.setattr(broker, "sample_device_vram", lambda: None)
+    with _make_client(tmp_path) as client:
+        for unauthorized in ({}, {"X-HG-Token": "not-an-accepted-token"}):
+            assert client.get("/api/v4/models/seats", headers=unauthorized).status_code == 401
+        for hdr in (USER_HDR, HIVE_HDR):
+            response = client.get("/api/v4/models/seats", headers=hdr)
+            assert response.status_code == 200 and secret not in response.text
+            body = response.json()
+            assert body["vram"] is None and body["schema"] == "model_fit_table/1"
+            baseline = {s["row_id"]: s for s in body["baseline"]}
+            assert len(baseline) == 6 and baseline["idle/obs_off"]["status"] == "NOT_RUN"
+            assert baseline["shell/obs_off"]["used_mib"] == 12200
+            assert len(body["seats"]) == 6 and "unrecognized" not in body["seats"]
+            qwen = body["seats"]["long_context_video"]
+            assert qwen["license_gate_status"] == "blocked_pending_artifact_review"
+            assert qwen["drafter_license_cleared"] is False and qwen["status"] == "NOT_RUN"
+            daily = body["seats"]["daily_coexistence"]
+            assert daily["status"] == "MEASURED" and daily["measurements"]["short_probe"]["tok_per_s"] == 49.09
+            assert daily["measurements"]["32k"] == {"status": "NOT_RUN"}
+        for field, value in (("completion_tokens", True), ("completion_tokens", 17), ("ttft_ms", -1),
+                             ("ttft_ms", float("inf")), ("tok_per_s", 0), ("tok_per_s", secret),
+                             ("elapsed_ms", None), ("elapsed_ms", 0), ("ttft_ms", 350),
+                             ("tok_per_s", 150), ("max_tokens", True), ("max_tokens", 20)):
+            with monkeypatch.context() as patch:
+                patch.setitem(timing, field, value)
+                got = client.get("/api/v4/models/seats", headers=USER_HDR).json()
+                assert got["seats"]["daily_coexistence"]["status"] == "NOT_RUN"
+        assert body["measurement_source"] == "saved_trial"
+        full = dict(timing, context_tokens=32768, prompt_tokens=32752, max_tokens=16,
+                    elapsed_ms=2000, tok_per_s=8)
+        samples = trial["seats"]["daily_coexistence"]["measurements"]
+        samples["32k"] = full
+        samples["128k"] = full
+        def read_samples():
+            resp = client.get("/api/v4/models/seats", headers=USER_HDR)
+            assert resp.status_code == 200 and secret not in resp.text
+            return resp.json()["seats"]["daily_coexistence"]["measurements"]
+
+        rows = read_samples()
+        assert rows["32k"] == {k: v for k, v in full.items() if k != "path"}
+        assert rows["128k"] == {"status": "NOT_RUN"}
+        for field, wrong in (("context_tokens", 32768.0), ("prompt_tokens", 100), ("max_tokens", True),
+                             ("ttft_ms", 2001), ("completion_tokens", 17), ("tok_per_s", 8000),
+                             ("elapsed_ms", None), ("elapsed_ms", 300001), ("completion_tokens", False)):
+            with monkeypatch.context() as patch:
+                patch.setitem(full, field, wrong)
+                assert read_samples()["32k"] == {"status": "NOT_RUN"}
+
+        def unavailable():
+            raise OSError(secret)
+
+        for fail in (lambda: [secret], lambda: {"seats": {}, "baseline": None}, unavailable):
+            monkeypatch.setattr(broker, "load_fit_table", fail)
+            response = client.get("/api/v4/models/seats", headers=USER_HDR)
+            assert response.status_code == 503 and secret not in response.text
+            assert response.json() == {"detail": "Model results are unavailable."}

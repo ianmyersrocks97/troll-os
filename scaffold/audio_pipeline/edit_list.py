@@ -21,7 +21,6 @@ import tempfile
 from typing import Any
 
 import numpy as np
-from scipy.signal import resample
 import soundfile as sf
 
 from scaffold.audio_pipeline.library import (
@@ -179,12 +178,16 @@ def _apply_op(
         new_len = max(1, int(round(n_samples / op["rate"])))
         if new_len == n_samples:
             return audio.copy()
+        from scipy.signal import resample
+
         return resample(audio, new_len, axis=0).astype(np.float64)
 
     if kind == "mix":
         other_resolved = validate_audio_path(op["other_path"], workspace_root, must_exist=True)
         other, other_sr = load_audio_samples(other_resolved, mono=False, target_sr=sr)
         if other_sr != sr and other.shape[0] > 0:
+            from scipy.signal import resample
+
             new_len = max(1, int(round(other.shape[0] * (sr / other_sr))))
             other = resample(other, new_len, axis=0).astype(np.float64)
 

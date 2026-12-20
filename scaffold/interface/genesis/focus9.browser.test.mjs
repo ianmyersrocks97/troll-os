@@ -3,7 +3,7 @@
 // User Routing Override + Undo (B11) & Shadow Router (D10), DEC-28 30-Day Holding + Restore,
 // Spec v4 §5.1 16 GB VRAM Fit-Trial Model Seats, and zero page/console errors.
 // Executed by Wave 2 once server.py, places.mjs, coordinator-client.mjs & HexGenieOS.html are wired.
-import { after, before, test } from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -50,7 +50,7 @@ async function startCoordinator(stateDir, token, readyName = 'ready-focus9.json'
     } catch {}
     await new Promise((r) => setTimeout(r, 120))
   }
-  child.kill('SIGKILL')
+  await stopCoordinator({ child })
   throw Error('Coordinator timed out waiting for ready-file:\n' + readFileSync(logPath, 'utf8'))
 }
 
@@ -74,27 +74,25 @@ async function rmDirRetry(dir) {
   }
 }
 
-let browser
-before(async () => {
-  browser = await cityRequire('playwright').chromium.launch({
-    channel: 'chrome',
-    args: ['--disable-gpu', '--disable-background-networking', '--disable-extensions'],
-  })
-})
-after(async () => { await browser?.close() })
-
 test('Focus 9 Live Browser E2E: Inspect (B22/B18/B11), Holding (DEC-28) & Model Seats (§5.1)', async (t) => {
   const workDir = mkdtempSync(join(tmpdir(), 'hg-focus9-e2e-'))
   const stateDir = join(workDir, 'state')
   const token = 'f9-secret-' + createHash('sha256').update(workDir).digest('hex').slice(0, 16)
-  const srv = await startCoordinator(stateDir, token)
+  let srv, browser
   t.after(async () => {
-    await stopCoordinator(srv)
-    await rmDirRetry(workDir)
+    try {
+      await browser?.close()
+    } finally {
+      await stopCoordinator(srv)
+      await rmDirRetry(workDir)
+    }
   })
-
+  srv = await startCoordinator(stateDir, token)
+  browser = await cityRequire('playwright').chromium.launch({
+    channel: 'chrome',
+    args: ['--disable-gpu', '--disable-background-networking', '--disable-extensions'],
+  })
   const ctx = await browser.newContext({ viewport: { width: 1180, height: 820 } })
-  t.after(async () => { await ctx.close() })
   const page = await ctx.newPage()
   page.setDefaultTimeout(35000)
   const pageErrors = []
@@ -207,12 +205,38 @@ test('Focus 9 Live Browser E2E: Inspect (B22/B18/B11), Holding (DEC-28) & Model 
   await page.click('#hgModelSeatsRefreshBtn')
   await page.waitForFunction(() => {
     const txt = document.querySelector('#hgModelSeatsTable')?.textContent || ''
-    return txt.includes('End of model seats.') && txt.includes('blocked_unlicensed_drafter')
+    return txt.includes('End of model seats.') && txt.includes('Model file review pending')
   })
   const seatsText = await page.textContent('#hgModelSeatsTable')
   assert.ok(seatsText.includes('gpt-oss-20b') || seatsText.includes('evicted_on_demand'), 'renders evicted_on_demand seat')
   assert.ok(seatsText.includes('Qwen4-35B-A3B') || seatsText.includes('long_context_video'), 'renders long_context_video seat')
-  assert.ok(seatsText.includes('blocked_unlicensed_drafter'), 'renders unlicensed drafter license gate')
+  const held = '#hgModelSeatsTable [data-seat-id="long_context_video"]'
+  assert.equal(await page.getAttribute(held, 'data-license-gate'), 'blocked_pending_artifact_review')
+  assert.match(await page.textContent(held), /Blocked · Model file review pending/)
+  const daily = await page.textContent('#hgModelSeatsTable [data-seat-id="daily_coexistence"]')
+  assert.match(daily, /Short run · 16 tokens · 49\.09 tok\/s · 203 ms to first token/)
+  const saved = JSON.parse(readFileSync(join(REPO_ROOT, 'scaffold/config/model_fit_table.json'), 'utf8'))
+  const tiers = saved.seats.daily_coexistence.measurements
+  assert.ok(seatsText.includes('Saved trial results include prompt processing time.'))
+  if (['32k', '128k', '512k'].every(size => tiers[size].status === 'NOT_RUN')) {
+    assert.match(daily, /32k \/ 128k \/ 512k NOT_RUN/)
+  } else {
+    for (const [size, limit] of [['32k', 32768], ['128k', 131072], ['512k', 524288]]) {
+      const observation = tiers[size]
+      if (observation.status === 'NOT_RUN') {
+        assert.ok(daily.includes(size + ' NOT_RUN'))
+        continue
+      }
+      assert.equal(observation.status, 'MEASURED')
+      assert.equal(observation.prompt_tokens, limit - 16)
+      assert.equal(observation.context_tokens, limit)
+      const speed = observation.tok_per_s
+      const expected = size + ' ' + speed.toFixed(speed < .1 ? 4 : 2) + ' tok/s · '
+        + Math.round(observation.ttft_ms) + ' ms to first token'
+      assert.ok(daily.includes(expected), expected)
+    }
+  }
+  assert.doesNotMatch(seatsText, /obs_off_only|weight_paths|[A-Za-z]:[\\/]|127\.0\.0\.1/i)
   assert.ok(seatsText.includes('NOT_RUN'), 'renders honest NOT_RUN measurement status')
 
   const vramText = await page.textContent('#hgModelSeatsVram')

@@ -27,7 +27,7 @@ from typing import Any, Callable, Iterable
 
 from scaffold.game_forge import project_schema
 from scaffold.game_forge.project_schema import CalmDesignError
-from scaffold.learning.tutor_engine import KINDS
+from scaffold.learning import TUTOR_KINDS
 
 F17_CAPABILITIES = ("HIVE-122", "HIVE-140")
 CALM = "Choose different wording for this lesson."
@@ -151,7 +151,7 @@ def _step(raw: Any) -> dict[str, Any]:
     _closed_keys(raw, _STEP_KEYS[kind], "step")
     out: dict[str, Any] = {"id": _course_id(raw["id"]), "kind": kind, "text": _text(raw["text"], "step.text")}
     if kind == "problem":
-        if not isinstance(raw["problem_kind"], str) or raw["problem_kind"] not in KINDS:
+        if not isinstance(raw["problem_kind"], str) or raw["problem_kind"] not in TUTOR_KINDS:
             raise CourseError("problem_kind must be one of the tutor kinds")
         out["problem_kind"] = raw["problem_kind"]
     elif kind == "code":

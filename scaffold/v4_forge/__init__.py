@@ -3,7 +3,6 @@
 HANDSFREE_LEVEL / DATA_CLASS_MAX: the strictest of the submodules below.
 """
 from .a2ui_covers import CoverError, CoverRegistry, validate_cover, validate_surface
-from .apps_forge import AppForge, HttpAuthMiddleware, ScopedToolServer
 from .execution_engine import (
     BackendUnavailable,
     ExecutionEngine,
@@ -53,3 +52,14 @@ __all__ = [
     "validate_cover",
     "validate_surface",
 ]
+
+
+def __getattr__(name: str):
+    # Profile binding uses A2UI covers. Opening a profile doesn't need MCP.
+    if name in {"AppForge", "HttpAuthMiddleware", "ScopedToolServer"}:
+        from . import apps_forge
+
+        value = getattr(apps_forge, name)
+        globals()[name] = value
+        return value
+    raise AttributeError(name)

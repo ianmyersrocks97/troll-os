@@ -15,6 +15,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import importlib
 import html as html_lib
 import json
 import math
@@ -28,6 +29,7 @@ import urllib.parse
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -107,14 +109,7 @@ from scaffold.harmonia.registry import (  # noqa: E402
 )
 from scaffold.harmonia.laya_gate import LayaGate, validate_laya_base  # noqa: E402
 from scaffold.harmonia.maintenance_scheduler import MaintenanceScheduler  # noqa: E402
-from scaffold.learning.recursive_loop import (  # noqa: E402
-    Correction,
-    Recipe,
-    RecursiveLearner,
-    SealedHoldout,
-    Signer,
-)
-from scaffold.learning.tutor_engine import TutorSession  # noqa: E402
+from scaffold.learning import TUTOR_KINDS  # noqa: E402
 from scaffold.harmonia_channels.ambient import AmbientController  # noqa: E402
 from scaffold.harmonia_channels.gestures_and_audit import run_handsfree_14_loop_audit  # noqa: E402
 from scaffold.adapters_factory.media_3d import (  # noqa: E402
@@ -207,7 +202,25 @@ def create_app(
     factory_root.mkdir(parents=True, exist_ok=True)
     ambient_dir = (state_root / "ambient_workspace").resolve()
     ambient_dir.mkdir(parents=True, exist_ok=True)
-    learning_signer = Signer(seed=hashlib.sha256(f"focus5-signer:{state_root}".encode("utf-8")).digest())
+
+    @cache
+    def learning_signer():
+        from scaffold.learning.recursive_loop import Signer
+
+        return Signer(seed=hashlib.sha256(f"focus5-signer:{state_root}".encode("utf-8")).digest())
+
+    async def _load_feature(name: str, ticket: int):
+        # Only literal local modules from the handlers below. Keep cold imports off
+        # the event loop so Stop can run, then reject any superseded request.
+        feature = await asyncio.to_thread(importlib.import_module, name)
+        if not _f17_gates.motion_current(ticket):
+            raise HTTPException(status_code=409, detail="Session changed during feature setup")
+        if _is_stop_latched():
+            raise HTTPException(status_code=423, detail="STOP is latched")
+        if _is_guest_active():
+            raise HTTPException(status_code=403, detail="Guest session")
+        return feature
+
     coach_archetypes = default_coach_archetypes()
     maint_clock = {"t": 0.0}
     focus5_state: dict[str, Any] = {
@@ -2217,6 +2230,7 @@ def create_app(
     @app.post("/api/audio/edl")
     async def audio_edl(request: Request):
         _require_user_actor(request, "M3: HIVE cannot run user audio edits directly")
+        feature_ticket = _f17_gates.motion_ticket()
         body = await _read_json_dict(request)
         action = str(body.get("action") or "").strip().lower()
         shorthand_op = str(body.get("op") or "").strip().lower()
@@ -2228,6 +2242,8 @@ def create_app(
             else:
                 action = "create"
 
+        if action == "render":
+            await _load_feature("scipy.signal", feature_ticket)
         edl_id = str(body.get("edl_id") or "default")
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", edl_id):
             raise HTTPException(status_code=400, detail="invalid edl_id")
@@ -2477,9 +2493,11 @@ def create_app(
     @app.post("/api/learning/optimize")
     async def learning_optimize(request: Request):
         _require_user_actor(request, "M3: HIVE cannot trigger recursive learning directly")
+        feature_ticket = _f17_gates.motion_ticket()
         body = await _read_json_dict(request, allow_empty=True)
+        learning = await _load_feature("scaffold.learning.recursive_loop", feature_ticket)
         raw_corrs = body.get("corrections")
-        corrs: list[Correction] = []
+        corrs = []
         if raw_corrs is not None:
             if not isinstance(raw_corrs, list) or not raw_corrs:
                 raise HTTPException(status_code=400, detail="corrections must be a non-empty list")
@@ -2492,11 +2510,11 @@ def create_app(
                 if not dom or not inp or not exp:
                     raise HTTPException(status_code=400, detail=f"corrections[{idx}] requires non-empty domain, input, expected")
                 try:
-                    corrs.append(Correction(dom, inp, exp))
+                    corrs.append(learning.Correction(dom, inp, exp))
                 except ValueError as exc:
                     raise HTTPException(status_code=400, detail=str(exc)) from exc
         else:
-            corrs = [Correction("dates", inp, exp) for inp, exp in _DEFAULT_FOCUS5_DATES]
+            corrs = [learning.Correction("dates", inp, exp) for inp, exp in _DEFAULT_FOCUS5_DATES]
 
         try:
             seed = int(body.get("seed", 0))
@@ -2507,7 +2525,7 @@ def create_app(
         ts = open_tasks()
         m = open_membrane()
         try:
-            learner = RecursiveLearner(ts.store, learning_signer, seed=seed, n_trials=n_trials)
+            learner = learning.RecursiveLearner(ts.store, learning_signer(), seed=seed, n_trials=n_trials)
             decisions = learner.learn(corrs)
             first_domain = next(iter(decisions))
             focus5_state["last_domain"] = first_domain
@@ -2544,23 +2562,25 @@ def create_app(
     @app.post("/api/learning/rollback")
     async def learning_rollback(request: Request):
         _require_user_actor(request, "M3: HIVE cannot roll back learned recipes directly")
+        feature_ticket = _f17_gates.motion_ticket()
         body = await _read_json_dict(request, allow_empty=True)
+        learning = await _load_feature("scaffold.learning.recursive_loop", feature_ticket)
         domain = str(body.get("domain") or focus5_state.get("last_domain") or "dates").strip()
         ts = open_tasks()
         try:
-            learner = RecursiveLearner(ts.store, learning_signer)
+            learner = learning.RecursiveLearner(ts.store, learning_signer())
             inc = learner.incumbent(domain)
             if inc is None:
                 raise HTTPException(status_code=400, detail=f"no active incumbent to roll back for {domain!r}")
             inc_recipe = learner.recipe(domain)
             raw_cases = focus5_state.get("last_holdout_cases") or list(_DEFAULT_FOCUS5_DATES)
-            holdout_corrs = [Correction(domain, inp, inc_recipe.apply(inp)) for inp, _exp in raw_cases[:4]]
-            reg_holdout = SealedHoldout(domain, holdout_corrs)
+            holdout_corrs = [learning.Correction(domain, inp, inc_recipe.apply(inp)) for inp, _exp in raw_cases[:4]]
+            reg_holdout = learning.SealedHoldout(domain, holdout_corrs)
             bad_params = body.get("candidate_params")
             if isinstance(bad_params, dict):
-                bad_candidate = Recipe(params=bad_params)
+                bad_candidate = learning.Recipe(params=bad_params)
             else:
-                bad_candidate = Recipe(params={"digits_only": True, "case": "upper"})
+                bad_candidate = learning.Recipe(params={"digits_only": True, "case": "upper"})
             dec = learner.consider(domain, bad_candidate, reg_holdout)
             return {
                 "ok": True,
@@ -2693,9 +2713,11 @@ def create_app(
     @app.post("/api/tutor/lesson")
     async def tutor_lesson(request: Request):
         _require_user_actor(request, "M3: HIVE cannot start user tutor sessions directly")
+        feature_ticket = _f17_gates.motion_ticket()
         body = await _read_json_dict(request, allow_empty=True)
         topic = str(body.get("topic") or "linear").strip().lower()
-        if topic in ("linear", "quadratic", "derivative", "integral", "expand"):
+        tutor = await _load_feature("scaffold.learning.tutor_engine", feature_ticket)
+        if topic in TUTOR_KINDS:
             kind = topic
         elif "quad" in topic:
             kind = "quadratic"
@@ -2710,7 +2732,7 @@ def create_app(
 
         m = open_membrane()
         try:
-            session = TutorSession(m, seed=focus5_state["tutor_seed"])
+            session = tutor.TutorSession(m, seed=focus5_state["tutor_seed"])
             focus5_state["tutor_seed"] += 1
             prob = session.start_problem(kind)
             steps = session.show_me_how(prob["problem_id"]) if body.get("show_me_how", True) else None
@@ -4679,14 +4701,16 @@ def create_app(
         from scaffold.v4_governance.vram_broker import (
             WATERMARK_MIB,
             load_fit_table,
+            model_seat_summary,
             sample_device_vram,
         )
-        table = load_fit_table()
+        try:
+            summary = model_seat_summary(load_fit_table())
+        except (OSError, ValueError, RecursionError):
+            raise HTTPException(503, detail="Model results are unavailable.") from None
         return {
             "ok": True,
-            "schema": table.get("schema"),
-            "seats": table.get("seats", {}),
-            "baseline": table.get("baseline"),
+            **summary,
             "vram": sample_device_vram(),
             "watermark_mib": WATERMARK_MIB,
         }

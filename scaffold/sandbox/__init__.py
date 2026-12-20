@@ -3,7 +3,6 @@
 Charter §12: deterministic rules only, zero model calls, zero network egress, provenance on every call.
 """
 from .cedar_policy import DEFAULT_POLICIES, CedarDecision, evaluate_cedar_policy, gate_action
-from .fastmcp_bridge import SandboxedToolServer
 from .runner import (
     FORCED_ENV,
     SandboxPolicy,
@@ -37,3 +36,13 @@ __all__ = [
     "verify_toolhive",
     "write_srt_settings",
 ]
+
+
+def __getattr__(name: str):
+    # Importing the coordinator's policy checks must not start the optional MCP stack.
+    if name == "SandboxedToolServer":
+        from .fastmcp_bridge import SandboxedToolServer
+
+        globals()[name] = SandboxedToolServer
+        return SandboxedToolServer
+    raise AttributeError(name)

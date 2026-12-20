@@ -427,7 +427,11 @@ def _validate_expression_ast(expression: str) -> str:
 
 _CALC_WORKER_SCRIPT = (
     "import json, sys\n"
-    "from scaffold.adapters_factory.utility_suite import evaluate_expression\n"
+    # Import the same evaluator as utility_suite without starting the media adapters.
+    "from scaffold.expression_math import evaluate_expression\n"
+    # Pay the lazy solver import inside the bounded, request-free startup phase.
+    # Once ready, the two-second calculation limit applies to the very first input.
+    "evaluate_expression('1 + 1')\n"
     "sys.stdout.write(json.dumps({'ready': True}) + '\\n')\n"
     "sys.stdout.flush()\n"
     "for line in sys.stdin:\n"

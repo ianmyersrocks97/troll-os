@@ -104,35 +104,48 @@ function seatPolicyText(seat) {
   const tags = []
   if (seat?.on_demand_only) tags.push('on_demand_only')
   if (seat?.night_or_idle_only) tags.push('night_or_idle_only')
-  if (seat?.obs_off_only) tags.push('obs_off_only')
   if (seat?.idle_or_night_for_long_ctx) tags.push('idle_or_night_for_long_ctx')
   return tags.length ? tags.join(', ') : 'standard'
 }
 
+function validSeatTiming(probe, limit = null) {
+  if (probe?.status !== 'MEASURED' || probe.max_tokens !== 16) return false
+  if (limit !== null && (probe.context_tokens !== limit || probe.prompt_tokens !== limit - 16)) return false
+  const { completion_tokens: n, elapsed_ms: ms, tok_per_s: rate, ttft_ms: first } = probe
+  const halfStep = limit === null ? .005 : .00005
+  return Number.isInteger(n) && n >= 1 && n <= 16
+    && Number.isFinite(ms) && ms > 0 && ms <= (limit === null ? 30000 : 300000)
+    && Number.isFinite(first) && first >= 0 && first <= ms
+    && Number.isFinite(rate) && rate > 0
+    && (rate - halfStep) * (ms - .05) <= n * 1000
+    && (rate + halfStep) * (ms + .05) >= n * 1000
+}
+
 function seatMeasurementText(seat) {
   const explicit = seat?.measurement_status ?? seat?.status
-  const reason = seat?.reason ? ' (' + String(seat.reason) + ')' : ''
-  if (typeof explicit === 'string' && explicit.trim()) {
-    return explicit.trim() + reason
-  }
   const m = seat?.measurements
-  if (m && typeof m === 'object') {
-    const statuses = []
-    for (const key of ['32k', '128k', '512k']) {
-      const tier = m[key]
-      if (tier && typeof tier === 'object') {
-        if (tier.tok_per_s != null) {
-          statuses.push(key + ': ' + Number(tier.tok_per_s).toFixed(1) + ' tok/s')
-        } else if (tier.status) {
-          statuses.push(key + ': ' + String(tier.status))
-        }
-      } else if (typeof tier === 'string') {
-        statuses.push(key + ': ' + tier)
-      }
-    }
-    if (statuses.length) return statuses.join(' · ')
+  if (explicit === 'MEASURED') {
+    const probe = m?.short_probe
+    const count = probe?.completion_tokens
+    const speed = probe?.tok_per_s
+    const first = probe?.ttft_ms
+    const short = validSeatTiming(probe)
+      ? 'Short run · ' + count + (count === 1 ? ' token' : ' tokens') + ' · ' + speed.toFixed(2)
+        + ' tok/s · ' + Math.round(first) + ' ms to first token'
+      : 'Short run · NOT_RUN'
+    const contexts = ['32k', '128k', '512k']
+    const tiers = contexts.map(key => {
+      const tier = m?.[key]
+      const limit = Number.parseInt(key, 10) * 1024
+      if (!validSeatTiming(tier, limit)) return 'NOT_RUN'
+      const rate = tier.tok_per_s
+      return rate.toFixed(rate < 0.1 ? 4 : 2) + ' tok/s · ' + Math.round(tier.ttft_ms) + ' ms to first token'
+    })
+    return short + ' · ' + (tiers.every(value => value === 'NOT_RUN')
+      ? contexts.join(' / ') + ' NOT_RUN'
+      : contexts.map((key, i) => key + ' ' + tiers[i]).join(' · '))
   }
-  return 'NOT_RUN' + reason
+  return 'NOT_RUN'
 }
 
 function attachFieldId(labelNode, id, placeholder = '') {
@@ -694,7 +707,7 @@ export function createModelSeatsPanel(api = {}) {
     const v = res?.vram ?? res?.vram_snapshot ?? res?.gpu ?? res ?? {}
     const freeMib = v.free_vram_mib ?? v.free_mib ?? v.vram_free_mib ?? null
     const totalMib = v.total_vram_mib ?? v.total_mib ?? v.vram_total_mib ?? null
-    const minFreeMib = v.min_free_vram_mib ?? 2048
+    const minFreeMib = v.min_free_vram_mib ?? res?.watermark_mib ?? 2048
     const safeCeilingGib = v.safe_vram_ceiling_gib ?? 14.7
     const watermarkOk = v.watermark_ok !== undefined
       ? !!v.watermark_ok
@@ -737,18 +750,22 @@ export function createModelSeatsPanel(api = {}) {
       textNode('th', 'Model'),
       textNode('th', 'License Gate'),
       textNode('th', 'Policy'),
-      textNode('th', 'Measurement Status')
+      textNode('th', 'Recorded performance')
     )
     const bodyRows = seats.map((seat) => {
       const seatId = String(seat?.seat_id ?? seat?.id ?? 'unknown')
       const model = String(seat?.model ?? seat?.model_name ?? seat?.name ?? 'unknown')
-      const licenseGate = String(seat?.license_gate_status ?? seat?.license_gate ?? 'cleared')
+      const gate = seat?.license_gate_status ?? seat?.license_gate
+      const licenseGate = ['cleared', 'blocked_pending_artifact_review', 'blocked_unlicensed_drafter'].includes(gate)
+        ? gate : 'unavailable'
+      const gateLabel = licenseGate === 'blocked_pending_artifact_review'
+        ? 'Blocked · Model file review pending' : licenseGate
       const policy = seatPolicyText(seat)
       const status = seatMeasurementText(seat)
       return el('tr', { 'data-seat-id': seatId, 'data-license-gate': licenseGate },
         textNode('td', seatId),
         textNode('td', model),
-        textNode('td', licenseGate),
+        textNode('td', gateLabel),
         textNode('td', policy),
         textNode('td', status)
       )
@@ -758,6 +775,7 @@ export function createModelSeatsPanel(api = {}) {
       el('tbody', {}, ...bodyRows)
     )
     tableOut.replaceChildren(
+      textNode('p', 'Saved trial results include prompt processing time. The memory reading above is live when available.', { className: 'quiet' }),
       table,
       textNode('p', 'End of model seats.', { className: 'quiet' })
     )
@@ -776,7 +794,7 @@ export function createModelSeatsPanel(api = {}) {
       const seats = normalizeSeats(res)
       renderVram(res)
       renderSeats(seats)
-      say('Model fit-trial seats loaded.')
+      say('Model results loaded.')
     } catch (e) {
       renderVram(null, String(e?.message ?? e))
       renderSeats([], String(e?.message ?? e))
@@ -791,7 +809,7 @@ export function createModelSeatsPanel(api = {}) {
   function panel() {
     section.replaceChildren(
       h('16 GB VRAM Fit-Trial Model Seats (Spec v4 §5.1)'),
-      p('Honest local seat roster, license gates, scheduling policy, and live VRAM watermark. Unserved seats report NOT_RUN.', 'quiet'),
+      p('Refresh checks available GPU memory. Performance comes from the last recorded trial. NOT_RUN means no verified measurement.', 'quiet'),
       row(refreshBtn),
       vramOut,
       tableOut

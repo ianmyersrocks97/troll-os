@@ -37,6 +37,7 @@ if str(_REPO_ROOT) not in sys.path:
 from scaffold.harmonia.egress import check_egress  # noqa: E402
 from scaffold.harmonia.membrane import _scan_pullback  # noqa: E402
 from scaffold.harmonia.schema import local_now_iso  # noqa: E402
+from scaffold.learning import TUTOR_KINDS as KINDS  # noqa: E402
 
 HANDSFREE_LEVEL = "H3"
 DATA_CLASS_MAX = "P0"
@@ -159,9 +160,6 @@ class Problem:
     seed: int
     problem_id: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
-
-
-KINDS = ("linear", "quadratic", "derivative", "integral", "expand")
 
 
 def make_problem(kind: str, seed: int) -> Problem:

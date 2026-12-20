@@ -14,14 +14,19 @@ CLI: ``python -m scaffold.gateway.model_fit_trial [--write-table] [--out PATH] [
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
+import math
 import os
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
+
+from scaffold.gateway.qwen4_profile import license_record
 
 HANDSFREE_LEVEL = "H0"
 DATA_CLASS_MAX = "P0"
@@ -69,12 +74,7 @@ MODEL_SEATS: dict[str, dict[str, Any]] = {
     "long_context_video": {
         "model": "Qwen4-35B-A3B", "models": ["Qwen4-35B-A3B"], "roles": ["long_context", "video"],
         "target_dir": "D:/Models/qwen4", "decision": "D-LOCAL-MODEL-QWEN4",
-        "seat_base_license": "Apache-2.0",
-        "drafter_id": "Betelgeuse-AI/sagittarius-a",
-        "drafter_artifact": "Qwen4-35B-A3B-DFlash2-MXFP4.gguf",
-        "drafter_upstream_license": "Apache-2.0",
-        "drafter_upstream_sha": "94f939c574afbe8c33aee717997969d8315371c0",
-        "license_gate_status": "blocked_unlicensed_drafter", "drafter_license_cleared": False,
+        **license_record(),
         "match_hints": ["qwen4-35b", "qwen4"],
     },
     "local_embeddings": {
@@ -130,6 +130,47 @@ def discover_local_weights(roots=DEFAULT_WEIGHT_ROOTS) -> list[dict]:
     return found
 
 
+def _model_key(value: str) -> str:
+    """Trial labels refer to the primary model, never an alternative in the same family."""
+    if not isinstance(value, str) or not 0 < len(value) <= 256:
+        raise ValueError("invalid model identifier")
+    key = value.lower().removesuffix(".gguf")
+    # The admitted llama-swap name omits its quantization suffix.
+    return "nanbeige4.3-3b-q4_k_m" if key == "nanbeige4.3-3b" else key
+
+
+def matches_trial_model(seat_id: str, reported: str) -> bool:
+    """Check a concrete service identifier against the name published in Model Seats."""
+    rule = MODEL_SEATS.get(seat_id)
+    return (rule is not None and isinstance(reported, str) and 0 < len(reported) <= 256
+            and _model_key(reported) == _model_key(rule["model"]))
+
+
+def _model_base(endpoint: str) -> str:
+    from scaffold.v4_runtime.router import validate_local_endpoint
+
+    if not isinstance(endpoint, str) or any(ord(c) <= 32 for c in endpoint):
+        raise PermissionError("invalid model endpoint")
+    try:
+        base = validate_local_endpoint(endpoint)
+        parsed = urllib.parse.urlsplit(base)
+    except ValueError as exc:
+        raise PermissionError("invalid model endpoint") from exc
+    if (parsed.path not in ("", "/v1") or "?" in endpoint or "#" in endpoint or parsed.username is not None):
+        raise PermissionError("invalid model endpoint")
+    return base
+
+
+def _night_or_idle() -> bool:
+    from scaffold.v4_governance.vram_broker import input_idle_seconds
+
+    hour = datetime.now().hour
+    if hour >= 23 or hour < 7:
+        return True
+    idle = input_idle_seconds()
+    return type(idle) in (float, int) and 60 <= idle < math.inf
+
+
 def _http_get_json(url: str, timeout_s: float) -> Any:
     from scaffold.v4_runtime.router import _NoRedirect  # refuses redirects off loopback
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
@@ -139,7 +180,6 @@ def _http_get_json(url: str, timeout_s: float) -> Any:
 
 def probe_local_servers(endpoints=None, *, timeout_s: float = 2.0) -> dict:
     """GET the model list of each loopback endpoint. Non-loopback/:4000/unknown ports -> REFUSED, no I/O."""
-    from scaffold.v4_runtime.router import validate_local_endpoint
     if endpoints is None:
         endpoints = _DEFAULT_ENDPOINTS
     if not isinstance(endpoints, dict):
@@ -147,7 +187,7 @@ def probe_local_servers(endpoints=None, *, timeout_s: float = 2.0) -> dict:
     out: dict[str, dict] = {}
     for name, url in endpoints.items():
         try:
-            base = validate_local_endpoint(url)
+            base = _model_base(url)
         except PermissionError as exc:
             out[name] = {"url": url, "status": "REFUSED", "models": [], "reason": str(exc)}
             continue
@@ -158,14 +198,51 @@ def probe_local_servers(endpoints=None, *, timeout_s: float = 2.0) -> dict:
         except Exception as exc:  # noqa: BLE001 - any failure means "not serving"; recorded, not raised
             out[name] = {"url": base, "status": "DOWN", "models": [], "reason": f"{type(exc).__name__}: {exc}"}
             continue
-        items = (body.get("data") or body.get("models") or []) if isinstance(body, dict) else []
-        ids = [str(i.get("id") or i.get("name") or i.get("model")) for i in items if isinstance(i, dict)]
+        items = body.get("data", body.get("models")) if isinstance(body, dict) else None
+        if not isinstance(items, list):
+            out[name] = {"url": base, "status": "DOWN", "models": [], "reason": "invalid model catalog"}
+            continue
+        ids = []
+        for row in items:
+            if isinstance(row, dict):
+                item = row.get("id") or row.get("name") or row.get("model")
+                if isinstance(item, str) and 0 < len(item) <= 256:
+                    ids.append(item)
         out[name] = {"url": base, "status": "SERVING", "models": ids, "reason": ""}
     return out
 
 
+def resident_models(base: str, timeout_s: float = 2.0) -> list[str] | None:
+    """Require an active model instance. A catalog entry alone can trigger a cold load."""
+    try:
+        parsed = urllib.parse.urlsplit(_model_base(base))
+        root = parsed._replace(path="").geturl()
+        if parsed.port == 1234:
+            data = _http_get_json(root + "/api/v1/models", timeout_s)
+            ids = []
+            for row in data["models"]:
+                if row.get("type") != "llm":
+                    continue
+                for active in row["loaded_instances"]:
+                    if _model_key(active["id"]) == _model_key(row["key"]):
+                        ids.append(active["id"])
+        elif parsed.port == 11434:
+            data = _http_get_json(root + "/api/ps", timeout_s)
+            ids = [row["name"] for row in data["models"]]
+        elif parsed.port == 8080:
+            data = _http_get_json(root + "/running", timeout_s)
+            ids = [row["model"] for row in data["running"] if row.get("state") == "ready"]
+        else:
+            return None  # Strata's catalog alone is insufficient
+        if not all(isinstance(m, str) and m and len(m) <= 256 for m in ids):
+            return None
+        return sorted(set(ids))
+    except (ValueError, OSError, TypeError, AttributeError, KeyError, OverflowError, http.client.HTTPException):
+        return None
+
+
 def _post_stream(url: str, payload: dict, timeout_s: float) -> dict:
-    """Default timing POST (streaming): {'ttft_s','elapsed_s','completion_tokens'} over loopback only."""
+    """Read loopback stream timings, usage and the terminal completion marker."""
     from scaffold.v4_runtime.router import _NoRedirect, validate_local_endpoint
     validate_local_endpoint(url)
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
@@ -173,26 +250,29 @@ def _post_stream(url: str, payload: dict, timeout_s: float) -> dict:
                                  headers={"Content-Type": "application/json"})
     t0 = time.perf_counter()
     ttft = None
-    chunks = 0
-    usage_tokens = None
+    usage_tokens = prompt_tokens = None
+    finished = False
     with opener.open(req, timeout=timeout_s) as resp:
         for raw in resp:
             line = raw.decode("utf-8", "replace").strip()
-            if not line.startswith("data:") or line.endswith("[DONE]"):
+            if not line.startswith("data:"):
                 continue
+            if line[5:].strip() == "[DONE]":
+                finished = True
+                break
             try:
                 obj = json.loads(line[5:])
             except ValueError:
                 continue
             if obj.get("usage"):
                 usage_tokens = obj["usage"].get("completion_tokens")
+                prompt_tokens = obj["usage"].get("prompt_tokens")
             for ch in obj.get("choices") or []:
                 d = ch.get("delta") or {}
                 if d.get("content") or d.get("reasoning_content"):
-                    chunks += 1
                     ttft = ttft if ttft is not None else time.perf_counter() - t0
     return {"ttft_s": ttft, "elapsed_s": time.perf_counter() - t0,
-            "completion_tokens": usage_tokens if usage_tokens is not None else chunks}
+            "completion_tokens": usage_tokens, "prompt_tokens": prompt_tokens, "finished": finished}
 
 
 # -- the trial ----------------------------------------------------------------------------------
@@ -205,13 +285,93 @@ def _timing_probe(url: str, model: str, post_fn: Callable) -> dict:
         r = post_fn(url + "/chat/completions", payload, 30.0)
     except Exception as exc:  # noqa: BLE001
         return _not_run(f"timing probe failed: {type(exc).__name__}: {exc}")
+    if not isinstance(r, dict) or r.get("finished") is not True:
+        return _not_run("short probe did not receive a completed stream")
     n, el, ttft = r.get("completion_tokens"), r.get("elapsed_s"), r.get("ttft_s")
-    if not n or not el:
-        return _not_run("timing probe returned no completion tokens/elapsed time")
-    # ponytail: tok_per_s = tokens / total wall time (includes TTFT); add decode-only rate if needed.
+    # A streamed delta can contain a partial token or several tokens. Only the
+    # server's usage field establishes throughput. Reject malformed measurements.
+    if (type(n) is not int or not 0 < n <= 16 or type(el) not in (float, int) or not 0 < el <= 30
+            or round(el * 1000, 1) <= 0 or type(ttft) not in (float, int) or not 0 <= ttft <= el):
+        return _not_run("timing probe lacks a valid usage count, first token or elapsed time")
+    # Include time to first token in the aggregate throughput.
     return {"status": "MEASURED", "max_tokens": 16, "completion_tokens": n,
-            "tok_per_s": round(n / el, 2), "ttft_ms": None if ttft is None else round(ttft * 1000, 1),
+            "tok_per_s": round(n / el, 2), "ttft_ms": round(ttft * 1000, 1),
             "elapsed_ms": round(el * 1000, 1)}
+
+
+CONTEXT_LIMITS = {"32k": 32768, "128k": 131072, "512k": 524288}
+
+
+def measure_resident_context(tier: str, *, post_fn=None) -> dict:
+    """Time the admitted daily model on an isolated idle lease. Never load a model.
+
+    Calibrate the chat template with two tiny prompts. Count only responses
+    with exactly the requested prompt length and an explicit completion count.
+    Throughput includes prefill and the first token, as for the short probe.
+    """
+    from scaffold.gateway import vram_swap as swap
+    from scaffold.v4_governance import vram_broker as vb
+
+    limit = CONTEXT_LIMITS[tier]
+    model = "nanbeige4.3-3b"
+    base = _DEFAULT_ENDPOINTS["llama_swap"]
+    post = post_fn or _post_stream
+
+    def ready():
+        idle = vb.input_idle_seconds()
+        if (type(idle) not in (float, int) or not 60 <= idle < math.inf or vb.foreground_fullscreen() is not False
+                or swap.is_voice_priority_active() or resident_models(base) != [model]):
+            return False
+        free = (vb.sample_device_vram() or {}).get("free_mib")
+        return type(free) is int and free >= MIN_FREE_VRAM_MIB
+
+    def request(words, maximum):
+        if not ready():
+            raise swap.GpuBusy("idle conditions changed")
+        payload = {"model": model, "max_tokens": maximum, "stream": True, "temperature": 0,
+                   "stream_options": {"include_usage": True},
+                   "chat_template_kwargs": {"enable_thinking": False},
+                   "messages": [{"role": "user", "content":
+                                 "Read the filler first." + " A" * words + "\nCount from 1 to 40."}]}
+        return post(base + "/chat/completions", payload, 300.0)
+
+    try:
+        with swap.measurement_lock(model):
+            if MODEL_SEATS["daily_coexistence"]["license_gate_status"] != "cleared":
+                return _not_run("model clearance unavailable")
+            # A ready instance alone does not establish the size of its one active slot.
+            running = _http_get_json(base[:-3] + "/running", 3.0)["running"]
+            if len(running) != 1 or running[0]["model"] != model or running[0]["state"] != "ready":
+                return _not_run("dedicated resident unavailable")
+            args = running[0]["cmd"].split()
+            if (args.count("-m") != 1 or args[args.index("-m")+1] != "C:/hexGenieOS/models/Nanbeige4.3-3B-Q4_K_M.gguf"
+                    or args.count("-np") != 1 or args[args.index("-np")+1] != "1" or args.count("-c") != 1
+                    or int(args[args.index("-c")+1]) < limit or "--no-context-shift" not in args
+                    or args[args.index("--reasoning")+1] != "off"):
+                return _not_run("resident context or reasoning settings unsuitable")
+            calibration = [request(n, 1)["prompt_tokens"] for n in (8, 72)]
+            a, b = calibration
+            if type(a) is not int or type(b) is not int or not 8 <= a < 1024 or b - a != 64:
+                return _not_run("cannot establish template overhead")
+            target = limit - 16
+            result = request(target - (a - 8), 16)
+            n, prompt = result["completion_tokens"], result["prompt_tokens"]
+            first, elapsed = result["ttft_s"], result["elapsed_s"]
+            if (not ready() or type(prompt) is not int or prompt != target
+                    or type(n) is not int or not 0 < n <= 16 or result.get("finished") is not True
+                    or type(first) not in (int, float) or type(elapsed) not in (int, float)
+                    or not 0 <= first <= elapsed < math.inf or not 0 < elapsed <= 300):
+                return _not_run("full prompt or response could not be confirmed")
+            item = {"status": "MEASURED", "context_tokens": limit, "prompt_tokens": prompt,
+                    "completion_tokens": n, "max_tokens": 16, "tok_per_s": round(n / elapsed, 4),
+                    "elapsed_ms": round(elapsed * 1000, 1), "ttft_ms": round(first * 1000, 1),
+                    "measured_utc": _utc()}
+            for flag, name in (("-ctk", "cache_k"), ("-ctv", "cache_v")):
+                if flag in args and args[args.index(flag)+1] in ("f16", "q8_0", "q4_0"):
+                    item[name] = args[args.index(flag)+1]
+            return item
+    except (KeyError, IndexError, TypeError, AttributeError, ValueError, OverflowError, OSError, swap.GpuBusy, http.client.HTTPException):
+        return _not_run("resident timing unavailable")
 
 
 def _baseline(snapshot: dict, observed_workload: str | None) -> list[dict]:
@@ -237,6 +397,9 @@ def run_fit_trial(seats=None, *, live_probe: bool = False, vram_sampler=None, co
     """Build the fit table. ``observed_workload`` (idle|shell|shell+gcpu) labels the live snapshot
     as that baseline row; omitted, the six rows stay NOT_RUN (we cannot know the workload state)."""
     from scaffold.v4_governance import vram_broker as vb
+    if live_probe and seats is not None and any(sid not in MODEL_SEATS or seat != MODEL_SEATS[sid]
+                                                for sid, seat in seats.items()):
+        raise ValueError("live timing requires the configured roster")
     seats = MODEL_SEATS if seats is None else seats
     sampler = vram_sampler or vb.sample_device_vram
     consumers_fn = consumer_probe or vb.probe_gpu_consumers
@@ -247,32 +410,56 @@ def run_fit_trial(seats=None, *, live_probe: bool = False, vram_sampler=None, co
                 "fullscreen": fg_fn(), "sampled_utc": _utc()}
     free = gpu["free_mib"] if gpu else None
     servers = probe_local_servers(endpoints)
+    for srv in servers.values():
+        srv["resident"] = resident_models(srv["url"]) if srv["status"] == "SERVING" else None
     weights = discover_local_weights(weight_roots)
     post = post_fn or _post_stream
 
     out_seats: dict[str, dict] = {}
     for sid, seat in seats.items():
         paths = [w for w in weights if w["seat_hint"] == sid]
-        served = next(((n, s["url"], m) for n, s in servers.items() if s["status"] == "SERVING"
-                       for m in s["models"] if any(h in m.lower() for h in seat["match_hints"])), None)
+        advertised = [(n, s["url"], m) for n, s in servers.items() if s["status"] == "SERVING"
+                      for m in s["models"] if any(h in m.lower() for h in seat["match_hints"])]
+        resident = [row for row in advertised if row[2] in (servers[row[0]]["resident"] or ())]
+        # Discovery hints are useful for inventory. Only the actual named model can earn a speed.
+        served = next((row for row in resident if matches_trial_model(sid, row[2])), None)
         entry = {**seat, "on_disk": bool(paths), "weight_paths": [w["path"] for w in paths],
                  "weight_bytes": sum(w["size_bytes"] for w in paths),
-                 "server_status": "SERVING" if served else
+                 "server_status": "SERVING" if served else "RESIDENCY_UNCONFIRMED" if advertised else
                  ("NOT_SERVING" if any(s["status"] == "SERVING" for s in servers.values()) else "NO_SERVER_REACHABLE"),
                  "endpoint": served[1] if served else None,
                  "served_model": served[2] if served else None}
         seat_min_free = max(MIN_FREE_VRAM_MIB, int(seat.get("min_free_vram_mib") or 0))
         reason = (f"licence gate {seat['license_gate_status']}" if seat["license_gate_status"] != "cleared"
                   else "weights not on disk" if not paths
+                  else "on_demand_only: exceeds safe VRAM ceiling" if live_probe and resident and seat.get("policy") == "on_demand_only"
+                  else "model advertised without a confirmed resident instance" if advertised and not served
                   else "no local server is serving this seat" if not served
                   else "live_probe not requested" if not live_probe
                   else "foreground_unknown: yield to foreground work (B7)" if snapshot["fullscreen"] is None
                   else "foreground_busy: yield to foreground work (B7)" if snapshot["fullscreen"] is True
-                  else "on_demand_only: exceeds safe VRAM ceiling" if seat.get("policy") == "on_demand_only"
                   else "free VRAM unknown" if free is None
                   else f"free VRAM {free} MiB below {seat_min_free} MiB watermark" if free < seat_min_free
+                  else "embedding models cannot answer a chat timing probe" if sid == "local_embeddings"
                   else None)
-        short = _timing_probe(served[1], served[2], post) if reason is None else _not_run(reason)
+        if reason is None:
+            from scaffold.gateway.vram_swap import GpuBusy, measurement_lock
+            try:
+                with measurement_lock(served[2]):
+                    if served[2] not in (resident_models(served[1]) or ()):
+                        short = _not_run("resident instance changed before probe")
+                    elif fg_fn() is not False:
+                        short = _not_run("foreground changed before probe")
+                    elif seat.get("night_or_idle_only") and not _night_or_idle():
+                        short = _not_run("night_or_idle_only: trial requires idle time or night")
+                    elif (sampler() or {}).get("free_mib", 0) < seat_min_free:
+                        short = _not_run("free VRAM changed before probe")
+                    else:
+                        short = _timing_probe(served[1], served[2], post)
+            except (GpuBusy, OSError):
+                short = _not_run("GPU lease unavailable")
+        else:
+            short = _not_run(reason)
         nr = _not_run(reason or "needs a controlled long-context load; short probe only")
         entry["measurements"] = {"32k": nr, "128k": nr, "512k": nr, "peak_vram_mib": nr, "short_probe": short}
         entry["status"] = "MEASURED" if short["status"] == "MEASURED" else "NOT_RUN"
@@ -292,7 +479,8 @@ def select_seat_for_task(fit_table: dict, *, role: str, context_tokens: int = 81
                          foreground_busy: bool = False, is_idle_or_night: bool = False,
                          allow_on_demand: bool = False) -> dict:
     """Deterministic gate; returns {allowed, seat_id, model, endpoint, reason, watermark_ok}."""
-    table = (fit_table or {}).get("seats") or {}
+    table = fit_table.get("seats") if isinstance(fit_table, dict) else None
+    table = table if isinstance(table, dict) else {}
     sid = next((k for k in MODEL_SEATS if role == k or role in MODEL_SEATS[k].get("roles", [])), None)
     watermark_ok = free_vram_mib >= MIN_FREE_VRAM_MIB
     res = {"allowed": False, "seat_id": sid, "model": None, "endpoint": None, "reason": "",
@@ -300,10 +488,15 @@ def select_seat_for_task(fit_table: dict, *, role: str, context_tokens: int = 81
     if sid is None:
         res["reason"] = f"unknown role {role!r}"
         return res
-    _RUNTIME_KEYS = ("endpoint", "served_model", "server_status", "status", "measurements", "on_disk", "weight_paths", "weight_bytes")
-    raw_row = table.get(sid, {}) if isinstance(table.get(sid), dict) else {}
-    seat = {**MODEL_SEATS[sid], **{k: raw_row[k] for k in _RUNTIME_KEYS if k in raw_row}}
-    res["model"], res["endpoint"] = seat.get("model"), seat.get("endpoint")
+    seat = MODEL_SEATS[sid]
+    res["model"] = seat["model"]
+    row = table.get(sid)
+    if isinstance(row, dict) and row.get("endpoint") is not None:
+        try:
+            res["endpoint"] = _model_base(row["endpoint"])
+        except PermissionError:
+            res["reason"] = "invalid local model endpoint"
+            return res
     if seat.get("license_gate_status", "cleared") != "cleared" or seat.get("drafter_license_cleared") is False:
         res["reason"] = f"licence gate: {seat.get('license_gate_status')}"
     elif foreground_busy:
@@ -324,8 +517,43 @@ def select_seat_for_task(fit_table: dict, *, role: str, context_tokens: int = 81
 
 
 # -- CLI ----------------------------------------------------------------------------------------
+def saved_trial(table: dict) -> dict:
+    """Keep recorded performance in the image, without the workstation inventory.
+
+    Endpoints, model paths, process names and probe diagnostics are local observations.
+    The scheduler and UI must not mistake them for services on the booted machine.
+    """
+    from datetime import datetime, timezone
+    from scaffold.v4_governance.vram_broker import model_seat_summary
+
+    public = model_seat_summary(table)
+    public["schema_version"] = public.pop("schema")
+    recorded = datetime.fromisoformat(table["generated_utc"])
+    if recorded.tzinfo is None:
+        raise ValueError("trial timestamp needs a UTC offset")
+    public.update(generated_utc=recorded.astimezone(timezone.utc).isoformat(),
+                  live_probe=table.get("live_probe") is True, min_free_vram_mib=MIN_FREE_VRAM_MIB,
+                  safe_vram_ceiling_gib=SAFE_VRAM_CEILING_GIB)
+    for key, seat in public["seats"].items():
+        if seat["status"] == "NOT_RUN":
+            raw = table["seats"].get(key)
+            if seat["license_gate_status"] != "cleared":
+                reason = "artifact review pending"
+            elif isinstance(raw, dict) and raw.get("on_disk") is False:
+                reason = "weights absent at the time of the trial"
+            elif isinstance(raw, dict) and raw.get("server_status") == "RESIDENCY_UNCONFIRMED":
+                reason = "model advertised without a confirmed resident instance"
+            else:
+                reason = "no verified short timing"
+            seat["reason"] = reason
+    return public
+
+
 def write_table(table: dict, path: str | Path | None = None) -> Path:
-    p = Path(path) if path else _REPO_ROOT / DEFAULT_TABLE_PATH
+    default = _REPO_ROOT / DEFAULT_TABLE_PATH
+    p = Path(path) if path else default
+    if p.resolve() == default.resolve() or (p.exists() and default.exists() and p.samefile(default)):
+        table = saved_trial(table)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(table, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return p

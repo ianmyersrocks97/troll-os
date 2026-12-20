@@ -356,7 +356,9 @@ def test_validate_strata_base_and_unload_strata():
     assert req.data == b"{}"
 
 
-def test_exclusive_strata_session_order_fail_closed_and_restore(tmp_path):
+def test_exclusive_strata_session_order_fail_closed_and_restore(tmp_path, monkeypatch):
+    monkeypatch.setattr(vram_swap, "_foreground_busy", lambda: False)
+    monkeypatch.setattr(vram_swap, "check_vram_watermark", lambda **kw: {"granted": True})
     calls: list[str] = []
 
     with mock.patch.object(vram_swap, "unload_lmstudio", side_effect=lambda: calls.append("lmstudio-unload") or ""), \

@@ -103,13 +103,27 @@ class LmsCommands(unittest.TestCase):
                 mock.patch.object(vram_swap.Path, "home", return_value=Path(tmp)):
             self.assertIsNone(vram_swap.find_lms())
 
-    def test_unload_all(self):
-        proc = SimpleNamespace(returncode=0, stdout="unloaded", stderr="")
-        with mock.patch.object(vram_swap, "find_lms", return_value=Path("lms.exe")), \
-                mock.patch.object(vram_swap.subprocess, "run", return_value=proc) as run:
-            vram_swap.unload_lmstudio()
-        run.assert_called_once_with([str(Path("lms.exe")), "unload", "--all"],
-                                    capture_output=True, text=True, check=False)
+    def test_unload_only_identified_restorable_model(self):
+        name = "openai/gpt-oss-20b"
+        model = dict(identifier=name, modelKey=name, contextLength=8192, parallel=4, selectedVariant=name + "@mxfp4",
+                     status="idle", queued=0, engineConfigFileEnabled=False, ttlMs=None)
+        with mock.patch.object(vram_swap, "_foreground_busy", return_value=False), \
+                mock.patch.object(vram_swap, "_run_lms", side_effect=[json.dumps([model]), "ok"]) as cli:
+            self.assertEqual(vram_swap.unload_lmstudio(), "ok")
+            self.assertEqual(cli.call_args_list, [mock.call("ps", "--json"), mock.call("unload", name)])
+        for unexpected in ("broken", "null", "{}", [model, model], [dict(model, identifier="other")],
+                           [dict(model, modelKey="different")], [dict(model, contextLength=4096)],
+                           [dict(model, parallel=1)], [dict(model, queued=1)], [dict(model, status="working")],
+                           [dict(model, ttlMs=5000)], [dict(model, selectedVariant="changed")],
+                           [dict(model, engineConfigFileEnabled=True)]):
+            text = unexpected if isinstance(unexpected, str) else json.dumps(unexpected)
+            with mock.patch.object(vram_swap, "_run_lms", return_value=text) as cli:
+                with self.assertRaises(vram_swap.GpuBusy):
+                    vram_swap.unload_lmstudio()
+                cli.assert_called_once_with("ps", "--json")
+        with mock.patch.object(vram_swap, "_run_lms", return_value="[]") as cli:
+            self.assertIs(vram_swap.unload_lmstudio(), False)
+            cli.assert_called_once_with("ps", "--json")
 
     def test_restore_incumbent_exact_flags(self):
         proc = SimpleNamespace(returncode=0, stdout="loaded", stderr="")
@@ -169,6 +183,7 @@ class ExclusiveSession(unittest.TestCase):
             return ""
 
         self.patches = [
+            mock.patch.object(vram_swap, "_foreground_busy", return_value=False),
             mock.patch.object(vram_swap, "unload_lmstudio", side_effect=lmstudio_unload),
             mock.patch.object(vram_swap, "unload_llama_swap", side_effect=swap_unload),
             mock.patch.object(vram_swap, "restore_lmstudio", side_effect=lmstudio_restore),
@@ -282,6 +297,9 @@ class WatermarkIntegration(unittest.TestCase):
         from scaffold.v4_governance import vram_broker
         snap = mock.patch.object(vram_broker.VramBroker, "snapshot", lambda b: {
             "device": b._sample(), "idle_s": 999.0, "fullscreen": False, "sampled_utc": 0.0})
+        foreground = mock.patch.object(vram_swap, "_foreground_busy", return_value=False)
+        foreground.start()
+        self.addCleanup(foreground.stop)
         snap.start()
         self.addCleanup(snap.stop)
 

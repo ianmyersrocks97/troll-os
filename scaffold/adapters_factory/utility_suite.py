@@ -17,6 +17,7 @@ import base64
 from datetime import datetime, timedelta, timezone
 import difflib
 import hashlib
+from importlib.metadata import PackageNotFoundError, version
 import math
 import os
 from pathlib import Path
@@ -27,13 +28,7 @@ from typing import Any
 import zipfile
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-import sympy as sp
-from sympy.parsing.sympy_parser import (
-    implicit_multiplication_application,
-    parse_expr,
-    standard_transformations,
-)
-
+from scaffold.expression_math import evaluate_expression, symbolic_calculus
 from scaffold.adapters_factory.media_3d import (
     UnsafeMediaPathError,
     confine_path,
@@ -44,6 +39,12 @@ from scaffold.adapters_factory.media_3d import (
 CHARTER_SECTION = "§12"
 HANDSFREE_LEVEL = "H2"
 DATA_CLASS_MAX = "P1"
+
+# Inspect distribution metadata without loading the solver on unrelated routes.
+try:
+    _SYMPY_VERSION = version("sympy")
+except PackageNotFoundError:
+    _SYMPY_VERSION = "unavailable"
 
 REGISTRY_ENTRY: dict[str, Any] = {
     "id": "adapters_factory.utility_suite",
@@ -57,7 +58,7 @@ REGISTRY_ENTRY: dict[str, Any] = {
     "risk_tier": 0,
     "tools": {
         "sympy": {
-            "version": getattr(sp, "__version__", "1.14.0"),
+            "version": _SYMPY_VERSION,
             "license": "BSD-3-Clause",
             "mode": "in-process",
         },
@@ -79,121 +80,6 @@ def _utc_now_iso() -> str:
 # ---------------------------------------------------------------------------
 # 1. SymPy 1.14.0 Calculator, Symbolic Calculus & Financial Math
 # ---------------------------------------------------------------------------
-
-_ALLOWED_SYMPY_LOCALS: dict[str, Any] = {
-    "pi": sp.pi,
-    "E": sp.E,
-    "e": sp.E,
-    "I": sp.I,
-    "oo": sp.oo,
-    "sqrt": sp.sqrt,
-    "sin": sp.sin,
-    "cos": sp.cos,
-    "tan": sp.tan,
-    "asin": sp.asin,
-    "acos": sp.acos,
-    "atan": sp.atan,
-    "sinh": sp.sinh,
-    "cosh": sp.cosh,
-    "tanh": sp.tanh,
-    "exp": sp.exp,
-    "log": sp.log,
-    "ln": sp.log,
-    "abs": sp.Abs,
-    "Abs": sp.Abs,
-    "factorial": sp.factorial,
-    "floor": sp.floor,
-    "ceiling": sp.ceiling,
-    "Rational": sp.Rational,
-    "x": sp.Symbol("x"),
-    "y": sp.Symbol("y"),
-    "z": sp.Symbol("z"),
-    "t": sp.Symbol("t"),
-}
-
-_FORBIDDEN_EXPR_RE = re.compile(r"__|import|exec|eval|open|lambda|getattr|setattr|class|globals|locals", re.IGNORECASE)
-_SYMPY_TRANSFORMS = standard_transformations + (implicit_multiplication_application,)
-
-
-_SYMPY_SAFE_GLOBALS: dict[str, Any] = {
-    "__builtins__": {},
-    "Integer": sp.Integer,
-    "Float": sp.Float,
-    "Rational": sp.Rational,
-    "Symbol": sp.Symbol,
-    "Function": sp.Function,
-}
-
-
-def _safe_parse_sympy(expression: str) -> sp.Expr:
-    expr_str = str(expression or "").strip()
-    if not expr_str or len(expr_str) > 512:
-        raise ValueError("expression must be 1..512 characters")
-    if _FORBIDDEN_EXPR_RE.search(expr_str):
-        raise ValueError("expression contains forbidden identifier")
-    return parse_expr(
-        expr_str,
-        local_dict=dict(_ALLOWED_SYMPY_LOCALS),
-        global_dict=dict(_SYMPY_SAFE_GLOBALS),
-        transformations=standard_transformations,
-        evaluate=True,
-    )
-
-
-def evaluate_expression(expression: str, *, precision: int = 12) -> dict[str, Any]:
-    """Safely evaluate arithmetic/scientific expressions with SymPy 1.14.0."""
-    expr = _safe_parse_sympy(expression)
-    simplified = sp.simplify(expr)
-    if simplified in (sp.zoo, sp.nan, sp.oo, -sp.oo):
-        raise ZeroDivisionError(f"domain/singularity error evaluating {expression!r}: {simplified}")
-    numeric_eval = simplified.evalf(int(precision))
-    if numeric_eval.is_number and numeric_eval.is_real is False:
-        raise ValueError(f"non-real domain result for {expression!r}: {numeric_eval}")
-    numeric_float = float(numeric_eval) if numeric_eval.is_number else None
-    return {
-        "expression": expression,
-        "exact": str(simplified),
-        "numeric_str": str(numeric_eval),
-        "numeric": numeric_float,
-        "precision": int(precision),
-        "sympy_version": sp.__version__,
-    }
-
-
-def symbolic_calculus(
-    expression: str,
-    operation: str,
-    *,
-    variable: str = "x",
-) -> dict[str, Any]:
-    """Evaluate symbolic diff, integrate, simplify, solve, factor, or expand via SymPy."""
-    if variable not in {"x", "y", "z", "t"}:
-        raise ValueError(f"unsupported variable {variable!r}; use one of x, y, z, t")
-    var = sp.Symbol(variable)
-    expr = _safe_parse_sympy(expression)
-    op = str(operation).strip().lower()
-    if op == "diff":
-        res: Any = sp.diff(expr, var)
-    elif op == "integrate":
-        res = sp.integrate(expr, var)
-    elif op == "simplify":
-        res = sp.simplify(expr)
-    elif op == "expand":
-        res = sp.expand(expr)
-    elif op == "factor":
-        res = sp.factor(expr)
-    elif op == "solve":
-        res = sp.solve(expr, var)
-    else:
-        raise ValueError(f"unsupported symbolic operation: {operation!r}")
-    return {
-        "expression": expression,
-        "operation": op,
-        "variable": variable,
-        "result": [str(r) for r in res] if isinstance(res, list) else str(res),
-        "sympy_version": sp.__version__,
-    }
-
 
 def compute_loan_amortization(
     principal: float,

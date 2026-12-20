@@ -175,6 +175,8 @@ def build_router(ctx: dict[str, Any]) -> APIRouter:
             return {"ok": True, "mode": "expression", "result": result}
         except TimeoutError as exc:
             raise HTTPException(status_code=408, detail=str(exc)) from exc
+        except (RuntimeError, OSError):
+            raise HTTPException(status_code=503, detail="Calculator is unavailable.") from None
         except (KeyError, ValueError, TypeError, ZeroDivisionError, OverflowError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 

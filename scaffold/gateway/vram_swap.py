@@ -11,7 +11,9 @@ CLI (read-only unless you ask for a change):
   python -m scaffold.gateway.vram_swap restore    # reload the incumbent openai/gpt-oss-20b
 """
 import contextlib
+import functools
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -131,8 +133,22 @@ def _run_lms(*args):
 
 
 def unload_lmstudio():
-    """Evict every model LM Studio holds, so the incumbent no longer owns VRAM."""
-    return _run_lms("unload", "--all")
+    """Unload exactly the restorable tenant. False means there was nothing to restore."""
+    try:
+        rows = json.loads(_run_lms("ps", "--json"))
+    except ValueError as exc:
+        raise GpuBusy("LM Studio inventory is unavailable") from exc
+    if rows == []:
+        return False
+    if (not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict)
+            or rows[0].get("identifier") != INCIDENT_MODEL or rows[0].get("modelKey") != INCIDENT_MODEL
+            or rows[0].get("contextLength") != INCIDENT_CONTEXT or rows[0].get("parallel") != INCIDENT_PARALLEL
+            or rows[0].get("selectedVariant") != INCIDENT_MODEL + "@mxfp4"
+            or rows[0].get("status") != "idle" or rows[0].get("queued") != 0
+            or rows[0].get("ttlMs") is not None or rows[0].get("engineConfigFileEnabled") is not False):
+        raise GpuBusy("LM Studio has a different tenant or configuration")
+    _check_priority()
+    return _run_lms("unload", INCIDENT_MODEL)
 
 
 def restore_lmstudio(model=INCIDENT_MODEL, context_length=INCIDENT_CONTEXT, parallel=INCIDENT_PARALLEL):
@@ -202,6 +218,104 @@ def _write_evidence(session, stamp, evidence_dir=None):
     return path
 
 
+class GpuBusy(RuntimeError):
+    """A concurrent request must not unload or restore another session's model."""
+
+
+_GPU_RESOURCE = "HexGenieOS-GPU0-v1"
+
+
+@contextlib.contextmanager
+def tenant_lock():
+    """One nonblocking lease for GPU swaps and timing probes, including other processes.
+
+    Windows keeps a named object alive for the lifetime of its handle. The last
+    handle closes automatically on process exit. On POSIX use a per-user file
+    lock with the same lifetime, never an existence test for a stale PID file.
+    """
+    if is_voice_priority_active():
+        raise GpuBusy("voice priority is active")
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        api = ctypes.WinDLL("kernel32", use_last_error=True)
+        create = api.CreateEventW
+        create.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR)
+        create.restype = wintypes.HANDLE
+        close = api.CloseHandle
+        close.argtypes = (wintypes.HANDLE,)
+        close.restype = wintypes.BOOL
+        ctypes.set_last_error(0)
+        handle = create(None, True, False, "Local\\" + _GPU_RESOURCE)
+        error = ctypes.get_last_error()
+        if not handle:
+            raise ctypes.WinError(error)
+        try:
+            if error == 183:  # ERROR_ALREADY_EXISTS
+                raise GpuBusy("GPU tenant is already active")
+            yield
+        finally:
+            close(handle)
+    else:
+        import fcntl
+
+        base = Path(os.environ.get("XDG_RUNTIME_DIR") or Path.home() / ".local/state/hexgenie")
+        base.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(base / (_GPU_RESOURCE + ".lock"), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        try:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise GpuBusy("GPU tenant is already active") from exc
+            yield
+        finally:
+            os.close(fd)
+
+
+def _foreground_busy():
+    from scaffold.v4_governance.vram_broker import foreground_fullscreen
+    return foreground_fullscreen() is not False
+
+
+def _check_priority():
+    # Baseline telemetry and unloading can take seconds. Check again before
+    # changing the desktop and immediately before handing control to a worker.
+    if _foreground_busy():
+        raise GpuBusy("foreground fullscreen or unknown")
+    if is_voice_priority_active():
+        raise GpuBusy("voice priority is active")
+
+
+_batch = threading.local()
+
+
+@contextlib.contextmanager
+def measurement_lock(model):
+    """A worker may time its own resident model. All other probes need a new lease."""
+    if model and getattr(_batch, "target", None) == model:
+        _check_priority()
+        yield
+    else:
+        with tenant_lock():
+            yield
+
+
+def _exclusive(session):
+    @functools.wraps(session)
+    @contextlib.contextmanager
+    def guarded(*args, **kwargs):
+        with tenant_lock():
+            with session(*args, **kwargs) as state:
+                _batch.target = state["target_model"]
+                try:
+                    yield state
+                finally:
+                    del _batch.target
+    return guarded
+
+
+@_exclusive
 @contextlib.contextmanager
 def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent=True,
                           swap_base=SWAP_BASE, evidence_dir=None):
@@ -227,9 +341,10 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
         "voice_slice_preserved": True,  # M6 / §10.7: CPU voice slice is never evicted
         "voice_slice": dict(VOICE_COMPUTE_POLICY),
     }
+    _check_priority()
+    had_incumbent = unload_lmstudio() is not False
+    session["events"].append("lmstudio-unloaded" if had_incumbent else "lmstudio-empty")
     try:
-        unload_lmstudio()
-        session["events"].append("lmstudio-unloaded")
         unload_llama_swap(swap_base)
         session["events"].append("llama-swap-unloaded")
         after = _wait_for_free(min_free_mib)
@@ -244,6 +359,11 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
         if not watermark.get("granted"):
             session["fail_closed"] = True
             raise RuntimeError(f"VRAM watermark denied for {target_model}: {watermark.get('reason')}")
+        try:
+            _check_priority()
+        except GpuBusy:
+            session["fail_closed"] = True
+            raise
         yield session
     finally:
         try:
@@ -251,7 +371,7 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
             session["events"].append("llama-swap-unloaded-finally")
         except Exception as exc:  # noqa: BLE001 - record, never mask the body/fail-closed error
             session["unload_error"] = repr(exc)
-        if restore_incumbent:
+        if restore_incumbent and had_incumbent:
             try:
                 restore_lmstudio()
                 session["events"].append("lmstudio-restored")
@@ -265,6 +385,7 @@ def exclusive_gpu_session(target_model, *, min_free_mib=10000, restore_incumbent
         _write_evidence(session, stamp, evidence_dir)
 
 
+@_exclusive
 @contextlib.contextmanager
 def exclusive_strata_session(target_model="strata-heavy", *, min_free_mib=10000,
                              restore_incumbent=True, swap_base=SWAP_BASE,
@@ -295,9 +416,10 @@ def exclusive_strata_session(target_model="strata-heavy", *, min_free_mib=10000,
         "voice_slice_preserved": True,  # M6 / §10.7: CPU voice slice is never evicted
         "voice_slice": dict(VOICE_COMPUTE_POLICY),
     }
+    _check_priority()
+    had_incumbent = unload_lmstudio() is not False
+    session["events"].append("lmstudio-unloaded" if had_incumbent else "lmstudio-empty")
     try:
-        unload_lmstudio()
-        session["events"].append("lmstudio-unloaded")
         unload_llama_swap(swap_base)
         session["events"].append("llama-swap-unloaded")
         after = _wait_for_free(min_free_mib)
@@ -306,6 +428,16 @@ def exclusive_strata_session(target_model="strata-heavy", *, min_free_mib=10000,
             session["fail_closed"] = True
             raise RuntimeError(f"only {after['free_mib']} MiB free after unload, "
                                f"need {min_free_mib} MiB for {target_model}")
+        watermark = check_vram_watermark(need_mib=min_free_mib, min_free_mib=2048, sample=after)
+        session["vram_watermark_check"] = watermark
+        if not watermark.get("granted"):
+            session["fail_closed"] = True
+            raise RuntimeError(f"VRAM watermark denied for {target_model}: {watermark.get('reason')}")
+        try:
+            _check_priority()
+        except GpuBusy:
+            session["fail_closed"] = True
+            raise
         yield session
     finally:
         try:
@@ -318,7 +450,7 @@ def exclusive_strata_session(target_model="strata-heavy", *, min_free_mib=10000,
             session["events"].append("llama-swap-unloaded-finally")
         except Exception as exc:  # noqa: BLE001
             session["unload_error"] = repr(exc)
-        if restore_incumbent:
+        if restore_incumbent and had_incumbent:
             try:
                 restore_lmstudio()
                 session["events"].append("lmstudio-restored")
@@ -359,12 +491,13 @@ def main(argv=None):
     if command == "status":
         print(json.dumps(status(), indent=2))
         return 0
-    if command == "unload":
-        print(json.dumps({"lmstudio": unload_lmstudio(),
-                          "llama_swap": unload_llama_swap().decode("utf-8", "replace")}, indent=2))
-        return 0
-    if command == "restore":
-        print(json.dumps({"lmstudio": restore_lmstudio(), "vram": sample_vram_mib()}, indent=2))
+    if command in ("unload", "restore"):
+        with tenant_lock():
+            if command == "unload":
+                result = {"lmstudio": unload_lmstudio(), "llama_swap": unload_llama_swap().decode("utf-8", "replace")}
+            else:
+                result = {"lmstudio": restore_lmstudio(), "vram": sample_vram_mib()}
+            print(json.dumps(result, indent=2))
         return 0
     print("usage: python -m scaffold.gateway.vram_swap [status|unload|restore]", file=sys.stderr)
     return 2

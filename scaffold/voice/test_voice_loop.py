@@ -574,8 +574,10 @@ def test_process_audio_wav_free_text_and_echo_through_stt(stt, say, tts):
 
 
 # --------------------------------------------------------------------------- M6 / §10.7 voice slice
-def test_vram_swap_voice_slice_preserved(tmp_path):
+def test_vram_swap_voice_slice_preserved(tmp_path, monkeypatch):
     import vram_swap
+    monkeypatch.setattr(vram_swap, "_foreground_busy", lambda: False)
+    monkeypatch.setattr(vram_swap, "check_vram_watermark", lambda **kw: {"granted": True})
     assert vram_swap.VOICE_COMPUTE_POLICY == {"device": "cpu", "reserved_vram_mib": 0, "swappable": False}
     sl = vram_swap.voice_reserved_slice()
     assert sl["voice_slice_preserved"] is True and sl["device"] == "cpu" and sl["swappable"] is False
@@ -593,8 +595,11 @@ def test_vram_swap_voice_slice_preserved(tmp_path):
                (("unload_lmstudio", ""), ("unload_llama_swap", b""), ("restore_lmstudio", ""),
                 ("unload_strata", b""))]
     with patches[0], patches[1], patches[2], patches[3]:
-        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples), \
-                vram_swap.enter_voice_priority():
+        with vram_swap.enter_voice_priority(), pytest.raises(vram_swap.GpuBusy, match="voice"):
+            with vram_swap.exclusive_gpu_session("big-vision", evidence_dir=tmp_path / "blocked"):
+                pytest.fail("voice must take precedence")
+        assert not (tmp_path / "blocked").exists()
+        with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=samples):
             with vram_swap.exclusive_gpu_session("big-vision", evidence_dir=tmp_path / "a") as session:
                 assert session["voice_slice_preserved"] is True
         with mock.patch.object(vram_swap, "sample_vram_mib", side_effect=list(samples)):

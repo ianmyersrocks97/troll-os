@@ -824,3 +824,35 @@ def test_currency_overflow_and_non_finite_return_400_never_500(tmp_path: Path):
         for payload in bad_payloads:
             r = client.post("/api/f13/utils/currency", headers=AUTH_USER, json=payload)
             assert r.status_code == 400, f"expected 400 for {payload!r}, got {r.status_code}: {r.text}"
+
+
+def test_calculator_ready_includes_solver_but_no_cad_engine():
+    """No request is sent. Reading EOF after ready must leave the solver preloaded."""
+    import subprocess
+    import sys
+
+    from scaffold.expression_math import evaluate_expression as shared_evaluator
+
+    assert shared_evaluator is utility_suite.evaluate_expression
+    script = f13_utils_ext._CALC_WORKER_SCRIPT + (
+        "assert 'sympy' in sys.modules and 'sympy.parsing.sympy_parser' in sys.modules\n"
+        "assert not {'trimesh', 'manifold3d', 'scipy.spatial'}.intersection(sys.modules)\n"
+    )
+    result = subprocess.run([sys.executable, "-B", "-c", script],
+                            cwd=Path(__file__).resolve().parents[2], input="", text=True,
+                            capture_output=True, timeout=90)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ['{"ready": true}']
+
+
+def test_calculator_startup_failure_is_a_sanitized_503(tmp_path, monkeypatch):
+    app, _, _ = _make_test_app(tmp_path)
+
+    def unavailable():
+        raise RuntimeError("private startup diagnostics")
+
+    monkeypatch.setattr(f13_utils_ext._CALC_WORKER, "_ensure_started", unavailable)
+    with TestClient(app) as client:
+        response = client.post("/api/f13/utils/calc", headers=AUTH_USER, json={"expression": "6*7"})
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Calculator is unavailable."}

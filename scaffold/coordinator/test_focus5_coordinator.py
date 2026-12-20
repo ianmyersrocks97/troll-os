@@ -283,3 +283,45 @@ def test_focus5_coach_ambient_audit_maintenance_and_laya(tmp_path: Path):
         },
     )
     assert bad_laya.status_code == 400
+
+
+@pytest.mark.parametrize("reset,resume", [
+    ("stop", "system/clear-stop"),
+    ("profiles/guest/enter", "profiles/guest/exit"),
+])
+@pytest.mark.parametrize("path,body,feature", [
+    ("tutor/lesson", {}, "scaffold.learning.tutor_engine"),
+    ("learning/optimize", {}, "scaffold.learning.recursive_loop"),
+    ("learning/rollback", {}, "scaffold.learning.recursive_loop"),
+    ("audio/edl", {"action": "render"}, "scipy.signal"),
+])
+def test_late_feature_import_cannot_resume_after_reset(tmp_path, monkeypatch, reset, resume, path, body, feature):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+    from scaffold.coordinator import server
+
+    started, allow_finish = threading.Event(), threading.Event()
+
+    def delayed(name):
+        assert name == feature
+        started.set()
+        assert allow_finish.wait(30)
+        # No attributes. The handler must discard the result without using it.
+        return object()
+
+    with _client(tmp_path) as client, ThreadPoolExecutor(1) as pool:
+        monkeypatch.setattr(server, "importlib", SimpleNamespace(import_module=delayed))
+        user = _hdrs("u-tok")
+        assert client.post("/api/" + path, json=body, headers=_hdrs("h-tok")).status_code == 403
+        assert not started.is_set()
+        first = pool.submit(client.post, "/api/" + path, json=body, headers=user)
+        try:
+            assert started.wait(15)
+            assert client.post("/api/" + reset, json={}, headers=user).status_code == 200
+            assert client.post("/api/" + resume, json={}, headers=user).status_code == 200
+        finally:
+            allow_finish.set()
+        reply = first.result(timeout=10)
+        assert reply.status_code == 409
+        assert reply.json() == {"detail": "Session changed during feature setup"}
