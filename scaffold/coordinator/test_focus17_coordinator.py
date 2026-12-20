@@ -1050,8 +1050,12 @@ try {
     if (url.origin !== origin) { out.unexpected.push(req.url()); return route.abort() }
     if (url.pathname.startsWith('/api/')) log.push(req.method() + ' ' + url.pathname)
     if (url.pathname === '/api/profiles/switch' && switchGate) {
+      // Claim this response before yielding. The test may release it before fetch completes.
+      const barrier = switchGate
+      switchGate = null
       const response = await route.fetch()
-      await switchGate.promise
+      if (response.status() !== 200) throw Error('profile switch did not succeed')
+      await barrier.promise
       await route.fulfill({ response })
       switchDone = true
       return
@@ -1090,20 +1094,26 @@ try {
   out.navigate = reps(mark)
   // a real profile switch (client.profileSwitch -> onProfileChange) lands while the motion place is shown
   await go('profiles', '#s6-profiles')
+  const loaded = page.waitForResponse(r => r.url() === origin + '/api/profiles' && r.request().method() === 'GET')
   await page.locator('#s6-profiles button', { hasText: 'Refresh profiles' }).click()
-  await page.waitForFunction(() => document.querySelectorAll('#hgProfileSelect option').length >= 2)
-  const target = await page.evaluate(() => [...document.querySelectorAll('#hgProfileSelect option')].map((o) => o.value).find((v) => v !== document.querySelector('#hgProfileSelect').value))
+  const { profiles, active_profile } = await (await loaded).json()
+  // The offline placeholder list can already have three entries. Only the real IDs are valid.
+  const target = profiles.find(p => p.id !== active_profile.id)?.id
+  if (!target) throw Error('expected the second household profile')
+  await page.waitForFunction(id => [...document.querySelectorAll('#hgProfileSelect option')].some(o => o.value === id), target)
   await page.locator('#hgProfileSelect').selectOption(target)
   let open; switchGate = { promise: new Promise((r) => { open = r }) }
-  const before = log.length
+  const requested = page.waitForRequest(r => r.url() === origin + '/api/profiles/switch' && r.method() === 'POST')
   await page.locator('#s6-profiles button', { hasText: 'Switch profile' }).click()
-  while (!log.slice(before).includes('POST /api/profiles/switch')) await sleep(20)
+  if ((await requested).postDataJSON().profile_id !== target) throw Error('wrong profile selected')
   await go('motionstudio')
   mark = log.length
   await pick()
-  open(); switchGate = null
-  while (!switchDone) await sleep(20)
+  const switched = page.waitForResponse(r => r.url() === origin + '/api/profiles/switch' && r.request().method() === 'POST')
+  open()
+  if ((await (await switched).json()).active_profile.id !== target) throw Error('profile did not change')
   await sleep(300)
+  if (!switchDone) throw Error('switch was not intercepted')
   await release(); await sleep(800)
   out.profile = reps(mark)
   out.repsState = await page.locator('#hgF17MotionReps').getAttribute('data-state')

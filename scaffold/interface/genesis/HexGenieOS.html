@@ -712,6 +712,25 @@ button.danger:enabled:hover,button.danger:focus-visible{color:var(--void);backgr
 .photo-name input{max-width:none;flex:1 1 60%}
 .photo-limit:empty{display:none}
 .photo-tool-edit summary,.photo-versions summary{color:var(--accent);cursor:pointer;padding:.3em 0}
+
+#hgProfessions .pro-picker,#hgProfessions .pro-fields label{display:grid;gap:.4em;min-width:0}
+#hgProfessions .pro-picker{color:var(--gold);letter-spacing:.04em}
+#hgProfessions .pro-fields{display:grid;gap:1em;padding-block:1em;border-top:1px dashed var(--line);margin-top:1.25em}
+#hgProfessions :is(input,textarea,select){display:block;width:100%;padding:.6em .7em;border:1px solid var(--edge);background:var(--void);color:var(--ink);min-height:2.9em;line-height:1.5}
+#hgProfessions input[type=color]{width:min(12em,100%);height:3.2em;cursor:pointer}
+#hgProfessions button{min-height:44px}
+#hgProfessions .pro-fields span{color:var(--muted)}
+#hgProfessions details{margin-block:1em}
+#hgProfessions table{table-layout:fixed;border-collapse:collapse;width:100%;margin:.8em 0}
+#hgProfessions :is(th,td){text-align:left;border-bottom:1px solid var(--line);vertical-align:top;padding:.5em .25em}
+#hgProfessions th{color:var(--accent)}
+#hgProResult:not(:empty){border-top:1px solid var(--accent);margin-top:.8em;outline-offset:.2em}
+#hgProResult :is(canvas,img){display:block;width:100%;max-width:46em;margin:.8em auto}
+#hgProResult canvas{background:#11232a}
+#hgProResult blockquote{margin:.6em 0;padding-inline-start:1.2em;border-inline-start:3px solid var(--accent)}
+#hgProResult :is(ul,ol){padding-inline-start:1.7em}
+#hgProResult li{margin:.5em 0}
+@media(max-width:460px){#hgProfessions .row button{flex-grow:1}}
 </style>
 <body>
 <header>
@@ -20468,6 +20487,762 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			})
 		};
 	}
+	// interface/genesis/photo-settings.mjs
+	var PHOTO = {
+		status: "proposed",
+		input: {
+			maxBytes: 41943040,
+			maxSide: 12e3,
+			maxPixels: 5e7,
+			batchFiles: 200,
+			batchBytes: 629145600
+		},
+		output: {
+			maxSide: 8192,
+			maxPixels: 4e7
+		},
+		limits: {
+			side: [16, 8192],
+			percent: [1, 400],
+			quality: [.5, 1]
+		},
+		defaults: {
+			fit: "long",
+			size: 1600,
+			format: "jpeg",
+			quality: .86,
+			enlarge: false
+		},
+		rub: {
+			cols: 24,
+			maxRows: 48,
+			radius: 1.6
+		},
+		records: {
+			page: 25,
+			maxEvents: 1e3,
+			maxVersions: 20,
+			nameMax: 80,
+			toolNameMax: 60
+		},
+		coverPx: 96,
+		previewDelayMs: 120
+	};
+	// interface/genesis/photo-ops.mjs
+	var { min: min$6, max: max$6, round: round$3, floor: floor$4 } = Math;
+	function sniff(bytes) {
+		const b = bytes, at = (i, ...v) => v.every((x, k) => b[i + k] === x);
+		if (b.length >= 3 && at(0, 255, 216, 255)) return {
+			type: "jpeg",
+			mime: "image/jpeg"
+		};
+		if (b.length >= 8 && at(0, 137, 80, 78, 71, 13, 10, 26, 10)) return {
+			type: "png",
+			mime: "image/png"
+		};
+		if (b.length >= 12 && at(0, 82, 73, 70, 70) && at(8, 87, 69, 66, 80)) return {
+			type: "webp",
+			mime: "image/webp"
+		};
+		if (b.length >= 4 && at(0, 71, 73, 70, 56)) return { refused: "GIF is not opened here. Choose a JPEG, PNG or WebP photo." };
+		if (b.length >= 12 && at(4, 102, 116, 121, 112)) return { refused: "HEIC and other camera formats are not opened in this browser build. Export the photo as JPEG first." };
+		let i = 0;
+		if (at(0, 239, 187, 191)) i = 3;
+		while (i < b.length && i < 512 && (b[i] === 32 || b[i] === 9 || b[i] === 10 || b[i] === 13)) i++;
+		if (b[i] === 60) return { refused: "SVG and web pages are never opened as pictures." };
+		return { refused: "This is not a JPEG, PNG or WebP photo." };
+	}
+	var u16be = (b, i) => b[i] << 8 | b[i + 1];
+	var u32be = (b, i) => (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
+	var u24le = (b, i) => b[i] | b[i + 1] << 8 | b[i + 2] << 16;
+	var has = (b, i, n) => i >= 0 && i + n <= b.length;
+	function readExif(b, start, end) {
+		const out = {
+			orientation: 1,
+			gps: false,
+			exif: true
+		};
+		try {
+			if (!has(b, start, 8) || end > b.length) throw 0;
+			const le = b[start] === 73 && b[start + 1] === 73;
+			if (!le && !(b[start] === 77 && b[start + 1] === 77)) throw 0;
+			const r16 = (i) => {
+				if (i < start || i + 2 > end) throw 0;
+				return le ? b[i] | b[i + 1] << 8 : u16be(b, i);
+			};
+			const r32 = (i) => {
+				if (i < start || i + 4 > end) throw 0;
+				return le ? (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0 : u32be(b, i);
+			};
+			if (r16(start + 2) !== 42) throw 0;
+			const ifd = start + r32(start + 4), n = r16(ifd);
+			if (n > 512) throw 0;
+			for (let k = 0; k < n; k++) {
+				const e = ifd + 2 + k * 12, tag = r16(e);
+				if (tag === 274) {
+					const v = r16(e + 8);
+					out.orientation = v >= 1 && v <= 8 ? v : 1;
+				} else if (tag === 34853) out.gps = r16(start + r32(e + 8)) > 0;
+			}
+		} catch {
+			return {
+				orientation: 1,
+				gps: false,
+				exif: false
+			};
+		}
+		return out;
+	}
+	function exifBlock(b, start, end) {
+		if (has(b, start, 6) && b[start] === 69 && b[start + 1] === 120 && b[start + 2] === 105 && b[start + 3] === 102 && b[start + 4] === 0 && b[start + 5] === 0) start += 6;
+		return readExif(b, start, end);
+	}
+	function inspect(bytes) {
+		const s = sniff(bytes);
+		if (s.refused) return {
+			ok: false,
+			reason: s.refused
+		};
+		const b = bytes;
+		let width = 0, height = 0, orientation = 1, gps = false, metadata = [];
+		if (s.type === "png") {
+			if (!has(b, 16, 8) || String.fromCharCode(b[12], b[13], b[14], b[15]) !== "IHDR") return {
+				ok: false,
+				reason: "The PNG header is damaged."
+			};
+			width = u32be(b, 16);
+			height = u32be(b, 20);
+			for (let i = 8; has(b, i, 12);) {
+				const len = u32be(b, i), type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
+				if ([
+					"tEXt",
+					"zTXt",
+					"iTXt",
+					"eXIf",
+					"tIME"
+				].includes(type) && !metadata.includes(type)) metadata.push(type);
+				if (type === "eXIf" && has(b, i + 8, len)) {
+					const e = exifBlock(b, i + 8, i + 8 + len);
+					orientation = e.orientation;
+					gps = gps || e.gps;
+				}
+				if (type === "IEND" || len > b.length) break;
+				i += 12 + len;
+			}
+		} else if (s.type === "webp") {
+			const chunk = has(b, 12, 4) && String.fromCharCode(b[12], b[13], b[14], b[15]);
+			if (chunk === "VP8 " && has(b, 26, 4)) {
+				width = (b[26] | b[27] << 8) & 16383;
+				height = (b[28] | b[29] << 8) & 16383;
+			} else if (chunk === "VP8L" && has(b, 21, 4) && b[20] === 47) {
+				width = 1 + (b[21] | (b[22] & 63) << 8);
+				height = 1 + (b[22] >> 6 | b[23] << 2 | (b[24] & 15) << 10);
+			} else if (chunk === "VP8X" && has(b, 24, 6)) {
+				width = 1 + u24le(b, 24);
+				height = 1 + u24le(b, 27);
+				if (b[20] & 8) metadata.push("EXIF");
+				if (b[20] & 4) metadata.push("XMP");
+				for (let i = 12; has(b, i, 8);) {
+					const type = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]), len = (b[i + 4] | b[i + 5] << 8 | b[i + 6] << 16 | b[i + 7] << 24) >>> 0;
+					if (type === "EXIF" && has(b, i + 8, len)) {
+						gps = gps || exifBlock(b, i + 8, i + 8 + len).gps;
+						break;
+					}
+					if (len > b.length) break;
+					i += 8 + len + (len & 1);
+				}
+			} else return {
+				ok: false,
+				reason: "The WebP header is damaged."
+			};
+		} else {
+			let i = 2;
+			for (;;) {
+				if (!has(b, i, 4)) return {
+					ok: false,
+					reason: "The JPEG has no readable frame header."
+				};
+				if (b[i] !== 255) return {
+					ok: false,
+					reason: "The JPEG is damaged."
+				};
+				const m = b[i + 1];
+				if (m === 255) {
+					i++;
+					continue;
+				}
+				if (m === 216 || m === 1 || m >= 208 && m <= 215) {
+					i += 2;
+					continue;
+				}
+				const len = u16be(b, i + 2);
+				if (len < 2) return {
+					ok: false,
+					reason: "The JPEG is damaged."
+				};
+				const body = i + 4;
+				if (m === 225 && has(b, body, 6) && String.fromCharCode(...b.subarray(body, body + 4)) === "Exif" && b[body + 4] === 0 && b[body + 5] === 0) {
+					const e = readExif(b, body + 6, min$6(b.length, i + 2 + len));
+					orientation = e.orientation;
+					gps = gps || e.gps;
+					if (e.exif && !metadata.includes("EXIF")) metadata.push("EXIF");
+				} else if (m === 225 && !metadata.includes("XMP")) metadata.push("XMP");
+				else if (m === 226 && !metadata.includes("ICC")) metadata.push("ICC");
+				else if (m === 254 && !metadata.includes("comment")) metadata.push("comment");
+				if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204) {
+					if (!has(b, i + 5, 4)) return {
+						ok: false,
+						reason: "The JPEG frame header is cut off."
+					};
+					height = u16be(b, i + 5);
+					width = u16be(b, i + 7);
+					break;
+				}
+				if (m === 218) return {
+					ok: false,
+					reason: "The JPEG has no readable frame header."
+				};
+				i += 2 + len;
+			}
+		}
+		if (!width || !height) return {
+			ok: false,
+			reason: "The picture has no size."
+		};
+		if (width > PHOTO.input.maxSide || height > PHOTO.input.maxSide || width * height > PHOTO.input.maxPixels) return {
+			ok: false,
+			reason: "The picture is " + width + " × " + height + ". The limit here is " + PHOTO.input.maxPixels / 1e6 + " megapixels and " + PHOTO.input.maxSide + " px a side."
+		};
+		const swap = orientation >= 5;
+		return {
+			ok: true,
+			type: s.type,
+			mime: s.mime,
+			stored: {
+				width,
+				height
+			},
+			width: swap ? height : width,
+			height: swap ? width : height,
+			orientation,
+			gps,
+			metadata
+		};
+	}
+	var FITS = [
+		"long",
+		"width",
+		"height",
+		"percent"
+	];
+	var FORMATS = [
+		"jpeg",
+		"png",
+		"webp"
+	];
+	var MIME = {
+		jpeg: "image/jpeg",
+		png: "image/png",
+		webp: "image/webp"
+	};
+	var EXT = {
+		jpeg: "jpg",
+		png: "png",
+		webp: "webp"
+	};
+	var own = (o, k) => o !== null && typeof o === "object" && Object.hasOwn(o, k);
+	function readParams(v) {
+		if (v === null || typeof v !== "object" || Array.isArray(v)) throw Error("Invalid settings");
+		for (const k of Object.keys(v)) if (![
+			"fit",
+			"size",
+			"format",
+			"quality",
+			"enlarge",
+			"crop"
+		].includes(k)) throw Error("Unknown setting");
+		const fit = own(v, "fit") ? v.fit : null, size = own(v, "size") ? v.size : null, format = own(v, "format") ? v.format : null;
+		if (!FITS.includes(fit) || !FORMATS.includes(format)) throw Error("Invalid settings");
+		const [lo, hi] = fit === "percent" ? PHOTO.limits.percent : PHOTO.limits.side;
+		if (!Number.isInteger(size) || size < lo || size > hi) throw Error("Size out of range");
+		const quality = own(v, "quality") ? v.quality : PHOTO.defaults.quality;
+		if (typeof quality !== "number" || !(quality >= PHOTO.limits.quality[0] && quality <= PHOTO.limits.quality[1])) throw Error("Quality out of range");
+		const enlarge = own(v, "enlarge") ? v.enlarge : false;
+		if (typeof enlarge !== "boolean") throw Error("Invalid settings");
+		let crop = own(v, "crop") ? v.crop : null;
+		if (crop !== null) {
+			const c = {};
+			for (const k of [
+				"left",
+				"top",
+				"width",
+				"height"
+			]) {
+				const x = own(crop, k) ? crop[k] : NaN;
+				if (typeof x !== "number" || !(x >= 0 && x <= 1)) throw Error("Invalid crop");
+				c[k] = x;
+			}
+			if (Object.keys(crop).length !== 4 || c.width <= 0 || c.height <= 0 || c.left + c.width > 1.0000001 || c.top + c.height > 1.0000001) throw Error("Invalid crop");
+			crop = Object.freeze(c);
+		}
+		return Object.freeze({
+			fit,
+			size,
+			format,
+			quality,
+			enlarge,
+			crop
+		});
+	}
+	var defaultParams = () => readParams({
+		...PHOTO.defaults,
+		crop: null
+	});
+	function plan(src, params) {
+		const W = src.width, H = src.height;
+		const c = params.crop;
+		let x = 0, y = 0, w = W, h = H;
+		if (c) {
+			x = min$6(W - 1, round$3(c.left * W));
+			y = min$6(H - 1, round$3(c.top * H));
+			w = max$6(1, min$6(W - x, round$3(c.width * W)));
+			h = max$6(1, min$6(H - y, round$3(c.height * H)));
+		}
+		const s = params.fit === "long" ? params.size / max$6(w, h) : params.fit === "width" ? params.size / w : params.fit === "height" ? params.size / h : params.size / 100;
+		const kept = s > 1 && !params.enlarge;
+		const k = kept ? 1 : s;
+		const width = max$6(1, round$3(w * k)), height = max$6(1, round$3(h * k));
+		const tooBig = width > PHOTO.output.maxSide || height > PHOTO.output.maxSide || width * height > PHOTO.output.maxPixels;
+		return Object.freeze({
+			width,
+			height,
+			scale: k,
+			kept,
+			tooBig,
+			crop: Object.freeze({
+				x,
+				y,
+				w,
+				h
+			})
+		});
+	}
+	function safeBase(name) {
+		const base = String(name ?? "").replace(/\.[^.]{0,8}$/, "").replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g, "").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 60);
+		return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) || !base ? "photo" : base;
+	}
+	var outName = (name, p, format) => safeBase(name) + "-" + p.width + "x" + p.height + "." + EXT[format];
+	var CRC = (() => {
+		const t = /* @__PURE__ */ new Uint32Array(256);
+		for (let n = 0; n < 256; n++) {
+			let c = n;
+			for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1;
+			t[n] = c >>> 0;
+		}
+		return t;
+	})();
+	function crc32(b) {
+		let c = 0xffffffff;
+		for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ c >>> 8;
+		return (c ^ 0xffffffff) >>> 0;
+	}
+	function zip(files, date = /* @__PURE__ */ new Date()) {
+		const enc = new TextEncoder(), parts = [], central = [], used = /* @__PURE__ */ new Set();
+		const time = date.getHours() << 11 | date.getMinutes() << 5 | floor$4(date.getSeconds() / 2);
+		const day = max$6(0, date.getFullYear() - 1980) << 9 | date.getMonth() + 1 << 5 | date.getDate();
+		let offset = 0;
+		for (const f of files) {
+			let name = f.name, n = 1;
+			while (used.has(name.toLowerCase())) name = f.name.replace(/(\.[^.]*)?$/, (m) => "-" + ++n + m);
+			used.add(name.toLowerCase());
+			const nb = enc.encode(name), data = f.bytes, crc = crc32(data);
+			const head = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(30));
+			head.setUint32(0, 67324752, true);
+			head.setUint16(4, 20, true);
+			head.setUint16(6, 2048, true);
+			head.setUint16(8, 0, true);
+			head.setUint16(10, time, true);
+			head.setUint16(12, day, true);
+			head.setUint32(14, crc, true);
+			head.setUint32(18, data.length, true);
+			head.setUint32(22, data.length, true);
+			head.setUint16(26, nb.length, true);
+			head.setUint16(28, 0, true);
+			const dir = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(46));
+			dir.setUint32(0, 33639248, true);
+			dir.setUint16(4, 20, true);
+			dir.setUint16(6, 20, true);
+			dir.setUint16(8, 2048, true);
+			dir.setUint16(12, time, true);
+			dir.setUint16(14, day, true);
+			dir.setUint32(16, crc, true);
+			dir.setUint32(20, data.length, true);
+			dir.setUint32(24, data.length, true);
+			dir.setUint16(28, nb.length, true);
+			dir.setUint32(42, offset, true);
+			parts.push(new Uint8Array(head.buffer), nb, data);
+			central.push(new Uint8Array(dir.buffer), nb);
+			offset += 30 + nb.length + data.length;
+		}
+		const size = central.reduce((s, a) => s + a.length, 0);
+		const end = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(22));
+		end.setUint32(0, 0x6054b50, true);
+		end.setUint16(8, files.length, true);
+		end.setUint16(10, files.length, true);
+		end.setUint32(12, size, true);
+		end.setUint32(16, offset, true);
+		return [
+			...parts,
+			...central,
+			new Uint8Array(end.buffer)
+		];
+	}
+	async function sha256(bytes) {
+		const d = await crypto.subtle.digest("SHA-256", bytes);
+		return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+	}
+	var decode = (blob) => createImageBitmap(blob, { imageOrientation: "from-image" });
+	function canvasOf(w, h) {
+		if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(w, h);
+		const c = document.createElement("canvas");
+		c.width = w;
+		c.height = h;
+		return c;
+	}
+	async function render(bitmap, p, params) {
+		if (p.tooBig) throw Error("The result would be larger than this device handles.");
+		const c = canvasOf(p.width, p.height), x = c.getContext("2d");
+		if (params.format === "jpeg") {
+			x.fillStyle = "#fff";
+			x.fillRect(0, 0, p.width, p.height);
+		}
+		x.imageSmoothingEnabled = true;
+		x.imageSmoothingQuality = "high";
+		x.drawImage(bitmap, p.crop.x, p.crop.y, p.crop.w, p.crop.h, 0, 0, p.width, p.height);
+		const type = MIME[params.format];
+		const opts = params.format === "png" ? { type } : {
+			type,
+			quality: params.quality
+		};
+		const blob = c.convertToBlob ? await c.convertToBlob(opts) : await new Promise((r) => c.toBlob(r, opts.type, opts.quality));
+		if (!blob || blob.type !== type) throw Error("This browser cannot write " + params.format.toUpperCase() + ".");
+		return blob;
+	}
+	// interface/genesis/professions.mjs
+	var modes = [
+		["do", "Do it"],
+		["show", "Show me"],
+		["teach", "Teach me"]
+	];
+	var sentences = {
+		403: "Open a private user session to use these studios.",
+		409: "The session changed. Start a new draft.",
+		423: "Stop is active. Resume before making another draft.",
+		413: "Shorten the input to fit the local request limit."
+	};
+	var reason = (e) => sentences[e.status] || (e.status === 400 ? e.message === "out_of_lane" ? "Use the listed choices, valid dates or exact amounts. This studio only organizes information." : e.message : "Unable to check this draft. Check the local coordinator and try again.");
+	function readout(result, inputs) {
+		const a = result.artifact;
+		const list = (items) => el("ul", {}, ...items.map((s) => el("li", {}, s)));
+		const table = (head, rows) => el("table", {}, el("thead", {}, el("tr", {}, ...head.map((k) => el("th", { scope: "col" }, k)))), el("tbody", {}, ...rows.map((r) => el("tr", {}, ...r.map((s) => el("td", {}, String(s)))))));
+		const text = (s) => el("pre", {}, String(s));
+		switch (result.studio) {
+			case "brand": return [el("img", {
+				className: "pro-logo",
+				alt: inputs.name,
+				src: "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(a.svg)
+			}), p(a.provenance, "quiet")];
+			case "video": return [table([
+				"Clip",
+				"Start (s)",
+				"End (s)"
+			], a.cuts.map((c) => [
+				c.id,
+				c.in_sec,
+				c.out_sec
+			]))];
+			case "audio": return [p("Target " + a.target_lufs + " LUFS · Estimated peak " + a.predicted_peak + " dBTP")];
+			case "game": return [p(a.project.levels[0].name + " · " + a.playtest.difficulty_band), p("Collectibles within reach " + a.playtest.collectibles_reachable + " / " + a.playtest.collectibles_total)];
+			case "tutor": return [el("details", {}, el("summary", {}, "Check your answer"), text("x = " + a.answer))];
+			case "research": return [el("blockquote", {}, a.quote), text("SHA-256  " + a.sha256)];
+			case "executive": return [table([
+				"Start",
+				"End",
+				"Agenda"
+			], a.schedule.map((s) => [
+				s.start,
+				s.end,
+				s.item
+			]))];
+			case "bookkeeping": return [p("Expected balance " + (a.expected_cents / 100).toFixed(2) + " · " + a.count + " entries")];
+			case "data": {
+				const chart = el("canvas", {
+					width: 720,
+					height: 210,
+					role: "img",
+					"aria-label": "Measurements in entry order. Low " + a.minimum + ", high " + a.maximum
+				});
+				const g = chart.getContext("2d");
+				const point = (v, i) => [16 + i * 688 / Math.max(1, a.count - 1), a.minimum === a.maximum ? 105 : 190 - 170 * (v - a.minimum) / (a.maximum - a.minimum)];
+				g.strokeStyle = "#73c6c4";
+				g.lineWidth = 3;
+				g.beginPath();
+				a.series.forEach((v, i) => g.lineTo(...point(v, i)));
+				g.stroke();
+				a.series.forEach((v, i) => {
+					const marked = a.flagged_rows.includes(i + 1);
+					g.fillStyle = marked ? "#f1ae5a" : "#73c6c4";
+					g.beginPath();
+					g.arc(...point(v, i), marked ? 7 : 3, 0, Math.PI * 2);
+					g.fill();
+				});
+				return [chart, p("Range " + a.minimum + " to " + a.maximum + " · Flagged rows " + (a.flagged_rows.join(", ") || "none"))];
+			}
+			case "marketing": return [text(a.draft), p(a.word_count + " words", "quiet")];
+			case "project": return [p("Critical path · " + a.critical_path.join(" → ")), table(["Task", "Finish day"], a.order.map((t) => [t, a.finish_days[t]]))];
+			case "software": return [text("− " + a.patch.remove + "\n+ " + a.patch.insert), p("Rollback included in the saved draft.", "quiet")];
+			case "it": return [table(["Time (UTC)", "Recorded event"], a.timeline.map((e) => [e.time, e.event]))];
+			case "cad": return [table([
+				"Dimension",
+				"Low (mm)",
+				"High (mm)"
+			], a.limits_mm.map(([l, u], i) => [
+				[
+					"Width",
+					"Depth",
+					"Height"
+				][i],
+				l,
+				u
+			]))];
+			case "legal": return [p(a.original + " → " + a.revised + " · " + a.topic), list(a.questions)];
+			case "health": return [table(["Date", "Event"], a.timeline.map((e) => [e.day, e.event])), list(a.questions)];
+			default: return [];
+		}
+	}
+	function renderResult(result, inputs, live) {
+		const nodes = [
+			h("Your draft"),
+			p(result.summary),
+			...readout(result, inputs)
+		];
+		if (result.steps.length) nodes.push(h("How it works"), el("ol", {}, ...result.steps.map((step) => el("li", {}, step))));
+		if (result.lesson) nodes.push(el("details", {}, el("summary", {}, result.lesson.question), p(result.lesson.answer)));
+		nodes.push(p(result.checks.join(" · "), "quiet"));
+		const a = result.artifact;
+		if (result.privacy === "P0") return [...nodes, p("Private draft · cleared when you leave this studio.", "quiet")];
+		const save = (label, name, data, mime) => fileButton(label, () => {
+			if (live()) download(name, data, mime);
+		});
+		const json = (name, data) => save("Save " + name, name + ".json", JSON.stringify(data, null, 2), "application/json");
+		const actions = [json(result.studio + "-draft", result)];
+		if (result.studio === "brand") actions.push(save("Save wordmark", "wordmark.svg", a.svg, "image/svg+xml"));
+		if (result.studio === "game") actions.push(json("game-project", a.project));
+		if (result.studio === "video") actions.push(json("edit-list", a.edl));
+		if (result.studio === "marketing") actions.push(save("Save text", "offer.txt", a.draft, "text/plain"));
+		nodes.push(row(...actions));
+		return nodes;
+	}
+	function createProfessionPanel({ coordinator: api } = {}) {
+		const section = el("section", {
+			id: "hgProfessions",
+			"aria-label": "Profession Studios"
+		});
+		const scope = createScope();
+		let serial = 0;
+		function clear(reason) {
+			scope.bump(reason);
+			serial++;
+			section.querySelectorAll("input,textarea,select").forEach((field) => {
+				field.value = "";
+			});
+			section.replaceChildren();
+		}
+		function display(studios, selected) {
+			clear("selection");
+			const token = scope.capture();
+			const studio = studios.find((x) => x.id === selected) || studios[0];
+			const chooser = el("select", {
+				id: "hgProStudio",
+				"aria-label": "Choose a profession"
+			});
+			for (const s of studios) chooser.add(new Option(s.name, s.id));
+			chooser.value = studio.id;
+			chooser.onchange = () => {
+				if (!scope.live(token)) return;
+				display(studios, chooser.value);
+				section.querySelector("select").focus();
+			};
+			const inputs = {};
+			const flash = p("", "quiet");
+			flash.setAttribute("role", "status");
+			const result = el("section", {
+				id: "hgProResult",
+				"aria-live": "polite",
+				tabIndex: -1
+			});
+			const actions = row();
+			const busy = (value, message) => {
+				for (const b of actions.children) b.disabled = value;
+				flash.textContent = message;
+			};
+			const changed = () => {
+				if (!scope.live(token)) return;
+				serial++;
+				result.replaceChildren();
+				for (const b of actions.children) b.removeAttribute("aria-pressed");
+				busy(false, "");
+			};
+			const editor = el("div", { className: "pro-fields" });
+			for (const spec of studio.fields) {
+				const attrs = {
+					id: "hgPro-" + spec.name,
+					"aria-label": spec.label,
+					autocomplete: "off",
+					spellcheck: false
+				};
+				let control;
+				if (spec.choices.length) {
+					control = el("select", attrs);
+					for (const key of spec.choices) control.add(new Option(key, key));
+				} else if (spec.lines > 1) control = el("textarea", {
+					...attrs,
+					rows: spec.lines,
+					maxLength: 16384
+				});
+				else {
+					const type = [
+						"first",
+						"visit",
+						"original",
+						"revised"
+					].includes(spec.name) ? "date" : spec.name === "color" ? "color" : "text";
+					control = el("input", {
+						...attrs,
+						type,
+						maxLength: 16384
+					});
+				}
+				inputs[spec.name] = control;
+				control.value = spec.example;
+				control.oninput = changed;
+				editor.append(el("label", {}, el("span", {}, spec.label), control));
+				if (spec.name === "source" && ["audio", "video"].includes(studio.id) && fileActionsAllowed()) {
+					const pick = el("input", {
+						type: "file",
+						hidden: true,
+						"aria-label": "Fingerprint original media"
+					});
+					let activation = null;
+					const choose = button("Choose file · up to 64 MiB", () => {
+						if (!scope.live(token)) return;
+						changed();
+						activation = serial;
+						pick.value = "";
+						pick.click();
+					});
+					pick.onchange = async () => {
+						const file = pick.files?.[0];
+						const selected = activation;
+						if (!file || !scope.live(token) || selected !== serial) return;
+						pick.value = "";
+						control.value = "";
+						if (file.size > 67108864 || file.size === 0) {
+							busy(false, "Choose a nonempty file up to 64 MiB or paste its fingerprint.");
+							return;
+						}
+						busy(true, "Computing the fingerprint on this device…");
+						try {
+							const digest = await sha256(await file.arrayBuffer());
+							if (!scope.live(token) || selected !== serial) return;
+							control.value = digest;
+							busy(false, "Only the fingerprint goes to the local coordinator.");
+						} catch {
+							if (scope.live(token) && selected === serial) busy(false, "Unable to read this file.");
+						}
+					};
+					editor.append(row(choose, pick));
+				}
+			}
+			async function run(mode) {
+				if (!scope.live(token)) return;
+				const ticket = ++serial;
+				const live = () => scope.live(token) && ticket === serial;
+				const values = Object.fromEntries(Object.entries(inputs).map(([k, e]) => [k, e.value]));
+				result.replaceChildren();
+				for (const b of actions.children) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+				busy(true, "Checking locally…");
+				try {
+					const draft = await api.f18Draft({
+						studio: studio.id,
+						mode,
+						inputs: values
+					});
+					if (!live()) return;
+					if (!draft.ok || draft.studio !== studio.id || draft.privacy !== studio.privacy || draft.mode !== mode || !draft.local_only || draft.tier !== 1 || draft.paid_usd !== 0 || !Array.isArray(draft.effects) || draft.effects.length) throw Error("Invalid response");
+					result.replaceChildren(...renderResult(draft, values, live));
+					busy(false, "Draft checked locally.");
+					result.focus({ preventScroll: true });
+				} catch (e) {
+					if (live()) busy(false, reason(e));
+				}
+			}
+			for (const [mode, label] of modes) {
+				const b = button(label, () => run(mode));
+				b.dataset.mode = mode;
+				actions.append(b);
+			}
+			const add = button("Add roles to Pantheon", async () => {
+				if (!scope.live(token)) return;
+				add.disabled = true;
+				try {
+					const roles = await api.f18LoadRoles();
+					if (scope.live(token)) add.textContent = roles.loaded.length + " roles available";
+				} catch (e) {
+					if (scope.live(token)) {
+						add.disabled = false;
+						flash.textContent = reason(e);
+					}
+				}
+			});
+			section.append(el("label", { className: "pro-picker" }, "Choose a profession", chooser), p(studio.goal), p((studio.privacy === "P0" ? "Private · " : "") + "Local only · Example values shown. Edit them before running.", "quiet"), editor, actions, flash, result, el("details", {}, el("summary", {}, "Optional roles"), p("Adds the read-only profession roles to this device. Form contents stay out of the role pack."), add));
+		}
+		async function open() {
+			clear("open");
+			const token = scope.capture();
+			if (!api?.isLive?.()) {
+				section.append(p("Open the local HIVE coordinator to use the 16 profession studios. Nothing has been submitted."));
+				return;
+			}
+			section.append(p("Opening local studios…"));
+			try {
+				const info = await api.f18Professions();
+				if (scope.live(token)) display(info.studios);
+			} catch (e) {
+				if (scope.live(token)) section.replaceChildren(p(reason(e)), button("Retry", () => {
+					if (scope.live(token)) open();
+				}));
+			}
+		}
+		return {
+			panel() {
+				open();
+				return [section];
+			},
+			dispose() {
+				clear("leave");
+			},
+			reset(reason) {
+				clear(reason);
+				if (section.isConnected) {
+					const token = scope.capture();
+					section.append(p("Studio cleared."), button("Open studios", () => {
+						if (scope.live(token)) open();
+					}));
+				}
+			}
+		};
+	}
 	// interface/genesis/places.mjs
 	var keyOf = (s) => s[0].toUpperCase() + s.slice(1);
 	var names = {
@@ -20520,6 +21295,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		motionstudio: "Motion & Gestures",
 		avatarstudio: "Speaking Avatar",
 		teachstudio: "Teaching Studio",
+		professions: "Profession Studios",
 		help: "Guide",
 		setup: "First steps",
 		sleep: "Rest",
@@ -20579,16 +21355,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const mediaGenPanel = createMediaGenPanel(api);
 		const gameForgePanel = createGameForgePanel(api);
 		const pipeline3DPanel = createPipeline3DPanel(api);
-		const f17Panels = {
+		const privatePanels = {
 			motionstudio: createMotionPanel(api),
 			avatarstudio: createAvatarPanel({
 				...api,
 				avatar: { createGlyphAvatar }
 			}),
-			teachstudio: createTeachPanel(api)
+			teachstudio: createTeachPanel(api),
+			professions: createProfessionPanel(api)
 		};
-		let f17Shown = null;
-		const resetPrivate = (reason) => Object.values(f17Panels).forEach((p) => p.reset(reason));
+		let privateShown = null;
+		const resetPrivate = (reason) => Object.values(privatePanels).forEach((p) => p.reset(reason));
 		api.coordinator?.onProfileChange?.(resetPrivate);
 		const back = [];
 		let number = "", message = restored("message", readText, "");
@@ -20638,7 +21415,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				h("Appearance"),
 				row(link("hold"), link("forge"), link("map"), link("packs"), link("text")),
 				h("On this device"),
-				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("motionstudio"), link("avatarstudio"), link("teachstudio"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
+				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("motionstudio"), link("avatarstudio"), link("teachstudio"), link("professions"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
 				p("No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.", "quiet"),
 				el("details", {}, el("summary", {}, "Local storage and permissions"), rest.settings(), p("Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself."), button("Forget saved drafts", () => {
 					if (!confirm("Remove both saved message and work drafts from this browser? Open working copies will remain.")) return;
@@ -21325,16 +22102,16 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			];
 		}
 		function leave() {
-			if (f17Shown) {
-				f17Panels[f17Shown].dispose();
-				f17Shown = null;
+			if (privateShown) {
+				privatePanels[privateShown].dispose();
+				privateShown = null;
 			}
 		}
 		function show(key) {
-			if (f17Shown !== key) leave();
-			if (Object.hasOwn(f17Panels, key)) {
-				f17Shown = key;
-				return f17Panels[key].panel();
+			if (privateShown !== key) leave();
+			if (Object.hasOwn(privatePanels, key)) {
+				privateShown = key;
+				return privatePanels[key].panel();
 			}
 			if (key === "settings") return settings();
 			if (key === "tiers") return tierPanel(api);
@@ -30663,8 +31440,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		fire: "wood",
 		crystal: "ice"
 	});
-	var { exp: exp$1, sin, cos, hypot: hypot$2, min: min$6, max: max$6, floor: floor$4, round: round$3, abs: abs$3 } = Math;
-	var clamp$2 = (v, a = 0, b = 1) => max$6(a, min$6(b, v));
+	var { exp: exp$1, sin, cos, hypot: hypot$2, min: min$5, max: max$5, floor: floor$3, round: round$2, abs: abs$3 } = Math;
+	var clamp$2 = (v, a = 0, b = 1) => max$5(a, min$5(b, v));
 	var FACE = {
 		min: [-1, -1],
 		size: [2, 2]
@@ -30752,7 +31529,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				};
 			}
 			union(b) {
-				for (const k of "xyz") this.max[k] = max$6(this.max[k], b.max[k]);
+				for (const k of "xyz") this.max[k] = max$5(this.max[k], b.max[k]);
 				return this;
 			}
 		}
@@ -30861,7 +31638,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					const env = r.w * exp$1(-age * C.decay) * exp$1(-dn * C.spread), phase = dn * C.k - age * C.w, sn = sin(phase), cs = cos(phase);
 					out.dz += env * sn;
 					if (dist > 1e-4) {
-						const ux = vx / dist, uy = vy / dist, t = min$6(1, max$6(0, dn / .1)), sm = t * t * (3 - 2 * t);
+						const ux = vx / dist, uy = vy / dist, t = min$5(1, max$5(0, dn / .1)), sm = t * t * (3 - 2 * t);
 						out.dx += ux * env * C.slosh * cs * sm;
 						out.dy += uy * env * C.slosh * cs * sm;
 						const g = env * (C.k * cs - C.spread * sn) / fw;
@@ -30920,7 +31697,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				mod = await Promise.resolve().then(() => (init_portal_board_pond(), portal_board_pond_exports));
 				P = mod.POND;
 				cols = 32;
-				rows = round$3(cols * P.aspect);
+				rows = round$2(cols * P.aspect);
 				this.constants = Object.freeze({
 					aspect: P.aspect,
 					bend: P.glass.bend,
@@ -30960,7 +31737,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			step(dt, _frameNow, t) {
 				timeS = t;
 				if (!mod || !waves || !fishS) return false;
-				const steps = max$6(1, min$6(4, round$3(dt * 60)));
+				const steps = max$5(1, min$5(4, round$2(dt * 60)));
 				for (let i = 0; i < steps; i++) mod.stepWaves(waves, .955);
 				mod.stepFish(fishS, dt, t * 1e3, P);
 				return waves.energy > 1e-4;
@@ -30970,8 +31747,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			field(x, y, down, out) {
 				if (!mod || !waves) return out;
 				const [u, v] = toUV(x, y);
-				const ix = clamp$2(round$3(u * (waves.cols - 1)), 0, waves.cols - 1);
-				const iy = clamp$2(round$3(v * (waves.rows - 1)), 0, waves.rows - 1);
+				const ix = clamp$2(round$2(u * (waves.cols - 1)), 0, waves.cols - 1);
+				const iy = clamp$2(round$2(v * (waves.rows - 1)), 0, waves.rows - 1);
 				const h = waves.cur[iy * waves.cols + ix];
 				mod.slopeAt(waves, u, v, sl);
 				out.dz += clamp$2(h * .6, -.5, .5);
@@ -30979,8 +31756,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				out.dy += clamp$2(sl[1] * P.glass.bend * 2.5, -.3, .3);
 				out.gx += clamp$2(sl[0] * 4, -2, 2);
 				out.gy += clamp$2(sl[1] * 4, -2, 2);
-				for (let i = max$6(0, trail.length - 8); i < trail.length; i++) {
-					const p = trail[i], age = max$6(0, timeS - p.z);
+				for (let i = max$5(0, trail.length - 8); i < trail.length; i++) {
+					const p = trail[i], age = max$5(0, timeS - p.z);
 					if (age > 1.2) continue;
 					const px = p.x * 2 - 1, py = p.y * 2 - 1, rx = x - px, ry = y - py, d = hypot$2(rx, ry);
 					if (d < .6) {
@@ -31010,7 +31787,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			eachTrail(fn) {
 				for (const p of trail) {
 					const age = timeS - p.z;
-					if (age < 1.2) fn(p.x * 2 - 1, p.y * 2 - 1, max$6(0, p.w * (1 - age / 1.2)) * 2, age, p.w);
+					if (age < 1.2) fn(p.x * 2 - 1, p.y * 2 - 1, max$5(0, p.w * (1 - age / 1.2)) * 2, age, p.w);
 				}
 			}
 		};
@@ -31107,7 +31884,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					}
 				}
 				for (const g of glue) {
-					const age = max$6(0, timeS - g.z);
+					const age = max$5(0, timeS - g.z);
 					if (age >= 2.7) continue;
 					const d = hypot$2(x - (g.x * 2 - 1), y - (g.y * 2 - 1));
 					if (d < .5) {
@@ -31169,7 +31946,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					dx: 0,
 					dy: 0
 				};
-				const gi = clamp$2(round$3(u * 12), 1, 11), gj = clamp$2(round$3(v * 12), 1, 11);
+				const gi = clamp$2(round$2(u * 12), 1, 11), gj = clamp$2(round$2(v * 12), 1, 11);
 				z[idx(gi, gj)] -= .45;
 				trail.push({
 					x: u,
@@ -31184,7 +31961,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					dx: u - lu,
 					dy: v - lv
 				};
-				const gi = clamp$2(round$3(u * 12), 1, 11), gj = clamp$2(round$3(v * 12), 1, 11);
+				const gi = clamp$2(round$2(u * 12), 1, 11), gj = clamp$2(round$2(v * 12), 1, 11);
 				const k = idx(gi, gj);
 				pos[2 * k] = clamp$2(pos[2 * k] + lastDrag.dx * Q.drag, -.35, .35);
 				pos[2 * k + 1] = clamp$2(pos[2 * k + 1] + lastDrag.dy * Q.drag, -.35, .35);
@@ -31226,7 +32003,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			live: (down) => down || z.some((v) => abs$3(v) > .001),
 			field(x, y, down, out) {
 				const [u, v] = toUV(x, y);
-				const i = clamp$2(round$3(u * 12), 0, 12), j = clamp$2(round$3(v * 12), 0, 12);
+				const i = clamp$2(round$2(u * 12), 0, 12), j = clamp$2(round$2(v * 12), 0, 12);
 				const k = idx(i, j);
 				out.dx += clamp$2(pos[2 * k], -.35, .35);
 				out.dy += clamp$2(pos[2 * k + 1], -.35, .35);
@@ -31325,7 +32102,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			live: (down) => down || embers.length > 0,
 			field(x, y, down, out) {
 				for (const e of embers) {
-					const age = max$6(0, timeMs - e.t0);
+					const age = max$5(0, timeMs - e.t0);
 					const fade = emberFade(age);
 					if (fade <= 0) continue;
 					const ex = e.u * 2 - 1, ey = e.v * 2 - 1;
@@ -31349,7 +32126,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			trailLive: () => embers.length > 0,
 			eachTrail(fn) {
 				for (const e of embers) {
-					const age = max$6(0, timeMs - e.t0), fade = emberFade(age);
+					const age = max$5(0, timeMs - e.t0), fade = emberFade(age);
 					if (fade > 0) fn(e.u * 2 - 1, e.v * 2 - 1, .06 * fade * e.heat, age / 1e3, e.heat);
 				}
 			}
@@ -31430,7 +32207,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			live: (down) => down || big.length > 0 || cracks.length > 0,
 			field(x, y, down, out) {
 				for (const b of big) {
-					const age = max$6(0, timeMs - b.t0);
+					const age = max$5(0, timeMs - b.t0);
 					const reach = crackT(age, false, BIG), alpha = crackAlpha(age, false, BIG);
 					if (alpha <= 0) continue;
 					const bx = b.u * 2 - 1, by = b.v * 2 - 1, d = hypot$2(x - bx, y - by);
@@ -31444,7 +32221,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					}
 				}
 				for (const c of cracks) {
-					const reach = trailReach(max$6(0, timeMs - c.t0), false, TRAIL);
+					const reach = trailReach(max$5(0, timeMs - c.t0), false, TRAIL);
 					if (reach <= 0) continue;
 					const cx = c.u * 2 - 1, cy = c.v * 2 - 1, d = hypot$2(x - cx, y - cy);
 					if (d < .25 * reach) {
@@ -31459,10 +32236,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				return out;
 			},
 			trailCount: () => cracks.length,
-			trailLive: () => cracks.some((c) => trailReach(max$6(0, timeMs - c.t0), false, TRAIL) > 0),
+			trailLive: () => cracks.some((c) => trailReach(max$5(0, timeMs - c.t0), false, TRAIL) > 0),
 			eachTrail(fn) {
 				for (const c of cracks) {
-					const age = max$6(0, timeMs - c.t0), r = trailReach(age, false, TRAIL);
+					const age = max$5(0, timeMs - c.t0), r = trailReach(age, false, TRAIL);
 					if (r > 0) fn(c.u * 2 - 1, c.v * 2 - 1, .055 * r, age / 1e3, r);
 				}
 			}
@@ -31595,7 +32372,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			step(frameNow = now()) {
 				if (!ready) return false;
 				const nextS = (frameNow - start) / 1e3;
-				const dt = min$6(1 / 30, max$6(0, nextS - elapsedS));
+				const dt = min$5(1 / 30, max$5(0, nextS - elapsedS));
 				elapsedS = nextS;
 				return adapter.step(dt, frameNow, elapsedS);
 			},
@@ -31689,10 +32466,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 	}
 	// interface/genesis/living-window.mjs
-	var { exp, sign, abs: abs$2, min: min$5, max: max$5 } = Math;
-	var clamp$1 = (x) => min$5(1, max$5(-1, x));
+	var { exp, sign, abs: abs$2, min: min$4, max: max$4 } = Math;
+	var clamp$1 = (x) => min$4(1, max$4(-1, x));
 	var ease$1 = (v) => {
-		const a = min$5(1, abs$2(v));
+		const a = min$4(1, abs$2(v));
 		return sign(v) * a * a * (3 - 2 * a);
 	};
 	function createLivingWindow({ view = globalThis, doc = view?.document, onChange = () => {}, knobs = HOLD$1.tilt, allow = () => true } = {}) {
@@ -31820,7 +32597,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					last = null;
 					return false;
 				}
-				const dt = last === null ? 0 : max$5(0, now - last);
+				const dt = last === null ? 0 : max$4(0, now - last);
 				last = now;
 				const k = 1 - exp(-dt / knobs.smoothMs);
 				current.x += (target.x - current.x) * k;
@@ -31850,9 +32627,9 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		authored25d: "Authored 2.5D",
 		still: "Reduced or still"
 	});
-	var { sqrt, max: max$4, min: min$4, floor: floor$3 } = Math;
+	var { sqrt, max: max$3, min: min$3, floor: floor$2 } = Math;
 	function poseIndex(seconds, { fps, cycle } = HOLD$1.poses) {
-		return floor$3(max$4(0, seconds) * fps) % cycle;
+		return floor$2(max$3(0, seconds) * fps) % cycle;
 	}
 	function poseTime(seconds, knobs = HOLD$1.poses) {
 		return poseIndex(seconds, knobs) / knobs.fps;
@@ -31934,7 +32711,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				out.dy = view.y * px * knobs.tilt.dust;
 				return out;
 			}
-			const x = (i % cols + .5 - midX) / radius, y = (floor$3(i / cols) + .5 - midY) * scale / radius, r2 = x * x + y * y;
+			const x = (i % cols + .5 - midX) / radius, y = (floor$2(i / cols) + .5 - midY) * scale / radius, r2 = x * x + y * y;
 			const z = r2 < 1 ? sqrt(1 - r2) : 0;
 			out.dx = view.x * px * z;
 			out.dy = view.y * px * z;
@@ -31970,7 +32747,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			frame(ms, now) {
 				ring[n] = ms;
 				n = (n + 1) % ring.length;
-				count = min$4(ring.length, count + 1);
+				count = min$3(ring.length, count + 1);
 				const share = this.share(), floorIndex = MODES$1.indexOf("authored25d");
 				const a = MODES$1.indexOf(active), c = MODES$1.indexOf(ceiling);
 				if (share > knobs.slowShare) {
@@ -32006,8 +32783,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 	}
 	// interface/genesis/trail-tool.mjs
-	var { min: min$3, max: max$3, round: round$2, floor: floor$2, abs: abs$1, hypot: hypot$1 } = Math;
-	var clamp = (x, a, b) => min$3(b, max$3(a, x));
+	var { min: min$2, max: max$2, round: round$1, floor: floor$1, abs: abs$1, hypot: hypot$1 } = Math;
+	var clamp = (x, a, b) => min$2(b, max$2(a, x));
 	var ease = (t) => t * t * (3 - 2 * t);
 	function createArc() {
 		const points = [];
@@ -32030,13 +32807,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		if (!Array.isArray(points) || points.length < minPoints) return null;
 		let x0 = 1e400, y0 = 1e400, x1 = -1e400, y1 = -1e400;
 		for (const [x, y] of points) {
-			x0 = min$3(x0, x);
-			y0 = min$3(y0, y);
-			x1 = max$3(x1, x);
-			y1 = max$3(y1, y);
+			x0 = min$2(x0, x);
+			y0 = min$2(y0, y);
+			x1 = max$2(x1, x);
+			y1 = max$2(y1, y);
 		}
 		const grow = (a, b) => {
-			const c = (a + b) / 2, h = max$3(b - a, minSize) / 2;
+			const c = (a + b) / 2, h = max$2(b - a, minSize) / 2;
 			return [c - h, c + h];
 		};
 		[x0, x1] = grow(x0, x1);
@@ -32060,11 +32837,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		width: (f.x1 - f.x0) / 2,
 		height: (f.y1 - f.y0) / 2
 	});
-	var toCell = (x, y, L) => [round$2(L.midX + x * L.radius - .5), round$2(L.midY + y * L.radius / L.scale - .5)];
+	var toCell = (x, y, L) => [round$1(L.midX + x * L.radius - .5), round$1(L.midY + y * L.radius / L.scale - .5)];
 	function frameCells(f, L) {
 		const [c0, r0] = toCell(f.x0, f.y0, L), [c1, r1] = toCell(f.x1, f.y1, L);
-		const a = clamp(min$3(c0, c1), 0, L.cols - 1), b = clamp(max$3(c0, c1), 0, L.cols - 1);
-		const t = clamp(min$3(r0, r1), 0, L.rows - 1), d = clamp(max$3(r0, r1), 0, L.rows - 1);
+		const a = clamp(min$2(c0, c1), 0, L.cols - 1), b = clamp(max$2(c0, c1), 0, L.cols - 1);
+		const t = clamp(min$2(r0, r1), 0, L.rows - 1), d = clamp(max$2(r0, r1), 0, L.rows - 1);
 		const out = [];
 		for (let c = a; c <= b; c++) out.push([c, t]);
 		for (let r = t + 1; r <= d; r++) out.push([b, r]);
@@ -32073,11 +32850,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		return out;
 	}
 	function shapeOf(cells, cols, rows) {
-		const halfX = min$3((cols - 1) * .47, max$3(1, rows - 1) * 1.12), halfY = min$3((rows - 1) * .47, halfX / 2.12);
-		const step = max$3(1, cells.length / 2048);
+		const halfX = min$2((cols - 1) * .47, max$2(1, rows - 1) * 1.12), halfY = min$2((rows - 1) * .47, halfX / 2.12);
+		const step = max$2(1, cells.length / 2048);
 		const points = [];
 		for (let i = 0; i < cells.length && points.length < 2048; i += step) {
-			const [c, r] = cells[floor$2(i)];
+			const [c, r] = cells[floor$1(i)];
 			points.push([clamp((c - (cols - 1) / 2) / halfX, -1, 1), clamp((r - (rows - 1) / 2) / halfY, -1, 1)]);
 		}
 		return loadShape({
@@ -32091,7 +32868,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		const taken = /* @__PURE__ */ new Map();
 		let length = 0;
 		for (let i = 1; i < points.length; i++) {
-			const [ax, ay] = points[i - 1], [bx, by] = points[i], n = max$3(1, Math.ceil(hypot$1(bx - ax, by - ay) * L.radius));
+			const [ax, ay] = points[i - 1], [bx, by] = points[i], n = max$2(1, Math.ceil(hypot$1(bx - ax, by - ay) * L.radius));
 			for (let k = 0; k <= n; k++) {
 				const [c, r] = toCell(ax + (bx - ax) * k / n, ay + (by - ay) * k / n, L);
 				if (c < 0 || r < 0 || c >= L.cols || r >= L.rows) continue;
@@ -32107,13 +32884,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			i,
 			v,
 			x: i % L.cols,
-			y: floor$2(i / L.cols)
+			y: floor$1(i / L.cols)
 		}));
 		const text = sources.map((s) => textOf(s.v)).join("");
-		const n = min$3((text ? sentence(text, L.cols, L.rows, { shape: shapeOf(edge, L.cols, L.rows) }) : []).length, sources.length);
+		const n = min$2((text ? sentence(text, L.cols, L.rows, { shape: shapeOf(edge, L.cols, L.rows) }) : []).length, sources.length);
 		const flights = [];
 		for (let k = 0; k < n; k++) {
-			const [tx, ty] = edge[floor$2((k + .5) * edge.length / n) % edge.length];
+			const [tx, ty] = edge[floor$1((k + .5) * edge.length / n) % edge.length];
 			flights.push({
 				from: [sources[k].x, sources[k].y],
 				to: [tx, ty],
@@ -32145,7 +32922,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		for (const s of tool.sources) cells[s.i] = 0;
 		const e = ease(clamp(p, 0, 1));
 		if (e >= .5) {
-			const drawn = min$3(tool.edge.length, Math.ceil((e - .5) * 2 * tool.edge.length));
+			const drawn = min$2(tool.edge.length, Math.ceil((e - .5) * 2 * tool.edge.length));
 			if (drawn === tool.edge.length) for (const i of tool.band) cells[i] = 0;
 			for (let k = 0; k < drawn; k++) {
 				const [c, r] = tool.edge[k], prev = tool.edge[k - 1], next = tool.edge[k + 1];
@@ -32154,14 +32931,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		}
 		for (const f of tool.flights) {
-			const x = round$2(f.from[0] + (f.to[0] - f.from[0]) * e), lift = 4 * e * (1 - e) * min$3(6, abs$1(f.to[0] - f.from[0]) * .15);
-			const y = round$2(f.from[1] + (f.to[1] - f.from[1]) * e - lift);
+			const x = round$1(f.from[0] + (f.to[0] - f.from[0]) * e), lift = 4 * e * (1 - e) * min$2(6, abs$1(f.to[0] - f.from[0]) * .15);
+			const y = round$1(f.from[1] + (f.to[1] - f.from[1]) * e - lift);
 			if (x >= 0 && y >= 0 && x < cols && y < rows) cells[x + y * cols] = e >= 1 ? f.land : f.v;
 		}
 		return true;
 	}
 	// interface/genesis/card-springs.mjs
-	var { abs, min: min$2, max: max$2, pow } = Math;
+	var { abs, min: min$1, max: max$1, pow } = Math;
 	function createCards(count, knobs = HOLD$1.cards) {
 		if (!Number.isInteger(count) || count < 1 || count > 64) throw Error("Card count must be 1 to 64");
 		const x = new Float64Array(count), y = new Float64Array(count), vx = new Float64Array(count), vy = new Float64Array(count);
@@ -32234,8 +33011,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 					return false;
 				}
 				const h = 1 / 120;
-				for (let left = min$2(.1, max$2(0, dt)); left > 1e-9; left -= h) {
-					const s = min$2(h, left);
+				for (let left = min$1(.1, max$1(0, dt)); left > 1e-9; left -= h) {
+					const s = min$1(h, left);
 					for (let i = 0; i < count; i++) {
 						if (i === held) continue;
 						const share = held < 0 ? 0 : pow(knobs.coupling, abs(i - held));
@@ -33015,447 +33792,6 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				return engine?.text() ?? null;
 			}
 		};
-	}
-	// interface/genesis/photo-settings.mjs
-	var PHOTO = {
-		status: "proposed",
-		input: {
-			maxBytes: 41943040,
-			maxSide: 12e3,
-			maxPixels: 5e7,
-			batchFiles: 200,
-			batchBytes: 629145600
-		},
-		output: {
-			maxSide: 8192,
-			maxPixels: 4e7
-		},
-		limits: {
-			side: [16, 8192],
-			percent: [1, 400],
-			quality: [.5, 1]
-		},
-		defaults: {
-			fit: "long",
-			size: 1600,
-			format: "jpeg",
-			quality: .86,
-			enlarge: false
-		},
-		rub: {
-			cols: 24,
-			maxRows: 48,
-			radius: 1.6
-		},
-		records: {
-			page: 25,
-			maxEvents: 1e3,
-			maxVersions: 20,
-			nameMax: 80,
-			toolNameMax: 60
-		},
-		coverPx: 96,
-		previewDelayMs: 120
-	};
-	// interface/genesis/photo-ops.mjs
-	var { min: min$1, max: max$1, round: round$1, floor: floor$1 } = Math;
-	function sniff(bytes) {
-		const b = bytes, at = (i, ...v) => v.every((x, k) => b[i + k] === x);
-		if (b.length >= 3 && at(0, 255, 216, 255)) return {
-			type: "jpeg",
-			mime: "image/jpeg"
-		};
-		if (b.length >= 8 && at(0, 137, 80, 78, 71, 13, 10, 26, 10)) return {
-			type: "png",
-			mime: "image/png"
-		};
-		if (b.length >= 12 && at(0, 82, 73, 70, 70) && at(8, 87, 69, 66, 80)) return {
-			type: "webp",
-			mime: "image/webp"
-		};
-		if (b.length >= 4 && at(0, 71, 73, 70, 56)) return { refused: "GIF is not opened here. Choose a JPEG, PNG or WebP photo." };
-		if (b.length >= 12 && at(4, 102, 116, 121, 112)) return { refused: "HEIC and other camera formats are not opened in this browser build. Export the photo as JPEG first." };
-		let i = 0;
-		if (at(0, 239, 187, 191)) i = 3;
-		while (i < b.length && i < 512 && (b[i] === 32 || b[i] === 9 || b[i] === 10 || b[i] === 13)) i++;
-		if (b[i] === 60) return { refused: "SVG and web pages are never opened as pictures." };
-		return { refused: "This is not a JPEG, PNG or WebP photo." };
-	}
-	var u16be = (b, i) => b[i] << 8 | b[i + 1];
-	var u32be = (b, i) => (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0;
-	var u24le = (b, i) => b[i] | b[i + 1] << 8 | b[i + 2] << 16;
-	var has = (b, i, n) => i >= 0 && i + n <= b.length;
-	function readExif(b, start, end) {
-		const out = {
-			orientation: 1,
-			gps: false,
-			exif: true
-		};
-		try {
-			if (!has(b, start, 8) || end > b.length) throw 0;
-			const le = b[start] === 73 && b[start + 1] === 73;
-			if (!le && !(b[start] === 77 && b[start + 1] === 77)) throw 0;
-			const r16 = (i) => {
-				if (i < start || i + 2 > end) throw 0;
-				return le ? b[i] | b[i + 1] << 8 : u16be(b, i);
-			};
-			const r32 = (i) => {
-				if (i < start || i + 4 > end) throw 0;
-				return le ? (b[i] | b[i + 1] << 8 | b[i + 2] << 16 | b[i + 3] << 24) >>> 0 : u32be(b, i);
-			};
-			if (r16(start + 2) !== 42) throw 0;
-			const ifd = start + r32(start + 4), n = r16(ifd);
-			if (n > 512) throw 0;
-			for (let k = 0; k < n; k++) {
-				const e = ifd + 2 + k * 12, tag = r16(e);
-				if (tag === 274) {
-					const v = r16(e + 8);
-					out.orientation = v >= 1 && v <= 8 ? v : 1;
-				} else if (tag === 34853) out.gps = r16(start + r32(e + 8)) > 0;
-			}
-		} catch {
-			return {
-				orientation: 1,
-				gps: false,
-				exif: false
-			};
-		}
-		return out;
-	}
-	function exifBlock(b, start, end) {
-		if (has(b, start, 6) && b[start] === 69 && b[start + 1] === 120 && b[start + 2] === 105 && b[start + 3] === 102 && b[start + 4] === 0 && b[start + 5] === 0) start += 6;
-		return readExif(b, start, end);
-	}
-	function inspect(bytes) {
-		const s = sniff(bytes);
-		if (s.refused) return {
-			ok: false,
-			reason: s.refused
-		};
-		const b = bytes;
-		let width = 0, height = 0, orientation = 1, gps = false, metadata = [];
-		if (s.type === "png") {
-			if (!has(b, 16, 8) || String.fromCharCode(b[12], b[13], b[14], b[15]) !== "IHDR") return {
-				ok: false,
-				reason: "The PNG header is damaged."
-			};
-			width = u32be(b, 16);
-			height = u32be(b, 20);
-			for (let i = 8; has(b, i, 12);) {
-				const len = u32be(b, i), type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]);
-				if ([
-					"tEXt",
-					"zTXt",
-					"iTXt",
-					"eXIf",
-					"tIME"
-				].includes(type) && !metadata.includes(type)) metadata.push(type);
-				if (type === "eXIf" && has(b, i + 8, len)) {
-					const e = exifBlock(b, i + 8, i + 8 + len);
-					orientation = e.orientation;
-					gps = gps || e.gps;
-				}
-				if (type === "IEND" || len > b.length) break;
-				i += 12 + len;
-			}
-		} else if (s.type === "webp") {
-			const chunk = has(b, 12, 4) && String.fromCharCode(b[12], b[13], b[14], b[15]);
-			if (chunk === "VP8 " && has(b, 26, 4)) {
-				width = (b[26] | b[27] << 8) & 16383;
-				height = (b[28] | b[29] << 8) & 16383;
-			} else if (chunk === "VP8L" && has(b, 21, 4) && b[20] === 47) {
-				width = 1 + (b[21] | (b[22] & 63) << 8);
-				height = 1 + (b[22] >> 6 | b[23] << 2 | (b[24] & 15) << 10);
-			} else if (chunk === "VP8X" && has(b, 24, 6)) {
-				width = 1 + u24le(b, 24);
-				height = 1 + u24le(b, 27);
-				if (b[20] & 8) metadata.push("EXIF");
-				if (b[20] & 4) metadata.push("XMP");
-				for (let i = 12; has(b, i, 8);) {
-					const type = String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]), len = (b[i + 4] | b[i + 5] << 8 | b[i + 6] << 16 | b[i + 7] << 24) >>> 0;
-					if (type === "EXIF" && has(b, i + 8, len)) {
-						gps = gps || exifBlock(b, i + 8, i + 8 + len).gps;
-						break;
-					}
-					if (len > b.length) break;
-					i += 8 + len + (len & 1);
-				}
-			} else return {
-				ok: false,
-				reason: "The WebP header is damaged."
-			};
-		} else {
-			let i = 2;
-			for (;;) {
-				if (!has(b, i, 4)) return {
-					ok: false,
-					reason: "The JPEG has no readable frame header."
-				};
-				if (b[i] !== 255) return {
-					ok: false,
-					reason: "The JPEG is damaged."
-				};
-				const m = b[i + 1];
-				if (m === 255) {
-					i++;
-					continue;
-				}
-				if (m === 216 || m === 1 || m >= 208 && m <= 215) {
-					i += 2;
-					continue;
-				}
-				const len = u16be(b, i + 2);
-				if (len < 2) return {
-					ok: false,
-					reason: "The JPEG is damaged."
-				};
-				const body = i + 4;
-				if (m === 225 && has(b, body, 6) && String.fromCharCode(...b.subarray(body, body + 4)) === "Exif" && b[body + 4] === 0 && b[body + 5] === 0) {
-					const e = readExif(b, body + 6, min$1(b.length, i + 2 + len));
-					orientation = e.orientation;
-					gps = gps || e.gps;
-					if (e.exif && !metadata.includes("EXIF")) metadata.push("EXIF");
-				} else if (m === 225 && !metadata.includes("XMP")) metadata.push("XMP");
-				else if (m === 226 && !metadata.includes("ICC")) metadata.push("ICC");
-				else if (m === 254 && !metadata.includes("comment")) metadata.push("comment");
-				if (m >= 192 && m <= 207 && m !== 196 && m !== 200 && m !== 204) {
-					if (!has(b, i + 5, 4)) return {
-						ok: false,
-						reason: "The JPEG frame header is cut off."
-					};
-					height = u16be(b, i + 5);
-					width = u16be(b, i + 7);
-					break;
-				}
-				if (m === 218) return {
-					ok: false,
-					reason: "The JPEG has no readable frame header."
-				};
-				i += 2 + len;
-			}
-		}
-		if (!width || !height) return {
-			ok: false,
-			reason: "The picture has no size."
-		};
-		if (width > PHOTO.input.maxSide || height > PHOTO.input.maxSide || width * height > PHOTO.input.maxPixels) return {
-			ok: false,
-			reason: "The picture is " + width + " × " + height + ". The limit here is " + PHOTO.input.maxPixels / 1e6 + " megapixels and " + PHOTO.input.maxSide + " px a side."
-		};
-		const swap = orientation >= 5;
-		return {
-			ok: true,
-			type: s.type,
-			mime: s.mime,
-			stored: {
-				width,
-				height
-			},
-			width: swap ? height : width,
-			height: swap ? width : height,
-			orientation,
-			gps,
-			metadata
-		};
-	}
-	var FITS = [
-		"long",
-		"width",
-		"height",
-		"percent"
-	];
-	var FORMATS = [
-		"jpeg",
-		"png",
-		"webp"
-	];
-	var MIME = {
-		jpeg: "image/jpeg",
-		png: "image/png",
-		webp: "image/webp"
-	};
-	var EXT = {
-		jpeg: "jpg",
-		png: "png",
-		webp: "webp"
-	};
-	var own = (o, k) => o !== null && typeof o === "object" && Object.hasOwn(o, k);
-	function readParams(v) {
-		if (v === null || typeof v !== "object" || Array.isArray(v)) throw Error("Invalid settings");
-		for (const k of Object.keys(v)) if (![
-			"fit",
-			"size",
-			"format",
-			"quality",
-			"enlarge",
-			"crop"
-		].includes(k)) throw Error("Unknown setting");
-		const fit = own(v, "fit") ? v.fit : null, size = own(v, "size") ? v.size : null, format = own(v, "format") ? v.format : null;
-		if (!FITS.includes(fit) || !FORMATS.includes(format)) throw Error("Invalid settings");
-		const [lo, hi] = fit === "percent" ? PHOTO.limits.percent : PHOTO.limits.side;
-		if (!Number.isInteger(size) || size < lo || size > hi) throw Error("Size out of range");
-		const quality = own(v, "quality") ? v.quality : PHOTO.defaults.quality;
-		if (typeof quality !== "number" || !(quality >= PHOTO.limits.quality[0] && quality <= PHOTO.limits.quality[1])) throw Error("Quality out of range");
-		const enlarge = own(v, "enlarge") ? v.enlarge : false;
-		if (typeof enlarge !== "boolean") throw Error("Invalid settings");
-		let crop = own(v, "crop") ? v.crop : null;
-		if (crop !== null) {
-			const c = {};
-			for (const k of [
-				"left",
-				"top",
-				"width",
-				"height"
-			]) {
-				const x = own(crop, k) ? crop[k] : NaN;
-				if (typeof x !== "number" || !(x >= 0 && x <= 1)) throw Error("Invalid crop");
-				c[k] = x;
-			}
-			if (Object.keys(crop).length !== 4 || c.width <= 0 || c.height <= 0 || c.left + c.width > 1.0000001 || c.top + c.height > 1.0000001) throw Error("Invalid crop");
-			crop = Object.freeze(c);
-		}
-		return Object.freeze({
-			fit,
-			size,
-			format,
-			quality,
-			enlarge,
-			crop
-		});
-	}
-	var defaultParams = () => readParams({
-		...PHOTO.defaults,
-		crop: null
-	});
-	function plan(src, params) {
-		const W = src.width, H = src.height;
-		const c = params.crop;
-		let x = 0, y = 0, w = W, h = H;
-		if (c) {
-			x = min$1(W - 1, round$1(c.left * W));
-			y = min$1(H - 1, round$1(c.top * H));
-			w = max$1(1, min$1(W - x, round$1(c.width * W)));
-			h = max$1(1, min$1(H - y, round$1(c.height * H)));
-		}
-		const s = params.fit === "long" ? params.size / max$1(w, h) : params.fit === "width" ? params.size / w : params.fit === "height" ? params.size / h : params.size / 100;
-		const kept = s > 1 && !params.enlarge;
-		const k = kept ? 1 : s;
-		const width = max$1(1, round$1(w * k)), height = max$1(1, round$1(h * k));
-		const tooBig = width > PHOTO.output.maxSide || height > PHOTO.output.maxSide || width * height > PHOTO.output.maxPixels;
-		return Object.freeze({
-			width,
-			height,
-			scale: k,
-			kept,
-			tooBig,
-			crop: Object.freeze({
-				x,
-				y,
-				w,
-				h
-			})
-		});
-	}
-	function safeBase(name) {
-		const base = String(name ?? "").replace(/\.[^.]{0,8}$/, "").replace(/[\u0000-\u001f\u007f<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/g, "").replace(/^[.\s]+|[.\s]+$/g, "").slice(0, 60);
-		return /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base) || !base ? "photo" : base;
-	}
-	var outName = (name, p, format) => safeBase(name) + "-" + p.width + "x" + p.height + "." + EXT[format];
-	var CRC = (() => {
-		const t = /* @__PURE__ */ new Uint32Array(256);
-		for (let n = 0; n < 256; n++) {
-			let c = n;
-			for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1;
-			t[n] = c >>> 0;
-		}
-		return t;
-	})();
-	function crc32(b) {
-		let c = 0xffffffff;
-		for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ c >>> 8;
-		return (c ^ 0xffffffff) >>> 0;
-	}
-	function zip(files, date = /* @__PURE__ */ new Date()) {
-		const enc = new TextEncoder(), parts = [], central = [], used = /* @__PURE__ */ new Set();
-		const time = date.getHours() << 11 | date.getMinutes() << 5 | floor$1(date.getSeconds() / 2);
-		const day = max$1(0, date.getFullYear() - 1980) << 9 | date.getMonth() + 1 << 5 | date.getDate();
-		let offset = 0;
-		for (const f of files) {
-			let name = f.name, n = 1;
-			while (used.has(name.toLowerCase())) name = f.name.replace(/(\.[^.]*)?$/, (m) => "-" + ++n + m);
-			used.add(name.toLowerCase());
-			const nb = enc.encode(name), data = f.bytes, crc = crc32(data);
-			const head = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(30));
-			head.setUint32(0, 67324752, true);
-			head.setUint16(4, 20, true);
-			head.setUint16(6, 2048, true);
-			head.setUint16(8, 0, true);
-			head.setUint16(10, time, true);
-			head.setUint16(12, day, true);
-			head.setUint32(14, crc, true);
-			head.setUint32(18, data.length, true);
-			head.setUint32(22, data.length, true);
-			head.setUint16(26, nb.length, true);
-			head.setUint16(28, 0, true);
-			const dir = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(46));
-			dir.setUint32(0, 33639248, true);
-			dir.setUint16(4, 20, true);
-			dir.setUint16(6, 20, true);
-			dir.setUint16(8, 2048, true);
-			dir.setUint16(12, time, true);
-			dir.setUint16(14, day, true);
-			dir.setUint32(16, crc, true);
-			dir.setUint32(20, data.length, true);
-			dir.setUint32(24, data.length, true);
-			dir.setUint16(28, nb.length, true);
-			dir.setUint32(42, offset, true);
-			parts.push(new Uint8Array(head.buffer), nb, data);
-			central.push(new Uint8Array(dir.buffer), nb);
-			offset += 30 + nb.length + data.length;
-		}
-		const size = central.reduce((s, a) => s + a.length, 0);
-		const end = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(22));
-		end.setUint32(0, 0x6054b50, true);
-		end.setUint16(8, files.length, true);
-		end.setUint16(10, files.length, true);
-		end.setUint32(12, size, true);
-		end.setUint32(16, offset, true);
-		return [
-			...parts,
-			...central,
-			new Uint8Array(end.buffer)
-		];
-	}
-	async function sha256(bytes) {
-		const d = await crypto.subtle.digest("SHA-256", bytes);
-		return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
-	}
-	var decode = (blob) => createImageBitmap(blob, { imageOrientation: "from-image" });
-	function canvasOf(w, h) {
-		if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(w, h);
-		const c = document.createElement("canvas");
-		c.width = w;
-		c.height = h;
-		return c;
-	}
-	async function render(bitmap, p, params) {
-		if (p.tooBig) throw Error("The result would be larger than this device handles.");
-		const c = canvasOf(p.width, p.height), x = c.getContext("2d");
-		if (params.format === "jpeg") {
-			x.fillStyle = "#fff";
-			x.fillRect(0, 0, p.width, p.height);
-		}
-		x.imageSmoothingEnabled = true;
-		x.imageSmoothingQuality = "high";
-		x.drawImage(bitmap, p.crop.x, p.crop.y, p.crop.w, p.crop.h, 0, 0, p.width, p.height);
-		const type = MIME[params.format];
-		const opts = params.format === "png" ? { type } : {
-			type,
-			quality: params.quality
-		};
-		const blob = c.convertToBlob ? await c.convertToBlob(opts) : await new Promise((r) => c.toBlob(r, opts.type, opts.quality));
-		if (!blob || blob.type !== type) throw Error("This browser cannot write " + params.format.toUpperCase() + ".");
-		return blob;
 	}
 	// interface/genesis/task-record.mjs
 	var MODES = [
@@ -37307,6 +37643,15 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				method: "POST",
 				body
 			}),
+			f18Professions: () => req("/api/f18/professions"),
+			f18Draft: (body) => req("/api/f18/professions/run", {
+				method: "POST",
+				body
+			}),
+			f18LoadRoles: () => req("/api/roles/pack", {
+				method: "POST",
+				body: { pack: "professions" }
+			}),
 			f17MotionStatus: () => req("/api/f17/motion/status"),
 			f17MotionDetect: (body = {}) => req("/api/f17/motion/gestures/detect", {
 				method: "POST",
@@ -37981,6 +38326,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			pipeline3d: ["explain", "Watertightness mesh checker, deterministic LOD chain, rig planner, offline TripoSR/SimFoundry, and license-gated 4DAnyone."],
 			motionstudio: ["explain", "Gestures and rep counts from recorded landmark files, processed in memory and dropped. Gesture approval is not available in this build. Fast-SAM-3D-Body is blocked."],
 			avatarstudio: ["explain", "A first-party speaking glyph avatar driven by text lip-sync, with no face tracking and no WebGL."],
+			professions: ["explain", "Choose a studio and make a local draft, see the steps, or practice the method."],
 			teachstudio: ["explain", "Open courses, a Canvas plotter, offline spaced repetition, Anki text export and accessible lesson files you save yourself. Code exercises report NOT_RUN until an isolation boundary is verified."]
 		}[key] || ["navigate", "Choose a setting or a place."];
 		signal(type, phrase, {
@@ -38077,7 +38423,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			pipeline3d: 1,
 			motionstudio: 1,
 			avatarstudio: 1,
-			teachstudio: 1
+			teachstudio: 1,
+			professions: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
 			panels?.resetPrivate("stop");

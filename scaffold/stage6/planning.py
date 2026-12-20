@@ -486,7 +486,13 @@ class ProjectPlanner:
     def topo_order(self, project_id):
         self._project(project_id)
         tasks = [r[0] for r in self._db.execute("SELECT id FROM tasks WHERE project_id=? ORDER BY seq", (project_id,))]
-        g = self._deps(project_id)
+        return self.order_tasks(tasks, self._deps(project_id))
+
+    @staticmethod
+    def order_tasks(tasks, g):
+        """Stable prerequisite order for both saved tasks and unsaved studio drafts."""
+        if set(g).difference(tasks) or any(d not in tasks for ds in g.values() for d in ds):
+            raise ValueError("unknown prerequisite")
         indeg = {t: len(g.get(t, ())) for t in tasks}
         dependents = defaultdict(list)
         for t, ds in g.items():

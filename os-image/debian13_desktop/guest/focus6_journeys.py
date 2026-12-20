@@ -474,6 +474,86 @@ def j_f17_routes(c):
             "semantic_failed": sem_failed, "work": work, "work_failed": work_failed}
 
 
+F18_PATH = "/api/f18/professions"
+F18_RUN = F18_PATH + "/run"
+F18_RESEARCH = {"studio": "research", "mode": "show", "inputs": {"source": "caf\u00e9 gold", "quote": "gold"}}
+F18_ROUTES = [
+    ("f18_catalog", "GET", F18_PATH, None, ("ok", "pack", "studios", "modes"),
+     {"ok": bool, "pack": str, "studios": list, "modes": list}),
+    ("f18_draft", "POST", F18_RUN, F18_RESEARCH, ("ok", "studio", "artifact", "steps", "effects"),
+     {"ok": bool, "studio": str, "artifact": dict, "steps": list, "effects": list}),
+]
+
+# All examples are public. Record a verdict only, never the request or output text.
+F18_PROBES = {
+    "brand": ("foreground", "#ffffff"), "video": ("duration_ms", 6000), "audio": ("gain_db", 4.0),
+    "game": ("playtest", {"reachable": True, "collision_invariants_ok": True, "softlock_detected": False}),
+    "tutor": ("verified", True), "research": ("offset", 29), "executive": ("finish", "10:05"),
+    "bookkeeping": ("expected_cents", 11265), "data": ("flagged_rows", [6]), "marketing": ("published", False),
+    "project": ("days", 6), "software": ("executed", False), "it": ("backup_verified", True),
+    "cad": ("volume_mm3", 7200.0), "legal": ("change_days", 15), "health": ("topic", "symptoms"),
+}
+F18_PRIVATE = {"research", "executive", "bookkeeping", "data", "it", "legal", "health"}
+
+
+def _f18_safe(d, key, mode):
+    return (d["ok"] is True and d["local_only"] is True and d["studio"] == key and d["mode"] == mode
+            and _same(d["tier"], 1) and _same(d["paid_usd"], 0) and _same(d["effects"], [])
+            and d["privacy"] == ("P0" if key in F18_PRIVATE else "P1")
+            and isinstance(d["checks"], list) and bool(d["checks"])
+            and isinstance(d["steps"], list) and len(d["steps"]) >= 2)
+
+
+def _f18_work(d, key):
+    if not _f18_safe(d, key, "teach") or not all(isinstance(d["lesson"][k], str) and d["lesson"][k].strip()
+                                                 for k in ("question", "answer")):
+        return False
+    prop, expected = F18_PROBES[key]
+    value = d["artifact"][prop]
+    if isinstance(expected, dict):
+        return all(_same(value[k], v) for k, v in expected.items())
+    return _same(value, expected)
+
+
+def j_f18_routes(c):
+    rec = _Recorder(c)
+    routes, failed = _run_route_checks(rec, F18_ROUTES)
+    catalog = rec.seen.get(("GET", F18_PATH), (None, None))[1]
+    draft = rec.seen.get(("POST", F18_RUN), (None, None))[1]
+    checks = {
+        "catalog": _judge(lambda d: d["ok"] is True and d["pack"] == "professions" and
+                          d["modes"] == ["do", "show", "teach"] and
+                          [s["id"] for s in d["studios"]] == list(F18_PROBES), catalog),
+        "citation": _judge(lambda d: _f18_safe(d, "research", "show") and d["lesson"] is None and
+                           _same(d["artifact"], dict(quote="gold", offset=6, length=4,
+                                 sha256=hashlib.sha256("caf\u00e9 gold".encode()).hexdigest())), draft),
+    }
+    work = {}
+    for n, key in enumerate(F18_PROBES):
+        try:
+            row = catalog["studios"][n]
+            inputs = {item["name"]: item["example"] for item in row["fields"]}
+            status, result = c.call("POST", F18_RUN, dict(studio=key, mode="teach", inputs=inputs))
+            ok = status == 200 and _judge(lambda d: _f18_work(d, key), result)
+        except Exception as exc:
+            status, ok = type(exc).__name__, False
+        work[key] = {"status": status, "pass": ok}
+    for key, fields in (
+        ("legal", dict(topic="sign it", original="2026-01-02", revised="2026-01-03")),
+        ("health", dict(topic="choose a dose", first="2026-01-02", visit="2026-01-03")),
+        ("bookkeeping", dict(opening="2.00", entries="pay now", closing="0.00")),
+    ):
+        try:
+            status, result = c.call("POST", F18_RUN, dict(studio=key, mode="do", inputs=fields))
+            ok = status == 400 and _same(result, {"detail": "out_of_lane"})
+        except Exception as exc:
+            status, ok = type(exc).__name__, False
+        work[key + "_refused"] = {"status": status, "pass": ok}
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes), "semantics": checks,
+            "semantic_failed": [k for k, ok in checks.items() if not ok], "work": work,
+            "work_failed": [k for k, item in work.items() if not item["pass"]]}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -515,6 +595,7 @@ def main(argv=None):
                   ("f15_routes", lambda: j_f15_routes(c)),
                   ("f16_routes", lambda: j_f16_routes(c)),
                   ("f17_routes", lambda: j_f17_routes(c)),
+                  ("f18_routes", lambda: j_f18_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]

@@ -403,6 +403,9 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     f163dRigPlan: (body = {}) => req('/api/f16/3d/rig-plan', {method: 'POST', body}),
     f163d4dAnyoneRun: (body = {}) => req('/api/f16/3d/4danyone/run', {method: 'POST', body}),
     // Focus 17 (contract focus17-contract.json `client` names).
+    f18Professions: () => req('/api/f18/professions'),
+    f18Draft: body => req('/api/f18/professions/run', {method: 'POST', body}),
+    f18LoadRoles: () => req('/api/roles/pack', {method: 'POST', body: {pack: 'professions'}}),
     f17MotionStatus: () => req('/api/f17/motion/status'),
     f17MotionDetect: (body = {}) => req('/api/f17/motion/gestures/detect', {method: 'POST', body}),
     f17MotionRepsCount: (body = {}) => req('/api/f17/motion/reps/count', {method: 'POST', body}),

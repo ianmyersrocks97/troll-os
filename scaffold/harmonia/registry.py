@@ -314,6 +314,23 @@ def default_coach_archetypes() -> dict[str, CoachArchetype]:
     return {a.id: a for a in rows}
 
 
+def profession_coach(role: dict[str, Any]) -> CoachArchetype:
+    """Project one optional pack entry into a coach without changing the six default coaches."""
+    studio = role["studio"]
+    blocked = ["send", "pay", "publish", "print", "restore", "execute"]
+    if studio["id"] == "bookkeeping":
+        blocked.extend(_MONEY_ADVICE_TERMS)
+    elif studio["id"] == "legal":
+        blocked.extend(["sign", "sue", "legal advice", "enforceable"])
+    elif studio["id"] == "health":
+        blocked.extend(["diagnose", "prescribe", "dose", "treatment"])
+    return CoachArchetype(
+        id=role["id"], corpus_version="professions-v1", rollback_ref=None, data_class_max=studio["privacy"],
+        risk_tier_max=FINANCE_RISK_TIER_MAX if studio["id"] == "bookkeeping" else 1,
+        in_lane=["do", "show", "teach"], out_of_lane=blocked,
+    )
+
+
 def _hits(terms: list[str], text: str) -> list[str]:
     return [t for t in terms if re.search(r"(?<![a-z0-9])" + re.escape(t.lower()) + r"(?![a-z0-9])", text)]
 

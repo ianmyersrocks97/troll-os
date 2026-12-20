@@ -598,6 +598,8 @@ class _FakeClient:
             raise o
         if o is not None:
             return o
+        if path.startswith("/api/f18/professions"):
+            return _f18_response(method, path, body)
         if path in _F17_GOOD:
             if path == _F17_KILL:
                 self.killed = True
@@ -1201,3 +1203,56 @@ if __name__ == "__main__":  # stdlib runner (used where pytest is absent)
                 traceback.print_exc()
     print(f"{passed} passed, {failed} failed, {skipped} skipped")
     sys.exit(1 if failed else 0)
+
+
+# Independent minimal guest replies. The live route path is also exercised in the real Debian guest.
+_F18_SAMPLES = {
+    "brand": {"foreground": "#ffffff"}, "video": {"duration_ms": 6000}, "audio": {"gain_db": 4.0},
+    "game": {"playtest": {"reachable": True, "collision_invariants_ok": True, "softlock_detected": False}},
+    "tutor": {"verified": True}, "research": {"offset": 29}, "executive": {"finish": "10:05"},
+    "bookkeeping": {"expected_cents": 11265}, "data": {"flagged_rows": [6]}, "marketing": {"published": False},
+    "project": {"days": 6}, "software": {"executed": False}, "it": {"backup_verified": True},
+    "cad": {"volume_mm3": 7200.0}, "legal": {"change_days": 15}, "health": {"topic": "symptoms"},
+}
+
+
+def _f18_response(method, path, body):
+    if method == "GET" and path == "/api/f18/professions":
+        return 200, dict(ok=True, pack="professions", modes=["do", "show", "teach"],
+                         studios=[dict(id=key, fields=[]) for key in _F18_SAMPLES])
+    assert method == "POST" and path == "/api/f18/professions/run"
+    key, mode = body["studio"], body["mode"]
+    if mode == "do":
+        return 400, {"detail": "out_of_lane"}
+    private = key in ("research", "executive", "bookkeeping", "data", "it", "legal", "health")
+    artifact = copy.deepcopy(_F18_SAMPLES[key])
+    if mode == "show":
+        artifact = dict(quote="gold", offset=6, length=4, sha256=sha256_bytes("caf\u00e9 gold".encode()))
+    return 200, dict(ok=True, studio=key, mode=mode, privacy="P0" if private else "P1", local_only=True,
+                     tier=1, paid_usd=0, checks=["ok"], steps=["a", "b"], effects=[], artifact=artifact,
+                     lesson=None if mode == "show" else {"question": "q", "answer": "a"})
+
+
+def test_professions_guest_proof_rejects_false_success():
+    j = _journeys()
+    good = j.j_f18_routes(_FakeClient())
+    assert len(good["routes"]) == 2 and len(good["semantics"]) == 2 and len(good["work"]) == 19
+    assert not (good["failed_routes"] or good["semantic_failed"] or good["work_failed"])
+
+    class Tampered(_FakeClient):
+        def call(self, method, path, body=None, accept="application/json"):
+            status, result = super().call(method, path, body, accept)
+            if path == j.F18_RUN:
+                if body["mode"] == "show":
+                    result["artifact"]["offset"] = 5
+                if body["mode"] == "teach":
+                    result["effects"] = ["sent"]
+                if body["mode"] == "do":
+                    return 200, {"ok": True}
+            return status, result
+
+    rc, out = _run_main_full({}, fake=Tampered())
+    assert rc == 1 and out["failed"] == ["f18_routes"]
+    assert out["f18_routes"]["semantic_failed"] == ["citation"]
+    assert len(out["f18_routes"]["work_failed"]) == 19
+    assert "canary" in out

@@ -1,0 +1,18 @@
+#hgProfessions .pro-picker,#hgProfessions .pro-fields label{display:grid;gap:.4em;min-width:0}
+#hgProfessions .pro-picker{color:var(--gold);letter-spacing:.04em}
+#hgProfessions .pro-fields{display:grid;gap:1em;padding-block:1em;border-top:1px dashed var(--line);margin-top:1.25em}
+#hgProfessions :is(input,textarea,select){display:block;width:100%;padding:.6em .7em;border:1px solid var(--edge);background:var(--void);color:var(--ink);min-height:2.9em;line-height:1.5}
+#hgProfessions input[type=color]{width:min(12em,100%);height:3.2em;cursor:pointer}
+#hgProfessions button{min-height:44px}
+#hgProfessions .pro-fields span{color:var(--muted)}
+#hgProfessions details{margin-block:1em}
+#hgProfessions table{table-layout:fixed;border-collapse:collapse;width:100%;margin:.8em 0}
+#hgProfessions :is(th,td){text-align:left;border-bottom:1px solid var(--line);vertical-align:top;padding:.5em .25em}
+#hgProfessions th{color:var(--accent)}
+#hgProResult:not(:empty){border-top:1px solid var(--accent);margin-top:.8em;outline-offset:.2em}
+#hgProResult :is(canvas,img){display:block;width:100%;max-width:46em;margin:.8em auto}
+#hgProResult canvas{background:#11232a}
+#hgProResult blockquote{margin:.6em 0;padding-inline-start:1.2em;border-inline-start:3px solid var(--accent)}
+#hgProResult :is(ul,ol){padding-inline-start:1.7em}
+#hgProResult li{margin:.5em 0}
+@media(max-width:460px){#hgProfessions .row button{flex-grow:1}}

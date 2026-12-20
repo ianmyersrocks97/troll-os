@@ -77,7 +77,13 @@ class MemoryCommit(BaseModel):
 
 
 class CoachArchetype(BaseModel):
-    id: Literal["fitness", "nutrition", "learning", "finance", "art", "vocational_ops"]
+    id: Literal[
+        "fitness", "nutrition", "learning", "finance", "art", "vocational_ops",
+        "studio_brand", "studio_video", "studio_audio", "studio_game",
+        "studio_tutor", "studio_research", "studio_executive", "studio_bookkeeping",
+        "studio_data", "studio_marketing", "studio_project", "studio_software",
+        "studio_it", "studio_cad", "studio_legal", "studio_health",
+    ]
     corpus_version: str
     rollback_ref: str | None
     in_lane: list[str]

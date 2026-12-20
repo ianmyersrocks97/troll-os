@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from .profession_pack import PROFESSION_ROLES
+
 HANDSFREE_LEVEL = "H0"  # Declarative registry; voice selection arrives in Focus 4
 
 PRESENTERS: tuple[str, ...] = ("butler", "genie", "pantheon")
@@ -107,10 +109,12 @@ GUILD_ROLES: tuple[dict[str, Any], ...] = (
     _guild("body", "The Apothecary", "Pacing, Fitness & Food", ["pacing.read", "fitness.read", "nutrition.read"]),
     _guild("archive", "The Chronicler", "Memory & Export", ["memory.read", "export.prepare"]),
 )
-PACKS: dict[str, tuple[dict[str, Any], ...]] = {"forge": LAUNCH_ROLES, "guild": GUILD_ROLES}
+PACKS: dict[str, tuple[dict[str, Any], ...]] = {
+    "forge": LAUNCH_ROLES, "guild": GUILD_ROLES, "professions": PROFESSION_ROLES,
+}
 
 _BUILTIN_MAP: dict[str, dict[str, Any]] = {r["id"]: dict(r) for r in LAUNCH_ROLES}
-_GUILD_MAP: dict[str, dict[str, Any]] = {r["id"]: dict(r) for r in GUILD_ROLES}
+_ADVISORY_IDS = frozenset(r["id"] for pack in PACKS.values() for r in pack if r.get("advisory"))
 FORBIDDEN_IDS: frozenset[str] = frozenset({"__proto__", "constructor", "prototype", "all", "system"})
 FORBIDDEN_SCOPES: frozenset[str] = frozenset(
     {"alter_membrane", "bypass_egress", "disable_stop", "membrane.alter", "egress.bypass", "stop.disable"}
@@ -144,8 +148,7 @@ def validate_role_definition(raw: Any, *, _pack: str | None = None) -> dict[str,
     scopes = raw.get("allowed_scopes")
     if not isinstance(scopes, list) or not all(isinstance(s, str) and re.fullmatch(r"[a-z][a-z0-9._-]{1,47}", s) for s in scopes):
         raise ValueError("Role allowed_scopes must be a list of scope strings")
-    guild_def = _GUILD_MAP.get(rid)
-    advisory = bool(guild_def and guild_def.get("advisory"))
+    advisory = rid in _ADVISORY_IDS
     for s in scopes:
         if s in FORBIDDEN_SCOPES or s.startswith(FORBIDDEN_SCOPE_PREFIXES):
             raise PermissionError(f"M3: role scope {s!r} cannot grant membrane or egress privilege")
@@ -176,9 +179,14 @@ class RoleRegistry:
 
     def load_pack(self, pack: str) -> list[dict[str, Any]]:
         """Load a declarative role pack (e.g. 'guild') into the store; idempotent, never overwrites."""
-        if pack not in PACKS:
+        if not isinstance(pack, str) or pack not in PACKS:
             raise ValueError(f"unknown role pack {pack!r}; expected one of {tuple(PACKS)}")
         index = list(self.store.get("pantheon/roles/index") or [])
+        if pack == "professions":
+            for item in PACKS[pack]:
+                existing = self.store.get(f"pantheon/roles/{item['id']}")
+                if existing is not None and existing.get("pack") != pack:
+                    raise ValueError("A custom role already uses a profession id. Rename it before loading this pack.")
         for raw in PACKS[pack]:
             role = validate_role_definition(raw, _pack=pack)
             existing = self.store.get(f"pantheon/roles/{role['id']}")
@@ -225,6 +233,8 @@ class RoleRegistry:
             raise PermissionError("M3: HIVE and unprivileged callers cannot register or modify Pantheon role scopes")
         raw_id = raw.get("id") if isinstance(raw, dict) else None
         existing = self.store.get(f"pantheon/roles/{raw_id}") if isinstance(raw_id, str) else None
+        if not existing and any(raw_id == item["id"] for item in PROFESSION_ROLES):
+            raise PermissionError("Profession role ids are reserved. Load the professions pack first.")
         existing_pack = existing.get("pack") if (existing and existing.get("builtin")) else None
         role = validate_role_definition(raw, _pack=existing_pack)
         rid = role["id"]

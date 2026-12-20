@@ -87,3 +87,6 @@ Containerfile* text eol=lf
 /os-image/tests/t3guest/** text eol=lf
 /os-image/tests/t3host/** text eol=lf
 /scaffold/interface/desktop-local/** text eol=lf
+
+# Preserve the verifier's raw contract and case inventory across Windows checkouts.
+/evals/focus18_professions/** -text

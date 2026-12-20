@@ -50,7 +50,7 @@ from hive.memory_store import MemoryStore  # noqa: E402
 from hive.storage import Fenced  # noqa: E402
 from pydantic import ValidationError  # noqa: E402
 from scaffold.coordinator import photo_workflow  # noqa: E402
-from scaffold.coordinator.role_registry import PRESENTERS, RoleRegistry  # noqa: E402
+from scaffold.coordinator.role_registry import PACKS, PRESENTERS, RoleRegistry  # noqa: E402
 from scaffold.coordinator.task_store import MODES, TaskStore  # noqa: E402
 from scaffold.docs_pipeline import (  # noqa: E402
     ComparisonWorkspace,
@@ -913,7 +913,7 @@ def create_app(
     def list_roles(pack: str | None = None):
         ts = open_tasks()
         try:
-            if pack is not None and pack not in ("forge", "guild", "custom", "all"):
+            if pack is not None and pack not in (*PACKS, "custom", "all"):
                 raise HTTPException(status_code=400, detail=f"unknown role pack {pack!r}")
             filter_pack = None if pack in (None, "all") else pack
             return {"roles": ts.roles.list_roles(filter_pack), "presenter": ts.roles.get_presenter(), "presenters": list(PRESENTERS)}
@@ -926,7 +926,14 @@ def create_app(
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot alter Pantheon role packs")
         body = await request.json()
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="Expected a role pack object")
         pack = body.get("pack", "guild")
+        if pack == "professions":
+            if _is_stop_latched():
+                raise HTTPException(status_code=423, detail="STOP is latched")
+            if _is_guest_active():
+                raise HTTPException(status_code=403, detail="Guest session")
         ts = open_tasks()
         try:
             loaded = ts.roles.load_pack(pack)
@@ -6332,6 +6339,12 @@ def create_app(
     app.include_router(_build_f17_motion_router(f17_ctx))
     app.include_router(_build_f17_avatar_router(f17_ctx))
     app.include_router(_build_f17_teach_router(f17_ctx))
+
+    from scaffold.coordinator.routes_f18_professions import build_router as _build_f18_router
+    app.include_router(_build_f18_router({k: f17_ctx[k] for k in (
+        "check_origin", "check_token", "require_user_actor", "is_guest", "is_stopped",
+        "f17_gates", "active_profile_id",
+    )}))
 
     return app
 
