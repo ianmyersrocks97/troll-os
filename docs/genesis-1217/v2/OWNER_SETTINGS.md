@@ -120,3 +120,7 @@ Decisions recorded from this message (answering the open rulings from Focus 7 `7
 
 Conductor's reading, not Ian's words: the expanded Focus 8 operational text above interpreting "I sign off on the spec, we are pausing branding until after development. I confirm. Yes remove if unnecessary." Still not lifted: paid spend (`D16`), pushing existing repos, deploying or changing the live `mominc.online/HexGenieOS/` page, release signing, agent legal sign-off, and keeping protected assets untouched (`MOM Inc.`, `MOM-Postiz` WSL, `apps/alarm/`, `D:\` drive-root Git repo, `b2/b3/b4`, historical workout scores).
 
+
+19 Dec 2026 (evening), Ian, T3 thread ce6bd1c1 (after the Gemini orchestrator hit its quota): "Assume control as orchestrator ... the ginie build hit my usage limit with neon need you to take over with chat gpt as the reviewer". Then, on finishing order: "Yes that works and I'll stop it" (Pantheon art starts right after Focus 20; Ian stops the Gemini thread himself).
+
+Conductor's reading, not Ian's words: the commit gate above ("Gemini (Antigravity) review still gates every commit") is replaced while Gemini is unavailable: Claude conducts, Claude Opus/Sonnet build, and ChatGPT (Codex, gpt-6.3-astra) is the independent reviewer that gates every commit. This keeps builder and reviewer in different model families (AGENTS.md BUILD lane: Claude Code or Codex, verifier the other). Still not lifted: paid spend, pushing, deploying or changing the live page, release signing, privileged installs.
