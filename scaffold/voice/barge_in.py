@@ -305,7 +305,7 @@ class VoiceSessionController:
 
     # ------------------------------------------------------------------ audio in (3A: memory only)
     def process_audio_wav(self, wav_bytes: bytes, *, stt: Any = None, sample_rate: int = 16000,
-                          **process_kwargs: Any) -> dict:
+                          on_transcript: Optional[Callable[[str], dict]] = None, **process_kwargs: Any) -> dict:
         """VAD -> FasterWhisperSTT -> process_transcript. No file is created; buffers are bytes/numpy only."""
         from .stt import FasterWhisperSTT, decode_audio  # lazy: keeps this module free of model imports
         audio, rate = decode_audio(wav_bytes, sample_rate)
@@ -317,7 +317,8 @@ class VoiceSessionController:
         lo, hi = max(0, segs[0][0] - pad), min(len(pcm), segs[-1][1] + pad)
         self.stt = stt or self.stt or FasterWhisperSTT()
         tr = self.stt.transcribe_bytes(pcm[lo:hi].tobytes(), rate)
-        res = self.process_transcript(tr["text"], from_voice=True, **process_kwargs)
+        res = (on_transcript(tr["text"]) if on_transcript is not None else
+               self.process_transcript(tr["text"], from_voice=True, **process_kwargs))
         res["stt"] = {k: tr[k] for k in ("text", "elapsed_ms", "engine", "offline", "persisted_audio", "duration_s")}
         res["stt_model_calls"] = 1
         res["persisted_audio"] = False

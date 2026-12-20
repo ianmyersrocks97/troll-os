@@ -93,6 +93,7 @@ from scaffold.harmonia.wind_down import (  # noqa: E402
     run_wind_down,
 )
 from scaffold.voice.barge_in import VoiceSessionController  # noqa: E402
+from scaffold.voice import grammar as _voice_grammar  # noqa: E402
 from scaffold.voice.tts import LocalOfflineTTS, truncate_to_speech_budget  # noqa: E402
 from scaffold.sandbox import (  # noqa: E402
     confine_path as sandbox_confine_path,
@@ -454,6 +455,9 @@ def create_app(
     async def lifespan(app: FastAPI):
         hub.attach_loop(asyncio.get_running_loop())
         photo_workflow.set_event_hook(hub.publish_threadsafe)
+        # Focus 17 (r3 I18): initialise the profile manager before serving, so the first private F17 write is
+        # bound to the real profile id and never to the "default" fallback.
+        await asyncio.to_thread(_get_stage6_profiles)
         if use_dbos and photo_workflow.HAS_DBOS:
             photo_workflow.init_dbos(state_root)
             # Recover any unfinished DBOS workflows without duplicating completed items.
@@ -471,6 +475,12 @@ def create_app(
         try:
             yield
         finally:
+            _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
+            # Startup now opens the profile DB eagerly (F17 r3 I18); close it so the state dir can be removed.
+            with _stage6_lock:
+                _pm, _lazy["profiles"] = _lazy["profiles"], None
+            if _pm is not None:
+                _pm.close()
             photo_workflow.set_event_hook(None)
             if use_dbos and photo_workflow.HAS_DBOS:
                 photo_workflow.shutdown_dbos()
@@ -1044,6 +1054,8 @@ def create_app(
     async def harmonia_override(request: Request):
         actor = getattr(request.state, "actor", "hive")
         body = await request.json()
+        if actor == "user" and isinstance(body, dict) and body.get("kind") == "stop":
+            _f17_gates.close_motion("harmonia_stop")  # F17 B17: before override, which can raise
         m = open_membrane()
         try:
             res = m.override(body.get("kind", ""), body.get("provenance_id"), rule_id=body.get("rule_id"), actor=actor)
@@ -1142,6 +1154,7 @@ def create_app(
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot invoke user stop endpoint")
+        _f17_gates.close_motion("global_stop")  # F17 B17: before _do_stop, which can raise
         res = _do_stop(open_membrane, open_tasks, hub, voice_ctrl=voice_ctrl)
         sm_res = _get_v4_safe_mode().enter_safe_mode(reason="user_stop", actor="user")
         sensor_res = _kill_sensors_safe("global_stop")
@@ -1799,6 +1812,34 @@ def create_app(
         finally:
             m.close()
 
+    def _voice_transcript(text: str, body: dict[str, Any], m: Any, *, from_voice: bool) -> dict[str, Any]:
+        # Both recognition paths invalidate outstanding analysis before selection or dispatch can fail.
+        match = _voice_grammar.match_closed_grammar(text)
+        stopping = match is not None and match.command == "stop"
+        if stopping:
+            _f17_gates.close_motion("voice_stop")
+        try:
+            res = voice_ctrl.process_transcript(
+                text, from_voice=from_voice, active_selection=_sync_voice_selection(body),
+                membrane=m, free_text_handler=_offline_free_text_reply,
+            )
+        finally:
+            if stopping:
+                sensors = _kill_sensors_safe("voice_stop")
+        if res.get("command") == "stop":
+            res["sensors"] = sensors if stopping else _kill_sensors_safe("voice_stop")
+            ts = open_tasks()
+            paused: list[str] = []
+            try:
+                for t in ts.list_tasks():
+                    if (t.get("run") or {}).get("state") == "running":
+                        ts.pause_batch(t["id"])
+                        paused.append(t["id"])
+            finally:
+                ts.close()
+            res["paused_tasks"] = paused
+        return res
+
     @app.post("/api/voice/command")
     async def voice_command(request: Request):
         _require_user_actor(request, "M3: HIVE cannot invoke user voice command endpoint")
@@ -1806,32 +1847,12 @@ def create_app(
         text = body.get("text")
         if not isinstance(text, str) or not text.strip():
             raise HTTPException(status_code=400, detail="voice command text is required")
-        sel = _sync_voice_selection(body)
-        from_voice = bool(body.get("from_voice", True))
         m = open_membrane()
         try:
             try:
-                res = voice_ctrl.process_transcript(
-                    text,
-                    from_voice=from_voice,
-                    active_selection=sel,
-                    membrane=m,
-                    free_text_handler=_offline_free_text_reply,
-                )
+                res = _voice_transcript(text, body, m, from_voice=bool(body.get("from_voice", True)))
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc))
-            if res.get("command") == "stop":
-                ts = open_tasks()
-                paused: list[str] = []
-                try:
-                    for t in ts.list_tasks():
-                        if (t.get("run") or {}).get("state") == "running":
-                            ts.pause_batch(t["id"])
-                            paused.append(t["id"])
-                finally:
-                    ts.close()
-                res["paused_tasks"] = paused
-                res["sensors"] = _kill_sensors_safe("voice_stop")
             cs = m.control_state()
             spoken_summary = None
             hr = res.get("result")
@@ -1874,18 +1895,15 @@ def create_app(
         if len(wav_bytes) > _MAX_VOICE_WAV_BYTES:
             raise HTTPException(status_code=413, detail="audio payload exceeds 16 MiB cap")
         sample_rate = int(body.get("sample_rate") or 16000)
-        sel = _sync_voice_selection(body)
         m = open_membrane()
         try:
             res = voice_ctrl.process_audio_wav(
-                wav_bytes,
-                sample_rate=sample_rate,
-                active_selection=sel,
-                membrane=m,
-                free_text_handler=_offline_free_text_reply,
+                wav_bytes, sample_rate=sample_rate,
+                on_transcript=lambda text: _voice_transcript(text, body, m, from_voice=True),
             )
             cs = m.control_state()
-            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"]}})
+            hub.publish({"type": "voice", "payload": {"state": voice_ctrl.state, "rotation": cs["rotation"],
+                                                       "command": res.get("command")}})
             return {"ok": True, **res, "persisted_audio": False, "rotation": cs["rotation"]}
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -1970,6 +1988,7 @@ def create_app(
     async def voice_barge_in(request: Request):
         """Charter M4: Immediate barge-in halt with zero model calls; preserves active_selection."""
         _require_user_actor(request, "M3: HIVE cannot invoke voice barge-in")
+        _f17_gates.close_motion("barge_in_stop")  # F17 B17: before the body read and the Membrane
         body = await _read_json_dict(request, allow_empty=True)
         _sync_voice_selection(body)
         m = open_membrane()
@@ -2871,6 +2890,8 @@ def create_app(
     _AGUI_RING: _deque[dict[str, Any]] = _deque(maxlen=64)
     _v4_actor_var: ContextVar[str] = ContextVar("_v4_actor", default="hive")
     _stage6_lock = threading.RLock()
+    from scaffold.coordinator.f17_http import F17Gates
+    _f17_gates = F17Gates(lock=_stage6_lock)  # Focus 17: the only instance (FOCUS17-PLAN.md section 3.1)
     _forge_lock = threading.RLock()
     _lazy: dict[str, Any] = {
         "agui_gw": None,
@@ -3057,7 +3078,8 @@ def create_app(
 
     def _kill_sensors_safe(reason: str) -> dict[str, Any]:
         try:
-            return _get_v4_sensors().kill_switch(actor="user", reason=reason)
+            # F17: disable_camera closes the motion gate first (no I/O), then writes the store under store_lock.
+            return _f17_gates.disable_camera(reason, lambda: _get_v4_sensors().kill_switch(actor="user", reason=reason))
         except Exception as exc:  # noqa: BLE001 - stop paths must never fail on sensor store I/O
             return {"killed": False, "error": f"{type(exc).__name__}: {exc}"}
 
@@ -3193,9 +3215,15 @@ def create_app(
                 from scaffold.stage6.profiles import ProfileManager
                 pdir = (state_root / "stage6_profiles").resolve()
                 pdir.mkdir(parents=True, exist_ok=True)
+                first_setup = not (pdir / "profiles.sqlite").exists()
                 pm = ProfileManager(pdir)
                 if not pm.guest_active and not pm.list_profiles():
-                    pid = pm.create_profile("Default", kind="adult", prefs={"reading_level": "standard"}, boundaries={"data_class_max": "P1"}, actor="user")
+                    from scaffold.stage6.comms_vault import comms_vault_path
+                    legacy = comms_vault_path(state_root / "f13_comms" / "comms_vault_default.sqlite")
+                    pid = pm.create_profile("Default", kind="adult", prefs={"reading_level": "standard"},
+                                            boundaries={"data_class_max": "P1"}, actor="user",
+                                            bootstrap_legacy_comms=first_setup and legacy.is_file())
+                    _f17_gates.profile_changing("profile_init")  # F17 r3 I18
                     pm.switch_active(pid, actor="user")
                 _lazy["profiles"] = pm
             return _lazy["profiles"]
@@ -3523,6 +3551,7 @@ def create_app(
         try:
             pid = str(body.get("profile_id") or "")
             with _stage6_lock:
+                _f17_gates.profile_changing("profile_switch")  # F17 B14
                 pm.switch_active(pid, actor="user")
                 _lock_f13_vaults_safe("profile_switch")
                 return {"ok": True, "active_profile": pm.active_profile(), "guest_active": False}
@@ -3577,6 +3606,7 @@ def create_app(
         pm = _get_stage6_profiles()
         sid = f"guest-{secrets.token_hex(6)}"
         with _stage6_lock:
+            _f17_gates.profile_changing("guest_enter")  # F17 B14
             pm.enter_guest(actor="user")
             _lazy["guest_session_id"] = sid
             _lock_f13_vaults_safe("guest_enter")
@@ -3587,6 +3617,7 @@ def create_app(
         _require_user_actor(request, "M3: HIVE cannot exit guest sandbox")
         pm = _get_stage6_profiles()
         with _stage6_lock:
+            _f17_gates.profile_changing("guest_exit")  # F17 B14
             pm.exit_guest(actor="user")
             _lazy["guest_session_id"] = None
             return {"ok": True, "guest_active": False, "active_profile": pm.active_profile()}
@@ -5011,6 +5042,7 @@ def create_app(
     @app.post("/api/v4/sensors/toggle")
     async def v4_sensors_toggle(request: Request):
         _require_user_actor(request, "M3: HIVE cannot toggle user sensors")
+        tok = _f17_gates.enable_begin()  # F17 r3 I17: before the body await, so a kill meanwhile voids this toggle
         body = await _read_json_dict(request, max_bytes=16_384)
         kind = body.get("kind")
         enabled = body.get("enabled")
@@ -5019,17 +5051,41 @@ def create_app(
             raise HTTPException(status_code=400, detail="kind must be a non-empty string")
         if not isinstance(enabled, bool):
             raise HTTPException(status_code=400, detail="enabled must be a boolean")
+        kind = kind.strip()
+        revoke = kind in ("camera", "hand_pose") and not enabled
+        if revoke:
+            # Even an invalid optional setting or a cancelled worker must close analysis immediately.
+            _f17_gates.close_motion(f"{kind}_off")
         if isinstance(retention_window_s, bool) or not isinstance(retention_window_s, int):
             raise HTTPException(status_code=400, detail="retention_window_s must be an integer")
         s = _get_v4_sensors()
+        snaps: list[Any] = []
+
+        def _write_on() -> None:
+            snaps.append(s.set_sensor(kind, enabled=enabled, retention_window_s=retention_window_s, actor="user"))
+
+        def _apply() -> None:
+            # F17 r3 I17: every camera store write goes through F17Gates (serialised on store_lock, never under
+            # _stage6_lock). Runs in a worker thread so a kill can land while the write is in progress.
+            if kind == "camera" and enabled is True:
+                opened = _f17_gates.enable_camera(
+                    tok,
+                    write_on=_write_on,
+                    write_off=lambda: s.set_sensor("camera", enabled=False, retention_window_s=0, actor="user"),
+                )
+                if opened is False:
+                    raise HTTPException(status_code=409, detail="a stop happened while the camera was being enabled; enable it again")
+            elif revoke:
+                _f17_gates.disable_camera(f"{kind}_off", _write_on)
+            else:
+                _f17_gates.set_other_sensor(tok, enabled, _write_on)
+
         try:
-            snap = s.set_sensor(
-                kind.strip(),
-                enabled=enabled,
-                retention_window_s=retention_window_s,
-                actor="user",
-            )
-            return {"ok": True, **snap, "audit": s.audit()}
+            if revoke:
+                await asyncio.shield(asyncio.to_thread(_apply))
+            else:
+                await asyncio.to_thread(_apply)
+            return {"ok": True, **snaps[0], "audit": s.audit()}
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except ValueError as exc:
@@ -5056,6 +5112,7 @@ def create_app(
     @app.post("/api/v4/sensors/kill")
     async def v4_sensors_kill(request: Request):
         _require_user_actor(request, "M3: HIVE cannot invoke user sensor kill switch")
+        _f17_gates.close_motion("sensor_kill")  # F17 B13: before reading the body, so even a malformed kill closes
         body = await _read_json_dict(request, allow_empty=True, max_bytes=16_384)
         raw_reason = body.get("reason")
         if raw_reason is not None and not isinstance(raw_reason, str):
@@ -5063,7 +5120,8 @@ def create_app(
         reason = (raw_reason.strip()[:200] if isinstance(raw_reason, str) else "") or "user_kill_switch"
         s = _get_v4_sensors()
         try:
-            res = s.kill_switch(actor="user", reason=reason)
+            res = await asyncio.shield(asyncio.to_thread(
+                _f17_gates.disable_camera, reason, lambda: s.kill_switch(actor="user", reason=reason)))
             return {"ok": True, **res, "audit": s.audit()}
         except OSError as exc:
             raise HTTPException(status_code=503, detail=f"sensor kill switch I/O error: {type(exc).__name__}") from exc
@@ -6062,6 +6120,25 @@ def create_app(
                     return str(active["id"])
             return "default"
 
+    def _comms_identity() -> str:
+        with _stage6_lock:
+            pid = _f13_active_profile_id()
+            pm = _lazy["profiles"]
+            if pm is None or pid == "__guest__":
+                return pid
+            if pid == "default":
+                raise HTTPException(status_code=403, detail="an active household profile is required")
+            return pm.comms_identity(pid)
+
+    def _f17_active_profile_id() -> str:
+        """Focus 17 (r3 I18): initialise the profile manager and return the real id, never "default"."""
+        pm = _get_stage6_profiles()
+        with _stage6_lock:
+            if pm.guest_active:
+                return "__guest__"
+            active = pm.active_profile() or {}
+            return str(active.get("id") or "")  # "" is refused by f17_http (403 no_profile)
+
     def _f13_is_offline_switch() -> bool:
         mm = open_membrane()
         try:
@@ -6220,7 +6297,7 @@ def create_app(
 
     app.include_router(_build_f13_files_router(f13_ctx))
     app.include_router(_build_f13_office_router(f13_ctx))
-    app.include_router(_build_f13_comms_router(f13_ctx))
+    app.include_router(_build_f13_comms_router({**f13_ctx, "active_profile_id": _comms_identity}))
     app.include_router(_build_f13_utils_router(f13_ctx))
 
     from scaffold.coordinator.routes_f15_photo import build_router as _build_f15_photo_router
@@ -6236,6 +6313,25 @@ def create_app(
 
     app.include_router(_build_f16_game_router(f13_ctx))
     app.include_router(_build_f16_3d_router(f13_ctx))
+
+    # Focus 17: Motion & Gestures, Glyph Avatar, Teaching Studio. No workspace, Membrane, stopper or runner keys.
+    f17_ctx: dict[str, Any] = {
+        **f13_ctx,
+        "f17_gates": _f17_gates,
+        "get_sensors": _get_v4_sensors,
+        "f17_teach_db": state_root / "f17_teach.sqlite",
+        "active_profile_id": _f17_active_profile_id,
+    }
+    app.state.f17_ctx = f17_ctx
+    app.state.f17_gates = _f17_gates
+
+    from scaffold.coordinator.routes_f17_motion import build_router as _build_f17_motion_router
+    from scaffold.coordinator.routes_f17_avatar import build_router as _build_f17_avatar_router
+    from scaffold.coordinator.routes_f17_teach import build_router as _build_f17_teach_router
+
+    app.include_router(_build_f17_motion_router(f17_ctx))
+    app.include_router(_build_f17_avatar_router(f17_ctx))
+    app.include_router(_build_f17_teach_router(f17_ctx))
 
     return app
 

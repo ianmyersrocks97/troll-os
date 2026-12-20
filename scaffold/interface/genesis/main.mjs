@@ -132,6 +132,7 @@ function mockPlay(id){
 function mockStop(){replay?.stop();replay=null;document.body.dataset.mock='stopped';bus.reset()}
 let forgeTap=0
 function panelState(key){
+  if(!key)panels?.leave()
   state.page=key
   document.body.dataset.page=key
   document.body.classList.toggle('open',!!key)
@@ -199,7 +200,10 @@ function navigate(key,focus=true){
     nle:['explain','Multi-track JSON EDL video studio using external FFmpeg with immutable sources and blocked broadcast.'],
     mediagen:['explain','A6.7 consent-gated image and video router with host-only Wan2GP and zero-socket bridge spec.'],
     gameforge:['explain','Offline Game Forge with strict-CSP HTML/PWA export, text-only Godot/Unity export, and deterministic HIVE-398 playtesting.'],
-    pipeline3d:['explain','Watertightness mesh checker, deterministic LOD chain, rig planner, offline TripoSR/SimFoundry, and license-gated 4DAnyone.']
+    pipeline3d:['explain','Watertightness mesh checker, deterministic LOD chain, rig planner, offline TripoSR/SimFoundry, and license-gated 4DAnyone.'],
+    motionstudio:['explain','Gestures and rep counts from recorded landmark files, processed in memory and dropped. Gesture approval is not available in this build. Fast-SAM-3D-Body is blocked.'],
+    avatarstudio:['explain','A first-party speaking glyph avatar driven by text lip-sync, with no face tracking and no WebGL.'],
+    teachstudio:['explain','Open courses, a Canvas plotter, offline spaced repetition, Anki text export and accessible lesson files you save yourself. Code exercises report NOT_RUN until an isolation boundary is verified.']
   })[key]||['navigate','Choose a setting or a place.']
   signal(type,phrase,{value:panels.step/4,rate:14})
   if(focus){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
@@ -234,9 +238,10 @@ function run(){
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
   if(key==='?'||key==='guide')return navigate('help')
-  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1},key))return navigate(key)
+  if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
+    panels?.resetPrivate('stop')
     hold.rest?.('stop');mockStop?.()
     if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
     return signal('rest','Stopped immediately.')
@@ -440,6 +445,7 @@ async function start(){
       // HV4-09: an incoming Proposal or state event wakes the engine once so
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
+      if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop'))panels.resetPrivate('stop')
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
       if(ev.type==='task'){
         photo.refreshLive?.()

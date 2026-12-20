@@ -538,11 +538,58 @@ _F16_GOOD = {
 }
 
 
-class _FakeClient:
-    """Stands in for journeys.Client: overrides maps path -> (status, data) or an Exception to raise."""
+_F17_FAST_SAM = {"available": False, "code_license": "MIT", "pinned_commit": "d72aa36", "weights_license_cleared": False,
+                 "status": "NOT_RUN", "block_reasons": [
+                     "SAM 3D Body weights licence not cleared",
+                     "checkpoints are pickle files loaded with weights_only=False; only safetensors are admissible",
+                     "Ultralytics detector excluded by image licensing policy",
+                     "checkpoints auto-download on first run; offline-first forbids it"]}
+_F17_TOGGLE, _F17_KILL = "/api/v4/sensors/toggle", "/api/v4/sensors/kill"
+_F17_DETECT, _F17_REPS = "/api/f17/motion/gestures/detect", "/api/f17/motion/reps/count"
+_F17_CLOSED = {"detail": "motion analysis is closed: turn the camera on to start again"}
+# Valid bodies (shapes from focus17-contract.json) for the 3 statuses and the 200 work rows; after a kill the
+# fake answers detect/reps with the contract's 409.
+_F17_GOOD = {
+    "/api/f17/motion/status": {
+        "ok": True, "tool": "f17_motion", "gestures": ["confirm", "cancel", "pause", "next", "why"], "gesture_tier_max": 1,
+        "face_inference": False, "camera": {"backend": None, "live_capture": "NOT_RUN", "ram_only": True, "frames_on_disk": 0,
+                                            "kill_switch": "B15", "analysis_open": False},
+        "rep_modes": ["curl", "pushup", "squat"], "fast_sam_3d_body": _F17_FAST_SAM, "paid_usd": 0.0, "handsfree_level": "H3",
+        "data_class_max": "P0", "gesture_approval": "NOT_RUN"},
+    "/api/f17/avatar/status": {
+        "ok": True, "tool": "f17_avatar", "engine": {"name": "hexgenie-glyph", "kind": "canvas2d_procedural", "license": "first-party",
+                                                     "face_tracking_included": False, "bundled_character": "glyph", "webgl_required": False},
+        "lipsync_ready": True, "vowels": ["a", "i", "u", "e", "o", "n"], "face_inference": False, "max_lipsync_chars": 2000,
+        "paid_usd": 0.0, "handsfree_level": "H3", "data_class_max": "P0"},
+    "/api/f17/teach/status": {
+        "ok": True, "tool": "f17_teach", "courses": [{"id": "lines-and-slopes", "title": "Lines and slopes", "lesson_count": 1},
+                                                     {"id": "python-first-steps", "title": "Python first steps", "lesson_count": 1}],
+        "code_sandbox": {"available": False, "reason": "student code execution is not built in Focus 17 (no verified OS isolation boundary)",
+                         "network": False, "execution": "NOT_RUN"},
+        "srs_ready": True, "anki_export_formats": ["tsv"], "plotter": "canvas", "x51_calm": True, "paid_usd": 0.0, "handsfree_level": "H3",
+        "data_class_max": "P0"},
+    _F17_TOGGLE: {"ok": True, "sensors": {"camera": {"enabled": True}}},
+    _F17_DETECT: {"ok": True, "gestures": [], "frames_seen": 3, "model_calls": 0, "retained_frames": 0},
+    _F17_REPS: {"ok": True, "mode": "squat", "count": 0, "events": [], "frames_seen": 2, "message": "Hold the starting position briefly.",
+                "model_calls": 0, "retained_frames": 0},
+    "/api/f17/avatar/lipsync": {"ok": True, "frames": [{"t0": 0.0, "t1": 0.0714, "vowel": "n"}, {"t0": 0.0714, "t1": 0.2857, "vowel": "e"},
+                                                       {"t0": 0.2857, "t1": 0.3571, "vowel": "o"}],
+                                "duration_s": 0.3571, "vowels": ["a", "i", "u", "e", "o", "n"], "model_calls": 0, "face_inference": False},
+    "/api/f17/teach/plot": {"ok": True, "expr": "x ** 2", "x_min": -2, "x_max": 2, "n": 5,
+                            "points": [[-2.0, 4.0], [-1.0, 1.0], [0.0, 0.0], [1.0, 1.0], [2.0, 4.0]], "y_min": 0.0, "y_max": 4.0, "finite_count": 5},
+    _F17_KILL: {"ok": True, "killed": True, "sensors": {"camera": {"enabled": False}}},
+}
 
-    def __init__(self, overrides=None):
+
+class _FakeClient:
+    """Stands in for journeys.Client: overrides maps path -> (status, data) or an Exception to raise.
+
+    f17 maps an F17 path to a function that edits a copy of its good 200 body; after_kill maps detect/reps to the
+    (status, data) to return once the kill row has run (default: the contract's 409)."""
+
+    def __init__(self, overrides=None, f17=None, after_kill=None):
         self.overrides, self.calls = overrides or {}, []
+        self.f17, self.after_kill, self.killed = f17 or {}, after_kill or {}, False
 
     def call(self, method, path, body=None, accept="application/json"):
         self.calls.append((method, path))
@@ -551,6 +598,17 @@ class _FakeClient:
             raise o
         if o is not None:
             return o
+        if path in _F17_GOOD:
+            if path == _F17_KILL:
+                self.killed = True
+            elif path == _F17_TOGGLE:
+                self.killed = False
+            elif self.killed and path in (_F17_DETECT, _F17_REPS):
+                return self.after_kill.get(path, (409, copy.deepcopy(_F17_CLOSED)))
+            data = copy.deepcopy(_F17_GOOD[path])
+            if path in self.f17:
+                self.f17[path](data)
+            return 200, data
         if path in _F9_F10_GOOD:
             return 200, copy.deepcopy(_F9_F10_GOOD[path])
         if path in _F11_GOOD:
@@ -620,14 +678,14 @@ def test_f9_f10_journey_records_failure_and_continues(bad):
     assert out["routes"]["v4_sensors"]["pass"] is True
 
 
-def _run_main_full(overrides):
+def _run_main_full(overrides, fake=None):
     import contextlib
     import io
     j = _journeys()
     ok = lambda *a, **k: {"ok": True}  # noqa: E731
     for name in ("j_health", "j_ui", "j_harmonia", "j_docs", "j_photo_forge", "j_voice", "j_f78_routes", "j_canary_write"):
         setattr(j, name, ok)
-    j.Client = lambda *a, **k: _FakeClient(overrides)
+    j.Client = lambda *a, **k: fake if fake is not None else _FakeClient(overrides)
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = j.main(["full", "--tcp", "127.0.0.1:1", "--token", "t"])
@@ -959,6 +1017,133 @@ def test_f16_routes_shape_and_order():
         assert payload_packager.is_test(dropped), dropped
         assert "usr/lib/hexgenie/scaffold/" + dropped not in rows
     assert "usr/lib/hexgenie/scaffold/interface/genesis/focus16-panels.mjs" not in rows
+
+
+# ---- Focus 17 guest journey routes (FOCUS17-PLAN.md section 5; Wave 2 section 2.8) ------------------------------
+
+_F17_WANT = ["harmonia_channels/motion_session.py", "harmonia_channels/avatar_puppet.py", "learning/teach_studio.py",
+             "sandbox/runner.py", "coordinator/f17_http.py", "coordinator/routes_f17_motion.py",
+             "coordinator/routes_f17_avatar.py", "coordinator/routes_f17_teach.py"]  # = wave0 w4a_check.WANT
+_F17_TESTS = ["harmonia_channels/test_f17_motion.py", "harmonia_channels/test_f17_avatar.py", "learning/test_f17_teach.py",
+              "sandbox/test_f17_sandbox.py", "coordinator/test_focus17_coordinator.py",
+              "interface/genesis/focus17-ui.test.mjs", "interface/genesis/focus17.browser.test.mjs",
+              "interface/genesis/glyph-avatar.test.mjs"]
+_F17_NO_ROWS = ["interface/genesis/focus17-panels.mjs", "interface/genesis/glyph-avatar.mjs",
+                "interface/genesis/fixtures/focus17-contract.json"]
+_F17_SEMANTICS = ["gesture_tier_max_int_1", "gesture_approval_not_run", "motion_face_inference_false", "camera_ram_only",
+                  "fast_sam_blocked", "motion_paid_0", "avatar_engine_glyph", "avatar_face_inference_false", "avatar_paid_0",
+                  "code_sandbox_not_run", "teach_paid_0"]
+_F17_WORK = ["f17_camera_on", "f17_detect_empty", "f17_reps_still", "f17_lipsync_hello", "f17_plot_parabola", "f17_camera_kill",
+             "f17_detect_after_kill", "f17_reps_after_kill"]
+
+
+def _f17_counts(out):
+    return (sum(r["pass"] for r in out["routes"].values()), sum(r["pass"] for r in out["semantics"].values()),
+            sum(r["pass"] for r in out["work"].values()))
+
+
+def test_f17_routes_shape_and_order():
+    j = _journeys()
+    assert len(j.F17_ROUTES) == 3
+    assert {r[3] for r in j.F17_ROUTES} == {None} and {r[1] for r in j.F17_ROUTES} == {"GET"}
+    assert [name for _r, name, _f in j.F17_SEMANTICS] == _F17_SEMANTICS
+    assert [row[0] for row in j.F17_WORK] == _F17_WORK
+    out = j.j_f17_routes(_FakeClient())
+    assert out["route_count"] == 3 and out["failed_routes"] == [] and out["semantic_failed"] == [] and out["work_failed"] == []
+    assert _f17_counts(out) == (3, 11, 8)
+    rc, full = _run_main_full({})
+    assert rc == 0 and full["pass"] is True and full["f17_routes"]["route_count"] == 3
+    src = (HERE / "guest/focus6_journeys.py").read_text("utf-8")
+    assert src.index('("f16_routes"') < src.index('("f17_routes"') < src.index('("canary", lambda: j_canary_write')
+    from common import SCAFFOLD
+    rows = payload_packager.entries(vlock=None)
+    for mod in _F17_WANT:
+        assert (SCAFFOLD / mod).is_file(), f"Focus 17 runtime module missing: {mod}"
+        assert not payload_packager.is_test(mod), f"Focus 17 runtime module misclassified as test: {mod}"
+    for dropped in _F17_TESTS:
+        assert (SCAFFOLD / dropped).is_file(), f"Focus 17 test file missing: {dropped}"
+        assert payload_packager.is_test(dropped), dropped
+        assert "usr/lib/hexgenie/scaffold/" + dropped not in rows
+    for src_only in _F17_NO_ROWS:
+        assert (SCAFFOLD / src_only).is_file(), src_only
+        assert not any(r.endswith(src_only) for r in rows), f"client source shipped as its own row: {src_only}"
+
+
+def test_main_fails_on_any_f17_list():
+    cases = [
+        ("failed_routes", "f17_avatar_status", _FakeClient({"/api/f17/avatar/status": (500, {"ok": False})})),
+        ("semantic_failed", "teach_paid_0", _FakeClient(f17={"/api/f17/teach/status": lambda d: d.update(paid_usd=1)})),
+        ("work_failed", "f17_plot_parabola", _FakeClient(f17={"/api/f17/teach/plot": lambda d: d.update(finite_count=4)})),
+    ]
+    for key, name, fake in cases:
+        rc, out = _run_main_full({}, fake=fake)
+        assert rc == 1 and out["pass"] is False and out["failed"] == ["f17_routes"], key
+        f = out["f17_routes"]
+        assert f[key] == [name], key
+        assert f["work_failed"] == [] or key == "work_failed", key
+        if key == "failed_routes":  # a failed status also fails the semantics read from it, and nothing else
+            assert f["semantic_failed"] == ["avatar_engine_glyph", "avatar_face_inference_false", "avatar_paid_0"]
+        else:
+            assert f["failed_routes"] == [] and f["semantic_failed" if key == "work_failed" else "work_failed"] == [], key
+        assert "canary" in out
+
+
+def _f17_set(*path_and_value):
+    *keys, value = path_and_value
+
+    def edit(d):
+        for k in keys[:-1]:
+            d = d[k]
+        d[keys[-1]] = value
+    return edit
+
+
+# (named row, path, edit of the good body): each must fail exactly its row (r3 I21).
+_F17_STRICT = [
+    ("f17_detect_empty", _F17_DETECT, lambda d: d.update(model_calls=False, retained_frames=False)),
+    ("f17_reps_still", _F17_REPS, _f17_set("ok", False)),
+    ("f17_reps_still", _F17_REPS, _f17_set("mode", "pushup")),
+    ("f17_reps_still", _F17_REPS, _f17_set("count", False)),
+    ("f17_lipsync_hello", "/api/f17/avatar/lipsync", _f17_set("face_inference", 0)),
+    ("f17_plot_parabola", "/api/f17/teach/plot", lambda d: d["points"].__setitem__(2, [False, False])),
+    ("camera_ram_only", "/api/f17/motion/status", _f17_set("camera", "backend", "webcam")),
+    ("camera_ram_only", "/api/f17/motion/status", _f17_set("camera", "kill_switch", "none")),
+    ("fast_sam_blocked", "/api/f17/motion/status", _f17_set("fast_sam_3d_body", "block_reasons", ["w", "x", "y", "z"])),
+    ("code_sandbox_not_run", "/api/f17/teach/status", _f17_set("code_sandbox", "reason", "a different reason")),
+    ("motion_paid_0", "/api/f17/motion/status", _f17_set("paid_usd", False)),
+]
+
+
+def test_f17_strict_types_and_values_through_main():
+    rc, good = _run_main_full({})
+    assert rc == 0 and _f17_counts(good["f17_routes"]) == (3, 11, 8)
+    for name, path, edit in _F17_STRICT:
+        rc, out = _run_main_full({}, fake=_FakeClient(f17={path: edit}))
+        f = out["f17_routes"]
+        assert rc == 1 and out["failed"] == ["f17_routes"], name
+        assert f["failed_routes"] == [] and f["semantic_failed"] + f["work_failed"] == [name], (name, f)
+
+
+def test_f17_wrong_values_fail_through_main():
+    ms, ts = "/api/f17/motion/status", "/api/f17/teach/status"
+    wrong = [
+        {"f17": {ms: _f17_set("gesture_tier_max", 2)}},
+        {"f17": {ms: _f17_set("gesture_tier_max", True)}},
+        {"f17": {ms: _f17_set("gesture_approval", "PASS")}},
+        {"f17": {ms: _f17_set("face_inference", True)}},
+        {"f17": {ms: _f17_set("camera", "frames_on_disk", False)}},
+        {"f17": {ms: _f17_set("fast_sam_3d_body", "block_reasons", [""])}},
+        {"f17": {ts: _f17_set("code_sandbox", "available", True)}},
+        {"f17": {ts: _f17_set("code_sandbox", "extra", 1)}},
+        {"f17": {ms: _f17_set("paid_usd", 0.5)}},
+        {"f17": {_F17_DETECT: _f17_set("retained_frames", 1)}},
+        {"after_kill": {_F17_DETECT: (200, copy.deepcopy(_F17_GOOD[_F17_DETECT]))}},
+        {"f17": {"/api/f17/avatar/lipsync": lambda d: d["frames"][1].update(vowel="a")}},
+    ]
+    assert len(wrong) == 12
+    for i, kw in enumerate(wrong, 1):
+        rc, out = _run_main_full({}, fake=_FakeClient(**kw))
+        assert rc == 1 and out["pass"] is False and out["failed"] == ["f17_routes"], i
 
 
 def test_proof_journeys_parses_large_stdout_over_4000_bytes():

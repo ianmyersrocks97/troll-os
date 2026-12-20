@@ -315,6 +315,165 @@ def j_f16_routes(c):
     return {"routes": routes, "failed_routes": failed, "route_count": len(routes)}
 
 
+# Focus 17 offline UDS smoke routes (Motion & Gestures, Glyph Avatar, Teaching Studio).
+F17_ROUTES = [
+    ("f17_motion_status", "GET", "/api/f17/motion/status", None,
+     ("ok", "tool", "gestures", "gesture_tier_max", "gesture_approval", "face_inference", "camera", "fast_sam_3d_body", "paid_usd"),
+     {"ok": bool, "gestures": list, "gesture_tier_max": int, "gesture_approval": str, "face_inference": bool, "camera": dict,
+      "fast_sam_3d_body": dict}),
+    ("f17_avatar_status", "GET", "/api/f17/avatar/status", None,
+     ("ok", "tool", "engine", "lipsync_ready", "face_inference", "paid_usd"),
+     {"ok": bool, "engine": dict, "lipsync_ready": bool, "face_inference": bool}),
+    ("f17_teach_status", "GET", "/api/f17/teach/status", None,
+     ("ok", "tool", "courses", "code_sandbox", "srs_ready", "plotter", "paid_usd"),
+     {"ok": bool, "courses": list, "code_sandbox": dict, "srs_ready": bool, "plotter": str}),
+]
+
+F17_MOTION_CLOSED = "motion analysis is closed: turn the camera on to start again"
+
+
+def _int(v):  # bool is an int subclass; True must fail
+    return type(v) is int
+
+
+def _zero(v):
+    return type(v) in (int, float) and v == 0
+
+
+def _text(v):
+    return isinstance(v, str) and v.strip() != ""
+
+
+def _same(a, b):
+    """Exact JSON equality (r3 I21): a bool never equals a number, numbers compare by value, containers recurse."""
+    if type(a) is bool or type(b) is bool:
+        return type(a) is type(b) and a == b
+    if type(a) in (int, float) and type(b) in (int, float):
+        return a == b
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_same(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return type(a) is type(b) and a == b
+
+
+F17_CAMERA = {"backend": None, "live_capture": "NOT_RUN", "ram_only": True, "frames_on_disk": 0, "kill_switch": "B15"}
+F17_FAST_SAM = {"available": False, "code_license": "MIT", "pinned_commit": "d72aa36", "weights_license_cleared": False,
+                "status": "NOT_RUN", "block_reasons": [
+                    "SAM 3D Body weights licence not cleared",
+                    "checkpoints are pickle files loaded with weights_only=False; only safetensors are admissible",
+                    "Ultralytics detector excluded by image licensing policy",
+                    "checkpoints auto-download on first run; offline-first forbids it"]}
+F17_SANDBOX = {"available": False, "reason": "student code execution is not built in Focus 17 (no verified OS isolation boundary)",
+               "network": False, "execution": "NOT_RUN"}
+
+
+def _cam(d):
+    c = d.get("camera")
+    return (isinstance(c, dict) and type(c.get("analysis_open")) is bool
+            and _same({k: v for k, v in c.items() if k != "analysis_open"}, F17_CAMERA))
+
+
+def _fsam(d):
+    return _same(d.get("fast_sam_3d_body"), F17_FAST_SAM)
+
+
+def _box(d):
+    return _same(d.get("code_sandbox"), F17_SANDBOX)
+
+
+# Exact safety values (I15). (status route, name, predicate over the body captured once by the recorder.)
+F17_SEMANTICS = [
+    ("f17_motion_status", "gesture_tier_max_int_1", lambda d: _int(d.get("gesture_tier_max")) and d["gesture_tier_max"] == 1),
+    ("f17_motion_status", "gesture_approval_not_run", lambda d: _same(d.get("gesture_approval"), "NOT_RUN")),
+    ("f17_motion_status", "motion_face_inference_false", lambda d: d.get("face_inference") is False),
+    ("f17_motion_status", "camera_ram_only", _cam),
+    ("f17_motion_status", "fast_sam_blocked", _fsam),
+    ("f17_motion_status", "motion_paid_0", lambda d: _zero(d.get("paid_usd"))),
+    ("f17_avatar_status", "avatar_engine_glyph", lambda d: _same(d.get("engine"), {
+        "name": "hexgenie-glyph", "kind": "canvas2d_procedural", "license": "first-party", "face_tracking_included": False,
+        "bundled_character": "glyph", "webgl_required": False})),
+    ("f17_avatar_status", "avatar_face_inference_false", lambda d: d.get("face_inference") is False),
+    ("f17_avatar_status", "avatar_paid_0", lambda d: _zero(d.get("paid_usd"))),
+    ("f17_teach_status", "code_sandbox_not_run", _box),
+    ("f17_teach_status", "teach_paid_0", lambda d: _zero(d.get("paid_usd"))),
+]
+
+_HANDS = [{"t": 0.0, "hands": []}, {"t": 0.1, "hands": []}, {"t": 0.2, "hands": []}]
+# Contract examples_wire.pose_file: shoulders (11, 12) and hips (23, 24) visible, everything else unseen. The plan's
+# all-invisible pose made the counter wait silently (message ""), which the non-empty message check rejects.
+_STAND = [[0.5, 0.4, 0.95] if i in (11, 12) else [0.5, 0.6, 0.95] if i in (23, 24) else [0.0, 0.0, 0.0] for i in range(33)]
+_POSE = [{"t": 0.0, "pose": _STAND}, {"t": 0.0667, "pose": _STAND}]
+
+# Real offline work, in order (I15): (name, method, path, body, expected status, predicate over the JSON body).
+F17_WORK = [
+    ("f17_camera_on", "POST", "/api/v4/sensors/toggle", {"kind": "camera", "enabled": True}, 200,
+     lambda d: d.get("ok") is True and d["sensors"]["camera"]["enabled"] is True),
+    ("f17_detect_empty", "POST", "/api/f17/motion/gestures/detect", {"frames": _HANDS}, 200,
+     lambda d: _same(d, {"ok": True, "gestures": [], "frames_seen": 3, "model_calls": 0, "retained_frames": 0})),
+    ("f17_reps_still", "POST", "/api/f17/motion/reps/count", {"mode": "squat", "frames": _POSE}, 200,
+     lambda d: _text(d.get("message")) and _same({k: v for k, v in d.items() if k != "message"}, {
+         "ok": True, "mode": "squat", "count": 0, "events": [], "frames_seen": 2, "model_calls": 0, "retained_frames": 0})),
+    ("f17_lipsync_hello", "POST", "/api/f17/avatar/lipsync", {"text": "hello"}, 200,
+     lambda d: _same(d, {"ok": True, "frames": [{"t0": 0.0, "t1": 0.0714, "vowel": "n"}, {"t0": 0.0714, "t1": 0.2857, "vowel": "e"},
+                                            {"t0": 0.2857, "t1": 0.3571, "vowel": "o"}],
+                     "duration_s": 0.3571, "vowels": ["a", "i", "u", "e", "o", "n"], "model_calls": 0, "face_inference": False})),
+    ("f17_plot_parabola", "POST", "/api/f17/teach/plot", {"expr": "x^2", "x_min": -2, "x_max": 2, "n": 5}, 200,
+     lambda d: _same(d, {"ok": True, "expr": "x ** 2", "x_min": -2, "x_max": 2, "n": 5,
+                     "points": [[-2.0, 4.0], [-1.0, 1.0], [0.0, 0.0], [1.0, 1.0], [2.0, 4.0]], "y_min": 0.0, "y_max": 4.0,
+                     "finite_count": 5})),
+    ("f17_camera_kill", "POST", "/api/v4/sensors/kill", {"reason": "f17_proof"}, 200,
+     lambda d: d.get("killed") is True and d["sensors"]["camera"]["enabled"] is False),
+    ("f17_detect_after_kill", "POST", "/api/f17/motion/gestures/detect", {"frames": _HANDS}, 409,
+     lambda d: _same(d, {"detail": F17_MOTION_CLOSED})),
+    ("f17_reps_after_kill", "POST", "/api/f17/motion/reps/count", {"mode": "squat", "frames": _POSE}, 409,
+     lambda d: _same(d, {"detail": F17_MOTION_CLOSED})),
+]
+
+
+class _Recorder:
+    """Calls each route once and keeps the body, so semantics judge the same response the shape check saw."""
+    def __init__(self, c):
+        self.c, self.seen = c, {}
+
+    def call(self, method, path, body=None, accept="application/json"):
+        status, data = self.c.call(method, path, body)
+        self.seen[(method, path)] = (status, data)
+        return status, data
+
+
+def _judge(fn, d):
+    try:
+        return bool(fn(d))
+    except Exception:  # a predicate that raises is a fail
+        return False
+
+
+def j_f17_routes(c):
+    rec = _Recorder(c)
+    routes, failed = _run_route_checks(rec, F17_ROUTES)
+    paths = {name: (m, p) for name, m, p, *_ in F17_ROUTES}
+    semantics, sem_failed = {}, []
+    for route, name, fn in F17_SEMANTICS:
+        status, d = rec.seen.get(paths[route], (None, None))
+        ok = status == 200 and isinstance(d, dict) and _judge(fn, d)
+        semantics[name] = {"route": route, "pass": ok}
+        if not ok:
+            sem_failed.append(name)
+    work, work_failed = {}, []
+    for name, method, path, body, want, fn in F17_WORK:
+        try:
+            status, d = c.call(method, path, body)
+            ok = status == want and isinstance(d, dict) and _judge(fn, d)
+        except Exception as exc:  # one row never aborts the rest
+            status, ok = f"{type(exc).__name__}", False
+        work[name] = {"status": status, "want": want, "pass": ok}
+        if not ok:
+            work_failed.append(name)
+    return {"routes": routes, "failed_routes": failed, "route_count": len(routes), "semantics": semantics,
+            "semantic_failed": sem_failed, "work": work, "work_failed": work_failed}
+
+
 def j_canary_write(c, state_dir):
     content = "focus6-canary-" + base64.b16encode(hashlib.sha256(str(time.time_ns()).encode()).digest()[:12]).decode()
     c.ok("POST", "/api/memory/remember", {"key": "focus6/canary", "project_id": "focus6", "scope": "user",
@@ -355,13 +514,14 @@ def main(argv=None):
                   ("f13_routes", lambda: j_f13_routes(c)),
                   ("f15_routes", lambda: j_f15_routes(c)),
                   ("f16_routes", lambda: j_f16_routes(c)),
+                  ("f17_routes", lambda: j_f17_routes(c)),
                   ("canary", lambda: j_canary_write(c, None))]
     else:
         steps += [("canary", lambda: j_canary_check(c, a.canary))]
     for name, fn in steps:
         try:
             out[name] = fn()
-            if out[name].get("failed_routes"):
+            if out[name].get("failed_routes") or out[name].get("semantic_failed") or out[name].get("work_failed"):
                 failed.append(name)
         except Exception as exc:  # report every journey, fail closed at the end
             out[name] = {"error": f"{type(exc).__name__}: {exc}"[:600]}

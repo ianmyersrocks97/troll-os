@@ -310,6 +310,11 @@ class SensorContract:
             raise ValueError(f"retention_window_s must be int 0..{MAX_RETENTION_WINDOW_S}")
         state = self._load()
         state["sensors"][kind] = {**_default_sensor(), "enabled": enabled, "retention_window_s": r}
+        if kind == "hand_pose" and not enabled and state["sensors"]["camera"]["enabled"]:
+            # Pose withdrawal also revokes camera analysis, in the SAME atomic snapshot.
+            state["sensors"]["camera"] = _default_sensor()
+            self._log(state, {"ts_utc": time.time(), "event": "set_sensor", "kind": "camera",
+                              "enabled": False, "retention_window_s": 0})
         state["indicator_visible"] = any(bool(s.get("enabled")) for s in state["sensors"].values())
         self._log(state, {"ts_utc": time.time(), "event": "set_sensor", "kind": kind,
                           "enabled": enabled, "retention_window_s": r})

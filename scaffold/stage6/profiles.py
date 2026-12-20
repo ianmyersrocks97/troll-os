@@ -74,7 +74,8 @@ class ProfileManager:
             raise PermissionError("guest session active: household data is sealed")
 
     # ---- CRUD ---------------------------------------------------------
-    def create_profile(self, name: str, kind: str = "adult", prefs=None, boundaries=None, actor="user") -> str:
+    def create_profile(self, name: str, kind: str = "adult", prefs=None, boundaries=None, actor="user",
+                       *, bootstrap_legacy_comms: bool = False) -> str:
         check_actor(actor)
         self._household_guard()
         if kind not in ("adult", "child"):
@@ -86,13 +87,23 @@ class ProfileManager:
         if kind == "child":
             boundaries.setdefault("data_class_max", "P1")
             prefs.setdefault("reading_level", "easy")
+        if bootstrap_legacy_comms and (self.list_profiles() or self._meta("legacy_comms_owner")):
+            raise ValueError("legacy communications can only be bound on initial setup")
         pid = "p_" + secrets.token_hex(6)
         self._db.execute(
             "INSERT INTO profiles VALUES(?,?,?,?,?,?)",
             (pid, name, kind, json.dumps(prefs), json.dumps(boundaries), time.time()),
         )
+        if bootstrap_legacy_comms:
+            # Only the original pre-profiles household can address this vault. Its key, AAD and
+            # passphrase remain unchanged. Never infer ownership from a display name or list order.
+            self._db.execute("INSERT INTO meta VALUES('legacy_comms_owner',?)", (pid,))
         self._db.commit()
         return pid
+
+    def comms_identity(self, pid: str) -> str:
+        self._household_guard()
+        return "default" if pid == self._meta("legacy_comms_owner") else pid
 
     def get_profile(self, profile_id: str) -> dict:
         self._household_guard()

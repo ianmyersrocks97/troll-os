@@ -24,9 +24,11 @@ import {createFoundryPanel,createPublishPanel,createSideTaskPanel} from './focus
 import {createFilesPanel,createOfficePanel,createCommsPanel,createUtilsPanel} from './focus13-panels.mjs'
 import {createPhotoV2Panel,createVideoNlePanel,createMediaGenPanel} from './focus15-panels.mjs'
 import {createGameForgePanel,createPipeline3DPanel} from './focus16-panels.mjs'
+import {createMotionPanel,createAvatarPanel,createTeachPanel} from './focus17-panels.mjs'
+import {createGlyphAvatar} from './glyph-avatar.mjs'
 
 const keyOf=s=>s[0].toUpperCase()+s.slice(1)
-const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',story:'Story timeline',learning:'Learning & Sandbox',studio3d:'3D Studio & Channels',profiles:'Profiles & Privacy',covers:'Covers (M61)',planning:'Planning',inspect:'Inspect & Learning',holding:'30-Day Holding',models:'Local Model Seats',onboarding:'Onboarding (12 Acts)',sensors:'Needs-You & Sensors',projection:'Projection & Calibration',coverage:'Coverage & Schedule',reforge:'Bounded Reforge (W15)',mesh:'Device Mesh & Slots',foundry:'Adapter Foundry & MS3',publish:'W12 Coverage & Publish',sidetask:'Side-Tasks & Milestones',files:'Files & Archives',office:'Office & PDF Studio',comms:'Encrypted Mail & Cal',utils:'Utilities & QR',photo2:'Photo Studio v2',nle:'Video NLE Studio',mediagen:'MediaGen Bridge',gameforge:'Game Forge Studio',pipeline3d:'3D & 4D Pipeline',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
+const names={settings:'Settings',messages:'Messages',clock:'Clock',phone:'Phone',work:'Work',map:'World map',forge:'Forge',skills:'Skills',resources:'Resources',workorders:'Work orders',controls:'Controls',hold:'Hold the orb',photo:'Photo tool',control:'Local control',packs:'Packs',docs:'Notes & Docs',memory:'Memory',voice:'Voice & Session',audio:'Audio studio',story:'Story timeline',learning:'Learning & Sandbox',studio3d:'3D Studio & Channels',profiles:'Profiles & Privacy',covers:'Covers (M61)',planning:'Planning',inspect:'Inspect & Learning',holding:'30-Day Holding',models:'Local Model Seats',onboarding:'Onboarding (12 Acts)',sensors:'Needs-You & Sensors',projection:'Projection & Calibration',coverage:'Coverage & Schedule',reforge:'Bounded Reforge (W15)',mesh:'Device Mesh & Slots',foundry:'Adapter Foundry & MS3',publish:'W12 Coverage & Publish',sidetask:'Side-Tasks & Milestones',files:'Files & Archives',office:'Office & PDF Studio',comms:'Encrypted Mail & Cal',utils:'Utilities & QR',photo2:'Photo Studio v2',nle:'Video NLE Studio',mediagen:'MediaGen Bridge',gameforge:'Game Forge Studio',pipeline3d:'3D & 4D Pipeline',motionstudio:'Motion & Gestures',avatarstudio:'Speaking Avatar',teachstudio:'Teaching Studio',help:'Guide',setup:'First steps',sleep:'Rest',inbox:'On return',text:'Text view',tiers:'Tiers'}
 export const pageTitle=k=>Object.hasOwn(names,k)?names[k]:undefined
 const check=(label,checked,fn)=>{
   const c=el('input',{type:'checkbox',checked})
@@ -74,6 +76,11 @@ export function places(api){
   const mediaGenPanel=createMediaGenPanel(api)
   const gameForgePanel=createGameForgePanel(api)
   const pipeline3DPanel=createPipeline3DPanel(api)
+  // Focus 17: one panel per place; dispose() when show() leaves it, reset() after a profile or guest change.
+  const f17Panels={motionstudio:createMotionPanel(api),avatarstudio:createAvatarPanel({...api,avatar:{createGlyphAvatar}}),teachstudio:createTeachPanel(api)}
+  let f17Shown=null
+  const resetPrivate = reason => Object.values(f17Panels).forEach(p=>p.reset(reason))
+  api.coordinator?.onProfileChange?.(resetPrivate)
   const back=[]
   let number='',message=restored('message',readText,'')
   let step=restored('step',s=>{const n=JSON.parse(s);return Number.isInteger(n)&&n>=0&&n<=4?n:0},0)
@@ -96,7 +103,7 @@ export function places(api){
       check('Calm mode (0 idle redraw)',state.calm,v=>pref('calm',v)),
       ...api.hold.accessControls(),
       h('Appearance'),row(link('hold'),link('forge'),link('map'),link('packs'),link('text')),
-      h('On this device'),row(link('photo'),link('voice'),link('audio'),link('story'),link('learning'),link('studio3d'),link('profiles'),link('covers'),link('planning'),link('inspect'),link('holding'),link('models'),link('onboarding'),link('sensors'),link('projection'),link('coverage'),link('reforge'),link('mesh'),link('foundry'),link('publish'),link('sidetask'),link('files'),link('office'),link('comms'),link('utils'),link('photo2'),link('nle'),link('mediagen'),link('gameforge'),link('pipeline3d'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
+      h('On this device'),row(link('photo'),link('voice'),link('audio'),link('story'),link('learning'),link('studio3d'),link('profiles'),link('covers'),link('planning'),link('inspect'),link('holding'),link('models'),link('onboarding'),link('sensors'),link('projection'),link('coverage'),link('reforge'),link('mesh'),link('foundry'),link('publish'),link('sidetask'),link('files'),link('office'),link('comms'),link('utils'),link('photo2'),link('nle'),link('mediagen'),link('gameforge'),link('pipeline3d'),link('motionstudio'),link('avatarstudio'),link('teachstudio'),link('control'),link('work'),link('tiers'),link('setup'),link('inbox'),link('sleep'),link('help')),
       p('No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.','quiet'),
       el('details',{},el('summary',{},'Local storage and permissions'),
         rest.settings(),
@@ -532,7 +539,12 @@ export function places(api){
       row(link('controls'),link('docs')),
     ]
   }
+  function leave(){
+    if(f17Shown){f17Panels[f17Shown].dispose();f17Shown=null}
+  }
   function show(key){
+    if(f17Shown!==key)leave()
+    if(Object.hasOwn(f17Panels,key)){f17Shown=key;return f17Panels[key].panel()}
     if(key==='settings')return settings()
     if(key==='tiers')return tierPanel(api)
     if(key==='forge')return forge()
@@ -608,5 +620,5 @@ export function places(api){
       h('What is connected'),p(liveCoord?'Local HIVE Coordinator is active on loopback with real DBOS photo batches, Harmonia Membrane provenance, Forge tiles, and all 6 touch boards.':'The editor, appearance tools and local packs work here. HIVE generated the sample reports from fixed test files without a model. Live AI, calls and message delivery are off.'),
       p('Type “compare”, “history”, “code” or “game” for a glyph illustration. No program will be executed.','quiet')]
   }
-  return {show,get name(){return avatar},get step(){return step},voicePanel}
+  return {show,leave,resetPrivate,get name(){return avatar},get step(){return step},voicePanel}
 }

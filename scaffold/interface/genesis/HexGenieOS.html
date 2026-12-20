@@ -4625,7 +4625,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}).click();
 		setTimeout(() => URL.revokeObjectURL(href), 2e3);
 	}
-	function upload(label, accept, limit, fn) {
+	function upload(label, accept, limit, fn, activate) {
 		if (!fileActionsAllowed()) return row(fileButton(label), p(fileNote, "quiet"));
 		const pick = el("input", {
 			type: "file",
@@ -4633,16 +4633,24 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			"aria-label": label,
 			hidden: true
 		});
+		let selected = null;
+		pick.onclick = () => {
+			selected = activate?.();
+		};
+		pick.oncancel = () => {
+			selected = null;
+		};
 		pick.onchange = async () => {
-			const file = pick.files?.[0];
-			if (!file) return;
+			const file = pick.files?.[0], current = selected;
+			selected = null;
+			pick.value = "";
+			if (!file || activate && !current?.()) return;
 			try {
 				if (file.size > limit) throw Error("File is too large.");
-				await fn(await file.text());
+				const text = await file.text();
+				if (!activate || current()) await fn(text);
 			} catch (e) {
-				say(e.message);
-			} finally {
-				pick.value = "";
+				if (!activate || current()) say(e.message);
 			}
 		};
 		return row(button(label, () => pick.click()), pick);
@@ -7436,7 +7444,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var ITEM$1 = /^[a-z][a-z0-9]*(\.[a-z0-9][a-z0-9-]*){1,3}$/;
 	var PACK_ID$1 = /^pack\.(skill|community|cosmetic|local)\.[a-z0-9][a-z0-9-]{0,47}$/;
 	var LOCAL_KEEP = 2;
-	var num$1 = (v, max, what) => {
+	var num$2 = (v, max, what) => {
 		if (typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > max) throw Error(`Bad ${what}`);
 		return v;
 	};
@@ -7470,8 +7478,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			kind,
 			...local ? { keep_limit: LOCAL_KEEP } : {},
 			needs: {
-				vram_gb: num$1(p.needs.vram_gb, 1024, "vram_gb"),
-				disk_mb: num$1(p.needs.disk_mb, 1e6, "disk_mb")
+				vram_gb: num$2(p.needs.vram_gb, 1024, "vram_gb"),
+				disk_mb: num$2(p.needs.disk_mb, 1e6, "disk_mb")
 			},
 			items,
 			state,
@@ -12351,7 +12359,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	// interface/genesis/voice-panel.mjs
-	var OFFLINE$9 = "Voice panel is offline on this device.";
+	var OFFLINE$10 = "Voice panel is offline on this device.";
 	function earconFreqs(kind) {
 		switch (kind) {
 			case "listening": return [660, 880];
@@ -12452,7 +12460,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		if (live) refresh();
 		const micToggle = button("Mic off", async () => {
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				return;
 			}
 			try {
@@ -12470,7 +12478,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		micToggle.id = "hgMicToggle";
 		const quietToggle = button("Quiet mode", async () => {
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				return;
 			}
 			try {
@@ -12504,7 +12512,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		const cmdBtn = button("Run voice command", async () => {
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				return;
 			}
 			const text = cmdInput.value.trim();
@@ -12534,7 +12542,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		const speakBtn = button("Speak reply", async () => {
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				return;
 			}
 			const text = speakText.value.trim();
@@ -12563,7 +12571,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const file = upload.files?.[0];
 			if (!file) return;
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				upload.value = "";
 				return;
 			}
@@ -12609,7 +12617,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		const intentStartBtn = button("Start intent", async () => {
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				return;
 			}
 			try {
@@ -12642,7 +12650,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		intentReadbackBtn.id = "hgVoiceIntentReadback";
 		const windDownBtn = button("Wind down", async () => {
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				return;
 			}
 			try {
@@ -12659,7 +12667,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		windDownBtn.id = "hgVoiceWindDownBtn";
 		const notNowBtn = button("Not now", async () => {
 			if (!live) {
-				say(OFFLINE$9);
+				say(OFFLINE$10);
 				return;
 			}
 			try {
@@ -13016,7 +13024,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/focus5-panels.mjs
-	var OFFLINE$8 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$9 = "Offline on this device — coordinator unavailable.";
 	function createStoryPanel(api) {
 		const isLive = () => !!api.coordinator?.isLive?.();
 		let loadedScenes = [];
@@ -13041,7 +13049,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh timeline", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.storyTimeline === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13096,7 +13104,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const optimizeBtn = button("Optimize learning", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.learningOptimize === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13110,7 +13118,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const rollbackBtn = button("Rollback learning", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.learningRollback === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13129,7 +13137,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const sandboxCheckBtn = button("Check sandbox target", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.sandboxCheck === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13144,7 +13152,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const skillsLoadBtn = button("Load skills", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.skillsList === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13159,7 +13167,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function loadCatalog() {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.factoryCatalog === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13183,7 +13191,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const tutorBtn = button("Tutor lesson", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.tutorLesson === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13241,7 +13249,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const meshBuildBtn = button("Build mesh", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.factoryMesh === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13270,7 +13278,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const coachCheckBtn = button("Coach check", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.coachCheck === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13289,7 +13297,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ambientDimBtn = button("Ambient dim", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.ambientAction === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13304,7 +13312,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ambientUndoBtn = button("Ambient undo", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.ambientAction === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13319,7 +13327,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const audit14Btn = button("Audit 14", async () => {
 			const coord = api.coordinator;
 			if (!(isLive() && typeof coord?.harmoniaAudit === "function")) {
-				say(OFFLINE$8);
+				say(OFFLINE$9);
 				return;
 			}
 			try {
@@ -13351,7 +13359,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/stage6-panels.mjs
-	var OFFLINE$7 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$8 = "Offline on this device — coordinator unavailable.";
 	var MOM_BLOCKED = "Blocked: MOM Inc resource catalog not attached.";
 	var guestScrubByCtx = /* @__PURE__ */ new WeakMap();
 	var latestPlanningScrub = null;
@@ -13532,8 +13540,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh profiles", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.profilesList === "function")) {
-				say(OFFLINE$7);
-				renderProfiles([], OFFLINE$7);
+				say(OFFLINE$8);
+				renderProfiles([], OFFLINE$8);
 				return;
 			}
 			try {
@@ -13563,7 +13571,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const ruleSaveBtn = button("Save boundary rule", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.profileUpdate === "function")) {
-				say(OFFLINE$7);
+				say(OFFLINE$8);
 				return;
 			}
 			const rule = String(ruleInput.value ?? "").trim();
@@ -13592,7 +13600,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const switchBtn = button("Switch profile", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.profileSwitch === "function")) {
-				say(OFFLINE$7);
+				say(OFFLINE$8);
 				return;
 			}
 			const targetId = String(profileSelect.value ?? "").trim() || "default";
@@ -13618,7 +13626,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const coord = ctx?.coordinator;
 			if (!guestActive) {
 				if (!(isLive() && typeof coord?.guestEnter === "function")) {
-					say(OFFLINE$7);
+					say(OFFLINE$8);
 					return;
 				}
 				try {
@@ -13638,7 +13646,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				}
 			} else {
 				if (!(isLive() && typeof coord?.guestExit === "function")) {
-					say(OFFLINE$7);
+					say(OFFLINE$8);
 					return;
 				}
 				try {
@@ -13661,7 +13669,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		guestToggleBtn.id = "hgGuestToggleBtn";
 		renderBadges();
 		renderRules([]);
-		renderProfiles([], isLive() ? "Press Refresh profiles to load household profiles." : OFFLINE$7);
+		renderProfiles([], isLive() ? "Press Refresh profiles to load household profiles." : OFFLINE$8);
 		function panel() {
 			renderBadges();
 			section.replaceChildren(h("Multi-Profile Privacy & Guest Sandbox"), p("Keep household profiles separated with explicit boundary rules and an isolated Guest Sandbox. Dormant on file://.", "quiet"), row(activeBadge, guestBadge), row(refreshBtn, guestToggleBtn), el("label", { className: "line" }, "Household profile", profileSelect), row(switchBtn), el("label", { className: "line" }, "Boundary rule", ruleInput), row(ruleSaveBtn), rulesOut, profilesOut);
@@ -13744,8 +13752,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const listBtn = button("Load covers", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coversList === "function")) {
-				say(OFFLINE$7);
-				renderCovers([], OFFLINE$7);
+				say(OFFLINE$8);
+				renderCovers([], OFFLINE$8);
 				return;
 			}
 			try {
@@ -13760,7 +13768,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const applyBtn = button("Preview / Apply cover", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coverApply === "function")) {
-				say(OFFLINE$7);
+				say(OFFLINE$8);
 				return;
 			}
 			const coverId = String(coverSelect.value ?? "").trim();
@@ -13781,7 +13789,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const remixBtn = button("Remix with attribution", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coverRemix === "function")) {
-				say(OFFLINE$7);
+				say(OFFLINE$8);
 				return;
 			}
 			const sourceId = String(coverSelect.value ?? "").trim();
@@ -13813,7 +13821,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const exportBtn = button("Export-clean check", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.coverExport === "function")) {
-				say(OFFLINE$7);
+				say(OFFLINE$8);
 				return;
 			}
 			const coverId = String(coverSelect.value ?? "").trim();
@@ -13831,7 +13839,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		exportBtn.id = "hgCoverExportBtn";
-		renderCovers([], isLive() ? "Press Load covers to inspect declarative offline covers." : OFFLINE$7);
+		renderCovers([], isLive() ? "Press Load covers to inspect declarative offline covers." : OFFLINE$8);
 		function panel() {
 			section.replaceChildren(h("Declarative Community Covers (M61)"), p("Offline declarative skins with plain-text author, license and attribution metadata. No scripts or remote assets.", "quiet"), row(listBtn), el("label", { className: "line" }, "Selected cover", coverSelect), row(applyBtn, exportBtn), el("label", { className: "line" }, "Remix name", remixNameInput), el("label", { className: "line" }, "Remix author", remixAuthorInput), row(remixBtn), coverActionOut, coversOut);
 			return [section];
@@ -13941,8 +13949,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const mealPlanBtn = button("Build meal plan", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.mealPlan === "function")) {
-				say(OFFLINE$7);
-				mealOut.replaceChildren(textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				mealOut.replaceChildren(textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			try {
@@ -13961,8 +13969,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const mealSwapBtn = button("Swap meal", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.mealSwap === "function")) {
-				say(OFFLINE$7);
-				mealOut.replaceChildren(textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				mealOut.replaceChildren(textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			const slot = String(swapSlotInput.value ?? "").trim() || "mon";
@@ -14011,8 +14019,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const dailyPlanBtn = button("Plan day (.ics)", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.dailyPlan === "function")) {
-				say(OFFLINE$7);
-				dailyOut.replaceChildren(textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				dailyOut.replaceChildren(textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			const level = String(energySelect.value ?? "medium");
@@ -14181,8 +14189,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const projectPlanBtn = button("Plan project DAG", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectPlan === "function")) {
-				say(OFFLINE$7);
-				projectOut.replaceChildren(textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				projectOut.replaceChildren(textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			try {
@@ -14218,8 +14226,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const projectAddMilestoneBtn = button("Add milestone", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectAddMilestone === "function")) {
-				say(OFFLINE$7);
-				projectOut.replaceChildren(textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				projectOut.replaceChildren(textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			if (!lastProjectId) {
@@ -14252,8 +14260,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const projectAddTaskBtn = button("Add task", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectAddTask === "function")) {
-				say(OFFLINE$7);
-				projectOut.replaceChildren(textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				projectOut.replaceChildren(textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			if (!lastProjectId) {
@@ -14301,8 +14309,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const projectZoomBtn = button("Zoom deliverable", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.projectZoomDeliverable === "function")) {
-				say(OFFLINE$7);
-				projectZoomOut.replaceChildren(textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				projectZoomOut.replaceChildren(textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			if (!lastProjectId) {
@@ -14339,8 +14347,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const momStatusBtn = button("Check MOM Inc catalog", async () => {
 			const coord = ctx?.coordinator;
 			if (!(isLive() && typeof coord?.momCatalogStatus === "function")) {
-				say(OFFLINE$7);
-				momOut.replaceChildren(textNode$7("p", MOM_BLOCKED, { className: "quiet" }), textNode$7("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$8);
+				momOut.replaceChildren(textNode$7("p", MOM_BLOCKED, { className: "quiet" }), textNode$7("p", OFFLINE$8, { className: "quiet" }));
 				return;
 			}
 			try {
@@ -14388,7 +14396,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		};
 	}
 	// interface/genesis/focus9-panels.mjs
-	var OFFLINE$6 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$7 = "Offline on this device — coordinator unavailable.";
 	var CONFIRM_OBLIVION_PHRASE = "CONFIRM OBLIVION";
 	var D10_SHADOW_NOTE = "Learned router runs in read-only shadow mode. D10 prevents auto-promotion without a user-signed grant.";
 	function textNode$6(tag, text, attr = {}) {
@@ -14526,7 +14534,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		function renderShadowSummary(shadowRes, latestShadow) {
 			const kids = [textNode$6("strong", "Learned Router Shadow View (Read-Only)"), textNode$6("p", D10_SHADOW_NOTE, { className: "quiet" })];
-			if (!isLive()) kids.push(textNode$6("p", OFFLINE$6, { className: "quiet" }));
+			if (!isLive()) kids.push(textNode$6("p", OFFLINE$7, { className: "quiet" }));
 			else if (shadowRes && typeof shadowRes === "object") {
 				const total = Array.isArray(shadowRes.shadow_log) ? shadowRes.shadow_log.length : Array.isArray(shadowRes.entries) ? shadowRes.entries.length : shadowRes.total_observations ?? shadowRes.count ?? 0;
 				const modelVer = shadowRes.version ?? shadowRes.artifact_version ?? "none";
@@ -14547,9 +14555,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RouteWhy === "function")) {
-				inspectDetail.replaceChildren(el("div", { className: "hold-frame" }, textNode$6("strong", "Inspect Layer (B22)"), textNode$6("p", OFFLINE$6, { className: "quiet" })), textNode$6("p", "End of inspect.", { className: "quiet" }));
+				inspectDetail.replaceChildren(el("div", { className: "hold-frame" }, textNode$6("strong", "Inspect Layer (B22)"), textNode$6("p", OFFLINE$7, { className: "quiet" })), textNode$6("p", "End of inspect.", { className: "quiet" }));
 				renderShadowSummary(null, null);
-				say(OFFLINE$6);
+				say(OFFLINE$7);
 				return;
 			}
 			try {
@@ -14605,8 +14613,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const weeklyReportBtn = button("Load weekly report", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4EpisodesReport === "function")) {
-				weeklyOut.replaceChildren(textNode$6("p", OFFLINE$6, { className: "quiet" }));
-				say(OFFLINE$6);
+				weeklyOut.replaceChildren(textNode$6("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$7);
 				return;
 			}
 			try {
@@ -14623,7 +14631,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const hasVoiceSpeak = typeof coord?.voiceSpeak === "function";
 			const hasSpeakVoice = typeof coord?.speakVoice === "function";
 			if (!(isLive() && (hasVoiceSpeak || hasSpeakVoice))) {
-				say(OFFLINE$6);
+				say(OFFLINE$7);
 				return;
 			}
 			try {
@@ -14660,8 +14668,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const overrideApplyBtn = button("Apply override", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RouterOverride === "function")) {
-				overrideStatus.replaceChildren(textNode$6("p", OFFLINE$6, { className: "quiet" }));
-				say(OFFLINE$6);
+				overrideStatus.replaceChildren(textNode$6("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$7);
 				return;
 			}
 			const key = String(overrideKeyInput?.value ?? overrideKeyDraft ?? "").trim();
@@ -14689,8 +14697,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const overrideUndoBtn = button("Undo override", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RouterOverrideUndo === "function")) {
-				overrideStatus.replaceChildren(textNode$6("p", OFFLINE$6, { className: "quiet" }));
-				say(OFFLINE$6);
+				overrideStatus.replaceChildren(textNode$6("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$7);
 				return;
 			}
 			try {
@@ -14705,8 +14713,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		overrideUndoBtn.id = "hgOverrideUndoBtn";
-		weeklyOut.replaceChildren(textNode$6("p", isLive() ? "Press Load weekly report to view the B18 summary." : OFFLINE$6, { className: "quiet" }));
-		overrideStatus.replaceChildren(textNode$6("p", isLive() ? "No routing override applied yet." : OFFLINE$6, { className: "quiet" }));
+		weeklyOut.replaceChildren(textNode$6("p", isLive() ? "Press Load weekly report to view the B18 summary." : OFFLINE$7, { className: "quiet" }));
+		overrideStatus.replaceChildren(textNode$6("p", isLive() ? "No routing override applied yet." : OFFLINE$7, { className: "quiet" }));
 		renderShadowSummary(null, null);
 		function panel() {
 			section.replaceChildren(h("Inspect Layer (B22)"), p("One gesture reveals why the latest action was routed, its cost, and the read-only shadow prediction.", "quiet"), row(inspectToggleBtn), inspectDetail, h("Weekly Capability Report (B18)"), p("Plain summary of what was learned, what now runs with zero model, and what was retired (under 60 seconds spoken).", "quiet"), row(weeklyReportBtn, weeklySpeakBtn), weeklyOut, h("User Routing Override (B11) & Shadow Router (D10)"), overrideKeyRow, el("label", { className: "line" }, "Routing mode", overrideModeSelect), row(overrideApplyBtn, overrideUndoBtn), overrideStatus, shadowSummary);
@@ -14764,8 +14772,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function restoreItem(itemId) {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionRestore === "function")) {
-				holdingStatus.replaceChildren(textNode$6("p", OFFLINE$6, { className: "quiet" }));
-				say(OFFLINE$6);
+				holdingStatus.replaceChildren(textNode$6("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$7);
 				return;
 			}
 			try {
@@ -14813,8 +14821,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh holding list", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionList === "function")) {
-				renderHoldingList([], OFFLINE$6);
-				say(OFFLINE$6);
+				renderHoldingList([], OFFLINE$7);
+				say(OFFLINE$7);
 				return;
 			}
 			try {
@@ -14830,8 +14838,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const holdBtn = button("Place in 30-day holding", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionHold === "function")) {
-				holdingStatus.replaceChildren(textNode$6("p", OFFLINE$6, { className: "quiet" }));
-				say(OFFLINE$6);
+				holdingStatus.replaceChildren(textNode$6("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$7);
 				return;
 			}
 			const itemId = String(holdItemInput?.value ?? holdItemDraft ?? "").trim();
@@ -14872,8 +14880,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const oblivionConfirmBtn = button("Confirm permanent oblivion", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4RetentionOblivion === "function")) {
-				holdingStatus.replaceChildren(textNode$6("p", OFFLINE$6, { className: "quiet" }));
-				say(OFFLINE$6);
+				holdingStatus.replaceChildren(textNode$6("p", OFFLINE$7, { className: "quiet" }));
+				say(OFFLINE$7);
 				return;
 			}
 			const itemId = String(oblivionItemSelect.value ?? "").trim();
@@ -14909,8 +14917,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		oblivionConfirmBtn.id = "hgOblivionConfirmBtn";
-		holdingStatus.replaceChildren(textNode$6("p", isLive() ? "Holding drawer ready. Nothing is erased without explicit confirmation." : OFFLINE$6, { className: "quiet" }));
-		renderHoldingList([], isLive() ? "Press Refresh holding list to view held items." : OFFLINE$6);
+		holdingStatus.replaceChildren(textNode$6("p", isLive() ? "Holding drawer ready. Nothing is erased without explicit confirmation." : OFFLINE$7, { className: "quiet" }));
+		renderHoldingList([], isLive() ? "Press Refresh holding list to view held items." : OFFLINE$7);
 		function panel() {
 			section.replaceChildren(h("30-Day Holding Drawer (DEC-28 · P07 / P08)"), p("Items wait in P07 Holding for 30 days and move to P08 Oblivion Queue only after expiry. Permanent erasure never happens automatically.", "quiet"), row(refreshBtn), holdingStatus, holdingList, h("Place Item in Holding (P07)"), holdItemRow, holdReasonRow, row(holdBtn), h("Explicit Oblivion Confirmation (P08 Only)"), p("Only items already in P08 Oblivion Queue can be permanently erased, and only after typing CONFIRM OBLIVION.", "quiet"), el("label", { className: "line" }, "P08 item", oblivionItemSelect), oblivionConfirmRow, row(oblivionConfirmBtn));
 			return [section];
@@ -14974,9 +14982,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh model seats", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4ModelSeats === "function")) {
-				renderVram(null, OFFLINE$6);
-				renderSeats([], OFFLINE$6);
-				say(OFFLINE$6);
+				renderVram(null, OFFLINE$7);
+				renderSeats([], OFFLINE$7);
+				say(OFFLINE$7);
 				return;
 			}
 			try {
@@ -14992,8 +15000,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		refreshBtn.id = "hgModelSeatsRefreshBtn";
-		renderVram(null, isLive() ? "Press Refresh model seats to check live VRAM watermark." : OFFLINE$6);
-		renderSeats([], isLive() ? "Press Refresh model seats to inspect 16 GB VRAM fit-trial seats." : OFFLINE$6);
+		renderVram(null, isLive() ? "Press Refresh model seats to check live VRAM watermark." : OFFLINE$7);
+		renderSeats([], isLive() ? "Press Refresh model seats to inspect 16 GB VRAM fit-trial seats." : OFFLINE$7);
 		function panel() {
 			section.replaceChildren(h("16 GB VRAM Fit-Trial Model Seats (Spec v4 §5.1)"), p("Honest local seat roster, license gates, scheduling policy, and live VRAM watermark. Unserved seats report NOT_RUN.", "quiet"), row(refreshBtn), vramOut, tableOut);
 			return [section];
@@ -15001,7 +15009,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/focus10-panels.mjs
-	var OFFLINE$5 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$6 = "Offline on this device — coordinator unavailable.";
 	var PACK_OPTIONS = [
 		["plain", "Plain"],
 		["greek", "Greek"],
@@ -15185,8 +15193,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh onboarding", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingStatus === "function")) {
-				statusEl.replaceChildren(textNode$5("p", OFFLINE$5, { className: "quiet" }));
-				say(OFFLINE$5);
+				statusEl.replaceChildren(textNode$5("p", OFFLINE$6, { className: "quiet" }));
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -15203,8 +15211,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		packSelect.onchange = async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingPack === "function")) {
-				statusEl.replaceChildren(textNode$5("p", OFFLINE$5, { className: "quiet" }));
-				say(OFFLINE$5);
+				statusEl.replaceChildren(textNode$5("p", OFFLINE$6, { className: "quiet" }));
+				say(OFFLINE$6);
 				return;
 			}
 			const pack = String(packSelect.value ?? "plain");
@@ -15222,8 +15230,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		editionSelect.onchange = async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingEdition === "function")) {
-				statusEl.replaceChildren(textNode$5("p", OFFLINE$5, { className: "quiet" }));
-				say(OFFLINE$5);
+				statusEl.replaceChildren(textNode$5("p", OFFLINE$6, { className: "quiet" }));
+				say(OFFLINE$6);
 				return;
 			}
 			const edition = String(editionSelect.value ?? "edition.butler");
@@ -15243,8 +15251,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const completeBtn = button("Complete next act", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4OnboardingComplete === "function")) {
-				statusEl.replaceChildren(textNode$5("p", OFFLINE$5, { className: "quiet" }));
-				say(OFFLINE$5);
+				statusEl.replaceChildren(textNode$5("p", OFFLINE$6, { className: "quiet" }));
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -15268,9 +15276,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		completeBtn.id = "hgOnboardCompleteBtn";
-		progressEl.replaceChildren(textNode$5("p", isLive() ? "Completed 0 of 12 acts. Press Refresh onboarding to load progress." : OFFLINE$5, { className: "quiet" }), textNode$5("p", "End of onboarding acts.", { className: "quiet" }));
-		actListEl.replaceChildren(textNode$5("p", isLive() ? "Press Refresh onboarding to view the 12 canonical acts." : OFFLINE$5, { className: "quiet" }));
-		statusEl.replaceChildren(textNode$5("p", isLive() ? "Onboarding ready. Switching pack or edition preserves all completed acts." : OFFLINE$5, { className: "quiet" }));
+		progressEl.replaceChildren(textNode$5("p", isLive() ? "Completed 0 of 12 acts. Press Refresh onboarding to load progress." : OFFLINE$6, { className: "quiet" }), textNode$5("p", "End of onboarding acts.", { className: "quiet" }));
+		actListEl.replaceChildren(textNode$5("p", isLive() ? "Press Refresh onboarding to view the 12 canonical acts." : OFFLINE$6, { className: "quiet" }));
+		statusEl.replaceChildren(textNode$5("p", isLive() ? "Onboarding ready. Switching pack or edition preserves all completed acts." : OFFLINE$6, { className: "quiet" }));
 		function panel() {
 			section.replaceChildren(h("Interactive 12-Act Onboarding (T06 · T55)"), p("Plain canonical acts in Spec v4 order. Theme packs change display labels only; edition switches delete zero records.", "quiet"), row(refreshBtn, completeBtn), el("label", { className: "line" }, "Theme pack", packSelect), el("label", { className: "line" }, "Edition", editionSelect), statusEl, progressEl, actListEl);
 			return [section];
@@ -15295,8 +15303,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function resolveDigestItem(itemId) {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4NeedsYouResolve === "function")) {
-				renderDigestList([], 0, currentQuietActive, OFFLINE$5);
-				say(OFFLINE$5);
+				renderDigestList([], 0, currentQuietActive, OFFLINE$6);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -15341,8 +15349,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const digestRefreshBtn = button("Refresh return digest", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4NeedsYouDigest === "function")) {
-				renderDigestList([], 0, false, OFFLINE$5);
-				say(OFFLINE$5);
+				renderDigestList([], 0, false, OFFLINE$6);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -15393,8 +15401,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const quietSaveBtn = button("Save quiet hours", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4QuietHoursSet === "function")) {
-				quietStatus.replaceChildren(textNode$5("p", OFFLINE$5, { className: "quiet" }));
-				say(OFFLINE$5);
+				quietStatus.replaceChildren(textNode$5("p", OFFLINE$6, { className: "quiet" }));
+				say(OFFLINE$6);
 				return;
 			}
 			const startHour = parseHourInput(quietStartInput?.value ?? quietStartDraft);
@@ -15459,8 +15467,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function toggleSensor(kind) {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4SensorToggle === "function")) {
-				renderSensorAudit(null, OFFLINE$5);
-				say(OFFLINE$5);
+				renderSensorAudit(null, OFFLINE$6);
+				say(OFFLINE$6);
 				return;
 			}
 			const nextEnabled = !currentSensors[kind]?.enabled;
@@ -15507,8 +15515,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const sensorKillBtn = button("Kill all sensors", async () => {
 			const coord = api?.coordinator;
 			if (!(isLive() && typeof coord?.v4SensorKill === "function")) {
-				renderSensorAudit(null, OFFLINE$5);
-				say(OFFLINE$5);
+				renderSensorAudit(null, OFFLINE$6);
+				say(OFFLINE$6);
 				return;
 			}
 			try {
@@ -15527,11 +15535,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			}
 		});
 		sensorKillBtn.id = "hgSensorKillBtn";
-		renderDigestList([], 0, false, isLive() ? "Press Refresh return digest to check pending items." : OFFLINE$5);
-		quietStatus.replaceChildren(textNode$5("p", isLive() ? "Default quiet window: 22:00 to 07:00 UTC." : OFFLINE$5, { className: "quiet" }));
+		renderDigestList([], 0, false, isLive() ? "Press Refresh return digest to check pending items." : OFFLINE$6);
+		quietStatus.replaceChildren(textNode$5("p", isLive() ? "Default quiet window: 22:00 to 07:00 UTC." : OFFLINE$6, { className: "quiet" }));
 		renderSensorIndicator(currentSensors, false);
 		renderSensorList(currentSensors);
-		renderSensorAudit(null, isLive() ? "Sensors default off. Toggle a sensor or press Kill all sensors to inspect audit status." : OFFLINE$5);
+		renderSensorAudit(null, isLive() ? "Sensors default off. Toggle a sensor or press Kill all sensors to inspect audit status." : OFFLINE$6);
 		function panel() {
 			section.replaceChildren(h("Needs-You Return Digest (B4)"), p("Shows at most 3 pending items per return. Expired items take their non-acting default.", "quiet"), row(digestRefreshBtn), digestList, h("Quiet Hours (DEC-31)"), quietStartRow, quietEndRow, row(quietSaveBtn), quietStatus, h("Sensor Privacy Contract (B15)"), p("All sensors default off, stay RAM-only with zero hosted egress, and stop immediately via the kill switch.", "quiet"), sensorIndicator, row(sensorKillBtn), sensorList, sensorAuditOut);
 			return [section];
@@ -15608,9 +15616,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const hasProj = typeof coord?.v4Projection === "function";
 			const hasCalib = typeof coord?.v4Calibration === "function";
 			if (!(isLive() && (hasProj || hasCalib))) {
-				renderProjection(null, OFFLINE$5);
-				renderCalibration(null, OFFLINE$5);
-				say(OFFLINE$5);
+				renderProjection(null, OFFLINE$6);
+				renderCalibration(null, OFFLINE$6);
+				say(OFFLINE$6);
 				return;
 			}
 			let lastError = null;
@@ -15620,20 +15628,20 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderProjection(null, lastError);
 			}
-			else renderProjection(null, OFFLINE$5);
+			else renderProjection(null, OFFLINE$6);
 			if (hasCalib) try {
 				renderCalibration(await coord.v4Calibration());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
 				renderCalibration(null, lastError);
 			}
-			else renderCalibration(null, OFFLINE$5);
+			else renderCalibration(null, OFFLINE$6);
 			say(lastError || "Projection and calibration refreshed.");
 		});
 		refreshBtn.id = "hgProjRefreshBtn";
-		projSummary.replaceChildren(textNode$5("p", isLive() ? "Press Refresh projection & calibration to load the public projection." : OFFLINE$5, { className: "quiet" }), textNode$5("p", "End of projection.", { className: "quiet" }));
-		projValidation.replaceChildren(textNode$5("p", isLive() ? "Validation pending refresh." : OFFLINE$5, { className: "quiet" }));
-		calibSummary.replaceChildren(textNode$5("p", isLive() ? "Press Refresh projection & calibration to inspect registered verifiers." : OFFLINE$5, { className: "quiet" }), textNode$5("p", "End of calibration.", { className: "quiet" }));
+		projSummary.replaceChildren(textNode$5("p", isLive() ? "Press Refresh projection & calibration to load the public projection." : OFFLINE$6, { className: "quiet" }), textNode$5("p", "End of projection.", { className: "quiet" }));
+		projValidation.replaceChildren(textNode$5("p", isLive() ? "Validation pending refresh." : OFFLINE$6, { className: "quiet" }));
+		calibSummary.replaceChildren(textNode$5("p", isLive() ? "Press Refresh projection & calibration to inspect registered verifiers." : OFFLINE$6, { className: "quiet" }), textNode$5("p", "End of calibration.", { className: "quiet" }));
 		function panel() {
 			section.replaceChildren(h("Public Projection & Verifier Calibration (T54 · DEC-15)"), p("Inspects the sanitized public projection registry, validation status, and Clopper-Pearson verifier calibration floors.", "quiet"), row(refreshBtn), projSummary, projValidation, calibSummary);
 			return [section];
@@ -15641,7 +15649,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/focus11-panels.mjs
-	var OFFLINE$4 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$5 = "Offline on this device — coordinator unavailable.";
 	var R3_GRANT_NOTICE = "R3 Reforge code changes require an explicit user-signed Ed25519 grant — HIVE never auto-grants.";
 	var HARDWARE_STATUS_NOTE = "Hardware status: software-verified (physical Pixel 10 deferred per D-PHONE)";
 	var COSMETIC_SLOT_NOTE = "Cosmetic display label only — never changes lock, level, or permissions.";
@@ -15840,11 +15848,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const getGate = resolveMethod$4(client, "getScheduleGate", "v4ScheduleGate");
 			const getGraph = resolveMethod$4(client, "getRecipeGraph", "v4RecipesGraph", "v4RecipeGraph");
 			if (!(isClientLive$4(opts) && (getSmoke || getGate || getGraph))) {
-				statusEl.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				renderSmoke(null, OFFLINE$4);
-				renderSchedule(null, OFFLINE$4);
-				renderRecipes(null, OFFLINE$4);
-				notify$4(opts, OFFLINE$4);
+				statusEl.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				renderSmoke(null, OFFLINE$5);
+				renderSchedule(null, OFFLINE$5);
+				renderRecipes(null, OFFLINE$5);
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			let lastError = null;
@@ -15854,21 +15862,21 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderSmoke(null, lastError);
 			}
-			else renderSmoke(null, OFFLINE$4);
+			else renderSmoke(null, OFFLINE$5);
 			if (getGate) try {
 				renderSchedule(await getGate());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
 				renderSchedule(null, lastError);
 			}
-			else renderSchedule(null, OFFLINE$4);
+			else renderSchedule(null, OFFLINE$5);
 			if (getGraph) try {
 				renderRecipes(await getGraph());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
 				renderRecipes(null, lastError);
 			}
-			else renderRecipes(null, OFFLINE$4);
+			else renderRecipes(null, OFFLINE$5);
 			const msg = lastError || "Coverage, schedule gate, and recipe graph refreshed.";
 			statusEl.replaceChildren(textNode$4("p", msg, { className: "quiet" }));
 			notify$4(opts, msg);
@@ -15877,8 +15885,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const runSmokeBtn = button("Run 6-capability smoke", async () => {
 			const runSmoke = resolveMethod$4(getClient$4(opts), "runCoverageSmoke", "v4CoverageSmokeRun");
 			if (!(isClientLive$4(opts) && runSmoke)) {
-				statusEl.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				notify$4(opts, OFFLINE$4);
+				statusEl.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			try {
@@ -15895,10 +15903,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		runSmokeBtn.id = "hgCovRunSmokeBtn";
 		const live = isClientLive$4(opts);
-		statusEl.replaceChildren(textNode$4("p", live ? "Press Refresh coverage & gates to inspect W09c, U07, and U04 status." : OFFLINE$4, { className: "quiet" }));
-		renderSmoke(null, live ? "Press Refresh coverage & gates or Run 6-capability smoke to inspect C02/C03/C07/C08/C09/C20." : OFFLINE$4);
-		renderSchedule(null, live ? "Press Refresh coverage & gates to inspect U07 invariants (X01/X02/X03)." : OFFLINE$4);
-		renderRecipes(null, live ? "Press Refresh coverage & gates to inspect U04 recipe graph requalification." : OFFLINE$4);
+		statusEl.replaceChildren(textNode$4("p", live ? "Press Refresh coverage & gates to inspect W09c, U07, and U04 status." : OFFLINE$5, { className: "quiet" }));
+		renderSmoke(null, live ? "Press Refresh coverage & gates or Run 6-capability smoke to inspect C02/C03/C07/C08/C09/C20." : OFFLINE$5);
+		renderSchedule(null, live ? "Press Refresh coverage & gates to inspect U07 invariants (X01/X02/X03)." : OFFLINE$5);
+		renderRecipes(null, live ? "Press Refresh coverage & gates to inspect U04 recipe graph requalification." : OFFLINE$5);
 		function panel() {
 			section.replaceChildren(h("Capability Coverage & Dependency Gates (W09c · U07 · U04)"), p("Deterministic local verification across C02, C03, C07, C08, C09, and C20 with zero model calls, U07 dependency invariants (X01/X02/X03), and U04 recipe requalification.", "quiet"), row(refreshBtn, runSmokeBtn), statusEl, h("W09c 6-Capability Smoke"), smokeOut, h("U07 Schedule Dependency Gate"), scheduleOut, h("U04 Recipe Graph Requalification"), recipesOut);
 			return [section];
@@ -15944,8 +15952,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const client = getClient$4(opts);
 			const rollbackFn = resolveMethod$4(client, "rollbackReforge", "v4ReforgeRollback");
 			if (!(isClientLive$4(opts) && rollbackFn)) {
-				statusEl.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				notify$4(opts, OFFLINE$4);
+				statusEl.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			try {
@@ -16016,10 +16024,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh reforge proposals", async () => {
 			const getProposals = resolveMethod$4(getClient$4(opts), "getReforgeProposals", "v4ReforgeProposals");
 			if (!(isClientLive$4(opts) && getProposals)) {
-				statusEl.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				renderZones([], OFFLINE$4);
-				renderProposals([], OFFLINE$4);
-				notify$4(opts, OFFLINE$4);
+				statusEl.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				renderZones([], OFFLINE$5);
+				renderProposals([], OFFLINE$5);
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			try {
@@ -16041,9 +16049,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		refreshBtn.id = "hgReforgeRefreshBtn";
 		const live = isClientLive$4(opts);
-		statusEl.replaceChildren(textNode$4("p", live ? "Press Refresh reforge proposals to inspect proposals, R3 grants, and forbidden zones." : OFFLINE$4, { className: "quiet" }));
-		renderZones([], live ? "Immutable forbidden zones will appear after refresh." : OFFLINE$4);
-		renderProposals([], live ? "Press Refresh reforge proposals to load proposals." : OFFLINE$4);
+		statusEl.replaceChildren(textNode$4("p", live ? "Press Refresh reforge proposals to inspect proposals, R3 grants, and forbidden zones." : OFFLINE$5, { className: "quiet" }));
+		renderZones([], live ? "Immutable forbidden zones will appear after refresh." : OFFLINE$5);
+		renderProposals([], live ? "Press Refresh reforge proposals to load proposals." : OFFLINE$5);
 		function panel() {
 			section.replaceChildren(h("Bounded Reforge & R3 Grants (W15)"), p("Inspects bounded reforge proposals, immutable forbidden zones, R3 grant requirements, and 1-step rollback.", "quiet"), grantNotice, row(refreshBtn), statusEl, h("Immutable Forbidden Zones"), zonesOut, h("Reforge Proposals"), proposalsOut);
 			return [section];
@@ -16087,8 +16095,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const client = getClient$4(opts);
 			const revokeFn = resolveMethod$4(client, "revokeMeshDevice", "v4MeshRevoke");
 			if (!(isClientLive$4(opts) && revokeFn)) {
-				meshStatusEl.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				notify$4(opts, OFFLINE$4);
+				meshStatusEl.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			try {
@@ -16233,11 +16241,11 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const getMesh = resolveMethod$4(client, "getMeshStatus", "v4MeshStatus");
 			const getSlots = resolveMethod$4(client, "getSlotsWorld", "v4SlotsWorld");
 			if (!(isClientLive$4(opts) && (getMesh || getSlots))) {
-				meshStatusEl.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				renderDevices([], OFFLINE$4);
-				renderLeases([], [], OFFLINE$4);
-				renderSlotsWorld(null, OFFLINE$4);
-				notify$4(opts, OFFLINE$4);
+				meshStatusEl.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				renderDevices([], OFFLINE$5);
+				renderLeases([], [], OFFLINE$5);
+				renderSlotsWorld(null, OFFLINE$5);
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			let lastError = null;
@@ -16249,8 +16257,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				renderLeases([], [], lastError);
 			}
 			else {
-				renderDevices([], OFFLINE$4);
-				renderLeases([], [], OFFLINE$4);
+				renderDevices([], OFFLINE$5);
+				renderLeases([], [], OFFLINE$5);
 			}
 			if (getSlots) try {
 				renderSlotsWorld(await getSlots());
@@ -16258,7 +16266,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderSlotsWorld(null, lastError);
 			}
-			else renderSlotsWorld(null, OFFLINE$4);
+			else renderSlotsWorld(null, OFFLINE$5);
 			const msg = lastError || "Device mesh and slot catalog refreshed.";
 			meshStatusEl.replaceChildren(textNode$4("p", msg, { className: "quiet" }));
 			notify$4(opts, msg);
@@ -16267,8 +16275,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const challengeBtn = button("Create pairing challenge", async () => {
 			const createChallenge = resolveMethod$4(getClient$4(opts), "createPairingChallenge", "v4MeshPairChallenge", "v4MeshChallenge");
 			if (!(isClientLive$4(opts) && createChallenge)) {
-				challengeOut.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				notify$4(opts, OFFLINE$4);
+				challengeOut.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			const deviceLabel = String(deviceNameInput?.value ?? deviceNameDraft ?? "").trim();
@@ -16293,8 +16301,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const client = getClient$4(opts);
 			const setLabel = resolveMethod$4(client, "setSlotLabel", "v4SlotLabelSet", "v4SlotsLabel");
 			if (!(isClientLive$4(opts) && setLabel)) {
-				slotStatusEl.replaceChildren(textNode$4("p", OFFLINE$4, { className: "quiet" }));
-				notify$4(opts, OFFLINE$4);
+				slotStatusEl.replaceChildren(textNode$4("p", OFFLINE$5, { className: "quiet" }));
+				notify$4(opts, OFFLINE$5);
 				return;
 			}
 			const slotId = String(slotIdInput?.value ?? slotIdDraft ?? "").trim();
@@ -16324,12 +16332,12 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		slotSaveBtn.id = "hgSlotSaveBtn";
 		const live = isClientLive$4(opts);
-		meshStatusEl.replaceChildren(textNode$4("p", live ? "Press Refresh mesh & slots to inspect paired devices, worker leases, and slot labels." : OFFLINE$4, { className: "quiet" }));
-		challengeOut.replaceChildren(textNode$4("p", live ? "No active pairing challenge." : OFFLINE$4, { className: "quiet" }));
-		renderDevices([], live ? "Press Refresh mesh & slots to load paired devices." : OFFLINE$4);
-		renderLeases([], [], live ? "Press Refresh mesh & slots to load workers and leases." : OFFLINE$4);
-		slotStatusEl.replaceChildren(textNode$4("p", live ? COSMETIC_SLOT_NOTE : OFFLINE$4, { className: "quiet" }));
-		renderSlotsWorld(null, live ? "Press Refresh mesh & slots to inspect the slot world catalog." : OFFLINE$4);
+		meshStatusEl.replaceChildren(textNode$4("p", live ? "Press Refresh mesh & slots to inspect paired devices, worker leases, and slot labels." : OFFLINE$5, { className: "quiet" }));
+		challengeOut.replaceChildren(textNode$4("p", live ? "No active pairing challenge." : OFFLINE$5, { className: "quiet" }));
+		renderDevices([], live ? "Press Refresh mesh & slots to load paired devices." : OFFLINE$5);
+		renderLeases([], [], live ? "Press Refresh mesh & slots to load workers and leases." : OFFLINE$5);
+		slotStatusEl.replaceChildren(textNode$4("p", live ? COSMETIC_SLOT_NOTE : OFFLINE$5, { className: "quiet" }));
+		renderSlotsWorld(null, live ? "Press Refresh mesh & slots to inspect the slot world catalog." : OFFLINE$5);
 		function panel() {
 			section.replaceChildren(h("Device Mesh & Cosmetic Slot Editor (W14 · W07a)"), hardwareBanner, row(refreshBtn), meshStatusEl, h("Device Pairing (RT-X02 / RT-X04)"), deviceNameRow, row(challengeBtn), challengeOut, h("Paired Devices"), devicesOut, h("Workers & Leases"), leasesOut, h("Cosmetic Slot Label Editor (W07a)"), p(COSMETIC_SLOT_NOTE, "quiet"), slotIdRow, slotLabelRow, row(slotSaveBtn), slotStatusEl, slotsWorldOut);
 			return [section];
@@ -16340,7 +16348,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var createReforgePanel = buildReforgePanel;
 	var createMeshPanel = buildMeshPanel;
 	// interface/genesis/focus12-panels.mjs
-	var OFFLINE$3 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$4 = "Offline on this device — coordinator unavailable.";
 	var FOUNDRY_HW_NOTICE = "Hardware status: W13 contract & Ed25519 gated-serving verified (live LoRA weight training deferred)";
 	var FOUNDRY_GRANT_NOTICE = "Adapter & compounding promotions require an explicit user-signed Ed25519 grant — HIVE never auto-promotes.";
 	var PUBLISH_NO_DEPLOY_NOTICE = "Local staging preview only — HIVE never pushes or deploys to public websites automatically.";
@@ -16489,10 +16497,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const getAdapters = resolveMethod$3(client, "getFoundryAdapters", "v4FoundryAdapters");
 			const getCompounding = resolveMethod$3(client, "getCompoundingStatus", "v4CompoundingStatus");
 			if (!(isClientLive$3(opts) && (getAdapters || getCompounding))) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				renderAdapters(null, OFFLINE$3);
-				renderCompounding(null, OFFLINE$3);
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				renderAdapters(null, OFFLINE$4);
+				renderCompounding(null, OFFLINE$4);
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			let lastError = null;
@@ -16502,14 +16510,14 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderAdapters(null, lastError);
 			}
-			else renderAdapters(null, OFFLINE$3);
+			else renderAdapters(null, OFFLINE$4);
 			if (getCompounding) try {
 				renderCompounding(await getCompounding());
 			} catch (e) {
 				lastError = String(e?.message ?? e);
 				renderCompounding(null, lastError);
 			}
-			else renderCompounding(null, OFFLINE$3);
+			else renderCompounding(null, OFFLINE$4);
 			const msg = lastError || "Adapter foundry and compounding harness refreshed.";
 			statusEl.replaceChildren(textNode$3("p", msg, { className: "quiet" }));
 			notify$3(opts, msg);
@@ -16519,8 +16527,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const client = getClient$3(opts);
 			const runCycle = resolveMethod$3(client, "runCompoundingCycle", "v4CompoundingRun");
 			if (!(isClientLive$3(opts) && runCycle)) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			try {
@@ -16545,9 +16553,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		runCompoundingBtn.id = "hgCompoundingRunBtn";
 		const live = isClientLive$3(opts);
-		statusEl.replaceChildren(textNode$3("p", live ? "Press Refresh foundry & compounding to inspect W13 adapters and W08a MS3 trials." : OFFLINE$3, { className: "quiet" }));
-		renderAdapters(null, live ? "Press Refresh foundry & compounding to inspect W13 adapter registry." : OFFLINE$3);
-		renderCompounding(null, live ? "Press Refresh foundry & compounding or Run compounding cycle to inspect trials." : OFFLINE$3);
+		statusEl.replaceChildren(textNode$3("p", live ? "Press Refresh foundry & compounding to inspect W13 adapters and W08a MS3 trials." : OFFLINE$4, { className: "quiet" }));
+		renderAdapters(null, live ? "Press Refresh foundry & compounding to inspect W13 adapter registry." : OFFLINE$4);
+		renderCompounding(null, live ? "Press Refresh foundry & compounding or Run compounding cycle to inspect trials." : OFFLINE$4);
 		function panel() {
 			section.replaceChildren(h("Adapter Foundry & Compounding Harness (W13 · W08a)"), p("Inspects Ed25519-gated adapter manifests and bounded compounding trials without automatic promotion.", "quiet"), hwNotice, grantNotice, row(refreshBtn, runCompoundingBtn), statusEl, h("W13 Adapter Foundry"), adaptersOut, h("W08a MS3 Compounding Trials"), compoundingOut);
 			return [section];
@@ -16665,10 +16673,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const getW12 = resolveMethod$3(client, "getCoverageW12", "v4CoverageW12");
 			const getPreview = resolveMethod$3(client, "getPublishPreview", "v4PublishPreview");
 			if (!(isClientLive$3(opts) && (getW12 || getPreview))) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				renderW12(null, OFFLINE$3);
-				renderPublish(null, OFFLINE$3);
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				renderW12(null, OFFLINE$4);
+				renderPublish(null, OFFLINE$4);
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			let lastError = null;
@@ -16678,7 +16686,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderW12(null, lastError);
 			}
-			else renderW12(null, OFFLINE$3);
+			else renderW12(null, OFFLINE$4);
 			if (getPreview) try {
 				const prev = await getPreview();
 				lastPreview = prev;
@@ -16687,7 +16695,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				lastError = String(e?.message ?? e);
 				renderPublish(null, lastError);
 			}
-			else renderPublish(null, OFFLINE$3);
+			else renderPublish(null, OFFLINE$4);
 			const msg = lastError || "W12 coverage matrix and sanitized publication preview refreshed.";
 			statusEl.replaceChildren(textNode$3("p", msg, { className: "quiet" }));
 			notify$3(opts, msg);
@@ -16696,8 +16704,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const runW12Btn = button("Run W12 26-cap / 11-sys coverage", async () => {
 			const runW12 = resolveMethod$3(getClient$3(opts), "runCoverageW12", "v4CoverageW12Run");
 			if (!(isClientLive$3(opts) && runW12)) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			try {
@@ -16718,8 +16726,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const stageBtn = button("Stage local publication bundle", async () => {
 			const stageBundle = resolveMethod$3(getClient$3(opts), "stagePublishBundle", "v4PublishStage");
 			if (!(isClientLive$3(opts) && stageBundle)) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			try {
@@ -16738,9 +16746,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		stageBtn.id = "hgPublishStageBtn";
 		const live = isClientLive$3(opts);
-		statusEl.replaceChildren(textNode$3("p", live ? "Press Refresh W12 & publish preview to inspect full coverage and local staging rules." : OFFLINE$3, { className: "quiet" }));
-		renderW12(null, live ? "Press Refresh W12 & publish preview or Run W12 26-cap / 11-sys coverage." : OFFLINE$3);
-		renderPublish(null, live ? "Press Refresh W12 & publish preview to inspect sanitized projection export rules." : OFFLINE$3);
+		statusEl.replaceChildren(textNode$3("p", live ? "Press Refresh W12 & publish preview to inspect full coverage and local staging rules." : OFFLINE$4, { className: "quiet" }));
+		renderW12(null, live ? "Press Refresh W12 & publish preview or Run W12 26-cap / 11-sys coverage." : OFFLINE$4);
+		renderPublish(null, live ? "Press Refresh W12 & publish preview to inspect sanitized projection export rules." : OFFLINE$4);
 		function panel() {
 			section.replaceChildren(h("Full Coverage & Sanitized Publisher (W12 · W07c)"), p("Deterministic 26-capability / 11-system verification with zero model calls and local-only sanitized publication staging.", "quiet"), noDeployNotice, row(refreshBtn, runW12Btn, stageBtn), statusEl, h("W12 26-Capability / 11-System Coverage"), w12Out, h("W07c Sanitized Projection Preview"), publishOut);
 			return [section];
@@ -16865,10 +16873,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const refreshBtn = button("Refresh side tasks & milestones", async () => {
 			const getStatus = resolveMethod$3(getClient$3(opts), "getSideTasksStatus", "v4SideTasksStatus");
 			if (!(isClientLive$3(opts) && getStatus)) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				renderSideTasks([], true, [], OFFLINE$3);
-				renderMilestones([], OFFLINE$3);
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				renderSideTasks([], true, [], OFFLINE$4);
+				renderMilestones([], OFFLINE$4);
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			try {
@@ -16889,8 +16897,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const client = getClient$3(opts);
 			const runTask = resolveMethod$3(client, "runSideTask", "v4SideTaskRun");
 			if (!(isClientLive$3(opts) && runTask)) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			const query = String(queryInput?.value ?? queryDraft ?? "").trim();
@@ -16939,8 +16947,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			const client = getClient$3(opts);
 			const saveMs = resolveMethod$3(client, "recordMilestone", "v4MilestoneRecord");
 			if (!(isClientLive$3(opts) && saveMs)) {
-				statusEl.replaceChildren(textNode$3("p", OFFLINE$3, { className: "quiet" }));
-				notify$3(opts, OFFLINE$3);
+				statusEl.replaceChildren(textNode$3("p", OFFLINE$4, { className: "quiet" }));
+				notify$3(opts, OFFLINE$4);
 				return;
 			}
 			const title = String(milestoneTitleInput?.value ?? milestoneTitleDraft ?? "").trim();
@@ -16988,9 +16996,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		saveMilestoneBtn.id = "hgMilestoneSaveBtn";
 		const live = isClientLive$3(opts);
-		statusEl.replaceChildren(textNode$3("p", live ? "Press Refresh side tasks & milestones to inspect W10 tasks, local mail drafts, and milestones." : OFFLINE$3, { className: "quiet" }));
-		renderSideTasks([], true, [], live ? "Press Refresh side tasks & milestones to load isolated side tasks." : OFFLINE$3);
-		renderMilestones([], live ? "Press Refresh side tasks & milestones to load calm milestones." : OFFLINE$3);
+		statusEl.replaceChildren(textNode$3("p", live ? "Press Refresh side tasks & milestones to inspect W10 tasks, local mail drafts, and milestones." : OFFLINE$4, { className: "quiet" }));
+		renderSideTasks([], true, [], live ? "Press Refresh side tasks & milestones to load isolated side tasks." : OFFLINE$4);
+		renderMilestones([], live ? "Press Refresh side tasks & milestones to load calm milestones." : OFFLINE$4);
 		function panel() {
 			section.replaceChildren(h("Isolated Side-Tasks, Local Mail Drafts & Milestones (W10 · R2)"), p("Runs isolated local side queries, organizes offline draft mail locally, and records calm personal milestones.", "quiet"), mailNotice, row(refreshBtn), statusEl, h("W10 Isolated Side-Task"), queryRow, row(runSideTaskBtn), sideTaskOut, h("Calm Milestones"), milestoneTitleRow, milestoneDomainRow, row(saveMilestoneBtn), milestonesOut);
 			return [section];
@@ -17001,7 +17009,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var createPublishPanel = buildPublishPanel;
 	var createSideTaskPanel = buildSideTaskPanel;
 	// interface/genesis/focus13-panels.mjs
-	var OFFLINE$2 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$3 = "Offline on this device — coordinator unavailable.";
 	var FILES_DRY_RUN_NOTICE = "Workspace-confined file tools — batch rename and folder sync default to non-destructive dry-run preview.";
 	var OFFICE_LOCAL_NOTICE = "Local offline document studio — DOCX, PDF, OCR sidecars, and Ed25519 signatures stay on this device.";
 	var COMMS_OFFLINE_NOTICE = "Email accounts and remote sync are off by default (R2) — local encrypted vault and offline drafts only; nothing is sent.";
@@ -17131,9 +17139,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function runFilesAction(methodNames, payloadFn, formatter, doneLabel) {
 			const fn = resolveMethod$2(getClient$2(opts), ...methodNames);
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderResult("", [], OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderResult("", [], OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17219,9 +17227,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const backupBtn = button("Refresh backup status", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13FilesBackupStatus", "getBackupStatus");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderBackup(null, OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderBackup(null, OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17238,9 +17246,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		backupBtn.id = "hgF13FilesBackupBtn";
 		const live = isClientLive$2(opts);
-		statusEl.replaceChildren(textNode$2("p", live ? "Choose a local file utility action." : OFFLINE$2, { className: "quiet" }));
-		renderResult("", [], live ? "Ready for workspace file inspection." : OFFLINE$2);
-		renderBackup(null, live ? "Press Refresh backup status to check local snapshots." : OFFLINE$2);
+		statusEl.replaceChildren(textNode$2("p", live ? "Choose a local file utility action." : OFFLINE$3, { className: "quiet" }));
+		renderResult("", [], live ? "Ready for workspace file inspection." : OFFLINE$3);
+		renderBackup(null, live ? "Press Refresh backup status to check local snapshots." : OFFLINE$3);
 		function panel() {
 			section.replaceChildren(h("Local Files, Archives & Backup Status"), p("Browse workspace folders, verify checksums, detect duplicates, package archives, and preview renames or syncs safely.", "quiet"), policyNotice, pathRow, archiveRow, prefixRow, syncDestRow, row(browseBtn, checksumBtn, dupesBtn, perceptualBtn), row(archiveBtn, renameBtn, syncBtn, backupBtn), statusEl, h("File Utility Output"), outEl, h("Backup Status"), backupOut);
 			return [section];
@@ -17298,9 +17306,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function runOffice(methodNames, payloadFn, formatter, doneMsg) {
 			const fn = resolveMethod$2(getClient$2(opts), ...methodNames);
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderOfficeOut("", [], OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderOfficeOut("", [], OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17413,8 +17421,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}), "Document signed with local Ed25519 key."));
 		signBtn.id = "hgF13OfficeSignBtn";
 		const live = isClientLive$2(opts);
-		statusEl.replaceChildren(textNode$2("p", live ? "Choose an offline document, PDF, OCR, or Ed25519 signing action." : OFFLINE$2, { className: "quiet" }));
-		renderOfficeOut("", [], live ? "Ready for local document operations." : OFFLINE$2);
+		statusEl.replaceChildren(textNode$2("p", live ? "Choose an offline document, PDF, OCR, or Ed25519 signing action." : OFFLINE$3, { className: "quiet" }));
+		renderOfficeOut("", [], live ? "Ready for local document operations." : OFFLINE$3);
 		function panel() {
 			section.replaceChildren(h("Local Office, PDF, OCR & Ed25519 Signing"), p("Create or read DOCX, convert Markdown, run offline mail-merge, work with PDFs, extract OCR sidecars, and sign locally.", "quiet"), localNotice, docPathRow, contentRow, auxRow, signProposalRow, signerLabelRow, signKeyRow, row(createDocxBtn, readDocxBtn, mdDocxBtn, mailMergeBtn), row(pdfCreateBtn, pdfInspectBtn, pdfMergeBtn, pdfSplitBtn), row(ocrBtn, signBtn), statusEl, h("Office Output"), outEl);
 			return [section];
@@ -17534,9 +17542,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const vaultStatusBtn = button("Check vault status", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsVaultStatus", "getVaultStatus");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderVault(null, OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderVault(null, OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17555,9 +17563,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const vaultUnlockBtn = button("Unlock vault", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsVaultUnlock", "unlockVault");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderVault(null, OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderVault(null, OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			const passphrase = String(passphraseInput?.value ?? passphraseDraft ?? "").trim();
@@ -17583,8 +17591,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const vaultLockBtn = button("Lock vault", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsVaultLock", "lockVault");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17602,9 +17610,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const mailGroupBtn = button("Group offline mail threads", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsMailThreads", "groupMailThreads");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderMail(null, OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderMail(null, OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17623,9 +17631,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const contactsBtn = button("List local contacts", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsContacts", "listContacts");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderCalendarAndPeople("", [], OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderCalendarAndPeople("", [], OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17644,9 +17652,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const calendarBtn = button("View local calendar", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsCalendar", "listCalendarEvents");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderCalendarAndPeople("", [], OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderCalendarAndPeople("", [], OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17665,8 +17673,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const icsImportBtn = button("Import .ics", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsImportIcs", "importIcs");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17688,8 +17696,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const icsExportBtn = button("Export .ics", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsExportIcs", "exportIcs");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17715,8 +17723,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const minutesBtn = button("Build consented minutes", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13CommsMeetingMinutes", "generateConsentedMinutes");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			const topic = String(agendaInput?.value ?? agendaDraft ?? "").trim();
@@ -17748,10 +17756,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		minutesBtn.id = "hgF13CommsMinutesBtn";
 		const live = isClientLive$2(opts);
-		statusEl.replaceChildren(textNode$2("p", live ? "Encrypted vault and offline communications tools ready." : OFFLINE$2, { className: "quiet" }));
-		renderVault(null, live ? "Vault status locked until checked." : OFFLINE$2);
-		renderMail(null, live ? "Press Group offline mail threads for sanitized local previews." : OFFLINE$2);
-		renderCalendarAndPeople("", [], live ? "Local contacts, calendar (.ics), and meeting minutes stay offline." : OFFLINE$2);
+		statusEl.replaceChildren(textNode$2("p", live ? "Encrypted vault and offline communications tools ready." : OFFLINE$3, { className: "quiet" }));
+		renderVault(null, live ? "Vault status locked until checked." : OFFLINE$3);
+		renderMail(null, live ? "Press Group offline mail threads for sanitized local previews." : OFFLINE$3);
+		renderCalendarAndPeople("", [], live ? "Local contacts, calendar (.ics), and meeting minutes stay offline." : OFFLINE$3);
 		function panel() {
 			section.replaceChildren(h("Encrypted Vault, Offline Mail & Calendar (R2)"), p("Local encrypted vault status, sanitized offline mail thread grouping, contacts, .ics calendar, and consented meeting minutes.", "quiet"), offlineNotice, passphraseRow, row(vaultStatusBtn, vaultUnlockBtn, vaultLockBtn, mailGroupBtn), contactRow, icsRow, agendaRow, row(contactsBtn, calendarBtn, icsImportBtn, icsExportBtn, minutesBtn), statusEl, h("Encrypted Vault"), vaultOut, h("Offline Mail Threads"), mailOut, h("Contacts, Calendar & Minutes"), calOut);
 			return [section];
@@ -17952,9 +17960,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const calcBtn = button("Evaluate", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsCalc", "evalCalc");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderCalcOut("", [], OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderCalcOut("", [], OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -17980,8 +17988,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const unitBtn = button("Convert units", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsUnits", "convertUnits");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18009,8 +18017,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const tzBtn = button("Convert timezone", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsTimezone", "convertTimezone");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18037,8 +18045,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const dateBtn = button("Date difference", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsDateDiff", "calcDateDiff");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18062,8 +18070,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const currBtn = button("Convert currency (offline rates)", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsCurrency", "convertCurrencyOffline");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18092,9 +18100,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const qrBtn = button("Generate offline QR SVG", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsQr", "generateQrSvg");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderQrOut(null, OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderQrOut(null, OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18116,9 +18124,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function runChronometer(action) {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsChronometerAction", "chronometerAction");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderChronOut(null, OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderChronOut(null, OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18153,9 +18161,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const clipToggleBtn = button("Toggle RAM clipboard history", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsClipboardToggle", "toggleClipboard");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				renderClipOut(null, OFFLINE$2);
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				renderClipOut(null, OFFLINE$3);
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18177,8 +18185,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const clipPushBtn = button("Store in RAM", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsClipboardPush", "pushClipboard");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			const text = String(clipPushInput?.value ?? clipPushDraft ?? "").trim();
@@ -18204,8 +18212,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const clipClearBtn = button("Clear RAM clipboard", async () => {
 			const fn = resolveMethod$2(getClient$2(opts), "f13UtilsClipboardClear", "clearClipboard");
 			if (!(isClientLive$2(opts) && fn)) {
-				statusEl.replaceChildren(textNode$2("p", OFFLINE$2, { className: "quiet" }));
-				notify$2(opts, OFFLINE$2);
+				statusEl.replaceChildren(textNode$2("p", OFFLINE$3, { className: "quiet" }));
+				notify$2(opts, OFFLINE$3);
 				return;
 			}
 			try {
@@ -18221,10 +18229,10 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		});
 		clipClearBtn.id = "hgF13UtilsClipClearBtn";
 		const live = isClientLive$2(opts);
-		statusEl.replaceChildren(textNode$2("p", live ? "Offline utilities ready on this device." : OFFLINE$2, { className: "quiet" }));
-		renderCalcOut("", [], live ? "Evaluate math, convert units, timezones, dates, or offline currency." : OFFLINE$2);
-		renderQrOut(null, live ? "Enter a payload and press Generate offline QR SVG." : OFFLINE$2);
-		renderChronOut(null, live ? "Create a focus chronometer session to track elapsed time and laps." : OFFLINE$2);
+		statusEl.replaceChildren(textNode$2("p", live ? "Offline utilities ready on this device." : OFFLINE$3, { className: "quiet" }));
+		renderCalcOut("", [], live ? "Evaluate math, convert units, timezones, dates, or offline currency." : OFFLINE$3);
+		renderQrOut(null, live ? "Enter a payload and press Generate offline QR SVG." : OFFLINE$3);
+		renderChronOut(null, live ? "Create a focus chronometer session to track elapsed time and laps." : OFFLINE$3);
 		renderClipOut({ clipboard: {
 			enabled: false,
 			ttl_seconds: 300,
@@ -18241,7 +18249,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 	var createCommsPanel = renderCommsPanel;
 	var createUtilsPanel = renderUtilsPanel;
 	// interface/genesis/focus15-panels.mjs
-	var OFFLINE$1 = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$2 = "Offline on this device — coordinator unavailable.";
 	var PHOTO_NOTICE = "Allowlisted models only (u2net, isnet, birefnet); CC BY-NC models refused; auto-download disabled.";
 	var VIDEO_NOTICE = "External FFmpeg subprocess (source SHA-256 immutable); live broadcasting is BLOCKED pending owner grant.";
 	var GEN_NOTICE = "A6.7 consent hash required for person/voice likeness; Wan2GP is host-only; separate-process bridge keeps Coordinator sockets at 0.";
@@ -18442,8 +18450,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function runPhotoAction(methodNames, payloadFn, formatter, doneMsg, targetEl = outEl, endLabel = "End of Photo v2 output.") {
 			const fn = resolveMethod$1(getClient$1(opts), ...methodNames);
 			if (!(isClientLive$1(opts) && fn)) {
-				renderOutput$1(targetEl, "", [], endLabel, OFFLINE$1);
-				notify$1(opts, OFFLINE$1);
+				renderOutput$1(targetEl, "", [], endLabel, OFFLINE$2);
+				notify$1(opts, OFFLINE$2);
 				return;
 			}
 			const payload = payloadFn();
@@ -18551,8 +18559,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}), "Background removal request completed."));
 		removeBgBtn.id = "hgF15PhotoRemoveBgBtn";
 		const live = isClientLive$1(opts);
-		statusOut.replaceChildren(textNode$1("p", live ? "Ready to check Photo v2 status." : OFFLINE$1, { className: "quiet" }));
-		renderOutput$1(outEl, "", [], "End of Photo v2 output.", live ? "Ready for local Photo v2 operations." : OFFLINE$1);
+		statusOut.replaceChildren(textNode$1("p", live ? "Ready to check Photo v2 status." : OFFLINE$2, { className: "quiet" }));
+		renderOutput$1(outEl, "", [], "End of Photo v2 output.", live ? "Ready for local Photo v2 operations." : OFFLINE$2);
 		function panel() {
 			section.replaceChildren(h("Photo v2 Studio"), p("Inspect local images, apply JSON adjustment pipelines with EXIF stripping, and run allowlisted background removal.", "quiet"), policyNotice, row(statusBtn, stripExifBtn), statusOut, srcRow, dstRow, opsRow, modelRow, row(inspectBtn, runBtn, removeBgBtn), h("Photo v2 Output"), outEl);
 			return [section];
@@ -18619,8 +18627,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function runVideoAction(methodNames, payloadFn, formatter, doneMsg, targetEl = outEl, endLabel = "End of Video NLE output.") {
 			const fn = resolveMethod$1(getClient$1(opts), ...methodNames);
 			if (!(isClientLive$1(opts) && fn)) {
-				renderOutput$1(targetEl, "", [], endLabel, OFFLINE$1);
-				notify$1(opts, OFFLINE$1);
+				renderOutput$1(targetEl, "", [], endLabel, OFFLINE$2);
+				notify$1(opts, OFFLINE$2);
 				return;
 			}
 			const payload = payloadFn();
@@ -18729,8 +18737,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}, "Broadcast gate checked."));
 		broadcastBtn.id = "hgF15VideoBroadcastBtn";
 		const live = isClientLive$1(opts);
-		statusOut.replaceChildren(textNode$1("p", live ? "Ready to check Video NLE status." : OFFLINE$1, { className: "quiet" }));
-		renderOutput$1(outEl, "", [], "End of Video NLE output.", live ? "Ready for local EDL validation and proxy workflows." : OFFLINE$1);
+		statusOut.replaceChildren(textNode$1("p", live ? "Ready to check Video NLE status." : OFFLINE$2, { className: "quiet" }));
+		renderOutput$1(outEl, "", [], "End of Video NLE output.", live ? "Ready for local EDL validation and proxy workflows." : OFFLINE$2);
 		function panel() {
 			section.replaceChildren(h("Video NLE Studio"), p("Validate and render JSON EDLs via external FFmpeg subprocess, generate editing proxies, and inspect broadcast gating.", "quiet"), policyNotice, row(statusBtn, broadcastBtn), statusOut, edlRow, dstRow, row(validateBtn, renderBtn), proxySrcRow, proxyDstRow, row(proxyBtn), h("Video NLE Output"), outEl);
 			return [section];
@@ -18815,8 +18823,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function runGenAction(methodNames, payloadFn, formatter, doneMsg, targetEl = outEl, endLabel = "End of MediaGen output.") {
 			const fn = resolveMethod$1(getClient$1(opts), ...methodNames);
 			if (!(isClientLive$1(opts) && fn)) {
-				renderOutput$1(targetEl, "", [], endLabel, OFFLINE$1);
-				notify$1(opts, OFFLINE$1);
+				renderOutput$1(targetEl, "", [], endLabel, OFFLINE$2);
+				notify$1(opts, OFFLINE$2);
 				return;
 			}
 			const payload = payloadFn();
@@ -18958,8 +18966,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}, "MediaGen request completed."));
 		runBtn.id = "hgF15GenRunBtn";
 		const live = isClientLive$1(opts);
-		statusOut.replaceChildren(textNode$1("p", live ? "Ready to check MediaGen status." : OFFLINE$1, { className: "quiet" }));
-		renderOutput$1(outEl, "", [], "End of MediaGen output.", live ? "Ready for local MediaGen workflows." : OFFLINE$1);
+		statusOut.replaceChildren(textNode$1("p", live ? "Ready to check MediaGen status." : OFFLINE$2, { className: "quiet" }));
+		renderOutput$1(outEl, "", [], "End of MediaGen output.", live ? "Ready for local MediaGen workflows." : OFFLINE$2);
 		function panel() {
 			section.replaceChildren(h("Local MediaGen Studio"), p("Inspect local generation backends and bridge isolation, manage A6.7 likeness consents, and submit isolated generation jobs.", "quiet"), policyNotice, row(statusBtn, bridgeBtn), statusOut, subjectRow, consentHashRow, signerRow, scopeRow, row(consentRegBtn, consentListBtn, consentRevokeBtn), promptRow, backendRow, outDirRow, row(runBtn), h("MediaGen Output"), outEl);
 			return [section];
@@ -18967,7 +18975,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		return { panel };
 	}
 	// interface/genesis/focus16-panels.mjs
-	var OFFLINE = "Offline on this device — coordinator unavailable.";
+	var OFFLINE$1 = "Offline on this device — coordinator unavailable.";
 	var GAME_POLICY_NOTICE = "Offline-first deterministic game builds. HTML/PWA exports emit a strict CSP header. Engine project exports are text-only: zero Unity binaries shipped (binary_files_emitted: 0).";
 	var ENGINE_TEXT_ONLY_NOTE = "Text-only engine export: zero Unity binaries shipped (binary_files_emitted: 0).";
 	var PIPELINE_POLICY_NOTICE = "TripoSR stays offline with auto_download: false. SimFoundry and Blender availability are probed without side effects. 4DAnyone stays BLOCKED until weights_license_cleared is true.";
@@ -19213,8 +19221,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function runGameAction(methodNames, payloadFn, formatter, doneMsg, targetEl = outEl, endLabel = "End of Game Forge output.") {
 			const fn = resolveMethod(getClient(api), ...methodNames);
 			if (!(isClientLive(api) && fn)) {
-				renderOutput(targetEl, "", [], endLabel, OFFLINE);
-				notify(api, OFFLINE);
+				renderOutput(targetEl, "", [], endLabel, OFFLINE$1);
+				notify(api, OFFLINE$1);
 				return;
 			}
 			const payload = payloadFn();
@@ -19317,8 +19325,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}, "Engine project export completed."));
 		exportEngineBtn.id = "hgF16GameExportEngineBtn";
 		const live = isClientLive(api);
-		statusOut.replaceChildren(textNode("p", live ? "Ready to refresh Game Forge status." : OFFLINE, { className: "quiet" }));
-		renderOutput(outEl, "", [], "End of Game Forge output.", live ? "Ready to validate, playtest, or export local games." : OFFLINE);
+		statusOut.replaceChildren(textNode("p", live ? "Ready to refresh Game Forge status." : OFFLINE$1, { className: "quiet" }));
+		renderOutput(outEl, "", [], "End of Game Forge output.", live ? "Ready to validate, playtest, or export local games." : OFFLINE$1);
 		function panel() {
 			section.replaceChildren(h("Game Forge Studio"), p("Validate game samples, run the HIVE-398 deterministic playtest, and export CSP-hardened HTML/PWA or text-only engine projects.", "quiet"), policyNotice, row(statusBtn), statusOut, genreRow, titleRow, outDirRow, engineRow, engineNote, row(validateBtn, playtestBtn), row(exportHtmlBtn, exportEngineBtn), h("Game Forge Output"), outEl);
 			return [section];
@@ -19369,8 +19377,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		async function run3dAction(methodNames, payloadFn, formatter, doneMsg, targetEl = outEl, endLabel = "End of 3D/4D pipeline output.", onError = null) {
 			const fn = resolveMethod(getClient(api), ...methodNames);
 			if (!(isClientLive(api) && fn)) {
-				renderOutput(targetEl, "", [], endLabel, OFFLINE);
-				notify(api, OFFLINE);
+				renderOutput(targetEl, "", [], endLabel, OFFLINE$1);
+				notify(api, OFFLINE$1);
 				return;
 			}
 			const payload = payloadFn();
@@ -19503,13 +19511,962 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}));
 		fourDAnyoneBtn.id = "hgF163d4dAnyoneBtn";
 		const live = isClientLive(api);
-		statusOut.replaceChildren(textNode("p", live ? "Ready to refresh 3D/4D pipeline status." : OFFLINE, { className: "quiet" }));
-		renderOutput(outEl, "", [], "End of 3D/4D pipeline output.", live ? "Ready for local mesh checks, LOD chains, and rig planning." : OFFLINE);
+		statusOut.replaceChildren(textNode("p", live ? "Ready to refresh 3D/4D pipeline status." : OFFLINE$1, { className: "quiet" }));
+		renderOutput(outEl, "", [], "End of 3D/4D pipeline output.", live ? "Ready for local mesh checks, LOD chains, and rig planning." : OFFLINE$1);
 		function panel() {
 			section.replaceChildren(h("3D & 4D Pipeline Studio"), p("Check local 3D/4D tool availability, validate watertight meshes, generate LOD chains, build rig plans, and inspect the 4DAnyone license gate.", "quiet"), policyNotice, row(statusBtn), statusOut, meshPathRow, lodOutDirRow, rigPresetRow, row(validateBtn, lodBtn), row(rigPlanBtn, fourDAnyoneBtn), h("3D & 4D Pipeline Output"), outEl);
 			return [section];
 		}
 		return { panel };
+	}
+	// interface/genesis/focus17-panels.mjs
+	var OFFLINE = "Offline on this device — coordinator unavailable.";
+	var TOO_LONG = "This recording is too long for one request. Record a shorter clip.";
+	var NOT_LANDMARKS = "This file is not a recorded landmark file.";
+	var HAND_FRAMES_MAX = 600;
+	var HAND_BODY_MAX = 1048576;
+	var POSE_FRAMES_MAX = 1800;
+	var POSE_BODY_MAX = 2097152;
+	var POSE_VOWELS = [
+		"a",
+		"i",
+		"u",
+		"e",
+		"o",
+		"n"
+	];
+	var REP_MODES = [
+		"curl",
+		"pushup",
+		"squat"
+	];
+	var PLOT_W = 320;
+	var PLOT_H = 200;
+	var txt = (tag, text, attr = {}) => {
+		const node = el(tag, attr);
+		node.textContent = String(text ?? "");
+		return node;
+	};
+	var q = (text) => txt("p", text, { className: "quiet" });
+	var safeId = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, "_");
+	var bodyBytes = (body) => new TextEncoder().encode(JSON.stringify(body)).length;
+	var num$1 = (v) => typeof v === "number" && Number.isFinite(v) ? String(Math.round(v * 1e4) / 1e4) : String(v);
+	var failText = (e) => String(e?.message || e || "The request did not complete.");
+	function createScope() {
+		let gen = 0;
+		let last = "";
+		return {
+			get gen() {
+				return gen;
+			},
+			get reason() {
+				return last;
+			},
+			bump(reason) {
+				gen += 1;
+				last = String(reason ?? "");
+				return gen;
+			},
+			capture() {
+				return { gen };
+			},
+			live(token) {
+				return !!token && token.gen === gen;
+			}
+		};
+	}
+	function plotToCanvas(ctx, plot, { width, height } = {}) {
+		if (!ctx) return 0;
+		const W = Number(width) || PLOT_W;
+		const H = Number(height) || PLOT_H;
+		ctx.clearRect(0, 0, W, H);
+		const pts = Array.isArray(plot?.points) ? plot.points : [];
+		const finite = pts.filter((pt) => Array.isArray(pt) && Number.isFinite(pt[0]) && Number.isFinite(pt[1]));
+		if (!finite.length) return 0;
+		const pad = 12;
+		const xs = finite.map((pt) => pt[0]);
+		const ys = finite.map((pt) => pt[1]);
+		let x0 = Number.isFinite(plot.x_min) ? plot.x_min : Math.min(...xs);
+		let x1 = Number.isFinite(plot.x_max) ? plot.x_max : Math.max(...xs);
+		let y0 = Number.isFinite(plot.y_min) ? plot.y_min : Math.min(...ys);
+		let y1 = Number.isFinite(plot.y_max) ? plot.y_max : Math.max(...ys);
+		if (!(x1 > x0)) {
+			x0 -= .5;
+			x1 += .5;
+		}
+		if (!(y1 > y0)) {
+			y0 -= .5;
+			y1 += .5;
+		}
+		const sx = (x) => pad + (x - x0) / (x1 - x0) * (W - 24);
+		const sy = (y) => H - pad - (y - y0) / (y1 - y0) * (H - 24);
+		ctx.fillStyle = "#8a8f98";
+		if (x0 <= 0 && x1 >= 0) ctx.fillRect(sx(0) - .5, pad, 1, H - 24);
+		if (y0 <= 0 && y1 >= 0) ctx.fillRect(pad, sy(0) - .5, W - 24, 1);
+		ctx.strokeStyle = "#1a56c4";
+		ctx.lineWidth = 2;
+		ctx.lineCap = "round";
+		ctx.lineJoin = "round";
+		let segments = 0;
+		let open = false;
+		const close = () => {
+			if (open) {
+				ctx.stroke();
+				segments += 1;
+				open = false;
+			}
+		};
+		for (const pt of pts) {
+			if (!(Array.isArray(pt) && Number.isFinite(pt[0]) && Number.isFinite(pt[1]))) {
+				close();
+				continue;
+			}
+			const X = sx(pt[0]);
+			const Y = sy(pt[1]);
+			if (!open) {
+				ctx.beginPath();
+				ctx.moveTo(X, Y);
+				ctx.lineTo(X, Y);
+				open = true;
+			} else ctx.lineTo(X, Y);
+		}
+		close();
+		return segments;
+	}
+	function createKit(api) {
+		const scope = api.scope ?? createScope();
+		const nodes = /* @__PURE__ */ new Set();
+		const privateInputs = [];
+		const clearHooks = [];
+		const save = typeof api.download === "function" ? api.download : download;
+		const client = () => {
+			const c = api.coordinator;
+			if (!c) return null;
+			if (typeof c.isLive === "function" && !c.isLive()) return null;
+			return c;
+		};
+		const rpc = (name, ...args) => {
+			const c = client();
+			return c && typeof c[name] === "function" ? () => c[name](...args) : null;
+		};
+		const seqOf = (n) => Number(n.getAttribute("data-seq"));
+		const wipe = (n) => {
+			n.setAttribute("data-state", "idle");
+			n.replaceChildren();
+		};
+		function result(id) {
+			const n = el("div", {
+				id,
+				className: "f17-result",
+				"aria-live": "polite",
+				"data-state": "idle",
+				"data-seq": "0"
+			});
+			nodes.add(n);
+			return n;
+		}
+		function forget(list) {
+			for (const n of list) nodes.delete(n);
+		}
+		function fail(n, message) {
+			wipe(n);
+			n.setAttribute("data-seq", String(seqOf(n) + 1));
+			n.replaceChildren(q(message));
+			n.setAttribute("data-state", "error");
+			return "error";
+		}
+		async function run(n, thunk, render, onError) {
+			wipe(n);
+			const mySeq = seqOf(n) + 1;
+			n.setAttribute("data-seq", String(mySeq));
+			if (!thunk) {
+				n.replaceChildren(q(OFFLINE));
+				n.setAttribute("data-state", "error");
+				return "error";
+			}
+			n.setAttribute("data-state", "busy");
+			const tok = scope.capture();
+			const mine = () => seqOf(n) === mySeq;
+			const still = () => scope.live(tok) && mine();
+			let res;
+			let err = null;
+			try {
+				res = await thunk();
+			} catch (e) {
+				err = e;
+			}
+			if (!still()) {
+				if (mine() && n.getAttribute("data-state") === "busy") wipe(n);
+				return null;
+			}
+			let kids;
+			let state = "done";
+			try {
+				if (err) {
+					state = "error";
+					kids = onError ? onError(err) : [q(failText(err))];
+				} else kids = render(res, still);
+			} catch {
+				state = "error";
+				kids = [q("The response could not be shown.")];
+			}
+			n.replaceChildren(...kids || []);
+			n.setAttribute("data-state", state);
+			return state;
+		}
+		function guardedUpload(id, label, accept, limit, fn) {
+			let sequence = 0;
+			const node = upload(label, accept, limit, fn, () => {
+				const token = scope.capture();
+				const selected = ++sequence;
+				return () => selected === sequence && scope.live(token);
+			});
+			node.id = id;
+			return node;
+		}
+		function field(id, label, { area = false, maxLength = 200, placeholder = "" } = {}) {
+			const input = area ? el("textarea", {
+				id,
+				rows: 3,
+				maxLength,
+				placeholder,
+				"aria-label": label
+			}) : el("input", {
+				id,
+				maxLength,
+				placeholder,
+				"aria-label": label
+			});
+			input.value = "";
+			privateInputs.push(input);
+			return {
+				input,
+				wrap: el("label", { className: "line" }, txt("span", label), input)
+			};
+		}
+		function settleBusy(except) {
+			for (const n of nodes) if (n !== except && n.getAttribute("data-state") === "busy") wipe(n);
+		}
+		function clearAll() {
+			for (const input of privateInputs) input.value = "";
+			for (const fn of clearHooks) fn();
+			for (const n of nodes) wipe(n);
+		}
+		return {
+			scope,
+			save,
+			rpc,
+			client,
+			result,
+			forget,
+			fail,
+			run,
+			guardedUpload,
+			field,
+			settleBusy,
+			clearAll,
+			nodes,
+			onClear: (fn) => clearHooks.push(fn)
+		};
+	}
+	function parseFrames(text, key) {
+		let data;
+		try {
+			data = JSON.parse(text);
+		} catch {
+			return { error: NOT_LANDMARKS };
+		}
+		const frames = data?.frames;
+		if (!Array.isArray(frames) || !frames.every((f) => f && typeof f === "object" && typeof f.t === "number" && Array.isArray(f[key]))) return { error: NOT_LANDMARKS };
+		return { frames };
+	}
+	function sensorErrors(e) {
+		if (e?.status === 409) return [q("Camera is off or was stopped."), q(failText(e))];
+		if (e?.status === 423) return [q("STOP is on.")];
+		return [q(failText(e))];
+	}
+	var frame = (title, ...lines) => el("div", { className: "hold-frame" }, txt("strong", title), ...lines.map(q));
+	function createMotionPanel(api = {}) {
+		const k = createKit(api);
+		const section = el("section", {
+			id: "f17-motionstudio",
+			"data-f17-panel": "motionstudio",
+			"aria-label": "Motion and Gestures"
+		});
+		const nStatus = k.result("hgF17MotionStatus");
+		const nToggle = k.result("hgF17MotionToggle");
+		const nKill = k.result("hgF17MotionKill");
+		const nDetect = k.result("hgF17MotionDetect");
+		const nReps = k.result("hgF17MotionReps");
+		const modeSelect = el("select", {
+			id: "hgF17MotionRepMode",
+			"aria-label": "Exercise"
+		});
+		const setModes = (list) => {
+			const keep = modeSelect.value;
+			modeSelect.replaceChildren();
+			for (const m of list) modeSelect.add(new Option(m[0].toUpperCase() + m.slice(1), m));
+			modeSelect.value = list.includes(keep) ? keep : list[0];
+		};
+		setModes(REP_MODES);
+		const statusKids = (s) => {
+			const cam = s.camera;
+			const lines = [];
+			if (s.gestures.length) lines.push("Gestures detected from recorded files only: " + s.gestures.join(", "));
+			lines.push(s.gesture_approval === "NOT_RUN" ? "Gesture approval is not available in this build" : "Gesture approval: " + s.gesture_approval);
+			lines.push(s.face_inference === false ? "No face, mood or identity inference" : "Face inference: " + String(s.face_inference));
+			lines.push("Live camera capture: " + cam.live_capture);
+			lines.push(cam.analysis_open === true ? "Analysis is open" : "Analysis is closed");
+			lines.push("Frames kept on disk: " + cam.frames_on_disk);
+			lines.push("Body model (Fast SAM 3D Body): " + s.fast_sam_3d_body.status);
+			for (const reason of s.fast_sam_3d_body.block_reasons) lines.push(reason);
+			if (Array.isArray(s.rep_modes) && s.rep_modes.length) setModes(s.rep_modes);
+			return [frame("Motion status", ...lines)];
+		};
+		const refreshStatus = () => k.run(nStatus, k.rpc("f17MotionStatus"), statusKids);
+		const toggle = async (enabled) => {
+			if (!enabled) {
+				k.scope.bump("camera-off");
+				k.settleBusy();
+			}
+			if (await k.run(nToggle, k.rpc("v4SensorToggle", {
+				kind: "camera",
+				enabled
+			}), () => [q(enabled ? "Camera is on. Recorded files can be analysed." : "Camera is off.")])) await refreshStatus();
+		};
+		const kill = async () => {
+			k.scope.bump("kill");
+			k.settleBusy(nKill);
+			if (await k.run(nKill, k.rpc("v4SensorKill", { reason: "user_kill_switch" }), (res) => [q("Stop sent. killed: " + String(res.killed))])) await refreshStatus();
+		};
+		const detectFile = (text) => {
+			const parsed = parseFrames(text, "hands");
+			if (parsed.error) return k.fail(nDetect, parsed.error);
+			const body = { frames: parsed.frames };
+			if (parsed.frames.length > HAND_FRAMES_MAX || bodyBytes(body) > HAND_BODY_MAX) return k.fail(nDetect, TOO_LONG);
+			return k.run(nDetect, k.rpc("f17MotionDetect", body), (res) => [res.gestures.length ? frame("Gestures found", ...res.gestures.map((g) => g.gesture + " at " + num$1(g.t) + " s"), "Frames read: " + res.frames_seen) : frame("No gestures found in this file.", "Frames read: " + res.frames_seen)], (e) => sensorErrors(e));
+		};
+		const repsFile = (text) => {
+			const parsed = parseFrames(text, "pose");
+			if (parsed.error) return k.fail(nReps, parsed.error);
+			if (!parsed.frames.length) return k.fail(nReps, "This file has no frames.");
+			const body = {
+				mode: modeSelect.value,
+				frames: parsed.frames
+			};
+			if (parsed.frames.length > POSE_FRAMES_MAX || bodyBytes(body) > POSE_BODY_MAX) return k.fail(nReps, TOO_LONG);
+			return k.run(nReps, k.rpc("f17MotionRepsCount", body), (res) => [frame("Reps counted: " + res.count, res.message, ...res.events.map((ev) => "Rep " + ev.n + " at " + num$1(ev.t) + " s"))], (e) => sensorErrors(e));
+		};
+		const handsFile = k.guardedUpload("hgF17MotionHandsFile", "Hand landmark file", ".json", HAND_BODY_MAX, detectFile);
+		const poseFile = k.guardedUpload("hgF17MotionPoseFile", "Pose landmark file", ".json", POSE_BODY_MAX, repsFile);
+		const btn = (id, label, fn) => {
+			const b = button(label, fn);
+			b.id = id;
+			return b;
+		};
+		section.replaceChildren(h("Motion & Gestures"), p("Analysis uses recorded landmark files you choose. Nothing is captured from a camera here.", "quiet"), row(btn("hgF17MotionRefreshBtn", "Refresh status", refreshStatus)), nStatus, h("Camera analysis"), row(btn("hgF17MotionCameraOnBtn", "Turn camera on", () => toggle(true)), btn("hgF17MotionCameraOffBtn", "Turn camera off", () => toggle(false))), nToggle, row(btn("hgF17MotionKillBtn", "Kill switch", kill)), nKill, h("Detect gestures from a recorded file"), handsFile, nDetect, h("Count reps from a recorded file"), el("label", { className: "line" }, txt("span", "Exercise"), modeSelect), poseFile, nReps);
+		return {
+			panel() {
+				refreshStatus();
+				return [section];
+			},
+			dispose() {
+				k.scope.bump("dispose");
+				k.clearAll();
+			},
+			reset(reason) {
+				k.scope.bump(reason ?? "reset");
+				k.clearAll();
+			}
+		};
+	}
+	function createAvatarPanel(api = {}) {
+		const k = createKit(api);
+		const section = el("section", {
+			id: "f17-avatarstudio",
+			"data-f17-panel": "avatarstudio",
+			"aria-label": "Speaking Avatar"
+		});
+		const nStatus = k.result("hgF17AvatarStatus");
+		const nSpeak = k.result("hgF17AvatarSpeak");
+		const note = el("p", {
+			id: "hgF17AvatarNote",
+			className: "quiet"
+		});
+		const canvas = el("canvas", {
+			id: "hgF17AvatarCanvas",
+			width: 240,
+			height: 240,
+			"aria-label": "Speaking avatar"
+		});
+		canvas.setAttribute("role", "img");
+		const text = k.field("hgF17AvatarText", "Text to speak", {
+			area: true,
+			maxLength: 2e3,
+			placeholder: "Type what the avatar should say"
+		});
+		let puppet = null;
+		function ensurePuppet() {
+			if (puppet) return;
+			const make = api.avatar?.createGlyphAvatar;
+			if (typeof make !== "function") {
+				note.textContent = "Avatar not loaded in this build.";
+				return;
+			}
+			try {
+				puppet = make({
+					canvas,
+					raf: (cb) => globalThis.requestAnimationFrame(cb),
+					caf: (id) => globalThis.cancelAnimationFrame(id),
+					now: () => globalThis.performance.now()
+				});
+				note.textContent = "";
+			} catch {
+				puppet = null;
+				note.textContent = "Avatar not loaded in this build.";
+			}
+		}
+		const statusKids = (s) => [frame("Avatar status", "Engine: " + s.engine.name + " (" + s.engine.kind + ", " + s.engine.license + ")", s.engine.face_tracking_included === false ? "No face tracking" : "Face tracking is included", s.engine.webgl_required === false ? "WebGL is not needed" : "WebGL is needed", "Text to mouth shapes: " + (s.lipsync_ready ? "ready" : "not ready"), "Vowels: " + s.vowels.join(" "), "Longest text: " + s.max_lipsync_chars + " characters", s.face_inference === false ? "No face inference" : "Face inference: " + String(s.face_inference))];
+		const refreshStatus = () => k.run(nStatus, k.rpc("f17AvatarStatus"), statusKids);
+		const speak = () => {
+			const value = text.input.value;
+			if (!value.trim()) return k.fail(nSpeak, "Type some text to speak.");
+			return k.run(nSpeak, k.rpc("f17AvatarLipsync", { text: value }), (res, still) => {
+				if (puppet && still()) try {
+					Promise.resolve(puppet.speak(res.frames)).catch(() => {});
+				} catch {}
+				return [frame("Vowels", res.frames.map((f) => f.vowel).join(" "), "Duration: " + num$1(res.duration_s) + " s")];
+			});
+		};
+		const stop = () => {
+			k.scope.bump("stop");
+			k.settleBusy();
+			if (puppet) puppet.stop();
+		};
+		const btn = (id, label, fn) => {
+			const b = button(label, fn);
+			b.id = id;
+			return b;
+		};
+		const poseButtons = POSE_VOWELS.map((v) => btn("hgF17AvatarPose-" + v, "Pose " + v, () => {
+			if (puppet) puppet.pose(v);
+		}));
+		section.replaceChildren(h("Speaking Avatar"), p("A simple first-party glyph face. Mouth shapes follow vowels in your text. No camera, no face tracking.", "quiet"), row(btn("hgF17AvatarRefreshBtn", "Refresh status", refreshStatus)), nStatus, canvas, note, text.wrap, row(btn("hgF17AvatarSpeakBtn", "Speak", speak), btn("hgF17AvatarStopBtn", "Stop", stop)), nSpeak, h("Manual poses"), row(...poseButtons));
+		return {
+			panel() {
+				ensurePuppet();
+				refreshStatus();
+				return [section];
+			},
+			dispose() {
+				k.scope.bump("dispose");
+				if (puppet) {
+					puppet.destroy();
+					puppet = null;
+				}
+				k.clearAll();
+			},
+			reset(reason) {
+				k.scope.bump(reason ?? "reset");
+				if (puppet) puppet.stop();
+				k.clearAll();
+			}
+		};
+	}
+	function createTeachPanel(api = {}) {
+		const k = createKit(api);
+		const section = el("section", {
+			id: "f17-teachstudio",
+			"data-f17-panel": "teachstudio",
+			"aria-label": "Teaching Studio"
+		});
+		const nStatus = k.result("hgF17TeachStatus");
+		const nCourse = k.result("hgF17TeachCourse");
+		const nPlot = k.result("hgF17TeachPlot");
+		const nAdd = k.result("hgF17TeachCardAdd");
+		const nDue = k.result("hgF17TeachCardsDue");
+		const nReview = k.result("hgF17TeachCardReview");
+		const nExport = k.result("hgF17TeachExport");
+		const nPackage = k.result("hgF17TeachPackage");
+		const deck = k.field("hgF17TeachDeck", "Deck", {
+			maxLength: 80,
+			placeholder: "maths"
+		});
+		const front = k.field("hgF17TeachCardFront", "Card front", { maxLength: 500 });
+		const back = k.field("hgF17TeachCardBack", "Card back", { maxLength: 500 });
+		const tags = k.field("hgF17TeachCardTags", "Tags (comma separated)", { maxLength: 200 });
+		const plotExpr = k.field("hgF17TeachPlotExpr", "Formula", {
+			maxLength: 200,
+			placeholder: "2*x+1"
+		});
+		const plotMin = k.field("hgF17TeachPlotXMin", "x from", { maxLength: 20 });
+		const plotMax = k.field("hgF17TeachPlotXMax", "x to", { maxLength: 20 });
+		let sandboxReason = "";
+		let courseId = "";
+		let dueCards = [];
+		let dueList = null;
+		let dueCount = null;
+		let removedDuringLoad = null;
+		const grading = /* @__PURE__ */ new Set();
+		k.onClear(() => {
+			grading.clear();
+			removedDuringLoad = null;
+			dueCount = null;
+		});
+		let saved = {
+			exported: null,
+			html: null,
+			text: null
+		};
+		let stepNodes = [];
+		const clearSaved = () => {
+			saved = {
+				exported: null,
+				html: null,
+				text: null
+			};
+		};
+		k.onClear(() => {
+			clearSaved();
+			dueCards = [];
+			dueList = null;
+			courseId = "";
+			k.forget(stepNodes);
+			stepNodes = [];
+		});
+		const btn = (id, label, fn) => {
+			const b = button(label, fn);
+			b.id = id;
+			return b;
+		};
+		const plotKids = (res, alt, base) => {
+			if (res.finite_count === 0) return [q("Nothing to draw in this range")];
+			const canvas = el("canvas", {
+				id: base + "-canvas",
+				width: PLOT_W,
+				height: PLOT_H,
+				"aria-label": alt
+			});
+			canvas.setAttribute("role", "img");
+			plotToCanvas(canvas.getContext("2d"), res, {
+				width: PLOT_W,
+				height: PLOT_H
+			});
+			const shown = res.points.slice(0, 50);
+			const table = el("table", { id: base + "-table" }, txt("caption", "Points on the line"), el("thead", {}, el("tr", {}, txt("th", "x"), txt("th", "y"))), el("tbody", {}, ...shown.map((pt) => el("tr", {}, txt("td", num$1(pt[0])), txt("td", pt[1] === null ? "no value" : num$1(pt[1]))))));
+			const kids = [
+				canvas,
+				q(alt),
+				table
+			];
+			if (res.points.length > shown.length) kids.push(q("Showing the first 50 of " + res.points.length + " points."));
+			return kids;
+		};
+		const plotRun = (n, body, alt, base) => k.run(n, k.rpc("f17TeachPlot", body), (res) => plotKids(res, alt(res), base));
+		const freePlot = () => {
+			const expr = plotExpr.input.value.trim();
+			if (!expr) return k.fail(nPlot, "Type a formula such as 2*x+1.");
+			const body = { expr };
+			const lo = plotMin.input.value.trim();
+			const hi = plotMax.input.value.trim();
+			if (lo || hi) {
+				const a = Number(lo);
+				const b = Number(hi);
+				if (!lo || !hi || !Number.isFinite(a) || !Number.isFinite(b)) return k.fail(nPlot, "Enter numbers for both ends of the range.");
+				body.x_min = a;
+				body.x_max = b;
+			}
+			return plotRun(nPlot, body, (res) => "Graph of " + res.expr, "hgF17TeachPlot");
+		};
+		const addCard = (n, d, f, b, tagList) => {
+			if (!d || !f || !b) return k.fail(n, "Enter a deck, a front and a back.");
+			if (tagList.length > 8) return k.fail(n, "Use at most 8 tags.");
+			const body = {
+				deck: d,
+				front: f,
+				back: b
+			};
+			if (tagList.length) body.tags = tagList;
+			const draft = [
+				deck,
+				front,
+				back,
+				tags
+			].map((field) => field.input.value);
+			return k.run(n, k.rpc("f17TeachCardAdd", body), (res) => {
+				if (n === nAdd && [
+					deck,
+					front,
+					back,
+					tags
+				].every((field, i) => field.input.value === draft[i])) {
+					front.input.value = "";
+					back.input.value = "";
+					tags.input.value = "";
+				}
+				return [q("Card added: " + res.card.front)];
+			});
+		};
+		const renderDue = () => {
+			if (!dueList) return;
+			dueCount.textContent = "Ready to review: " + dueCards.length;
+			dueList.replaceChildren(...dueCards.length ? dueCards.map(cardRow) : [q("No cards are ready right now.")]);
+		};
+		const grade = (card, g) => {
+			if (grading.has(card.id) || !dueCards.includes(card)) return;
+			const send = k.rpc("f17TeachCardReview", {
+				card_id: card.id,
+				grade: g
+			});
+			const token = k.scope.capture();
+			return k.run(nReview, send && (async () => {
+				grading.add(card.id);
+				renderDue();
+				try {
+					const res = await send();
+					if (k.scope.live(token)) {
+						removedDuringLoad?.add(card.id);
+						dueCards = dueCards.filter((c) => c.id !== card.id);
+					}
+					return res;
+				} finally {
+					if (k.scope.live(token)) {
+						grading.delete(card.id);
+						renderDue();
+					}
+				}
+			}), (res) => [q("Saved. Next review: " + res.card.due)]);
+		};
+		function cardRow(card) {
+			const answer = txt("p", card.back, { className: "quiet" });
+			answer.hidden = true;
+			const gradeButtons = [
+				0,
+				1,
+				2,
+				3,
+				4,
+				5
+			].map((g) => {
+				const b = btn("hgF17TeachGrade-" + safeId(card.id) + "-" + g, String(g), () => grade(card, g));
+				b.disabled = grading.has(card.id);
+				b.setAttribute("aria-label", "Grade " + g);
+				return b;
+			});
+			return el("div", { className: "f17-card" }, txt("p", card.front), answer, row(button("Show answer", () => {
+				answer.hidden = false;
+			})), row(...gradeButtons));
+		}
+		const loadDue = () => {
+			const d = deck.input.value.trim();
+			if (!d) return k.fail(nDue, "Enter a deck name.");
+			const removed = removedDuringLoad = /* @__PURE__ */ new Set();
+			return k.run(nDue, k.rpc("f17TeachCardsDue", d), (res) => {
+				dueCards = res.cards.filter((card) => !removed.has(card.id));
+				removedDuringLoad = null;
+				dueCount = txt("strong", "");
+				dueList = el("div", { id: "hgF17TeachDueList" });
+				renderDue();
+				return [dueCount, dueList];
+			});
+		};
+		const exportDeck = () => {
+			const d = deck.input.value.trim();
+			if (!d) return k.fail(nExport, "Enter a deck name.");
+			return k.run(nExport, k.rpc("f17TeachCardsExport", { deck: d }), (res) => {
+				saved.exported = {
+					tok: k.scope.capture(),
+					filename: res.filename,
+					text: res.text
+				};
+				return [frame("Deck export", "Rows: " + res.rows, "Bytes: " + res.bytes), btn("hgF17TeachExportSave", "Save file", () => {
+					const s = saved.exported;
+					if (s && k.scope.live(s.tok)) k.save(s.filename, s.text);
+				})];
+			});
+		};
+		const makePackage = (lessonId) => k.run(nPackage, k.rpc("f17TeachLessonPackage", {
+			course_id: courseId,
+			lesson_id: lessonId
+		}), (res) => {
+			const tok = k.scope.capture();
+			saved.html = {
+				tok,
+				filename: res.filename_html,
+				text: res.html
+			};
+			saved.text = {
+				tok,
+				filename: res.filename_txt,
+				text: res.txt
+			};
+			const saver = (slot, mime) => () => {
+				const s = saved[slot];
+				if (s && k.scope.live(s.tok)) k.save(s.filename, s.text, mime);
+			};
+			return [frame("Lesson file ready", "Bytes: " + res.bytes, "Content security policy: " + res.csp, "Language: " + res.a11y.lang + "; headings in order: " + res.a11y.headings_ok + "; images without text: " + res.a11y.images_without_alt + "; text version: " + res.a11y.has_text_alternative), row(btn("hgF17TeachSaveHtml", "Save HTML", saver("html", "text/html")), btn("hgF17TeachSaveText", "Save text", saver("text", "text/plain")))];
+		});
+		function stepView(course, step, exercises, used) {
+			let base = "hgF17Step-" + safeId(course.id) + "-" + safeId(step.id);
+			while (used.has(base)) base += "_";
+			used.add(base);
+			const box = el("div", { className: "f17-step" });
+			if (step.kind === "explain") box.append(txt("p", step.text));
+			else if (step.kind === "problem") box.append(txt("p", step.text), q("Kind: " + step.problem_kind));
+			else if (step.kind === "code") {
+				const ex = Array.isArray(exercises) ? exercises.find((e) => e.id === step.exercise_id) : null;
+				box.append(txt("p", step.text));
+				if (ex) box.append(txt("strong", ex.title), txt("p", ex.prompt), txt("pre", ex.starter));
+				else box.append(q(exercises === null ? "Exercises could not be loaded." : "Exercise not available."));
+				box.append(q("Running code: NOT_RUN in this build"));
+				if (sandboxReason) box.append(q(sandboxReason));
+			} else if (step.kind === "plot") {
+				const out = k.result(base + "-plot");
+				stepNodes.push(out);
+				box.append(txt("p", step.text), q("y = " + step.expr), btn(base + "-plotBtn", "Plot", () => plotRun(out, {
+					expr: step.expr,
+					x_min: step.x_min,
+					x_max: step.x_max
+				}, () => step.alt, base)), out);
+			} else if (step.kind === "card") {
+				const out = k.result(base + "-add");
+				stepNodes.push(out);
+				box.append(txt("p", step.text), txt("p", "Front: " + step.front), txt("p", "Back: " + step.back), btn(base + "-addBtn", "Add to deck", () => addCard(out, deck.input.value.trim(), step.front, step.back, [])), out);
+			} else box.append(txt("p", step.text));
+			return box;
+		}
+		const courseKids = ({ course, exercises }) => {
+			k.forget(stepNodes);
+			stepNodes = [];
+			courseId = course.id;
+			const used = /* @__PURE__ */ new Set();
+			const kids = [txt("h3", course.title), q(course.summary)];
+			for (const lesson of course.lessons) {
+				kids.push(txt("h4", lesson.title), btn("hgF17TeachPackageBtn-" + safeId(lesson.id), "Prepare lesson file", () => makePackage(lesson.id)));
+				for (const step of lesson.steps) kids.push(stepView(course, step, exercises, used));
+			}
+			return kids;
+		};
+		const openCourse = (id) => {
+			const c = k.client();
+			const thunk = c && typeof c.f17TeachCourse === "function" ? async () => {
+				const got = await c.f17TeachCourse(id);
+				let exercises = [];
+				if (got.course.lessons.some((l) => l.steps.some((s) => s.kind === "code"))) try {
+					exercises = (await c.f17TeachExercises()).exercises;
+				} catch {
+					exercises = null;
+				}
+				return {
+					course: got.course,
+					exercises
+				};
+			} : null;
+			return k.run(nCourse, thunk, courseKids);
+		};
+		const statusKids = (s) => {
+			sandboxReason = s.code_sandbox.reason;
+			return [
+				frame("Teaching status", "Running code: " + s.code_sandbox.execution + " in this build", s.code_sandbox.reason, "Card export formats: " + s.anki_export_formats.join(", ")),
+				txt("strong", "Courses"),
+				row(...s.courses.map((c) => btn("hgF17TeachOpen-" + safeId(c.id), c.title + " (" + c.lesson_count + (c.lesson_count === 1 ? " lesson)" : " lessons)"), () => openCourse(c.id))))
+			];
+		};
+		const refreshStatus = () => k.run(nStatus, k.rpc("f17TeachStatus"), statusKids);
+		section.replaceChildren(h("Teaching Studio"), p("Courses, formula plots and review cards. All lessons are open. Progress is not saved.", "quiet"), row(btn("hgF17TeachRefreshBtn", "Refresh status", refreshStatus)), nStatus, nCourse, h("Plot a formula"), plotExpr.wrap, plotMin.wrap, plotMax.wrap, row(btn("hgF17TeachPlotBtn", "Plot", freePlot)), nPlot, h("Cards"), deck.wrap, front.wrap, back.wrap, tags.wrap, row(btn("hgF17TeachCardAddBtn", "Add card", () => addCard(nAdd, deck.input.value.trim(), front.input.value, back.input.value, tags.input.value.split(",").map((t) => t.trim()).filter(Boolean))), btn("hgF17TeachDueBtn", "Ready to review", loadDue), btn("hgF17TeachExportBtn", "Export deck", exportDeck)), nAdd, nDue, nReview, nExport, nPackage);
+		return {
+			panel() {
+				refreshStatus();
+				return [section];
+			},
+			dispose() {
+				k.scope.bump("dispose");
+				k.clearAll();
+			},
+			reset(reason) {
+				k.scope.bump(reason ?? "reset");
+				k.clearAll();
+			}
+		};
+	}
+	// interface/genesis/glyph-avatar.mjs
+	var VOWEL_POSES = Object.freeze({
+		a: {
+			open: .9,
+			width: .55
+		},
+		i: {
+			open: .2,
+			width: .9
+		},
+		u: {
+			open: .35,
+			width: .3
+		},
+		e: {
+			open: .5,
+			width: .75
+		},
+		o: {
+			open: .7,
+			width: .4
+		},
+		n: {
+			open: 0,
+			width: .5
+		}
+	});
+	var isVowel = (v) => typeof v === "string" && Object.hasOwn(VOWEL_POSES, v);
+	var isNum = (x) => typeof x === "number" && Number.isFinite(x);
+	function mouthAt(frames, t) {
+		if (!Array.isArray(frames) || !isNum(t)) return "n";
+		for (const f of frames) if (f && isNum(f.t0) && isNum(f.t1) && isVowel(f.vowel) && f.t0 <= t && t < f.t1) return f.vowel;
+		return "n";
+	}
+	function drawGlyph(ctx2d, vowel, { width = 128, height = 128 } = {}) {
+		if (!ctx2d) return;
+		const w = isNum(width) && width > 0 ? width : 128;
+		const h = isNum(height) && height > 0 ? height : 128;
+		const pose = VOWEL_POSES[isVowel(vowel) ? vowel : "n"];
+		const cx = w / 2;
+		const cy = h / 2;
+		const r = Math.min(w, h) * .42;
+		ctx2d.clearRect(0, 0, w, h);
+		ctx2d.fillStyle = "#e8e4f0";
+		ctx2d.strokeStyle = "#1a1a24";
+		ctx2d.lineWidth = Math.max(1, r * .05);
+		ctx2d.beginPath();
+		ctx2d.arc(cx, cy, r, 0, Math.PI * 2);
+		ctx2d.fill();
+		ctx2d.stroke();
+		ctx2d.fillStyle = "#1a1a24";
+		for (const dx of [-.38, .38]) {
+			ctx2d.beginPath();
+			ctx2d.arc(cx + r * dx, cy - r * .25, r * .07, 0, Math.PI * 2);
+			ctx2d.fill();
+		}
+		const mw = r * (.1 + .55 * pose.width);
+		const mh = r * .45 * pose.open;
+		const my = cy + r * .4;
+		ctx2d.beginPath();
+		if (pose.open <= 0) {
+			ctx2d.moveTo(cx - mw, my);
+			ctx2d.lineTo(cx + mw, my);
+			ctx2d.stroke();
+		} else {
+			ctx2d.ellipse(cx, my, mw, mh, 0, 0, Math.PI * 2);
+			ctx2d.fill();
+		}
+	}
+	function checkFrames(frames) {
+		if (!Array.isArray(frames)) throw new TypeError("frames must be an array");
+		for (const f of frames) if (!f || typeof f !== "object" || !isNum(f.t0) || !isNum(f.t1) || !isVowel(f.vowel)) throw new TypeError("each frame needs finite t0, t1 and a known vowel");
+	}
+	function createGlyphAvatar({ canvas, raf, caf, now } = {}) {
+		const g = globalThis;
+		const rafFn = raf ?? g.requestAnimationFrame?.bind(g);
+		const cafFn = caf ?? g.cancelAnimationFrame?.bind(g);
+		const nowFn = now ?? g.performance?.now?.bind(g.performance);
+		const ctx = canvas?.getContext?.("2d") ?? null;
+		let destroyed = false;
+		let speaking = false;
+		let lastVowel = null;
+		let draws = 0;
+		let pending = null;
+		let rafId = null;
+		const draw = (v) => {
+			if (ctx) drawGlyph(ctx, v, {
+				width: canvas.width,
+				height: canvas.height
+			});
+			lastVowel = v;
+			draws += 1;
+		};
+		const rest = () => {
+			if (lastVowel !== "n") draw("n");
+		};
+		function finish(outcome) {
+			const p = pending;
+			if (rafId !== null && cafFn) cafFn(rafId);
+			rafId = null;
+			pending = null;
+			speaking = false;
+			if (p) p.resolve(outcome);
+			return p;
+		}
+		function tick() {
+			rafId = null;
+			const p = pending;
+			if (!p) return;
+			const elapsed = (nowFn() - p.start) / 1e3;
+			if (elapsed >= p.end) {
+				rest();
+				finish("completed");
+				return;
+			}
+			const v = mouthAt(p.frames, elapsed);
+			if (v !== lastVowel) draw(v);
+			rafId = rafFn(tick);
+		}
+		function speak(frames) {
+			if (destroyed) return Promise.reject(/* @__PURE__ */ new Error("avatar is destroyed"));
+			try {
+				checkFrames(frames);
+			} catch (e) {
+				return Promise.reject(e);
+			}
+			if (typeof rafFn !== "function" || typeof nowFn !== "function") return Promise.reject(/* @__PURE__ */ new Error("no animation frame source"));
+			finish("interrupted");
+			const copy = frames.map((f) => ({
+				t0: f.t0,
+				t1: f.t1,
+				vowel: f.vowel
+			}));
+			const end = copy.reduce((m, f) => Math.max(m, f.t1), 0);
+			if (copy.length === 0) {
+				rest();
+				return Promise.resolve("completed");
+			}
+			return new Promise((resolve) => {
+				pending = {
+					resolve,
+					frames: copy,
+					end,
+					start: nowFn()
+				};
+				speaking = true;
+				rafId = rafFn(tick);
+			});
+		}
+		function stop() {
+			if (destroyed && !pending) return;
+			finish("interrupted");
+			rest();
+		}
+		function pose(vowel) {
+			if (destroyed) return;
+			if (!isVowel(vowel)) throw new TypeError("unknown vowel");
+			if (speaking) return;
+			draw(vowel);
+		}
+		function destroy() {
+			if (destroyed) return;
+			stop();
+			destroyed = true;
+		}
+		draw("n");
+		return {
+			speak,
+			stop,
+			pose,
+			destroy,
+			state: () => ({
+				speaking,
+				last_vowel: lastVowel,
+				draws,
+				destroyed
+			})
+		};
 	}
 	// interface/genesis/places.mjs
 	var keyOf = (s) => s[0].toUpperCase() + s.slice(1);
@@ -19560,6 +20517,9 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		mediagen: "MediaGen Bridge",
 		gameforge: "Game Forge Studio",
 		pipeline3d: "3D & 4D Pipeline",
+		motionstudio: "Motion & Gestures",
+		avatarstudio: "Speaking Avatar",
+		teachstudio: "Teaching Studio",
 		help: "Guide",
 		setup: "First steps",
 		sleep: "Rest",
@@ -19619,6 +20579,17 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		const mediaGenPanel = createMediaGenPanel(api);
 		const gameForgePanel = createGameForgePanel(api);
 		const pipeline3DPanel = createPipeline3DPanel(api);
+		const f17Panels = {
+			motionstudio: createMotionPanel(api),
+			avatarstudio: createAvatarPanel({
+				...api,
+				avatar: { createGlyphAvatar }
+			}),
+			teachstudio: createTeachPanel(api)
+		};
+		let f17Shown = null;
+		const resetPrivate = (reason) => Object.values(f17Panels).forEach((p) => p.reset(reason));
+		api.coordinator?.onProfileChange?.(resetPrivate);
 		const back = [];
 		let number = "", message = restored("message", readText, "");
 		let step = restored("step", (s) => {
@@ -19667,7 +20638,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				h("Appearance"),
 				row(link("hold"), link("forge"), link("map"), link("packs"), link("text")),
 				h("On this device"),
-				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
+				row(link("photo"), link("voice"), link("audio"), link("story"), link("learning"), link("studio3d"), link("profiles"), link("covers"), link("planning"), link("inspect"), link("holding"), link("models"), link("onboarding"), link("sensors"), link("projection"), link("coverage"), link("reforge"), link("mesh"), link("foundry"), link("publish"), link("sidetask"), link("files"), link("office"), link("comms"), link("utils"), link("photo2"), link("nle"), link("mediagen"), link("gameforge"), link("pipeline3d"), link("motionstudio"), link("avatarstudio"), link("teachstudio"), link("control"), link("work"), link("tiers"), link("setup"), link("inbox"), link("sleep"), link("help")),
 				p("No external accounts, background scans or persistent voice uploads. Voice stays local & opt-in; only files you open are read.", "quiet"),
 				el("details", {}, el("summary", {}, "Local storage and permissions"), rest.settings(), p("Preferences, a saved draft and local packs stay in this browser. File selection grants a single read. The Genie cannot reopen a source file by itself."), button("Forget saved drafts", () => {
 					if (!confirm("Remove both saved message and work drafts from this browser? Open working copies will remain.")) return;
@@ -20353,7 +21324,18 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 				row(link("controls"), link("docs"))
 			];
 		}
+		function leave() {
+			if (f17Shown) {
+				f17Panels[f17Shown].dispose();
+				f17Shown = null;
+			}
+		}
 		function show(key) {
+			if (f17Shown !== key) leave();
+			if (Object.hasOwn(f17Panels, key)) {
+				f17Shown = key;
+				return f17Panels[key].panel();
+			}
 			if (key === "settings") return settings();
 			if (key === "tiers") return tierPanel(api);
 			if (key === "forge") return forge();
@@ -20483,6 +21465,8 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		return {
 			show,
+			leave,
+			resetPrivate,
 			get name() {
 				return avatar;
 			},
@@ -35553,6 +36537,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 			return rawResponse ? res : res.json();
 		}
+		const profileListeners = [];
+		const announce = (reason) => (out) => {
+			for (const fn of profileListeners.slice()) try {
+				fn(reason);
+			} catch {}
+			return out;
+		};
 		return {
 			isLive: () => meta !== null,
 			get baseUrl() {
@@ -35838,15 +36829,23 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			profileSwitch: (body = {}) => req("/api/profiles/switch", {
 				method: "POST",
 				body
-			}),
+			}).then(announce("profile")),
 			guestEnter: (body = {}) => req("/api/profiles/guest/enter", {
 				method: "POST",
 				body
-			}),
+			}).then(announce("guest")),
 			guestExit: (body = {}) => req("/api/profiles/guest/exit", {
 				method: "POST",
 				body
-			}),
+			}).then(announce("guest")),
+			onProfileChange(fn) {
+				if (typeof fn !== "function") return () => {};
+				profileListeners.push(fn);
+				return () => {
+					const i = profileListeners.indexOf(fn);
+					if (i >= 0) profileListeners.splice(i, 1);
+				};
+			},
 			coversList: () => req("/api/covers"),
 			coverApply: (body = {}) => req("/api/covers/apply", {
 				method: "POST",
@@ -36305,6 +37304,48 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				body
 			}),
 			f163d4dAnyoneRun: (body = {}) => req("/api/f16/3d/4danyone/run", {
+				method: "POST",
+				body
+			}),
+			f17MotionStatus: () => req("/api/f17/motion/status"),
+			f17MotionDetect: (body = {}) => req("/api/f17/motion/gestures/detect", {
+				method: "POST",
+				body
+			}),
+			f17MotionRepsCount: (body = {}) => req("/api/f17/motion/reps/count", {
+				method: "POST",
+				body
+			}),
+			f17AvatarStatus: () => req("/api/f17/avatar/status"),
+			f17AvatarLipsync: (body = {}) => req("/api/f17/avatar/lipsync", {
+				method: "POST",
+				body
+			}),
+			f17TeachStatus: () => req("/api/f17/teach/status"),
+			f17TeachCourse: (courseId) => req(`/api/f17/teach/courses/${encodeURIComponent(String(courseId))}`),
+			f17TeachCourseValidate: (body = {}) => req("/api/f17/teach/courses/validate", {
+				method: "POST",
+				body
+			}),
+			f17TeachExercises: () => req("/api/f17/teach/exercises"),
+			f17TeachPlot: (body = {}) => req("/api/f17/teach/plot", {
+				method: "POST",
+				body
+			}),
+			f17TeachCardAdd: (body = {}) => req("/api/f17/teach/cards/add", {
+				method: "POST",
+				body
+			}),
+			f17TeachCardReview: (body = {}) => req("/api/f17/teach/cards/review", {
+				method: "POST",
+				body
+			}),
+			f17TeachCardsDue: (deck) => req(`/api/f17/teach/cards/due?deck=${encodeURIComponent(String(deck))}`),
+			f17TeachCardsExport: (body = {}) => req("/api/f17/teach/cards/export", {
+				method: "POST",
+				body
+			}),
+			f17TeachLessonPackage: (body = {}) => req("/api/f17/teach/lesson/package", {
 				method: "POST",
 				body
 			}),
@@ -36863,6 +37904,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	var forgeTap = 0;
 	function panelState(key) {
+		if (!key) panels?.leave();
 		state.page = key;
 		document.body.dataset.page = key;
 		document.body.classList.toggle("open", !!key);
@@ -36936,7 +37978,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			nle: ["explain", "Multi-track JSON EDL video studio using external FFmpeg with immutable sources and blocked broadcast."],
 			mediagen: ["explain", "A6.7 consent-gated image and video router with host-only Wan2GP and zero-socket bridge spec."],
 			gameforge: ["explain", "Offline Game Forge with strict-CSP HTML/PWA export, text-only Godot/Unity export, and deterministic HIVE-398 playtesting."],
-			pipeline3d: ["explain", "Watertightness mesh checker, deterministic LOD chain, rig planner, offline TripoSR/SimFoundry, and license-gated 4DAnyone."]
+			pipeline3d: ["explain", "Watertightness mesh checker, deterministic LOD chain, rig planner, offline TripoSR/SimFoundry, and license-gated 4DAnyone."],
+			motionstudio: ["explain", "Gestures and rep counts from recorded landmark files, processed in memory and dropped. Gesture approval is not available in this build. Fast-SAM-3D-Body is blocked."],
+			avatarstudio: ["explain", "A first-party speaking glyph avatar driven by text lip-sync, with no face tracking and no WebGL."],
+			teachstudio: ["explain", "Open courses, a Canvas plotter, offline spaced repetition, Anki text export and accessible lesson files you save yourself. Code exercises report NOT_RUN until an isolation boundary is verified."]
 		}[key] || ["navigate", "Choose a setting or a place."];
 		signal(type, phrase, {
 			value: panels.step / 4,
@@ -37029,9 +38074,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			nle: 1,
 			mediagen: 1,
 			gameforge: 1,
-			pipeline3d: 1
+			pipeline3d: 1,
+			motionstudio: 1,
+			avatarstudio: 1,
+			teachstudio: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
+			panels?.resetPrivate("stop");
 			hold.rest?.("stop");
 			mockStop?.();
 			if (coordinator.isLive()) coordinator.voiceBargeIn(state.activeSelection).then(() => photo.refreshLive?.()).catch(() => coordinator.stopNow().then(() => photo.refreshLive?.()).catch(() => {}));
@@ -37339,6 +38388,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (!ev || typeof ev !== "object") return;
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
 				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override" || ev.type === "voice" || ev.type === "wind_down") engine.wake();
+				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") panels.resetPrivate("stop");
 				if (ev.type === "voice") panels.voicePanel?.handleVoiceEvent?.(ev);
 				if (ev.type === "task") {
 					photo.refreshLive?.();

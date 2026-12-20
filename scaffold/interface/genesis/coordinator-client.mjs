@@ -57,6 +57,15 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     return rawResponse ? res : res.json()
   }
 
+  // Focus 17 (plan §3.3): listeners hear 'profile' or 'guest' after a successful switch, guest enter or guest exit.
+  const profileListeners = []
+  const announce = reason => out => {
+    for (const fn of profileListeners.slice()) {
+      try { fn(reason) } catch {}
+    }
+    return out
+  }
+
   return {
     isLive: () => meta !== null,
     get baseUrl() { return meta?.baseUrl ?? null },
@@ -168,9 +177,17 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     // Stage 6 Multi-Profile, Declarative Covers (M61), Planning & V4 App Forge / AG-UI endpoints.
     profilesList: () => req('/api/profiles'),
     profileUpdate: (body = {}) => req('/api/profiles/preferences', {method: 'POST', body}),
-    profileSwitch: (body = {}) => req('/api/profiles/switch', {method: 'POST', body}),
-    guestEnter: (body = {}) => req('/api/profiles/guest/enter', {method: 'POST', body}),
-    guestExit: (body = {}) => req('/api/profiles/guest/exit', {method: 'POST', body}),
+    profileSwitch: (body = {}) => req('/api/profiles/switch', {method: 'POST', body}).then(announce('profile')),
+    guestEnter: (body = {}) => req('/api/profiles/guest/enter', {method: 'POST', body}).then(announce('guest')),
+    guestExit: (body = {}) => req('/api/profiles/guest/exit', {method: 'POST', body}).then(announce('guest')),
+    onProfileChange(fn) {
+      if (typeof fn !== 'function') return () => {}
+      profileListeners.push(fn)
+      return () => {
+        const i = profileListeners.indexOf(fn)
+        if (i >= 0) profileListeners.splice(i, 1)
+      }
+    },
     coversList: () => req('/api/covers'),
     coverApply: (body = {}) => req('/api/covers/apply', {method: 'POST', body}),
     coverRemix: (body = {}) => req('/api/covers/remix', {method: 'POST', body}),
@@ -385,6 +402,22 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     f163dLod: (body = {}) => req('/api/f16/3d/lod', {method: 'POST', body}),
     f163dRigPlan: (body = {}) => req('/api/f16/3d/rig-plan', {method: 'POST', body}),
     f163d4dAnyoneRun: (body = {}) => req('/api/f16/3d/4danyone/run', {method: 'POST', body}),
+    // Focus 17 (contract focus17-contract.json `client` names).
+    f17MotionStatus: () => req('/api/f17/motion/status'),
+    f17MotionDetect: (body = {}) => req('/api/f17/motion/gestures/detect', {method: 'POST', body}),
+    f17MotionRepsCount: (body = {}) => req('/api/f17/motion/reps/count', {method: 'POST', body}),
+    f17AvatarStatus: () => req('/api/f17/avatar/status'),
+    f17AvatarLipsync: (body = {}) => req('/api/f17/avatar/lipsync', {method: 'POST', body}),
+    f17TeachStatus: () => req('/api/f17/teach/status'),
+    f17TeachCourse: courseId => req(`/api/f17/teach/courses/${encodeURIComponent(String(courseId))}`),
+    f17TeachCourseValidate: (body = {}) => req('/api/f17/teach/courses/validate', {method: 'POST', body}),
+    f17TeachExercises: () => req('/api/f17/teach/exercises'),
+    f17TeachPlot: (body = {}) => req('/api/f17/teach/plot', {method: 'POST', body}),
+    f17TeachCardAdd: (body = {}) => req('/api/f17/teach/cards/add', {method: 'POST', body}),
+    f17TeachCardReview: (body = {}) => req('/api/f17/teach/cards/review', {method: 'POST', body}),
+    f17TeachCardsDue: deck => req(`/api/f17/teach/cards/due?deck=${encodeURIComponent(String(deck))}`),
+    f17TeachCardsExport: (body = {}) => req('/api/f17/teach/cards/export', {method: 'POST', body}),
+    f17TeachLessonPackage: (body = {}) => req('/api/f17/teach/lesson/package', {method: 'POST', body}),
     appsList: () => req('/api/apps'),
     aguiSnapshot: () => req('/api/agui/snapshot'),
 

@@ -45,17 +45,22 @@ export function download(name,content,mime='text/plain'){
   link.click()
   setTimeout(()=>URL.revokeObjectURL(href),2000)
 }
-export function upload(label,accept,limit,fn){
+export function upload(label,accept,limit,fn,activate){
   if(!fileActionsAllowed())return row(fileButton(label),p(fileNote,'quiet'))
   const pick=el('input',{type:'file',accept,'aria-label':label,hidden:true})
+  let selected=null
+  pick.onclick=()=>{selected=activate?.()}
+  pick.oncancel=()=>{selected=null}
   pick.onchange=async()=>{
-    const file=pick.files?.[0]
-    if(!file)return
+    const file=pick.files?.[0],current=selected
+    selected=null
+    pick.value=''
+    if(!file||(activate&&!current?.()))return
     try{
       if(file.size>limit)throw Error('File is too large.')
-      await fn(await file.text())
-    }catch(e){say(e.message)}
-    finally{pick.value=''}
+      const text=await file.text()
+      if(!activate||current())await fn(text)
+    }catch(e){if(!activate||current())say(e.message)}
   }
   return row(button(label,()=>pick.click()),pick)
 }
