@@ -7,21 +7,111 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import EVIDENCE, RUNTIME, WORK, canonical, need, sha256_bytes, sha256_file
-from disk_builder import ART, RAW, c_free_gb, guard, marker, qemu_base, run_qemu
+from common import DEBS, EVIDENCE, RUNTIME, WORK, canonical, need, sha256_bytes, sha256_file
+from disk_builder import ART, RAW, QENV, QROOT, c_free_gb, guard, marker, qemu_base, run_qemu
 
 BOOT_TIMEOUT = 1500
 
 
-def boot_argv(n: int, serial: Path) -> list[str]:
+OVMF_DEB = "ovmf_2025.02-8+deb13u1_all.deb"
+OVMF_PIN = "78e0d54df11fc77406cb7a0bc9a39e5bca6d1cbe06556b91d9a73491c52decdf"
+
+
+def firmware_files():
+    """Verify the Debian test firmware and copy just the two pflash files. Never use host NVRAM."""
+    import io
+    import tarfile
+    import trixie_pins
+
+    entry = trixie_pins.parse_index(trixie_pins.verify_release()[-1])["ovmf"]
+    archive = DEBS / OVMF_DEB
+    need(trixie_pins.deb_name({"filename": entry["Filename"]}) == OVMF_DEB
+         and entry["SHA256"] == OVMF_PIN == sha256_file(archive), "OVMF pin mismatch")
+    raw = subprocess.run(["/usr/bin/dpkg-deb", "--fsys-tarfile", str(archive)], capture_output=True, check=True).stdout
+    hashes = {}
+    with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
+        for f in ("OVMF_CODE_4M.fd", "OVMF_VARS_4M.fd"):
+            m = tar.getmember("./usr/share/OVMF/" + f)
+            need(m.isfile() and 0 < m.size <= 4 << 20, "unexpected OVMF file")
+            target = WORK / f
+            need(not target.is_symlink(), "unexpected firmware target")
+            target.write_bytes(tar.extractfile(m).read())
+            hashes[f] = sha256_file(target)
+    return {"deb_sha256": OVMF_PIN, "files_before_boot": hashes, "secure_boot": "NOT_RUN"}
+
+
+def valid_recovery(b1):
+    x = b1.get("dbos_recovery", {})
+    flags = {"same_workflow", "three_inputs", "one_per_item", "no_duplicate_exports",
+             "preserved_commits", "output_content"}
+    return (x.get("pass") is True and x.get("checks") == dict.fromkeys(flags, True)
+            and all(v is True for v in x["checks"].values())
+            and all(type(x.get(k)) is int and x[k] > 1 for k in ("before", "after"))
+            and x["before"] != x["after"] and type(x.get("completed_before_crash")) is int
+            and x["completed_before_crash"] in (1, 2) and x.get("completed_after_restart") == 3)
+
+
+def valid_hosting(boot):
+    """Do not accept a lone pass flag, a missing sandbox or a socket-creation failure."""
+    host = boot["hosting"]
+    kinds = ("flat", "pod", "browse")
+    if (host["pass"] is not True or host["reachable_before"] is not True or host["reachable_after"] is not True
+            or host["x11_control"] is not True or host["same_uid_denied"] is not True or host["errors"] != [] or set(host["apps"]) != set(kinds)):
+        return False
+    for kind in kinds:
+        app = host["apps"][kind]
+        if (app["pass"] is not True or app["label"] not in (
+                f"hexgenie-host-{kind}//&hexgenie-launch-{kind} (enforce)",
+                f"hexgenie-launch-{kind}//&hexgenie-host-{kind} (enforce)")
+                or app["same_display_socket"] is not True or app["zero_caps"] is not True or app["interfaces"] != ["lo"]
+                or app["private"] is not True or app["no_new_privileges"] is not True or app["display"] is not False
+                or app["flatpak"] is not (kind == "flat") or app["podman"] is not (kind == "pod")):
+            return False
+        for name, allowed in (("display_alias", (1, 2, 13)), ("uds", (1, 2, 13)), ("x11", (1, 2, 13)), ("policy", (1, 2, 13)), ("unix", (0,)),
+                              ("ipv4", (1, 13, 97)), ("ipv6", (1, 13, 97))):
+            if type(app[name]) is not int or app[name] not in allowed:
+                return False
+    if len(host["switch"]) != 3:
+        return False
+    for step, enabled in zip(host["switch"], (True, False, True)):
+        counts = step["counters"]
+        expected = {"no-grant-hx" + k: int(not enabled) for k in kinds}
+        if enabled:
+            expected.update({"offline-hx" + k: 1 for k in kinds})
+        if (step["enabled"] is not enabled or set(counts) != set(expected)
+                or any(type(counts[k]) is not int or counts[k] < v for k, v in expected.items())):
+            return False
+    return True
+
+
+def create_trial(path: Path) -> dict:
+    """One private overlay spans all three boots. The pristine RAW backing opens read-only."""
+    img = QROOT / "usr/bin/qemu-img"
+    need(not RAW.is_symlink() and not path.is_symlink() and not path.exists(), "unexpected boot disk path")
+    subprocess.run([img, "create", "-q", "-f", "qcow2", "-F", "raw", "-b", RAW, path],
+                   check=True, env=QENV, timeout=60)
+    metadata = json.loads(subprocess.check_output(
+        [img, "info", "--output=json", path], env=QENV, timeout=60))
+    need(metadata["format"] == "qcow2" and metadata["backing-filename-format"] == "raw"
+         and metadata["full-backing-filename"] == str(RAW)
+         and metadata["virtual-size"] == RAW.stat().st_size, "unexpected trial backing")
+    return {k: metadata[k] for k in ("format", "full-backing-filename", "backing-filename-format", "virtual-size")}
+
+
+def boot_argv(n: int, serial: Path, uefi=False, trial: Path | None = None) -> list[str]:
     argv = qemu_base(serial, 4096) + ["-boot", "strict=on",
-                                      "-drive", f"file={RAW},format=raw,if=none,id=os,cache=writeback",
+                                      "-drive", f"file={trial or WORK / 'proof.qcow2'},format=qcow2,if=none,id=os,cache=writeback",
                                       "-device", "virtio-blk-pci,drive=os,bootindex=0"]
+    if uefi:
+        argv += ["-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={WORK}/OVMF_CODE_4M.fd",
+                 "-drive", f"if=pflash,format=raw,unit=1,file={WORK}/OVMF_VARS_4M.fd"]
     if n == 1:  # signed test bundles, read-only
         argv += ["-drive", f"file={ART},format=raw,if=none,id=art,readonly=on", "-device", "virtio-blk-pci,drive=art"]
     need("-kernel" not in argv and "-initrd" not in argv and "none" == argv[argv.index("-nic") + 1], "boot argv")
@@ -32,7 +122,7 @@ def grub_lines(console: str):
     return [l[l.index("HX_GRUB:"):].strip() for l in console.splitlines() if "HX_GRUB:" in l]
 
 
-def judge(b1, b2, b3) -> dict:
+def judge(b1, b2, b3, firmware=None) -> dict:
     """Pure verdict over the three markers (unit-tested)."""
     v = {}
 
@@ -62,27 +152,49 @@ def judge(b1, b2, b3) -> dict:
     v["boot3_canary_intact"] = ok(lambda: b3 and b3.get("canary_intact"))
     v["boot3_coordinator_uds"] = ok(lambda: b3 and b3["journeys"].get("pass"))
     v["boot3_pass"] = ok(lambda: b3 and b3.get("pass"))
+    if firmware is not None:
+        v["firmware"] = ok(lambda: firmware in ("bios", "uefi") and
+                            all(m["os"]["firmware"] == firmware for m in (b1, b2, b3)))
+        v["desktop_slots"] = ok(lambda: all(m["os"]["root_slots_mib"] == [6144, 6144]
+                                          and m["os"]["esp_mib"] == 256 for m in (b1, b2, b3)))
+        v["hosting"] = ok(lambda: valid_hosting(b1))
+        v["dbos"] = ok(lambda: b1["journeys"]["health"]["dbos"] is True
+                       and b3["journeys"]["health"]["dbos"] is True and valid_recovery(b1))
     v["pass"] = all(v.values())
     return v
 
 
 def main():
+    if sys.argv[1:] not in ([], ["--uefi"]):
+        raise SystemExit("kvm_runner.py [--uefi]")
+    uefi = "--uefi" in sys.argv
+    firmware = "uefi" if uefi else "bios"
+    prefix = "focus19-uefi" if uefi else "focus6"
+    target = RUNTIME / "focus19-uefi-kvm-evidence.json" if uefi else EVIDENCE
     guard()
     need(RAW.exists() and ART.exists(), "run disk_builder.py build first")
     build = json.loads((WORK / "build-result.json").read_text("utf-8"))
     need(build.get("pass"), "disk build did not pass")
-    pristine = WORK / "hexgenie-debian13.pristine.raw"  # every run starts from the as-built disk
-    if pristine.exists() and pristine.stat().st_mtime > (WORK / "build-result.json").stat().st_mtime:
-        shutil.copyfile(pristine, RAW)
-    else:
-        shutil.copyfile(RAW, pristine)
+    need(not RAW.is_symlink(), "unexpected disk link")
     raw_before = sha256_file(RAW)
+    need(raw_before == build["raw_sha256"], "boot disk differs from completed builder output")
+    firmware_inputs = firmware_files() if uefi else {}
+    with tempfile.TemporaryDirectory(dir=WORK, prefix=firmware + "-") as temp:
+        trial = Path(temp) / "trial.qcow2"
+        backing = create_trial(trial)
+        boots, markers = run_boots(trial, prefix, uefi, firmware)
+    raw_after = sha256_file(RAW)
+    need(raw_after == raw_before, "a trial changed the as-built disk")
+    return report(target, firmware, firmware_inputs, backing, build, raw_before, raw_after, boots, markers)
+
+
+def run_boots(trial, prefix, uefi, firmware):
     boots, markers = [], {}
     for n in (1, 2, 3):
-        serial = WORK / f"boot{n}-console.log"
-        argv = boot_argv(n, serial)
+        serial = WORK / f"{firmware}-boot{n}-console.log"
+        argv = boot_argv(n, serial, uefi, trial)
         rc, err, wall, console = run_qemu(argv, serial, BOOT_TIMEOUT)
-        shutil.copyfile(serial, RUNTIME / f"focus6-boot{n}-console.log")
+        shutil.copyfile(serial, RUNTIME / f"{prefix}-boot{n}-console.log")
         markers[n] = marker(console, f"HX_FOCUS6_BOOT{n}:")
         boots.append({"boot": n, "qemu_rc": rc, "qemu_stderr": err, "wall_s": wall, "argv": argv,
                       "console_sha256": sha256_file(serial), "console_bytes": serial.stat().st_size,
@@ -90,15 +202,21 @@ def main():
                       "kernel_panic": "Kernel panic" in console, "marker_found": markers[n] is not None})
         if markers[n] is None:
             break
-    verdict = judge(markers.get(1), markers.get(2), markers.get(3))
+    return boots, markers
+
+
+def report(target, firmware, firmware_inputs, backing, build, raw_before, raw_after, boots, markers):
+    verdict = judge(markers.get(1), markers.get(2), markers.get(3), firmware)
     evidence = {"schema": "hexgenie.focus6.kvm-evidence.v1", "checked": datetime.now(timezone.utc).isoformat(),
-                "raw": str(RAW), "raw_sha256_before_boot1": raw_before, "build": {k: build[k] for k in
+                "firmware": firmware, "firmware_inputs": firmware_inputs, "backing": backing,
+                "raw": str(RAW), "raw_sha256_before_boot1": raw_before, "raw_sha256_after_trial": raw_after,
+                "build": {k: build[k] for k in
                 ("guest", "payload", "lock_sha256", "vendor_lock_sha256", "console_sha256", "wall_s")},
                 "boots": boots, "markers": {f"boot{n}": m for n, m in markers.items()}, "verdict": verdict,
                 "c_free_gb": round(c_free_gb(), 1)}
     evidence["evidence_body_sha256"] = sha256_bytes(canonical(evidence))
-    EVIDENCE.write_text(json.dumps(evidence, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({"verdict": verdict, "evidence": str(EVIDENCE), "sha256": sha256_file(EVIDENCE),
+    target.write_text(json.dumps(evidence, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(json.dumps({"verdict": verdict, "evidence": str(target), "sha256": sha256_file(target),
                       "boots": [{k: b[k] for k in ("boot", "qemu_rc", "wall_s", "marker_found", "grub")} for b in boots]}))
     return 0 if verdict["pass"] else 1
 

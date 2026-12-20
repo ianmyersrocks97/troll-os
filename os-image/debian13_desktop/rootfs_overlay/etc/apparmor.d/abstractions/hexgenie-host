@@ -1,0 +1,54 @@
+# Used only by the three dedicated hosted UIDs. No initial-namespace capabilities.
+include <abstractions/base>
+network unix,
+network netlink,
+unix,
+deny network inet,
+deny network inet6,
+signal,
+userns,
+# Only inside the new user and network namespaces (empty systemd capability
+# bounding set, PrivateNetwork and NoNewPrivileges). bwrap configures lo there.
+capability net_admin,
+capability sys_admin,
+capability sys_chroot,
+capability setuid,
+capability setgid,
+capability setpcap,
+capability chown,
+capability dac_override,
+# These probes are expected to fail under bwrap/crun. Keep both denials quiet.
+deny capability sys_ptrace,
+deny capability dac_read_search,
+capability fowner,
+capability mknod,
+mount,
+umount,
+pivot_root,
+
+/ r,
+/** r,
+owner /bindfile?????? rw,
+/usr/** mrix,
+/lib{,32,64}/** mr,
+/bin/** mrix,
+# bwrap creates the mountpoints on the new namespace's tmpfs. These directory
+# rules allow creation of the named mountpoints only, never arbitrary files in /proc.
+owner /{proc,sys,dev,run,etc,usr,app,bin,lib,lib64,var,home,opt,mnt}/ rw,
+owner /{bin,lib,lib64,sbin} rw,
+# bwrap's scratch mount tree before pivot_root, and synthetic /dev.
+owner /newroot/{,**} rwklm,
+owner /dev/{null,zero,random,urandom,full,tty,ptmx,stdin,stdout,stderr,fd,core,console} rw,
+owner /dev/{pts,shm}/ rw,
+owner /tmp/{,**} rwklm,
+owner /var/tmp/{,**} rwklm,
+owner /dev/shm/{,**} rwklm,
+owner @{PROC}/@{pid}/{uid_map,gid_map,setgroups,oom_score_adj} w,
+owner @{PROC}/@{pid}/attr/{,apparmor/}exec w,
+
+deny /run/{hexgenie,hxpolicy,dbus,user}/{,**} rwklmx,
+deny /var/lib/hexgenie/{,**} rwklmx,
+deny /usr/lib/hexgenie/{,**} rwklmx,
+deny /etc/rauc/{,**} rwklmx,
+deny /boot/{,**} rwklmx,
+deny /tmp/.X11-unix/{,**} rwklmx,

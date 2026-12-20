@@ -24,14 +24,19 @@ profile hexgenie-sway flags=(attach_disconnected) {
   /dev/dri/** rw,
   /dev/snd/** rw,
   /dev/tty* rw,
+  owner /dev/shm/wlroots-* rw,
 
   owner /run/hexgenie/** rwlk,
   owner /var/lib/hexgenie/** rwlk,
   owner @{PROC}/@{pid}/** r,
   /sys/fs/cgroup/** r,
+  / r,
+  owner @{PROC}/@{pid}/task/@{pid}/comm w,
 
   deny /etc/rauc/** w,
   deny /boot/** w,
+
+  deny /run/hxpolicy/** rw,
 
   profile bwrap flags=(attach_disconnected) {
     include <abstractions/base>
@@ -64,5 +69,6 @@ profile hexgenie-sway flags=(attach_disconnected) {
 
     deny /etc/rauc/** w,
     deny /boot/** w,
+    deny /run/hxpolicy/** rw,
   }
 }

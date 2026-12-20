@@ -1,0 +1,65 @@
+# Only the sealed launcher can select a host. Px clears unsafe environment variables
+# and fails if the dedicated target profile is missing. No fallback to inherited execution.
+abi <abi/4.0>,
+include <tunables/global>
+
+# NoNewPrivileges stays on. Each Px target keeps the full launcher confinement
+# and adds a second, dedicated application profile. The programs cannot shed either.
+profile hexgenie-launch-flat flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/hexgenie-host>
+  owner /run/hxflat/{,**} rwklm,
+  /var/lib/flatpak/** rmix,
+  /app/** rmix,
+  /{usr,app}/.ref rk,
+  owner /run/flatpak/.flatpak/*/.ref rk,
+  # bwrap reduces this ceiling in its new user namespace before dropping all capabilities.
+  capability sys_resource,
+  @{PROC}/sys/user/max_user_namespaces rw,
+  /usr/bin/flatpak Px -> "hexgenie-launch-flat//&hexgenie-host-flat",
+}
+
+profile hexgenie-launch-pod flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/hexgenie-host>
+  owner /run/hxpod/{,**} rwklm,
+  # runc sets up in-memory device and runtime directories before changing root.
+  owner /usr/lib/hexgenie-hosted/pod/{dev,run,tmp,var/tmp}/{,**} rwkl,
+  # runc re-execs an anonymous copy of itself, attached to the namespace root.
+  owner / mrix,
+  # These two settings belong to Podman's new, loopback-only network namespace.
+  @{PROC}/sys/net/ipv4/{ping_group_range,ip_unprivileged_port_start} rw,
+  /usr/bin/podman Px -> "hexgenie-launch-pod//&hexgenie-host-pod",
+}
+
+profile hexgenie-launch-browse flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/hexgenie-host>
+  owner /run/hxbrowse/{,**} rwklm,
+  /usr/bin/bwrap Px -> "hexgenie-launch-browse//&hexgenie-host-browse",
+}
+
+profile hexgenie-host-flat flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/hexgenie-host>
+  owner /run/hxflat/{,**} rwklm,
+  /var/lib/flatpak/** rmix,
+  /app/** rmix,
+  /{usr,app}/.ref rk,
+  owner /run/flatpak/.flatpak/*/.ref rk,
+  # bwrap reduces this ceiling in its new user namespace before dropping all capabilities.
+  capability sys_resource,
+  @{PROC}/sys/user/max_user_namespaces rw,
+}
+
+profile hexgenie-host-pod flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/hexgenie-host>
+  owner /run/hxpod/{,**} rwklm,
+  # runc sets up in-memory device and runtime directories before changing root.
+  owner /usr/lib/hexgenie-hosted/pod/{dev,run,tmp,var/tmp}/{,**} rwkl,
+  # runc re-execs an anonymous copy of itself, attached to the namespace root.
+  owner / mrix,
+  # These two settings belong to Podman's new, loopback-only network namespace.
+  @{PROC}/sys/net/ipv4/{ping_group_range,ip_unprivileged_port_start} rw,
+}
+
+profile hexgenie-host-browse flags=(attach_disconnected,mediate_deleted) {
+  include <abstractions/hexgenie-host>
+  owner /run/hxbrowse/{,**} rwklm,
+}

@@ -167,10 +167,10 @@ def test_coordinator_unit_contract():
     assert s["AppArmorProfile"] == "hexgenie-coordinator"
     cmd = s["ExecStart"]
     assert cmd.startswith("/usr/bin/python3 -IB -m scaffold.coordinator.server --uds /run/hexgenie/coordinator.sock")
-    for flag in ("--state-dir /var/lib/hexgenie/coordinator", "--ready-file /run/hexgenie/coordinator.json", "--no-dbos",
+    for flag in ("--state-dir /var/lib/hexgenie/coordinator", "--ready-file /run/hexgenie/coordinator.json",
                  "--html /usr/lib/hexgenie/interface/genesis/HexGenieOS.html"):
         assert flag in cmd
-    assert "--port" not in cmd and "--host" not in cmd
+    assert "--port" not in cmd and "--host" not in cmd and "--no-dbos" not in cmd
 
 
 def test_sway_unit_and_launcher():
@@ -373,7 +373,7 @@ def test_evidence_file_verifies():
     body = {k: v for k, v in ev.items() if k != "evidence_body_sha256"}
     assert sha256_bytes(canonical(body)) == ev["evidence_body_sha256"]
     m = ev["markers"]
-    assert kvm_runner.judge(m.get("boot1"), m.get("boot2"), m.get("boot3")) == ev["verdict"]
+    assert kvm_runner.judge(m.get("boot1"), m.get("boot2"), m.get("boot3"), ev["firmware"]) == ev["verdict"]
 
 
 def test_audit_policy_mentions_mpl_and_mellow():
@@ -425,8 +425,7 @@ def test_large_file_chunk_scan_finds_marker_past_and_across_4mib():
 
 
 def test_no_copyright_can_never_pass(monkeypatch=None):
-    import types
-    fake_lock = {"packages": [], "lock_sha256": "x"}
+    fake_lock = {"packages": [], "lock_sha256": "x", "wheels": [], "components": LOCK["components"]}
     saved = (image_audit.audit_debs, image_audit.vendor_wheels.check, image_audit.payload_packager.entries,
              image_audit.owner_exceptions, image_audit.json.loads)
     try:
@@ -434,8 +433,9 @@ def test_no_copyright_can_never_pass(monkeypatch=None):
         image_audit.vendor_wheels.check = lambda v: None
         image_audit.payload_packager.entries = lambda: {"usr/lib/hexgenie/interface/genesis/HexGenieOS.html": (b"<html>", "genesis")}
         image_audit.owner_exceptions = lambda files: {}
-        image_audit.json.loads = lambda text: {"packages": [], "lock_sha256": "x", "wheels": []}
-        full, _ = image_audit.run(None, with_copyright=True)
+        image_audit.json.loads = lambda text: fake_lock
+        full, sbom = image_audit.run(None, with_copyright=True)
+        assert sbom["debian"]["components"] == LOCK["components"]
         skipped, _ = image_audit.run(None, with_copyright=False)
     finally:
         (image_audit.audit_debs, image_audit.vendor_wheels.check, image_audit.payload_packager.entries,

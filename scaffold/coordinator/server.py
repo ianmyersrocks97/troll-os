@@ -451,6 +451,9 @@ def create_app(
             return
         raise HTTPException(status_code=401, detail="Invalid or missing coordinator token")
 
+    from scaffold.coordinator import host_policy
+    hosted = host_policy.Mirror(open_membrane, hub.publish_threadsafe)
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         hub.attach_loop(asyncio.get_running_loop())
@@ -458,6 +461,8 @@ def create_app(
         # Focus 17 (r3 I18): initialise the profile manager before serving, so the first private F17 write is
         # bound to the real profile id and never to the "default" fallback.
         await asyncio.to_thread(_get_stage6_profiles)
+        if host_policy.required():
+            await asyncio.to_thread(hosted.restore)
         if use_dbos and photo_workflow.HAS_DBOS:
             photo_workflow.init_dbos(state_root)
             # Recover any unfinished DBOS workflows without duplicating completed items.
@@ -1680,14 +1685,26 @@ def create_app(
         actor = getattr(request.state, "actor", "hive")
         if actor != "user":
             raise HTTPException(status_code=403, detail="M3: HIVE cannot toggle Offline Switch")
-        body = await request.json()
-        m = open_membrane()
-        try:
-            cs = m.set_offline_switch(bool(body.get("enabled")), actor="user")
-            hub.publish({"type": "override", "kind": "offline_switch", "control_state": cs})
-            return {"ok": True, "offline_switch": cs["offline_switch"], "control_state": cs}
-        finally:
-            m.close()
+        from scaffold.coordinator.f17_http import guard_user, read_json
+        guard_user(request, f17_ctx, private=True)
+        ticket = hosted.ticket()
+        motion = _f17_gates.motion_ticket()
+        generation, _ = _f17_gates.profile_snapshot(_f17_active_profile_id)
+        body = await read_json(request, max_bytes=512, allowed=("enabled",), required=("enabled",))
+        if type(body["enabled"]) is not bool:
+            raise HTTPException(400, detail="enabled must be a boolean")
+
+        def validate():
+            if body["enabled"]:
+                with _f17_gates.bound_profile(generation):
+                    return
+            # Profile changes and Stop both advance the motion generation. This check
+            # also runs inside the SQLite transaction. Do not take the profile lock there.
+            if not _f17_gates.motion_current(motion):
+                raise HTTPException(409, detail="The session changed.")
+
+        cs = await asyncio.to_thread(hosted.change, body["enabled"], ticket, validate)
+        return {"ok": True, "offline_switch": cs["offline_switch"], "control_state": cs}
 
     @app.post("/api/system/graceful-exit")
     async def system_graceful_exit(request: Request):

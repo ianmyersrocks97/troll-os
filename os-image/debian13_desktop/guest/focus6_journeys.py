@@ -99,6 +99,22 @@ def j_docs(c):
             "deck_html_sha256": hashlib.sha256(deck["html"].encode()).hexdigest()}
 
 
+def wait_batch(c, task, timeout=90):
+    """The DBOS route can return its workflow id while the first item is still running."""
+    deadline = time.monotonic() + timeout
+    tid = task["id"]
+    while task["run"]["state"] in ("running", "pending", "queued"):
+        if time.monotonic() >= deadline:
+            raise TimeoutError("photo workflow did not finish")
+        time.sleep(0.15)
+        task = c.ok("GET", "/api/tasks/" + tid)["task"]
+        if task["id"] != tid:
+            raise RuntimeError("photo task changed during replay")
+    if task["run"]["state"] != "done":
+        raise RuntimeError("photo task ended without completing")
+    return task
+
+
 def j_photo_forge(c):
     tid = c.ok("POST", "/api/tasks", {"goal": "Resize unseen", "mode": "do"})["task"]["id"]
     c.ok("POST", f"/api/tasks/{tid}/files",
@@ -106,6 +122,7 @@ def j_photo_forge(c):
     c.ok("PATCH", f"/api/tasks/{tid}", {"mode": "teach", "params": {"fit": "long", "size": 100, "format": "jpeg",
                                                                      "quality": 0.85, "enlarge": False, "crop": None}})
     done = c.ok("POST", f"/api/tasks/{tid}/batch/start")["task"]
+    done = wait_batch(c, done)
     out = done["outputs"][0]
     assert done["run"]["state"] == "done" and (out["width"], out["height"]) == (100, 50), done
     status, jpeg = c.call("GET", f"/api/tasks/{tid}/outputs/{out['id']}", accept="*/*")
@@ -114,6 +131,7 @@ def j_photo_forge(c):
     rerun = c.ok("POST", f"/api/tiles/{tile['id']}/run",
                  {"files": [{"name": "portrait.png",
                              "data_b64": base64.b64encode(make_png(200, 400, (240, 40, 90))).decode()}]})["task"]
+    rerun = wait_batch(c, rerun)
     r_out = rerun["outputs"][0]
     assert rerun["run"]["state"] == "done" and (r_out["width"], r_out["height"]) == (50, 100), rerun
     return {"task": tid, "output": [out["width"], out["height"]], "tile": tile["id"],

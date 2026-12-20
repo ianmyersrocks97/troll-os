@@ -1,0 +1,33 @@
+[Unit]
+Description=HexGenie hosted application network policy
+After=systemd-sysusers.service nftables.service
+Before=hexgenie-coordinator.service
+
+[Service]
+Type=notify
+User=hxpolicy
+Group=hxpolicy
+UMask=0007
+RuntimeDirectory=hxpolicy
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 -IB /usr/libexec/hexgenie/host-policy.py
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+InaccessiblePaths=-/run/hexgenie -/var/lib/hexgenie -/boot -/etc/rauc
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+LockPersonality=true
+TimeoutStartSec=45
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

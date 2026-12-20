@@ -1,22 +1,36 @@
 {
  "already_in_base": [
-  "initramfs-tools"
+  "initramfs-tools",
+  "kmod"
  ],
  "base_count": 111,
  "base_plan_sha256": "7e43425b58ba965bbd331977b623d4350977b28cb40b0836646f7a1a7946ed22",
- "count": 514,
+ "components": {
+  "main": {
+   "bytes": 9679304,
+   "index": "main/binary-amd64/Packages.xz",
+   "sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+  },
+  "non-free-firmware": {
+   "bytes": 6892,
+   "index": "non-free-firmware/binary-amd64/Packages.xz",
+   "sha256": "a6805dc5ddda1c8038f410f59be9e3442810deb8f499d2a14c2df5cc50bba311"
+  }
+ },
+ "count": 652,
  "gpg_signers": [
   "41587F7DB8C774BCCF131416762F67A0B2C39DE4",
   "4CB50190207B4758A3F73A796ED0E7B82643E131",
   "B8E5F13176D2A7A75220028078DBA3BC47EF2265"
  ],
  "inrelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
- "lock_sha256": "c26dc612f870f45473bb4d26a622627684a598a0a023ad99cc95714608f6cc9d",
+ "lock_sha256": "c5aa9fde19e7a7c56285d78127b932620c6ef70196e3fcf1b614d402dbd0721a",
  "mirror": "https://deb.debian.org/debian/",
  "packages": [
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/acl/acl_2.3.2-2+b1_amd64.deb",
    "installed_kib": 231,
    "name": "acl",
@@ -28,6 +42,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/adduser/adduser_3.152_all.deb",
    "installed_kib": 428,
    "name": "adduser",
@@ -39,6 +54,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/adwaita-icon-theme/adwaita-icon-theme_48.1-1_all.deb",
    "installed_kib": 13448,
    "name": "adwaita-icon-theme",
@@ -50,6 +66,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/alsa-utils/alsa-utils_1.2.14-1_amd64.deb",
    "installed_kib": 2677,
    "name": "alsa-utils",
@@ -61,6 +78,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/apparmor/apparmor_4.1.0-1_amd64.deb",
    "installed_kib": 3068,
    "name": "apparmor",
@@ -72,6 +90,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/apparmor/apparmor-utils_4.1.0-1_all.deb",
    "installed_kib": 568,
    "name": "apparmor-utils",
@@ -83,6 +102,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/at-spi2-core/at-spi2-common_2.56.2-1+deb13u2_all.deb",
    "installed_kib": 1348,
    "name": "at-spi2-common",
@@ -94,6 +114,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/b/bc/bc_1.07.1-4_amd64.deb",
+   "installed_kib": 236,
+   "name": "bc",
+   "section": "math",
+   "sha256": "d055a11f0f9c5f8fe78b31d502c01dfe46ddf9c24f753aaddadaaff95fcc75ad",
+   "size": 103196,
+   "version": "1.07.1-4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/b/bluez/bluez_5.82-1.1_amd64.deb",
+   "installed_kib": 4823,
+   "name": "bluez",
+   "section": "admin",
+   "sha256": "64a680d95abb11cf02f8170b2d57115dbdee4738a6163c2cf25021f546bce8ac",
+   "size": 1407164,
+   "version": "5.82-1.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/b/bubblewrap/bubblewrap_0.12.0-1~deb13u1_amd64.deb",
    "installed_kib": 142,
    "name": "bubblewrap",
@@ -105,6 +150,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/ca-certificates/ca-certificates_20250419+deb13u1_all.deb",
    "installed_kib": 387,
    "name": "ca-certificates",
@@ -116,6 +162,103 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/conmon/conmon_2.1.12-4_amd64.deb",
+   "installed_kib": 173,
+   "name": "conmon",
+   "section": "admin",
+   "sha256": "5de1cc371415dc0a75d988d74b89789a86a6d541de3ccaf2214e548c584d1605",
+   "size": 39508,
+   "version": "2.1.12-4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups/cups-client_2.4.10-3+deb13u2_amd64.deb",
+   "installed_kib": 431,
+   "name": "cups-client",
+   "section": "net",
+   "sha256": "9431e5a740e6fe3f09fa9f4444b520942f5a9540251c24f4e79a0db90123b6af",
+   "size": 163680,
+   "version": "2.4.10-3+deb13u2"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups/cups-common_2.4.10-3+deb13u2_all.deb",
+   "installed_kib": 4242,
+   "name": "cups-common",
+   "section": "net",
+   "sha256": "4d458e43776294f144431bb90d97cc71c09e472b11fd4b99a78435f0635a3f90",
+   "size": 258248,
+   "version": "2.4.10-3+deb13u2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups/cups-core-drivers_2.4.10-3+deb13u2_amd64.deb",
+   "installed_kib": 127,
+   "name": "cups-core-drivers",
+   "section": "net",
+   "sha256": "fb2a5d8971253ebb9e4e4ada4e1781c5e925826e3f278e3814ccfbd9048b7a65",
+   "size": 41108,
+   "version": "2.4.10-3+deb13u2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups/cups-daemon_2.4.10-3+deb13u2_amd64.deb",
+   "installed_kib": 885,
+   "name": "cups-daemon",
+   "section": "net",
+   "sha256": "71e1356326df310c7f9b4e727ef4fafaf1256eb9504277d9a10100b48a42583a",
+   "size": 360392,
+   "version": "2.4.10-3+deb13u2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups-filters/cups-filters-core-drivers_1.28.17-6+deb13u1_amd64.deb",
+   "installed_kib": 683,
+   "name": "cups-filters-core-drivers",
+   "section": "net",
+   "sha256": "99c28c3d80638d07adc9970a6e5fc1ee7bc020a8317f9438549ab4f4348e9efb",
+   "size": 209980,
+   "version": "1.28.17-6+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups/cups-ipp-utils_2.4.10-3+deb13u2_amd64.deb",
+   "installed_kib": 984,
+   "name": "cups-ipp-utils",
+   "section": "net",
+   "sha256": "72dbc630570e0acc72507f96ac72f8e662f6cf830aebeda3af0d07e74e720b22",
+   "size": 238944,
+   "version": "2.4.10-3+deb13u2"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups/cups-server-common_2.4.10-3+deb13u2_all.deb",
+   "installed_kib": 2385,
+   "name": "cups-server-common",
+   "section": "net",
+   "sha256": "524780ece60de8e4aed64793ea118dcb86f3e86516cf03ba4b164950c6cba408",
+   "size": 414656,
+   "version": "2.4.10-3+deb13u2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dbus/dbus_1.16.2-2_amd64.deb",
    "installed_kib": 154,
    "name": "dbus",
@@ -127,6 +270,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dbus/dbus-bin_1.16.2-2_amd64.deb",
    "installed_kib": 190,
    "name": "dbus-bin",
@@ -138,6 +282,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dbus/dbus-daemon_1.16.2-2_amd64.deb",
    "installed_kib": 352,
    "name": "dbus-daemon",
@@ -149,6 +294,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dbus/dbus-session-bus-common_1.16.2-2_all.deb",
    "installed_kib": 80,
    "name": "dbus-session-bus-common",
@@ -160,6 +306,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dbus/dbus-system-bus-common_1.16.2-2_all.deb",
    "installed_kib": 91,
    "name": "dbus-system-bus-common",
@@ -171,6 +318,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dbus/dbus-user-session_1.16.2-2_amd64.deb",
    "installed_kib": 84,
    "name": "dbus-user-session",
@@ -182,6 +330,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dconf/dconf-gsettings-backend_0.40.0-5_amd64.deb",
    "installed_kib": 89,
    "name": "dconf-gsettings-backend",
@@ -193,6 +342,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dconf/dconf-service_0.40.0-5_amd64.deb",
    "installed_kib": 113,
    "name": "dconf-service",
@@ -204,6 +354,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dictionaries-common/dictionaries-common_1.30.10_all.deb",
    "installed_kib": 711,
    "name": "dictionaries-common",
@@ -215,6 +366,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gnupg2/dirmngr_2.4.7-21+deb13u1+b5_amd64.deb",
+   "installed_kib": 967,
+   "name": "dirmngr",
+   "section": "utils",
+   "sha256": "385b4689f43678dbd097ada002ec19733179777ac2a6c0229ae292cae17f0833",
+   "size": 383892,
+   "version": "2.4.7-21+deb13u1+b5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/d/dmidecode/dmidecode_3.6-2_amd64.deb",
+   "installed_kib": 229,
+   "name": "dmidecode",
+   "section": "utils",
+   "sha256": "6ad5a5483752ea05e425e77adc9ccf58ce9da22cca28d8932ea316d641f199d3",
+   "size": 69044,
+   "version": "3.6-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lvm2/dmsetup_1.02.205-2_amd64.deb",
    "installed_kib": 243,
    "name": "dmsetup",
@@ -226,6 +402,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dosfstools/dosfstools_4.2-1.2_amd64.deb",
    "installed_kib": 310,
    "name": "dosfstools",
@@ -237,6 +414,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/e2fsprogs/e2fsprogs_1.47.2-3+b12_amd64.deb",
    "installed_kib": 1537,
    "name": "e2fsprogs",
@@ -248,6 +426,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/emacsen-common/emacsen-common_3.0.8_all.deb",
    "installed_kib": 61,
    "name": "emacsen-common",
@@ -259,6 +438,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/ffmpeg_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 2680,
    "name": "ffmpeg",
@@ -268,8 +448,33 @@
    "version": "7:7.1.5-0+deb13u1"
   },
   {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "non-free-firmware",
+   "filename": "pool/non-free-firmware/f/firmware-sof/firmware-sof-signed_2025.01-1_all.deb",
+   "installed_kib": 35000,
+   "name": "firmware-sof-signed",
+   "section": "non-free-firmware/kernel",
+   "sha256": "3a74157bd612ef9e408b80f09e751274698ecefef77c3e302a6462728cc90797",
+   "size": 1377152,
+   "version": "2025.01-1"
+  },
+  {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/f/flatpak/flatpak_1.16.6-1~deb13u3_amd64.deb",
+   "installed_kib": 8427,
+   "name": "flatpak",
+   "section": "admin",
+   "sha256": "7a66bc94d8357cf378e6cb102c4eec44b33f309405664fc14d953cfe7d121e04",
+   "size": 1557028,
+   "version": "1.16.6-1~deb13u3"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fontconfig/fontconfig_2.15.0-2.3_amd64.deb",
    "installed_kib": 681,
    "name": "fontconfig",
@@ -281,6 +486,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fontconfig/fontconfig-config_2.15.0-2.3_amd64.deb",
    "installed_kib": 533,
    "name": "fontconfig-config",
@@ -292,6 +498,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fonts-dejavu/fonts-dejavu-core_2.37-8_all.deb",
    "installed_kib": 2292,
    "name": "fonts-dejavu-core",
@@ -303,6 +510,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fonts-dejavu/fonts-dejavu-mono_2.37-8_all.deb",
    "installed_kib": 1281,
    "name": "fonts-dejavu-mono",
@@ -314,6 +522,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/foot/foot_1.21.0-2_amd64.deb",
    "installed_kib": 662,
    "name": "foot",
@@ -325,6 +534,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/f/fuse-overlayfs/fuse-overlayfs_1.14-1+b1_amd64.deb",
+   "installed_kib": 118,
+   "name": "fuse-overlayfs",
+   "section": "misc",
+   "sha256": "e796f6f3c6b7dbef0df283f0a7c277d60a97db0e50665199dafbd2e3733ccae0",
+   "size": 44880,
+   "version": "1.14-1+b1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/f/fuse3/fuse3_3.17.2-3_amd64.deb",
+   "installed_kib": 109,
+   "name": "fuse3",
+   "section": "utils",
+   "sha256": "4866550a235224b538a66fcaf95c8a796b6968d21c6f231086e142350b302eea",
+   "size": 41296,
+   "version": "3.17.2-3"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gdisk/gdisk_1.0.10-2_amd64.deb",
    "installed_kib": 940,
    "name": "gdisk",
@@ -336,6 +570,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gettext/gettext-base_0.23.1-2_amd64.deb",
    "installed_kib": 740,
    "name": "gettext-base",
@@ -347,6 +582,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/at-spi2-core/gir1.2-atk-1.0_2.56.2-1+deb13u2_amd64.deb",
    "installed_kib": 102,
    "name": "gir1.2-atk-1.0",
@@ -358,6 +594,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gobject-introspection/gir1.2-freedesktop_1.84.0-1_amd64.deb",
    "installed_kib": 233,
    "name": "gir1.2-freedesktop",
@@ -369,6 +606,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gdk-pixbuf/gir1.2-gdkpixbuf-2.0_2.42.12+dfsg-4+deb13u1_amd64.deb",
    "installed_kib": 44,
    "name": "gir1.2-gdkpixbuf-2.0",
@@ -380,6 +618,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gobject-introspection/gir1.2-girepository-2.0_1.84.0-1_amd64.deb",
    "installed_kib": 106,
    "name": "gir1.2-girepository-2.0",
@@ -391,6 +630,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/glib2.0/gir1.2-glib-2.0_2.84.4-3~deb13u5_amd64.deb",
    "installed_kib": 779,
    "name": "gir1.2-glib-2.0",
@@ -402,6 +642,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gtk+3.0/gir1.2-gtk-3.0_3.24.49-3_amd64.deb",
    "installed_kib": 992,
    "name": "gir1.2-gtk-3.0",
@@ -413,6 +654,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/harfbuzz/gir1.2-harfbuzz-0.0_10.2.0-1+deb13u1_amd64.deb",
    "installed_kib": 190,
    "name": "gir1.2-harfbuzz-0.0",
@@ -424,6 +666,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/webkit2gtk/gir1.2-javascriptcoregtk-4.1_2.52.6-1~deb13u1_amd64.deb",
    "installed_kib": 316,
    "name": "gir1.2-javascriptcoregtk-4.1",
@@ -435,6 +678,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pango1.0/gir1.2-pango-1.0_1.56.3-1_amd64.deb",
    "installed_kib": 136,
    "name": "gir1.2-pango-1.0",
@@ -446,6 +690,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsoup3/gir1.2-soup-3.0_3.6.5-3_amd64.deb",
    "installed_kib": 93,
    "name": "gir1.2-soup-3.0",
@@ -457,6 +702,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/webkit2gtk/gir1.2-webkit2-4.1_2.52.6-1~deb13u1_amd64.deb",
    "installed_kib": 614,
    "name": "gir1.2-webkit2-4.1",
@@ -468,6 +714,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/glib-networking/glib-networking_2.80.1-1_amd64.deb",
    "installed_kib": 205,
    "name": "glib-networking",
@@ -479,6 +726,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/glib-networking/glib-networking-common_2.80.1-1_all.deb",
    "installed_kib": 678,
    "name": "glib-networking-common",
@@ -490,6 +738,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/glib-networking/glib-networking-services_2.80.1-1_amd64.deb",
    "installed_kib": 41,
    "name": "glib-networking-services",
@@ -499,8 +748,105 @@
    "version": "2.80.1-1"
   },
   {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gnupg2/gnupg_2.4.7-21+deb13u1_all.deb",
+   "installed_kib": 468,
+   "name": "gnupg",
+   "section": "utils",
+   "sha256": "e68f0fd24a7a62f1112ae3e442564e134f21040492f11d1aefa7b18de93ebf6e",
+   "size": 417112,
+   "version": "2.4.7-21+deb13u1"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gnupg2/gnupg-l10n_2.4.7-21+deb13u1_all.deb",
+   "installed_kib": 5010,
+   "name": "gnupg-l10n",
+   "section": "localization",
+   "sha256": "65c0b5b06123f81f08cfa9b0be313cbc9cf6255c550d70eabd8b175ce8928a35",
+   "size": 748620,
+   "version": "2.4.7-21+deb13u1"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/golang-github-containers-common/golang-github-containers-common_0.62.2+ds1-2_all.deb",
+   "installed_kib": 108,
+   "name": "golang-github-containers-common",
+   "section": "golang",
+   "sha256": "de4a8a0fe1d55a259b7f615c67a9fe25fb98715fff51d0922bfad73e1045bce1",
+   "size": 46860,
+   "version": "0.62.2+ds1-2"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/golang-github-containers-image/golang-github-containers-image_5.34.2-1_all.deb",
+   "installed_kib": 58,
+   "name": "golang-github-containers-image",
+   "section": "golang",
+   "sha256": "26575641adfd1cdfd4972e2aa2823536d2f4095de873f452f5b12333beff4dec",
+   "size": 37896,
+   "version": "5.34.2-1"
+  },
+  {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gnupg2/gpg_2.4.7-21+deb13u1+b5_amd64.deb",
+   "installed_kib": 1594,
+   "name": "gpg",
+   "section": "utils",
+   "sha256": "3aeedf3d223e5e6aff08f03227af6ce308f4317472609f383350fd2ec20d33ae",
+   "size": 636212,
+   "version": "2.4.7-21+deb13u1+b5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gnupg2/gpg-agent_2.4.7-21+deb13u1+b5_amd64.deb",
+   "installed_kib": 899,
+   "name": "gpg-agent",
+   "section": "utils",
+   "sha256": "ebc440c05dd5c5ba35f0b0035d7653866ce26c47c826ffbb5a3440773f28da03",
+   "size": 271000,
+   "version": "2.4.7-21+deb13u1+b5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gnupg2/gpgconf_2.4.7-21+deb13u1+b5_amd64.deb",
+   "installed_kib": 371,
+   "name": "gpgconf",
+   "section": "utils",
+   "sha256": "14668f3f4847d2544bdff03c2ca8dbdd2fe0ad1bc7ded00941db291954c60f1b",
+   "size": 128880,
+   "version": "2.4.7-21+deb13u1+b5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gnupg2/gpgsm_2.4.7-21+deb13u1+b5_amd64.deb",
+   "installed_kib": 664,
+   "name": "gpgsm",
+   "section": "utils",
+   "sha256": "092f4675a1810ca7b51a1d53595f9e0c3ab65210c15805749e91030769e2301b",
+   "size": 275832,
+   "version": "2.4.7-21+deb13u1+b5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/grim/grim_1.4.0+ds-2+b1_amd64.deb",
    "installed_kib": 50,
    "name": "grim",
@@ -512,6 +858,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/grub2/grub-common_2.12-9+deb13u4_amd64.deb",
    "installed_kib": 17640,
    "name": "grub-common",
@@ -523,6 +870,43 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/grub2/grub-efi-amd64-bin_2.12-9+deb13u4_amd64.deb",
+   "installed_kib": 3306,
+   "name": "grub-efi-amd64-bin",
+   "section": "admin",
+   "sha256": "6c8fc627b5f0886fd785d623bb9a3494bfa44365cfc7186e135601634ada39f4",
+   "size": 1054300,
+   "version": "2.12-9+deb13u4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/grub-efi-amd64-signed/grub-efi-amd64-signed_1+2.12+9+deb13u4_amd64.deb",
+   "installed_kib": 9500,
+   "name": "grub-efi-amd64-signed",
+   "section": "admin",
+   "sha256": "9090ac76b1bb4d009298583c6e5af1e7b2cae8bce96a40d42a271eb2f750b536",
+   "size": 1363612,
+   "version": "1+2.12+9+deb13u4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/grub2/grub-efi-amd64-unsigned_2.12-9+deb13u4_amd64.deb",
+   "installed_kib": 9495,
+   "name": "grub-efi-amd64-unsigned",
+   "section": "admin",
+   "sha256": "191c9f9d3470c01097cdd2ed8e1f46a42bcec6594961c1193299f88631139a80",
+   "size": 1361560,
+   "version": "2.12-9+deb13u4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/grub2/grub-pc-bin_2.12-9+deb13u4_amd64.deb",
    "installed_kib": 3171,
    "name": "grub-pc-bin",
@@ -534,6 +918,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/grub2/grub2-common_2.12-9+deb13u4_amd64.deb",
    "installed_kib": 1404,
    "name": "grub2-common",
@@ -545,6 +930,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gsettings-desktop-schemas/gsettings-desktop-schemas_48.0-1_all.deb",
    "installed_kib": 5689,
    "name": "gsettings-desktop-schemas",
@@ -556,6 +942,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gst-plugins-base1.0/gstreamer1.0-plugins-base_1.26.2-1+deb13u2_amd64.deb",
    "installed_kib": 2606,
    "name": "gstreamer1.0-plugins-base",
@@ -567,6 +954,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gst-plugins-good1.0/gstreamer1.0-plugins-good_1.26.2-1+deb13u2_amd64.deb",
    "installed_kib": 8139,
    "name": "gstreamer1.0-plugins-good",
@@ -578,6 +966,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gtk4/gtk-update-icon-cache_4.18.6+ds-2_amd64.deb",
    "installed_kib": 113,
    "name": "gtk-update-icon-cache",
@@ -589,6 +978,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/hicolor-icon-theme/hicolor-icon-theme_0.18-2_all.deb",
    "installed_kib": 780,
    "name": "hicolor-icon-theme",
@@ -600,6 +990,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/scowl/hunspell-en-us_2020.12.07-4_all.deb",
    "installed_kib": 1565,
    "name": "hunspell-en-us",
@@ -611,6 +1002,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/i/iproute2/iproute2_6.15.0-1_amd64.deb",
    "installed_kib": 3774,
    "name": "iproute2",
@@ -622,6 +1014,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/i/iso-codes/iso-codes_4.18.0-1_all.deb",
    "installed_kib": 23094,
    "name": "iso-codes",
@@ -633,6 +1026,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/i/iw/iw_6.9-1_amd64.deb",
+   "installed_kib": 320,
+   "name": "iw",
+   "section": "net",
+   "sha256": "61c0848fe4c98718f1f1ad7526ae4858d91f85e3139f0e723bed4bc2aa729422",
+   "size": 106300,
+   "version": "6.9-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/aalib/libaa1_1.4p5-51.1+b1_amd64.deb",
    "installed_kib": 151,
    "name": "libaa1",
@@ -644,6 +1050,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/abseil/libabsl20240722_20240722.0-4_amd64.deb",
    "installed_kib": 2561,
    "name": "libabsl20240722",
@@ -655,6 +1062,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/aom/libaom3_3.12.1-1+deb13u1_amd64.deb",
    "installed_kib": 5579,
    "name": "libaom3",
@@ -666,6 +1074,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/a/appstream/libappstream5_1.0.5-1_amd64.deb",
+   "installed_kib": 785,
+   "name": "libappstream5",
+   "section": "libs",
+   "sha256": "532cdb01d8b8bc522719bba46fa61d16f91a3efbad32394466b97d4a69340a7d",
+   "size": 225908,
+   "version": "1.0.5-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/liba/libarchive/libarchive13t64_3.7.4-4+deb13u1_amd64.deb",
    "installed_kib": 881,
    "name": "libarchive13t64",
@@ -677,6 +1098,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/alsa-lib/libasound2-data_1.2.14-1+deb13u1_all.deb",
    "installed_kib": 197,
    "name": "libasound2-data",
@@ -688,6 +1110,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/alsa-lib/libasound2t64_1.2.14-1+deb13u1_amd64.deb",
    "installed_kib": 1265,
    "name": "libasound2t64",
@@ -699,6 +1122,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/aspell/libaspell15_0.60.8.1-4_amd64.deb",
    "installed_kib": 2244,
    "name": "libaspell15",
@@ -710,6 +1134,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/liba/libass/libass9_0.17.3-1+deb13u1_amd64.deb",
    "installed_kib": 286,
    "name": "libass9",
@@ -721,6 +1146,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/liba/libassuan/libassuan9_3.0.2-2_amd64.deb",
+   "installed_kib": 136,
+   "name": "libassuan9",
+   "section": "libs",
+   "sha256": "9d78ef8f016e7f24b5e20d1ce91939fe0f1f897e5f9059793201e930ded7eb8e",
+   "size": 61520,
+   "version": "3.0.2-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/liba/libasyncns/libasyncns0_0.8-6+b5_amd64.deb",
    "installed_kib": 39,
    "name": "libasyncns0",
@@ -732,6 +1170,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/liba/libatasmart/libatasmart4_0.19-5+b2_amd64.deb",
+   "installed_kib": 78,
+   "name": "libatasmart4",
+   "section": "libs",
+   "sha256": "4a24c8d07038fb235f28dc674929a505ea9cbf26679e7ad4d72616a2b6143052",
+   "size": 22720,
+   "version": "0.19-5+b2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/at-spi2-core/libatk-bridge2.0-0t64_2.56.2-1+deb13u2_amd64.deb",
    "installed_kib": 280,
    "name": "libatk-bridge2.0-0t64",
@@ -743,6 +1194,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/at-spi2-core/libatk1.0-0t64_2.56.2-1+deb13u2_amd64.deb",
    "installed_kib": 206,
    "name": "libatk1.0-0t64",
@@ -754,6 +1206,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gcc-14/libatomic1_14.2.0-19_amd64.deb",
    "installed_kib": 45,
    "name": "libatomic1",
@@ -765,6 +1218,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/alsa-lib/libatopology2t64_1.2.14-1+deb13u1_amd64.deb",
    "installed_kib": 141,
    "name": "libatopology2t64",
@@ -776,6 +1230,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/at-spi2-core/libatspi2.0-0t64_2.56.2-1+deb13u2_amd64.deb",
    "installed_kib": 279,
    "name": "libatspi2.0-0t64",
@@ -787,6 +1242,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/avahi/libavahi-client3_0.8-16_amd64.deb",
    "installed_kib": 119,
    "name": "libavahi-client3",
@@ -798,6 +1254,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/avahi/libavahi-common-data_0.8-16_amd64.deb",
    "installed_kib": 760,
    "name": "libavahi-common-data",
@@ -809,6 +1266,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/avahi/libavahi-common3_0.8-16_amd64.deb",
    "installed_kib": 96,
    "name": "libavahi-common3",
@@ -820,6 +1278,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/a/avahi/libavahi-glib1_0.8-16_amd64.deb",
+   "installed_kib": 56,
+   "name": "libavahi-glib1",
+   "section": "libs",
+   "sha256": "b6eb34e6a24c7c82709a0f8dd4f26a1936534a7f1a1050f7cec8d29fc4fa749e",
+   "size": 29888,
+   "version": "0.8-16"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/liba/libavc1394/libavc1394-0_0.5.4-5+b2_amd64.deb",
    "installed_kib": 65,
    "name": "libavc1394-0",
@@ -831,6 +1302,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libavcodec61_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 16613,
    "name": "libavcodec61",
@@ -842,6 +1314,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libavdevice61_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 301,
    "name": "libavdevice61",
@@ -853,6 +1326,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libavfilter10_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 14159,
    "name": "libavfilter10",
@@ -864,6 +1338,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libavformat61_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 3047,
    "name": "libavformat61",
@@ -875,6 +1350,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/liba/libavif/libavif16_1.2.1-1.2_amd64.deb",
    "installed_kib": 288,
    "name": "libavif16",
@@ -886,6 +1362,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libavutil59_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 1252,
    "name": "libavutil59",
@@ -897,6 +1374,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lapack/libblas3_3.12.1-6_amd64.deb",
    "installed_kib": 521,
    "name": "libblas3",
@@ -908,6 +1386,127 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-crypto3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 89,
+   "name": "libblockdev-crypto3",
+   "section": "libs",
+   "sha256": "86780b0696178bd67a5bdb7089716fe0b97ad3a5c1a1f69a0d8924547e41258d",
+   "size": 25892,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-fs3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 135,
+   "name": "libblockdev-fs3",
+   "section": "libs",
+   "sha256": "845bc743e68d47302db6ecc16269b14e7941761f15794449f0928059a7605c9e",
+   "size": 39460,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-loop3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 39,
+   "name": "libblockdev-loop3",
+   "section": "libs",
+   "sha256": "c02a47af34f3b9770b21854a60c960cf3eaddfdef4c00e4fae999f7bf8c3310b",
+   "size": 10592,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-mdraid3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 55,
+   "name": "libblockdev-mdraid3",
+   "section": "libs",
+   "sha256": "647c351033071677ce0298687b670617b2a37213b0b613a3757072802cf83573",
+   "size": 17668,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-nvme3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 72,
+   "name": "libblockdev-nvme3",
+   "section": "libs",
+   "sha256": "e08207c19d706b8ec2f64b338f4f230c52c1b69ad1c7f48929e3e9a5abed9809",
+   "size": 22456,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-part3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 67,
+   "name": "libblockdev-part3",
+   "section": "libs",
+   "sha256": "0b7e5445d8208eaff92614f844a4ed0b39c46b6345f3c1dba8e263032ce8baa5",
+   "size": 20252,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-swap3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 43,
+   "name": "libblockdev-swap3",
+   "section": "libs",
+   "sha256": "a54f7737a3a81019e4a1fd0d91df1b8f1ff1dccd9e1376b21ab1ba667263f11d",
+   "size": 12980,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev-utils3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 60,
+   "name": "libblockdev-utils3",
+   "section": "libs",
+   "sha256": "876bd616f967289028cba030f5c2363baeec0a8d48a79c2367fbbf34157a1c96",
+   "size": 18588,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libblockdev/libblockdev3_3.3.0-2.1_amd64.deb",
+   "installed_kib": 281,
+   "name": "libblockdev3",
+   "section": "libs",
+   "sha256": "3f991a26994007935e64e8373f96a4324cce5c0caaf56e9b7dcc32e7b86d7a07",
+   "size": 47632,
+   "version": "3.3.0-2.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/b/bluez/libbluetooth3_5.82-1.1_amd64.deb",
+   "installed_kib": 268,
+   "name": "libbluetooth3",
+   "section": "libs",
+   "sha256": "36e8ab3e964ae05d2c5282db8cf907f6e03dd5c98d70dfe9639a107eb791ff7e",
+   "size": 101676,
+   "version": "5.82-1.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libb/libbluray/libbluray2_1.3.4-1+b2_amd64.deb",
    "installed_kib": 353,
    "name": "libbluray2",
@@ -919,6 +1518,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libb/libbpf/libbpf1_1.5.0-3_amd64.deb",
    "installed_kib": 452,
    "name": "libbpf1",
@@ -930,6 +1530,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/b/brotli/libbrotli1_1.1.0-2+deb13u1_amd64.deb",
    "installed_kib": 865,
    "name": "libbrotli1",
@@ -941,6 +1542,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libb/libbs2b/libbs2b0_3.1.0+dfsg-8+b1_amd64.deb",
    "installed_kib": 46,
    "name": "libbs2b0",
@@ -950,8 +1552,33 @@
    "version": "3.1.0+dfsg-8+b1"
   },
   {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libbytesize/libbytesize-common_2.11-2_all.deb",
+   "installed_kib": 120,
+   "name": "libbytesize-common",
+   "section": "libs",
+   "sha256": "4e6a6640b24032fdb5c31ce2b061cd4eea039e0fab04e154c5ff62f8dba948c6",
+   "size": 8252,
+   "version": "2.11-2"
+  },
+  {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libb/libbytesize/libbytesize1_2.11-2_amd64.deb",
+   "installed_kib": 46,
+   "name": "libbytesize1",
+   "section": "libs",
+   "sha256": "acf53ed18960a79cd40148f129669c416750988ba005064b65c5539ac89612ab",
+   "size": 12356,
+   "version": "2.11-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libc/libcaca/libcaca0_0.99.beta20-5+deb13u1_amd64.deb",
    "installed_kib": 899,
    "name": "libcaca0",
@@ -963,6 +1590,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/cairo/libcairo-gobject2_1.18.4-1+b1_amd64.deb",
    "installed_kib": 197,
    "name": "libcairo-gobject2",
@@ -974,6 +1602,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/cairo/libcairo2_1.18.4-1+b1_amd64.deb",
    "installed_kib": 1391,
    "name": "libcairo2",
@@ -985,6 +1614,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libc/libcap2/libcap2-bin_2.75-10+deb13u1+b3_amd64.deb",
    "installed_kib": 132,
    "name": "libcap2-bin",
@@ -996,6 +1626,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libc/libcdio-paranoia/libcdio-cdda2t64_10.2+2.0.2-1+b1_amd64.deb",
    "installed_kib": 55,
    "name": "libcdio-cdda2t64",
@@ -1007,6 +1638,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libc/libcdio-paranoia/libcdio-paranoia2t64_10.2+2.0.2-1+b1_amd64.deb",
    "installed_kib": 55,
    "name": "libcdio-paranoia2t64",
@@ -1018,6 +1650,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libc/libcdio/libcdio19t64_2.2.0-4.1~deb13u1_amd64.deb",
    "installed_kib": 191,
    "name": "libcdio19t64",
@@ -1029,6 +1662,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/cdparanoia/libcdparanoia0_3.10.2+debian-14+b1_amd64.deb",
    "installed_kib": 130,
    "name": "libcdparanoia0",
@@ -1040,6 +1674,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/chromaprint/libchromaprint1_1.5.1-7_amd64.deb",
    "installed_kib": 113,
    "name": "libchromaprint1",
@@ -1051,6 +1686,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/cjson/libcjson1_1.7.18-3.1+deb13u1_amd64.deb",
    "installed_kib": 86,
    "name": "libcjson1",
@@ -1062,6 +1698,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libc/libcloudproviders/libcloudproviders0_0.3.6-2_amd64.deb",
    "installed_kib": 116,
    "name": "libcloudproviders0",
@@ -1073,6 +1710,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/codec2/libcodec2-1.2_1.2.0-3_amd64.deb",
    "installed_kib": 16506,
    "name": "libcodec2-1.2",
@@ -1084,6 +1722,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/colord/libcolord2_1.4.7-3_amd64.deb",
    "installed_kib": 625,
    "name": "libcolord2",
@@ -1095,6 +1734,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/e2fsprogs/libcom-err2_1.47.2-3+b12_amd64.deb",
    "installed_kib": 64,
    "name": "libcom-err2",
@@ -1106,6 +1746,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libc/libconfig/libconfig++11_1.7.3-2_amd64.deb",
    "installed_kib": 135,
    "name": "libconfig++11",
@@ -1117,6 +1758,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cryptsetup/libcryptsetup12_2.7.5-2_amd64.deb",
+   "installed_kib": 652,
+   "name": "libcryptsetup12",
+   "section": "libs",
+   "sha256": "84f6596296c346c1c8f6bb16b0d4d485215b7a23a23ff21e9c28e35822d45a7b",
+   "size": 254056,
+   "version": "2:2.7.5-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/cups/libcups2t64_2.4.10-3+deb13u2_amd64.deb",
    "installed_kib": 700,
    "name": "libcups2t64",
@@ -1128,6 +1782,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/c/cups-filters/libcupsfilters1t64_1.28.17-6+deb13u1_amd64.deb",
+   "installed_kib": 318,
+   "name": "libcupsfilters1t64",
+   "section": "libs",
+   "sha256": "459a86eb88be92fe0afd8c2eb392335b426c65bcf0432a01a813cc0508e25024",
+   "size": 126528,
+   "version": "1.28.17-6+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/curl/libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb",
    "installed_kib": 997,
    "name": "libcurl3t64-gnutls",
@@ -1139,6 +1806,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/curl/libcurl4t64_8.14.1-2+deb13u7_amd64.deb",
    "installed_kib": 1013,
    "name": "libcurl4t64",
@@ -1150,6 +1818,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdatrie/libdatrie1_0.2.13-3+b1_amd64.deb",
    "installed_kib": 77,
    "name": "libdatrie1",
@@ -1161,6 +1830,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dav1d/libdav1d7_1.5.1-1_amd64.deb",
    "installed_kib": 1730,
    "name": "libdav1d7",
@@ -1172,6 +1842,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dbus/libdbus-1-3_1.16.2-2_amd64.deb",
    "installed_kib": 445,
    "name": "libdbus-1-3",
@@ -1183,6 +1854,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdc1394/libdc1394-25_2.2.6-5_amd64.deb",
    "installed_kib": 280,
    "name": "libdc1394-25",
@@ -1194,6 +1866,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dconf/libdconf1_0.40.0-5_amd64.deb",
    "installed_kib": 112,
    "name": "libdconf1",
@@ -1205,6 +1878,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdecor-0/libdecor-0-0_0.2.2-2_amd64.deb",
    "installed_kib": 62,
    "name": "libdecor-0-0",
@@ -1216,6 +1890,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdeflate/libdeflate0_1.23-2_amd64.deb",
    "installed_kib": 102,
    "name": "libdeflate0",
@@ -1227,6 +1902,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lvm2/libdevmapper1.02.1_1.02.205-2_amd64.deb",
    "installed_kib": 481,
    "name": "libdevmapper1.02.1",
@@ -1238,6 +1914,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdisplay-info/libdisplay-info2_0.2.0-2_amd64.deb",
    "installed_kib": 251,
    "name": "libdisplay-info2",
@@ -1249,6 +1926,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdrm/libdrm-amdgpu1_2.4.124-2_amd64.deb",
    "installed_kib": 81,
    "name": "libdrm-amdgpu1",
@@ -1260,6 +1938,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdrm/libdrm-common_2.4.124-2_all.deb",
    "installed_kib": 45,
    "name": "libdrm-common",
@@ -1271,6 +1950,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdrm/libdrm-intel1_2.4.124-2_amd64.deb",
    "installed_kib": 182,
    "name": "libdrm-intel1",
@@ -1282,6 +1962,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdrm/libdrm2_2.4.124-2_amd64.deb",
    "installed_kib": 128,
    "name": "libdrm2",
@@ -1293,6 +1974,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/duktape/libduktape207_2.7.0-2+b2_amd64.deb",
    "installed_kib": 319,
    "name": "libduktape207",
@@ -1304,6 +1986,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdv/libdv4t64_1.0.0-17.1+b1_amd64.deb",
    "installed_kib": 181,
    "name": "libdv4t64",
@@ -1315,6 +1998,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdvdnav/libdvdnav4_6.1.1-3+b1_amd64.deb",
    "installed_kib": 132,
    "name": "libdvdnav4",
@@ -1326,6 +2010,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libd/libdvdread/libdvdread8t64_6.1.3-2_amd64.deb",
    "installed_kib": 191,
    "name": "libdvdread8t64",
@@ -1337,6 +2022,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/e/elfutils/libdw1t64_0.192-4_amd64.deb",
+   "installed_kib": 789,
+   "name": "libdw1t64",
+   "section": "libs",
+   "sha256": "6b41d3895b40eff429dd8013f0c13b6e26371a26491f414dbf66ba86c4c2c3f1",
+   "size": 254872,
+   "version": "0.192-4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libe/libebur128/libebur128-1_1.2.6-1+b2_amd64.deb",
    "installed_kib": 48,
    "name": "libebur128-1",
@@ -1348,6 +2046,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libe/libedit/libedit2_3.1-20250104-1_amd64.deb",
    "installed_kib": 262,
    "name": "libedit2",
@@ -1359,6 +2058,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/efivar/libefiboot1t64_38-3.1+deb13u1_amd64.deb",
    "installed_kib": 137,
    "name": "libefiboot1t64",
@@ -1370,6 +2070,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/efivar/libefivar1t64_38-3.1+deb13u1_amd64.deb",
    "installed_kib": 226,
    "name": "libefivar1t64",
@@ -1381,6 +2082,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mesa/libegl-mesa0_25.0.7-2+deb13u1_amd64.deb",
    "installed_kib": 414,
    "name": "libegl-mesa0",
@@ -1392,6 +2094,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libglvnd/libegl1_1.7.0-1+b2_amd64.deb",
    "installed_kib": 116,
    "name": "libegl1",
@@ -1403,6 +2106,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/elfutils/libelf1t64_0.192-4_amd64.deb",
    "installed_kib": 1228,
    "name": "libelf1t64",
@@ -1414,6 +2118,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/enchant-2/libenchant-2-2_2.8.2+dfsg1-3_amd64.deb",
    "installed_kib": 225,
    "name": "libenchant-2-2",
@@ -1425,6 +2130,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libe/libepoxy/libepoxy0_1.5.10-2_amd64.deb",
    "installed_kib": 1363,
    "name": "libepoxy0",
@@ -1436,6 +2142,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libe/libevdev/libevdev2_1.13.4+dfsg-1_amd64.deb",
    "installed_kib": 138,
    "name": "libevdev2",
@@ -1447,6 +2154,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libe/libexif/libexif12_0.6.25-1+deb13u1_amd64.deb",
+   "installed_kib": 2858,
+   "name": "libexif12",
+   "section": "libs",
+   "sha256": "74ff427590c93278da9125363e60b532b5cfca0eb6d649b75712dc5e2325c1db",
+   "size": 422668,
+   "version": "0.6.25-1+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/e2fsprogs/libext2fs2t64_1.47.2-3+b12_amd64.deb",
    "installed_kib": 557,
    "name": "libext2fs2t64",
@@ -1458,6 +2178,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fcft/libfcft4t64_3.3.1-1_amd64.deb",
    "installed_kib": 162,
    "name": "libfcft4t64",
@@ -1469,6 +2190,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/u/util-linux/libfdisk1_2.41.5-0+deb13u1_amd64.deb",
    "installed_kib": 588,
    "name": "libfdisk1",
@@ -1480,6 +2202,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libf/libffado/libffado2_2.4.9-2_amd64.deb",
    "installed_kib": 2574,
    "name": "libffado2",
@@ -1491,6 +2214,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fftw3/libfftw3-double3_3.3.10-2+b1_amd64.deb",
    "installed_kib": 2304,
    "name": "libfftw3-double3",
@@ -1502,6 +2226,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fftw3/libfftw3-single3_3.3.10-2+b1_amd64.deb",
    "installed_kib": 2388,
    "name": "libfftw3-single3",
@@ -1513,6 +2238,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/flac/libflac14_1.5.0+ds-2_amd64.deb",
    "installed_kib": 479,
    "name": "libflac14",
@@ -1524,6 +2250,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/flite/libflite1_2.2-7_amd64.deb",
    "installed_kib": 27558,
    "name": "libflite1",
@@ -1535,6 +2262,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fontconfig/libfontconfig1_2.15.0-2.3_amd64.deb",
    "installed_kib": 592,
    "name": "libfontconfig1",
@@ -1546,6 +2274,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libf/libfontenc/libfontenc1_1.1.8-1+b2_amd64.deb",
+   "installed_kib": 59,
+   "name": "libfontenc1",
+   "section": "libs",
+   "sha256": "49f7330e1bbe3f48946fee5c07870df660374f9f77b378840d6edf1a3b3444cd",
+   "size": 23328,
+   "version": "1:1.1.8-1+b2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libf/libfreeaptx/libfreeaptx0_0.2.2-1_amd64.deb",
+   "installed_kib": 42,
+   "name": "libfreeaptx0",
+   "section": "libs",
+   "sha256": "1c4587ba1a8dbbf476db81b37b5e5ca19702c65a90aa895e15b0ab86f75fe143",
+   "size": 12324,
+   "version": "0.2.2-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/freetype/libfreetype6_2.13.3+dfsg-1+deb13u2_amd64.deb",
    "installed_kib": 963,
    "name": "libfreetype6",
@@ -1557,6 +2310,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fribidi/libfribidi0_1.0.16-1_amd64.deb",
    "installed_kib": 146,
    "name": "libfribidi0",
@@ -1568,6 +2322,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fuse3/libfuse3-4_3.17.2-3_amd64.deb",
    "installed_kib": 325,
    "name": "libfuse3-4",
@@ -1579,6 +2334,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libgav1/libgav1-1_0.19.0-3+b1_amd64.deb",
    "installed_kib": 1154,
    "name": "libgav1-1",
@@ -1590,6 +2346,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mesa/libgbm1_25.0.7-2+deb13u1_amd64.deb",
    "installed_kib": 128,
    "name": "libgbm1",
@@ -1601,6 +2358,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libgcrypt20/libgcrypt20_1.11.0-7+deb13u1_amd64.deb",
    "installed_kib": 1999,
    "name": "libgcrypt20",
@@ -1612,6 +2370,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gdk-pixbuf/libgdk-pixbuf-2.0-0_2.42.12+dfsg-4+deb13u1_amd64.deb",
    "installed_kib": 486,
    "name": "libgdk-pixbuf-2.0-0",
@@ -1623,6 +2382,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gdk-pixbuf/libgdk-pixbuf2.0-common_2.42.12+dfsg-4+deb13u1_all.deb",
    "installed_kib": 2552,
    "name": "libgdk-pixbuf2.0-common",
@@ -1634,6 +2394,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gcc-14/libgfortran5_14.2.0-19_amd64.deb",
    "installed_kib": 3152,
    "name": "libgfortran5",
@@ -1645,6 +2406,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/giflib/libgif7_5.2.2-1+deb13u1_amd64.deb",
    "installed_kib": 85,
    "name": "libgif7",
@@ -1656,6 +2418,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gobject-introspection/libgirepository-1.0-1_1.84.0-1_amd64.deb",
    "installed_kib": 322,
    "name": "libgirepository-1.0-1",
@@ -1667,6 +2430,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libglvnd/libgl1_1.7.0-1+b2_amd64.deb",
    "installed_kib": 653,
    "name": "libgl1",
@@ -1678,6 +2442,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mesa/libgl1-mesa-dri_25.0.7-2+deb13u1_amd64.deb",
    "installed_kib": 241,
    "name": "libgl1-mesa-dri",
@@ -1689,6 +2454,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libglvnd/libgles2_1.7.0-1+b2_amd64.deb",
    "installed_kib": 106,
    "name": "libgles2",
@@ -1700,6 +2466,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/glib2.0/libglib2.0-0t64_2.84.4-3~deb13u5_amd64.deb",
    "installed_kib": 4449,
    "name": "libglib2.0-0t64",
@@ -1711,6 +2478,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/glibmm2.4/libglibmm-2.4-1t64_2.66.8-1_amd64.deb",
    "installed_kib": 2917,
    "name": "libglibmm-2.4-1t64",
@@ -1722,6 +2490,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libglvnd/libglvnd0_1.7.0-1+b2_amd64.deb",
    "installed_kib": 733,
    "name": "libglvnd0",
@@ -1733,6 +2502,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mesa/libglx-mesa0_25.0.7-2+deb13u1_amd64.deb",
    "installed_kib": 516,
    "name": "libglx-mesa0",
@@ -1744,6 +2514,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libglvnd/libglx0_1.7.0-1+b2_amd64.deb",
    "installed_kib": 163,
    "name": "libglx0",
@@ -1755,6 +2526,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/game-music-emu/libgme0_0.6.3-7+b2_amd64.deb",
    "installed_kib": 343,
    "name": "libgme0",
@@ -1766,6 +2538,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gnutls28/libgnutls30t64_3.8.9-3+deb13u4_amd64.deb",
    "installed_kib": 3504,
    "name": "libgnutls30t64",
@@ -1777,6 +2550,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gcc-14/libgomp1_14.2.0-19_amd64.deb",
    "installed_kib": 368,
    "name": "libgomp1",
@@ -1788,6 +2562,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libgpg-error/libgpg-error0_1.51-4_amd64.deb",
    "installed_kib": 208,
    "name": "libgpg-error0",
@@ -1799,6 +2574,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gpgme1.0/libgpgme11t64_1.24.2-3_amd64.deb",
+   "installed_kib": 593,
+   "name": "libgpgme11t64",
+   "section": "libs",
+   "sha256": "6650203af59ccf73b22cd6904fb179a799cb70d62885b19ae725c0655c04241c",
+   "size": 345612,
+   "version": "1.24.2-3"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/g/gpgme1.0/libgpgmepp6t64_1.24.2-3_amd64.deb",
+   "installed_kib": 690,
+   "name": "libgpgmepp6t64",
+   "section": "libs",
+   "sha256": "81860c69f1480af6969de16845e2091dba9fca1e33732411e28437ea62e1a625",
+   "size": 340548,
+   "version": "1.24.2-3"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gpm/libgpm2_1.20.7-11+b2_amd64.deb",
    "installed_kib": 45,
    "name": "libgpm2",
@@ -1810,6 +2610,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/graphite2/libgraphite2-3_1.3.14-2+deb13u1_amd64.deb",
    "installed_kib": 191,
    "name": "libgraphite2-3",
@@ -1821,6 +2622,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libgsm/libgsm1_1.0.22-1+b2_amd64.deb",
    "installed_kib": 90,
    "name": "libgsm1",
@@ -1832,6 +2634,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/k/krb5/libgssapi-krb5-2_1.21.3-5+deb13u1_amd64.deb",
    "installed_kib": 434,
    "name": "libgssapi-krb5-2",
@@ -1843,6 +2646,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gst-plugins-base1.0/libgstreamer-gl1.0-0_1.26.2-1+deb13u2_amd64.deb",
    "installed_kib": 761,
    "name": "libgstreamer-gl1.0-0",
@@ -1854,6 +2658,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gst-plugins-base1.0/libgstreamer-plugins-base1.0-0_1.26.2-1+deb13u2_amd64.deb",
    "installed_kib": 3681,
    "name": "libgstreamer-plugins-base1.0-0",
@@ -1865,6 +2670,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gstreamer1.0/libgstreamer1.0-0_1.26.2-2_amd64.deb",
    "installed_kib": 5186,
    "name": "libgstreamer1.0-0",
@@ -1876,6 +2682,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gtk+3.0/libgtk-3-0t64_3.24.49-3_amd64.deb",
    "installed_kib": 10029,
    "name": "libgtk-3-0t64",
@@ -1887,6 +2694,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/g/gtk+3.0/libgtk-3-common_3.24.49-3_all.deb",
    "installed_kib": 30916,
    "name": "libgtk-3-common",
@@ -1898,6 +2706,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libg/libgudev/libgudev-1.0-0_238-6_amd64.deb",
    "installed_kib": 64,
    "name": "libgudev-1.0-0",
@@ -1909,6 +2718,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/harfbuzz/libharfbuzz-gobject0_10.2.0-1+deb13u1_amd64.deb",
    "installed_kib": 171,
    "name": "libharfbuzz-gobject0",
@@ -1920,6 +2730,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/harfbuzz/libharfbuzz-icu0_10.2.0-1+deb13u1_amd64.deb",
    "installed_kib": 61,
    "name": "libharfbuzz-icu0",
@@ -1931,6 +2742,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/harfbuzz/libharfbuzz0b_10.2.0-1+deb13u1_amd64.deb",
    "installed_kib": 1346,
    "name": "libharfbuzz0b",
@@ -1942,6 +2754,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/hidapi/libhidapi-hidraw0_0.14.0-1+b2_amd64.deb",
    "installed_kib": 49,
    "name": "libhidapi-hidraw0",
@@ -1953,6 +2766,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/hunspell/libhunspell-1.7-0_1.7.2+really1.7.2-10+b4_amd64.deb",
    "installed_kib": 856,
    "name": "libhunspell-1.7-0",
@@ -1964,6 +2778,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/hwloc/libhwloc15_2.12.0-4_amd64.deb",
    "installed_kib": 419,
    "name": "libhwloc15",
@@ -1975,6 +2790,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/highway/libhwy1t64_1.2.0-2+b2_amd64.deb",
    "installed_kib": 4747,
    "name": "libhwy1t64",
@@ -1986,6 +2802,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/hyphen/libhyphen0_2.8.8-7+b2_amd64.deb",
    "installed_kib": 81,
    "name": "libhyphen0",
@@ -1997,6 +2814,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libi/libice/libice6_1.1.1-1_amd64.deb",
+   "installed_kib": 142,
+   "name": "libice6",
+   "section": "libs",
+   "sha256": "38185997162793b5dfb768644badc57852879784a2f9d83c6c4e47efa5e36698",
+   "size": 65376,
+   "version": "2:1.1.1-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/i/icu/libicu76_76.1-4_amd64.deb",
    "installed_kib": 37371,
    "name": "libicu76",
@@ -2008,6 +2838,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libi/libidn2/libidn2-0_2.3.8-2_amd64.deb",
    "installed_kib": 446,
    "name": "libidn2-0",
@@ -2019,6 +2850,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libi/libiec61883/libiec61883-0_1.2.0-7_amd64.deb",
    "installed_kib": 82,
    "name": "libiec61883-0",
@@ -2030,6 +2862,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libi/libimagequant/libimagequant0_2.18.0-1+b2_amd64.deb",
    "installed_kib": 91,
    "name": "libimagequant0",
@@ -2041,6 +2874,43 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libi/libimobiledevice/libimobiledevice-1.0-6_1.3.0+git20250228-2_amd64.deb",
+   "installed_kib": 330,
+   "name": "libimobiledevice-1.0-6",
+   "section": "libs",
+   "sha256": "92424711dc32b9f537d744efe813e21079134b0a89899bd2c0ba44ed0e0f529c",
+   "size": 134628,
+   "version": "1.3.0+git20250228-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libi/libimobiledevice-glue/libimobiledevice-glue-1.0-0_1.3.1-1_amd64.deb",
+   "installed_kib": 97,
+   "name": "libimobiledevice-glue-1.0-0",
+   "section": "libs",
+   "sha256": "f8741f861fcf9d84c31cfa1c0b9fb6dee2d03ebb8948b846ea3e640f395f41c3",
+   "size": 31048,
+   "version": "1.3.1-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libi/libinih/libinih1_59-1_amd64.deb",
+   "installed_kib": 29,
+   "name": "libinih1",
+   "section": "libs",
+   "sha256": "22e51939acb45906a57851508290782a2a704fce5208e213e951268b3c799c4a",
+   "size": 6808,
+   "version": "59-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libi/libinput/libinput-bin_1.28.1-1+deb13u1_amd64.deb",
    "installed_kib": 165,
    "name": "libinput-bin",
@@ -2052,6 +2922,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libi/libinput/libinput10_1.28.1-1+deb13u1_amd64.deb",
    "installed_kib": 426,
    "name": "libinput10",
@@ -2063,6 +2934,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/j/jackd2/libjack-jackd2-0_1.9.22~dfsg-4_amd64.deb",
    "installed_kib": 1165,
    "name": "libjack-jackd2-0",
@@ -2074,6 +2946,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/j/jansson/libjansson4_2.14-2+b3_amd64.deb",
+   "installed_kib": 100,
+   "name": "libjansson4",
+   "section": "libs",
+   "sha256": "60707a62fe6c1228c3389b12a13ca4efd76defc5532473e547a29e99cf7d2a6e",
+   "size": 39792,
+   "version": "2.14-2+b3"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/webkit2gtk/libjavascriptcoregtk-4.1-0_2.52.6-1~deb13u1_amd64.deb",
    "installed_kib": 31958,
    "name": "libjavascriptcoregtk-4.1-0",
@@ -2085,6 +2970,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/j/jbigkit/libjbig0_2.1-6.1+b2_amd64.deb",
    "installed_kib": 85,
    "name": "libjbig0",
@@ -2096,6 +2982,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libj/libjpeg-turbo/libjpeg62-turbo_2.1.5-4_amd64.deb",
    "installed_kib": 694,
    "name": "libjpeg62-turbo",
@@ -2107,6 +2994,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/j/json-c/libjson-c5_0.18+ds-1_amd64.deb",
    "installed_kib": 112,
    "name": "libjson-c5",
@@ -2118,6 +3006,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/j/json-glib/libjson-glib-1.0-0_1.10.6+ds-2_amd64.deb",
    "installed_kib": 205,
    "name": "libjson-glib-1.0-0",
@@ -2129,6 +3018,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/j/json-glib/libjson-glib-1.0-common_1.10.6+ds-2_all.deb",
    "installed_kib": 519,
    "name": "libjson-glib-1.0-common",
@@ -2140,6 +3030,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/j/jpeg-xl/libjxl0.11_0.11.2-0.1~deb13u3_amd64.deb",
    "installed_kib": 3643,
    "name": "libjxl0.11",
@@ -2151,6 +3042,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/k/krb5/libk5crypto3_1.21.3-5+deb13u1_amd64.deb",
    "installed_kib": 266,
    "name": "libk5crypto3",
@@ -2162,6 +3054,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/k/keyutils/libkeyutils1_1.6.3-6_amd64.deb",
    "installed_kib": 41,
    "name": "libkeyutils1",
@@ -2173,6 +3066,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/k/krb5/libkrb5-3_1.21.3-5+deb13u1_amd64.deb",
    "installed_kib": 1074,
    "name": "libkrb5-3",
@@ -2184,6 +3078,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/k/krb5/libkrb5support0_1.21.3-5+deb13u1_amd64.deb",
    "installed_kib": 137,
    "name": "libkrb5support0",
@@ -2195,6 +3090,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libk/libksba/libksba8_1.6.7-2+b1_amd64.deb",
+   "installed_kib": 330,
+   "name": "libksba8",
+   "section": "libs",
+   "sha256": "45bc1bfaf41a5e1136b1c1f58c495a950888da33a617de24202f3568e45b9572",
+   "size": 136048,
+   "version": "1.6.7-2+b1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lapack/liblapack3_3.12.1-6_amd64.deb",
    "installed_kib": 7453,
    "name": "liblapack3",
@@ -2206,6 +3114,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libl/liblc3/liblc3-1_1.1.3+dfsg-1_amd64.deb",
+   "installed_kib": 172,
+   "name": "liblc3-1",
+   "section": "libs",
+   "sha256": "f651ec05a34bc119e1c9dacfee332cdf085b98a2c164fe7cfd551a3cb8c48dfb",
+   "size": 82712,
+   "version": "1.1.3+dfsg-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lcms2/liblcms2-2_2.16-2+deb13u2_amd64.deb",
    "installed_kib": 454,
    "name": "liblcms2-2",
@@ -2217,6 +3138,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libl/libldac/libldacbt-abr2_2.0.2.3+git20200429+ed310a0-5_amd64.deb",
+   "installed_kib": 29,
+   "name": "libldacbt-abr2",
+   "section": "libs",
+   "sha256": "de510189da10d7f6299f8d393c17e9021435615d09fbd9c0086d18a60891f009",
+   "size": 5292,
+   "version": "2.0.2.3+git20200429+ed310a0-5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libl/libldac/libldacbt-enc2_2.0.2.3+git20200429+ed310a0-5_amd64.deb",
+   "installed_kib": 66,
+   "name": "libldacbt-enc2",
+   "section": "libs",
+   "sha256": "f33e7d5cbb5df5ea7e4f19132ec500e6765bb541481ad60923c6e978a553616d",
+   "size": 25204,
+   "version": "2.0.2.3+git20200429+ed310a0-5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/openldap/libldap2_2.6.10+dfsg-1_amd64.deb",
    "installed_kib": 576,
    "name": "libldap2",
@@ -2228,6 +3174,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/leptonlib/libleptonica6_1.84.1-4_amd64.deb",
    "installed_kib": 2891,
    "name": "libleptonica6",
@@ -2239,6 +3186,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lerc/liblerc4_4.0.0+ds-5_amd64.deb",
    "installed_kib": 603,
    "name": "liblerc4",
@@ -2250,6 +3198,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libl/libliftoff/libliftoff0_0.5.0-1.1_amd64.deb",
    "installed_kib": 50,
    "name": "libliftoff0",
@@ -2261,6 +3210,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lilv/liblilv-0-0_0.24.26-1_amd64.deb",
    "installed_kib": 122,
    "name": "liblilv-0-0",
@@ -2272,6 +3222,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/llvm-toolchain-19/libllvm19_19.1.7-3+b1_amd64.deb",
    "installed_kib": 126696,
    "name": "libllvm19",
@@ -2283,6 +3234,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lua5.4/liblua5.4-0_5.4.7-1+b2_amd64.deb",
    "installed_kib": 580,
    "name": "liblua5.4-0",
@@ -2294,6 +3246,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lzo2/liblzo2-2_2.10-3+b1_amd64.deb",
    "installed_kib": 173,
    "name": "liblzo2-2",
@@ -2305,6 +3258,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/m/malcontent/libmalcontent-0-0_0.13.0-2+deb13u1_amd64.deb",
+   "installed_kib": 78,
+   "name": "libmalcontent-0-0",
+   "section": "libs",
+   "sha256": "b75e27a22a3a23aac0adc1e46ec8c927ac60e32df90a0c2d9ac6f5b759ca97d1",
+   "size": 22480,
+   "version": "0.13.0-2+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libm/libmanette/libmanette-0.2-0_0.2.12-1_amd64.deb",
    "installed_kib": 325,
    "name": "libmanette-0.2-0",
@@ -2316,6 +3282,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mbedtls/libmbedcrypto16_3.6.6-0.1~deb13u1_amd64.deb",
    "installed_kib": 776,
    "name": "libmbedcrypto16",
@@ -2327,6 +3294,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/m/modemmanager/libmm-glib0_1.24.0-1+deb13u1_amd64.deb",
+   "installed_kib": 1361,
+   "name": "libmm-glib0",
+   "section": "libs",
+   "sha256": "7443ef1adddf02956be3ab9f4003a0e4f60bf167e92243594bcbdd7e06af0a82",
+   "size": 244528,
+   "version": "1.24.0-1+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libm/libmnl/libmnl0_1.0.5-3_amd64.deb",
    "installed_kib": 45,
    "name": "libmnl0",
@@ -2338,6 +3318,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lame/libmp3lame0_3.100-6+b3_amd64.deb",
    "installed_kib": 548,
    "name": "libmp3lame0",
@@ -2349,6 +3330,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/m/mpfr4/libmpfr6_4.2.2-1_amd64.deb",
+   "installed_kib": 1225,
+   "name": "libmpfr6",
+   "section": "libs",
+   "sha256": "75dddce11dabc7fc543712c33dc27b7f2ee66a111763eb5eac654d010b42cd92",
+   "size": 729320,
+   "version": "4.2.2-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mpg123/libmpg123-0t64_1.32.10-1+deb13u1_amd64.deb",
    "installed_kib": 397,
    "name": "libmpg123-0t64",
@@ -2360,6 +3354,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mtdev/libmtdev1t64_1.1.7-1_amd64.deb",
    "installed_kib": 56,
    "name": "libmtdev1t64",
@@ -2371,6 +3366,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libm/libmysofa/libmysofa1_1.3.3+dfsg-1_amd64.deb",
    "installed_kib": 1267,
    "name": "libmysofa1",
@@ -2382,6 +3378,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/ncurses/libncurses6_6.5+20250216-2_amd64.deb",
    "installed_kib": 342,
    "name": "libncurses6",
@@ -2393,6 +3390,55 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libn/libndp/libndp0_1.9-1+b1_amd64.deb",
+   "installed_kib": 50,
+   "name": "libndp0",
+   "section": "libs",
+   "sha256": "0fb30f4ea50198ead2a49d594b0951c455ac351051cb7dd7d2df5ce3e6d4954d",
+   "size": 12764,
+   "version": "1.9-1+b1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/newt/libnewt0.52_0.52.25-1_amd64.deb",
+   "installed_kib": 365,
+   "name": "libnewt0.52",
+   "section": "libs",
+   "sha256": "083faa786377345d00669886b50eb4b3767d572518a668e94cda1ae34d027d28",
+   "size": 60040,
+   "version": "0.52.25-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/nftables/libnftables1_1.1.3-1_amd64.deb",
+   "installed_kib": 1054,
+   "name": "libnftables1",
+   "section": "libs",
+   "sha256": "c7cbee3dce8452ae5c3c4269f6f52e96b896d36a46ea3c490e0e11e8ff359896",
+   "size": 332448,
+   "version": "1.1.3-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libn/libnftnl/libnftnl11_1.2.9-1_amd64.deb",
+   "installed_kib": 244,
+   "name": "libnftnl11",
+   "section": "libs",
+   "sha256": "1b3eae46bfb9c6ab44e404797fb45278045f926d73974a84097ad47a3e27d983",
+   "size": 65012,
+   "version": "1.2.9-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/nghttp2/libnghttp2-14_1.64.0-1.1+deb13u2_amd64.deb",
    "installed_kib": 229,
    "name": "libnghttp2-14",
@@ -2404,6 +3450,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/nghttp3/libnghttp3-9_1.8.0-1_amd64.deb",
    "installed_kib": 201,
    "name": "libnghttp3-9",
@@ -2415,6 +3462,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/ngtcp2/libngtcp2-16_1.11.0-1+deb13u1_amd64.deb",
    "installed_kib": 335,
    "name": "libngtcp2-16",
@@ -2426,6 +3474,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/ngtcp2/libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_amd64.deb",
    "installed_kib": 80,
    "name": "libngtcp2-crypto-gnutls8",
@@ -2437,6 +3486,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libn/libnl3/libnl-3-200_3.7.0-2_amd64.deb",
    "installed_kib": 180,
    "name": "libnl-3-200",
@@ -2448,6 +3498,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libn/libnl3/libnl-genl-3-200_3.7.0-2_amd64.deb",
    "installed_kib": 53,
    "name": "libnl-genl-3-200",
@@ -2459,6 +3510,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libn/libnl3/libnl-route-3-200_3.7.0-2_amd64.deb",
+   "installed_kib": 648,
+   "name": "libnl-route-3-200",
+   "section": "libs",
+   "sha256": "1c8c95542688996cff8e954583642b10a3bd78b69954f565fda62144c2bc3897",
+   "size": 181704,
+   "version": "3.7.0-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/network-manager/libnm0_1.52.1-1_amd64.deb",
+   "installed_kib": 1596,
+   "name": "libnm0",
+   "section": "libs",
+   "sha256": "6d394ef5bf05c82e10abc5a79c96f9aeb5719601212a9728b43c006e4d4ad146",
+   "size": 458548,
+   "version": "1.52.1-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/norm/libnorm1t64_1.5.9+dfsg-3.1+b2_amd64.deb",
    "installed_kib": 513,
    "name": "libnorm1t64",
@@ -2470,6 +3546,55 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/npth/libnpth0t64_1.8-3_amd64.deb",
+   "installed_kib": 57,
+   "name": "libnpth0t64",
+   "section": "libs",
+   "sha256": "37d489976ef91ca0165a7789a7a7ac5923ee3cfadf316ac3e87582e15d0523d7",
+   "size": 23248,
+   "version": "1.8-3"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/nspr/libnspr4_4.36-1_amd64.deb",
+   "installed_kib": 321,
+   "name": "libnspr4",
+   "section": "libs",
+   "sha256": "87fc2039ee89cff2b8010fa9535706b1def40031acfc52bf12197dcb3cb7b064",
+   "size": 109800,
+   "version": "2:4.36-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/systemd/libnss-systemd_257.13-1~deb13u1_amd64.deb",
+   "installed_kib": 495,
+   "name": "libnss-systemd",
+   "section": "admin",
+   "sha256": "65ed2eef4be298827d7f0453b023241db0e0620f8b5581a46d97279d0d8d233b",
+   "size": 219540,
+   "version": "257.13-1~deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/nss/libnss3_3.110-1+deb13u5_amd64.deb",
+   "installed_kib": 4479,
+   "name": "libnss3",
+   "section": "libs",
+   "sha256": "7059839165c39e734ff59c712fde83ef5ea01328872819dfbabd1c08e75f3116",
+   "size": 1392784,
+   "version": "2:3.110-1+deb13u5"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/numactl/libnuma1_2.0.19-1_amd64.deb",
    "installed_kib": 75,
    "name": "libnuma1",
@@ -2481,6 +3606,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libn/libnvme/libnvme1t64_1.13-2_amd64.deb",
+   "installed_kib": 270,
+   "name": "libnvme1t64",
+   "section": "libs",
+   "sha256": "1de883115b82a991b7b1b456177c4d4ab122d6ecc1db106d649cf0203cf04745",
+   "size": 81324,
+   "version": "1.13-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libo/libogg/libogg0_1.3.5-3+b2_amd64.deb",
    "installed_kib": 62,
    "name": "libogg0",
@@ -2492,6 +3630,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/openal-soft/libopenal-data_1.24.2-1_all.deb",
    "installed_kib": 260,
    "name": "libopenal-data",
@@ -2503,6 +3642,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/openal-soft/libopenal1_1.24.2-1_amd64.deb",
    "installed_kib": 1574,
    "name": "libopenal1",
@@ -2514,6 +3654,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/opencore-amr/libopencore-amrnb0_0.1.6-1+b2_amd64.deb",
    "installed_kib": 196,
    "name": "libopencore-amrnb0",
@@ -2525,6 +3666,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/opencore-amr/libopencore-amrwb0_0.1.6-1+b2_amd64.deb",
    "installed_kib": 112,
    "name": "libopencore-amrwb0",
@@ -2536,6 +3678,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/openfec/libopenfec1_1.4.2.11+dfsg-1_amd64.deb",
    "installed_kib": 236,
    "name": "libopenfec1",
@@ -2547,6 +3690,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/openjpeg2/libopenjp2-7_2.5.3-2.1~deb13u2_amd64.deb",
    "installed_kib": 532,
    "name": "libopenjp2-7",
@@ -2558,6 +3702,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libo/libopenmpt/libopenmpt0t64_0.7.13-1+b1_amd64.deb",
    "installed_kib": 2355,
    "name": "libopenmpt0t64",
@@ -2569,6 +3714,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/opus/libopus0_1.5.2-2_amd64.deb",
    "installed_kib": 3494,
    "name": "libopus0",
@@ -2580,6 +3726,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/orc/liborc-0.4-0t64_0.4.41-1_amd64.deb",
    "installed_kib": 798,
    "name": "liborc-0.4-0t64",
@@ -2591,6 +3738,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/o/ostree/libostree-1-1_2025.2-1_amd64.deb",
+   "installed_kib": 966,
+   "name": "libostree-1-1",
+   "section": "libs",
+   "sha256": "bb1ce62a7c39b942bea7f8430588ff5b16fdf1ca019e1942746a482acfbe38f8",
+   "size": 353412,
+   "version": "2025.2-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/p11-kit/libp11-kit0_0.25.5-3_amd64.deb",
    "installed_kib": 1882,
    "name": "libp11-kit0",
@@ -2602,6 +3762,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/systemd/libpam-systemd_257.13-1~deb13u1_amd64.deb",
    "installed_kib": 700,
    "name": "libpam-systemd",
@@ -2613,6 +3774,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pango1.0/libpango-1.0-0_1.56.3-1_amd64.deb",
    "installed_kib": 554,
    "name": "libpango-1.0-0",
@@ -2624,6 +3786,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pango1.0/libpangocairo-1.0-0_1.56.3-1_amd64.deb",
    "installed_kib": 103,
    "name": "libpangocairo-1.0-0",
@@ -2635,6 +3798,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pango1.0/libpangoft2-1.0-0_1.56.3-1_amd64.deb",
    "installed_kib": 158,
    "name": "libpangoft2-1.0-0",
@@ -2646,6 +3810,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pango1.0/libpangoxft-1.0-0_1.56.3-1_amd64.deb",
    "installed_kib": 78,
    "name": "libpangoxft-1.0-0",
@@ -2657,6 +3822,43 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libp/libpaper/libpaper2_2.2.5-0.3+b2_amd64.deb",
+   "installed_kib": 70,
+   "name": "libpaper2",
+   "section": "libs",
+   "sha256": "59a0dfce63ebc91dad24a5237d7f8c22b93d990b00c7fdc2f4edc9fa4ebb07e1",
+   "size": 16652,
+   "version": "2.2.5-0.3+b2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/parted/libparted2t64_3.6-5+deb13u1_amd64.deb",
+   "installed_kib": 545,
+   "name": "libparted2t64",
+   "section": "libs",
+   "sha256": "aaf7487a40f3efe00274dd65b9fab3b6373535ceb8394ea7fc0c80a3ccad39a8",
+   "size": 300276,
+   "version": "3.6-5+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/pciutils/libpci3_3.13.0-2_amd64.deb",
+   "installed_kib": 143,
+   "name": "libpci3",
+   "section": "libs",
+   "sha256": "f8f01883368fe86417b3845aa08ea3508ca59f5e1bb0983673629e227f5ac868",
+   "size": 75572,
+   "version": "1:3.13.0-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libp/libpciaccess/libpciaccess0_0.17-3+b3_amd64.deb",
    "installed_kib": 97,
    "name": "libpciaccess0",
@@ -2668,6 +3870,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/pcsc-lite/libpcsclite1_2.3.3-1_amd64.deb",
+   "installed_kib": 113,
+   "name": "libpcsclite1",
+   "section": "libs",
+   "sha256": "a8bc4725549060d1e696d358e32a3699d947d5381871553a290389830bebccbd",
+   "size": 55248,
+   "version": "2.3.3-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libp/libpfm4/libpfm4_4.13.0+git99-gc5587f9-1_amd64.deb",
    "installed_kib": 3737,
    "name": "libpfm4",
@@ -2679,6 +3894,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libp/libpgm/libpgm-5.3-0t64_5.3.128~dfsg-2.1+b1_amd64.deb",
    "installed_kib": 329,
    "name": "libpgm-5.3-0t64",
@@ -2690,6 +3906,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pipewire/libpipewire-0.3-0t64_1.4.2-1_amd64.deb",
    "installed_kib": 1017,
    "name": "libpipewire-0.3-0t64",
@@ -2701,6 +3918,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pipewire/libpipewire-0.3-modules_1.4.2-1_amd64.deb",
    "installed_kib": 4267,
    "name": "libpipewire-0.3-modules",
@@ -2712,6 +3930,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pixman/libpixman-1-0_0.44.0-3_amd64.deb",
    "installed_kib": 715,
    "name": "libpixman-1-0",
@@ -2723,6 +3942,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libp/libplacebo/libplacebo349_7.349.0-3_amd64.deb",
    "installed_kib": 9190,
    "name": "libplacebo349",
@@ -2734,6 +3954,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libp/libplist/libplist-2.0-4_2.6.0-2+b1_amd64.deb",
+   "installed_kib": 140,
+   "name": "libplist-2.0-4",
+   "section": "libs",
+   "sha256": "eb9408867f4813013dc8ec748d532892f22d2c4b34255d7d13d0bb97d6318793",
+   "size": 49524,
+   "version": "2.6.0-2+b1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libp/libpng1.6/libpng16-16t64_1.6.48-1+deb13u6_amd64.deb",
    "installed_kib": 444,
    "name": "libpng16-16t64",
@@ -2745,6 +3978,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pocketsphinx/libpocketsphinx3_0.8+5prealpha+1-15+b4_amd64.deb",
    "installed_kib": 318,
    "name": "libpocketsphinx3",
@@ -2756,6 +3990,55 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/policykit-1/libpolkit-agent-1-0_126-2_amd64.deb",
+   "installed_kib": 71,
+   "name": "libpolkit-agent-1-0",
+   "section": "libs",
+   "sha256": "51e009b34beaf895f87c22a1579f4a46157381342af8f5f5090944d8de0026b5",
+   "size": 26380,
+   "version": "126-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/policykit-1/libpolkit-gobject-1-0_126-2_amd64.deb",
+   "installed_kib": 158,
+   "name": "libpolkit-gobject-1-0",
+   "section": "libs",
+   "sha256": "7f8dd1d863614ab3842906985355c74a7738437c723b7b3736e8db33c3586702",
+   "size": 47960,
+   "version": "126-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/poppler/libpoppler-cpp2_25.03.0-5+deb13u4_amd64.deb",
+   "installed_kib": 131,
+   "name": "libpoppler-cpp2",
+   "section": "libs",
+   "sha256": "b28aedeff0d82ae87e9e11fae5dfdb9da324028ccb12f550ec2bbf653e4131e0",
+   "size": 44884,
+   "version": "25.03.0-5+deb13u4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/poppler/libpoppler147_25.03.0-5+deb13u4_amd64.deb",
+   "installed_kib": 4858,
+   "name": "libpoppler147",
+   "section": "libs",
+   "sha256": "2466115f6d92266415f53c5fb88348d980710880bae888d96d6e3cc3a0a1ed3b",
+   "size": 2036064,
+   "version": "25.03.0-5+deb13u4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/popt/libpopt0_1.19+dfsg-2_amd64.deb",
    "installed_kib": 245,
    "name": "libpopt0",
@@ -2767,6 +4050,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libpostproc58_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 184,
    "name": "libpostproc58",
@@ -2778,6 +4062,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/postgresql-17/libpq5_17.12-0+deb13u1_amd64.deb",
+   "installed_kib": 1099,
+   "name": "libpq5",
+   "section": "libs",
+   "sha256": "b93ae6e06672919c28eb018e7e13af34f1a94fc357f21e28488d339faf53ec98",
+   "size": 235572,
+   "version": "17.12-0+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/procps/libproc2-0_4.0.4-9_amd64.deb",
    "installed_kib": 237,
    "name": "libproc2-0",
@@ -2789,6 +4086,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libp/libproxy/libproxy1v5_0.5.9-1_amd64.deb",
    "installed_kib": 100,
    "name": "libproxy1v5",
@@ -2800,6 +4098,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libp/libpsl/libpsl5t64_0.21.2-1.1+b1_amd64.deb",
    "installed_kib": 100,
    "name": "libpsl5t64",
@@ -2811,6 +4110,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pulseaudio/libpulse0_17.0+dfsg1-2+b1_amd64.deb",
    "installed_kib": 973,
    "name": "libpulse0",
@@ -2822,6 +4122,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/q/qpdf/libqpdf30_12.2.0-1_amd64.deb",
    "installed_kib": 3335,
    "name": "libqpdf30",
@@ -2833,6 +4134,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libr/librabbitmq/librabbitmq4_0.15.0-1+deb13u2_amd64.deb",
    "installed_kib": 119,
    "name": "librabbitmq4",
@@ -2844,6 +4146,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/raqm/libraqm0_0.10.2-1_amd64.deb",
    "installed_kib": 46,
    "name": "libraqm0",
@@ -2855,6 +4158,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rust-rav1e/librav1e0.7_0.7.1-9+b2_amd64.deb",
    "installed_kib": 3238,
    "name": "librav1e0.7",
@@ -2866,6 +4170,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libr/libraw1394/libraw1394-11_2.1.2-2+b2_amd64.deb",
    "installed_kib": 98,
    "name": "libraw1394-11",
@@ -2877,6 +4182,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libr/librist/librist4_0.2.11+dfsg-1_amd64.deb",
    "installed_kib": 187,
    "name": "librist4",
@@ -2888,6 +4194,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/roc-toolkit/libroc0.4_0.4.0+dfsg-5_amd64.deb",
    "installed_kib": 1604,
    "name": "libroc0.4",
@@ -2899,6 +4206,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libr/librsvg/librsvg2-2_2.60.0+dfsg-1+deb13u1_amd64.deb",
    "installed_kib": 6160,
    "name": "librsvg2-2",
@@ -2910,6 +4218,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rtmpdump/librtmp1_2.4+20151223.gitfa8646d.1-2+b5_amd64.deb",
    "installed_kib": 144,
    "name": "librtmp1",
@@ -2921,6 +4230,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rubberband/librubberband2_3.3.0+dfsg-2+b3_amd64.deb",
    "installed_kib": 406,
    "name": "librubberband2",
@@ -2932,6 +4242,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsamplerate/libsamplerate0_0.2.2-4+b2_amd64.deb",
    "installed_kib": 1494,
    "name": "libsamplerate0",
@@ -2943,6 +4254,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/cyrus-sasl2/libsasl2-2_2.1.28+dfsg1-9_amd64.deb",
    "installed_kib": 156,
    "name": "libsasl2-2",
@@ -2954,6 +4266,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/cyrus-sasl2/libsasl2-modules-db_2.1.28+dfsg1-9_amd64.deb",
    "installed_kib": 70,
    "name": "libsasl2-modules-db",
@@ -2965,6 +4278,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/sbc/libsbc1_2.1-1_amd64.deb",
+   "installed_kib": 88,
+   "name": "libsbc1",
+   "section": "libs",
+   "sha256": "367a4355c925bbb4d197985a2dae5eff293baace58a16a3e8efaf50208f12a6b",
+   "size": 32020,
+   "version": "2.1-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsdl2/libsdl2-2.0-0_2.32.4+dfsg-1_amd64.deb",
    "installed_kib": 2055,
    "name": "libsdl2-2.0-0",
@@ -2976,6 +4302,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/seatd/libseat1_0.9.1-1_amd64.deb",
    "installed_kib": 83,
    "name": "libseat1",
@@ -2987,6 +4314,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsecret/libsecret-1-0_0.21.7-1_amd64.deb",
    "installed_kib": 422,
    "name": "libsecret-1-0",
@@ -2998,6 +4326,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsecret/libsecret-common_0.21.7-1_all.deb",
    "installed_kib": 269,
    "name": "libsecret-common",
@@ -3009,6 +4338,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lm-sensors/libsensors-config_3.6.2-2_all.deb",
    "installed_kib": 37,
    "name": "libsensors-config",
@@ -3020,6 +4350,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lm-sensors/libsensors5_3.6.2-2_amd64.deb",
    "installed_kib": 100,
    "name": "libsensors5",
@@ -3031,6 +4362,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/serd/libserd-0-0_0.32.4-1_amd64.deb",
    "installed_kib": 123,
    "name": "libserd-0-0",
@@ -3042,6 +4374,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libw/libwebp/libsharpyuv0_1.5.0-0.1_amd64.deb",
    "installed_kib": 143,
    "name": "libsharpyuv0",
@@ -3053,6 +4386,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/shine/libshine3_3.1.1-2+b2_amd64.deb",
    "installed_kib": 61,
    "name": "libshine3",
@@ -3064,6 +4398,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libshout/libshout3_2.4.6-1+b3_amd64.deb",
    "installed_kib": 153,
    "name": "libshout3",
@@ -3075,6 +4410,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsigc++-2.0/libsigc++-2.0-0v5_2.12.1-3_amd64.deb",
    "installed_kib": 67,
    "name": "libsigc++-2.0-0v5",
@@ -3086,6 +4422,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/slang2/libslang2_2.3.3-5+b2_amd64.deb",
    "installed_kib": 2395,
    "name": "libslang2",
@@ -3097,6 +4434,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libs/libslirp/libslirp0_4.8.0-1+deb13u1_amd64.deb",
+   "installed_kib": 168,
+   "name": "libslirp0",
+   "section": "libs",
+   "sha256": "6125698173f8be0d0de01ff897a0df3c5e50fb09f70238b26dd6574aaa0934e1",
+   "size": 66544,
+   "version": "4.8.0-1+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libs/libsm/libsm6_1.2.6-1_amd64.deb",
+   "installed_kib": 74,
+   "name": "libsm6",
+   "section": "libs",
+   "sha256": "03038b3002e6f44322554e335d60d8ff87acfcf2e21c904b6866610a9913ee00",
+   "size": 37264,
+   "version": "2:1.2.6-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/snappy/libsnappy1v5_1.2.2-1_amd64.deb",
    "installed_kib": 93,
    "name": "libsnappy1v5",
@@ -3108,6 +4470,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsndfile/libsndfile1_1.2.2-2+deb13u1_amd64.deb",
    "installed_kib": 595,
    "name": "libsndfile1",
@@ -3119,6 +4482,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsodium/libsodium23_1.0.18-1+deb13u1_amd64.deb",
    "installed_kib": 431,
    "name": "libsodium23",
@@ -3130,6 +4494,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/sord/libsord-0-0_0.16.18-1_amd64.deb",
    "installed_kib": 54,
    "name": "libsord-0-0",
@@ -3141,6 +4506,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsoup3/libsoup-3.0-0_3.6.5-3_amd64.deb",
    "installed_kib": 732,
    "name": "libsoup-3.0-0",
@@ -3152,6 +4518,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsoup3/libsoup-3.0-common_3.6.5-3_all.deb",
    "installed_kib": 480,
    "name": "libsoup-3.0-common",
@@ -3163,6 +4530,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libsoxr/libsoxr0_0.1.3-4+b2_amd64.deb",
    "installed_kib": 237,
    "name": "libsoxr0",
@@ -3174,6 +4542,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/pipewire/libspa-0.2-bluetooth_1.4.2-1_amd64.deb",
+   "installed_kib": 1593,
+   "name": "libspa-0.2-bluetooth",
+   "section": "libs",
+   "sha256": "c0b7711f04433f3fcc670a3c53b76f7330c159634388f09f1c799dd58742acff",
+   "size": 422604,
+   "version": "1.4.2-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pipewire/libspa-0.2-modules_1.4.2-1_amd64.deb",
    "installed_kib": 4213,
    "name": "libspa-0.2-modules",
@@ -3185,6 +4566,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/speex/libspeex1_1.2.1-3_amd64.deb",
    "installed_kib": 137,
    "name": "libspeex1",
@@ -3196,6 +4578,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/speexdsp/libspeexdsp1_1.2.1-3_amd64.deb",
    "installed_kib": 102,
    "name": "libspeexdsp1",
@@ -3207,6 +4590,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/sphinxbase/libsphinxbase3t64_0.8+5prealpha+1-21+b1_amd64.deb",
    "installed_kib": 334,
    "name": "libsphinxbase3t64",
@@ -3218,6 +4602,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/sratom/libsratom-0-0_0.6.18-1_amd64.deb",
    "installed_kib": 61,
    "name": "libsratom-0-0",
@@ -3229,6 +4614,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/srt/libsrt1.5-gnutls_1.5.4-1+deb13u1_amd64.deb",
    "installed_kib": 1012,
    "name": "libsrt1.5-gnutls",
@@ -3240,6 +4626,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/e/e2fsprogs/libss2_1.47.2-3+b12_amd64.deb",
    "installed_kib": 80,
    "name": "libss2",
@@ -3251,6 +4638,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libssh/libssh-4_0.11.5-0+deb13u1_amd64.deb",
    "installed_kib": 583,
    "name": "libssh-4",
@@ -3262,6 +4650,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libs/libssh2/libssh2-1t64_1.11.1-1+deb13u2_amd64.deb",
    "installed_kib": 441,
    "name": "libssh2-1t64",
@@ -3273,6 +4662,31 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/snowball/libstemmer0d_2.2.0-4+b2_amd64.deb",
+   "installed_kib": 819,
+   "name": "libstemmer0d",
+   "section": "libs",
+   "sha256": "ee9510a4f48b6efad845cad80b8773d72219291d325e4e3c3d07b3930a7bf2ee",
+   "size": 118780,
+   "version": "2.2.0-4+b2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/shadow/libsubid5_4.17.4-2_amd64.deb",
+   "installed_kib": 355,
+   "name": "libsubid5",
+   "section": "libs",
+   "sha256": "4d4faef8143c117a055a9041a7e99f8ba014c420a9b6e2fef5c693482581a204",
+   "size": 222488,
+   "version": "1:4.17.4-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/svt-av1/libsvtav1enc2_2.3.0+dfsg-1_amd64.deb",
    "installed_kib": 7839,
    "name": "libsvtav1enc2",
@@ -3284,6 +4698,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libswresample5_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 241,
    "name": "libswresample5",
@@ -3295,6 +4710,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/ffmpeg/libswscale8_7.1.5-0+deb13u1_amd64.deb",
    "installed_kib": 781,
    "name": "libswscale8",
@@ -3306,6 +4722,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/taglib/libtag2_2.0.2-2_amd64.deb",
    "installed_kib": 1327,
    "name": "libtag2",
@@ -3317,6 +4734,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libtasn1-6/libtasn1-6_4.20.0-2+deb13u1_amd64.deb",
    "installed_kib": 122,
    "name": "libtasn1-6",
@@ -3328,6 +4746,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/onetbb/libtbb12_2022.1.0-1+deb13u1_amd64.deb",
    "installed_kib": 294,
    "name": "libtbb12",
@@ -3339,6 +4758,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/onetbb/libtbbbind-2-5_2022.1.0-1+deb13u1_amd64.deb",
    "installed_kib": 48,
    "name": "libtbbbind-2-5",
@@ -3350,6 +4770,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/onetbb/libtbbmalloc2_2022.1.0-1+deb13u1_amd64.deb",
    "installed_kib": 175,
    "name": "libtbbmalloc2",
@@ -3361,6 +4782,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libt/libteam/libteamdctl0_1.31-1+b2_amd64.deb",
+   "installed_kib": 49,
+   "name": "libteamdctl0",
+   "section": "libs",
+   "sha256": "05deaf3ed534c32213071e7e2d1b804117bd767e8fb52c5560d9cb8d4253008d",
+   "size": 11756,
+   "version": "1.31-1+b2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/tesseract/libtesseract5_5.5.0-1+b1_amd64.deb",
    "installed_kib": 3948,
    "name": "libtesseract5",
@@ -3372,6 +4806,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libtext-iconv-perl/libtext-iconv-perl_1.7-8+b4_amd64.deb",
    "installed_kib": 50,
    "name": "libtext-iconv-perl",
@@ -3383,6 +4818,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libthai/libthai-data_0.1.29-2_all.deb",
    "installed_kib": 618,
    "name": "libthai-data",
@@ -3394,6 +4830,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libthai/libthai0_0.1.29-2+b1_amd64.deb",
    "installed_kib": 92,
    "name": "libthai0",
@@ -3405,6 +4842,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libtheora/libtheora0_1.2.0~alpha1+dfsg-6_amd64.deb",
    "installed_kib": 312,
    "name": "libtheora0",
@@ -3416,6 +4854,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libtheora/libtheoradec1_1.2.0~alpha1+dfsg-6_amd64.deb",
    "installed_kib": 136,
    "name": "libtheoradec1",
@@ -3427,6 +4866,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libtheora/libtheoraenc1_1.2.0~alpha1+dfsg-6_amd64.deb",
    "installed_kib": 255,
    "name": "libtheoraenc1",
@@ -3438,6 +4878,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/tiff/libtiff6_4.7.0-3+deb13u3_amd64.deb",
    "installed_kib": 766,
    "name": "libtiff6",
@@ -3449,6 +4890,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libtirpc/libtirpc-common_1.3.6+ds-1_all.deb",
    "installed_kib": 32,
    "name": "libtirpc-common",
@@ -3460,6 +4902,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libt/libtirpc/libtirpc3t64_1.3.6+ds-1_amd64.deb",
    "installed_kib": 236,
    "name": "libtirpc3t64",
@@ -3471,6 +4914,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/twolame/libtwolame0_0.4.0-2+b2_amd64.deb",
    "installed_kib": 155,
    "name": "libtwolame0",
@@ -3482,6 +4926,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libu/libudfread/libudfread0_1.1.2-1+b2_amd64.deb",
    "installed_kib": 57,
    "name": "libudfread0",
@@ -3493,6 +4938,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/u/udisks2/libudisks2-0_2.10.1-12.1+deb13u2_amd64.deb",
+   "installed_kib": 899,
+   "name": "libudisks2-0",
+   "section": "libs",
+   "sha256": "babf408a7bfb8a9c3076750653cf0eb760cc5d94eecc79b86de7ee934d4e3de3",
+   "size": 154496,
+   "version": "2.10.1-12.1+deb13u2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libu/libunibreak/libunibreak6_6.1-3_amd64.deb",
    "installed_kib": 150,
    "name": "libunibreak6",
@@ -3504,6 +4962,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libu/libunistring/libunistring5_1.3-2_amd64.deb",
    "installed_kib": 2092,
    "name": "libunistring5",
@@ -3515,6 +4974,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/u/upower/libupower-glib3_1.90.9-1_amd64.deb",
+   "installed_kib": 167,
+   "name": "libupower-glib3",
+   "section": "libs",
+   "sha256": "73057027fc1ce8d6d1d01c27c64b946efd12f5102d825c488e08bbe583421a52",
+   "size": 38968,
+   "version": "1.90.9-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libu/libusb-1.0/libusb-1.0-0_1.0.28-1_amd64.deb",
    "installed_kib": 157,
    "name": "libusb-1.0-0",
@@ -3526,6 +4998,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libu/libusbmuxd/libusbmuxd-2.0-7_2.1.0-1+b1_amd64.deb",
+   "installed_kib": 57,
+   "name": "libusbmuxd-2.0-7",
+   "section": "libs",
+   "sha256": "95ac08e68a327fbc1790e29faff315fb1448862f12c4e92e7d0f5e0a603a5375",
+   "size": 17048,
+   "version": "2.1.0-1+b1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/u/utf8proc/libutf8proc3_2.9.0-1+b2_amd64.deb",
    "installed_kib": 368,
    "name": "libutf8proc3",
@@ -3537,6 +5022,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libu/libuv1/libuv1t64_1.50.0-2_amd64.deb",
    "installed_kib": 321,
    "name": "libuv1t64",
@@ -3548,6 +5034,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/v/v4l-utils/libv4l-0t64_1.30.1-1_amd64.deb",
    "installed_kib": 256,
    "name": "libv4l-0t64",
@@ -3559,6 +5046,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/v/v4l-utils/libv4lconvert0t64_1.30.1-1_amd64.deb",
    "installed_kib": 330,
    "name": "libv4lconvert0t64",
@@ -3570,6 +5058,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libva/libva-drm2_2.22.0-3_amd64.deb",
    "installed_kib": 44,
    "name": "libva-drm2",
@@ -3581,6 +5070,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libva/libva-x11-2_2.22.0-3_amd64.deb",
    "installed_kib": 57,
    "name": "libva-x11-2",
@@ -3592,6 +5082,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libva/libva2_2.22.0-3_amd64.deb",
    "installed_kib": 250,
    "name": "libva2",
@@ -3603,6 +5094,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvdpau/libvdpau1_1.5-3+b1_amd64.deb",
    "installed_kib": 111,
    "name": "libvdpau1",
@@ -3614,6 +5106,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvidstab/libvidstab1.1_1.1.0-2+b2_amd64.deb",
    "installed_kib": 99,
    "name": "libvidstab1.1",
@@ -3625,6 +5118,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvisual/libvisual-0.4-0_0.4.2-2+b2_amd64.deb",
    "installed_kib": 425,
    "name": "libvisual-0.4-0",
@@ -3636,6 +5130,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/v/volume-key/libvolume-key1_0.3.12-9_amd64.deb",
+   "installed_kib": 787,
+   "name": "libvolume-key1",
+   "section": "libs",
+   "sha256": "c0ff67c85f8d09be28a8a98505d05eac686a698f814a5e9774a26042148033d4",
+   "size": 119956,
+   "version": "0.3.12-9"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvorbis/libvorbis0a_1.3.7-3_amd64.deb",
    "installed_kib": 208,
    "name": "libvorbis0a",
@@ -3647,6 +5154,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvorbis/libvorbisenc2_1.3.7-3_amd64.deb",
    "installed_kib": 698,
    "name": "libvorbisenc2",
@@ -3658,6 +5166,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvorbis/libvorbisfile3_1.3.7-3_amd64.deb",
    "installed_kib": 58,
    "name": "libvorbisfile3",
@@ -3669,6 +5178,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvpl/libvpl2_2.14.0-1+b1_amd64.deb",
    "installed_kib": 415,
    "name": "libvpl2",
@@ -3680,6 +5190,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libv/libvpx/libvpx9_1.15.0-2.1+deb13u1_amd64.deb",
    "installed_kib": 3545,
    "name": "libvpx9",
@@ -3691,6 +5202,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/v/vulkan-loader/libvulkan1_1.4.309.0-1_amd64.deb",
    "installed_kib": 555,
    "name": "libvulkan1",
@@ -3702,6 +5214,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libw/libwacom/libwacom-common_2.14.0-1_all.deb",
    "installed_kib": 1736,
    "name": "libwacom-common",
@@ -3713,6 +5226,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libw/libwacom/libwacom9_2.14.0-1_amd64.deb",
    "installed_kib": 79,
    "name": "libwacom9",
@@ -3724,6 +5238,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wavpack/libwavpack1_5.8.1-1_amd64.deb",
    "installed_kib": 215,
    "name": "libwavpack1",
@@ -3735,6 +5250,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wayland/libwayland-client0_1.23.1-3_amd64.deb",
    "installed_kib": 94,
    "name": "libwayland-client0",
@@ -3746,6 +5262,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wayland/libwayland-cursor0_1.23.1-3_amd64.deb",
    "installed_kib": 51,
    "name": "libwayland-cursor0",
@@ -3757,6 +5274,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wayland/libwayland-egl1_1.23.1-3_amd64.deb",
    "installed_kib": 30,
    "name": "libwayland-egl1",
@@ -3768,6 +5286,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wayland/libwayland-server0_1.23.1-3_amd64.deb",
    "installed_kib": 112,
    "name": "libwayland-server0",
@@ -3779,6 +5298,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/webkit2gtk/libwebkit2gtk-4.1-0_2.52.6-1~deb13u1_amd64.deb",
    "installed_kib": 96656,
    "name": "libwebkit2gtk-4.1-0",
@@ -3790,6 +5310,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libw/libwebp/libwebp7_1.5.0-0.1_amd64.deb",
    "installed_kib": 631,
    "name": "libwebp7",
@@ -3801,6 +5322,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libw/libwebp/libwebpdemux2_1.5.0-0.1_amd64.deb",
    "installed_kib": 139,
    "name": "libwebpdemux2",
@@ -3812,6 +5334,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libw/libwebp/libwebpmux3_1.5.0-0.1_amd64.deb",
    "installed_kib": 171,
    "name": "libwebpmux3",
@@ -3823,6 +5346,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/webrtc-audio-processing/libwebrtc-audio-processing-1-3_1.3-3+b1_amd64.deb",
    "installed_kib": 1108,
    "name": "libwebrtc-audio-processing-1-3",
@@ -3834,6 +5358,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wireplumber/libwireplumber-0.5-0_0.5.8-2_amd64.deb",
    "installed_kib": 1133,
    "name": "libwireplumber-0.5-0",
@@ -3845,6 +5370,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wlroots/libwlroots-0.18_0.18.2-3_amd64.deb",
    "installed_kib": 1221,
    "name": "libwlroots-0.18",
@@ -3856,6 +5382,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libx11/libx11-6_1.8.12-1_amd64.deb",
    "installed_kib": 1638,
    "name": "libx11-6",
@@ -3867,6 +5394,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libx11/libx11-data_1.8.12-1_all.deb",
    "installed_kib": 1576,
    "name": "libx11-data",
@@ -3878,6 +5406,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libx11/libx11-xcb1_1.8.12-1_amd64.deb",
    "installed_kib": 306,
    "name": "libx11-xcb1",
@@ -3889,6 +5418,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/x264/libx264-164_0.164.3108+git31e19f9-2+b1_amd64.deb",
    "installed_kib": 1918,
    "name": "libx264-164",
@@ -3900,6 +5430,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/x265/libx265-215_4.1-2_amd64.deb",
    "installed_kib": 16788,
    "name": "libx265-215",
@@ -3911,6 +5442,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxau/libxau6_1.0.11-1_amd64.deb",
    "installed_kib": 42,
    "name": "libxau6",
@@ -3922,6 +5454,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxaw/libxaw7_1.0.16-1_amd64.deb",
+   "installed_kib": 534,
+   "name": "libxaw7",
+   "section": "libs",
+   "sha256": "e79f3ab51ecbbfd3414a0568a8947ac59a29c30d631e6c7b6e07ea46e688c047",
+   "size": 211848,
+   "version": "2:1.0.16-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-composite0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 127,
    "name": "libxcb-composite0",
@@ -3933,6 +5478,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-dri3-0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 137,
    "name": "libxcb-dri3-0",
@@ -3944,6 +5490,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xcb-util-errors/libxcb-errors0_1.0.1-4_amd64.deb",
    "installed_kib": 62,
    "name": "libxcb-errors0",
@@ -3955,6 +5502,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xcb-util-wm/libxcb-ewmh2_0.4.2-1_amd64.deb",
    "installed_kib": 87,
    "name": "libxcb-ewmh2",
@@ -3966,6 +5514,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-glx0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 249,
    "name": "libxcb-glx0",
@@ -3977,6 +5526,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xcb-util-wm/libxcb-icccm4_0.4.2-1_amd64.deb",
    "installed_kib": 58,
    "name": "libxcb-icccm4",
@@ -3988,6 +5538,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-present0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 128,
    "name": "libxcb-present0",
@@ -3999,6 +5550,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-randr0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 197,
    "name": "libxcb-randr0",
@@ -4010,6 +5562,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xcb-util-renderutil/libxcb-render-util0_0.3.10-1_amd64.deb",
    "installed_kib": 51,
    "name": "libxcb-render-util0",
@@ -4021,6 +5574,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-render0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 181,
    "name": "libxcb-render0",
@@ -4032,6 +5586,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-res0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 133,
    "name": "libxcb-res0",
@@ -4043,6 +5598,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-shape0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 128,
    "name": "libxcb-shape0",
@@ -4054,6 +5610,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-shm0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 127,
    "name": "libxcb-shm0",
@@ -4065,6 +5622,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-sync1_1.17.0-2+b1_amd64.deb",
    "installed_kib": 150,
    "name": "libxcb-sync1",
@@ -4076,6 +5634,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-xfixes0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 152,
    "name": "libxcb-xfixes0",
@@ -4087,6 +5646,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb-xinput0_1.17.0-2+b1_amd64.deb",
    "installed_kib": 254,
    "name": "libxcb-xinput0",
@@ -4098,6 +5658,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcb/libxcb1_1.17.0-2+b1_amd64.deb",
    "installed_kib": 301,
    "name": "libxcb1",
@@ -4109,6 +5670,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcomposite/libxcomposite1_0.4.6-1_amd64.deb",
    "installed_kib": 39,
    "name": "libxcomposite1",
@@ -4120,6 +5682,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxcursor/libxcursor1_1.2.3-1_amd64.deb",
    "installed_kib": 81,
    "name": "libxcursor1",
@@ -4131,6 +5694,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxcvt/libxcvt0_0.1.3-1_amd64.deb",
+   "installed_kib": 30,
+   "name": "libxcvt0",
+   "section": "libs",
+   "sha256": "0faccb95f5d306fc30c8b128572b92ff97bf59c547f1f8a46b57e0b4c6dd045b",
+   "size": 5432,
+   "version": "0.1.3-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxdamage/libxdamage1_1.1.6-1+b2_amd64.deb",
    "installed_kib": 39,
    "name": "libxdamage1",
@@ -4142,6 +5718,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxdmcp/libxdmcp6_1.1.5-1_amd64.deb",
    "installed_kib": 59,
    "name": "libxdmcp6",
@@ -4153,6 +5730,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxext/libxext6_1.3.4-1+b3_amd64.deb",
    "installed_kib": 129,
    "name": "libxext6",
@@ -4164,6 +5742,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxfixes/libxfixes3_6.0.0-2+b4_amd64.deb",
    "installed_kib": 55,
    "name": "libxfixes3",
@@ -4175,6 +5754,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxfont/libxfont2_2.0.6-1+deb13u1_amd64.deb",
+   "installed_kib": 251,
+   "name": "libxfont2",
+   "section": "libs",
+   "sha256": "79a7f56e4a0c7b1defa706c7b1f3076f7d80aaeea9de253b2a87406253319681",
+   "size": 132904,
+   "version": "1:2.0.6-1+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xft/libxft2_2.3.6-1+b4_amd64.deb",
    "installed_kib": 131,
    "name": "libxft2",
@@ -4186,6 +5778,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxi/libxi6_1.8.2-1_amd64.deb",
    "installed_kib": 143,
    "name": "libxi6",
@@ -4197,6 +5790,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxinerama/libxinerama1_1.1.4-3+b4_amd64.deb",
    "installed_kib": 42,
    "name": "libxinerama1",
@@ -4208,6 +5802,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxkbcommon/libxkbcommon0_1.7.0-2_amd64.deb",
    "installed_kib": 317,
    "name": "libxkbcommon0",
@@ -4219,6 +5814,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxkbfile/libxkbfile1_1.1.0-1+b4_amd64.deb",
+   "installed_kib": 187,
+   "name": "libxkbfile1",
+   "section": "libs",
+   "sha256": "989b61e0eb7f1f99d0e969a5957e9a857a95941d5c0e86d5e2b502008b4ac28e",
+   "size": 76516,
+   "version": "1:1.1.0-1+b4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxml++2.6/libxml++2.6-2v5_2.42.3-2_amd64.deb",
    "installed_kib": 264,
    "name": "libxml++2.6-2v5",
@@ -4230,6 +5838,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxml2/libxml2_2.12.7+dfsg+really2.9.14-2.1+deb13u3_amd64.deb",
    "installed_kib": 1916,
    "name": "libxml2",
@@ -4241,6 +5850,43 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxmlb/libxmlb2_0.3.22-1_amd64.deb",
+   "installed_kib": 191,
+   "name": "libxmlb2",
+   "section": "libs",
+   "sha256": "21288db65dd4b5b4e7f054674d383a5af328663d0cd81e6871e8bcde221b2f0e",
+   "size": 63096,
+   "version": "0.3.22-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxmu/libxmu6_1.1.3-3+b4_amd64.deb",
+   "installed_kib": 139,
+   "name": "libxmu6",
+   "section": "libs",
+   "sha256": "cfdf1dee8f9abd87f503222fc8b04a30ce820fb1255247b7c3a28ff9c244431a",
+   "size": 58972,
+   "version": "2:1.1.3-3+b4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxpm/libxpm4_3.5.17-1+deb13u1_amd64.deb",
+   "installed_kib": 113,
+   "name": "libxpm4",
+   "section": "libs",
+   "sha256": "d2f8933b552e7a282bbc32bc7545628195c4a3692a20ad0e232cc5fee9130790",
+   "size": 55912,
+   "version": "1:3.5.17-1+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxrandr/libxrandr2_1.5.4-1+b3_amd64.deb",
    "installed_kib": 85,
    "name": "libxrandr2",
@@ -4252,6 +5898,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxrender/libxrender1_0.9.12-1_amd64.deb",
    "installed_kib": 72,
    "name": "libxrender1",
@@ -4263,6 +5910,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxshmfence/libxshmfence1_1.3.3-1_amd64.deb",
    "installed_kib": 36,
    "name": "libxshmfence1",
@@ -4274,6 +5922,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxslt/libxslt1.1_1.1.35-1.2+deb13u3_amd64.deb",
    "installed_kib": 497,
    "name": "libxslt1.1",
@@ -4285,6 +5934,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxss/libxss1_1.2.3-1+b3_amd64.deb",
    "installed_kib": 42,
    "name": "libxss1",
@@ -4296,6 +5946,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/libx/libxt/libxt6t64_1.2.1-1.2+b2_amd64.deb",
+   "installed_kib": 490,
+   "name": "libxt6t64",
+   "section": "libs",
+   "sha256": "a1f4557c03113681ee24863495adc244cecec95fe3ab7256ce76e87320157300",
+   "size": 188232,
+   "version": "1:1.2.1-1.2+b2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/i/iptables/libxtables12_1.8.11-2_amd64.deb",
    "installed_kib": 101,
    "name": "libxtables12",
@@ -4307,6 +5970,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxtst/libxtst6_1.2.5-1_amd64.deb",
    "installed_kib": 59,
    "name": "libxtst6",
@@ -4318,6 +5982,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxv/libxv1_1.0.11-1.1+b3_amd64.deb",
    "installed_kib": 52,
    "name": "libxv1",
@@ -4329,6 +5994,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xvidcore/libxvidcore4_1.3.7-1+b2_amd64.deb",
    "installed_kib": 752,
    "name": "libxvidcore4",
@@ -4340,6 +6006,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/libx/libxxf86vm/libxxf86vm1_1.1.4-1+b4_amd64.deb",
    "installed_kib": 48,
    "name": "libxxf86vm1",
@@ -4351,6 +6018,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/liby/libyaml/libyaml-0-2_0.2.5-2_amd64.deb",
    "installed_kib": 147,
    "name": "libyaml-0-2",
@@ -4362,6 +6030,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/liby/libyuv/libyuv0_0.0.1904.20250204-1_amd64.deb",
    "installed_kib": 696,
    "name": "libyuv0",
@@ -4373,6 +6042,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/z/z3/libz3-4_4.13.3-1_amd64.deb",
    "installed_kib": 27142,
    "name": "libz3-4",
@@ -4384,6 +6054,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/z/zimg/libzimg2_3.0.5+ds1-1+b2_amd64.deb",
    "installed_kib": 881,
    "name": "libzimg2",
@@ -4395,6 +6066,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/z/zix/libzix-0-0_0.6.2-1_amd64.deb",
    "installed_kib": 75,
    "name": "libzix-0-0",
@@ -4406,6 +6078,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/z/zeromq3/libzmq5_4.3.5-1+b3_amd64.deb",
    "installed_kib": 843,
    "name": "libzmq5",
@@ -4417,6 +6090,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/z/zvbi/libzvbi-common_0.2.44-1_all.deb",
    "installed_kib": 192,
    "name": "libzvbi-common",
@@ -4428,6 +6102,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/z/zvbi/libzvbi0t64_0.2.44-1_amd64.deb",
    "installed_kib": 744,
    "name": "libzvbi0t64",
@@ -4439,6 +6114,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/llvm-toolchain-19/llvm-19_19.1.7-3+b1_amd64.deb",
    "installed_kib": 73371,
    "name": "llvm-19",
@@ -4450,6 +6126,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/llvm-toolchain-19/llvm-19-linker-tools_19.1.7-3+b1_amd64.deb",
    "installed_kib": 4300,
    "name": "llvm-19-linker-tools",
@@ -4461,6 +6138,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/llvm-toolchain-19/llvm-19-runtime_19.1.7-3+b1_amd64.deb",
    "installed_kib": 1701,
    "name": "llvm-19-runtime",
@@ -4472,6 +6150,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mesa/mesa-libgallium_25.0.7-2+deb13u1_amd64.deb",
    "installed_kib": 41615,
    "name": "mesa-libgallium",
@@ -4481,8 +6160,21 @@
    "version": "25.0.7-2+deb13u1"
   },
   {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/m/mokutil/mokutil_0.7.2-1_amd64.deb",
+   "installed_kib": 79,
+   "name": "mokutil",
+   "section": "admin",
+   "sha256": "1918fd2775b06e35429a06c59586d548bcccd6c544684799a22ae532a8bb83e4",
+   "size": 26744,
+   "version": "0.7.2-1"
+  },
+  {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/ncurses/ncurses-term_6.5+20250216-2_all.deb",
    "installed_kib": 4372,
    "name": "ncurses-term",
@@ -4494,6 +6186,43 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/netavark/netavark_1.14.0-2_amd64.deb",
+   "installed_kib": 17285,
+   "name": "netavark",
+   "section": "net",
+   "sha256": "34820688e7c671e746d88d109d4f7a34ffbb4a013b7dd2035d2762baf8e50a79",
+   "size": 3957592,
+   "version": "1.14.0-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/network-manager/network-manager_1.52.1-1_amd64.deb",
+   "installed_kib": 7756,
+   "name": "network-manager",
+   "section": "net",
+   "sha256": "1e1f7aab8916b1346d39c844688409184a589a9e7f8377f9932ad95ebb7aafea",
+   "size": 2247236,
+   "version": "1.52.1-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/n/nftables/nftables_1.1.3-1_amd64.deb",
+   "installed_kib": 185,
+   "name": "nftables",
+   "section": "net",
+   "sha256": "2ddfa61baaf3a76e2c499db9e521ba6affb226f85af0b6fef739f346ac5f0c39",
+   "size": 75864,
+   "version": "1.1.3-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/ocl-icd/ocl-icd-libopencl1_2.3.3-1_amd64.deb",
    "installed_kib": 161,
    "name": "ocl-icd-libopencl1",
@@ -4505,6 +6234,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/openssl/openssl_3.5.9-1~deb13u1_amd64.deb",
    "installed_kib": 2523,
    "name": "openssl",
@@ -4516,6 +6246,79 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/o/ostree/ostree_2025.2-1_amd64.deb",
+   "installed_kib": 534,
+   "name": "ostree",
+   "section": "admin",
+   "sha256": "9b332b6225daaff9c4e1035c5cfb595263b80c5582385c0489da56ef97b1925e",
+   "size": 192348,
+   "version": "2025.2-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/parted/parted_3.6-5+deb13u1_amd64.deb",
+   "installed_kib": 126,
+   "name": "parted",
+   "section": "admin",
+   "sha256": "7ede0fb6719dc38e76a9c94786035fe9aa46a5abf22a186b64183c673f172b5b",
+   "size": 40184,
+   "version": "3.6-5+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/passt/passt_0.0~git20250503.587980c-2+deb13u1_amd64.deb",
+   "installed_kib": 651,
+   "name": "passt",
+   "section": "net",
+   "sha256": "dfbca023b20c84a3345e36bbbe182c18bf262583d31386fc7e3050a708850f0d",
+   "size": 232860,
+   "version": "0.0~git20250503.587980c-2+deb13u1"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/pci.ids/pci.ids_0.0~2025.06.09-1_all.deb",
+   "installed_kib": 1509,
+   "name": "pci.ids",
+   "section": "admin",
+   "sha256": "132bc7520473e53939e277cbf4512261b8d73ae244d77c277f674ecaf174598c",
+   "size": 269172,
+   "version": "0.0~2025.06.09-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/pciutils/pciutils_3.13.0-2_amd64.deb",
+   "installed_kib": 266,
+   "name": "pciutils",
+   "section": "admin",
+   "sha256": "bd0e35ccc3378825b7b5f967e1eae687850025a91a49b055e433f1522bfa80f6",
+   "size": 128688,
+   "version": "1:3.13.0-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/pinentry/pinentry-curses_1.3.1-2_amd64.deb",
+   "installed_kib": 150,
+   "name": "pinentry-curses",
+   "section": "utils",
+   "sha256": "aed82cd9cc92b8a37f1332f951737f549595a3126aa609e632f9205d95405efc",
+   "size": 86388,
+   "version": "1.3.1-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pipewire/pipewire_1.4.2-1_amd64.deb",
    "installed_kib": 136,
    "name": "pipewire",
@@ -4527,6 +6330,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pipewire/pipewire-alsa_1.4.2-1_amd64.deb",
    "installed_kib": 195,
    "name": "pipewire-alsa",
@@ -4538,6 +6342,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pipewire/pipewire-bin_1.4.2-1_amd64.deb",
    "installed_kib": 2099,
    "name": "pipewire-bin",
@@ -4549,6 +6354,43 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/pipewire/pipewire-pulse_1.4.2-1_amd64.deb",
+   "installed_kib": 62,
+   "name": "pipewire-pulse",
+   "section": "video",
+   "sha256": "aa2a09bffa060f9624ffdaf06cde07431a232f19d39802a9636ae941b343a3fc",
+   "size": 24696,
+   "version": "1.4.2-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/podman/podman_5.4.2+ds1-2+b2_amd64.deb",
+   "installed_kib": 85571,
+   "name": "podman",
+   "section": "admin",
+   "sha256": "e3987a9d1e6d46cbd4ee11bd067927a5f7f886e41c7a2dbe5b89a436905d44a0",
+   "size": 24686200,
+   "version": "5.4.2+ds1-2+b2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/p/poppler/poppler-utils_25.03.0-5+deb13u4_amd64.deb",
+   "installed_kib": 723,
+   "name": "poppler-utils",
+   "section": "utils",
+   "sha256": "7b5bb3607e7fa078e002420d4e5129d7b83c5684ca6f88d229a40af3e76a7b02",
+   "size": 213460,
+   "version": "25.03.0-5+deb13u4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/procps/procps_4.0.4-9_amd64.deb",
    "installed_kib": 2395,
    "name": "procps",
@@ -4560,6 +6402,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/alembic/python3-alembic_1.13.2-4_all.deb",
    "installed_kib": 1024,
    "name": "python3-alembic",
@@ -4571,6 +6414,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-annotated-types/python3-annotated-types_0.7.0-1_all.deb",
    "installed_kib": 60,
    "name": "python3-annotated-types",
@@ -4582,6 +6426,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-anyio/python3-anyio_4.8.0-3_all.deb",
    "installed_kib": 405,
    "name": "python3-anyio",
@@ -4593,6 +6438,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/apparmor/python3-apparmor_4.1.0-1_all.deb",
    "installed_kib": 553,
    "name": "python3-apparmor",
@@ -4604,6 +6450,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-attrs/python3-attr_25.3.0-1_all.deb",
    "installed_kib": 268,
    "name": "python3-attr",
@@ -4615,6 +6462,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/audioop-lts/python3-audioop-lts_0.2.1-3_amd64.deb",
    "installed_kib": 92,
    "name": "python3-audioop-lts",
@@ -4626,6 +6474,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/audioread/python3-audioread_3.0.1-2_all.deb",
    "installed_kib": 87,
    "name": "python3-audioread",
@@ -4637,6 +6486,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-bcrypt/python3-bcrypt_4.2.0-2.1+b1_amd64.deb",
    "installed_kib": 555,
    "name": "python3-bcrypt",
@@ -4648,6 +6498,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-certifi/python3-certifi_2025.1.31+ds-1_all.deb",
    "installed_kib": 41,
    "name": "python3-certifi",
@@ -4659,6 +6510,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-cffi/python3-cffi_1.17.1-3_all.deb",
    "installed_kib": 416,
    "name": "python3-cffi",
@@ -4670,6 +6522,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-cffi/python3-cffi-backend_1.17.1-3_amd64.deb",
    "installed_kib": 238,
    "name": "python3-cffi-backend",
@@ -4681,6 +6534,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/c/chardet/python3-chardet_5.2.0+dfsg-2_all.deb",
    "installed_kib": 1141,
    "name": "python3-chardet",
@@ -4692,6 +6546,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-charset-normalizer/python3-charset-normalizer_3.4.2-1_amd64.deb",
    "installed_kib": 495,
    "name": "python3-charset-normalizer",
@@ -4703,6 +6558,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-click/python3-click_8.2.0+0.really.8.1.8-1_all.deb",
    "installed_kib": 390,
    "name": "python3-click",
@@ -4714,6 +6570,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-colorlog/python3-colorlog_6.9.0-1_all.deb",
    "installed_kib": 72,
    "name": "python3-colorlog",
@@ -4725,6 +6582,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-cryptography/python3-cryptography_43.0.0-3+deb13u1_amd64.deb",
    "installed_kib": 3866,
    "name": "python3-cryptography",
@@ -4736,6 +6594,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-dateutil/python3-dateutil_2.9.0-4_all.deb",
    "installed_kib": 324,
    "name": "python3-dateutil",
@@ -4747,6 +6606,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-decorator/python3-decorator_5.2.1-2_all.deb",
    "installed_kib": 63,
    "name": "python3-decorator",
@@ -4758,6 +6618,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/d/dnspython/python3-dnspython_2.7.0-1+deb13u1_all.deb",
    "installed_kib": 1137,
    "name": "python3-dnspython",
@@ -4769,6 +6630,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-email-validator/python3-email-validator_2.2.0-1_all.deb",
    "installed_kib": 119,
    "name": "python3-email-validator",
@@ -4780,6 +6642,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/f/fastapi/python3-fastapi_0.115.11-4_all.deb",
    "installed_kib": 718,
    "name": "python3-fastapi",
@@ -4791,6 +6654,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pygobject/python3-gi_3.50.0-4+b1_amd64.deb",
    "installed_kib": 780,
    "name": "python3-gi",
@@ -4802,6 +6666,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-greenlet/python3-greenlet_3.1.0-1+b2_amd64.deb",
    "installed_kib": 719,
    "name": "python3-greenlet",
@@ -4813,6 +6678,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-h11/python3-h11_0.14.0-1.1_all.deb",
    "installed_kib": 239,
    "name": "python3-h11",
@@ -4824,6 +6690,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/httpcore/python3-httpcore_1.0.7-1_all.deb",
    "installed_kib": 327,
    "name": "python3-httpcore",
@@ -4835,6 +6702,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/h/httpx/python3-httpx_0.28.1-1_all.deb",
    "installed_kib": 341,
    "name": "python3-httpx",
@@ -4846,6 +6714,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-idna/python3-idna_3.10-1+deb13u1_all.deb",
    "installed_kib": 373,
    "name": "python3-idna",
@@ -4857,6 +6726,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/j/joblib/python3-joblib_1.4.2-4_all.deb",
    "installed_kib": 998,
    "name": "python3-joblib",
@@ -4868,6 +6738,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-jsonschema/python3-jsonschema_4.19.2-6_all.deb",
    "installed_kib": 485,
    "name": "python3-jsonschema",
@@ -4879,6 +6750,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-jsonschema-specifications/python3-jsonschema-specifications_2023.12.1-2_all.deb",
    "installed_kib": 81,
    "name": "python3-jsonschema-specifications",
@@ -4890,6 +6762,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pyjwt/python3-jwt_2.10.1-2+deb13u1_all.deb",
    "installed_kib": 118,
    "name": "python3-jwt",
@@ -4901,6 +6774,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/lazy-loader/python3-lazy-loader_0.4-1_all.deb",
    "installed_kib": 52,
    "name": "python3-lazy-loader",
@@ -4912,6 +6786,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/a/apparmor/python3-libapparmor_4.1.0-1_amd64.deb",
    "installed_kib": 154,
    "name": "python3-libapparmor",
@@ -4923,6 +6798,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/linkify-it-py/python3-linkify-it_2.0.3-1_all.deb",
    "installed_kib": 79,
    "name": "python3-linkify-it",
@@ -4934,6 +6810,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/l/llvmlite/python3-llvmlite_0.44.0-1_amd64.deb",
    "installed_kib": 1114,
    "name": "python3-llvmlite",
@@ -4945,6 +6822,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mako/python3-mako_1.3.9-1_all.deb",
    "installed_kib": 338,
    "name": "python3-mako",
@@ -4956,6 +6834,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/markdown-it-py/python3-markdown-it_3.0.0-3_all.deb",
    "installed_kib": 287,
    "name": "python3-markdown-it",
@@ -4967,6 +6846,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/markupsafe/python3-markupsafe_2.1.5-1+b3_amd64.deb",
    "installed_kib": 53,
    "name": "python3-markupsafe",
@@ -4978,6 +6858,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mdurl/python3-mdurl_0.1.2-1_all.deb",
    "installed_kib": 42,
    "name": "python3-mdurl",
@@ -4989,6 +6870,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/mpmath/python3-mpmath_1.3.0-1_all.deb",
    "installed_kib": 1979,
    "name": "python3-mpmath",
@@ -5000,6 +6882,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-msgpack/python3-msgpack_1.0.3-3+b4_amd64.deb",
    "installed_kib": 275,
    "name": "python3-msgpack",
@@ -5011,6 +6894,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/m/multipart/python3-multipart_1.2.1-2+deb13u1_all.deb",
    "installed_kib": 63,
    "name": "python3-multipart",
@@ -5022,6 +6906,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/numba/python3-numba_0.61.2+dfsg-1+deb13u1_amd64.deb",
    "installed_kib": 12239,
    "name": "python3-numba",
@@ -5033,6 +6918,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/numpy/python3-numpy_2.2.4+ds-1_amd64.deb",
    "installed_kib": 27649,
    "name": "python3-numpy",
@@ -5044,6 +6930,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/n/numpy/python3-numpy-dev_2.2.4+ds-1_amd64.deb",
    "installed_kib": 728,
    "name": "python3-numpy-dev",
@@ -5055,6 +6942,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/o/optuna/python3-optuna_4.1.0-1_all.deb",
    "installed_kib": 1328,
    "name": "python3-optuna",
@@ -5066,6 +6954,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-packaging/python3-packaging_25.0-1_all.deb",
    "installed_kib": 257,
    "name": "python3-packaging",
@@ -5077,6 +6966,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pandas/python3-pandas_2.2.3+dfsg-9_all.deb",
    "installed_kib": 22371,
    "name": "python3-pandas",
@@ -5088,6 +6978,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pandas/python3-pandas-lib_2.2.3+dfsg-9_amd64.deb",
    "installed_kib": 23905,
    "name": "python3-pandas-lib",
@@ -5099,6 +6990,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pillow/python3-pil_11.1.0-5+deb13u4_amd64.deb",
    "installed_kib": 1879,
    "name": "python3-pil",
@@ -5110,6 +7002,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/platformdirs/python3-platformdirs_4.3.7-1_all.deb",
    "installed_kib": 106,
    "name": "python3-platformdirs",
@@ -5121,6 +7014,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/ply/python3-ply_3.11-9_all.deb",
    "installed_kib": 267,
    "name": "python3-ply",
@@ -5132,6 +7026,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pooch/python3-pooch_1.8.2-1_all.deb",
    "installed_kib": 358,
    "name": "python3-pooch",
@@ -5143,6 +7038,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pycparser/python3-pycparser_2.22-2_all.deb",
    "installed_kib": 624,
    "name": "python3-pycparser",
@@ -5154,6 +7050,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pydantic/python3-pydantic_2.10.6-2_amd64.deb",
    "installed_kib": 1819,
    "name": "python3-pydantic",
@@ -5165,6 +7062,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pydantic-core/python3-pydantic-core_2.27.2-3+b1_amd64.deb",
    "installed_kib": 5032,
    "name": "python3-pydantic-core",
@@ -5176,6 +7074,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pygments/python3-pygments_2.18.0+dfsg-2+deb13u1_all.deb",
    "installed_kib": 4521,
    "name": "python3-pygments",
@@ -5187,6 +7086,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-tz/python3-pytz_2025.2-3_all.deb",
    "installed_kib": 1191,
    "name": "python3-pytz",
@@ -5198,6 +7098,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/referencing/python3-referencing_0.36.2-1_all.deb",
    "installed_kib": 139,
    "name": "python3-referencing",
@@ -5209,6 +7110,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/requests/python3-requests_2.32.3+dfsg-5+deb13u1_all.deb",
    "installed_kib": 241,
    "name": "python3-requests",
@@ -5220,6 +7122,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rich/python3-rich_13.9.4-1_all.deb",
    "installed_kib": 1072,
    "name": "python3-rich",
@@ -5231,6 +7134,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rpds-py/python3-rpds-py_0.21.0-2+b1_amd64.deb",
    "installed_kib": 772,
    "name": "python3-rpds-py",
@@ -5242,6 +7146,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/scipy/python3-scipy_1.15.3-1_amd64.deb",
    "installed_kib": 74454,
    "name": "python3-scipy",
@@ -5253,6 +7158,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/scikit-learn/python3-sklearn_1.4.2+dfsg-8_all.deb",
    "installed_kib": 12329,
    "name": "python3-sklearn",
@@ -5264,6 +7170,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/scikit-learn/python3-sklearn-lib_1.4.2+dfsg-8_amd64.deb",
    "installed_kib": 23922,
    "name": "python3-sklearn-lib",
@@ -5275,6 +7182,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-sniffio/python3-sniffio_1.3.1-1_all.deb",
    "installed_kib": 34,
    "name": "python3-sniffio",
@@ -5286,6 +7194,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pysoundfile/python3-soundfile_0.13.1-2_all.deb",
    "installed_kib": 112,
    "name": "python3-soundfile",
@@ -5297,6 +7206,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-soxr/python3-soxr_0.5.0.post1-1_amd64.deb",
    "installed_kib": 219,
    "name": "python3-soxr",
@@ -5308,6 +7218,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/sqlalchemy/python3-sqlalchemy_2.0.40+ds1-1_all.deb",
    "installed_kib": 7958,
    "name": "python3-sqlalchemy",
@@ -5319,6 +7230,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-deadlib/python3-standard-aifc_3.13.0-5_all.deb",
    "installed_kib": 57,
    "name": "python3-standard-aifc",
@@ -5330,6 +7242,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-deadlib/python3-standard-chunk_3.13.0-5_all.deb",
    "installed_kib": 29,
    "name": "python3-standard-chunk",
@@ -5341,6 +7254,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-deadlib/python3-standard-sunau_3.13.0-5_all.deb",
    "installed_kib": 42,
    "name": "python3-standard-sunau",
@@ -5352,6 +7266,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/starlette/python3-starlette_0.46.1-3+deb13u3_all.deb",
    "installed_kib": 291,
    "name": "python3-starlette",
@@ -5363,6 +7278,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/sympy/python3-sympy_1.13.3-5_all.deb",
    "installed_kib": 26430,
    "name": "python3-sympy",
@@ -5374,6 +7290,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-threadpoolctl/python3-threadpoolctl_3.1.0-1_all.deb",
    "installed_kib": 76,
    "name": "python3-threadpoolctl",
@@ -5385,6 +7302,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/tqdm/python3-tqdm_4.67.1-5_all.deb",
    "installed_kib": 318,
    "name": "python3-tqdm",
@@ -5396,6 +7314,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/trimesh/python3-trimesh_4.5.1-3_amd64.deb",
    "installed_kib": 2017,
    "name": "python3-trimesh",
@@ -5407,6 +7326,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-typing-extensions/python3-typing-extensions_4.13.2-1_all.deb",
    "installed_kib": 515,
    "name": "python3-typing-extensions",
@@ -5418,6 +7338,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/u/uc-micro-py/python3-uc-micro_1.0.3-1_all.deb",
    "installed_kib": 43,
    "name": "python3-uc-micro",
@@ -5429,6 +7350,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-urllib3/python3-urllib3_2.3.0-3+deb13u2_all.deb",
    "installed_kib": 471,
    "name": "python3-urllib3",
@@ -5440,6 +7362,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-uvicorn/python3-uvicorn_0.32.0-3_all.deb",
    "installed_kib": 250,
    "name": "python3-uvicorn",
@@ -5451,6 +7374,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/u/uvloop/python3-uvloop_0.21.0+ds1-3_amd64.deb",
    "installed_kib": 2023,
    "name": "python3-uvloop",
@@ -5462,6 +7386,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/python-wsproto/python3-wsproto_1.2.0-1_all.deb",
    "installed_kib": 105,
    "name": "python3-wsproto",
@@ -5473,6 +7398,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/p/pyyaml/python3-yaml_6.0.2-1+b2_amd64.deb",
    "installed_kib": 552,
    "name": "python3-yaml",
@@ -5484,6 +7410,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/q/qpdf/qpdf_12.2.0-1_amd64.deb",
    "installed_kib": 341,
    "name": "qpdf",
@@ -5495,6 +7422,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rauc/rauc_1.13-3+deb13u1_amd64.deb",
    "installed_kib": 526,
    "name": "rauc",
@@ -5506,6 +7434,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rauc/rauc-service_1.13-3+deb13u1_all.deb",
    "installed_kib": 52,
    "name": "rauc-service",
@@ -5517,6 +7446,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/u/util-linux/rfkill_2.41.5-0+deb13u1_amd64.deb",
+   "installed_kib": 111,
+   "name": "rfkill",
+   "section": "utils",
+   "sha256": "a3aa5a05997bed2b306168b0281226300fc816486537fa240861494058adbaad",
+   "size": 43944,
+   "version": "2.41.5-0+deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/r/rust-ripgrep/ripgrep_14.1.1-1+b4_amd64.deb",
    "installed_kib": 5278,
    "name": "ripgrep",
@@ -5528,6 +7470,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/r/runc/runc_1.1.15+ds1-2+b4_amd64.deb",
+   "installed_kib": 10525,
+   "name": "runc",
+   "section": "devel",
+   "sha256": "fad4f807a369677f0954bd4c61e56ddb2dd8b3f4aec30c3834c3165fc6d3c19f",
+   "size": 3229748,
+   "version": "1.1.15+ds1-2+b4"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/seatd/seatd_0.9.1-1_amd64.deb",
    "installed_kib": 104,
    "name": "seatd",
@@ -5539,6 +7494,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/shared-mime-info/shared-mime-info_2.4-5+b2_amd64.deb",
    "installed_kib": 5143,
    "name": "shared-mime-info",
@@ -5550,6 +7506,67 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/shim-helpers-amd64-signed/shim-helpers-amd64-signed_1+16.1+2~deb13u1_amd64.deb",
+   "installed_kib": 987,
+   "name": "shim-helpers-amd64-signed",
+   "section": "admin",
+   "sha256": "7e950d75d5a40ecc0a99f727452ce35780b47a04d9a2cc3b1ff7c2bb316c033e",
+   "size": 301476,
+   "version": "1+16.1+2~deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/shim-signed/shim-signed_1.51~1+deb13u1+16.1-2~deb13u1_amd64.deb",
+   "installed_kib": 1043,
+   "name": "shim-signed",
+   "section": "utils",
+   "sha256": "3c802fa303c0e6bf126adee74028d1042e3120360d159c2c05181dc9b2f61005",
+   "size": 346976,
+   "version": "1.51~1+deb13u1+16.1-2~deb13u1"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/shim-signed/shim-signed-common_1.51~1+deb13u1+16.1-2~deb13u1_all.deb",
+   "installed_kib": 56,
+   "name": "shim-signed-common",
+   "section": "utils",
+   "sha256": "d26f0c83436223bc805a3c77a025df18f60f4c8328f6c96233355bba8e0a5251",
+   "size": 15868,
+   "version": "1.51~1+deb13u1+16.1-2~deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/shim/shim-unsigned_16.1-2~deb13u1_amd64.deb",
+   "installed_kib": 1993,
+   "name": "shim-unsigned",
+   "section": "admin",
+   "sha256": "4e9a0742fef5419879ccef6b612bfffd0e92bf7047bf23a51f04106d33628f35",
+   "size": 452748,
+   "version": "16.1-2~deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/slirp4netns/slirp4netns_1.2.1-1.1_amd64.deb",
+   "installed_kib": 102,
+   "name": "slirp4netns",
+   "section": "misc",
+   "sha256": "c294a4df952b9ae54e19e0ab19ac09a7e398fbf7aa8969cfcae07f92dc4f30ac",
+   "size": 39268,
+   "version": "1.2.1-1.1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/squashfs-tools/squashfs-tools_4.6.1-1_amd64.deb",
    "installed_kib": 494,
    "name": "squashfs-tools",
@@ -5559,8 +7576,21 @@
    "version": "1:4.6.1-1"
   },
   {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/ssl-cert/ssl-cert_1.1.3_all.deb",
+   "installed_kib": 61,
+   "name": "ssl-cert",
+   "section": "utils",
+   "sha256": "1a14ad1f12472402a305efbc8d4e9f772bdc55292e38ca7cd7f32feb835d5e60",
+   "size": 16816,
+   "version": "1.1.3"
+  },
+  {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/sway/sway_1.10.1-2_amd64.deb",
    "installed_kib": 976,
    "name": "sway",
@@ -5572,6 +7602,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/s/swaybg/swaybg_1.2.1-1_amd64.deb",
    "installed_kib": 57,
    "name": "swaybg",
@@ -5583,6 +7614,7 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/tesseract/tesseract-ocr_5.5.0-1+b1_amd64.deb",
    "installed_kib": 2279,
    "name": "tesseract-ocr",
@@ -5594,6 +7626,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/tesseract-lang/tesseract-ocr-eng_4.1.0-2_all.deb",
    "installed_kib": 4032,
    "name": "tesseract-ocr-eng",
@@ -5605,6 +7638,7 @@
   {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/t/tesseract-lang/tesseract-ocr-osd_4.1.0-2_all.deb",
    "installed_kib": 10331,
    "name": "tesseract-ocr-osd",
@@ -5616,6 +7650,67 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/u/udisks2/udisks2_2.10.1-12.1+deb13u2_amd64.deb",
+   "installed_kib": 2806,
+   "name": "udisks2",
+   "section": "admin",
+   "sha256": "52d8b25704b7bd43f8ec78468796c0f388c73bdec794c23d7201c94504a9973c",
+   "size": 450236,
+   "version": "2.10.1-12.1+deb13u2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/s/shadow/uidmap_4.17.4-2_amd64.deb",
+   "installed_kib": 320,
+   "name": "uidmap",
+   "section": "admin",
+   "sha256": "a017182d42a32ca241cd830a59153488e1f65ae6e31a760014575878044a9d2d",
+   "size": 193956,
+   "version": "1:4.17.4-2"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/u/upower/upower_1.90.9-1_amd64.deb",
+   "installed_kib": 321,
+   "name": "upower",
+   "section": "admin",
+   "sha256": "0417b54999efcac640a797c1c78576253a0c847ba82df4cedca2add607c998ff",
+   "size": 94296,
+   "version": "1.90.9-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/u/usbutils/usbutils_018-2_amd64.deb",
+   "installed_kib": 326,
+   "name": "usbutils",
+   "section": "utils",
+   "sha256": "091e509e62bebf6a08787faa5db1303d7aeaad443f19a4f9c31be2947fb50446",
+   "size": 78880,
+   "version": "1:018-2"
+  },
+  {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/w/wireless-regdb/wireless-regdb_2026.09.03-1~deb13u1_all.deb",
+   "installed_kib": 39,
+   "name": "wireless-regdb",
+   "section": "net",
+   "sha256": "a38e446ad81bc015c15d99e17af6c76ad1bafe507d2f28b869cbbbba86f94d55",
+   "size": 12548,
+   "version": "2026.09.03-1~deb13u1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/w/wireplumber/wireplumber_0.5.8-2_amd64.deb",
    "installed_kib": 626,
    "name": "wireplumber",
@@ -5625,8 +7720,21 @@
    "version": "0.5.8-2"
   },
   {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/w/wpa/wpasupplicant_2.10-24_amd64.deb",
+   "installed_kib": 3902,
+   "name": "wpasupplicant",
+   "section": "net",
+   "sha256": "99f50410baddebd421497703ad9b6d0e05deb3dfda99a96b2814f630d9b84498",
+   "size": 1426452,
+   "version": "2:2.10-24"
+  },
+  {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xorg/x11-common_7.7+24+deb13u1_all.deb",
    "installed_kib": 275,
    "name": "x11-common",
@@ -5638,6 +7746,19 @@
   {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/x/x11-xkb-utils/x11-xkb-utils_7.7+9_amd64.deb",
+   "installed_kib": 489,
+   "name": "x11-xkb-utils",
+   "section": "x11",
+   "sha256": "745e29c79bb435d057cdbf8bb59a35fa33e818e566cb754674f44d381ccd4317",
+   "size": 158552,
+   "version": "7.7+9"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xdg-dbus-proxy/xdg-dbus-proxy_0.1.6-1+deb13u3_amd64.deb",
    "installed_kib": 72,
    "name": "xdg-dbus-proxy",
@@ -5647,8 +7768,45 @@
    "version": "0.1.6-1+deb13u3"
   },
   {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/x/xdg-desktop-portal/xdg-desktop-portal_1.20.3+ds-1_amd64.deb",
+   "installed_kib": 2169,
+   "name": "xdg-desktop-portal",
+   "section": "admin",
+   "sha256": "9dce4bf7ca1cc9afce6d48735a4a9897a27bcfd17791a05031eb73ac76788922",
+   "size": 408456,
+   "version": "1.20.3+ds-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/x/xdg-desktop-portal-gtk/xdg-desktop-portal-gtk_1.15.3-1_amd64.deb",
+   "installed_kib": 715,
+   "name": "xdg-desktop-portal-gtk",
+   "section": "gnome",
+   "sha256": "84fdc449f05ffa0772e6eb4c6ccb348a353d2abd382dacc206ba3c5eee71f630",
+   "size": 127524,
+   "version": "1.15.3-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/x/xdg-desktop-portal-wlr/xdg-desktop-portal-wlr_0.7.1-2_amd64.deb",
+   "installed_kib": 136,
+   "name": "xdg-desktop-portal-wlr",
+   "section": "x11",
+   "sha256": "4751a5993423ff200de9218506dbeb8e136499bdd4fe5756ec75fb013f6103e2",
+   "size": 44212,
+   "version": "0.7.1-2"
+  },
+  {
    "arch": "all",
    "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xkeyboard-config/xkb-data_2.42-1_all.deb",
    "installed_kib": 6911,
    "name": "xkb-data",
@@ -5658,8 +7816,33 @@
    "version": "2.42-1"
   },
   {
+   "arch": "all",
+   "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/x/xorg-server/xserver-common_21.1.16-1.3+deb13u4_all.deb",
+   "installed_kib": 2470,
+   "name": "xserver-common",
+   "section": "x11",
+   "sha256": "94bc0dcceeefabd4f706af19b3424de7f827758d0ebad5c18c52e73365d7f3ab",
+   "size": 2410256,
+   "version": "2:21.1.16-1.3+deb13u4"
+  },
+  {
    "arch": "amd64",
    "base_upgrade": false,
+   "component": "main",
+   "filename": "pool/main/x/xwayland/xwayland_24.1.6-1_amd64.deb",
+   "installed_kib": 2472,
+   "name": "xwayland",
+   "section": "x11",
+   "sha256": "7e51a144e858d5be7e91d6644c2758a618e425c7222234d2e8f059e5aba6c1f5",
+   "size": 904212,
+   "version": "2:24.1.6-1"
+  },
+  {
+   "arch": "amd64",
+   "base_upgrade": false,
+   "component": "main",
    "filename": "pool/main/x/xz-utils/xz-utils_5.8.1-1+deb13u2_amd64.deb",
    "installed_kib": 1424,
    "name": "xz-utils",
@@ -5683,7 +7866,14 @@
    "pipewire",
    "wireplumber",
    "pipewire-alsa",
-   "alsa-utils"
+   "alsa-utils",
+   "pipewire-pulse",
+   "pipewire-bin",
+   "libspa-0.2-bluetooth",
+   "libspa-0.2-modules"
+  ],
+  "audio-firmware": [
+   "firmware-sof-signed"
   ],
   "base-utils": [
    "openssl",
@@ -5704,10 +7894,57 @@
    "dosfstools",
    "initramfs-tools"
   ],
+  "connectivity": [
+   "bluez",
+   "network-manager",
+   "nftables",
+   "wpasupplicant",
+   "iw",
+   "wireless-regdb",
+   "rfkill"
+  ],
+  "durability": [
+   "libpq5",
+   "python3-greenlet",
+   "python3-click",
+   "python3-packaging"
+  ],
+  "efi": [
+   "grub-efi-amd64-signed",
+   "shim-signed"
+  ],
+  "hardware": [
+   "upower",
+   "udisks2",
+   "pciutils",
+   "usbutils",
+   "kmod",
+   "libcap2-bin"
+  ],
+  "hosted-apps": [
+   "flatpak",
+   "ostree",
+   "xdg-desktop-portal-wlr",
+   "xdg-desktop-portal-gtk",
+   "xwayland",
+   "podman",
+   "runc",
+   "uidmap",
+   "slirp4netns",
+   "passt",
+   "fuse-overlayfs"
+  ],
   "kiosk": [
    "python3-gi",
    "gir1.2-gtk-3.0",
    "gir1.2-webkit2-4.1"
+  ],
+  "printing": [
+   "cups-daemon",
+   "cups-client",
+   "cups-ipp-utils",
+   "cups-server-common",
+   "cups-core-drivers"
   ],
   "runtime": [
    "python3-fastapi",
@@ -5758,6 +7995,11 @@
    "bubblewrap",
    "acl"
   ],
+  "session": [
+   "dbus",
+   "libpam-systemd",
+   "libnss-systemd"
+  ],
   "sway-desktop": [
    "sway",
    "seatd",
@@ -5770,8 +8012,8 @@
    "dbus-user-session"
   ]
  },
- "schema": "hexgenie.focus6.trixie-desktop-lock.v1",
+ "schema": "hexgenie.focus19.trixie-desktop-lock.v2",
  "suite": "trixie",
- "total_bytes": 310509424,
- "total_installed_kib": 1250029
+ "total_bytes": 378800236,
+ "total_installed_kib": 1524735
 }

@@ -78,6 +78,10 @@ def wheel_members(lock: dict, wheels: Path):
             for info in sorted(z.infolist(), key=lambda i: i.filename):
                 name = info.filename
                 need(not name.startswith("/") and ".." not in name.split("/"), "unsafe wheel path " + name)
+                # DBOS's pinned dependencies bundle their upstream test suites and native test
+                # extensions. Keep runtime modules and all third-party metadata and notices.
+                if name.startswith(("greenlet/tests/", "croniter/tests/", "sqlalchemy/testing/")):
+                    continue
                 if name.endswith("/") or ".data/scripts/" in name:
                     continue
                 yield "usr/lib/hexgenie/vendor/" + name, z.read(info)

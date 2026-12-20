@@ -7,7 +7,7 @@ ConditionSecurity=apparmor
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/sbin/apparmor_parser --replace --skip-cache /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway
+ExecStart=/usr/sbin/apparmor_parser --replace --skip-cache /etc/apparmor.d/hexgenie-coordinator /etc/apparmor.d/hexgenie-sway /etc/apparmor.d/hexgenie-hosted
 
 [Install]
 WantedBy=multi-user.target

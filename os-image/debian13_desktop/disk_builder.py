@@ -2,7 +2,7 @@
 
   python3 disk_builder.py build            -> proof build (test overlay + journeys included; three-boot harness)
   python3 disk_builder.py build --product  -> product build (no test overlay / focus6_proof / focus6_journeys)
-  (output: /home/hexgenie/hx-focus6-work/hexgenie-debian13.raw + artifacts.raw)
+  (output: /home/hexgenie/hx-focus19-work/hexgenie-debian13.raw + artifacts.raw)
 
 Host side is unprivileged: it only writes sparse files under WORK (native ext4 in the hexgenie WSL disk)
 and a JSON summary under RUNTIME (D:). Partitioning, package configuration, grub-install and RAUC bundle
@@ -34,7 +34,10 @@ QLIBS = ["-L", f"{QROOT}/usr/share/qemu", "-L", f"{QROOT}/usr/share/seabios", "-
 RAW = WORK / "hexgenie-debian13.raw"
 ART = WORK / "artifacts.raw"
 MIB = 1 << 20
-DISK_MIB = 1 + 2 + 256 + 2048 + 2048 + 512 + 3  # GPT + BIOS + BOOT + ROOT_A + ROOT_B + STATE + slack
+ROOT_MIB = 6144
+ESP_MIB = 256
+STATE_MIB = 2048
+DISK_MIB = 1 + 2 + 256 + 2 * ROOT_MIB + STATE_MIB + ESP_MIB + 3  # GPT, BIOS, BOOT, A/B, state, ESP, slack
 C_FLOOR_GB = 50
 
 
@@ -108,16 +111,25 @@ def certs(dst: Path):
 
 def write_repo_index(lock: dict, vol: Path) -> None:
     """Flat apt repo (vol/Packages) holding exactly the locked rows of the gpgv-verified trixie index."""
-    _s, _x, _n, _f, blob = trixie_pins.verify_release()
-    rows = trixie_pins.parse_index(blob)
+    trixie_pins.check_lock(lock)
+    signers, _, components, main, fw = trixie_pins.verified_indexes()
+    need(signers == lock["gpg_signers"] and components == lock["components"], "archive pin mismatch")
     want = {p["name"]: p for p in lock["packages"]}
     blocks = []
-    for block in lzma.decompress(blob).decode("utf-8").split("\n\n"):
-        name = block.partition("\n")[0][9:]
-        if block.startswith("Package: ") and name in want:
-            need(rows[name]["SHA256"] == want[name]["sha256"], "index/lock drift " + name)
-            blocks.append(re.sub(r"(?m)^Filename: .*$", "Filename: debs/" + trixie_pins.deb_name(want[name]), block))
-    need(len(blocks) == len(want), "repo index incomplete")
+    seen = set()
+    for component, blob in (("main", main), ("non-free-firmware", fw)):
+        for block in lzma.decompress(blob).decode("utf-8").split("\n\n"):
+            name = block.partition("\n")[0].removeprefix("Package: ")
+            if not block.startswith("Package: ") or name not in want:
+                continue
+            row = want[name]
+            need(name not in seen and row["component"] == component, "unexpected package source " + name)
+            fields = dict(re.findall(r"(?m)^(Filename|Version|Architecture|SHA256|Size): (.+)$", block))
+            need(fields == {"Filename": row["filename"], "Version": row["version"], "Architecture": row["arch"],
+                            "SHA256": row["sha256"], "Size": str(row["size"])}, "index/lock drift " + name)
+            blocks.append(re.sub(r"(?m)^Filename: .*$", "Filename: debs/" + trixie_pins.deb_name(row), block))
+            seen.add(name)
+    need(seen == want.keys(), "repo index incomplete")
     (vol / "Packages").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     (vol / "names.txt").write_text("\n".join(sorted(want)) + "\n", encoding="ascii")
 
@@ -127,6 +139,7 @@ def build(product: bool = False):
     include_test_overlay = not product
     lock = json.loads(LOCK.read_text("utf-8"))
     trixie_pins.verify_cache(lock)
+    need(trixie_pins.build_lock() == lock, "pinned signed package closure differs")
     vlock = json.loads(vendor_wheels.VLOCK.read_text("utf-8"))
     vendor_wheels.check(vlock)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -144,14 +157,14 @@ def build(product: bool = False):
     size_mib = int(sum(f.stat().st_size for f in vol.rglob("*") if f.is_file()) / MIB * 1.15) + 64
     subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", "HX_PAYLOAD", "-d", str(vol), str(vol_img), f"{size_mib}M"],
                    check=True)
-    for path, mib, label in ((RAW, DISK_MIB, None), (ART, 6144, "HX_ARTIFACTS")):
+    for path, mib, label in ((RAW, DISK_MIB, None), (ART, 10240, "HX_ARTIFACTS")):
         path.unlink(missing_ok=True)
         with open(path, "wb") as f:
             f.truncate(mib * MIB)
         if label:
             subprocess.run(["/usr/sbin/mkfs.ext4", "-q", "-F", "-L", label, str(path)], check=True)
     initrd = WORK / "builder-initrd.img"
-    with open(initrd, "wb") as out, open(BUILDER8 / "root.cpio.gz", "rb") as base:
+    with open(initrd, "wb") as out, open(vol / "root.cpio.gz", "rb") as base:
         shutil.copyfileobj(base, out)
         out.write(b"\0" * (-out.tell() % 512))  # the kernel reads a following newc cpio only at 4-byte alignment
         out.write(newc([("hx-init", 0o100755, (GUEST / "builder.sh").read_bytes())]))
@@ -172,6 +185,8 @@ def build(product: bool = False):
                    raw=str(RAW), raw_apparent_mib=DISK_MIB, console_sha256=sha256_file(serial) if serial.exists() else None,
                    argv=argv, c_free_gb_after=round(c_free_gb(), 1))
     summary["pass"] = bool(result and result.get("pass") and rc == 0)
+    if summary["pass"]:
+        summary["raw_sha256"] = sha256_file(RAW)
     (WORK / "build-result.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     shutil.copyfile(WORK / "build-result.json", RUNTIME / "focus6-build-result.json")
     shutil.rmtree(vol, ignore_errors=True)  # dev private keys never leave the disposable volume image

@@ -1,0 +1,33 @@
+[Unit]
+Description=Offline hosted application (%i)
+Requires=hexgenie-host-policy.service hexgenie-apparmor-load.service
+After=hexgenie-host-policy.service hexgenie-apparmor-load.service
+ConditionSecurity=apparmor
+ConditionPathExists=/etc/hexgenie/hosted/%i.permit
+
+[Service]
+Type=exec
+User=hx%i
+Group=hx%i
+RuntimeDirectory=hx%i
+RuntimeDirectoryMode=0700
+WorkingDirectory=/run/hx%i
+UMask=0077
+ExecStart=/usr/bin/python3 -IB /usr/libexec/hexgenie/host-launch.py %i
+AppArmorProfile=hexgenie-launch-%i
+NoNewPrivileges=true
+PrivateNetwork=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+# Nested runtime mounts need a fresh private procfs. Host sysctls remain denied by
+# the AppArmor write allowlist, the empty capability set and the read-only system.
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+InaccessiblePaths=-/run/hexgenie -/run/hxpolicy -/var/lib/hexgenie -/usr/lib/hexgenie -/etc/rauc -/boot -/run/dbus -/run/user
+TimeoutStopSec=8
+KillMode=control-group

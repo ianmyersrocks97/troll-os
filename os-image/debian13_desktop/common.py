@@ -19,9 +19,9 @@ def host_path(windows: str) -> Path:
     return Path(f"/mnt/{drive.lower()}{rest}")
 
 
-RUNTIME = host_path("D:/Plans/hexGenieOS/runtime/debian13-focus6")
-APT_LISTS = RUNTIME / "apt-lists"
-DEBS = RUNTIME / "debs"
+RUNTIME = host_path("D:/Plans/hexGenieOS/runtime/debian13-focus6/focus19")
+APT_LISTS = RUNTIME.parent / "apt-lists"
+DEBS = RUNTIME / "deb-cache"
 EVIDENCE = RUNTIME / "focus6-kvm-evidence.json"
 KEYRING = host_path("D:/hive-work/hx-resume-20261213/integration/ledger/overseer/packets/W14-GUEST/a1/debian/debian-2025.gpg")
 BUILDER8 = host_path("D:/hive-work/genesis-checks-1217/builder8-49b7231e7b6577982c044131b1b03f08/unbooted")
@@ -33,7 +33,7 @@ OVERLAY = HERE / "rootfs_overlay"
 GUEST = HERE / "guest"
 LOCK = HERE / "trixie-desktop.lock.json"
 MIRROR = "https://deb.debian.org/debian/"
-WORK = Path("/home/hexgenie/hx-focus6-work")
+WORK = Path("/home/hexgenie/hx-focus19-work")
 COMPATIBLE = "hexgenie-debian13-x86_64"
 KERNEL = "6.12.121+deb13-amd64"
 

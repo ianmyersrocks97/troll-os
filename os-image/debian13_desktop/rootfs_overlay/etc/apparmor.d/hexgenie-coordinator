@@ -21,6 +21,7 @@ profile hexgenie-coordinator flags=(attach_disconnected) {
 
   owner /var/lib/hexgenie/** rwlk,
   owner /run/hexgenie/** rwlk,
+  /run/hxpolicy/control rw,
   owner @{PROC}/@{pid}/** r,
 
   deny /etc/rauc/** w,

@@ -22,10 +22,11 @@ from common import HERE, RUNTIME, UNIFIED, canonical, need, sha256_bytes, sha256
 WHEELS = RUNTIME / "wheels"
 VLOCK = HERE / "vendor-wheels.lock.json"
 LOCKS = ["requirements-focus5.lock", "requirements-focus4.lock", "requirements-focus3.lock", "requirements.lock"]
-# Debian 13 has no package for these (checked against the pinned trixie Packages index).
+# Missing from trixie or required at a different version for the locked DBOS runtime.
 NAMES = ["duckdb", "librosa", "cedarpy", "manifold3d", "mcp", "mcp-types", "httpx2", "opentelemetry-api",
          "typing-inspection", "pydantic", "pydantic-core", "sse-starlette", "annotated-types", "importlib-metadata",
-         "zipp", "typing-extensions", "sqlite-vec"]
+         "zipp", "typing-extensions", "sqlite-vec",
+         "dbos", "croniter", "psycopg", "psycopg-binary", "sqlalchemy", "python-dateutil", "greenlet", "pyyaml"]
 HOSTS = {"pypi.org", "files.pythonhosted.org"}
 
 

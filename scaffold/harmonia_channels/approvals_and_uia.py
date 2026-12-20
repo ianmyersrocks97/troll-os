@@ -17,7 +17,7 @@ Charter enforcement (§12 annotations):
 """
 from __future__ import annotations
 
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 import ctypes
 import hashlib
 import inspect
@@ -75,6 +75,8 @@ class _Pending:
     executor: Callable[[], Any] | None
     tool_id: str
     created: float
+    epoch: int
+    generation: int
     attempts: int = 0
 
 
@@ -85,6 +87,10 @@ class ApprovalManager:
                  max_attempts: int = 2, echo_guard: Callable[[str], bool] | None = None):
         self.membrane, self.clock, self.ttl_s = membrane, clock, ttl_s
         self.max_attempts, self.echo_guard = max_attempts, echo_guard
+        # Only protect in-memory admission. No callbacks, executor or storage under this lock.
+        self._approval_lock = threading.Lock()
+        self._epoch = 0
+        self._saving_stop = False
         self.pending: _Pending | None = None
         self._last_undo: tuple[str, Callable[[], Any]] | None = None
 
@@ -94,6 +100,37 @@ class ApprovalManager:
 
     def _result(self, status: str, text: str, **extra: Any) -> dict[str, Any]:
         return {"status": status, "spoken": spoken(text), "model_calls": 0, **extra}
+
+    def _request_stop(self) -> tuple[int, _Pending | None]:
+        """Immediately invalidate pending and in-flight work, even if the drive stalls."""
+        with self._approval_lock:
+            self._epoch += 1
+            self._saving_stop = True
+            old, self.pending = self.pending, None
+            return self._epoch, old
+
+    def _saved_stop(self, epoch: int) -> None:
+        with self._approval_lock:
+            if self._epoch == epoch:
+                # The durable firewall now owns Stop. A failed save stays locally blocked.
+                self._saving_stop = False
+
+    def _admit(self, p: _Pending, *, publish: bool = False) -> bool:
+        """One handoff for a preview, immediate read or confirmed execution."""
+        state = self.membrane.control_state()
+        with self._approval_lock:
+            if (self._saving_stop or p.epoch != self._epoch or state["stop_latched"]
+                    or state["generation"] != p.generation):
+                if self.pending is p:
+                    self.pending = None
+                return False
+            if self.pending is not (None if publish or p.tier == 0 else p):
+                return False
+            self.pending = p if publish else None
+            return True
+
+    def _blocked(self, action_id: str, tier: int) -> dict[str, Any]:
+        return self._result("blocked", "The request is no longer active.", action_id=action_id, tier=tier)
 
     # ---- propose
     def propose(self, action_id: str, *, summary: str, tier: int | None = None, tool_id: str = "hive",
@@ -109,6 +146,10 @@ class ApprovalManager:
             raise ValueError("an action needs a one-sentence summary")
         eff = effect_kind or _EFFECT_FOR_TIER[tier if tier is not None else 1]
         eff_tier = max(tier if tier is not None else 0, _TIER_FOR_EFFECT[eff])  # declared tier can only go up
+        with self._approval_lock:
+            epoch, stopping = self._epoch, self._saving_stop
+        if stopping:
+            return self._blocked(action_id, eff_tier)
         self._expire()
         if self.pending is not None:
             return self._result("busy", "I am still waiting on your answer to the last request.", action_id=action_id, tier=eff_tier)
@@ -116,6 +157,7 @@ class ApprovalManager:
             self._log("blocked", 3, "That action moves money or secrets, so voice alone can never approve it.", action_id)
             return self._result("blocked", "I can't do that by voice. It needs your second factor, and that is not set up.",
                                 action_id=action_id, tier=3)
+        generation = self.membrane.control_state()["generation"]
         decision = firewall_gate(self.membrane, action_id=action_id, tool_id=tool_id, effect_kind=eff, targets=list(targets) or [f"{tool_id}/{action_id}"],
                                  risk_tier=eff_tier, preview=summary, reversible=eff in ("read", "local_write"))
         if decision.verdict == "BLOCK":
@@ -123,18 +165,20 @@ class ApprovalManager:
             return self._result("blocked", f"I won't do that. {decision.why_plain}", action_id=action_id, tier=eff_tier, rule=decision.rule_id)
         if decision.verdict == "ESCALATE" and eff_tier < 2:
             eff_tier = 2  # suspicious or uncovered action text: demand a read-back
-        pend = _Pending(action_id, eff_tier, summary, None, executor, tool_id, self.clock())
+        pend = _Pending(action_id, eff_tier, summary, None, executor, tool_id, self.clock(), epoch, generation)
         if eff_tier == 0:
             return self._execute(pend)
         if eff_tier == 1:
-            self.pending = pend
+            if not self._admit(pend, publish=True):
+                return self._blocked(action_id, eff_tier)
             return self._result("awaiting_confirm", f"{summary}. Say yes to go ahead, or no to cancel.", action_id=action_id, tier=1, preview=summary)
         if len(summary.split()) > MAX_READBACK_WORDS:
             if (tier or 0) >= 2 or _TIER_FOR_EFFECT[eff] >= 2:
                 raise ValueError(f"a T2 summary must be {MAX_READBACK_WORDS} words or fewer so it can be read back")
             summary = " ".join(summary.split()[:MAX_READBACK_WORDS])  # escalated by the firewall: read back the opening words
         pend.readback = _norm(summary)
-        self.pending = pend
+        if not self._admit(pend, publish=True):
+            return self._blocked(action_id, eff_tier)
         return self._result("awaiting_readback", f"Read back to confirm: {summary}. Or say no to cancel.", action_id=action_id, tier=2,
                             readback=pend.readback)
 
@@ -142,35 +186,43 @@ class ApprovalManager:
     def _expire(self) -> None:
         p = self.pending
         if p is not None and self.clock() - p.created > self.ttl_s:
-            self.pending = None
+            with self._approval_lock:
+                if self.pending is not p:
+                    return
+                self.pending = None
             self._log("expired", p.tier, "No answer came, so the request lapsed and nothing ran.", p.action_id)
 
-    def _cancel(self, status: str, why: str, text: str) -> dict[str, Any]:
-        p, self.pending = self.pending, None
-        assert p is not None
+    def _cancel(self, p: _Pending, status: str, why: str, text: str) -> dict[str, Any]:
+        with self._approval_lock:
+            if self.pending is not p:
+                return self._result("idle", "There is nothing waiting for your approval.")
+            self.pending = None
         self._log(status, p.tier, why, p.action_id)
         return self._result(status, text, action_id=p.action_id, tier=p.tier)
 
     def respond(self, utterance: str, *, source: str = "voice") -> dict[str, Any]:
         if source not in ("voice", "text", "gesture"):
             raise ValueError("source must be voice, text or gesture")
-        self._expire()
         match = match_closed_grammar(utterance)
         if match is not None and match.command == "stop":  # M4: always works, zero model in the path
-            had = self.pending
-            if had is not None:
-                self.pending = None
-                self._log("denied", had.tier, "You said stop, so the request was cancelled.", had.action_id)
+            epoch, had = self._request_stop()
             self.membrane.override("stop", actor="user")
+            self._saved_stop(epoch)
+            if had is not None:
+                self._log("denied", had.tier, "You said stop, so the request was cancelled.", had.action_id)
             return self._result("stopped", "Stopped.", action_id=had.action_id if had else None)
+        self._expire()
         p = self.pending
         if p is None:
             return self._result("idle", "There is nothing waiting for your approval.")
-        if self.echo_guard is not None and source == "voice" and self.echo_guard(utterance):
+        echo = self.echo_guard is not None and source == "voice" and self.echo_guard(utterance)
+        if self.pending is not p:
+            return self._result("idle", "There is nothing waiting for your approval.")
+        if echo:
             return self._result("ignored", "I ignored my own voice.", reason="self_echo", action_id=p.action_id)
         cmd = match.command if match else None
         if cmd == "confirm_no":
-            return self._cancel("denied", "You said no, so nothing ran.", "Okay, cancelled.")
+            return self._cancel(p, "denied", "You said no, so nothing ran.", "Okay, cancelled.")
         if cmd == "read_back":
             return self._result("awaiting_readback" if p.tier == 2 else "awaiting_confirm", f"{p.summary}.", action_id=p.action_id,
                                 tier=p.tier, readback=p.readback)
@@ -186,13 +238,14 @@ class ApprovalManager:
             return self._execute(p)
         p.attempts += 1
         if p.attempts >= self.max_attempts:
-            return self._cancel("denied", "The read-back did not match twice, so I cancelled it.", "That did not match, so I cancelled it.")
+            return self._cancel(p, "denied", "The read-back did not match twice, so I cancelled it.", "That did not match, so I cancelled it.")
         return self._result("awaiting_readback", f"That did not match. Say it back exactly: {p.summary}.", action_id=p.action_id, tier=2,
                             readback=p.readback, attempts=p.attempts)
 
     # ---- execute / undo
     def _execute(self, p: _Pending) -> dict[str, Any]:
-        self.pending = None
+        if not self._admit(p):
+            return self._blocked(p.action_id, p.tier)
         try:
             out = p.executor() if p.executor else None
         except Exception as exc:  # noqa: BLE001 - an executor failure is reported, never swallowed silently
@@ -577,6 +630,7 @@ class PilotAbortWatcher:
         self._lock = threading.Lock()
         self._queue: queue.Queue[tuple[str, Any]] = queue.Queue()
         self._stop_thread = threading.Event()
+        self._ready = threading.Event()
         self._aborted = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -605,17 +659,30 @@ class PilotAbortWatcher:
 
     def start(self) -> None:
         with self._lock:
-            if self._thread is not None and self._thread.is_alive():
-                return
-            self._stop_thread.clear()
-            self._thread = threading.Thread(target=self._run_loop, name="pilot-abort-watcher", daemon=True)
-            self._thread.start()
+            if self._thread is None or not self._thread.is_alive():
+                if self._stop_thread.is_set():
+                    self._queue = queue.Queue()  # discard the old session's shutdown and inputs
+                self._ready = threading.Event()
+                self._stop_thread.clear()
+                self._thread = threading.Thread(target=self._run_loop, name="pilot-abort-watcher", daemon=True)
+                self._thread.start()
+            ready = self._ready
+        # Do not start an actuator behind a watcher still blocked opening its vault.
+        started = ready.wait(timeout=1.0)
+        with self._lock:
+            if ready is not self._ready or self._stop_thread.is_set():
+                raise RuntimeError("Pilot abort watcher is stopping")
+            if not started:
+                self._stop_thread.set()
+                self._queue.put(("__shutdown__", None))
+                raise TimeoutError("Pilot abort watcher is not ready")
 
     def stop(self, timeout_s: float = 1.0) -> None:
-        self._stop_thread.set()
-        self._queue.put(("__shutdown__", None))
-        th = self._thread
-        if th is not None and th.is_alive():
+        with self._lock:
+            self._stop_thread.set()
+            self._queue.put(("__shutdown__", None))
+            th = self._thread
+        if th is not None and th is not threading.current_thread() and th.is_alive():
             th.join(timeout=timeout_s)
 
     @property
@@ -647,6 +714,17 @@ class PilotAbortWatcher:
         return self._handle_mouse(float(x), float(y), self.clock() if ts is None else float(ts), wall_t0)
 
     def _run_loop(self) -> None:
+        with ExitStack() as stack:
+            prepare = getattr(self.membrane, "prepare_isolated_stop", None)
+            if callable(prepare):
+                try:
+                    stack.enter_context(prepare(busy_timeout_ms=self.busy_timeout_ms))
+                except Exception:  # Startup is opportunistic. The latch still opens and verifies its own WAL.
+                    pass
+            self._ready.set()
+            self._consume_inputs()
+
+    def _consume_inputs(self) -> None:
         while not self._stop_thread.is_set():
             try:
                 kind, data = self._queue.get(timeout=0.05)
@@ -676,6 +754,8 @@ class PilotAbortWatcher:
 
     def _latch_membrane_stop(self, reason: str) -> None:
         """Latch global Membrane STOP on an isolated connection with retries, then notify ``on_stop``."""
+        if self.approvals is not None:
+            epoch, _ = self.approvals._request_stop()
         last_exc: Exception | None = None
         for attempt in range(self.latch_retries):
             try:
@@ -688,8 +768,6 @@ class PilotAbortWatcher:
                         res = self.membrane.latch_stop_isolated(actor="user")
                     if not isinstance(res, dict) or not res.get("stop_latched"):
                         raise RuntimeError("isolated STOP latch returned stop_latched=False")
-                    if self.approvals is not None:
-                        self.approvals.pending = None
                 else:
                     # Fallback for mock membranes without an isolated DB connection helper.
                     prev_gen = (
@@ -697,16 +775,15 @@ class PilotAbortWatcher:
                         if hasattr(self.membrane, "control_state")
                         else None
                     )
-                    if self.approvals is not None:
-                        self.approvals.respond("stop", source="text")
-                    else:
-                        self.membrane.override("stop", actor="user")
+                    self.membrane.override("stop", actor="user")
                     if hasattr(self.membrane, "control_state"):
                         cs = self.membrane.control_state()
                         if not cs.get("stop_latched") or (
                             prev_gen is not None and int(cs.get("generation", 0)) <= prev_gen
                         ):
                             raise RuntimeError("STOP latch verification failed on membrane.control_state()")
+                if self.approvals is not None:
+                    self.approvals._saved_stop(epoch)
                 self._notify_on_stop(reason)
                 return
             except Exception as exc:  # noqa: BLE001 - retry transient DB locks
@@ -714,10 +791,7 @@ class PilotAbortWatcher:
                 if attempt + 1 < self.latch_retries and self.latch_retry_delay_s > 0.0:
                     time.sleep(self.latch_retry_delay_s)
 
-        # IR2-1: Even if the DB latch exhausted retries, still cancel local pending approval and
-        # invoke on_stop so any local actuator halts immediately; keep _armed=True and re-raise.
-        if self.approvals is not None:
-            self.approvals.pending = None
+        # IR2-1: A failed write keeps approvals closed locally and the watcher armed for retry.
         self._notify_on_stop(reason)
         assert last_exc is not None
         raise last_exc
@@ -731,8 +805,8 @@ class PilotAbortWatcher:
         with self._lock:
             self._armed = False
             self.abort_reason = reason
-            self._aborted.set()
             self.abort_latency_ms = round(max(0.0, (time.perf_counter() - wall_t0) * 1000.0), 4)
+            self._aborted.set()
         return True
 
     def _handle_key(self, key: str, ts: float, wall_t0: float) -> bool:

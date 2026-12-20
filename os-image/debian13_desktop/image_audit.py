@@ -161,20 +161,33 @@ def deb_copyright(deb: Path):
     return b""
 
 
+SOF_NOTICE_SHA256 = "f769db7d9007c9e2c6aaa4076fc6604e771c88c685c2fda4045e0d0ab11ffc06"
+
+
+def firmware_notice(name, raw):
+    need(name == "firmware-sof-signed" and sha256_bytes(raw) == SOF_NOTICE_SHA256,
+         "unreviewed firmware or missing SOF copyright notice")
+    return {"notice_sha256": SOF_NOTICE_SHA256, "notice_path": "/usr/share/doc/" + name + "/copyright",
+            "status": "local image only", "redistribution": "requires release review"}
+
+
 def audit_debs(lock: dict, debs: Path = DEBS, with_copyright: bool = True):
     trixie_pins.verify_cache(lock, debs)
     rows, hits = [], []
     for p in lock["packages"]:
         lic = []
-        if with_copyright:
+        notice = {}
+        if with_copyright or p["component"] == "non-free-firmware":
             cp = deb_copyright(debs / trixie_pins.deb_name(p))
+            if p["component"] == "non-free-firmware":
+                notice = firmware_notice(p["name"], cp)
             lic = sorted(set(m.decode("utf-8", "replace").strip() for m in
                              re.findall(rb"(?m)^License: *([^\n]+)$", cp)))[:12]
             for h in scan_agpl(f"deb:{p['name']}/copyright", MPL_SECONDARY.sub(b"", cp)):
                 hits.append(h)
         hits += scan_agpl(f"deb-name:{p['name']}", p["name"].encode())
         rows.append({"name": p["name"], "version": p["version"], "arch": p["arch"], "sha256": p["sha256"],
-                     "licenses": lic})
+                     "licenses": lic, "component": p["component"], **notice})
     return rows, hits
 
 
@@ -193,7 +206,9 @@ def run(payload: Path | None, with_copyright=True):
     meta = html_meta(files)
     sbom = {
         "schema": "hexgenie.focus6.sbom.v1",
-        "debian": {"suite": "trixie", "lock_sha256": lock["lock_sha256"], "count": len(deb_rows), "packages": deb_rows},
+        "debian": {"suite": "trixie", "lock_sha256": lock["lock_sha256"], "count": len(deb_rows), "packages": deb_rows,
+                   "components": lock["components"]},
+        "firmware": [r for r in deb_rows if r["component"] == "non-free-firmware"],
         "wheels": [{k: w[k] for k in ("name", "version", "filename", "sha256", "license")} for w in vlock["wheels"]],
         "wheel_metadata_licenses": licences,
         "payload": {"files": len(files),

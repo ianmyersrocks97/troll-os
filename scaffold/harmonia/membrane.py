@@ -21,9 +21,10 @@ import math
 import re
 import secrets
 import threading
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -217,6 +218,7 @@ class Membrane:
         # HV4-01: with a passphrase/recovery code (or an existing vault) the DB is SQLCipher-encrypted
         # and Markdown notes are AES-GCM `.md.enc` files; otherwise legacy plaintext behaviour.
         self._conn_lock = threading.RLock()
+        self._stop_writer = threading.local()
         self.conn, self._notes_key, self._db_key_hex = init_vault_db_with_key(
             self.db_path, passphrase, recovery_code
         )
@@ -267,11 +269,14 @@ class Membrane:
                 "generation": int(row["generation"]),
             }
 
-    def _write_control(self, *, bump_generation: bool = False, **changes: Any) -> dict[str, Any]:
+    def _write_control(self, *, bump_generation: bool = False,
+                       validate_release: Callable[[bool, int], None] | None = None, **changes: Any) -> dict[str, Any]:
         """Atomically read-modify-write control_state inside BEGIN IMMEDIATE (prevents lost STOP updates, B3-1)."""
         with self._conn_lock:
             prev_iso = self.conn.isolation_level
             managed_tx = not self.conn.in_transaction
+            if validate_release is not None and not managed_tx:
+                raise RuntimeError("Offline release requires its own control transaction")
             if managed_tx:
                 self.conn.isolation_level = None
                 self.conn.execute("BEGIN IMMEDIATE")
@@ -307,6 +312,10 @@ class Membrane:
                         int(cur["generation"]),
                     ),
                 )
+                if validate_release is not None:
+                    # The row is private until COMMIT. Reject a stale user action while
+                    # the same writer transaction still serializes the isolated Stop latch.
+                    validate_release(cur["stop_latched"], read_gen)
                 if managed_tx:
                     self.conn.execute("COMMIT")
             except BaseException:
@@ -321,14 +330,39 @@ class Membrane:
                     self.conn.isolation_level = prev_iso
             return self.control_state()
 
-    def set_offline_switch(self, enabled: bool, actor: str = "user") -> dict[str, Any]:
-        """HV4-11: when on, every remote route is refused (see egress.check_egress)."""
+    def set_offline_switch(self, enabled: bool, actor: str = "user", *,
+                           validate_release: Callable[[bool, int], None] | None = None) -> dict[str, Any]:
+        """HV4-11. A coordinator release can be vetoed at commit by a no-I/O latch check."""
         self._require_non_hive_actor(actor)
-        return self._write_control(offline_switch=bool(enabled))
+        return self._write_control(offline_switch=bool(enabled),
+                                   validate_release=None if enabled else validate_release)
 
     def clear_stop(self, actor: str = "user") -> dict[str, Any]:
         self._require_non_hive_actor(actor)
         return self._write_control(stop_latched=False)
+
+    @contextmanager
+    def prepare_isolated_stop(self, *, busy_timeout_ms: int):
+        """Open and unlock a one-use WAL writer on the watcher thread before it is armed.
+
+        Hold no transaction or cached control state. The latch consumes this connection
+        once, even on failure. Retries and callers on other threads open their own.
+        """
+        if hasattr(self._stop_writer, "ready"):
+            raise RuntimeError("STOP writer already prepared")
+        conn = open_isolated_db_connection(self.db_path, self._db_key_hex, busy_timeout_ms=busy_timeout_ms)
+        try:
+            conn.execute("SELECT 1 FROM control_state LIMIT 1").fetchone()
+        except BaseException:
+            conn.close()
+            raise
+        self._stop_writer.ready = (busy_timeout_ms, conn)
+        try:
+            yield
+        finally:
+            if hasattr(self._stop_writer, "ready"):
+                del self._stop_writer.ready
+                conn.close()
 
     def latch_stop_isolated(self, *, actor: str = "user", busy_timeout_ms: int = 150) -> dict[str, Any]:
         """Atomically latch global STOP on a dedicated WAL connection (never sharing ``self.conn``'s transaction).
@@ -339,7 +373,12 @@ class Membrane:
         Uses a short ``busy_timeout_ms`` (default 150 ms) so local fallback halts are never delayed (I3-1).
         """
         self._require_non_hive_actor(actor)
-        conn = open_isolated_db_connection(self.db_path, self._db_key_hex, busy_timeout_ms=busy_timeout_ms)
+        prepared = getattr(self._stop_writer, "ready", None)
+        if prepared is not None and prepared[0] == busy_timeout_ms:
+            del self._stop_writer.ready
+            conn = prepared[1]
+        else:
+            conn = open_isolated_db_connection(self.db_path, self._db_key_hex, busy_timeout_ms=busy_timeout_ms)
         try:
             conn.isolation_level = None  # explicit BEGIN IMMEDIATE / COMMIT / ROLLBACK
             conn.execute("BEGIN IMMEDIATE")

@@ -1,5 +1,7 @@
 # HexGenieOS kiosk session for Sway (wlroots). Clean-room, permissive licences only.
 set $mod Mod4
+# The kiosk and approved applications cannot start an X11 display.
+xwayland disable
 default_border none
 output * bg #0e1116 solid_color
 
@@ -9,6 +11,7 @@ bindsym --locked --inhibited XF86Stop exec /usr/libexec/hexgenie/hardware-stop.s
 
 # Audio: PipeWire + WirePlumber in this session.
 exec /usr/bin/pipewire
+exec /usr/bin/pipewire-pulse
 exec /usr/bin/wireplumber
 
 # Kiosk shell hosting HexGenieOS.html.

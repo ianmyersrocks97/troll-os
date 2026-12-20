@@ -75,7 +75,12 @@ def os_facts():
     osr = dict(l.split("=", 1) for l in open("/etc/os-release").read().splitlines() if "=" in l)
     mounts = {l.split()[1]: l.split()[3].split(",")[0] for l in open("/proc/self/mounts")}
     pw = pwd.getpwnam("hexgenie")
-    return {"codename": osr.get("VERSION_CODENAME"), "pretty": osr.get("PRETTY_NAME", "").strip('"'),
+    def mib(part):
+        with open(f"/sys/class/block/vda{part}/size") as f:
+            return int(f.read()) // 2048
+    return {"firmware": "uefi" if os.path.isdir("/sys/firmware/efi") else "bios",
+            "root_slots_mib": [mib(3), mib(4)], "esp_mib": mib(6),
+            "codename": osr.get("VERSION_CODENAME"), "pretty": osr.get("PRETTY_NAME", "").strip('"'),
             "debian_version": open("/etc/debian_version").read().strip(), "kernel": os.uname().release,
             "root_mount": mounts.get("/"), "state_mount": mounts.get("/var/lib/hexgenie"),
             "boot_mount": mounts.get("/boot"),
@@ -169,15 +174,107 @@ def kiosk():
     return {"pass": False, "raw": r}
 
 
+def file_hash(path):
+    with open(path, "rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def dbos_recovery():
+    """Crash the proof VM's own coordinator between item commits and observe the same workflow."""
+    sys.path.insert(0, TEST)
+    import base64
+    import focus6_journeys as fj
+
+    unit = "hexgenie-coordinator.service"
+
+    def getpid():
+        return int(sh(["systemctl", "show", unit, "-p", "MainPID", "--value"])["out"].strip() or "0")
+
+    def client():
+        with open("/run/hexgenie/coordinator.json") as ready:
+            info = json.load(ready)
+        return fj.Client(info["token"], uds=info["uds"])
+
+    before = getpid()
+    c = client()
+    if before < 2 or c.ok("GET", "/api/health")["dbos"] is not True:
+        raise RuntimeError("no durable coordinator")
+    task = c.ok("POST", "/api/tasks", {"goal": "Resize proof cards", "mode": "do"})["task"]
+    uri = "/api/tasks/" + task["id"]
+    for i in range(3):
+        png = fj.make_png(320, 160, (45 * i, 90, 240))
+        c.ok("POST", uri + "/files", {"name": f"proof{i}.png", "data_b64": base64.b64encode(png).decode()})
+    c.ok("PATCH", uri, {"params": {"fit": "long", "size": 100, "format": "png",
+                                    "quality": 0.9, "enlarge": False, "crop": None}})
+    started = c.ok("POST", uri + "/batch/start")
+    flow = started["workflow_id"]
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        partial = c.ok("GET", uri)["task"]
+        if partial.get("outputs"):
+            break
+        time.sleep(0.1)
+    if not flow or not (0 < len(partial.get("outputs", [])) < 3) or partial["run"]["state"] != "running":
+        raise RuntimeError("workflow was not interrupted mid-batch")
+    original = {o["id"]: o["sha256"] for o in partial["outputs"]}
+    if getpid() != before or sh(["systemctl", "kill", "--kill-whom=main", "--signal=SIGKILL", unit])["rc"]:
+        raise RuntimeError("proof coordinator crash injection failed")
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        time.sleep(0.5)
+        after = getpid()
+        if after < 2 or after == before:
+            continue
+        try:
+            recovered = client()
+            if recovered.ok("GET", "/api/health").get("dbos") is True:
+                break
+        except (OSError, ValueError, AssertionError):
+            continue
+    else:
+        raise RuntimeError("DBOS did not recover")
+    final = fj.wait_batch(recovered, recovered.ok("GET", uri)["task"])
+    outputs = final["outputs"]
+    ids = {o["id"] for o in outputs}
+    events = [e["data"]["item"] for e in final["events"] if e["kind"] == "exported"]
+    checks = {
+        "same_workflow": final["run"]["workflow_id"] == flow,
+        "three_inputs": len(final["run"]["items"]) == 3,
+        "one_per_item": len(outputs) == len(ids) == 3 and ids == {it["id"] for it in final["run"]["items"]},
+        "no_duplicate_exports": sorted(ids) == sorted(events),
+        "preserved_commits": original.items() <= {o["id"]: o["sha256"] for o in outputs}.items(),
+        "output_content": len({o["sha256"] for o in outputs}) == 3,
+    }
+    for o in outputs:
+        code, raw = recovered.call("GET", uri + "/outputs/" + o["id"], accept="*/*")
+        if code != 200 or hashlib.sha256(raw).hexdigest() != o["sha256"] or (o["width"], o["height"]) != (100, 50):
+            checks["output_content"] = False
+    return {"pass": all(checks.values()), "checks": checks, "before": before, "after": after,
+            "completed_before_crash": len(original), "completed_after_restart": len(outputs)}
+
+
 def boot1():
     os.makedirs(ART, exist_ok=True)
     mnt = sh(["mount", "-o", "ro", "/dev/disk/by-label/HX_ARTIFACTS", ART])
     res = {"slot": slot(), "os": os_facts(), "apparmor": apparmor(), "grubenv_before": grubenv()}
+    try:
+        sys.path.insert(0, TEST)
+        import hosted_proof
+        import focus6_journeys as fj
+        with open("/run/hexgenie/coordinator.json") as ready:
+            info = json.load(ready)
+        res["hosting"] = hosted_proof.verify(fj.Client(info["token"], uds=info["uds"]))
+    except Exception as exc:
+        res["hosting"] = {"pass": False, "error": f"{type(exc).__name__}: {exc}"[:320]}
     res["journeys"] = journeys("full")
     res["sway"] = sway_and_stop()
     res["kiosk"] = kiosk()
+    try:
+        res["dbos_recovery"] = dbos_recovery()
+    except Exception as exc:
+        res["dbos_recovery"] = {"pass": False, "error": f"{type(exc).__name__}: {exc}"[:320]}
     res["rauc_status"] = rauc_status()
-    files = {f: hashlib.sha256(open(f"{ART}/{f}", "rb").read()).hexdigest()
+    files = {f: file_hash(f"{ART}/{f}")
              for f in sorted(os.listdir(ART)) if f.endswith(".raucb")} if mnt["rc"] == 0 else {"mount": mnt}
     res["bundles"] = files
     wrong = sh(["rauc", "install", f"{ART}/hexgenie-wrong-key.raucb"], timeout=300)
@@ -191,7 +288,7 @@ def boot1():
     canary = res["journeys"].get("canary", {})
     os.makedirs(REC, mode=0o700, exist_ok=True)
     json.dump({"canary": canary, "at": time.time()}, open(f"{REC}/boot1.json", "w"))
-    res["pass"] = bool(res["journeys"].get("pass") and res["sway"]["stop_file"] and res["sway"]["stop_latched"]
+    res["pass"] = bool(res["hosting"].get("pass") and res["dbos_recovery"].get("pass") and res["journeys"].get("pass") and res["sway"]["stop_file"] and res["sway"]["stop_latched"]
                        and res["kiosk"].get("pass") and wrong["rc"] != 0 and res["install_wrong_key"]["refused_for_signature"]
                        and good["rc"] == 0)
     sh(["umount", ART])
@@ -199,7 +296,7 @@ def boot1():
 
 
 def boot2(health_json):
-    res = {"slot": slot(), "healthcheck": json.loads(health_json) if health_json else None,
+    res = {"slot": slot(), "os": os_facts(), "healthcheck": json.loads(health_json) if health_json else None,
            "grubenv": grubenv(), "rauc_status": rauc_status(),
            "inject_flag": os.path.exists("/etc/hexgenie/inject-healthcheck-fail")}
     os.makedirs(REC, mode=0o700, exist_ok=True)

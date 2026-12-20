@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (APT_LISTS, BASE_PLAN, DEBS, KEYRING, LOCK, MIRROR, UNIFIED, canonical, need,
+from common import (APT_LISTS, BASE_PLAN, DEBS, KEYRING, LOCK, MIRROR, RUNTIME, UNIFIED, canonical, need,
                     sha256_bytes, sha256_file)
 
 sys.path.insert(0, str(UNIFIED / "os-image/tests/builder8"))
@@ -33,7 +33,19 @@ ROOTS = {
     "base-utils": ["openssl", "ca-certificates", "procps", "iproute2", "xz-utils"],
     "sway-desktop": ["sway", "seatd", "grim", "foot", "fonts-dejavu-core", "libegl-mesa0", "libgbm1",
                      "libgl1-mesa-dri", "dbus-user-session"],
-    "audio": ["pipewire", "wireplumber", "pipewire-alsa", "alsa-utils"],
+    "audio": ["pipewire", "wireplumber", "pipewire-alsa", "alsa-utils", "pipewire-pulse", "pipewire-bin",
+              "libspa-0.2-bluetooth", "libspa-0.2-modules"],
+    "audio-firmware": ["firmware-sof-signed"],
+    "connectivity": ["bluez", "network-manager", "nftables", "wpasupplicant", "iw", "wireless-regdb", "rfkill"],
+    # D13: the umbrella cups package pulls Ghostscript. Use the CUPS scheduler,
+    # client and driverless IPP backends without the legacy rendering stack.
+    "printing": ["cups-daemon", "cups-client", "cups-ipp-utils", "cups-server-common", "cups-core-drivers"],
+    "hardware": ["upower", "udisks2", "pciutils", "usbutils", "kmod", "libcap2-bin"],
+    "hosted-apps": ["flatpak", "ostree", "xdg-desktop-portal-wlr", "xdg-desktop-portal-gtk", "xwayland",
+                    "podman", "runc", "uidmap", "slirp4netns", "passt", "fuse-overlayfs"],
+    "session": ["dbus", "libpam-systemd", "libnss-systemd"],
+    "durability": ["libpq5", "python3-greenlet", "python3-click", "python3-packaging"],
+    "efi": ["grub-efi-amd64-signed", "shim-signed"],
     "boot-rauc": ["rauc", "rauc-service", "grub-pc-bin", "grub2-common", "grub-common", "squashfs-tools", "e2fsprogs",
                   "gdisk", "dosfstools", "initramfs-tools"],
     "security": ["apparmor", "apparmor-utils", "bubblewrap", "acl"],
@@ -56,9 +68,48 @@ def run(argv, **kw):
     return subprocess.run(argv, capture_output=True, text=True, timeout=120, **kw)
 
 
+FIRMWARE_INDEX = "non-free-firmware/binary-amd64/Packages.xz"
+FIRMWARE = frozenset({"firmware-sof-signed"})
+RELEASE_PIN = "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870"
+KEY_PIN = "506b815cbb32d9b6066b4a2aa524071e071761e7e7f68c3ac74f3061ba852017"
+
+
+def signed_index(body: str, index: str, blob: bytes) -> dict:
+    """Verify the component independently, even when two indexes share an InRelease."""
+    section = body.split("\nSHA256:\n", 1)[1]
+    matches = re.findall(r"(?m)^ ([0-9a-f]{64}) +(\d+) " + re.escape(index) + "$", section)
+    need(len(matches) == 1, f"expected one {index} digest")
+    digest, size = matches[0]
+    need(sha256_bytes(blob) == digest and len(blob) == int(size), index + " digest mismatch")
+    return dict(index=index, sha256=digest, bytes=len(blob))
+
+
+def verified_indexes(lists=APT_LISTS, keyring=KEYRING, fw=RUNTIME / "non-free-firmware-Packages.xz"):
+    signers, _, _, release, main = verify_release(lists, keyring)
+    text = (lists / "InRelease").read_bytes()
+    need(sha256_bytes(text) == RELEASE_PIN, "release changed")
+    body = text.decode().split("\n-----BEGIN PGP SIGNATURE-----", 1)[0]
+    firmware = fw.read_bytes()
+    components = {"main": signed_index(body, INDEX, main),
+                  "non-free-firmware": signed_index(body, FIRMWARE_INDEX, firmware)}
+    return signers, release, components, main, firmware
+
+
+def component(name):
+    return "non-free-firmware" if name in FIRMWARE else "main"
+
+
+def check_filename(name, path):
+    prefix = "pool/" + component(name) + "/"
+    need(path.startswith(prefix) and re.fullmatch(r"[a-z0-9+./_~-]+\.deb", path) and
+         ".." not in path and "//" not in path and path.rsplit("/", 1)[-1].startswith(name + "_"),
+         "unsafe or mismatched Debian path for " + name)
+
+
 def verify_release(lists: Path = APT_LISTS, keyring: Path = KEYRING):
     """gpgv the clearsigned InRelease; return (signers, Packages.xz sha256, size, release fields)."""
     inrelease = lists / "InRelease"
+    need(sha256_file(keyring) == KEY_PIN and sha256_file(inrelease) == RELEASE_PIN, "Debian key or release drift")
     res = run(["/usr/bin/gpgv", "--status-fd", "1", "--keyring", str(keyring), str(inrelease)])
     signers = sorted(set(re.findall(r"^\[GNUPG:\] VALIDSIG ([0-9A-F]{40})", res.stdout, re.M)))
     need(res.returncode == 0 and len(signers) >= MIN_SIGNERS, f"InRelease signature: rc={res.returncode} signers={signers}")
@@ -66,12 +117,10 @@ def verify_release(lists: Path = APT_LISTS, keyring: Path = KEYRING):
     body = text.split("\n\n", 1)[1].split("\n-----BEGIN PGP SIGNATURE-----", 1)[0]
     fields = dict(re.findall(r"(?m)^(Origin|Suite|Codename|Version|Date|Valid-Until): (.*)$", body))
     need(fields.get("Codename") == "trixie" and fields.get("Origin") == "Debian", "not Debian trixie")
-    sha_section = body.split("\nSHA256:\n", 1)[1]
-    m = re.search(r"(?m)^ ([0-9a-f]{64}) +(\d+) " + re.escape(INDEX) + "$", sha_section)
-    need(m, "Packages.xz missing from signed SHA256 list")
+    need(sha256_file(inrelease) == RELEASE_PIN, "release changed while being read")
     blob = (lists / "Packages.xz").read_bytes()
-    need(sha256_bytes(blob) == m.group(1) and len(blob) == int(m.group(2)), "Packages.xz hash mismatch")
-    return signers, m.group(1), len(blob), fields, blob
+    pin = signed_index(body, INDEX, blob)
+    return signers, pin["sha256"], len(blob), fields, blob
 
 
 def parse_index(blob: bytes) -> dict:
@@ -161,22 +210,25 @@ def resolve(rows: dict, base: dict, roots: list[str]):
 
 
 def build_lock(lists: Path = APT_LISTS, keyring: Path = KEYRING) -> dict:
-    signers, xz_sha, xz_size, fields, blob = verify_release(lists, keyring)
-    rows = parse_index(blob)
+    signers, fields, components, main, firmware = verified_indexes(lists, keyring)
+    rows = parse_index(main)
+    fw = parse_index(firmware)
+    need(FIRMWARE <= fw.keys() and not FIRMWARE.intersection(rows), "firmware not uniquely sourced")
+    rows.update({name: fw[name] for name in FIRMWARE})
     base = base_versions()
     roots = sorted({r for group in ROOTS.values() for r in group})
     names, upgrades = resolve(rows, base, roots)
     packages = []
     for n in names:
         r = rows[n]
-        need(re.fullmatch(r"pool/main/[a-z0-9+./_~%-]+\.deb", r["Filename"]) and ".." not in r["Filename"],
-             "bad filename " + r["Filename"])
-        packages.append(dict(name=n, version=r["Version"], arch=r["Architecture"], filename=r["Filename"],
+        check_filename(n, r["Filename"])
+        packages.append(dict(name=n, component=component(n), version=r["Version"], arch=r["Architecture"], filename=r["Filename"],
                              size=int(r["Size"]), sha256=r["SHA256"], installed_kib=int(r.get("Installed-Size", 0)),
                              section=r.get("Section", ""), base_upgrade=n in upgrades))
-    body = dict(schema="hexgenie.focus6.trixie-desktop-lock.v1", suite="trixie", release=fields,
+    body = dict(schema="hexgenie.focus19.trixie-desktop-lock.v2", suite="trixie", release=fields,
                 inrelease_sha256=sha256_file(lists / "InRelease"), gpg_signers=signers,
-                packages_xz_sha256=xz_sha, packages_xz_bytes=xz_size, mirror=MIRROR,
+                components=components, packages_xz_sha256=components["main"]["sha256"],
+                packages_xz_bytes=components["main"]["bytes"], mirror=MIRROR,
                 base_plan_sha256=sha256_file(BASE_PLAN), base_count=len(base), roots=ROOTS,
                 already_in_base=sorted(r for r in roots if r in base and r not in upgrades),
                 count=len(packages), total_bytes=sum(p["size"] for p in packages),
@@ -191,8 +243,17 @@ def check_lock(lock: dict) -> None:
     names = [p["name"] for p in lock["packages"]]
     need(names == sorted(set(names)) and len(names) == lock["count"], "lock names not unique/sorted")
     need(sum(p["size"] for p in lock["packages"]) == lock["total_bytes"], "lock size total")
+    need(lock.get("inrelease_sha256") == RELEASE_PIN and lock.get("mirror") == MIRROR, "wrong release")
+    indexes = lock.get("components", {})
+    need({k: v["index"] for k, v in indexes.items()} ==
+         {"main": INDEX, "non-free-firmware": FIRMWARE_INDEX}, "wrong components")
+    need(not {"cups", "cups-filters", "ghostscript", "libgs-common", "libgs10", "libgs10-common",
+              "fonts-urw-base35", "libjbig2dec0", "poppler-data"}.intersection(names), "D13 printing closure")
+    need(FIRMWARE <= set(names) and lock["roots"] == ROOTS, "incomplete desktop inputs")
     for p in lock["packages"]:
-        need(re.fullmatch(r"[0-9a-f]{64}", p["sha256"]) and p["filename"].startswith("pool/main/"), "bad row " + p["name"])
+        check_filename(p["name"], p["filename"])
+        need(p["component"] == component(p["name"]) and p["arch"] in ("amd64", "all") and
+             re.fullmatch(r"[0-9a-f]{64}", p["sha256"]), "bad row " + p["name"])
 
 
 class SameHost(urllib.request.HTTPRedirectHandler):

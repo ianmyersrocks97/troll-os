@@ -1,22 +1,26 @@
 [Unit]
 Description=HexGenie Coordinator (Unix socket only)
 Requires=hexgenie-apparmor-load.service
-After=hexgenie-apparmor-load.service systemd-tmpfiles-setup.service var-lib-hexgenie.mount
+Wants=hexgenie-host-policy.service
+After=hexgenie-host-policy.service hexgenie-apparmor-load.service systemd-tmpfiles-setup.service var-lib-hexgenie.mount
 RequiresMountsFor=/var/lib/hexgenie
 
 [Service]
 Type=simple
 User=hexgenie
 Group=hexgenie
+SupplementaryGroups=hxpolicy
 UMask=0007
 WorkingDirectory=/usr/lib/hexgenie
 Environment=PYTHONPATH=/usr/lib/hexgenie
+Environment=OTEL_SDK_DISABLED=true
 Environment=HIVE_REPO_ROOT=/usr/lib/hexgenie/hive-ai
+Environment=HEXGENIE_HOST_POLICY=1
 Environment=HOME=/var/lib/hexgenie
 Environment=TMPDIR=/run/hexgenie/tmp
 Environment=NUMBA_CACHE_DIR=/var/lib/hexgenie/coordinator/.cache/numba
 ExecStartPre=/bin/rm -f /run/hexgenie/coordinator.sock /run/hexgenie/coordinator.json
-ExecStart=/usr/bin/python3 -IB -m scaffold.coordinator.server --uds /run/hexgenie/coordinator.sock --state-dir /var/lib/hexgenie/coordinator --html /usr/lib/hexgenie/interface/genesis/HexGenieOS.html --ready-file /run/hexgenie/coordinator.json --no-dbos
+ExecStart=/usr/bin/python3 -IB -m scaffold.coordinator.server --uds /run/hexgenie/coordinator.sock --state-dir /var/lib/hexgenie/coordinator --html /usr/lib/hexgenie/interface/genesis/HexGenieOS.html --ready-file /run/hexgenie/coordinator.json
 AppArmorProfile=hexgenie-coordinator
 NoNewPrivileges=true
 PrivateNetwork=true
