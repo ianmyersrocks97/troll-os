@@ -78,6 +78,15 @@ LITELLM_LINE = re.compile(rb"(?m)^\s*(?:import|from)\s+litellm\b")
 DRIVE_RE = re.compile(r"^[A-Za-z]:")
 # Workstation-only gateway config: committed for the host, never shipped (export never exports it either).
 RELEASE_DROP = ("scaffold/config/litellm.config.yaml",)
+# Optional Home Room art (boards, relief sprites, GLB packs, embedded scan) is for the local
+# Pantheon.local.html build only (spatial/README.md); every image/model under spatial/ stays out.
+PRIVATE_ART_DIR = "scaffold/interface/genesis/spatial/"
+PRIVATE_ART_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".glb", ".gltf", ".bin", ".ktx2")
+PRIVATE_ART_PATHS = ("scaffold/interface/genesis/Pantheon.local.html",)
+
+
+def private_art(path: str) -> bool:
+    return path in PRIVATE_ART_PATHS or (path.startswith(PRIVATE_ART_DIR) and path.lower().endswith(PRIVATE_ART_SUFFIXES))
 
 
 class ReleaseRefused(ValueError):
@@ -125,7 +134,7 @@ def _archive_members(repo: Path, specs: list[str], prefix: str = "") -> dict[str
                 continue
             if not m.isfile():
                 raise ReleaseRefused([{"path": m.name, "kind": "non_regular_member"}])
-            if _excluded(m.name) or prefix + m.name in RELEASE_DROP:
+            if _excluded(m.name) or prefix + m.name in RELEASE_DROP or private_art(prefix + m.name):
                 continue
             out[prefix + m.name] = (t.extractfile(m).read(), 0o755 if m.mode & 0o111 else 0o644)
     return out

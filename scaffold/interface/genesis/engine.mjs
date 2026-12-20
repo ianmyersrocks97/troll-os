@@ -398,6 +398,8 @@ export async function engine(canvas,settings,done,{clock=null,hold=null,calmIdle
   }
   function loop(now){
     raf=0
+    // The spatial stage owns this surface until the next navigation signal.
+    if(settings().page==='room')return
     const {reduced,calm}=settings()
     const fps=targetFPS=now-lastActivity>30000?15:activeFPS
     if(needs||now-last>=1000/fps-1){

@@ -1,0 +1,703 @@
+// H0 presentation only. UI choices cannot execute a beat, change an edition,
+// authorize a role, or start a job. Explicit links use existing Genesis panels.
+import {button,el,choice,download,fileButton} from '../controls.mjs'
+import {EMOTIONS,GUIDES,STYLES,PALETTES,LOCAL_PACK,drawPose,loadPair} from './boards.mjs'
+import {parseBeat} from './beat.mjs'
+import {projectWorld,offlineWorld,resolveAlias,WORLD_THEMES} from './world.mjs'
+import {HOME,MEMORY,keyOf,regionNote,labelFor,recordFor,parentOf,description,routesFor,branchLayout,workspaceShot,placeMarkers} from './navigation.mjs'
+import {createStage} from './stage.mjs'
+import {createPress} from './ink.mjs'
+import {makeLens} from './lens.mjs'
+import {loadRelief} from './relief-pack.mjs'
+import {reelDistance} from './scene-reel.mjs'
+
+const pad=i=>String(i).padStart(2,'0')
+const text=(s,cls='')=>el('span',{className:cls},s)
+const block=(cls,...children)=>el('div',{className:cls},...children)
+const label=(b,s)=>{b.setAttribute('aria-label',s);b.title=s;return b}
+const move=(value,delta,total)=>(value+delta+total)%total
+const swatch=(name,selected,fn)=>el('button',{type:'button',onclick:fn,'aria-pressed':String(selected)},name)
+const DETAILS=['Fine','Lean','Bold']
+const initial={style:'3D',palette:'Engraved',detail:'Fine',guide:'poseidon',emotion:0,scene:4,theme:'plain'}
+const validOption=(items,s,fallback)=>items.includes(s)?s:fallback
+const readOptions=raw=>{
+  const o=JSON.parse(raw)
+  const g=GUIDES.find(g=>g.id===o.guide)||GUIDES[0]
+  return {
+    style:validOption(STYLES,o.style,initial.style),palette:validOption(PALETTES,o.palette,initial.palette),
+    detail:validOption(DETAILS,o.detail,initial.detail),theme:validOption(WORLD_THEMES,o.theme,initial.theme),
+    guide:g.id,scene:Number.isInteger(o.scene)&&g.frames[o.scene-1]?o.scene:g.first,
+    emotion:Number.isInteger(o.emotion)&&EMOTIONS[o.emotion]?o.emotion:0
+  }
+}
+
+function renderPortrait(press,model){
+  const {images,guide,emotion}=model
+  const c=press.ctx
+  press.resize({cols:90,rows:70,cw:6,ch:9})
+  const w=c.canvas.width,h=c.canvas.height
+  c.fillStyle='#06050d';c.fillRect(0,0,w,h)
+  if(images){
+    drawPose(c,images.portrait,guide,emotion,0,0,w,h)
+  }
+  press.print({palette:model.palette,exposure:1.58,contrast:model.contrast})
+}
+function drawFrame(canvas,image,frame,palette,contrast){
+  const press=createPress(canvas)
+  press.resize({cols:100,rows:21,cw:6,ch:9})
+  press.ctx.drawImage(image,...frame.print,0,0,200,84)
+  press.print({palette,contrast,exposure:1.37})
+}
+const sourceLine='ORCHARD DELIVERY\nINVOICE 235'
+function pageProof(){
+  const url='data:image/jpeg;base64,'+document.getElementById('room-source').content.textContent
+  const figure=el('figure',{id:'orchard-scan'},el('img',{src:url,alt:'Page 2. Orchard Delivery, invoice 235.'}),
+    el('figcaption',{},'text_then_scan.pdf · page 2'))
+  const quote=el('blockquote',{},sourceLine)
+  const link=button('Show source',()=>{
+    figure.scrollIntoView({block:'nearest'})
+    figure.tabIndex=-1
+    figure.focus({preventScroll:true})
+  })
+  return block('roomProof',text('SYNTHETIC EXAMPLE','roomEyebrow'),figure,quote,link)
+}
+
+export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle}){
+  // Keep the offline view in this tab. A different tab, or an authenticated
+  // room, must not inherit durable device preferences from an older build.
+  const viewKey='hexgenie.room.view'
+  let options=initial
+  if(!coordinator.isLive())try{
+    const raw=sessionStorage.getItem(viewKey)
+    if(raw)options=readOptions(raw)
+  }catch{}
+  let model,view,stage,modal,markers,portrait,liveTimer,artToken=0,worldToken=0
+  let selection=HOME,region=null,zone='Z2',lastFrame=null
+  let playing=false,playTimer=0,stopped=false,pendingTree=false
+  // The local view latch contains no identity, task or dialogue. Reopening the
+  // panel or reloading this tab cannot implicitly acknowledge the user's Stop.
+  const stopKey='hexgenie.room.paused'
+  try{stopped=sessionStorage.getItem(stopKey)==='1'}catch{}
+  function pauseView(value){
+    stopped=value
+    try{
+      if(value)sessionStorage.setItem(stopKey,'1')
+      else sessionStorage.removeItem(stopKey)
+    }catch{}
+  }
+  function syncPause(){
+    view.dataset.paused=String(stopped)
+    R.motion.hidden=!stopped
+    R.connection.hidden=stopped
+    for(const group of view.querySelectorAll('.roomLeft,.roomModes,.roomTheatre,.roomInstrument,.roomSymbols,.roomRail,.roomFilm')){
+      group.inert=stopped
+    }
+    if(stopped){
+      R.retry.hidden=true
+      R.status.textContent='Motion stopped'
+    }
+  }
+  const R={}
+  function remember(){
+    const {style,palette,detail,guide,emotion,scene,world}=model
+    options={style,palette,detail,guide:guide.id,emotion,scene,theme:world.theme}
+    if(!coordinator.isLive())try{sessionStorage.setItem(viewKey,JSON.stringify(options))}catch{}
+  }
+  function openDialog(title,...content){
+    endPerformance()
+    if(modal.open)modal.close()
+    const x=label(button('[ × ]',()=>modal.close()),'Close '+title)
+    modal.replaceChildren(block('roomDialogHead',el('h3',{id:'roomDialogTitle'},title),x),...content)
+    modal.showModal()
+  }
+  function dismiss(){
+    if(modal?.open)modal.close()
+    modal?.replaceChildren()
+  }
+  function report(info,anchors){
+    lastFrame=info
+    view.dataset.mode=info.actual;view.dataset.source=info.source
+    view.dataset.frames=String(info.frames)
+    const grid=info.cols+' × '+info.rows
+    const density=' · '+info.distinct+' glyphs'
+    if(R.resolution.textContent!==grid)R.resolution.textContent=grid
+    if(R.density.textContent!==density)R.density.textContent=density
+    const status=model.stopped?'Motion stopped':info.reason?
+      info.reason+(info.actual!==model.style?' · showing '+info.actual:''):model.artError?'Sheet unavailable · local forms':''
+    if(R.status.textContent!==status)R.status.textContent=status
+    R.retry.hidden=!info.reason||model.stopped
+    R.lens.paint()
+    const labels=Array.from(markers.children)
+    const measured=labels.map(b=>({point:anchors[b.dataset.anchor]||[.5,.5],w:b.offsetWidth,h:b.offsetHeight}))
+    const layout=placeMarkers(measured,markers.clientWidth,markers.clientHeight)
+    labels.forEach((b,i)=>{
+      b.style.left=layout[i].x+'px'
+      b.style.top=layout[i].y+'px'
+    })
+  }
+  function beacon(id,title,fn,accessible=title){
+    const b=label(button('',fn,'roomBeacon'),accessible)
+    b.dataset.anchor=id
+    b.append(el('span',{'aria-hidden':'true'},'◇'),text(title))
+    return b
+  }
+  function syncBeacons(){
+    if(model.nodes){
+      markers.replaceChildren(...model.nodes.map(n=>beacon(n.id,n.title,
+        ()=>zone==='Z0'?branch(n.id):select(n.id),n.id.startsWith('slot:')?n.title:n.title+' · '+n.hint)))
+    }else if(model.focus!=='wide'||zone==='Z3'){
+      markers.replaceChildren()
+    }else{
+      markers.replaceChildren(...(R.treeLink.disabled?[]:[beacon('tree','World tree',overview,'Explore World tree')]),
+        ...(recordFor(model.world,MEMORY)?[beacon('book','Notes',()=>select(MEMORY),'Open Notes')]:[]),
+        beacon('prop',model.guide.frames[model.guide.prop-1].title,()=>setFocus('prop'),'Inspect '+model.guide.frames[model.guide.prop-1].title),
+        beacon('guide',model.guide.name,()=>setFocus('guide'),'Focus on '+model.guide.name))
+    }
+    R.wide.hidden=model.focus==='wide'&&zone!=='Z3'
+  }
+  function setFocus(which){
+    if(model.stopped)return
+    model.focus=which
+    if(model.nodes||zone==='Z3'){region=null;zone='Z2';selection=HOME;model.nodes=null}
+    stage.visit();sync()
+  }
+  function loadArtwork(){
+    const token=++artToken
+    const g=model.guide
+    model.images=null;model.artError=false;model.relief=null
+    view.dataset.art='loading'
+    view.dataset.relief='loading'
+    loadRelief(g).then(image=>{
+      if(!view||token!==artToken)return
+      model.relief=image
+      view.dataset.relief='ready'
+      if(model.style==='2.5D'||lastFrame?.actual==='2.5D')stage.invalidate()
+    },()=>{
+      if(!view||token!==artToken)return
+      view.dataset.relief='missing'
+      if(model.style==='2.5D'||lastFrame?.actual==='2.5D')stage.invalidate()
+    })
+    loadPair(g).then(images=>{
+      if(!view||token!==artToken)return
+      model.images=images
+      view.dataset.art='ready'
+      syncArt();stage.invalidate()
+    },()=>{
+      if(!view||token!==artToken)return
+      model.artError=true
+      view.dataset.art='missing'
+      if(model.focus==='scenes'){model.focus='wide';sync()}
+      syncArt();stage.invalidate()
+    })
+  }
+  function syncArt({face=true,strip=true}={}){
+    const {guide,scene,emotion,images,palette,contrast}=model
+    R.inspectScene.disabled=!images
+    if(face){
+      R.portrait.setAttribute('aria-label',guide.name+' · '+EMOTIONS[emotion]+(emotion?'':' · Calm illustration'))
+      renderPortrait(portrait,model)
+      R.emotion.value=String(emotion)
+      R.poseNote.textContent=emotion===0?'Calm illustration':'Pose '+pad(emotion)+' / 10'
+    }
+    if(strip){
+      R.scene.textContent=guide.frames[scene-1].title
+      R.sceneNo.textContent=pad(scene)+' / 10'
+      if(images)drawFrame(R.preview,images.prints,guide.frames[scene-1],palette,contrast)
+      else R.preview.width=1
+    }
+  }
+
+  function updatePerformance(){
+    R.play.disabled=R.emotion.disabled=model.stopped
+    R.play.textContent=playing?'End preview':model.reduced||model.calm?'Next pose':'Play poses'
+    R.play.setAttribute('aria-pressed',String(playing))
+    view.dataset.playing=String(playing)
+  }
+  function endPerformance(){
+    if(!playing)return
+    playing=false
+    clearTimeout(playTimer);playTimer=0
+    if(view)updatePerformance()
+  }
+  function onVisibility(){if(document.hidden)endPerformance()}
+  function previewPoses(){
+    if(playing){endPerformance();remember();return}
+    if(model.stopped)return
+    if(model.reduced||model.calm){
+      present(model.guide,model.scene,(model.emotion+1)%EMOTIONS.length,'FACE_SWAP')
+      return
+    }
+    const initialPose=model.emotion
+    let next=1
+    playing=true
+    function step(){
+      if(!playing||!view||model.stopped||document.hidden||zone!=='Z2')return endPerformance()
+      const last=next===EMOTIONS.length
+      if(last)endPerformance()
+      present(model.guide,model.scene,last?initialPose:next++,'FACE_SWAP',true)
+      if(!last)playTimer=setTimeout(step,1550)
+    }
+    step()
+  }
+  function present(guide,scene,emotion,action,temporary=false){
+    if(!temporary)endPerformance()
+    const result=parseBeat({version:2,action,god_id:guide.id,room_id:guide.frames[scene-1]?.id,
+      emotion_index:emotion,camera_shot:'DESK_MEDIUM',dialogue:'',place:zone},
+      {pack:LOCAL_PACK})
+    if(!result.ok)return
+    const changed=guide!==model.guide,from=model.emotion
+    const strip=changed||model.scene!==scene
+    Object.assign(model,{guide,scene,emotion:result.beat.emotion_index})
+    if(changed)loadArtwork()
+    if(!temporary)remember()
+    syncArt({face:changed||from!==model.emotion,strip})
+    // A new drawing must leave the user's focus, scroll and open seats
+    // alone. Only a guide switch changes the names of the room markers.
+    if(changed)sync({navigation:false,beacons:true})
+    else{syncFrame();stage.invalidate()}
+    if(action==='FACE_SWAP')stage.beginPose(from)
+  }
+  function switchGuide(index){
+    dismiss()
+    const guide=GUIDES[move(GUIDES.indexOf(model.guide),index,GUIDES.length)]
+    present(guide,guide.first,model.emotion,'STAGE_INTRO')
+  }
+  function setScene(index){
+    const delta=reelDistance(model.scene,index)
+    dismiss();present(model.guide,index,model.emotion,'CHANGE_ROOM')
+    stage.turn(delta)
+  }
+  function style(name){
+    if(!view||stopped||!STYLES.includes(name))return
+    if(name==='3D')stage.retry()
+    model.style=name
+    remember();sync({navigation:false})
+  }
+  function palette(name){
+    model.palette=name
+    remember();syncArt();sync({navigation:false})
+  }
+  function saveText(){
+    if(!lastFrame)return
+    download('pantheon-'+model.guide.id+'.txt',stage.text())
+  }
+
+  function showFrames(){
+    const {guide,images,scene}=model
+    const buttons=guide.frames.map(f=>{
+      const b=swatch('',scene===f.index,()=>setScene(f.index))
+      b.append(text(pad(f.index)+'  '+f.title))
+      if(images){
+        const c=el('canvas',{'aria-hidden':'true'})
+        drawFrame(c,images.prints,f,model.palette,model.contrast)
+        b.prepend(c)
+      }
+      return b
+    })
+    openDialog(guide.name+' · Scenes & objects',block('roomGallery',...buttons))
+  }
+  function showGuides(){
+    const buttons=GUIDES.map((g,i)=>{
+      const b=swatch('',g===model.guide,()=>switchGuide(i-GUIDES.indexOf(model.guide)))
+      b.append(text(pad(i+1),'roomEyebrow'),block('roomLine',el('strong',{},g.name),text(g.title)))
+      return b
+    })
+    openDialog('Choose a guide',block('roomPickers',...buttons))
+  }
+  function showDisplay(){
+    const knobs=block('roomKnobs',
+      choice('Symbol set',model.palette,PALETTES,palette),
+      choice('Detail',model.detail,[['Fine','Fine'],['Lean','Lean 3D'],['Bold','Large glyphs']],x=>{
+        model.detail=x;remember();stage.invalidate()
+      }),
+      choice('Map labels',model.world.theme,WORLD_THEMES,x=>refreshWorld(x)),
+      el('p',{},'Drag the stage or use the arrow keys to look around. Home resets the view.'),
+      fileButton('Save ASCII text',saveText),
+      button('Reading settings',()=>navigate('settings')))
+    openDialog('Display',knobs)
+  }
+
+  function routeButtons(id){
+    return block('roomRoutes',...routesFor(id).filter(pageTitle).map(k=>button(pageTitle(k)+' ↗',()=>navigate(k))))
+  }
+  function showPlaces(){
+    if(R.places.disabled)return
+    const w=model.world
+    const list=block('roomPlaceList')
+    for(const group of w.regions){
+      const section=el('section',{},el('h4',{},labelFor(group)))
+      for(const p of w.places.filter(p=>p.region===group)){
+        const flat=[p,...w.domains.filter(d=>d.parent===p.id)]
+        for(const r of flat){
+          const b=button('',()=>select(r.id),r.parent?'roomChild':'')
+          b.dataset.slot=r.id
+          b.append(text(keyOf(r.id)),text(r.title))
+          if(r.plain!==r.title)b.append(text(r.plain,'roomPlain'))
+          section.append(b)
+        }
+      }
+      if(section.children.length>1)list.append(section)
+    }
+    const controls=block('roomRoutes')
+    for(const c of Object.values(w.controls)){
+      const b=button(c.label,c.id==='stop'?()=>{dismiss();stop()}:()=>select(c.placeId))
+      b.dataset.control=c.id
+      controls.append(b)
+    }
+    openDialog('All places',list,controls)
+  }
+  function toRoom(){
+    endPerformance()
+    dismiss();selection=HOME;region=null;zone='Z2';model.focus='wide';model.nodes=null
+    stage.visit();sync()
+  }
+  function overview(){
+    if(!view||stopped)return
+    if(R.treeLink.disabled){
+      pendingTree=R.connection.dataset.truth==='Connecting'
+      return
+    }
+    endPerformance()
+    dismiss();region=null;zone='Z0';model.focus='wide'
+    model.nodes=branchLayout(model.world)
+    stage.visit();sync()
+  }
+  function branch(id){
+    if(!model.world.regions.includes(id))return
+    region=id;zone='Z1';model.focus='wide';model.nodes=branchLayout(model.world,id)
+    stage.visit();sync()
+  }
+  function select(id){
+    endPerformance()
+    const r=recordFor(model.world,id)
+    if(!r)return
+    if(r.id===HOME){toRoom();return}
+    dismiss();selection=r.id;region=r.region;zone='Z3';model.focus='wide';model.nodes=null
+    stage.visit();sync()
+  }
+  function jump(s){
+    if(!view||['stop','pause','cancel'].includes(s))return false
+    if(stopped&&(['places','notes','room home','backup_history','kernel_drivers'].includes(s)||
+      resolveAlias(model.world,s)||/^[pd]\d\d$/.test(s))){
+      R.motion.focus()
+      return true
+    }
+    if(s==='places'){showPlaces();return true}
+    if(s==='notes'){select(MEMORY);return true}
+    if(s==='room home'){toRoom();return true}
+    const resolved=resolveAlias(model.world,s)
+    if(resolved){select(resolved.domainId||resolved.placeId);return true}
+    const id=/^p\d\d$/.test(s)?'slot:place:'+s.toUpperCase():/^d\d\d$/.test(s)?'slot:domain:'+s.toUpperCase():''
+    if(recordFor(model.world,id)){select(id);return true}
+    if(['backup_history','kernel_drivers'].includes(s)||id){
+      R.status.textContent='Destination unavailable in this view.'
+      return true
+    }
+    return false
+  }
+  function listSeats(container,place){
+    const seats=model.world.positions.filter(p=>p.parent===place.id)
+    if(!seats.length)return
+    const d=el('details',{},el('summary',{},'Positions · '+seats.length))
+    for(const s of seats)d.append(block('roomSeat',el('strong',{},s.title),
+      text(s.job),text(s.lock+(s.advanced?' · advanced':''),'roomEyebrow')))
+    container.append(d)
+  }
+  function updateLocation(){
+    const w=model.world,side=R.location
+    const record=recordFor(w,selection)
+    const onTree=zone==='Z0'||zone==='Z1'
+    R.guidePanel.hidden=zone!=='Z2'
+    side.hidden=zone==='Z2'
+    side.replaceChildren()
+    R.trail.textContent=zone==='Z2'?'Home Room':zone==='Z0'?'World tree':zone==='Z1'?labelFor(region):record.title
+    R.treeLink.textContent=zone==='Z2'?'World tree':'Home Room'
+    R.treeLink.setAttribute('aria-label',R.treeLink.textContent)
+    if(onTree){
+      side.append(text(zone==='Z0'?'THE FOUR BRANCHES':regionNote(region),'roomEyebrow'),
+        el('h3',{},zone==='Z0'?'World tree':labelFor(region)))
+      const items=model.nodes.map(n=>{
+        const b=button('',()=>zone==='Z0'?branch(n.id):select(n.id))
+        b.append(el('strong',{},n.title),text(n.hint))
+        return b
+      })
+      side.append(block('roomPickers',...items))
+      if(region!==null)side.append(button('← World tree',overview))
+    }else if(zone==='Z3'){
+      const parent=recordFor(w,parentOf(w,record.id))
+      side.append(text(keyOf(record.id)+' / '+labelFor(parent.region),'roomEyebrow'),
+        el('h3',{},record.title))
+      if(record.plain!==record.title)side.append(text(record.plain))
+      side.append(el('p',{},description(record.id)))
+      if(record.id===MEMORY)side.append(pageProof())
+      if(record.parent)side.append(button('← '+parent.title,()=>select(parent.id)))
+      else{
+        const kids=w.domains.filter(d=>d.parent===parent.id)
+        if(kids.length)side.append(block('roomPickers',...kids.map(d=>button(d.title+' →',()=>select(d.id)))))
+      }
+      side.append(routeButtons(record.id))
+      listSeats(side,parent)
+      side.append(button('← '+labelFor(parent.region),()=>branch(parent.region)))
+    }
+    document.getElementById('place').textContent=R.trail.textContent.toUpperCase()
+    R.panel.dataset.zoom=zone
+    R.panel.dataset.slot=zone==='Z3'||zone==='Z2'?selection:''
+    if(zone!=='Z2')side.scrollTop=0
+  }
+
+  function syncFrame(){
+    const title=model.guide.frames[model.scene-1].title
+    view.dataset.pose=EMOTIONS[model.emotion]
+    view.dataset.scene=String(model.scene)
+    R.scene.setAttribute('aria-label',title+' · Choose backdrop')
+    R.canvas.setAttribute('aria-label',model.guide.name+' · '+EMOTIONS[model.emotion]+' · '+title)
+    updatePerformance()
+  }
+  function sync({navigation=true,beacons=navigation}={}){
+    const g=model.guide
+    R.name.textContent=g.name
+    R.role.textContent=g.title
+    R.count.textContent=pad(GUIDES.indexOf(g)+1)+' / '+pad(GUIDES.length)
+    R.symbol.textContent=model.palette
+    view.style.setProperty('--room-light',g.light)
+    view.style.setProperty('--room-shadow',g.shadow)
+    view.dataset.guide=g.id
+    view.dataset.focus=model.focus
+    view.dataset.style=model.style
+    model.workspace=zone==='Z3'?workspaceShot(selection):null
+    R.canvas.dataset.tilt=model.style==='3D'||model.style==='2.5D'?'yes':'no'
+    for(const b of R.modes.children)b.setAttribute('aria-pressed',String(b.textContent===model.style))
+    R.symbols.hidden=model.style!=='Extreme ASCII'
+    R.lens.enable(!R.symbols.hidden&&!model.stopped)
+    for(const b of R.symbols.querySelectorAll('[data-ink]'))b.setAttribute('aria-pressed',String(b.dataset.ink===model.palette))
+    R.center.hidden=model.style==='2D'||model.style==='Extreme ASCII'
+    R.inspectScene.hidden=zone!=='Z2'||model.focus==='scenes'
+    R.inspectScene.disabled=!model.images
+    R.instructions.textContent=model.style==='Extreme ASCII'?'Tap or use arrow keys to inspect symbols':model.style==='2D'?
+      'Select a marker to explore':'Drag or use arrow keys to look around'
+    if(model.focus==='scenes'&&model.style!=='Extreme ASCII')R.instructions.textContent='Select another scene to bring it forward'
+    R.guideLink.textContent=routes[g.role][1]+' ↗'
+    R.guideLink.hidden=R.places.disabled
+    syncFrame()
+    syncPause()
+    if(navigation)updateLocation()
+    if(beacons)syncBeacons()
+    stage.invalidate()
+  }
+  function status(s){
+    R.connection.textContent=s
+    R.connection.setAttribute('aria-label',s)
+    R.connection.dataset.truth=s
+  }
+  async function refreshWorld(theme){
+    const request=++worldToken
+    clearTimeout(liveTimer)
+    if(!coordinator.isLive()){
+      model.world=offlineWorld(theme||options.theme)
+      status('Local map')
+    }else{
+      status('Connecting')
+      let done=false
+      const fail=()=>{
+        if(!view||request!==worldToken||done)return
+        done=true
+        // Never substitute a complete Pantheon menu for a failed authorized
+        // read. Keep only the local Home view and retry affordance.
+        const basic=offlineWorld('plain','butler')
+        model.world={...basic,places:basic.places.filter(p=>p.id===HOME),
+          domains:[],positions:[],controls:{}}
+        pendingTree=false
+        status('Map unavailable')
+        R.places.disabled=R.treeLink.disabled=true
+        toRoom()
+      }
+      liveTimer=setTimeout(fail,4000)
+      try{
+        const data=await coordinator.getSlotsWorld(theme)
+        if(!view||request!==worldToken||done)return
+        model.world=projectWorld(data)
+        done=true
+        clearTimeout(liveTimer)
+        status('HIVE connected')
+      }catch{fail();return}
+    }
+    R.places.disabled=R.treeLink.disabled=false
+    if(!recordFor(model.world,selection)){
+      selection=HOME
+      if(zone==='Z3'){remember();toRoom();return}
+    }
+    if(pendingTree){pendingTree=false;remember();overview();return}
+    if(zone==='Z0'||zone==='Z1')model.nodes=branchLayout(model.world,region)
+    remember();sync()
+  }
+  const routes={image:['photo','Photo tool'],model3d:['pipeline3d','3D pipeline'],device:['mesh','Device mesh'],
+    plan:['planning','Planning'],sound:['audio','Audio studio'],craft:['forge','Forge']}
+  function reset(reason){
+    endPerformance()
+    if(reason==='stop')pauseView(true)
+    pendingTree=false
+    ++worldToken;clearTimeout(liveTimer)
+    if(reason!=='stop'){
+      options=initial
+      selection=HOME;region=null;zone='Z2'
+    }
+    if(!view)return
+    dismiss()
+    if(reason==='stop'){
+      model.stopped=true
+      R.lens.enable(false)
+      stage.pause()
+      updatePerformance()
+      syncPause()
+      return
+    }
+    // Genesis Home leaves this panel synchronously and disposes its stage.
+    home()
+  }
+  function refresh(){
+    if(!view)return
+    Object.assign(model,{reduced:state.reduced,calm:state.calm,contrast:state.contrast})
+    if(model.reduced||model.calm)endPerformance()
+    updatePerformance()
+    syncArt();stage.invalidate()
+  }
+  function close(){
+    endPerformance()
+    pendingTree=false
+    document.removeEventListener('visibilitychange',onVisibility)
+    ++artToken;++worldToken
+    clearTimeout(liveTimer);dismiss()
+    stage?.dispose();stage=null;model=null
+    view=null;markers=null;modal=null;lastFrame=null;portrait=null
+    for(const k in R)delete R[k]
+  }
+
+  function open(){
+    if(view)return view
+    const live=coordinator.isLive()
+    const world=offlineWorld(options.theme,live?'butler':'pantheon')
+    selection=HOME;zone='Z2';region=null
+    if(live){
+      world.places=world.places.filter(p=>p.id===HOME)
+      world.domains=[];world.positions=[];world.controls={}
+    }
+    const guide=GUIDES.find(g=>g.id===options.guide)??GUIDES[0]
+    model={...options,world,guide,images:null,focus:'wide',stopped,
+      reduced:state.reduced,contrast:state.contrast,calm:state.calm,
+      nodes:null}
+    R.connection=button(live?'Connecting':'Local map',()=>refreshWorld(),'roomStatus')
+    if(!live)R.connection.title='Map from the saved HIVE catalog'
+    else R.connection.title='Refresh the HIVE map'
+    R.connection.dataset.truth=R.connection.textContent
+    R.treeLink=button('World tree',()=>zone==='Z2'?overview():toRoom())
+    R.places=label(button('All places',showPlaces),'All places')
+    R.places.disabled=R.treeLink.disabled=live
+    R.trail=text('Home Room','roomTrail')
+    R.modes=block('roomModes',...STYLES.map(n=>swatch(n,model.style===n,()=>style(n))))
+    R.modes.setAttribute('role','group')
+    R.modes.setAttribute('aria-label','View')
+    R.canvas=el('canvas',{id:'roomCanvas',tabIndex:0,role:'img','aria-describedby':'room-instructions'})
+    R.wide=button('← Full room',()=>setFocus('wide'),'roomWide')
+    markers=block('roomAnchors')
+    R.resolution=text('')
+    R.density=text('','roomDensity')
+    R.grid=el('span',{className:'roomGrid'},R.resolution,R.density)
+    R.status=el('span',{role:'status',className:'roomMessage'})
+    R.retry=button('Retry 3D',()=>style('3D'))
+    R.motion=button('Resume view',()=>{
+      pauseView(false)
+      model.stopped=false
+      stage.resume();sync();refreshWorld(coordinator.isLive()&&R.places.disabled?undefined:model.world.theme)
+    },'roomResume')
+    R.retry.hidden=R.motion.hidden=true
+    R.center=button('Recenter',()=>stage.centre())
+    R.inspectScene=button('View scene',()=>setFocus('scenes'),'roomInspect')
+    R.symbol=button(model.palette,showDisplay)
+    R.symbol.title='Display and text export'
+    R.symbol.setAttribute('aria-label','Display settings')
+    R.sceneNo=text('','roomSequence')
+    R.scene=button('',showFrames,'roomSceneName')
+    R.preview=el('canvas',{'aria-hidden':'true'})
+    const preview=label(button('',showFrames,'roomPreview'),'Browse scenes and objects')
+    preview.append(R.preview)
+    const previous=label(button('‹',()=>setScene(move(model.scene-1,-1,10)+1)),'Previous scene')
+    const next=label(button('›',()=>setScene(move(model.scene-1,1,10)+1)),'Next scene')
+    const strip=block('roomFilm',preview,block('roomFilmText',
+      block('roomEyebrow',text('SCENE'),R.sceneNo),R.scene),previous,next)
+    R.instructions=el('small',{id:'room-instructions'})
+    const theatre=block('roomTheatre',R.canvas,markers,R.wide)
+    R.lensReadout=text('','roomLensReadout')
+    R.lensReadout.setAttribute('role','status')
+    R.glass=button('Lens',()=>R.lens.toggle())
+    R.lens=makeLens(R.canvas,theatre,(...args)=>stage?.inspect(...args),s=>{
+      R.lensReadout.textContent=s
+      R.glass.setAttribute('aria-pressed',String(Boolean(s)))
+      R.glass.textContent=s?'Close lens':'Lens'
+    })
+    R.canvas.onclick=e=>{
+      if(!model||model.stopped||R.lens.point(e))return
+      const anchor=stage.pick(e)
+      if(model.focus==='scenes'&&anchor?.startsWith('scene:')){
+        setScene(Number(anchor.slice(6)))
+        return
+      }
+      if(anchor)Array.from(markers.children).find(b=>b.dataset.anchor===anchor)?.click()
+    }
+    const inks=PALETTES.map(name=>{
+      const b=swatch(name,model.palette===name,()=>palette(name))
+      b.dataset.ink=name
+      return b
+    })
+    R.symbols=block('roomSymbols',...inks,R.glass,R.lensReadout,fileButton('Save .txt',saveText))
+    R.symbols.setAttribute('role','group')
+    R.symbols.setAttribute('aria-label','Extreme ASCII tools')
+    const screen=block('roomScreen',theatre,
+      block('roomInstrument',R.grid,R.instructions,R.inspectScene,R.center,R.symbol),
+      R.symbols,
+      block('roomAlert',R.status,R.retry))
+    R.portrait=el('canvas',{role:'img'})
+    portrait=createPress(R.portrait)
+    const portraitButton=label(button('',()=>setFocus('guide'),'roomPortrait'),'Inspect guide')
+    portraitButton.append(R.portrait)
+    R.name=button('',showGuides,'roomName')
+    R.role=text('','roomRole')
+    R.count=text('','roomSequence')
+    const listButton=button('GUIDE',showGuides)
+    const who=block('roomWho',block('roomEyebrow',listButton,R.count,
+      label(button('‹',()=>switchGuide(-1)),'Previous guide'),
+      label(button('›',()=>switchGuide(1)),'Next guide')),R.name,R.role)
+    R.emotion=el('select',{'aria-label':'Expression',onchange:e=>present(model.guide,model.scene,+e.target.value,'FACE_SWAP')})
+    EMOTIONS.forEach((title,i)=>R.emotion.add(new Option(title,String(i))))
+    R.poseNote=text('','roomPoseNote')
+    R.play=button('Play poses',previewPoses,'roomPlay')
+    R.guideLink=button('',()=>navigate(routes[model.guide.role][0]),'roomOpen')
+    R.guidePanel=block('roomProfile',portraitButton,who,block('roomMood',
+      el('label',{},text('EXPRESSION','roomEyebrow'),R.emotion),block('poseLine',R.poseNote,R.play)),R.guideLink)
+    R.location=block('roomLocation')
+    const aside=el('aside',{className:'roomRail','aria-label':'Guide and workspace'},R.guidePanel,R.location)
+    R.panel=block('roomComposition',screen,aside)
+    const nav=el('nav',{className:'roomNav','aria-label':'Home Room navigation'},
+      block('roomLeft',R.treeLink,R.places),R.modes,block('roomRight',R.connection,R.motion,label(button('Stop',stop,'roomStop'),'Stop')))
+    modal=el('dialog',{'aria-labelledby':'roomDialogTitle',className:'roomDialog'})
+    modal.onclose=e=>{
+      // A dismissed place list can contain household labels. Do not keep it
+      // in the document, or clear a newer dialog opened in the same turn.
+      if(!e.currentTarget.open)e.currentTarget.replaceChildren()
+    }
+    modal.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()}
+    modal.onclick=e=>{if(e.target===modal){
+      const r=modal.getBoundingClientRect()
+      if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)dismiss()
+    }}
+    view=el('section',{id:'homeRoom','aria-label':'Pantheon'},
+      nav,R.panel,strip,modal)
+    stage=createStage(R.canvas,()=>model,report)
+    document.addEventListener('visibilitychange',onVisibility)
+    sync();loadArtwork()
+    if(!stopped)refreshWorld(live?undefined:options.theme)
+    document.fonts.ready.then(()=>stage?.invalidate())
+    return view
+  }
+  return {open,close,reset,refresh,style,overview,jump,
+    get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing}:null}}
+}

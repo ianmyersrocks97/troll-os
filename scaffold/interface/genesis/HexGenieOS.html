@@ -76,7 +76,10 @@ h3{font-size:.95em;letter-spacing:.08em;text-transform:uppercase;color:var(--gol
 #content p{margin:.5em 0}
 small,.quiet,summary,.line>span+span{color:var(--muted)}
 #notice{color:var(--alt);margin-top:.8em}
-#notice:empty{display:none}
+/* A cleared status can still be the keyboard landing point after a deletion.
+   Hiding a focused status sends the next Tab back to the top of the desk. */
+#notice:empty:not(:focus){display:none}
+#notice:empty:focus{min-height:1em}
 .row{margin:.55em 0;gap:.5em}
 .line{padding:.42em 0;border-bottom:1px solid var(--line)}
 .line:last-child{border-bottom:none}
@@ -2457,7 +2460,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 			];
 		});
 	}
-	var launch = ringLayout([
+	var launch$1 = ringLayout([
 		"settings",
 		"phone",
 		"clock",
@@ -2468,7 +2471,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		"messages",
 		"phone",
 		"clock"
-	].map((k) => launch.find((l) => l[0] === k));
+	].map((k) => launch$1.find((l) => l[0] === k));
 	function buds$1(u, v, t, ratio, filter, opening, items = lobes) {
 		const k = .16 + .84 * opening;
 		const x = u - .5, y = v - .5;
@@ -5542,6 +5545,7 @@ const builtinRecordings=[{"id":"low-confidence","label":"Low then high confidenc
 		}
 		function loop(now) {
 			raf = 0;
+			if (settings().page === "room") return;
 			const { reduced, calm } = settings();
 			const fps = targetFPS = now - lastActivity > 3e4 ? 15 : activeFPS;
 			if (needs || now - last >= 1e3 / fps - 1) {
@@ -38091,17 +38095,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				1,
 				1.15,
 				1.3
-			].includes(a.size) || typeof a.contrast !== "boolean" || typeof a.calm !== "boolean") return fallback;
+			].includes(a.size) || typeof a.contrast !== "boolean" || Object.hasOwn(a, "calm") && typeof a.calm !== "boolean") return fallback;
 			return {
 				motion: a.motion,
 				contrast: a.contrast,
 				size: a.size,
-				calm: a.calm
+				calm: a.calm ?? fallback.calm
 			};
 		}, fallback)
 	};
 	var engine;
 	var panels;
+	var room;
 	var library = createLibrary(shapes_default, restored("shapes", (s) => JSON.parse(s), []));
 	var saveShapes = () => store("shapes", library.added().map(toFile));
 	var hold = createHold();
@@ -38201,6 +38206,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		if (state.reduced) flightLayer?.remove();
 		hold.sync();
 		photo.sync();
+		room?.refresh();
 		engine?.wake();
 	}
 	function signal(type, message, data = {}, { queue = false, mock = false, state } = {}) {
@@ -38263,13 +38269,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	var forgeTap = 0;
 	function panelState(key) {
+		if (state.page === "room" && key !== "room") room?.close();
 		if (!key) panels?.leave();
 		state.page = key;
 		document.body.dataset.page = key;
 		document.body.classList.toggle("open", !!key);
 		$("surface").hidden = $("return").hidden = !key;
 		if (!key) window.scrollTo(0, 0);
-		$("place").textContent = (pageTitle(key) || "Home").toUpperCase();
+		$("place").textContent = key === "room" ? "HOME ROOM" : (pageTitle(key) || "Home").toUpperCase();
 		$("notice").textContent = "";
 		if (state.menu) cmd.value = "";
 		state.menu = false;
@@ -38286,7 +38293,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	function home() {
 		const origin = state.page ? $("surface").getBoundingClientRect() : null;
-		const label = $("place").textContent;
+		const label = state.page === "room" ? "HOME ROOM" : $("place").textContent;
 		panelState("");
 		$("content").replaceChildren();
 		if (origin) transit(origin, heart.getBoundingClientRect(), label);
@@ -38294,6 +38301,20 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		heart.focus({ preventScroll: true });
 	}
 	function navigate(key, focus = true) {
+		if (key === "room" && room) {
+			if (state.page !== "room") {
+				panels?.leave();
+				engine.cancel();
+				panelState("room");
+				$("title").textContent = "Home Room";
+				$("content").replaceChildren(room.open());
+				if (focus) {
+					$("title").focus({ preventScroll: true });
+					window.scrollTo(0, 0);
+				}
+			}
+			return;
+		}
 		if (!pageTitle(key)) return;
 		state.activeSelection = {
 			page: key,
@@ -38367,7 +38388,8 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 	}
 	function tick() {
 		const d = /* @__PURE__ */ new Date();
-		$("clock").textContent = d.toTimeString().slice(0, 5);
+		const hhmm = d.toTimeString().slice(0, 5);
+		if ($("clock").textContent !== hhmm) $("clock").textContent = hhmm;
 		if (state.calm && state.page !== "clock") return;
 		if ($("watch") && $("localTime").textContent !== $("clock").textContent) {
 			$("watch").textContent = simpleClock(d);
@@ -38381,6 +38403,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		cmd.value = "";
 		if (key === "menu") return menu();
 		if (key === "home" || key === "close") return home();
+		if (room && [
+			"room",
+			"pantheon",
+			"world tree",
+			"ascii"
+		].includes(key)) {
+			navigate("room");
+			if (key === "world tree") room.overview();
+			if (key === "ascii") room.style("Extreme ASCII");
+			return;
+		}
+		if (state.page === "room" && room?.jump(key)) return;
 		if (key === "?" || key === "guide") return navigate("help");
 		if (pageTitle(key) && Object.hasOwn({
 			settings: 1,
@@ -38441,6 +38475,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			professions: 1
 		}, key)) return navigate(key);
 		if (key === "stop" || key === "cancel" || key === "pause") {
+			room?.reset("stop");
 			panels?.resetPrivate("stop");
 			hold.rest?.("stop");
 			mockStop?.();
@@ -38651,7 +38686,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		};
 		heart.oncontextmenu = (e) => e.preventDefault();
 		document.addEventListener("keydown", (e) => {
-			if (e.isComposing) return;
+			if (e.isComposing || e.defaultPrevented) return;
 			if (e.key === "Escape" || e.key === "F2") {
 				e.preventDefault();
 				if (e.key === "Escape" || state.menu) home();
@@ -38688,7 +38723,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			} else if (!state.page) signal("listen", "Press Enter to shape your words.");
 		};
 	}
-	async function start() {
+	async function start(createRoom) {
 		refresh();
 		engine = await engine$1(document.querySelector("canvas"), () => state, (text) => signal("rest", text), {
 			clock: /^\d{1,9}$/.test(clockParam || "") ? +clockParam : null,
@@ -38730,6 +38765,23 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			hold,
 			coordinator
 		});
+		if (createRoom) {
+			room = createRoom({
+				state,
+				coordinator,
+				navigate,
+				home,
+				pageTitle,
+				stop() {
+					cmd.value = "stop";
+					run();
+				}
+			});
+			const launch = button("Home Room", () => navigate("room"), "roomLaunch");
+			$("place").before(launch);
+			Object.defineProperty(window, "genieRoom", { get: () => room.stats });
+			coordinator.onProfileChange((reason) => room.reset(reason));
+		}
 		const waiting = await photo.open();
 		let aguiState = createInitialAgUiState();
 		if (coordinator.isLive()) {
@@ -38749,7 +38801,10 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				if (!ev || typeof ev !== "object") return;
 				if (ev.type === "roles" && ev.roles) roleRegistry.sync(ev.roles);
 				if (ev.type === "proposal" || ev.type === "task" || ev.type === "biological_state" || ev.type === "override" || ev.type === "voice" || ev.type === "wind_down") engine.wake();
-				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") panels.resetPrivate("stop");
+				if (ev.type === "stop" || ev.type === "voice" && ev.payload?.command === "stop" || ev.type === "override" && ev.result?.override === "stop") {
+					panels.resetPrivate("stop");
+					room?.reset("stop");
+				}
 				if (ev.type === "voice") panels.voicePanel?.handleVoiceEvent?.(ev);
 				if (ev.type === "task") {
 					photo.refreshLive?.();
@@ -38817,6 +38872,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		});
 		document.body.dataset.ready = "true";
 		if (waiting) signal("steps", waiting);
+		if (room && location.hash !== "#desk") navigate("room", false);
 		Object.defineProperty(window, "genieStats", { get: () => ({
 			...engine.stats,
 			state: bus.state
@@ -38845,10 +38901,14 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		}) });
 	}
-	start().catch((error) => {
-		$("response").textContent = "The local glyph engine could not start.";
-		throw error;
-	});
+	function launch(factory) {
+		start(factory).catch((error) => {
+			$("response").textContent = "The local glyph engine could not start.";
+			throw error;
+		});
+	}
+	// interface/genesis/entry.mjs
+	launch();
 })();
 </script>
 </body></html>

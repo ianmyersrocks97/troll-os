@@ -23,10 +23,13 @@ const fallback={motion:'auto',contrast:false,size:1,calm:false}
 const state={look:restored('look',readLook,makeLook()),page:'',menu:false,meaning:savedMeaning(),activeSelection:null,
   ...restored('access',s=>{
     const a=JSON.parse(s)
-    if(!['reduce','auto','full'].includes(a.motion)||![1,1.15,1.3].includes(a.size)||typeof a.contrast!=='boolean'||typeof a.calm!=='boolean')return fallback
-    return {motion:a.motion,contrast:a.contrast,size:a.size,calm:a.calm}
+    // Preferences saved before Calm existed must keep their motion, text
+    // size and contrast. Reject a supplied Calm field of the wrong type.
+    if(!['reduce','auto','full'].includes(a.motion)||![1,1.15,1.3].includes(a.size)||typeof a.contrast!=='boolean'||
+      (Object.hasOwn(a,'calm')&&typeof a.calm!=='boolean'))return fallback
+    return {motion:a.motion,contrast:a.contrast,size:a.size,calm:a.calm??fallback.calm}
   },fallback)}
-let engine,panels
+let engine,panels,room
 // One shape library: built-ins plus shape files the person loaded (BLOB-08).
 const library=createLibrary(forms,restored('shapes',s=>JSON.parse(s),[]))
 const saveShapes=()=>store('shapes',library.added().map(toFile))
@@ -86,6 +89,7 @@ function refresh(){
   if(state.reduced)flightLayer?.remove()
   hold.sync()
   photo.sync()
+  room?.refresh()
   engine?.wake()
 }
 function signal(type,message,data={},{queue=false,mock=false,state}={}){
@@ -132,13 +136,14 @@ function mockPlay(id){
 function mockStop(){replay?.stop();replay=null;document.body.dataset.mock='stopped';bus.reset()}
 let forgeTap=0
 function panelState(key){
+  if(state.page==='room' && key!=='room')room?.close()
   if(!key)panels?.leave()
   state.page=key
   document.body.dataset.page=key
   document.body.classList.toggle('open',!!key)
   $('surface').hidden=$('return').hidden=!key
   if(!key)window.scrollTo(0,0)
-  $('place').textContent=(pageTitle(key)||'Home').toUpperCase()
+  $('place').textContent=key==='room'?'HOME ROOM':(pageTitle(key)||'Home').toUpperCase()
   $('notice').textContent=''
   if(state.menu)cmd.value=''
   state.menu=false
@@ -153,13 +158,26 @@ function panelState(key){
 }
 function home(){
   const origin=state.page?$('surface').getBoundingClientRect():null
-  const label=$('place').textContent
+  // A workspace heading may contain a household's custom map label. Never
+  // copy it into the independent flight animation that outlives the panel.
+  const label=state.page==='room'?'HOME ROOM':$('place').textContent
   panelState('');$('content').replaceChildren()
   if(origin)transit(origin,heart.getBoundingClientRect(),label)
   signal('rest','Hold the Genie or type “menu” to begin.')
   heart.focus({preventScroll:true})
 }
 function navigate(key,focus=true){
+  if(key==='room'&&room){
+    if(state.page!=='room'){
+      panels?.leave()
+      engine.cancel()
+      panelState('room')
+      $('title').textContent='Home Room'
+      $('content').replaceChildren(room.open())
+      if(focus){$('title').focus({preventScroll:true});window.scrollTo(0,0)}
+    }
+    return
+  }
   if(!pageTitle(key))return
   state.activeSelection={page:key,label:pageTitle(key)||key}
   const origin=state.menu?[...buds.children].find(b=>b.dataset.place===key)?.getBoundingClientRect():null
@@ -222,7 +240,10 @@ function menu(){
 }
 function tick(){
   const d=new Date()
-  $('clock').textContent=d.toTimeString().slice(0,5)
+  const hhmm=d.toTimeString().slice(0,5)
+  // A once-per-second DOM replacement repaints a static clock even when
+  // both the desk and the Home Room renderers are asleep.
+  if($('clock').textContent!==hhmm)$('clock').textContent=hhmm
   // HV4-09: in Calm mode the 1 s tick pulse does not wake the engine unless the
   // clock page is open, so the renderer draws 0 frames while idle.
   if(state.calm&&state.page!=='clock')return
@@ -238,10 +259,18 @@ function run(){
   cmd.value=''
   if(key==='menu')return menu()
   if(key==='home'||key==='close')return home()
+  if(room&&['room','pantheon','world tree','ascii'].includes(key)){
+    navigate('room')
+    if(key==='world tree')room.overview()
+    if(key==='ascii')room.style('Extreme ASCII')
+    return
+  }
+  if(state.page==='room'&&room?.jump(key))return
   if(key==='?'||key==='guide')return navigate('help')
   if(pageTitle(key)&&Object.hasOwn({settings:1,messages:1,phone:1,clock:1,map:1,work:1,packs:1,forge:1,skills:1,resources:1,workorders:1,controls:1,hold:1,photo:1,control:1,setup:1,help:1,sleep:1,inbox:1,text:1,tiers:1,docs:1,memory:1,voice:1,audio:1,story:1,learning:1,studio3d:1,profiles:1,covers:1,planning:1,inspect:1,holding:1,models:1,onboarding:1,sensors:1,projection:1,coverage:1,reforge:1,mesh:1,foundry:1,publish:1,sidetask:1,files:1,office:1,comms:1,utils:1,photo2:1,nle:1,mediagen:1,gameforge:1,pipeline3d:1,motionstudio:1,avatarstudio:1,teachstudio:1,professions:1},key))return navigate(key)
   // Charter §3.3 closed-grammar commands (works offline; wired to HIVE + Membrane when live).
   if(key==='stop'||key==='cancel'||key==='pause'){
+    room?.reset('stop')
     panels?.resetPrivate('stop')
     hold.rest?.('stop');mockStop?.()
     if(coordinator.isLive())coordinator.voiceBargeIn(state.activeSelection).then(()=>photo.refreshLive?.()).catch(()=>coordinator.stopNow().then(()=>photo.refreshLive?.()).catch(()=>{}))
@@ -398,7 +427,7 @@ function interact(){
   heart.onkeydown=()=>{lastRelease=-Infinity}
   heart.oncontextmenu=e=>e.preventDefault()
   document.addEventListener('keydown',e=>{
-    if(e.isComposing)return
+    if(e.isComposing||e.defaultPrevented)return
     if(e.key==='Escape'||e.key==='F2'){
       e.preventDefault()
       if(e.key==='Escape'||state.menu)home();else menu()
@@ -420,13 +449,21 @@ function interact(){
     }else if(!state.page)signal('listen','Press Enter to shape your words.')
   }
 }
-async function start(){
+async function start(createRoom){
   refresh()
   engine=await createEngine(document.querySelector('canvas'),()=>state,text=>signal('rest',text),
     {clock:/^\d{1,9}$/.test(clockParam||'')?+clockParam:null,hold:hold.hooks})
   panels=places({state,refresh,navigate,signal,home,engine,bus,library,saveShapes,recordings,mockPlay,mockStop,hold,photo,heart,coordinator,roleRegistry})
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
+  if(createRoom){
+    room=createRoom({state,coordinator,navigate,home,pageTitle,
+      stop(){cmd.value='stop';run()}})
+    const launch=button('Home Room',()=>navigate('room'),'roomLaunch')
+    $('place').before(launch)
+    Object.defineProperty(window,'genieRoom',{get:()=>room.stats})
+    coordinator.onProfileChange(reason=>room.reset(reason))
+  }
   const waiting=await photo.open()
   let aguiState=createInitialAgUiState()
   if(coordinator.isLive()){
@@ -446,7 +483,10 @@ async function start(){
       // HV4-09: an incoming Proposal or state event wakes the engine once so
       // Calm mode redraws and then returns to idle stillness.
       if(ev.type==='proposal'||ev.type==='task'||ev.type==='biological_state'||ev.type==='override'||ev.type==='voice'||ev.type==='wind_down')engine.wake()
-      if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop'))panels.resetPrivate('stop')
+      if(ev.type==='stop'||(ev.type==='voice'&&ev.payload?.command==='stop')||(ev.type==='override'&&ev.result?.override==='stop')){
+        panels.resetPrivate('stop')
+        room?.reset('stop')
+      }
       if(ev.type==='voice')panels.voicePanel?.handleVoiceEvent?.(ev)
       if(ev.type==='task'){
         photo.refreshLive?.()
@@ -486,6 +526,7 @@ async function start(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(longPress);longPress=0}else{tick();engine.wake()}})
   document.body.dataset.ready='true'
   if(waiting)signal('steps',waiting)
+  if(room&&location.hash!=='#desk')navigate('room',false)
   // Public diagnostics expose counts only. Never include user-entered text.
   Object.defineProperty(window,'genieStats',{get:()=>({...engine.stats,state:bus.state})})
   // Stage 1A diagnostics: counts and settings only, never content.
@@ -500,4 +541,6 @@ async function start(){
   if(canvasEl)bindContextRecovery(canvasEl,{onLost:()=>{},onRestored:()=>engine?.wake?.()})
   Object.defineProperty(window,'genieAgUi',{get:()=>({state:aguiState,guardrails:gpuGuardrails,apply:ev=>{const next=applyAgUiEvent(aguiState,ev);if(next.applied)aguiState=next;return next}})})
 }
-start().catch(error=>{$('response').textContent='The local glyph engine could not start.';throw error})
+export function launch(factory){
+  start(factory).catch(error=>{$('response').textContent='The local glyph engine could not start.';throw error})
+}

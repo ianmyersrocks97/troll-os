@@ -1,0 +1,342 @@
+/* The room keeps the desk's input, Escape button, four-lobe F2 menu,
+   colour settings and reading scale. All art is drawn by the glyph press. */
+.roomLaunch { color:var(--gold); margin-left:auto; font-size:.89em }
+body[data-page=room] {
+  --void:#07060e; --panel:#100c1a; --line:#302337; --edge:#574062;
+  --gold:#efc588; --accent:#cfaae9; --ink:#f0e4da; --muted:#b8a9c6;
+  --rail:clamp(238px,21.4vw,332px);--gutter:clamp(18px,3vw,84px);
+  --room-max:1740px; background-color:var(--void);
+  grid-template-rows:auto 1fr auto;
+}
+body[data-page=room] > header,body[data-page=room] > main,body[data-page=room] > footer {
+  width:min(calc(100% - 2 * var(--gutter)), var(--room-max));margin-inline:auto;
+}
+body[data-page=room] > header {padding:1.2em 0 .88em;border-bottom:1px solid var(--line)}
+body[data-page=room] > header h1 {letter-spacing:.13em;font-size:1.04em}
+body[data-page=room] > header h1 span {color:var(--gold)}
+body[data-page=room] > header #place {letter-spacing:.18em;color:var(--gold);font-size:.83em;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-page=room] > header .identity {padding-right:7.5em}
+body[data-page=room] > header .on {display:none}
+body[data-page=room] .roomLaunch,body[data-page=room] #figure {display:none}
+body[data-page=room] > main {padding:0;display:block}
+body[data-page=room] #surface {background:none;padding:0;border:0;overflow:visible}
+body[data-page=room] #surface:before,body[data-page=room] #surface:after {display:none}
+body[data-page=room] .panelTitle {padding:0;border:0}
+body[data-page=room] .panelTitle h2 {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+body[data-page=room] #close {position:absolute;right:0;top:-3.17em;color:var(--accent);font-size:.89em;border:none;padding-inline:.1em}
+body[data-page=room] #close:hover {color:var(--ink);background:none}
+body[data-page=room] #content {padding-top:0}
+body[data-page=room] > footer {margin-top:.72em;margin-bottom:1em}
+body[data-page=room] #prompt {padding:.2em 0;gap:.5em;border-color:var(--line)}
+body[data-page=room] #go {padding-inline:.1em}
+body[data-page=room] .lower {padding-top:.55em; font-size:.74em}
+body[data-page=room] #homeRoom {--hairline:1px solid var(--line);min-width:0;position:relative}
+#surface #homeRoom button {
+  border:none;padding:.4em .75em;min-height:42px;font-size:.91em;
+  color:var(--accent); line-height:1.3; background:transparent;
+}
+#surface #homeRoom button:enabled:hover {color:#fff5da;background:#dfacff12}
+#surface #homeRoom button:focus-visible {outline:2px dashed var(--gold);outline-offset:1px;z-index:3}
+#homeRoom h3,#homeRoom h4 {margin:0;color:var(--gold);font-size:1.08em;font-weight:normal;letter-spacing:.085em}
+#homeRoom h4 {font-size:.84em;letter-spacing:.17em;text-transform:uppercase}
+#homeRoom .roomEyebrow {
+  font-size:.73em;color:var(--gold);letter-spacing:.16em;
+  display:flex;gap:.85em;align-items:center;line-height:1.35
+}
+#homeRoom .roomNav,#homeRoom .roomLeft,#homeRoom .roomRight,#homeRoom .roomModes,
+#homeRoom .roomInstrument,#homeRoom .roomFilm,#homeRoom .roomDialogHead,#homeRoom .roomAlert {
+  display:flex;align-items:center
+}
+#homeRoom .roomNav {
+  justify-content:space-between;gap:.4em;min-height:4.3em;
+  flex-wrap:wrap;padding-block:.4em
+}
+#homeRoom .roomLeft,#homeRoom .roomRight {gap:1em}
+#homeRoom .roomModes {justify-content:center;gap:.28em}
+#surface #homeRoom .roomLeft button:first-child {color:var(--gold);padding-left:0}
+#surface #homeRoom .roomLeft button:first-child:before {content:'Y ';color:var(--gold);font-size:1.2em}
+#surface #homeRoom .roomLeft button:nth-child(2):before {content:'≡ ';color:var(--muted)}
+#surface #homeRoom .roomLeft button:nth-child(2) {color:var(--ink)}
+#surface #homeRoom .roomModes button {color:var(--muted);min-width:4.3em;position:relative;padding-inline:.92em}
+#surface #homeRoom .roomModes button[aria-pressed=true] {color:var(--gold);background:#30202b}
+#surface #homeRoom .roomModes button[aria-pressed=true]:after {
+  position:absolute;bottom:0;left:0;right:0;content:'';height:2px;background:var(--gold)
+}
+#surface #homeRoom .roomStatus {color:var(--muted);font-size:.79em;letter-spacing:.04em}
+#surface #homeRoom .roomStatus:before {content:'• ';color:var(--room-light)}
+#surface #homeRoom .roomStatus[data-truth='Map unavailable']:before {color:#ffae8d}
+#surface #homeRoom .roomStop {color:#ffae99;padding-right:.15em}
+#surface #homeRoom .roomStop:before {content:'■ ';font-size:.82em}
+#surface #homeRoom .roomResume {color:var(--gold);background:#30202b;font-size:.82em}
+#homeRoom[data-paused=true] :is(.roomLeft,.roomModes,.roomFilm,.roomRail,.roomInstrument,.roomSymbols) {opacity:.6}
+#homeRoom[data-paused=true] .roomTheatre {filter:saturate(.68)}
+.roomComposition {
+  display:grid; grid-template-columns:minmax(0,1fr) var(--rail);
+  gap:clamp(18px,2vw,40px);align-items:stretch;min-width:0
+}
+.roomScreen {min-width:0;display:flex;flex-direction:column}
+.roomTheatre {
+  position:relative; isolation:isolate;background:#06050d;flex:1 0 auto;
+  min-height:clamp(355px,28vw,735px);height:clamp(378px,56vh,43vw);
+  height:clamp(378px,calc(100svh - 374px),42vw);max-height:795px;
+  overflow:hidden; outline:1px solid #68475988; outline-offset:-1px;
+}
+.roomTheatre:before,.roomTheatre:after {
+  position:absolute;pointer-events:none;content:'';inset:0;z-index:2;
+  background:
+    linear-gradient(var(--gold),var(--gold)) left top/18px 1px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) left top/1px 18px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) right top/18px 1px no-repeat,
+    linear-gradient(var(--gold),var(--gold)) right top/1px 18px no-repeat
+}
+.roomTheatre:after {transform:rotate(180deg)}
+#roomCanvas {position:absolute;inset:0;display:block;height:100%;width:100%;outline-offset:-5px}
+#roomCanvas[data-tilt=yes] {touch-action:pan-y;cursor:grab}
+#roomCanvas[data-tilt=yes]:active {cursor:grabbing}
+#homeRoom[data-style='Extreme ASCII'] #roomCanvas {cursor:crosshair}
+#homeRoom .roomLens {
+  position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:3;
+  width:min(248px,54%,44vh);height:auto;aspect-ratio:1;box-shadow:0 0 0 2px var(--gold),0 0 0 6px #100819,0 8px 24px #04020bde
+}
+#homeRoom .roomSymbols {display:flex;align-items:center;flex-wrap:wrap;border-top:var(--hairline);gap:.45em;font-size:.88em}
+#homeRoom .roomSymbols[hidden] {display:none}
+#surface #homeRoom .roomSymbols button {font-size:.92em;padding:.5em .6em}
+#surface #homeRoom .roomSymbols button[aria-pressed=true] {color:var(--gold);background:#30202b}
+#surface #homeRoom .roomSymbols button:last-child {margin-left:auto;color:var(--room-light)}
+#homeRoom .roomLensReadout {font-size:.85em;color:var(--muted)}
+#homeRoom .roomAnchors {pointer-events:none;position:absolute;inset:0}
+#surface #homeRoom .roomBeacon {
+  position:absolute; pointer-events:auto; transform:translate(-50%,-50%);
+  background:transparent;font-size:.79em;font-weight:normal; color:#fff0d4;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0 .3em;gap:.22em;max-width:32%;min-height:44px;min-width:44px
+}
+#surface #homeRoom .roomBeacon span:first-child {
+  background:#120c20f0;line-height:1em;font-size:1.55em;color:#ffc264;
+  padding:0 .06em;text-shadow:0 0 5px #e59e3b
+}
+#surface #homeRoom .roomBeacon span:last-child {
+  padding:.42em .75em;white-space:nowrap;max-width:100%;
+  text-overflow:ellipsis;overflow:hidden;
+  background:#100b18ed;box-shadow:inset 0 -1px #ba8d55a8;
+}
+#surface #homeRoom .roomBeacon:hover span:last-child,
+#surface #homeRoom .roomBeacon:focus-visible span:last-child {color:#160d1b;background:var(--gold)}
+#surface #homeRoom .roomWide {position:absolute;bottom:1em;left:1em;color:var(--gold);background:var(--void)}
+@media(min-width:1051px){
+  #homeRoom[data-style='Extreme ASCII'] .roomTheatre {height:clamp(370px,calc(100svh - 413px),42vw)}
+}
+#homeRoom .roomInstrument {gap:1.15em;font-size:.82em;line-height:1.25;color:var(--muted)}
+.roomGrid {font-variant-numeric:tabular-nums;color:var(--room-light)}
+#room-instructions {font-size:.9em;margin-inline:auto}
+#surface #homeRoom .roomInstrument button {padding-inline:.1em;font-size:.99em}
+#homeRoom .roomInstrument {flex-wrap:wrap}
+#surface #homeRoom .roomInstrument .roomInspect {color:var(--gold)}
+#surface #homeRoom .roomInstrument .roomInspect:disabled {color:var(--muted);opacity:.6}
+#surface #homeRoom .roomInstrument button:last-child:after {content:' +'}
+#homeRoom .roomAlert {font-size:.83em;gap:.85em;color:var(--gold)}
+#homeRoom .roomMessage:empty {display:none}
+#homeRoom .roomRail {
+  min-width:0;display:flex;flex-direction:column;position:relative;
+  border-block:var(--hairline)
+}
+#homeRoom .roomProfile {display:grid;grid-template-rows:auto minmax(112px,1fr) auto auto;min-height:100%;gap:.78em;padding-block:.65em}
+#homeRoom .roomWho {grid-row:1;min-width:0}
+#surface #homeRoom .roomEyebrow button:first-child {padding-inline:0;font-size:1em;letter-spacing:inherit;color:var(--gold)}
+#surface #homeRoom .roomEyebrow button:first-child:after {content:' +'}
+#homeRoom .roomSequence {color:var(--muted);letter-spacing:.07em}
+#homeRoom .roomWho .roomSequence {margin-right:auto}
+#surface #homeRoom .roomWho .roomEyebrow button:not(:first-child),
+#surface #homeRoom .roomFilm>button:not(.roomPreview) {font-size:1.75em;min-height:42px;min-width:42px;padding:0}
+#surface #homeRoom .roomName {
+  display:block;color:var(--ink);padding:.05em .03em .15em 0;font-size:clamp(1.5em,2.75vw,3em);
+  font-weight:bold;letter-spacing:-.045em;line-height:1.1;background:none;text-align:left
+}
+#surface #homeRoom .roomName:hover {color:var(--room-light)}
+.roomRole {display:block;font-size:.86em;letter-spacing:.02em;color:var(--room-light)}
+#surface #homeRoom .roomPortrait {
+  display:block;position:relative;grid-row:2;align-self:stretch;overflow:hidden;min-height:112px;
+  background:#06050d;padding:0;width:100%
+}
+.roomPortrait canvas {position:absolute;inset:0;object-fit:contain}
+#homeRoom .roomMood label {display:flex;align-items:center;justify-content:space-between;gap:.4em}
+#homeRoom .roomMood select {background:var(--void);color:var(--ink);padding:.35em .12em .35em .5em;min-height:42px;font-size:.9em}
+#homeRoom .poseLine {display:flex;align-items:center;justify-content:space-between;gap:.4em;margin-top:.15em}
+#homeRoom .roomPoseNote {display:block;font-size:.75em;color:var(--muted)}
+#surface #homeRoom .roomMood .roomPlay {min-height:36px;font-size:.81em;padding:.3em .3em .3em .6em;color:var(--room-light)}
+#surface #homeRoom .roomPlay[aria-pressed=true] {color:var(--gold);background:#2b1c31}
+#surface #homeRoom .roomOpen {background:#28192d;color:var(--gold);width:100%}
+#surface #homeRoom .roomOpen:hover {background:var(--gold);color:var(--void)}
+#homeRoom .roomFilm {gap:1.3em;margin-top:.72em;max-width:100%;border-block:var(--hairline);padding:.62em 0}
+#surface #homeRoom .roomFilm .roomPreview {padding:0;width:clamp(170px,24%,370px);height:clamp(46px,5.2vw,88px);background:#06050d}
+.roomFilmText {min-width:0;flex:1}
+#surface #homeRoom .roomSceneName {color:var(--ink);padding:.16em 0 0;font-size:1.07em;text-align:left;min-height:26px}
+#surface #homeRoom .roomSceneName:after {content:'  +';color:var(--accent)}
+#homeRoom .roomLocation {
+  font-size:.92em;position:absolute;inset:0;overflow:auto;padding:1.3em .44em 1em 0;
+  scrollbar-width:thin;scrollbar-color:var(--edge) var(--void)
+}
+#homeRoom .roomLocation h3 {font-size:1.65em;color:var(--ink);text-transform:none;line-height:1.22;letter-spacing:-.02em;padding:.5em 0}
+#homeRoom .roomLocation p,#homeRoom .roomKnobs p {color:var(--muted);line-height:1.6;font-size:.91em}
+.roomPickers,.roomSeat,.roomLine,.roomKnobs {display:flex;flex-direction:column}
+.roomPickers {margin-block:.9em}
+#surface #homeRoom .roomPickers button {
+  border-bottom:var(--hairline);text-align:left;display:flex;align-items:center;
+  justify-content:space-between;gap:1.2em;min-height:3.5em;padding:.65em .1em;color:var(--ink)
+}
+#homeRoom .roomPickers button span {color:var(--muted);font-size:.9em}
+#homeRoom .roomPickers .roomLine {text-align:right}
+#homeRoom .roomPickers strong {color:var(--gold);font-size:1.14em}
+#homeRoom .roomPickers button[aria-pressed=true] strong {color:var(--room-light)}
+#homeRoom .roomPickers button[aria-pressed=true] strong:before {content:'◇ '}
+.roomRoutes {display:flex;gap:5px;flex-wrap:wrap;margin-block:1em}
+#surface #homeRoom .roomRoutes button {background:#291e33;color:var(--ink);font-size:.89em}
+#surface #homeRoom .roomRoutes button:hover {color:var(--void);background:var(--accent)}
+#homeRoom .roomSeat {gap:.45em;font-size:.87em;padding:.75em 0;border-top:var(--hairline)}
+#homeRoom .roomSeat span:nth-child(2) {color:var(--muted)}
+#homeRoom .roomProof {margin-block:1.3em}
+#homeRoom .roomProof figure,#homeRoom .roomProof blockquote {margin:.8em 0}
+#homeRoom .roomProof img {display:block;width:100%;max-width:100%}
+#homeRoom .roomProof figcaption {font-size:.79em;color:var(--muted);margin-top:.45em}
+#homeRoom .roomProof blockquote {white-space:pre-line;border-left:2px solid var(--gold);padding-left:1em;font-weight:bold}
+.roomDialog {
+  background:var(--panel);color:var(--ink);padding:clamp(16px,2.1vw,38px);
+  width:min(92vw,810px);max-height:88dvh;overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--edge);scrollbar-width:thin;scrollbar-color:var(--edge) var(--void)
+}
+.roomDialog::backdrop {background:#05030bd9}
+.roomDialogHead {justify-content:space-between;border-bottom:1px solid var(--edge);gap:1em;margin-bottom:1.1em}
+#homeRoom .roomPlaceList {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em}
+.roomPlaceList section {min-width:0}
+.roomPlaceList section:nth-child(2),.roomPlaceList section:nth-child(3) {grid-row:span 2}
+.roomPlaceList h4 {padding-block:.6em}
+#surface #homeRoom .roomPlaceList button {display:flex;align-items:baseline;gap:.6em;text-align:left;color:var(--ink);padding:.42em 0;width:100%;flex-wrap:wrap}
+.roomPlaceList button span:first-child {font-size:.8em;color:var(--room-light);letter-spacing:.05em}
+.roomPlaceList button span:nth-child(2) {flex:1;min-width:0}
+#surface #homeRoom .roomPlaceList .roomChild {padding-left:.85em;color:var(--muted)}
+#surface #homeRoom .roomPlaceList .roomChild span:first-child {color:var(--accent)}
+#surface #homeRoom .roomPlain {width:100%;padding-left:3.2em;color:var(--muted);font-size:.8em}
+.roomGallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9em}
+#surface #homeRoom .roomGallery button {text-align:left;display:block;padding:.5em;color:var(--ink)}
+#surface #homeRoom .roomGallery button[aria-pressed=true] {background:#312433;color:var(--gold)}
+#homeRoom .roomGallery canvas {height:auto;width:100%;aspect-ratio:4.8;display:block;margin-bottom:.5em}
+#homeRoom .roomKnobs {gap:.75em}
+#homeRoom .roomKnobs select {min-height:44px}
+#homeRoom .roomKnobs .line {align-items:center}
+html[data-hg-contrast=high] body[data-page=room] {
+  --void:#000;--panel:#000;--gold:#ffdf91;--ink:#fff;--line:#c4b1df;
+  --edge:#ead5ff;--muted:#eee;--accent:#edcaff
+}
+html[data-hg-contrast=high] #homeRoom .roomBeacon span:last-child {color:#fff;background:black}
+@media(max-width:1050px) {
+  #homeRoom .roomRight,#homeRoom .roomLeft {gap:.1em}
+  #homeRoom .roomNav {font-size:.94em}
+  #surface #homeRoom .roomModes button {min-width:3.6em;padding-inline:.65em}
+  #room-instructions {display:none}
+  #homeRoom .roomGrid {margin-right:auto}
+  #homeRoom .roomTheatre {min-height:365px;height:44vw}
+  #homeRoom .roomSymbols {font-size:.81em;gap:.15em}
+  body[data-page=room] {--rail:225px}
+}
+@media(max-width:850px) {
+  body[data-page=room] {--gutter:clamp(11px,3vw,20px)}
+  #homeRoom .roomNav {padding:.3em 0 .8em;font-size:1em;gap:.2em}
+  #homeRoom .roomModes {order:3;flex:0 0 100%;justify-content:start;gap:0}
+  #surface #homeRoom .roomModes button {flex:1;min-width:0;min-height:44px;white-space:nowrap;padding-inline:.25em}
+  #surface #homeRoom .roomModes button:last-child {flex:1.85}
+  #homeRoom .roomComposition {display:flex;flex-direction:column;gap:.2em}
+  #homeRoom .roomTheatre {width:100%;height:auto;aspect-ratio:1.73;min-height:0;flex:none}
+  #homeRoom .roomProfile {grid-template-columns:25% minmax(0,1fr) minmax(136px,28%);grid-template-rows:auto auto;gap:.4em 1em;width:100%}
+  #surface #homeRoom .roomPortrait {grid-area:1/1/3/2;min-height:8.8em}
+  #homeRoom .roomWho {grid-area:1/2/3/3}
+  #homeRoom .roomMood {grid-area:1/3/2/4}
+  #homeRoom .roomMood label {display:block}
+  #homeRoom .roomMood select {width:100%}
+  #surface #homeRoom .roomOpen {grid-area:2/3/3/4}
+  #homeRoom .roomLocation {position:static;overflow:visible}
+  #homeRoom .roomComposition[data-zoom=Z3] .roomRail {order:-1}
+  #homeRoom .roomComposition[data-zoom=Z3] .roomScreen {order:1}
+  #homeRoom .roomComposition[data-zoom=Z3] .roomTheatre {max-height:300px}
+  #homeRoom .roomFilm {border-top:0;margin-top:.12em;gap:.65em}
+  #homeRoom .roomPlaceList {grid-template-columns:1fr 1fr}
+  #surface #homeRoom .roomFilm .roomPreview {width:28%;height:54px}
+  #homeRoom .roomInstrument {font-size:.86em;gap:.8em}
+}
+@media(max-width:600px){
+  body[data-page=room] > header {padding:.97em 0 .74em}
+  body[data-page=room] > header h1 {font-size:.96em}
+  body[data-page=room] > header .identity {padding-right:6em}
+  #homeRoom .roomNav {font-size:.95em}
+  #surface #homeRoom .roomLeft button,#surface #homeRoom .roomRight button {padding-inline:.4em;min-height:44px}
+  #surface #homeRoom .roomLeft button:first-child {padding-left:0}
+  #homeRoom .roomTheatre {aspect-ratio:1.53;min-height:202px}
+  #homeRoom .roomSymbols {font-size:.81em}
+  #surface #homeRoom .roomSymbols button {padding:.2em .4em;min-height:44px}
+  #homeRoom .roomLensReadout:not(:empty) {width:100%;text-align:center;order:8;padding-block:0 1em}
+  #surface #homeRoom .roomBeacon {font-size:clamp(.72em,2.9vw,.87em);padding-inline:.08em;max-width:28%}
+  #surface #homeRoom .roomBeacon span:last-child {padding:.45em .4em}
+  #homeRoom .roomProfile {grid-template-columns:31% minmax(0,1fr);grid-template-rows:auto auto auto;gap:.3em 1.1em}
+  #surface #homeRoom .roomPortrait {grid-area:1/1/3/2;min-height:10em}
+  #homeRoom .roomWho {grid-area:1/2/2/3}
+  #surface #homeRoom .roomName {font-size:1.7em}
+  #homeRoom .roomMood {grid-area:2/2/3/3}
+  #homeRoom .roomMood label {display:flex;gap:.25em}
+  #homeRoom .roomMood select {width:auto;font-size:.86em}
+  #homeRoom .roomPoseNote {font-size:.69em}
+  #surface #homeRoom .roomMood .roomPlay {min-height:40px;font-size:.76em}
+  #surface #homeRoom .roomOpen {grid-area:3/1/4/3;margin-top:.55em;min-height:44px}
+  #homeRoom .roomFilm {font-size:.84em}
+  #surface #homeRoom .roomFilm .roomPreview {height:43px;width:23%}
+  #surface #homeRoom .roomFilm>button:not(.roomPreview) {min-width:35px;min-height:44px}
+  #homeRoom .roomGallery {grid-template-columns:1fr}
+  #homeRoom .roomPlaceList {gap:1em;font-size:.9em}
+  .roomDialog {width:96vw;padding:1em;max-width:none}
+  #homeRoom .roomLocation {padding-top:.8em}
+}
+@media(max-width:385px){
+  #surface #homeRoom .roomStatus {font-size:.72em;max-width:9ch}
+  #surface #homeRoom .roomLeft button,#surface #homeRoom .roomRight button {font-size:.82em}
+  #surface #homeRoom .roomEyebrow button:first-child {font-size:.91em}
+  #homeRoom .roomProfile {gap:.3em .65em;grid-template-columns:29% minmax(0,1fr)}
+  #homeRoom .roomMood label {display:block}
+  #homeRoom .roomMood select {width:100%}
+  #homeRoom .roomEyebrow {gap:.45em;font-size:.72em}
+  #homeRoom .roomFilm {gap:.25em}
+  #homeRoom .roomGrid {font-size:.85em}
+  #surface #homeRoom .roomFilm .roomPreview {width:22%}
+  #homeRoom .roomPlaceList {grid-template-columns:1fr}
+}
+@media(min-width:346px) and (max-width:465px){
+  #homeRoom:is([data-style='3D'],[data-style='2.5D']):has(.roomInspect:not([hidden])) .roomDensity {display:none}
+}
+@media(max-width:345px){
+  body[data-page=room] > header #clock {display:none}
+  #surface #homeRoom .roomModes button {font-size:.8em}
+  #homeRoom .roomWho .roomSequence {letter-spacing:0}
+  #surface #homeRoom .roomWho .roomEyebrow button:not(:first-child) {min-width:34px}
+  #homeRoom .roomInstrument {font-size:.78em;gap:.5em;flex-wrap:wrap}
+  #homeRoom .roomGrid {flex-basis:100%;padding-top:.65em}
+  #homeRoom .roomInstrument {justify-content:space-between}
+  #surface #homeRoom .roomName {font-size:clamp(1.15em,6.4vw,1.42em)}
+  #homeRoom .roomTheatre {aspect-ratio:1.42}
+  #homeRoom .roomWho .roomSequence {white-space:nowrap;font-size:.86em}
+  #homeRoom .roomWho .roomEyebrow {gap:.25em}
+  #homeRoom .roomWho .roomEyebrow button:first-child {white-space:nowrap}
+  #surface #homeRoom .roomPlay {white-space:nowrap}
+  #surface #homeRoom .roomBeacon {max-width:29%;font-size:.68em}
+}
+@media(max-width:289px){
+  body[data-page=room] {--gutter:7px}
+  body[data-page=room] > header h1 {font-size:.78em;letter-spacing:.04em}
+  body[data-page=room] > header .identity {padding-right:0}
+  body[data-page=room] #close {top:-3.04em}
+  #homeRoom .roomLeft,#homeRoom .roomRight {justify-content:space-between;width:100%}
+  #surface #homeRoom .roomLeft button,#surface #homeRoom .roomRight button {max-width:none;font-size:.92em}
+  #homeRoom .roomModes {display:grid;grid-template-columns:1fr 1fr}
+  #homeRoom .roomProfile {display:flex;flex-direction:column}
+  #homeRoom .roomProfile .roomPortrait {height:130px;min-height:0}
+  #homeRoom .roomInstrument {justify-content:space-between}
+  #homeRoom .roomGrid {flex-basis:100%;padding-top:.8em}
+  #surface #homeRoom .roomFilm .roomPreview {display:none}
+  #homeRoom .roomKnobs .line {flex-wrap:wrap}
+}

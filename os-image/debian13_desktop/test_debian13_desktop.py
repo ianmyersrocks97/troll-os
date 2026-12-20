@@ -1299,3 +1299,17 @@ def test_professions_guest_proof_rejects_false_success():
     assert out["f18_routes"]["semantic_failed"] == ["citation"]
     assert len(out["f18_routes"]["work_failed"]) == 19
     assert "canary" in out
+
+
+def test_payload_carries_no_home_room_art():
+    """Focus 21 W1A: the optional Home Room art (spatial/ images and GLBs) never reaches the image payload."""
+    import hashlib
+    from common import UNIFIED
+    spatial = "scaffold/interface/genesis/spatial/"
+    art = {p for p in payload_packager.git(UNIFIED, "ls-tree", "-r", "--name-only", "HEAD").decode().splitlines()
+           if p.startswith(spatial) and p.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".glb", ".gltf"))}
+    assert len(art) >= 21
+    art_sha = {hashlib.sha256(payload_packager.git(UNIFIED, "show", "HEAD:" + p)).hexdigest() for p in art}
+    rows = payload_packager.entries(vlock=None)
+    assert not [p for p in rows if "/spatial/" in p or p.endswith(("Pantheon.local.html", ".glb"))]
+    assert not art_sha & {hashlib.sha256(blob).hexdigest() for blob, _ in rows.values()}

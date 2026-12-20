@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Genesis Home Room · StageBeat v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "action",
+    "god_id",
+    "room_id",
+    "emotion_index",
+    "camera_shot",
+    "dialogue"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "const": 2
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "STAGE_INTRO",
+        "PLAY_BANTER",
+        "STAGE_OUTRO",
+        "FACE_SWAP",
+        "CHANGE_ROOM",
+        "SET_MODE",
+        "ADD_PROP"
+      ]
+    },
+    "god_id": {
+      "type": "string",
+      "enum": [
+        "poseidon",
+        "daedalus",
+        "hermes",
+        "athena",
+        "hephaestus",
+        "apollo"
+      ]
+    },
+    "room_id": {
+      "type": "string",
+      "enum": [
+        "poseidon_01",
+        "poseidon_02",
+        "poseidon_03",
+        "poseidon_04",
+        "poseidon_05",
+        "poseidon_06",
+        "poseidon_07",
+        "poseidon_08",
+        "poseidon_09",
+        "poseidon_10",
+        "daedalus_01",
+        "daedalus_02",
+        "daedalus_03",
+        "daedalus_04",
+        "daedalus_05",
+        "daedalus_06",
+        "daedalus_07",
+        "daedalus_08",
+        "daedalus_09",
+        "daedalus_10",
+        "hermes_01",
+        "hermes_02",
+        "hermes_03",
+        "hermes_04",
+        "hermes_05",
+        "hermes_06",
+        "hermes_07",
+        "hermes_08",
+        "hermes_09",
+        "hermes_10",
+        "athena_01",
+        "athena_02",
+        "athena_03",
+        "athena_04",
+        "athena_05",
+        "athena_06",
+        "athena_07",
+        "athena_08",
+        "athena_09",
+        "athena_10",
+        "hephaestus_01",
+        "hephaestus_02",
+        "hephaestus_03",
+        "hephaestus_04",
+        "hephaestus_05",
+        "hephaestus_06",
+        "hephaestus_07",
+        "hephaestus_08",
+        "hephaestus_09",
+        "hephaestus_10",
+        "apollo_01",
+        "apollo_02",
+        "apollo_03",
+        "apollo_04",
+        "apollo_05",
+        "apollo_06",
+        "apollo_07",
+        "apollo_08",
+        "apollo_09",
+        "apollo_10"
+      ]
+    },
+    "emotion_index": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "camera_shot": {
+      "type": "string",
+      "enum": [
+        "INTRO_DOLLY",
+        "DESK_MEDIUM",
+        "TWO_SHOT",
+        "CLOSE_UP",
+        "OUTRO_SHATTER"
+      ]
+    },
+    "dialogue": {
+      "type": "string",
+      "maxLength": 180,
+      "not": {
+        "pattern": "[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f\\ud800-\\udfff]|<\\s*/?\\s*[a-zA-Z!?]"
+      }
+    },
+    "place": {
+      "type": "string",
+      "enum": [
+        "Z0",
+        "Z1",
+        "Z2",
+        "Z3"
+      ]
+    },
+    "realm": {
+      "type": "string",
+      "enum": [
+        "hive_core",
+        "creative_studio",
+        "nav_browser",
+        "notes_archive",
+        "system_telemetry",
+        "file_trunk",
+        "security_vault",
+        "arcade_games",
+        "sound_audio",
+        "comms_harbor",
+        "terminal_forge"
+      ]
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "greek",
+        "starship"
+      ]
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "BUTLER",
+        "GENIE",
+        "PANTHEON"
+      ]
+    },
+    "prop_id": {
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "SET_MODE"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "mode"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "mode"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "ADD_PROP"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "prop_id"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "prop_id"
+          ]
+        }
+      }
+    },
+    {
+      "oneOf": [
+        {
+          "properties": {
+            "god_id": {
+              "const": "poseidon"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "poseidon_01",
+                "poseidon_02",
+                "poseidon_03",
+                "poseidon_04",
+                "poseidon_05",
+                "poseidon_06",
+                "poseidon_07",
+                "poseidon_08",
+                "poseidon_09",
+                "poseidon_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "poseidon_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "daedalus"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "daedalus_01",
+                "daedalus_02",
+                "daedalus_03",
+                "daedalus_04",
+                "daedalus_05",
+                "daedalus_06",
+                "daedalus_07",
+                "daedalus_08",
+                "daedalus_09",
+                "daedalus_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "daedalus_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "hermes"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "hermes_01",
+                "hermes_02",
+                "hermes_03",
+                "hermes_04",
+                "hermes_05",
+                "hermes_06",
+                "hermes_07",
+                "hermes_08",
+                "hermes_09",
+                "hermes_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "hermes_02"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "athena"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "athena_01",
+                "athena_02",
+                "athena_03",
+                "athena_04",
+                "athena_05",
+                "athena_06",
+                "athena_07",
+                "athena_08",
+                "athena_09",
+                "athena_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "athena_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "hephaestus"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "hephaestus_01",
+                "hephaestus_02",
+                "hephaestus_03",
+                "hephaestus_04",
+                "hephaestus_05",
+                "hephaestus_06",
+                "hephaestus_07",
+                "hephaestus_08",
+                "hephaestus_09",
+                "hephaestus_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "hephaestus_01"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "god_id": {
+              "const": "apollo"
+            },
+            "room_id": {
+              "type": "string",
+              "enum": [
+                "apollo_01",
+                "apollo_02",
+                "apollo_03",
+                "apollo_04",
+                "apollo_05",
+                "apollo_06",
+                "apollo_07",
+                "apollo_08",
+                "apollo_09",
+                "apollo_10"
+              ]
+            },
+            "prop_id": {
+              "type": "string",
+              "enum": [
+                "apollo_02"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

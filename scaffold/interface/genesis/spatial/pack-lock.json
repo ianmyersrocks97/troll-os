@@ -1,0 +1,34 @@
+{
+  "three": {
+    "version": "0.187.0",
+    "license": "MIT",
+    "integrity": "sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==",
+    "files": {
+      "LICENSE": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc",
+      "build/three.module.js": "104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341",
+      "build/three.core.js": "613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578",
+      "examples/jsm/exporters/GLTFExporter.js": "569793baeba62baeb4ab0b3619b6b1495b45d4b2ba9690430497adb58307bdf2",
+      "examples/jsm/loaders/GLTFLoader.js": "532ac726e120039acbcd6cf54328c57acbf7b438176afaa6951257126d11bff1",
+      "examples/jsm/utils/BufferGeometryUtils.js": "7bda2a8ba836b2bcf67cb938d4b9e1bb5d1b1bc616817103ed858c0b58296ce7",
+      "examples/jsm/utils/SkeletonUtils.js": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
+    }
+  },
+  "packs": {
+    "poseidon.glb": {
+      "bytes": 2475708,
+      "sha256": "60bb01f9a1a5c56b53416c97d0c86f43a9bb6b74e1de348338cbe6c9d7ab194d",
+      "quality": "full",
+      "texturePixels": 128
+    },
+    "poseidon-lean.glb": {
+      "bytes": 1512508,
+      "sha256": "017e24f3f4d56f415fe26d989f825966e6670aa455f8895d3d182808945eff6a",
+      "quality": "lean",
+      "texturePixels": 64
+    }
+  },
+  "source": {
+    "file": "guide.mjs",
+    "sha256": "98ee84c783d1998c157647ed8ebd0e1b44fdea329367364e63811a03d86f5242"
+  }
+}

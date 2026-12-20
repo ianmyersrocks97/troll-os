@@ -1,0 +1,36 @@
+{
+  "width": 224,
+  "height": 256,
+  "columns": 4,
+  "rows": 3,
+  "poses": 11,
+  "three": "0.187.0",
+  "chrome": "159.0.8154.112",
+  "sourceSha256": "98ee84c783d1998c157647ed8ebd0e1b44fdea329367364e63811a03d86f5242",
+  "files": {
+    "poseidon": {
+      "bytes": 117288,
+      "sha256": "50aabc1ae3f1c58f2a28d6f226a0ab088a601844db316ce461d81fdeb96160fc"
+    },
+    "daedalus": {
+      "bytes": 112106,
+      "sha256": "eab373963d4656f8f9aa1aa1a9276ccb6a8cd4e44836b92118047f115da011f6"
+    },
+    "hermes": {
+      "bytes": 106330,
+      "sha256": "79c7896494bfaf98f826a7b51ce3f495593a9ee4593b2e8df7b1a1e571665756"
+    },
+    "athena": {
+      "bytes": 105248,
+      "sha256": "d6f5986f77e70884b45f37b484f90b455a6a3a88ec26a9439be780d3d6156ca1"
+    },
+    "hephaestus": {
+      "bytes": 92912,
+      "sha256": "5ea047f8bae0a1ca94c0157230d1ddd5823e3dc4e408ac606b4098e4b7cc6a2c"
+    },
+    "apollo": {
+      "bytes": 106684,
+      "sha256": "d8210f75e1e45cf9d173274f322a397abcb0e9f27eed9ba56f1c370b5e2f8871"
+    }
+  }
+}

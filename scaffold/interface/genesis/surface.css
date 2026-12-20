@@ -70,7 +70,10 @@ h3{font-size:.95em;letter-spacing:.08em;text-transform:uppercase;color:var(--gol
 #content p{margin:.5em 0}
 small,.quiet,summary,.line>span+span{color:var(--muted)}
 #notice{color:var(--alt);margin-top:.8em}
-#notice:empty{display:none}
+/* A cleared status can still be the keyboard landing point after a deletion.
+   Hiding a focused status sends the next Tab back to the top of the desk. */
+#notice:empty:not(:focus){display:none}
+#notice:empty:focus{min-height:1em}
 .row{margin:.55em 0;gap:.5em}
 .line{padding:.42em 0;border-bottom:1px solid var(--line)}
 .line:last-child{border-bottom:none}

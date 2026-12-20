@@ -334,3 +334,44 @@ def test_real_repo_os_locks_match_git_blob_digests():
         ).stdout
         assert archived_bytes == blob
         assert ra._sha(archived_bytes) == ra._sha(blob)
+
+
+# ---- Focus 21 W1A: optional Home Room art stays out of the release archive -------------------------------
+_SP = "scaffold/interface/genesis/spatial/"
+HOME_ROOM_ART = {_SP + f"boards/{g}_{k}.jpg" for g in ("apollo", "athena", "daedalus", "hephaestus", "hermes", "poseidon")
+                 for k in ("emotions", "scenes")}
+HOME_ROOM_ART |= {_SP + f"relief-sprites/{g}.webp" for g in ("apollo", "athena", "daedalus", "hephaestus", "hermes", "poseidon")}
+HOME_ROOM_ART |= {_SP + "poseidon.glb", _SP + "poseidon-lean.glb", _SP + "orchard-scan.jpg"}
+
+
+def _tar_members(path: Path) -> dict[str, bytes]:
+    with tarfile.open(path) as t:
+        return {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
+
+
+def test_real_repo_release_has_zero_home_room_art(scratch):
+    tracked = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", "HEAD"], check=True,
+                             capture_output=True, text=True).stdout.splitlines()
+    assert {p for p in tracked if ra.private_art(p)} == HOME_ROOM_ART  # the committed tree really carries the art
+    art_sha = {ra._sha(subprocess.run(["git", "-C", str(REPO), "show", "HEAD:" + p], check=True,
+                                      capture_output=True).stdout) for p in HOME_ROOM_ART}
+    assert len(art_sha) == len(HOME_ROOM_ART)
+    out = scratch / "real" / "r.tar.gz"
+    res = ra.build_release_archive(REPO, out)
+    names = _tar_members(out)
+    assert not [p for p in names if ra.private_art(p) or p in HOME_ROOM_ART]
+    assert not art_sha & {ra._sha(b) for b in names.values()}  # no copy of the bytes under any other name
+    assert not [p for p in res["manifest"]["files"] if ra.private_art(p)]
+    # Only the art is dropped: the room's code and inventories still ship as source.
+    assert {_SP + "world.mjs", _SP + "boards/inventory.json", _SP + "relief-sprites/inventory.json"} <= set(names)
+
+
+def test_home_room_art_drop_negative_control(scratch, monkeypatch):
+    repo = _tiny_repo(scratch / "repo", {_SP + "boards/x_scenes.jpg": b"\xff\xd8art", _SP + "relief-sprites/x.webp": b"RIFF0000WEBP",
+                                         _SP + "x.glb": b"glTF", _SP + "world.mjs": b"export {}\n",
+                                         "scaffold/ui/icon.png": b"\x89PNG"})
+    kept = set(ra.build_release_archive(repo, scratch / "a" / "r.tar.gz")["manifest"]["files"])
+    assert {_SP + "world.mjs", "scaffold/ui/icon.png"} <= kept and not [p for p in kept if ra.private_art(p)]
+    monkeypatch.setattr(ra, "private_art", lambda path: False)  # control: without the rule the art would ship
+    leaked = set(ra.build_release_archive(repo, scratch / "b" / "r.tar.gz")["manifest"]["files"])
+    assert {_SP + "boards/x_scenes.jpg", _SP + "relief-sprites/x.webp", _SP + "x.glb"} <= leaked

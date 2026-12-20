@@ -33,3 +33,4 @@ __pycache__/
 *.bin
 *.mkv
 *.local.json
+/scaffold/interface/genesis/Pantheon.local.html

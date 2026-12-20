@@ -1,0 +1,53 @@
+# Home Room
+
+Open `Pantheon.local.html` in a desktop browser from the Genesis directory. The room is an optional single-file build. The normal desk, desktop Notes build, Debian kiosk and website do not receive the boards or 3D packs. Keep the room and its embedded art local.
+
+## Using the room
+
+- Drag the 3D or 2.5D stage, or focus the canvas and use the arrow keys. Home recenters it. Select a marker to visit the World tree or Notes, look at the relic, or move in on the guide. Full room pulls back.
+- All places lists 14 places and 9 child domains when the complete catalog is available. The first click opens the list and the second selects a destination. Follow the explicitly labelled tool link to enter the existing desk panel.
+- The guide's name opens the six-person roster. The scene strip opens that guide's ten scenes and objects. Change the expression, or choose Play poses to see one sequence and return to the selected pose. Calm and reduced motion expose Next pose.
+- View scene opens the selected panorama on a rotating 3D drum, on separate 2.5D plates, or as a still page. Choose a neighboring strip, or use the previous and next scene buttons. Switch view styles without losing the frame. Full room returns to the hub.
+- Extreme ASCII offers Engraved, ASCII, Braille and Mosaic. Tap a cell to read its actual code point and grid position. Use arrows to step through cells. Escape closes the lens first. Save .txt exports the same view as printable ASCII with line breaks. The mixed Unicode display stays in the app.
+- Stop interrupts motion and the original Genesis Stop path. Resume view releases the local display latch. It cannot restart a job. The latch survives panel re-entry and a same-tab reload where session storage is available.
+- F2 opens the original menu. Escape returns to the desk. The Home Room button and `room`, `pantheon`, `world tree` or `ascii` commands enter the room. Inside it, use `places`, `notes`, `room home`, `P04` or `D05`. Open `Pantheon.local.html#desk` to start at the desk.
+- The offline view keeps guide, pose, scene, label and display choices in tab session storage when available. A reload restores them at Home. Fresh independent tabs start with Poseidon. The connected room never reads or writes those choices to browser storage. Stop has a separate tab latch.
+
+## What is connected
+
+The offline map is an export of the same Stage 6 slot catalog. Local map is a snapshot. A connected instance obtains the authorized projection through the existing Genesis coordinator client. For testing, the coordinator test below runs the real server on a temporary loopback port with synthetic labels and an isolated task store. Never hand a token to the view. Map failure removes the authorized list, leaving Home, Stop and an explicit retry. No network access is needed for the file.
+
+The renderer retains one slot while the style changes. The 3D temple has a perspective camera, depth-tested geometry, ray picking, a book, six guide-specific relics and a projected branch diagram. Poseidon uses a hash-pinned, self-contained, textured GLB in two resolutions. The other five guides use local articulated meshes. A missing GLB falls back to the same local sculpture. Loss of WebGL keeps the selection in 2.5D. Restoring the context reuses the same camera.
+
+The 2.5D carrier places poses baked from the six rigs on separate moving planes. The 2D and dense symbol views use measured panels from the supplied artwork. There are ten drawings per character. The Neutral index has its own rig and baked pose. Flat illustrations reuse the board's Calm drawing and label it accordingly. Scenes are painted backgrounds and object studies. They do not each contain an independent 3D world. The reference-only and held boards in `boards/inventory.json` are excluded from the page.
+
+The demo in Notes uses a synthetic Orchard Delivery invoice from the existing OCR fixture. Choosing it reads the embedded scan. Opening a panel does not authorize an effect. The scene does not infer emotions, send commands from artwork, activate sensors, run a model, or certify a native kiosk, watch or XR session.
+
+## Rebuild and check
+
+Use the existing pinned City tree with Three.js 0.187.0 and the project Python environment. No dependency installation is part of the build. From `scaffold/interface/genesis` on this workstation use the following commands.
+
+```powershell
+$env:CITY_ROOT = 'D:/hive-work/city-pin-b42edd3'
+$python = 'D:/Plans/hexGenieOS/runtime/python/Scripts/python.exe'
+node build.mjs --spatial
+node build.mjs --spatial --check
+node build.mjs --check
+python -B spatial/catalog-export.py --check
+node spatial/emit-schema.mjs --check
+& $python -B spatial/check-contract.py
+node spatial/bake-guide.mjs --check
+node spatial/bake-relief.mjs --check
+$tests = Get-ChildItem -LiteralPath spatial -File -Filter '*.test.mjs' | ForEach-Object { $_.FullName }
+node --test --test-concurrency=1 $tests
+```
+
+`HG_ATLAS_HTML` selects a frozen copy for the browser tests. Set `HG_SPATIAL_TEST_DIR` to keep isolated coordinator evidence outside the checkout. The coordinator fixtures disable DBOS and hardware activity. On a busy host `HG_TEST_SERVER_STARTUP_MS` can extend the test server's cold startup allowance from 150000 to at most 600000 ms. This does not change any browser deadlines. The browser tests use Chrome, including a software WebGL path. Hardware timings require separate measurements.
+
+From the repository root, run the deterministic Inspect suite with the same Python interpreter and City pin.
+
+```powershell
+& $python -B -m inspect_ai eval evals/spatial_room/task.py --model mockllm/model -T solver=honest --display none --log-format json --log-dir "$env:TEMP/spatial-inspect"
+```
+
+The Inspect task calls production JavaScript offline. It tests pack admission through a loader probe. Browser tests cover real decoding, loss and restoration. The scorer binds both generated HTML files, repeats the JavaScript observations and checks value types. Repeat with `-T solver=dummy` and `-T solver=lying` in separate log directories. Both controls must fail every sample. Read the scores and recorded verdict before treating the run as evidence.

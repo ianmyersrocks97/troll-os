@@ -26,7 +26,10 @@ async function staged(font){
   out.a=inkAreas(font,expand(out).cps)
   return out
 }
-export async function build({desktop=false}={}){
+export async function build({desktop=false,spatial=false}={}){
+  if(spatial&&desktop)throw Error('Choose one build variant')
+  const art=spatial?await import('./spatial/build-art.mjs'):null
+  const portal=here+'/vendor/coach-portal/three-headless.mjs'
   pinned('package-lock.json')
   const vite=await import(pathToFileURL(cityRequire.resolve('vite')))
   const atlas=pinned('src/renderer/atlas.png')
@@ -46,11 +49,11 @@ export async function build({desktop=false}={}){
   const result=await vite.build({
     configFile:false,envFile:false,root:here,publicDir:false,logLevel:'error',
     define:{__NOTES_DESKTOP__:JSON.stringify(desktop),__GLYPHS__:JSON.stringify(await staged(font)),__NOTES__:notes,__TRIALS__:trials,__ATLAS__:JSON.stringify('data:image/png;base64,'+atlas.toString('base64')),__HEADS__:JSON.stringify(seeds),__PORTRAITS__:JSON.stringify(portraits)},
-    resolve:{alias:{city:root+'/src',three:here+'/vendor/coach-portal/three-headless.mjs'}},
-    plugins:[{name:'city-inputs',enforce:'pre',load(id){
+    resolve:{alias:{city:root+'/src',...(!spatial?{three:portal}:{})}},
+    plugins:[art?.threePlugin(root,portal),{name:'city-inputs',enforce:'pre',load(id){
       if(id.startsWith(root+'/src/'))return pinned(id.slice(root.length+1).split('?')[0]).toString('utf8')
     }}],
-    build:{write:false,minify:false,lib:{entry:here+'/main.mjs',formats:['iife'],name:'HexGenesis'}}
+    build:{write:false,minify:false,lib:{entry:here+(spatial?'/spatial/entry.mjs':'/entry.mjs'),formats:['iife'],name:'HexGenesis'}}
   })
   // Rollup labels each module with its path relative to process.cwd(). Normalize both
   // the City checkout and the local interface dir so `--check` works from any cwd.
@@ -68,14 +71,26 @@ export async function build({desktop=false}={}){
   const shapes=files('shapes').map(raw=>{readShapeFile(raw);return loadShape(raw)})
   const recordings=files('recordings').map(raw=>{readScript(raw);return raw})
   const styles=['surface.css','instruments.css','work.css',...(desktop?['notes-live.css']:[]),'tiers.css','pantheon.css','rest.css','pack-track.css','forge-studio.css','orb-hold.css','photo-task.css','professions.css'].map(read).join('\n')
-  return read('shell.html').replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64')))
+  const shell=spatial?read('shell.html').replace('<noscript>',()=>art.localArt(root)+'\n<noscript>')
+    .replace('HexGenieOS · Local desk','HexGenieOS · Home Room'):read('shell.html')
+  return shell.replace('/*STYLE*/',()=>styles.replace('FONT_DATA',()=>font.toString('base64'))+(spatial?'\n'+read('spatial/room.css'):''))
     .replace('/*APP*/',()=>('const builtinPoints='+JSON.stringify(shapes)+';\nconst builtinRecordings='+JSON.stringify(recordings)+';\n'+code).replace(/<\/script/gi,'<\\/script'))
     .replace('FONT_LICENSE',()=>notice.replaceAll('&','&amp;').replaceAll('<','&lt;'))
 }
 if(process.argv[1]===import.meta.filename){
   const desktop=process.argv.includes('--desktop')
   if(desktop&&process.argv.includes('--private-heads'))throw Error('Choose one build variant')
-  const html=await build({desktop})
+  const spatial=process.argv.includes('--spatial')
+  if(spatial&&process.argv.includes('--private-heads'))throw Error('Choose one build variant')
+  const html=await build({desktop,spatial})
+  if(spatial){
+    const target=join(here,'Pantheon.local.html')
+    if(process.argv.includes('--check')){
+      if(readFileSync(target,'utf8').replaceAll('\r','')!==html.replaceAll('\r',''))throw Error('Rebuild with --spatial')
+    }else writeFileSync(target,html)
+    console.log('Local Home Room',target,Buffer.byteLength(html),'bytes',sha(html))
+    process.exit(0)
+  }
   if(desktop){
     const target=resolve('D:/hive-work/genesis-checks-1217/HexGenieOS-desktop.html')
     if(!html.includes('window.hexGenieSample')||!html.includes('workNotesLive'))throw Error('Desktop integration missing')
