@@ -149,14 +149,23 @@ check('the Back-to-place control is accounted for outside the bound: cited, list
   assert.equal(result.worst, 2); assert.equal(result.withTyped.worst, 1)
 })
 
-check('every user transition names an emitter, and each cited line of the committed source holds its token', () => {
-  const lines = {}
+// A cite is a pointer, not a position: it holds while the token is anywhere in the named file, so
+// unrelated growth above or below it never breaks the test, and it fails only when the token is gone.
+const citeHolds = (source, token) => source.split(/\r?\n/).some(text => text.includes(token))
+
+check('an emitter cite survives source growth and fails when its token is gone', () => {
+  const source = ['a', "const INPUT_KEYS=['+']", 'b'].join('\n')
+  assert.equal(citeHolds(source, 'const INPUT_KEYS'), true)
+  assert.equal(citeHolds('x\n'.repeat(500) + source, 'const INPUT_KEYS'), true, 'moved 500 lines: still holds')
+  assert.equal(citeHolds(source.replace('INPUT_KEYS', 'KEYS'), 'const INPUT_KEYS'), false, 'token removed: fails')
+  assert.equal(citeHolds('', 'const INPUT_KEYS'), false)
+})
+
+check('every user transition names an emitter, and each cited token is in its committed source file', () => {
+  const files = {}
   const holds = (owner, cite) => {
-    lines[cite.file] ??= readFileSync(new URL('../' + cite.file, import.meta.url), 'utf8').split(/\r?\n/)
-    const at = cite.line - 1
-    const window = lines[cite.file].slice(Math.max(0, at - 40), at + 41)
-    assert.ok(window.some(text => text.includes(cite.token)), owner + ' ' + cite.file + ':' + cite.line +
-      ' lacks ' + cite.token + ' within ±40 lines')
+    files[cite.file] ??= readFileSync(new URL('../' + cite.file, import.meta.url), 'utf8')
+    assert.ok(citeHolds(files[cite.file], cite.token), owner + ' ' + cite.file + ' lacks ' + cite.token)
   }
   for (const row of TRANSITIONS) {
     assert.ok(Array.isArray(row.emit) && row.emit.length > 0, row.id + ' has no emitter')
@@ -167,7 +176,9 @@ check('every user transition names an emitter, and each cited line of the commit
     assert.equal(item.emit, undefined, item.id)
     for (const cite of item.cites) holds(item.id, cite)
   }
-  assert.equal(lines['spatial/room.mjs'][585].includes("'Home'"), false, 'room.mjs INPUT_KEYS must not carry Home')
+  const keys = files['spatial/room.mjs'].split(/\r?\n/).filter(text => text.includes('const INPUT_KEYS'))
+  assert.equal(keys.length, 1, 'room.mjs declares INPUT_KEYS once')
+  assert.equal(keys[0].includes("'Home'"), false, 'room.mjs INPUT_KEYS must not carry Home')
   const userEvents = new Set(TRANSITIONS.map(row => row.event))
   for (const item of PROGRAMMATIC) assert.equal(userEvents.has(item.event), false, item.id)
 })

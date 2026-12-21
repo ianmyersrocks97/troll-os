@@ -28,6 +28,7 @@ const projected=(pos,camera)=>{
 
 export function createSpace({invalidate,onLost,onRestored}){
   const canvas=document.createElement('canvas')
+  canvas.dataset.roomStage='3d' // marks the room's own context (a god slice or a test may hold others)
   const caps={alpha:true,antialias:true,depth:true,stencil:false,preserveDrawingBuffer:false,powerPreference:'low-power'}
   const gl=canvas.getContext('webgl2',caps)
   if(!gl)throw Error('WebGL2 is unavailable')

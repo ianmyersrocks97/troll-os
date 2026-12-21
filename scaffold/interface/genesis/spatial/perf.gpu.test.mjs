@@ -284,8 +284,8 @@ test(reg('profile matcher selects only this run\'s Chrome'),()=>{
 })
 
 gated('renderer is the hardware GPU, not a software rasterizer',async()=>{
-  // Contexts are recorded in creation order and the room disposes (and loses) its first renderer when the
-  // god slice mounts, so index 0 is not the live one. Judge every live context; report the first connected one.
+  // Contexts are recorded in creation order and the god slice holds one of its own beside the room's, so index 0
+  // need not be the room's. Judge every live context; report the first connected one.
   const r=await page.evaluate(()=>{
     const info=gl=>{
       const e=gl.getExtension('WEBGL_debug_renderer_info')

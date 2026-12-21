@@ -51,6 +51,8 @@ async function open(t,{desk=false,block3D=false,reduced=true,width=1132,height=7
   await p.addInitScript(block=>{
     const original=HTMLCanvasElement.prototype.getContext
     window.stageGL=[]
+    // The room's own renderer, picked by the mark createSpace puts on its canvas, never by creation order.
+    window.roomGL=()=>window.stageGL.filter(gl=>gl.canvas.dataset.roomStage==='3d')
     window.noGL=block
     window.csp=[]
     document.addEventListener('securitypolicyviolation',e=>window.csp.push(e.violatedDirective))
@@ -81,7 +83,7 @@ test('verified GLB, actual WebGL loss, same-place recovery, lean rig and unavail
   const shot=await stamp(p)
   assert.ok(shot.lit>100)
   assert.equal(await p.evaluate(()=>{
-    const gl=window.stageGL.at(-1)
+    const gl=window.roomGL().at(-1)
     window.loss=gl?.getExtension('WEBGL_lose_context')
     if(!window.loss)return false
     window.loss.loseContext()
@@ -97,12 +99,12 @@ test('verified GLB, actual WebGL loss, same-place recovery, lean rig and unavail
   assert.equal((await stamp(p)).checksum,shot.checksum,'restored materials, camera and glyphs agree')
   // This time no restore event is sent. The user's Retry must build a new
   // renderer, retain the selected page and match the previous image.
-  const contexts=await p.evaluate(()=>{window.loss.loseContext();return window.stageGL.length})
+  const contexts=await p.evaluate(()=>{window.loss.loseContext();return window.roomGL().length})
   const lostAgain=await wait(p,{actual:'2.5D',source:'baked-pose',after:recovered.frames})
   await btn(p,'Retry 3D').click()
   const rebuilt=await wait(p,{actual:'3D',source:'glb-full',after:lostAgain.frames})
   assert.equal(rebuilt.reason,'')
-  assert.equal(await p.evaluate(()=>window.stageGL.length),contexts+1)
+  assert.equal(await p.evaluate(()=>window.roomGL().length),contexts+1)
   assert.equal(await p.locator('.roomComposition').getAttribute('data-slot'),'slot:place:P05')
   assert.equal((await stamp(p)).checksum,shot.checksum)
   await btn(p,'Display settings').click()
@@ -273,7 +275,7 @@ test('the 3D scene reel is pickable and the selected panel survives style change
   await surface.press('ArrowRight')
   await wait(p)
   assert.notEqual((await stamp(p)).checksum,reef.checksum)
-  await p.evaluate(()=>window.stageGL.at(-1).getExtension('WEBGL_lose_context').loseContext())
+  await p.evaluate(()=>window.roomGL().at(-1).getExtension('WEBGL_lose_context').loseContext())
   await wait(p,{actual:'2.5D',source:'scene-plates'})
   assert.equal(await current(),'5')
   await btn(p,'Retry 3D').tap()

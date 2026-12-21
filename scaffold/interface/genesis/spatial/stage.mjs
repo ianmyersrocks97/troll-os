@@ -242,14 +242,6 @@ export function createStage(canvas,read,report){
       space?.retry()
       invalidate()
     },
-    rebind(){
-      // Recreate the room WebGL context after a sibling slice canvas so the
-      // room renderer stays the last context, matching existing loss tests.
-      if(dead)return
-      space?.dispose();space=null
-      lost=false;failed=false
-      invalidate()
-    },
     get idle(){return !raf&&!beatTimer},
     inspect:press.inspect,
     text:()=>press.frame?press.text():'',

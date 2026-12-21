@@ -32,9 +32,10 @@ export function createWait(clock) {
     surface(trusted = true) { if (s && s.end === null) { s.end = clock(); s.how = 'surface'; if (!trusted) demote(s) } },
     fail(trusted = true) { if (s && s.end === null) { s.end = clock(); s.how = 'failed'; if (!trusted) demote(s) } },
     cancel() { s = null },
-    view: () => waitView(s, clock()),
+    // `now` lets a caller read the view and the next wake from ONE clock sample.
+    view: (now = clock()) => waitView(s, now),
     // Milliseconds until the view next changes by itself, or null when it cannot.
-    wake: () => wakeIn(s, clock()),
+    wake: (now = clock()) => wakeIn(s, now),
   }
 }
 
@@ -59,13 +60,14 @@ export function waitView(s, now) {
   return done(chip ? 'chip' : corridor ? 'corridor' : 'launching', {corridor, chip, corridorShown: corridor, chipShown: chip})
 }
 
+// The next threshold is found with the SAME whole-millisecond elapsed that waitView uses, so a timer
+// that fires a fraction early (or a clock read that lands just past a threshold) can never make the
+// next wake skip a phase. The delay is rounded up, so it never fires early twice in a row.
 function wakeIn(s, now) {
   if (!s || s.end !== null || s.trigger !== 'launch') return null
-  const elapsed = Math.max(0, now - s.start)
-  if (elapsed <= WAIT.coldMs) return WAIT.coldMs - elapsed + 1
-  if (elapsed < WAIT.chipMs) return WAIT.chipMs - elapsed
-  if (elapsed < WAIT.abortMs) return WAIT.abortMs - elapsed
-  return null
+  const raw = Math.max(0, now - s.start), whole = Math.floor(raw)
+  const next = whole <= WAIT.coldMs ? WAIT.coldMs + 1 : whole < WAIT.chipMs ? WAIT.chipMs : whole < WAIT.abortMs ? WAIT.abortMs : null
+  return next === null ? null : Math.max(1, Math.ceil(next - raw))
 }
 
 export const OBSERVATIONS = freeze(['utterance_end', 'launch', 'surface', 'surface_failed', 'stop_watching'])
@@ -79,15 +81,18 @@ export const OBSERVATIONS = freeze(['utterance_end', 'launch', 'surface', 'surfa
 export function createWaitDriver({clock, setTimer, clearTimer, onView}) {
   const wait = createWait(clock)
   let timer = null, hidden = false, dead = false, last = ''
-  const emit = () => {
-    const v = wait.view(), key = JSON.stringify(v)
+  // One clock sample per step: the view that is emitted and the timer that is set come from the same
+  // instant, so a threshold crossed between the two can never be left without an emit.
+  const emit = now => {
+    const v = wait.view(now), key = JSON.stringify(v)
     if (key !== last) { last = key; onView(v) }
   }
-  const arm = () => {
+  const arm = now => {
     if (timer !== null) { clearTimer(timer); timer = null }
-    const ms = dead || hidden ? null : wait.wake()
-    if (ms !== null) timer = setTimer(() => { timer = null; emit(); arm() }, ms)
+    const ms = dead || hidden ? null : wait.wake(now)
+    if (ms !== null) timer = setTimer(() => { timer = null; step() }, ms)
   }
+  const step = () => { const now = clock(); emit(now); arm(now) }
   return {
     // `verified` is the CALLER's capability, never a field of the event: only a channel the room trusts
     // passes true. An event's own `source` / `verified` fields are display data and prove nothing.
@@ -99,13 +104,13 @@ export function createWaitDriver({clock, setTimer, clearTimer, onView}) {
       else if (event.type === 'surface') wait.surface(ok)
       else if (event.type === 'surface_failed') wait.fail(ok)
       else wait.cancel()
-      emit(); arm()
+      step()
       return true
     },
-    hide(value) { hidden = !!value; if (!hidden) emit(); arm() },
+    hide(value) { hidden = !!value; if (hidden) arm(clock()); else step() },
     get pending() { return timer !== null },
     view: wait.view,
-    stop() { dead = true; wait.cancel(); arm() },
+    stop() { dead = true; wait.cancel(); arm(clock()) },
   }
 }
 

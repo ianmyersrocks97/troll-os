@@ -69,7 +69,10 @@ function pageProof(){
   return block('roomProof',text('SYNTHETIC EXAMPLE','roomEyebrow'),figure,quote,link)
 }
 
-export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle}){
+// observeSink: an option only the CALLER of createHomeRoom can pass (a test page that builds its own call). It
+// receives the unverified observe function on open and null on close. Page script cannot reach this closure, so the
+// product page, whose entry passes no sink, has no observe entry at all. Nothing here can produce a Live label.
+export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle,observeSink=null}){
   // Keep the offline view in this tab. A different tab, or an authenticated
   // room, must not inherit durable device preferences from an older build.
   const viewKey='hexgenie.room.view'
@@ -82,6 +85,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
   let godMount=null,godKey='',uiKey='',uiDirty=true,uiPasses=0,lastWheel=0 // marker pass state, see layoutMarkers
   let lastWork=null,waitDriver=null // H3: the last Z3 cursor, and the read-only wait observer (workspace.mjs)
   let selection=HOME,region=null,zone='Z2',lastFrame=null
+  let notice='' // the answer to the last typed command; report() runs every frame and must not wipe it
   let playing=false,playTimer=0,stopped=false,pendingTree=false
   // The local view latch contains no identity, task or dialogue. Reopening the
   // panel or reloading this tab cannot implicitly acknowledge the user's Stop.
@@ -132,7 +136,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const density=' · '+info.distinct+' glyphs'
     if(R.resolution.textContent!==grid)R.resolution.textContent=grid
     if(R.density.textContent!==density)R.density.textContent=density
-    const status=model.stopped?'Motion stopped':info.reason?
+    const status=model.stopped?'Motion stopped':notice?notice:info.reason?
       info.reason+(info.actual!==model.style?' · showing '+info.actual:''):model.artError?'Sheet unavailable · local forms':''
     if(R.status.textContent!==status)R.status.textContent=status
     R.retry.hidden=!info.reason||model.stopped
@@ -164,7 +168,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     if(model.stopped)return
     model.focus=which
     if(model.nodes||zone==='Z3'){region=null;zone='Z2';selection=HOME;model.nodes=null}
-    stage.visit();sync()
+    visit();sync()
   }
   function loadArtwork(){
     const token=++artToken
@@ -281,7 +285,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const bytes=templatePackBytes(packTemplateId(model.guide.id,model.detail))
     godMount.offer(bytes).then(state=>{
       if(!view||godKey!==key)return
-      if(state.path==='webgl2')stage?.rebind();syncTruth()
+      syncTruth()
     })
   }
   function style(name){
@@ -367,7 +371,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
   function toRoom(){
     endPerformance()
     dismiss();selection=HOME;region=null;zone='Z2';model.focus='wide';model.nodes=null
-    stage.visit();sync()
+    visit();sync()
   }
   function overview(){
     if(!view||stopped)return
@@ -378,12 +382,12 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     endPerformance()
     dismiss();region=null;zone='Z0';model.focus='wide'
     model.nodes=branchLayout(model.world)
-    stage.visit();sync()
+    visit();sync()
   }
   function branch(id){
     if(!model.world.regions.includes(id))return
     region=id;zone='Z1';model.focus='wide';model.nodes=branchLayout(model.world,id)
-    stage.visit();sync()
+    visit();sync()
   }
   function select(id){
     endPerformance()
@@ -391,10 +395,14 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     if(!r)return
     if(r.id===HOME){toRoom();return}
     dismiss();selection=r.id;region=r.region;zone='Z3';model.focus='wide';model.nodes=null
-    stage.visit();sync()
+    visit();sync()
   }
+  // A new view or a new command answers the old notice; the frame this asks for rewrites the status line.
+  function clearNotice(){if(notice){notice='';stage?.invalidate()}}
+  function visit(){clearNotice();stage.visit()}
   function jump(s){
     if(!view||['stop','pause','cancel'].includes(s))return false
+    clearNotice()
     if(stopped&&(['places','notes','room home','backup_history','kernel_drivers'].includes(s)||
       resolveAlias(model.world,s)||/^[pd]\d\d$/.test(s))){
       R.motion.focus()
@@ -408,7 +416,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const id=/^p\d\d$/.test(s)?'slot:place:'+s.toUpperCase():/^d\d\d$/.test(s)?'slot:domain:'+s.toUpperCase():''
     if(recordFor(model.world,id)){select(id);return true}
     if(['backup_history','kernel_drivers'].includes(s)||id){
-      R.status.textContent='Destination unavailable in this view.'
+      notice=R.status.textContent='Destination unavailable in this view.'
       return true
     }
     return false
@@ -554,7 +562,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     plan:['planning','Planning'],sound:['audio','Audio studio'],craft:['forge','Forge']}
   function reset(reason){
     endPerformance()
-    if(reason==='stop'){pauseView(true);waitDriver?.observe({type:'stop_watching'})}
+    if(reason==='stop'){pauseView(true);waitDriver?.observe({type:'stop_watching'});clearNotice()}
     pendingTree=false
     ++worldToken;clearTimeout(liveTimer)
     if(reason!=='stop'){
@@ -586,9 +594,9 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     pendingTree=false
     document.removeEventListener('visibilitychange',onVisibility)
     ++artToken;++worldToken
-    clearTimeout(liveTimer);dismiss()
+    clearTimeout(liveTimer);dismiss();clearNotice()
     godMount?.dispose();godMount=null;godKey=''
-    stage?.dispose();stage=null;model=null;delete window.genieRoomObserve
+    stage?.dispose();stage=null;model=null;observeSink?.(null)
     view=null;markers=null;modal=null;lastFrame=null;portrait=null;input=null
     for(const k in R)delete R[k]
   }
@@ -756,7 +764,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     view.dataset.proposals='0'
     view.addEventListener('keydown',onInputKey);R.canvas.addEventListener('wheel',onWheel,{passive:false})
     document.addEventListener('visibilitychange',onVisibility)
-    if(window.genieRoomTest===true)Object.defineProperty(window,'genieRoomObserve',{configurable:true,value:e=>api.observe(e)});sync();loadArtwork()
+    observeSink?.(e=>api.observe(e));sync();loadArtwork()
     if(!stopped)refreshWorld(live?undefined:options.theme)
     document.fonts.ready.then(()=>{uiDirty=true;stage?.invalidate()})
     return view

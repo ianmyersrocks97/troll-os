@@ -208,6 +208,28 @@ const driver = () => {
   return {f, d, views, phases: () => views.map(v => v.phase)}
 }
 
+// Real timers fire a fraction of a millisecond early against performance.now(), and the clock moves
+// between two reads inside one step. Neither may make the driver skip a phase or stop without emitting
+// the last one (the browser flake: data-wait stayed 'chip' with no timer left while the clock said aborted).
+check('driver: no phase is skipped or left unemitted when a timer fires early or the clock moves between reads', () => {
+  for (const early of [0, 0.3, 0.6, 0.99]) for (const drift of [0, 0.25, 0.75]) {
+    let now = 0, id = 0
+    const timers = new Map(), views = []
+    const d = createWaitDriver({clock: () => { const t = now; now += drift; return t },
+      setTimer: (fn, ms) => { timers.set(++id, {fn, at: now + ms}); return id }, clearTimer: i => timers.delete(i),
+      onView: v => views.push(v)})
+    d.observe({type: 'launch', role: 'image', source: 'harness'})
+    for (let n = 0; timers.size && n < 40; n++) {
+      const [key, t] = [...timers].sort((a, b) => a[1].at - b[1].at)[0]
+      timers.delete(key); now = Math.max(now + 1, t.at - early); t.fn() // a timer never runs sooner than 1 ms after it was set
+    }
+    const label = 'early ' + early + ' drift ' + drift
+    assert.deepEqual(views.map(v => v.phase).filter((p, i, all) => p !== all[i - 1]), ['launching', 'corridor', 'chip', 'aborted'], label)
+    assert.equal(timers.size, 0, label + ': no timer left')
+    assert.equal(views.at(-1).phase, 'aborted', label + ': the last emitted view is the one the clock shows')
+  }
+})
+
 check('driver: a launch walks launching, corridor, chip, aborted with one timer at a time and none left at the end', () => {
   const {f, d, phases} = driver()
   assert.equal(f.count, 0)
@@ -244,6 +266,20 @@ check('driver: stop stops the timer; hidden pauses it, the clock still decides t
   a.d.stop(); assert.equal(a.f.count, 0); assert.equal(a.d.view().phase, 'idle')
   assert.equal(a.d.observe({type: 'launch'}), false, 'a stopped driver ignores observations')
   assert.equal(a.f.count, 0)
+})
+
+check('driver: restoring from hidden reads the clock once, so a wait crossing 10 s between two reads is never non-final with no timer', () => {
+  let t = 0, script = []
+  const clock = () => script.length ? script.shift() : t
+  const timers = new Map(); let id = 0
+  const views = []
+  const d = createWaitDriver({clock, setTimer: (fn, ms) => { timers.set(++id, fn); return id }, clearTimer: i => timers.delete(i), onView: v => views.push(v)})
+  d.observe({type: 'launch', source: 'harness'})
+  d.hide(true)
+  script = [9999, 10001]
+  d.hide(false)
+  const last = views.at(-1)
+  assert.ok(last.phase === 'aborted' || timers.size === 1, 'phase ' + last.phase + ', timers ' + timers.size)
 })
 
 check('driver: a new wait replaces the old timer; stop_watching clears; unknown and hostile observations are ignored', () => {

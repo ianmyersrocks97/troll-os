@@ -212,13 +212,23 @@ test('keyboard dismiss, each region, and the legacy commands keep accessible saf
     await jump(alias)
     await atSlot(fixture, id)
   }
+  const frames = () => page.evaluate(() => window.genieRoom.frames)
   for (const alias of ['backup_history', 'kernel_drivers']) {
     await jump(alias)
     await atSlot(fixture, domain(5))
     const status = room.locator('.roomAlert [role=status]')
-    // The alert text lands after the route settles; wait (bounded) for it instead of reading the empty live region at once.
-    await status.filter({hasText: 'Destination unavailable in this view.'}).waitFor({timeout: 10_000})
+    // The answer is written by the command itself, not by a later frame: it is there at once ...
     assert.equal(await status.textContent(), 'Destination unavailable in this view.')
+    // ... and it survives the frames that follow. Every frame rewrites the status line from the render state,
+    // so a notice kept only in the DOM was wiped by whichever frame came next (the intermittent failure).
+    const drawn = await frames()
+    await page.setViewportSize({width: 1300 + drawn % 7, height: 1000}) // a resize always asks for a frame
+    await page.waitForFunction(n => window.genieRoom.frames > n, drawn)
+    assert.equal(await status.textContent(), 'Destination unavailable in this view.', alias + ' after a frame')
   }
+  // The next command or view replaces the notice.
+  await jump('hive_core')
+  await atSlot(fixture, place(1))
+  await page.waitForFunction(() => document.querySelector('.roomAlert [role=status]').textContent === '') // the frame it asked for
   console.log('All four region branches, 11 alias routes and two fail-closed legacy commands verified')
 })

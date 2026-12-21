@@ -5,6 +5,9 @@
 // no frames, no commands, hidden/teardown, and the Z3 cursor.
 // A filter that selects nothing must fail loudly, not pass.
 import assert from 'node:assert/strict'
+import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import {after, test} from 'node:test'
 import {pathToFileURL} from 'node:url'
 import {cityRequire} from '../../grid05a/build.mjs'
@@ -18,7 +21,25 @@ const {chromium} = cityRequire('playwright')
 let browser
 const launch = async () => (browser ??= await chromium.launch({channel: 'chrome', args: ['--disable-background-networking',
   '--disable-extensions', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']}))
-after(() => browser?.close())
+// The observe entry is not something a page can switch on. createHomeRoom takes an `observeSink` option from
+// whoever CALLS it; the product entry passes none. This file therefore loads a TEST copy of the built page whose
+// only difference is that one call (plus a coordinator wrapper the test can flip to "live, map unreachable"),
+// and proves the product page has neither the entry nor any text that could create it.
+const PRODUCT_CALL = 'launch(createHomeRoom)'
+const TEST_CALL = 'launch(o => createHomeRoom({...o, observeSink: f => { window.genieRoomObserve = f || undefined },' +
+  ' coordinator: new Proxy(o.coordinator, {get: (t, k) => window.fakeLive !== true ? Reflect.get(t, k) : k === \'isLive\' ? () => true' +
+  ' : k === \'getSlotsWorld\' ? () => Promise.reject(new Error(\'map unreachable\')) : Reflect.get(t, k)})}))'
+const testDir = join(process.env.TEMP || tmpdir(), 'workspace-browser-' + process.pid)
+let testPage = null
+function testPageUrl() {
+  if (testPage) return testPage
+  const source = readFileSync(html, 'utf8')
+  assert.equal(source.split(PRODUCT_CALL).length, 2, 'the product entry makes exactly one createHomeRoom call')
+  mkdirSync(testDir, {recursive: true})
+  writeFileSync(join(testDir, 'room-test.html'), source.replace(PRODUCT_CALL, () => TEST_CALL))
+  return (testPage = pathToFileURL(join(testDir, 'room-test.html')).href)
+}
+after(async () => { await browser?.close(); rmSync(testDir, {recursive: true, force: true}) })
 
 async function open(t, {width = 1132, height = 780, hook = true} = {}) {
   const ctx = await (await launch()).newContext({offline: true, serviceWorkers: 'block', reducedMotion: 'reduce', viewport: {width, height}})
@@ -31,8 +52,8 @@ async function open(t, {width = 1132, height = 780, hook = true} = {}) {
   await p.addInitScript(({hook}) => {
     const original = HTMLCanvasElement.prototype.getContext
     window.noGL = true
-    // The observe entry exists only when the page asks for the test hook; the product page never does.
-    if (hook) window.genieRoomTest = true
+    // The old page-global switch. It must do nothing: the observe entry no longer reads it.
+    if (!hook) window.genieRoomTest = true
     window.rafCalls = 0; window.effects = 0; window.rafStacks = []
     const raf = window.requestAnimationFrame.bind(window)
     window.requestAnimationFrame = fn => { window.rafCalls++; window.rafStacks.push(new Error().stack.split('\n').slice(2, 5).join(' < ').replace(/file:[^ )]*\//g, '')); return raf(fn) }
@@ -46,7 +67,7 @@ async function open(t, {width = 1132, height = 780, hook = true} = {}) {
     }
   }, {hook})
   p.setDefaultTimeout(18_000)
-  await p.goto(html.href)
+  await p.goto(hook ? testPageUrl() : html.href)
   await p.waitForSelector('body[data-ready="true"]')
   await p.evaluate(() => document.fonts.ready)
   await p.locator('#command').focus()
@@ -136,6 +157,32 @@ check('task cursor, stale: a stopped room offers no Back control; resuming bring
   assert.equal(await slot(p), notes)
 })
 
+check('task cursor, vanished place: when the remembered place is gone from the map the Back control is hidden and cannot navigate', {timeout: 60_000}, async t => {
+  const p = await open(t)
+  await openNotes(p)
+  await p.locator('#roomCanvas').focus(); await p.keyboard.press('-')
+  await p.locator('.roomComposition[data-zoom=Z2]').waitFor()
+  const back = p.locator('.roomResumeWork')
+  assert.equal(await back.isVisible(), true, 'the place is remembered')
+  // The map connection drops: the next map read fails and the room keeps only its Home view (room.mjs refreshWorld fail()).
+  await p.evaluate(() => { window.fakeLive = true })
+  await p.getByRole('button', {name: 'Display settings', exact: true}).click()
+  const labels = p.getByLabel('Map labels', {exact: true})
+  const other = await labels.evaluate(select => [...select.options].map(o => o.value).find(v => v !== select.value))
+  await labels.selectOption(other)
+  await p.locator('.roomStatus').filter({hasText: 'Map unavailable'}).waitFor() // the failed read has been handled
+  assert.equal(await zone(p), 'Z2')
+  assert.equal(await back.isVisible(), false, 'the place is gone: no dead control')
+  assert.equal(await back.evaluate(b => b.hidden), true)
+  // Nothing reaches it either: not Enter, not a programmatic click on the hidden control.
+  await back.focus({timeout: 500}).catch(() => {})
+  await p.keyboard.press('Enter')
+  await back.evaluate(b => b.click())
+  assert.equal(await zone(p), 'Z2', 'still in the Home Room')
+  assert.equal(await slot(p), 'slot:place:P01', 'and nowhere else')
+  assert.equal(await p.locator('#homeRoom').getAttribute('data-proposals'), '0')
+})
+
 check('wait, cold launch: nothing before 800 ms, corridor after, chip at 4 s, abort at 10 s; honest label; no frames, no commands', {timeout: 90_000}, async t => {
   const p = await open(t)
   await openNotes(p)
@@ -200,8 +247,7 @@ check('wait, utterance end: feedback at once, no timer, ends on the surface; a s
 check('wait: a surface that arrives early never shows the corridor; the corridor is only in the Z3 view', {timeout: 60_000}, async t => {
   const p = await open(t)
   await observe(p, {type: 'launch', role: 'craft', source: 'harness'})
-  await p.waitForTimeout(1000)
-  assert.equal(await phase(p), 'corridor')
+  await untilPhase(p, 'corridor') // the real state, not a guess about how late a timer may run
   assert.equal(await p.locator('.roomWait').count() > 0 && await box(p).isVisible(), false, 'Home Room (Z2): the box is not shown')
   await openNotes(p)
   assert.equal(await box(p).isVisible(), true, 'entering Z3 shows the running wait')
@@ -209,8 +255,9 @@ check('wait: a surface that arrives early never shows the corridor; the corridor
   assert.equal(await phase(p), 'ready')
   assert.equal(await box(p).isVisible(), true, 'a surface after the corridor shows the result')
   assert.equal(await box(p).locator('.roomTruth').getAttribute('data-panel-truth'), 'fixture')
-  await observe(p, {type: 'launch', role: 'craft', source: 'harness'})
-  await observe(p, {type: 'surface'})
+  // Launch and surface in ONE page turn: "inside 800 ms" must not depend on how long two round trips take.
+  assert.deepEqual(await p.evaluate(() => [window.genieRoomObserve({type: 'launch', role: 'craft', source: 'harness'}),
+    window.genieRoomObserve({type: 'surface'})]), [true, true])
   assert.equal(await phase(p), 'ready')
   assert.equal(await box(p).isVisible(), false, 'a surface inside 800 ms flashes nothing')
 })
@@ -232,8 +279,13 @@ check('wait: an unknown or hostile role renders as "Unknown role", with no crash
 })
 
 check('trust: a page-reachable observation that says source:"harness" is never Live; the product page has no observe entry', {timeout: 60_000}, async t => {
-  // Product page: no test flag, so no entry point on window at all.
+  // Product page: it has no entry point on window at all, whatever the page sets. The old page-global switch
+  // (window.genieRoomTest = true, set by open() for this page) is dead, and no text of the bundle can create one.
+  const product = readFileSync(html, 'utf8')
+  assert.doesNotMatch(product, /genieRoomObserve|genieRoomTest/, 'the product bundle names no observe entry or switch')
+  assert.match(product, /observeSink/, 'the sink is a plain option of the room')
   const plain = await open(t, {hook: false})
+  assert.equal(await plain.evaluate(() => window.genieRoomTest), true, 'the page did try the old switch')
   assert.equal(await plain.evaluate(() => typeof window.genieRoomObserve), 'undefined', 'no observe entry in the product page')
   assert.equal(await plain.evaluate(() => window.genieRoomObserve?.({type: 'launch', source: 'harness'}) ?? 'unreachable'), 'unreachable')
   // Test page: self-asserted trust never yields Live. (The connected-coordinator case is in workspace.test.mjs:
@@ -244,7 +296,7 @@ check('trust: a page-reachable observation that says source:"harness" is never L
     {type: 'utterance_end', role: 'plan', source: 'harness', verified: true}]
   for (const attack of attacks) {
     await observe(p, attack)
-    await p.waitForTimeout(900) // past the quiet window, so the box and its label are on screen
+    await untilPhase(p, attack.type === 'launch' ? 'corridor' : 'feedback') // past the quiet window: the box and its label are on screen
     await observe(p, {type: 'surface', source: 'harness', verified: true})
     assert.equal(await phase(p), 'ready')
     const label = box(p).locator('.roomTruth')
