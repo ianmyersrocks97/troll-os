@@ -9,13 +9,13 @@ import {admitEvent, advanceCursor, zooms} from './beat.mjs'
 import {WORLD_THEMES} from './world.mjs'
 
 const freeze = Object.freeze
-const record = value => !!value && typeof value === 'object' && !Array.isArray(value) &&
+export const record = value => !!value && typeof value === 'object' && !Array.isArray(value) &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value))
-const closed = (value, required, optional = []) => record(value) &&
+export const closed = (value, required, optional = []) => record(value) &&
   required.every(key => Object.hasOwn(value, key)) &&
   Object.keys(value).every(key => required.includes(key) || optional.includes(key))
 const int = (value, min, max) => Number.isInteger(value) && value >= min && value <= max
-const unit = value => Number.isFinite(value) && value >= 0 && value <= 1
+export const unit = value => Number.isFinite(value) && value >= 0 && value <= 1
 // Stable slot IDs named anywhere in the baked world catalog (14 places, 9 domains).
 const slotIds = kind => {
   const found = new Set()

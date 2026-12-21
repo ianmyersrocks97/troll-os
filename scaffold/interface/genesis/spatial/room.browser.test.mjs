@@ -347,3 +347,40 @@ test('one complete expression preview restores the starting pose, Stop latches a
   assert.equal(await btn(p,'Play poses').count(),0)
   assert.deepEqual(await p.evaluate(()=>window.csp),[])
 })
+
+test('the input stream zooms with + and -, Pause stops, and arrows, Home and typing keep their owners', {timeout:90_000},async t=>{
+  const p=await open(t)
+  await wait(p)
+  const zoom=()=>p.locator('.roomComposition').getAttribute('data-zoom')
+  assert.equal(await room(p).getAttribute('data-proposals'),'0')
+  await stage(p).focus()
+  await p.keyboard.press('-')
+  await p.locator('[data-zoom=Z0]').waitFor()
+  assert.equal(await p.locator('#command').inputValue(),'') // the key did not leak into the command line
+  await p.keyboard.press('+')
+  await p.locator('[data-zoom=Z2]').waitFor()
+  await btn(p,'Open Notes').click()
+  await p.locator('[data-zoom=Z3][data-slot="slot:place:P05"]').waitFor()
+  await stage(p).focus()
+  await p.keyboard.press('-')
+  await p.locator('[data-zoom=Z2]').waitFor()
+  await p.keyboard.press('+')
+  assert.equal(await zoom(),'Z2') // Home Room is the deepest view without a selection
+  const before=await info(p)
+  await p.keyboard.press('ArrowRight')
+  await p.keyboard.press('Home')
+  assert.equal(await zoom(),'Z2')
+  await wait(p,{after:before.frames})
+  await p.keyboard.press('Pause')
+  await p.getByText('Motion stopped',{exact:true}).waitFor()
+  await btn(p,'Resume view').focus() // the stage is inert while stopped
+  await p.keyboard.press('-')
+  assert.equal(await zoom(),'Z2') // stopped: view events wait for Resume view
+  assert.equal(await p.locator('#command').inputValue(),'')
+  assert.equal(await room(p).getAttribute('data-proposals'),'0')
+  await btn(p,'Resume view').click()
+  await stage(p).focus()
+  await p.keyboard.type('p-')
+  assert.equal(await p.locator('#command').inputValue(),'p-') // other characters still reach the command line
+  assert.equal(await zoom(),'Z2')
+})

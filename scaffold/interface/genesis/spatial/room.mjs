@@ -10,6 +10,8 @@ import {createPress} from './ink.mjs'
 import {makeLens} from './lens.mjs'
 import {loadRelief} from './relief-pack.mjs'
 import {reelDistance} from './scene-reel.mjs'
+import {REST,step as sceneStep} from './scene.mjs'
+import {createInputStream} from './input.mjs'
 
 const pad=i=>String(i).padStart(2,'0')
 const text=(s,cls='')=>el('span',{className:cls},s)
@@ -71,7 +73,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const raw=sessionStorage.getItem(viewKey)
     if(raw)options=readOptions(raw)
   }catch{}
-  let model,view,stage,modal,markers,portrait,liveTimer,artToken=0,worldToken=0
+  let model,view,stage,modal,markers,portrait,liveTimer,input,artToken=0,worldToken=0
   let selection=HOME,region=null,zone='Z2',lastFrame=null
   let playing=false,playTimer=0,stopped=false,pendingTree=false
   // The local view latch contains no identity, task or dialogue. Reopening the
@@ -568,10 +570,46 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     ++artToken;++worldToken
     clearTimeout(liveTimer);dismiss()
     stage?.dispose();stage=null;model=null
-    view=null;markers=null;modal=null;lastFrame=null;portrait=null
+    view=null;markers=null;modal=null;lastFrame=null;portrait=null;input=null
     for(const k in R)delete R[k]
   }
 
+  function resumeView(){
+    if(!view||!stopped)return
+    pauseView(false)
+    model.stopped=false
+    stage.resume();sync();refreshWorld(coordinator.isLive()&&R.places.disabled?undefined:model.world.theme)
+  }
+  // H4 input side: the InputSignal stream reaches the room only as view events
+  // through the same navigation functions as the buttons. Proposals are counted
+  // on the view's dataset and go nowhere.
+  const INPUT_KEYS=['+','=','-','Pause','BrowserStop','MediaStop']
+  function applyInput(out){
+    if(!view)return
+    view.dataset.proposals=String(input.proposals)
+    if(out.type!=='event')return
+    const {event,arg}=out
+    if(event==='stop')return stop()
+    if(event==='resume_view')return resumeView()
+    if(stopped)return
+    if(event==='input')return stage.invalidate()
+    if(event==='jump')return select(arg.domainId||arg.placeId)
+    let next=sceneStep({...REST,place:zone},event)?.place
+    // A branch needs a chosen region; without one, zoom passes through it.
+    if(next==='Z1'&&!region)next=event==='zoom_in'?'Z2':'Z0'
+    if(!next||next===zone)return
+    if(next==='Z0')overview()
+    else if(next==='Z1')branch(region)
+    else if(next==='Z2')toRoom()
+    else if(selection!==HOME)select(selection)
+  }
+  function onInputKey(e){
+    // Behind the stage and dialog handlers: only keys nobody else took.
+    if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!INPUT_KEYS.includes(e.key)||
+      ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return
+    e.preventDefault()
+    input.push('key','press',{key:e.key})
+  }
   function open(){
     if(view)return view
     const live=coordinator.isLive()
@@ -604,11 +642,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     R.grid=el('span',{className:'roomGrid'},R.resolution,R.density)
     R.status=el('span',{role:'status',className:'roomMessage'})
     R.retry=button('Retry 3D',()=>style('3D'))
-    R.motion=button('Resume view',()=>{
-      pauseView(false)
-      model.stopped=false
-      stage.resume();sync();refreshWorld(coordinator.isLive()&&R.places.disabled?undefined:model.world.theme)
-    },'roomResume')
+    R.motion=button('Resume view',resumeView,'roomResume')
     R.retry.hidden=R.motion.hidden=true
     R.center=button('Recenter',()=>stage.centre())
     R.inspectScene=button('View scene',()=>setFocus('scenes'),'roomInspect')
@@ -692,6 +726,9 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     view=el('section',{id:'homeRoom','aria-label':'Pantheon'},
       nav,R.panel,strip,modal)
     stage=createStage(R.canvas,()=>model,report)
+    input=createInputStream({world:()=>model?.world??null,onOutput:applyInput})
+    view.dataset.proposals='0'
+    view.addEventListener('keydown',onInputKey)
     document.addEventListener('visibilitychange',onVisibility)
     sync();loadArtwork()
     if(!stopped)refreshWorld(live?undefined:options.theme)
@@ -699,5 +736,6 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     return view
   }
   return {open,close,reset,refresh,style,overview,jump,
+    input:(source,kind,value,confidence)=>input?.push(source,kind,value,confidence)??null,
     get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing}:null}}
 }
