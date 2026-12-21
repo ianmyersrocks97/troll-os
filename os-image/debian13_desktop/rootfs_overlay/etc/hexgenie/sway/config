@@ -8,6 +8,8 @@ output * bg #0e1116 solid_color
 # Compositor-bound hardware Stop: works even when the kiosk or Coordinator is wedged.
 bindsym --locked --inhibited $mod+Escape exec /usr/libexec/hexgenie/hardware-stop.sh
 bindsym --locked --inhibited XF86Stop exec /usr/libexec/hexgenie/hardware-stop.sh
+# Non-destructive renderer recovery: reload the WebView; jobs and STOP stay untouched.
+bindsym --locked --inhibited $mod+z exec /usr/libexec/hexgenie/kiosk-reload.sh
 
 # Audio: PipeWire + WirePlumber in this session.
 exec /usr/bin/pipewire

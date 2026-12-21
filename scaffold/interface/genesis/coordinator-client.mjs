@@ -1,6 +1,9 @@
 // Charter: 1A, 3A, 3B, 5A, 5B, M1-M6 (HANDSFREE_LEVEL = H3).
 // Loopback HIVE Coordinator client with strict file:// offline dormancy.
 // Sends per-session X-HG-Token in headers only (never in query strings; never uses EventSource).
+// Kiosk (file:// + native bridge): feature-tested transport; token stays native.
+
+import {createKioskTransport, hasKioskBridge, kioskReq, pollKiosk} from './kiosk-bridge.mjs'
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
 
@@ -30,11 +33,13 @@ export function readCoordinatorMeta(doc = globalThis.document, loc = globalThis.
   return Object.freeze({baseUrl: url.origin, token})
 }
 
-export function createCoordinatorClient({doc = globalThis.document, loc = globalThis.location, fetchImpl} = {}) {
+export function createCoordinatorClient({doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport} = {}) {
   const meta = readCoordinatorMeta(doc, loc)
+  const kiosk = kioskTransport ?? (hasKioskBridge(doc) ? createKioskTransport({doc}) : null)
   const offlineErr = () => Error('Offline mode: no local HIVE Coordinator')
 
   async function req(path, {method = 'GET', body, rawResponse = false} = {}) {
+    if (kiosk) return kioskReq(kiosk, path, {method, body, rawResponse})
     if (!meta) throw offlineErr()
     const fn = fetchImpl ?? globalThis.fetch
     const headers = {'X-HG-Token': meta.token}
@@ -67,8 +72,9 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
   }
 
   return {
-    isLive: () => meta !== null,
-    get baseUrl() { return meta?.baseUrl ?? null },
+    isLive: () => meta !== null || !!kiosk?.isLive?.(),
+    get baseUrl() { return meta?.baseUrl ?? (kiosk?.isLive?.() ? 'kiosk://native' : null) },
+    kioskResync: () => (kiosk ? kiosk.resync() : Promise.reject(offlineErr())),
     health: () => req('/api/health'),
     snapshot: () => req('/api/snapshot'),
     forgeSnapshot: () => req('/api/forge/snapshot'),
@@ -425,6 +431,12 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     aguiSnapshot: () => req('/api/agui/snapshot'),
 
     connectAgUiEvents(onEvent, {lastSeq, onError, reconnectMs = 0} = {}) {
+      if (kiosk) {
+        return pollKiosk(kiosk, async () => {
+          const snap = await kiosk.resync()
+          return snap?.agui_snapshot ?? snap
+        }, onEvent, {onError, reconnectMs})
+      }
       if (!meta) return () => {}
       const fn = fetchImpl ?? globalThis.fetch
       let closed = false
@@ -480,6 +492,9 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     },
 
     connectEvents(onEvent, {onError, reconnectMs = 0} = {}) {
+      if (kiosk) {
+        return pollKiosk(kiosk, async () => ({type: 'snapshot', snapshot: await kiosk.req('/api/snapshot')}), onEvent, {onError, reconnectMs})
+      }
       if (!meta) return () => {}
       const fn = fetchImpl ?? globalThis.fetch
       let closed = false

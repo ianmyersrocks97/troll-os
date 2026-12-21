@@ -14,6 +14,7 @@ import forms from './shapes.json'
 import {createHold} from './orb-hold.mjs'
 import {createPhoto} from './photo-task.mjs'
 import {createCoordinatorClient} from './coordinator-client.mjs'
+import {startFrameHook} from './kiosk-perf.mjs'
 import {createRoleRegistry} from './role-registry.mjs'
 import {detectGpuGuardrails,bindContextRecovery,applyAgUiEvent,createInitialAgUiState,connectAgUiStream} from './powervr-agui-adapter.mjs'
 
@@ -536,6 +537,7 @@ async function start(createRoom){
   Object.defineProperty(window,'geniePhoto',{get:()=>photo.stats})
   Object.defineProperty(window,'geniePhotoApi',{value:Object.freeze({blob:k=>photo.blob(k),records:()=>photo.records(),keys:k=>photo.keys(k)})})
   // V4 additive PowerVR/AG-UI adapter hook (Canvas 2D engine unchanged; WebGL guards dormant until WebGL2).
+  startFrameHook()
   const gpuGuardrails=detectGpuGuardrails('')
   const canvasEl=document.querySelector('canvas')
   if(canvasEl)bindContextRecovery(canvasEl,{onLost:()=>{},onRestored:()=>engine?.wake?.()})

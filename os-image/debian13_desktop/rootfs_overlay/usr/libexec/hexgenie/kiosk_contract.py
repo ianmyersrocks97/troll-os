@@ -1,0 +1,189 @@
+"""H1a integration contract. Written before dispatch.
+
+Kiosk engine: WebKitGTK 2.52.6 (gir1.2-webkit2-4.1). Chrome-only APIs
+(long-animation-frame, scheduler.yield, WebGPU, image/jxl) are gated on a
+feature test; they are not assumed present.
+
+StageBeat carrier
+-----------------
+The event that carries a StageBeat is named ``hg.stagebeat``.
+
+Closed keys on the carrying event:
+  type  -- always ``hg.stagebeat``
+  seq   -- monotonic integer on THIS event, never on the beat
+  beat  -- StageBeat payload (v1 or v2). The beat object MUST NOT contain seq.
+
+A beat that itself has a ``seq`` field is rejected. Sequence lives only on
+the carrier so a replayed or reordered beat cannot smuggle its own order.
+
+Resync (two different things)
+-----------------------------
+Resync is ordered and is not a single snapshot:
+
+  1. ``agui_snapshot`` -- GET /api/agui/snapshot
+     ``agui_gateway.AgUiGateway.state_snapshot`` (broker STATE_SNAPSHOT).
+     This is orb/outcome/seq catch-up for the AG-UI broker. It does not
+     list coordinator tasks.
+
+  2. ``authenticated_task_state`` -- GET /api/snapshot
+     Coordinator authorized task state (``open_tasks().list_tasks()`` and
+     the rest of ``/api/snapshot``). This is not the AG-UI broker.
+
+A client that applies only (1) can miss a task that existed before a
+coordinator restart. A client that applies only (2) can miss broker seq.
+Both steps run, in that order, after token refresh.
+
+Trust
+-----
+Navigation is pinned to the exact committed URI (no prefix, no about:blank).
+A per-document capability is minted on each committed load and revoked on
+navigation or recovery. The coordinator token stays native: the host reads
+the ready file and never injects the token into the page.
+
+Read-only until H4: GET coordinator routes and read-only Sway IPC ops only.
+Any effects route is refused.
+"""
+from __future__ import annotations
+
+KIOSK_ENGINE = "WebKitGTK"
+KIOSK_ENGINE_VERSION = "2.52.6"
+
+STAGEBEAT_EVENT = "hg.stagebeat"
+STAGEBEAT_EVENT_KEYS = frozenset({"type", "seq", "beat"})
+
+RESYNC_STEPS = ("agui_snapshot", "authenticated_task_state")
+RESYNC_PATHS = {
+    "agui_snapshot": "/api/agui/snapshot",
+    "authenticated_task_state": "/api/snapshot",
+}
+
+COMMITTED_URI = "file:///usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
+READY_FILE = "/run/hexgenie/coordinator.json"
+COORD_SOCK = "/run/hexgenie/coordinator.sock"
+SWAY_SOCK_ENV = "SWAYSOCK"
+RELOAD_FLAG = "/run/hexgenie/kiosk-reload"
+
+BRIDGE_HANDLER = "hg"
+SWAY_HANDLER = "hgSway"
+SCRIPT_WORLD = "hgkiosk"
+REPLY_CALLBACK = "__hgKioskReply"
+
+PROTOCOL_VERSION = 1
+REQUEST_KEYS = frozenset({"v", "id", "cap", "method", "path", "body"})
+SWAY_REQUEST_KEYS = frozenset({"v", "id", "cap", "op"})
+REPLY_KEYS = frozenset({"v", "id", "cap", "ok", "result", "error"})
+
+# Coordinator GET paths the bridge may call. Literal routes match exactly.
+READ_GET_EXACT = frozenset({
+    "/api/health",
+    "/api/snapshot",
+    "/api/forge/snapshot",
+    "/api/tasks",
+    "/api/tiles",
+    "/api/roles",
+    "/api/rank",
+    "/api/voice/status",
+    "/api/harmonia/why",
+    "/api/harmonia/rotation",
+    "/api/harmonia/digest",
+    "/api/harmonia/intent/readback",
+    "/api/profiles",
+    "/api/covers",
+    "/api/agui/snapshot",
+    "/api/agui/events",
+    "/api/kiosk/resync",
+    "/api/events",
+    "/api/v4/route/why",
+    "/api/v4/router/shadow",
+    "/api/v4/episodes/report",
+    "/api/v4/models/seats",
+    "/api/v4/onboarding",
+    "/api/v4/needs-you/digest",
+    "/api/v4/sensors",
+    "/api/v4/projection",
+    "/api/v4/calibration",
+    "/api/v4/coverage/smoke",
+    "/api/v4/schedule/gate",
+    "/api/v4/recipes/graph",
+    "/api/v4/reforge/proposals",
+    "/api/v4/mesh/status",
+    "/api/v4/ops/install-status",
+    "/api/v4/coverage/w12",
+    "/api/v4/publish/preview",
+    "/api/v4/foundry/adapters",
+    "/api/v4/compounding/status",
+    "/api/v4/sidetasks/status",
+    "/api/f13/files/status",
+    "/api/f13/office/status",
+    "/api/f13/comms/status",
+    "/api/f13/utils/status",
+    "/api/f15/photo/status",
+    "/api/f15/video/status",
+    "/api/f15/mediagen/status",
+    "/api/f15/mediagen/bridge-spec",
+    "/api/f15/mediagen/consents",
+    "/api/f16/game/status",
+    "/api/f16/3d/status",
+    "/api/f17/motion/status",
+    "/api/f17/avatar/status",
+    "/api/f17/teach/status",
+    "/api/f17/teach/exercises",
+    "/api/f18/professions",
+    "/api/apps",
+    "/api/memory/search",
+    "/api/v4/slots/world",
+    "/api/v4/retention",
+    "/api/planning/mom-catalog",
+    "/api/factory/catalog",
+    "/api/skills/list",
+})
+# Parameterized reads: exactly one extra segment matching READ_GET_SEGMENT.
+READ_GET_SHAPES = (
+    "/api/tasks",
+    "/api/f17/teach/courses",
+)
+READ_GET_SEGMENT = r"[A-Za-z0-9._~-]+"
+# Query keys allowed on a given bare path. Any other query is refused.
+READ_GET_QUERY = {
+    "/api/snapshot": frozenset({"last_seq"}),
+    "/api/agui/events": frozenset({"last_seq"}),
+    "/api/events": frozenset({"last_seq"}),
+    "/api/harmonia/why": frozenset({"provenance_id"}),
+    "/api/memory/search": frozenset({"q", "project_id", "limit"}),
+    "/api/factory/catalog": frozenset({"q"}),
+    "/api/planning/mom-catalog": frozenset({"query"}),
+    "/api/v4/retention": frozenset({"state"}),
+    "/api/v4/slots/world": frozenset({"pack"}),
+}
+# Constant isolated-world reply body. Payload never enters this string.
+REPLY_JS_BODY = "const reply = JSON.parse(replyJson); window.__hgKioskReply(reply);"
+MAX_JSON_DEPTH = 32
+
+# Effects and any non-GET stay closed until H4.
+EFFECT_PATH_MARKERS = (
+    "/api/stop",
+    "/api/tasks",
+    "/revoke",
+    "/batch/",
+    "/api/system/",
+    "/api/harmonia/proposals",
+    "/api/voice/command",
+    "/api/voice/utterance",
+)
+
+SWAY_READ_OPS = frozenset({
+    "get_version",
+    "get_outputs",
+    "get_workspaces",
+    "get_tree",
+    "get_binding_modes",
+})
+# i3/Sway IPC: GET_WORKSPACES 1, GET_OUTPUTS 3, GET_TREE 4, GET_VERSION 7,
+# GET_BINDING_MODES 8. RUN_COMMAND (0) is an effect and stays closed until H4.
+SWAY_IPC_TYPES = {
+    "get_workspaces": 1,
+    "get_outputs": 3,
+    "get_tree": 4,
+    "get_version": 7,
+    "get_binding_modes": 8,
+}

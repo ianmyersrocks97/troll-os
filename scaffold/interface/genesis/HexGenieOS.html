@@ -36822,6 +36822,140 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			}
 		};
 	}
+	// interface/genesis/kiosk-bridge.mjs
+	var CALL = "hg-kiosk-call";
+	var REPLY = "hg-kiosk-reply";
+	function hasKioskBridge(doc = globalThis.document) {
+		return doc?.documentElement?.getAttribute?.("data-hg-kiosk") === "1";
+	}
+	function createKioskTransport({ doc = globalThis.document, timeoutMs = 8e3, messageHandlers = globalThis.webkit?.messageHandlers } = {}) {
+		const pending = /* @__PURE__ */ new Map();
+		let seq = 0;
+		let live = hasKioskBridge(doc);
+		function onReply(ev) {
+			let msg;
+			try {
+				msg = typeof ev.detail === "string" ? JSON.parse(ev.detail) : ev.detail;
+			} catch {
+				return;
+			}
+			if (!msg || typeof msg.id !== "string") return;
+			const wait = pending.get(msg.id);
+			if (!wait) return;
+			pending.delete(msg.id);
+			wait(msg);
+		}
+		doc?.addEventListener?.(REPLY, onReply);
+		function call(payload) {
+			if (!live && !hasKioskBridge(doc)) {
+				const err = Error("Offline mode: no local HIVE Coordinator");
+				err.code = "disconnect";
+				return Promise.reject(err);
+			}
+			live = true;
+			const id = "k" + ++seq;
+			const body = {
+				...payload,
+				id
+			};
+			return new Promise((resolve, reject) => {
+				const timer = setTimeout(() => {
+					pending.delete(id);
+					live = false;
+					const err = Error("Offline mode: no local HIVE Coordinator");
+					err.code = "disconnect";
+					reject(err);
+				}, timeoutMs);
+				pending.set(id, (msg) => {
+					clearTimeout(timer);
+					if (!msg.ok) {
+						const err = Error(msg.error || "kiosk bridge error");
+						err.code = msg.error;
+						if (msg.error === "disconnect") live = false;
+						reject(err);
+						return;
+					}
+					resolve(msg.result);
+				});
+				if (doc?.dispatchEvent) doc.dispatchEvent(new CustomEvent(CALL, { detail: JSON.stringify(body) }));
+				else if (messageHandlers?.hg?.postMessage) messageHandlers.hg.postMessage(body);
+				else {
+					clearTimeout(timer);
+					pending.delete(id);
+					live = false;
+					reject(Error("Offline mode: no local HIVE Coordinator"));
+				}
+			});
+		}
+		return {
+			isLive: () => live && hasKioskBridge(doc),
+			markOffline() {
+				live = false;
+			},
+			req(path, { method = "GET", body } = {}) {
+				return call({
+					handler: "hg",
+					method,
+					path,
+					body: body === void 0 ? null : body
+				});
+			},
+			sway(op) {
+				return call({
+					handler: "hgSway",
+					op
+				});
+			},
+			resync() {
+				return call({
+					handler: "hg",
+					method: "GET",
+					path: "/api/kiosk/resync",
+					body: null
+				});
+			},
+			close() {
+				doc?.removeEventListener?.(REPLY, onReply);
+				pending.clear();
+			}
+		};
+	}
+	async function kioskReq(kiosk, path, { method = "GET", body, rawResponse = false } = {}) {
+		if (rawResponse) throw Error("kiosk bridge returns JSON only");
+		try {
+			return await kiosk.req(path, {
+				method,
+				body
+			});
+		} catch (err) {
+			if (err?.code === "disconnect" || /Offline mode/.test(String(err?.message || err))) {
+				kiosk.markOffline?.();
+				throw Error("Offline mode: no local HIVE Coordinator");
+			}
+			throw err;
+		}
+	}
+	function pollKiosk(kiosk, fetchOnce, onEvent, { onError, reconnectMs = 0 } = {}) {
+		let closed = false;
+		const tick = async () => {
+			while (!closed) {
+				try {
+					onEvent(await fetchOnce());
+				} catch (err) {
+					if (closed) break;
+					onError?.(err);
+					kiosk.markOffline?.();
+					break;
+				}
+				if (!(reconnectMs > 0)) break;
+				await new Promise((r) => setTimeout(r, reconnectMs));
+			}
+		};
+		tick();
+		return () => {
+			closed = true;
+		};
+	}
 	// interface/genesis/coordinator-client.mjs
 	var LOOPBACK_HOSTS = /* @__PURE__ */ new Set([
 		"127.0.0.1",
@@ -36862,10 +36996,16 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			token
 		});
 	}
-	function createCoordinatorClient({ doc = globalThis.document, loc = globalThis.location, fetchImpl } = {}) {
+	function createCoordinatorClient({ doc = globalThis.document, loc = globalThis.location, fetchImpl, kioskTransport } = {}) {
 		const meta = readCoordinatorMeta(doc, loc);
+		const kiosk = kioskTransport ?? (hasKioskBridge(doc) ? createKioskTransport({ doc }) : null);
 		const offlineErr = () => Error("Offline mode: no local HIVE Coordinator");
 		async function req(path, { method = "GET", body, rawResponse = false } = {}) {
+			if (kiosk) return kioskReq(kiosk, path, {
+				method,
+				body,
+				rawResponse
+			});
 			if (!meta) throw offlineErr();
 			const fn = fetchImpl ?? globalThis.fetch;
 			const headers = { "X-HG-Token": meta.token };
@@ -36899,10 +37039,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			return out;
 		};
 		return {
-			isLive: () => meta !== null,
+			isLive: () => meta !== null || !!kiosk?.isLive?.(),
 			get baseUrl() {
-				return meta?.baseUrl ?? null;
+				return meta?.baseUrl ?? (kiosk?.isLive?.() ? "kiosk://native" : null);
 			},
+			kioskResync: () => kiosk ? kiosk.resync() : Promise.reject(offlineErr()),
 			health: () => req("/api/health"),
 			snapshot: () => req("/api/snapshot"),
 			forgeSnapshot: () => req("/api/forge/snapshot"),
@@ -37715,6 +37856,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			appsList: () => req("/api/apps"),
 			aguiSnapshot: () => req("/api/agui/snapshot"),
 			connectAgUiEvents(onEvent, { lastSeq, onError, reconnectMs = 0 } = {}) {
+				if (kiosk) return pollKiosk(kiosk, async () => {
+					const snap = await kiosk.resync();
+					return snap?.agui_snapshot ?? snap;
+				}, onEvent, {
+					onError,
+					reconnectMs
+				});
 				if (!meta) return () => {};
 				const fn = fetchImpl ?? globalThis.fetch;
 				let closed = false;
@@ -37779,6 +37927,13 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				};
 			},
 			connectEvents(onEvent, { onError, reconnectMs = 0 } = {}) {
+				if (kiosk) return pollKiosk(kiosk, async () => ({
+					type: "snapshot",
+					snapshot: await kiosk.req("/api/snapshot")
+				}), onEvent, {
+					onError,
+					reconnectMs
+				});
 				if (!meta) return () => {};
 				const fn = fetchImpl ?? globalThis.fetch;
 				let closed = false;
@@ -37839,6 +37994,78 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 						controller?.abort();
 					} catch {}
 				};
+			}
+		};
+	}
+	// interface/genesis/kiosk-perf.mjs
+	function loafSupported(PO = globalThis.PerformanceObserver) {
+		const types = PO?.supportedEntryTypes;
+		return Array.isArray(types) && types.includes("long-animation-frame");
+	}
+	function startFrameHook({ onSample, PO = globalThis.PerformanceObserver, raf = globalThis.requestAnimationFrame, now = () => globalThis.performance?.now?.() ?? Date.now() } = {}) {
+		const samples = [];
+		const emit = (sample) => {
+			samples.push(sample);
+			if (samples.length > 64) samples.shift();
+			onSample?.(sample);
+		};
+		if (typeof PO === "function" && loafSupported(PO)) {
+			const obs = new PO((list) => {
+				for (const entry of list.getEntries()) emit({
+					kind: "long-animation-frame",
+					duration: entry.duration,
+					start: entry.startTime
+				});
+			});
+			obs.observe({
+				type: "long-animation-frame",
+				buffered: true
+			});
+			return {
+				mode: "long-animation-frame",
+				samples,
+				stop: () => obs.disconnect()
+			};
+		}
+		if (typeof PO === "function" && Array.isArray(PO.supportedEntryTypes) && PO.supportedEntryTypes.includes("longtask")) {
+			const obs = new PO((list) => {
+				for (const entry of list.getEntries()) emit({
+					kind: "longtask",
+					duration: entry.duration,
+					start: entry.startTime
+				});
+			});
+			obs.observe({
+				type: "longtask",
+				buffered: true
+			});
+			return {
+				mode: "longtask",
+				samples,
+				stop: () => obs.disconnect()
+			};
+		}
+		let last = now();
+		let stopped = false;
+		let handle = 0;
+		const tick = (t) => {
+			if (stopped) return;
+			const ts = typeof t === "number" ? t : now();
+			emit({
+				kind: "raf-fallback",
+				duration: ts - last,
+				start: last
+			});
+			last = ts;
+			if (typeof raf === "function") handle = raf(tick);
+		};
+		if (typeof raf === "function") handle = raf(tick);
+		return {
+			mode: "raf-fallback",
+			samples,
+			stop() {
+				stopped = true;
+				if (handle && typeof cancelAnimationFrame === "function") cancelAnimationFrame(handle);
 			}
 		};
 	}
@@ -38885,6 +39112,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 			records: () => photo.records(),
 			keys: (k) => photo.keys(k)
 		}) });
+		startFrameHook();
 		const gpuGuardrails = detectGpuGuardrails("");
 		const canvasEl = document.querySelector("canvas");
 		if (canvasEl) bindContextRecovery(canvasEl, {
