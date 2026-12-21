@@ -1,0 +1,123 @@
+{
+  "work_id": "HX-F21-H0B",
+  "lane": "BUILD",
+  "executor": {
+    "builder": "claude-opus-5.5",
+    "verifier": "nemotron PASS (first read); gpt-6-luna r1 REVISE (I1,I2), r2 PASS",
+    "class": "A"
+  },
+  "disposition": "EXTEND",
+  "status": "PASS",
+  "scope": "Builder checks only, UNCOMMITTED on top of W1A 4ced4f3135484c7119588ea49a0ba6e4bd0f10a1. Contract: D:/hive-work/overseer-1220/FOCUS21-H0a-r3.md and intake SPATIAL.md row H0b. Presentation contracts only; the Python coordinator keeps task transitions. No bridge, kiosk, device or live-pack result.",
+  "source_commit": "4ced4f3135484c7119588ea49a0ba6e4bd0f10a1",
+  "pins_ref": "pins.yaml@ccaa784ab88365835bed1a12c8e8ee6f77bf64dc3d85c6f83b8d3230f7a44f97",
+  "changed_paths": [
+    "scaffold/interface/genesis/spatial/beat.mjs (event admission extracted as admitEvent/advanceCursor; projectBeatEvent unchanged in behaviour)",
+    "scaffold/interface/genesis/spatial/scene.mjs (new: inert four-region table, hive.scene.v1 -> SceneDesc, framing manifest, twelve intents)",
+    "scaffold/interface/genesis/spatial/h0b.test.mjs (new: 13 tests, 2 labelled NOT_RUN)",
+    "scaffold/interface/genesis/spatial/fixtures/stagebeat-v1.source.json (byte-exact owner source)",
+    "scaffold/interface/genesis/desk-art.test.mjs (zero-test guard)",
+    "receipts/HX-F21-H0B.json"
+  ],
+  "artifacts": [
+    {
+      "path": "scaffold/interface/genesis/spatial/scene.mjs",
+      "sha256": "69fda4e84deab70abd2ba1562a6c7cc93876b7f6ae44298fbb27a7480835d32d"
+    },
+    {
+      "path": "scaffold/interface/genesis/spatial/beat.mjs",
+      "sha256": "67693c4b1271a6e97a5f54289c2179b61ab6af033bcd62c561e2a9d243d1d0bf"
+    },
+    {
+      "path": "scaffold/interface/genesis/spatial/h0b.test.mjs",
+      "sha256": "a967b1e70682beeb33163ccff7e3fdd13093a29226cd07479ed65b3892882236"
+    },
+    {
+      "path": "scaffold/interface/genesis/spatial/fixtures/stagebeat-v1.source.json",
+      "sha256": "5bfa7f42f39b7c9d84e686980a6ffb16daef55e7057cc53a0de37e88cac86fef"
+    },
+    {
+      "path": "scaffold/interface/genesis/desk-art.test.mjs",
+      "sha256": "003c22022b1f4da01132aa2df9646edc4a729553d9197ea3491d6de2046d6a24"
+    }
+  ],
+  "hash_basis": "working-tree bytes (LF), SHA-256",
+  "checks": {
+    "h0b.test.mjs": "11 pass, 2 skipped as NOT_RUN (device power tiers; live coordinator pack)",
+    "mutation_controls": "9 single-line faults in scene.mjs each fail the targeted test (logs/h0b-mutations.log)",
+    "zero_match": "node --test-name-pattern=zzznomatch exits 1 for h0b.test.mjs and desk-art.test.mjs; pytest -k zzznomatch exits 5",
+    "readme_rebuild_and_check": "8 commands exit 0; Pantheon.local.html and HexGenieOS.html hashes unchanged",
+    "spatial_tests_incl_browser": "55 tests: 53 pass, 2 NOT_RUN, 0 fail (Chrome software WebGL)",
+    "genesis_node_suite": "462 tests: 460 pass, 2 NOT_RUN, 0 fail",
+    "inspect_spatial_room": "honest 24/24; dummy 0/24; lying 0/24",
+    "python": "release archive 33, Debian payload 2, focus9 coordinator 8, focus18 20, Focus 20 set 156 passed"
+  },
+  "builder_choices_for_review": [
+    "Activity budget is seven states: DORMANT, IDLE, ATTENTIVE, DELIBERATING, ACTING, ALERTING, STOPPED. Idle substates are DORMANT/IDLE/ATTENTIVE.",
+    "recover (view restart) keeps a STOP latch; only resume_view releases the local display latch.",
+    "Legacy Z4 scene input becomes Z3 with depth >= 4.",
+    "Framing: base16 seed is 6 lowercase hex; left safe area must lie in the left half and right in the right half ('readable at both edges').",
+    "Intent first stages for 11_TIER_HANDOFF (H1a + pairing and revocation proofs) and 12_PLAY_MINIGAME (H2 project view) are not stated as H-stages in the sources; chosen conservatively."
+  ],
+  "inspect_log": "D:/hive-work/focus21-briefs/w1/inspect-h0b-honest",
+  "evidence_dir": "D:/hive-work/focus21-briefs/w1/logs",
+  "routes_used": [
+    "Claude Code subscription / claude-opus-5-5 (builder)",
+    "mockllm/model (Inspect deterministic solvers; no model calls)"
+  ],
+  "usage": {
+    "input_tokens": null,
+    "output_tokens": null,
+    "paid_usd": null,
+    "gpu_minutes": null,
+    "wall_minutes": null
+  },
+  "unknowns": [
+    "paid_usd: subscription (not metered per call)",
+    "input/output tokens: not exported by this CLI session",
+    "gpu_minutes: no GPU work run",
+    "wall_minutes: not separately metered for this work order"
+  ],
+  "not_run": [
+    "live coordinator visual pack (no live pack on this host)",
+    "AOD_LOWBIT / WATCH_ACTIVE / XR_STEREO device tiers",
+    "watch on-pixel ratio",
+    "H1a bridge, kiosk and booted Debian checks (later stages)"
+  ],
+  "blocker": null,
+  "next_action": "Different-family review of the uncommitted H0B diff against FOCUS21-H0a-r3.",
+  "post_review": {
+    "date": "2026-12-20",
+    "conductor": "claude-fable-5.2",
+    "fixes": [
+      "I1 scene.mjs: closed {tier,proven} and {placeId,domainId} arguments; jump targets limited to the 14 place and 9 domain slot IDs in world.json",
+      "I2 h0b.test.mjs: pinned table of owner, first result, effect stage and proofs for all 12 intents; negative argument cases"
+    ],
+    "git_blob": {
+      "scaffold/interface/genesis/spatial/scene.mjs": "46d1dd334ad27a799096ac70b753e511df762a4c",
+      "scaffold/interface/genesis/spatial/h0b.test.mjs": "01e15c7f91a231c7f4cba5ab3e12f1f692690396",
+      "scaffold/interface/genesis/spatial/beat.mjs": "1187ece08503e7dcf8f16b28d077ff946af4beb1"
+    },
+    "supersedes": "hash_basis and artifact hashes above for scene.mjs and h0b.test.mjs describe the pre-review files",
+    "reviews": [
+      "D:/hive-work/focus21-briefs/w1/REVIEW-H0B-nemotron.md",
+      "D:/hive-work/focus21-briefs/w1/REVIEW-H0B-gpt.md",
+      "D:/hive-work/focus21-briefs/w1/REVIEW-H0B-gpt-r2.md"
+    ],
+    "checks_on_final_tree": {
+      "h0b+desk-art": "15 pass, 2 NOT_RUN, exit 0",
+      "genesis node suite": "461 pass, 2 NOT_RUN, exit 0",
+      "spatial suite r3": "51 pass, 2 fail, 2 NOT_RUN, exit 1 (both failures: coordinator.browser.test.mjs temporary coordinator not ready in 150 s)",
+      "atlas+coordinator browser files re-run together": "4 pass, exit 0",
+      "inspect spatial_room": "honest 24/24, dummy 0/24, lying 0/24",
+      "test_release_archive": "33 passed",
+      "debian payload art": "2 passed",
+      "test_focus9_coordinator": "8 passed (first run 7 passed, 1 import timeout at 120 s under host load)",
+      "focus18 harness": "20 passed",
+      "focus20 set": "156 passed",
+      "zero-match guards": "node exit 1, pytest exit 5"
+    },
+    "known_issue": "coordinator.browser.test.mjs start-up stalls intermittently at \"Importing coordinator\" (3 of 6 runs today; file untouched by H0B; same import alone 6/6 in 5-14 s). Cause not found.",
+    "logs": "D:/hive-work/focus21-briefs/w1/logs/commands.tsv rows resume-*; D:/hive-work/focus21-briefs/resume/"
+  }
+}

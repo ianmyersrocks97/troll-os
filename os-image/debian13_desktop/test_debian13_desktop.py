@@ -1303,13 +1303,26 @@ def test_professions_guest_proof_rejects_false_success():
 
 def test_payload_carries_no_home_room_art():
     """Focus 21 W1A: the optional Home Room art (spatial/ images and GLBs) never reaches the image payload."""
+    import base64
     import hashlib
     from common import UNIFIED
     spatial = "scaffold/interface/genesis/spatial/"
     art = {p for p in payload_packager.git(UNIFIED, "ls-tree", "-r", "--name-only", "HEAD").decode().splitlines()
            if p.startswith(spatial) and p.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".glb", ".gltf"))}
-    assert len(art) >= 21
-    art_sha = {hashlib.sha256(payload_packager.git(UNIFIED, "show", "HEAD:" + p)).hexdigest() for p in art}
+    assert len(art) == 21
+    blobs = {p: payload_packager.git(UNIFIED, "show", "HEAD:" + p) for p in art}
+    art_sha = {hashlib.sha256(b).hexdigest() for b in blobs.values()}
     rows = payload_packager.entries(vlock=None)
     assert not [p for p in rows if "/spatial/" in p or p.endswith(("Pantheon.local.html", ".glb"))]
     assert not art_sha & {hashlib.sha256(blob).hexdigest() for blob, _ in rows.values()}
+
+    def embeds(hay, b):  # same windows as genesis/desk-art.test.mjs found(): base64 of the file, or raw bytes
+        b64 = base64.b64encode(b)
+        return any(b64[at // 3 * 4:at // 3 * 4 + 128] in hay or (len(b) > 64 and b[at:at + 64] in hay)
+                   for at in (0, len(b) // 6 * 3, max(0, (len(b) - 96) // 3 * 3)))
+    # Grok W1A I1: the shipped desk HTML (and every other text member) carries no embedded copy either.
+    text = [blob for p, (blob, _) in rows.items() if p.endswith((".html", ".mjs", ".js", ".css", ".json", ".svg"))]
+    assert "usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in rows
+    assert not [p for p, b in blobs.items() if any(embeds(t, b) for t in text)]
+    one = next(iter(blobs.values()))
+    assert embeds(b"<img src='data:x;base64," + base64.b64encode(one) + b"'>", one)  # control: detector works

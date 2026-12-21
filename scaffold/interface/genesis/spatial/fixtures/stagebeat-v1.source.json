@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["action", "god_id", "room_id", "emotion_index", "camera_shot", "dialogue"],
+  "properties": {
+    "action": { "type": "string", "enum": ["STAGE_INTRO", "PLAY_BANTER", "STAGE_OUTRO", "FACE_SWAP"] },
+    "god_id": { "type": "string", "enum": ["genie", "zeus", "hera", "loki", "apollo", "brigid", "hephaestus", "gaia", "atlas"] },
+    "room_id": { "type": "string", "enum": ["03_hall_of_mirrors", "04_edit_room", "05_theater", "06_color_studio", "07_broadcast", "10_norse_forest"] },
+    "emotion_index": { "type": "integer", "minimum": 0, "maximum": 10 },
+    "camera_shot": { "type": "string", "enum": ["INTRO_DOLLY", "DESK_MEDIUM", "TWO_SHOT", "CLOSE_UP", "OUTRO_SHATTER"] },
+    "dialogue": { "type": "string", "maxLength": 180 }
+  }
+}

@@ -186,12 +186,13 @@ export function createBeatCursor({profile, generation, sequence}) {
 }
 
 /**
- * Project in-order presentational events into a caller-owned cursor. A gap stays
- * latched until the caller installs a fresh trusted cursor. No I/O is performed.
+ * Order one coordinator event in a caller-owned cursor. `payload` names the single
+ * presentational field the envelope carries. Returns a failure, or the dedupe id.
  */
-export function projectBeatEvent(event, cursor, options = {}) {
-  if (!jsonRecord(event) || Object.keys(event).length !== eventFields.length ||
-    !eventFields.every(key => Object.hasOwn(event, key)) ||
+export function admitEvent(event, cursor, payload = 'beat') {
+  const fields = [...eventFields.slice(0, -1), payload]
+  if (!jsonRecord(event) || Object.keys(event).length !== fields.length ||
+    !fields.every(key => Object.hasOwn(event, key)) ||
     !matches(eventId, event.profile) || !ordinal(event.generation) || !ordinal(event.sequence) ||
     !matches(eventId, event.source) || !matches(eventId, event.event_id)) {
     return {...failure('invalid_event'), cursor}
@@ -207,11 +208,22 @@ export function projectBeatEvent(event, cursor, options = {}) {
     return {...failure('snapshot_required'), cursor: {...cursor, needsSnapshot: true}, resync}
   }
   if (event.sequence <= cursor.sequence) return {...failure('stale_sequence'), cursor}
+  return {ok: true, id}
+}
 
+/** Advance the cursor past an admitted event. */
+export function advanceCursor(cursor, event, id) {
+  return {...cursor, sequence: event.sequence, seen: [...cursor.seen.slice(1 - recentLimit), id]}
+}
+
+/**
+ * Project in-order presentational events into a caller-owned cursor. A gap stays
+ * latched until the caller installs a fresh trusted cursor. No I/O is performed.
+ */
+export function projectBeatEvent(event, cursor, options = {}) {
+  const admitted = admitEvent(event, cursor)
+  if (!admitted.ok) return admitted
   const parsed = parseBeat(event.beat, options)
   if (!parsed.ok) return {...parsed, cursor}
-  return {
-    ...parsed,
-    cursor: {...cursor, sequence: event.sequence, seen: [...cursor.seen.slice(1 - recentLimit), id]},
-  }
+  return {...parsed, cursor: advanceCursor(cursor, event, admitted.id)}
 }

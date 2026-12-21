@@ -262,7 +262,9 @@ def build_release_archive(repo_root: Path, out_archive: Path, *, hive_ai_root: P
         "source_date_epoch": SOURCE_DATE_EPOCH, "lock_digests": lock_digests, "os_evidence_digests": ev,
         "license_audit": {k: audit[k] for k in ("pass", "zero_litellm", "zero_secrets", "zero_dbs",
                                                 "forbidden_hits", "policy_mentions")},
-        "dropped_paths": list(RELEASE_DROP), "file_count": len(members), "files": {p: _sha(members[p][0]) for p in sorted(members)},
+        "dropped_paths": list(RELEASE_DROP) + sorted(
+            p for p in _git(Path(repo_root), "ls-tree", "-r", "--name-only", "HEAD").decode("utf-8").splitlines()
+            if private_art(p)), "file_count": len(members), "files": {p: _sha(members[p][0]) for p in sorted(members)},
     }
     mbytes = _canon(manifest)
     out = Path(out_archive)

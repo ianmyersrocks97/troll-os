@@ -1,6 +1,7 @@
 """Focus 9 Lane 1: release archive build/refusal, safe extraction, doctor --release-check, clean-folder smoke."""
 from __future__ import annotations
 
+import base64
 import io
 import json
 import os
@@ -344,6 +345,13 @@ HOME_ROOM_ART |= {_SP + f"relief-sprites/{g}.webp" for g in ("apollo", "athena",
 HOME_ROOM_ART |= {_SP + "poseidon.glb", _SP + "poseidon-lean.glb", _SP + "orchard-scan.jpg"}
 
 
+def _embeds(hay: bytes, b: bytes) -> bool:
+    """Same windows as genesis/desk-art.test.mjs found(): base64 of the whole file, or raw bytes."""
+    b64 = base64.b64encode(b)
+    return any(b64[at // 3 * 4:at // 3 * 4 + 128] in hay or (len(b) > 64 and b[at:at + 64] in hay)
+               for at in (0, len(b) // 6 * 3, max(0, (len(b) - 96) // 3 * 3)))
+
+
 def _tar_members(path: Path) -> dict[str, bytes]:
     with tarfile.open(path) as t:
         return {m.name: t.extractfile(m).read() for m in t.getmembers() if m.isfile()}
@@ -353,8 +361,9 @@ def test_real_repo_release_has_zero_home_room_art(scratch):
     tracked = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", "HEAD"], check=True,
                              capture_output=True, text=True).stdout.splitlines()
     assert {p for p in tracked if ra.private_art(p)} == HOME_ROOM_ART  # the committed tree really carries the art
-    art_sha = {ra._sha(subprocess.run(["git", "-C", str(REPO), "show", "HEAD:" + p], check=True,
-                                      capture_output=True).stdout) for p in HOME_ROOM_ART}
+    blobs = {p: subprocess.run(["git", "-C", str(REPO), "show", "HEAD:" + p], check=True, capture_output=True).stdout
+             for p in HOME_ROOM_ART}
+    art_sha = {ra._sha(b) for b in blobs.values()}
     assert len(art_sha) == len(HOME_ROOM_ART)
     out = scratch / "real" / "r.tar.gz"
     res = ra.build_release_archive(REPO, out)
@@ -362,6 +371,13 @@ def test_real_repo_release_has_zero_home_room_art(scratch):
     assert not [p for p in names if ra.private_art(p) or p in HOME_ROOM_ART]
     assert not art_sha & {ra._sha(b) for b in names.values()}  # no copy of the bytes under any other name
     assert not [p for p in res["manifest"]["files"] if ra.private_art(p)]
+    assert set(res["manifest"]["dropped_paths"]) >= HOME_ROOM_ART  # Grok W1A M4: the manifest records the drop
+    # Grok W1A M1: no base64 or raw-byte copy inside the archived desk HTML or any other text member.
+    text = [b for p, b in names.items() if p.endswith((".html", ".mjs", ".js", ".css", ".json", ".svg"))]
+    assert "scaffold/interface/genesis/HexGenieOS.html" in names
+    assert not [p for p, b in blobs.items() if any(_embeds(t, b) for t in text)]
+    one = blobs[_SP + "poseidon.glb"]
+    assert _embeds(b"<img src='data:x;base64," + base64.b64encode(one) + b"'>", one)  # control: detector works
     # Only the art is dropped: the room's code and inventories still ship as source.
     assert {_SP + "world.mjs", _SP + "boards/inventory.json", _SP + "relief-sprites/inventory.json"} <= set(names)
 

@@ -5,6 +5,10 @@ import assert from 'node:assert/strict'
 import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {join} from 'node:path'
 
+// Focus 18 standard: a filter that selects nothing must fail loudly, not pass.
+let ran = 0
+process.on('exit', () => { if (!ran) { console.error('desk-art.test.mjs: zero tests ran'); process.exitCode = 1 } })
+
 const here = import.meta.dirname
 const SP = join(here, 'spatial')
 const ART = /\.(jpe?g|png|webp|gif|glb|gltf)$/i
@@ -22,17 +26,31 @@ function found(html, bytes) {
 }
 
 test('Home Room art set is the expected 21 files', () => {
+  ran++
   assert.equal(art.length, 21)
 })
 
 test('normal desk HexGenieOS.html embeds none of the Home Room art', () => {
+  ran++
   const html = readFileSync(join(here, 'HexGenieOS.html')).toString('latin1')
   const leaked = art.filter(f => found(html, readFileSync(f)))
   assert.deepEqual(leaked, [])
   assert.ok(!html.includes('id="poseidon-full"') && !html.includes('id="relief-'))
 })
 
+// Always-on control (Grok W1A I2): the detector must find each file embedded either way, even with no local build.
+test('detector finds every art file embedded as base64 or raw bytes (synthetic control)', () => {
+  ran++
+  for (const f of art) {
+    const bytes = readFileSync(f)
+    assert.ok(found(`<img src="data:x;base64,${bytes.toString('base64')}">`, bytes), f)
+    assert.ok(found(`<x>${bytes.toString('latin1')}</x>`, bytes), f)
+    assert.ok(!found('<x></x>', bytes), f)
+  }
+})
+
 test('detector finds every file in the local Home Room build (positive control)', {skip: !existsSync(join(here, 'Pantheon.local.html')) && 'Pantheon.local.html not built'}, () => {
+  ran++
   const html = readFileSync(join(here, 'Pantheon.local.html')).toString('latin1')
   assert.deepEqual(art.filter(f => !found(html, readFileSync(f))).map(f => f.slice(SP.length + 1)), [])
 })
