@@ -16,6 +16,7 @@ import * as THREE from 'spatial-three'
 import {GLTFLoader} from 'spatial-loader'
 import {createGodMount,packTemplateId,templatePackBytes} from './god-mount.mjs'
 import {plainList,panelTruths,hubRects,godPlacement,nodeBox,HUB,PANEL_TRUTH} from './hub.mjs'
+import {createWaitDriver,roleIdentity,waitTruth,waitWords} from './workspace.mjs'
 
 const pad=i=>String(i).padStart(2,'0')
 const text=(s,cls='')=>el('span',{className:cls},s)
@@ -79,6 +80,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
   }catch{}
   let model,view,stage,modal,markers,portrait,liveTimer,input,artToken=0,worldToken=0
   let godMount=null,godKey='',uiKey='',uiDirty=true,uiPasses=0,lastWheel=0 // marker pass state, see layoutMarkers
+  let lastWork=null,waitDriver=null // H3: the last Z3 cursor, and the read-only wait observer (workspace.mjs)
   let selection=HOME,region=null,zone='Z2',lastFrame=null
   let playing=false,playTimer=0,stopped=false,pendingTree=false
   // The local view latch contains no identity, task or dialogue. Reopening the
@@ -103,6 +105,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
       R.retry.hidden=true
       R.status.textContent='Motion stopped'
     }
+    syncWork() // a stopped room offers no way back
   }
   const R={}
   function remember(){
@@ -222,7 +225,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     clearTimeout(playTimer);playTimer=0
     if(view)updatePerformance()
   }
-  function onVisibility(){if(document.hidden)endPerformance()}
+  function onVisibility(){waitDriver?.hide(document.hidden);if(document.hidden)endPerformance()}
   function previewPoses(){
     if(playing){endPerformance();remember();return}
     if(model.stopped)return
@@ -454,7 +457,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
       listSeats(side,parent)
       side.append(button('← '+labelFor(parent.region),()=>branch(parent.region)))
     }
-    side.append(R.workTruth)
+    side.append(R.workTruth);syncWait();syncWork()
     document.getElementById('place').textContent=R.trail.textContent.toUpperCase()
     R.panel.dataset.zoom=zone
     R.panel.dataset.slot=zone==='Z3'||zone==='Z2'?selection:''
@@ -480,7 +483,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     view.dataset.guide=g.id
     view.dataset.focus=model.focus
     view.dataset.style=model.style
-    model.workspace=zone==='Z3'?workspaceShot(selection):null
+    model.workspace=zone==='Z3'?workspaceShot(selection):null;if(zone==='Z3')lastWork={selection,region}
     R.canvas.dataset.tilt=model.style==='3D'||model.style==='2.5D'?'yes':'no'
     for(const b of R.modes.children)b.setAttribute('aria-pressed',String(b.textContent===model.style))
     R.symbols.hidden=model.style!=='Extreme ASCII'
@@ -551,11 +554,11 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     plan:['planning','Planning'],sound:['audio','Audio studio'],craft:['forge','Forge']}
   function reset(reason){
     endPerformance()
-    if(reason==='stop')pauseView(true)
+    if(reason==='stop'){pauseView(true);waitDriver?.observe({type:'stop_watching'})}
     pendingTree=false
     ++worldToken;clearTimeout(liveTimer)
     if(reason!=='stop'){
-      options=initial
+      options=initial;lastWork=null
       selection=HOME;region=null;zone='Z2'
     }
     if(!view)return
@@ -579,13 +582,13 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     syncArt();stage.invalidate()
   }
   function close(){
-    endPerformance()
+    endPerformance();waitDriver?.stop();waitDriver=null
     pendingTree=false
     document.removeEventListener('visibilitychange',onVisibility)
     ++artToken;++worldToken
     clearTimeout(liveTimer);dismiss()
     godMount?.dispose();godMount=null;godKey=''
-    stage?.dispose();stage=null;model=null
+    stage?.dispose();stage=null;model=null;delete window.genieRoomObserve
     view=null;markers=null;modal=null;lastFrame=null;portrait=null;input=null
     for(const k in R)delete R[k]
   }
@@ -644,7 +647,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     else R.connection.title='Refresh the HIVE map'
     R.connection.dataset.truth=R.connection.textContent
     R.treeLink=button('World tree',()=>zone==='Z2'?overview():toRoom())
-    R.places=label(button('All places',showPlaces),'All places')
+    R.places=label(button('All places',showPlaces),'All places');buildWork()
     R.places.disabled=R.treeLink.disabled=live
     R.trail=text('Home Room','roomTrail')
     R.modes=block('roomModes',...STYLES.map(n=>swatch(n,model.style===n,()=>style(n))))
@@ -710,7 +713,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const screen=block('roomScreen',theatre,
       block('roomInstrument',R.grid,R.stageTruth,R.instructions,R.inspectScene,R.center,R.symbol),
       R.symbols,
-      block('roomAlert',R.status,R.retry))
+      block('roomAlert',R.status,R.retry,R.waitBox)) // the wait note sits under the stage, in view on a phone too
     R.portrait=el('canvas',{role:'img'})
     portrait=createPress(R.portrait)
     const portraitButton=label(button('',()=>setFocus('guide'),'roomPortrait'),'Inspect guide')
@@ -733,7 +736,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const aside=el('aside',{className:'roomRail','aria-label':'Guide and workspace'},R.guidePanel,R.location)
     R.panel=block('roomComposition',screen,aside)
     const nav=el('nav',{className:'roomNav','aria-label':'Home Room navigation'},
-      block('roomLeft',R.treeLink,R.places),R.modes,block('roomRight',R.connection,R.motion,label(button('Stop',stop,'roomStop'),'Stop')))
+      block('roomLeft',R.treeLink,R.places,R.resumeWork),R.modes,block('roomRight',R.connection,R.motion,label(button('Stop',stop,'roomStop'),'Stop')))
     modal=el('dialog',{'aria-labelledby':'roomDialogTitle',className:'roomDialog'})
     modal.onclose=e=>{
       // A dismissed place list can contain household labels. Do not keep it
@@ -753,7 +756,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     view.dataset.proposals='0'
     view.addEventListener('keydown',onInputKey);R.canvas.addEventListener('wheel',onWheel,{passive:false})
     document.addEventListener('visibilitychange',onVisibility)
-    sync();loadArtwork()
+    if(window.genieRoomTest===true)Object.defineProperty(window,'genieRoomObserve',{configurable:true,value:e=>api.observe(e)});sync();loadArtwork()
     if(!stopped)refreshWorld(live?undefined:options.theme)
     document.fonts.ready.then(()=>{uiDirty=true;stage?.invalidate()})
     return view
@@ -801,7 +804,54 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     R.godHost.dataset.fit=at?'yes':'no'
     if(at)Object.assign(R.godHost.style,{right:'auto',bottom:'auto',left:at.x+'px',top:at.y+'px',width:at.w+'px',height:at.h+'px'})
   }
-  return {open,close,reset,refresh,style,overview,jump,
+  // H3. Return to the last workspace: the cursor (place and its region) survives a pass through
+  // the Home Room and comes back with the "Back to" button. + still stays in the Home Room (room.browser.test.mjs).
+  // It is only ever a view move, through the same select() as the list.
+  function enterWork(){
+    const id=selection!==HOME?selection:lastWork?.selection
+    if(id&&recordFor(model.world,id))select(id)
+  }
+  function syncWork(){
+    if(!view||!R.resumeWork)return
+    const r=lastWork&&recordFor(model.world,lastWork.selection)
+    if(lastWork&&!r)lastWork=null // the remembered place left the world: forget it, no dead control
+    R.resumeWork.hidden=zone!=='Z2'||!r||model.stopped||stopped
+    if(r)R.resumeWork.textContent='Back to '+r.title
+  }
+  // H3 wait corridor, read-only. observe() takes what a harness reports about a surface:
+  // {type:'utterance_end'|'launch'|'surface'|'surface_failed'|'stop_watching', role?, source?}.
+  // The only things it can change are the words and the label in the Z3 panel.
+  // TRUST: api.observe is page-reachable (the test hook, a future caller) so what it reports is never
+  // verified and is labelled Fixture whatever its `source` says. observeVerified is the ONE place a
+  // future authenticated bridge supplies verified observations; nothing calls it yet, so nothing is Live.
+  function observeVerified(e){return view&&!stopped?waitDriver.observe(e,true):false} // H1a kiosk bridge goes here
+  function buildWork(){
+    R.resumeWork=button('Back',()=>enterWork(),'roomResumeWork');R.resumeWork.hidden=true
+    const words=el('p',{className:'roomWaitWords'}),role=text('','roomEyebrow'),truth=text('','roomTruth')
+    const done=button('Dismiss',()=>waitDriver.observe({type:'stop_watching'}))
+    R.waitBox=block('roomWait',role,words,truth,done);R.waitBox.hidden=true;R.waitBox.setAttribute('aria-live','polite')
+    Object.assign(R,{waitWords:words,waitRole:role,waitTruth:truth,waitDone:done})
+    waitDriver=createWaitDriver({clock:()=>performance.now(),setTimer:(f,ms)=>setTimeout(f,ms),clearTimer:clearTimeout,onView:()=>syncWait()})
+  }
+  function syncWait(){
+    if(!view||!R.waitBox||!waitDriver)return
+    const v=waitDriver.view(),shown=zone==='Z3'&&v.phase!=='idle'&&v.phase!=='launching'&&!(v.phase==='ready'&&!v.corridorShown) // a fast surface flashes nothing
+    view.dataset.wait=v.phase
+    R.waitBox.hidden=!shown
+    if(!shown)return
+    const who=v.role===null?null:roleIdentity(v.role),t=waitTruth(v,{connected:coordinator.isLive()})
+    R.waitBox.dataset.phase=v.phase
+    R.waitWords.textContent=waitWords(v,who)
+    R.waitRole.textContent=who?'Role · '+who.label:''
+    R.waitRole.hidden=!who
+    R.waitTruth.dataset.panel='wait';R.waitTruth.dataset.panelTruth=t.truth
+    R.waitTruth.textContent=PANEL_TRUTH[t.truth]+' · '+t.note
+    R.waitDone.hidden=!['chip','aborted','ready'].includes(v.phase)
+    R.waitDone.textContent=v.phase==='chip'?'Stop watching':'Dismiss'
+  }
+  const api={open,close,reset,refresh,style,overview,jump,
+    observe:e=>view&&!stopped?waitDriver.observe(e):false,
     input:(source,kind,value,confidence)=>input?.push(source,kind,value,confidence)??null,
-    get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing,uiPasses}:null}}
+    get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing,uiPasses,wait:{phase:waitDriver.view().phase,timer:waitDriver.pending}}:null}}
+  return api
 }

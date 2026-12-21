@@ -131,6 +131,17 @@ check('keyboard alone reaches every plain-list command with effects off and no 3
   await p.keyboard.press('Enter')
   await p.waitForFunction(() => document.getElementById('homeRoom').dataset.paused === 'false')
 
+  // The "Back to <place>" control (H3) is a control too: from the Home Room, reach it by Tab and return with Enter.
+  const lastPlace = await p.locator('.roomComposition').getAttribute('data-slot')
+  assert.equal(await p.locator('.roomComposition').getAttribute('data-zoom'), 'Z3', 'the last plain-list control left the view in a workspace')
+  await p.locator('#roomCanvas').focus(); await p.keyboard.press('-')
+  await p.locator('.roomComposition[data-zoom=Z2]').waitFor()
+  await tabTo(p, el => el?.classList?.contains('roomResumeWork'), null, 140)
+  assert.match(await p.evaluate(() => document.activeElement.textContent), /^Back to /)
+  await p.keyboard.press('Enter')
+  await settleView(p, 'Z3', lastPlace)
+  await wait(p, 0)
+
   // Effects off: nothing is animating or scheduled once the view settles.
   const settled = await wait(p, 0)
   await p.waitForTimeout(1500)

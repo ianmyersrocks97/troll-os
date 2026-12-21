@@ -5,7 +5,7 @@ import catalog from './world.json' with {type: 'json'}
 import {offlineWorld, WORLD_THEMES} from './world.mjs'
 import {EVENTS, REST, step} from './scene.mjs'
 import {
-  BOUNDS, HOME_ID, INPUT_GATE, MIN_DISTANCE, PROGRAMMATIC, RING_CAP, TRANSITIONS, TYPED_COMMANDS, destinationsOf,
+  BOUNDS, HISTORY_COMMANDS, HOME_ID, INPUT_GATE, MIN_DISTANCE, PROGRAMMATIC, RING_CAP, TRANSITIONS, TYPED_COMMANDS, destinationsOf,
   layoutWorld, overflowReport, reachability, serialiseLayout, shownNodes,
 } from './tree-layout.mjs'
 
@@ -139,6 +139,16 @@ check('reachability: measured worst case over user-operable transitions is 2 and
   assert.ok(result.worstPairs.some(p => p.start === 'Z2' && p.destination === 'slot:domain:D01'))
 })
 
+check('the Back-to-place control is accounted for outside the bound: cited, listed, and the 2-input worst case is untouched', () => {
+  const {layout} = real()
+  const result = reachability(layout)
+  assert.deepEqual(result.history.map(r => r.id), ['resume_work'])
+  assert.equal(TRANSITIONS.some(r => r.event === 'resume_work'), false, 'its target is a cursor the reducer state does not carry')
+  assert.equal(TYPED_COMMANDS.some(r => r.event === 'resume_work'), false)
+  assert.ok(HISTORY_COMMANDS.every(r => r.emit.length > 0))
+  assert.equal(result.worst, 2); assert.equal(result.withTyped.worst, 1)
+})
+
 check('every user transition names an emitter, and each cited line of the committed source holds its token', () => {
   const lines = {}
   const holds = (owner, cite) => {
@@ -152,7 +162,7 @@ check('every user transition names an emitter, and each cited line of the commit
     assert.ok(Array.isArray(row.emit) && row.emit.length > 0, row.id + ' has no emitter')
     for (const cite of row.emit) holds(row.id, cite)
   }
-  for (const item of [...TYPED_COMMANDS, ...PROGRAMMATIC]) if (item.emit) for (const cite of item.emit) holds(item.id, cite)
+  for (const item of [...TYPED_COMMANDS, ...HISTORY_COMMANDS, ...PROGRAMMATIC]) if (item.emit) for (const cite of item.emit) holds(item.id, cite)
   for (const item of PROGRAMMATIC) {
     assert.equal(item.emit, undefined, item.id)
     for (const cite of item.cites) holds(item.id, cite)

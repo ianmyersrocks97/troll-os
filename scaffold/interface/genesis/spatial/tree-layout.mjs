@@ -437,6 +437,17 @@ export const TYPED_COMMANDS = Object.freeze([
     [MAIN(273, "room?.reset('stop')")]),
 ])
 
+// History controls: a visible, user-operable button whose target is the user's own last Z3 cursor.
+// The reducer state above carries no cursor, so a fair edge cannot be drawn: counting "Back to <place>"
+// as Z2 -> any destination in one input would shorten the bound falsely, and it never reaches a place
+// the user has not already visited by one of the rows above. Recorded here, outside the bound
+// (like the typed prompt), so the control is accounted for and its emitter is cited and tested.
+export const HISTORY_COMMANDS = Object.freeze([
+  row('resume_work', 'Back to <place> in the Home Room nav (shown in Z2 only when a workspace was left)', 'resume_work', ARGS.none,
+    (layout, s) => open(s) && s.zone === 'Z2',
+    [ROOM(829, "button('Back',()=>enterWork(),'roomResumeWork')")]),
+])
+
 // Synthetic events the reducer accepts but no committed person can emit. Not in the bound.
 export const PROGRAMMATIC = Object.freeze([
   {id: 'jump_object', event: 'jump', args: 'closed {placeId, domainId}',
@@ -556,7 +567,7 @@ export function reachability(layout) {
   const met = measured.worst <= INPUT_GATE
   return {ok: true, gate: INPUT_GATE, starts: measured.starts, destinations: measured.destinations,
     pairs: measured.pairs, worst: measured.worst, worstPair: measured.worstPairs[0] ?? null,
-    worstPairs: measured.worstPairs, met, table: TRANSITIONS, typed: TYPED_COMMANDS, programmatic: PROGRAMMATIC,
+    worstPairs: measured.worstPairs, met, table: TRANSITIONS, typed: TYPED_COMMANDS, history: HISTORY_COMMANDS, programmatic: PROGRAMMATIC,
     withTyped: {worst: typed.worst, worstPairs: typed.worstPairs}}
 }
 

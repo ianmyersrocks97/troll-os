@@ -349,3 +349,11 @@ html[data-hg-contrast=high] #homeRoom .roomBeacon span:last-child {color:#fff;ba
 #homeRoom #godSlice[data-fit=no] {display:none}
 /* The scene name is a button; its truth word follows it inline and needs a gap. */
 #homeRoom .roomFilmText .roomTruth {margin-inline-start:.9em;display:inline-block}
+/* H3 wait corridor: read-only note in the workspace panel. A glowing edge, no spinner, no counter. */
+#homeRoom .roomWait {margin-block:.9em;padding:.7em .9em;border-inline-start:3px solid var(--accent);background:#0d0b18;box-shadow:inset 8px 0 14px -10px var(--accent);display:flex;flex-direction:column;gap:.35em;align-items:flex-start}
+#homeRoom .roomWait[hidden] {display:none}
+#homeRoom .roomWait[data-phase=aborted] {border-inline-start-color:#ffae8d;box-shadow:none}
+#homeRoom .roomWait p {margin:0}
+#homeRoom .roomWait .roomTruth {white-space:normal}
+#homeRoom .roomResumeWork[hidden] {display:none}
+#homeRoom .roomAlert .roomWait {flex:1 1 100%;margin-block:.3em;color:var(--ink)}
