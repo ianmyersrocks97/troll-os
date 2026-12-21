@@ -394,6 +394,8 @@ def execute(repo,wo,wid,wt,branch,before,verdict,run_id,lane,b,v,guard,started,d
     git(repo,'worktree','add','-b',branch,str(wt),before['head'])
     meta=wt/'.hive';meta.mkdir();prompt_text=wo.read_text(encoding='utf-8-sig')
     safety='\nWork only inside this isolated worktree. Do not read private brains or holdouts. Never commit, merge, push, publish, deploy, install or contact paid API providers. Do not modify .git, settings, tool configuration, or .hive except the verifier verdict.\n'
+    hive_op=None
+    if os.environ.get('HIVE_OP_WORKORDER')=='1':sys.path.append(str(ROOT/'scaffold'));from hive_op import translate_workorder;prompt_text,safety,hive_op=translate_workorder.for_runner(prompt_text,safety,Path(repo)/'AGENTS.md');print('hive-op mode=%s reason=%s'%(hive_op['mode'],hive_op['reason']),file=sys.stderr)
     for role,ex in (('builder',b),('verifier',v)):
         gate=guard()
         if gate:status='BLOCKED';reason=gate;break
@@ -408,7 +410,7 @@ def execute(repo,wo,wid,wt,branch,before,verdict,run_id,lane,b,v,guard,started,d
         result,events=direct_step(owned_run,work_id=wid,attempt_id=run_id,role=role,executor=ex,
                                   lane=lane,argv=argv,cwd=wt,environment=child_env(wid,lane,run_id+'-'+role),
                                   prompt=prompt,raw=out/'raw',seconds=remaining,guard=guard)
-        steps.append({'role':role,'family':ex['family'],'class':'A',**result,'events':events})
+        steps.append({'role':role,'family':ex['family'],'class':'A',**result,'events':events,**({'hive_op':hive_op} if hive_op else {})})
         if result['stop_reason'] or result['exit_code']!=0:status='BLOCKED' if result['stop_reason'] else 'FAIL';reason=result['stop_reason'] or 'CLI nonzero exit';break
         if any(quota_message(tail_text(result[k]['path'])) for k in ('stdout','stderr')):status='BLOCKED';reason='QUOTA';break
         if role=='verifier':status,reason=validate_verdict(verdict,wid,run_id,began)
