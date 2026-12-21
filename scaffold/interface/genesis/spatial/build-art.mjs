@@ -19,11 +19,13 @@ export function threePlugin(root,stub){
   const base=root+'/node_modules/three/'
   const main=base+'build/three.module.js'
   const loader=base+'examples/jsm/loaders/GLTFLoader.js'
+  const exporter=base+'examples/jsm/exporters/GLTFExporter.js'   // H1b: tests only; unused by the room bundle
   return {
     name:'spatial-three-r187', enforce:'pre',
     resolveId(name,importer){
       if(name==='spatial-three')return main
       if(name==='spatial-loader')return loader
+      if(name==='spatial-exporter')return exporter
       if(name==='three')return importer?.replaceAll('\\','/').startsWith(base)?main:stub
     },
     load(id){
