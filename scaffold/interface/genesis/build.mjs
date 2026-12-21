@@ -67,6 +67,15 @@ export async function build({desktop=false,spatial=false}={}){
     return full
   })
   if(code.includes(root))throw Error('Build output names the City checkout path')
+  // H1b: the Home Room bundle carries the admission/loader modules. The plain
+  // desk build and portal boards keep the existing three stub and omit them.
+  if(spatial){
+    for(const token of ['createGodMount','admitPack','reassembleChunks','createGodSlice','probeWebGPU']){
+      if(!code.includes(token))throw Error('Spatial build missing H1b '+token)
+    }
+  }else if(code.includes('createGodMount')||code.includes('admitPack')||code.includes('reassembleChunks')){
+    throw Error('Plain build must omit H1b modules')
+  }
   const files=dir=>readdirSync(here+'/'+dir).filter(name=>name.endsWith('.json')).sort().map(name=>JSON.parse(read(dir+'/'+name)))
   const shapes=files('shapes').map(raw=>{readShapeFile(raw);return loadShape(raw)})
   const recordings=files('recordings').map(raw=>{readScript(raw);return raw})

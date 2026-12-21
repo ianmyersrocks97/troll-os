@@ -12,6 +12,9 @@ import {loadRelief} from './relief-pack.mjs'
 import {reelDistance} from './scene-reel.mjs'
 import {REST,step as sceneStep} from './scene.mjs'
 import {createInputStream} from './input.mjs'
+import * as THREE from 'spatial-three'
+import {GLTFLoader} from 'spatial-loader'
+import {createGodMount,packTemplateId,templatePackBytes} from './god-mount.mjs'
 
 const pad=i=>String(i).padStart(2,'0')
 const text=(s,cls='')=>el('span',{className:cls},s)
@@ -74,6 +77,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     if(raw)options=readOptions(raw)
   }catch{}
   let model,view,stage,modal,markers,portrait,liveTimer,input,artToken=0,worldToken=0
+  let godMount=null,godKey=''
   let selection=HOME,region=null,zone='Z2',lastFrame=null
   let playing=false,playTimer=0,stopped=false,pendingTree=false
   // The local view latch contains no identity, task or dialogue. Reopening the
@@ -269,9 +273,23 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     dismiss();present(model.guide,index,model.emotion,'CHANGE_ROOM')
     stage.turn(delta)
   }
+  function offerGodSlice(){
+    if(!godMount||!model)return
+    const key=model.guide.id+'-'+model.detail
+    if(key===godKey)return
+    godKey=key
+    const bytes=templatePackBytes(packTemplateId(model.guide.id,model.detail))
+    godMount.offer(bytes).then(state=>{
+      if(!view||godKey!==key)return
+      if(state.path==='webgl2')stage?.rebind()
+    })
+  }
   function style(name){
     if(!view||stopped||!STYLES.includes(name))return
-    if(name==='3D')stage.retry()
+    if(name==='3D'){
+      stage.retry()
+      if(godMount?.state.path!=='webgl2')godKey=''
+    }
     model.style=name
     remember();sync({navigation:false})
   }
@@ -310,7 +328,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const knobs=block('roomKnobs',
       choice('Symbol set',model.palette,PALETTES,palette),
       choice('Detail',model.detail,[['Fine','Fine'],['Lean','Lean 3D'],['Bold','Large glyphs']],x=>{
-        model.detail=x;remember();stage.invalidate()
+        model.detail=x;remember();stage.invalidate();offerGodSlice()
       }),
       choice('Map labels',model.world.theme,WORLD_THEMES,x=>refreshWorld(x)),
       el('p',{},'Drag the stage or use the arrow keys to look around. Home resets the view.'),
@@ -484,6 +502,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     syncPause()
     if(navigation)updateLocation()
     if(beacons)syncBeacons()
+    offerGodSlice()
     stage.invalidate()
   }
   function status(s){
@@ -569,6 +588,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     document.removeEventListener('visibilitychange',onVisibility)
     ++artToken;++worldToken
     clearTimeout(liveTimer);dismiss()
+    godMount?.dispose();godMount=null;godKey=''
     stage?.dispose();stage=null;model=null
     view=null;markers=null;modal=null;lastFrame=null;portrait=null;input=null
     for(const k in R)delete R[k]
@@ -635,6 +655,11 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     R.modes.setAttribute('role','group')
     R.modes.setAttribute('aria-label','View')
     R.canvas=el('canvas',{id:'roomCanvas',tabIndex:0,role:'img','aria-describedby':'room-instructions'})
+    R.godHost=el('div',{id:'godSlice'})
+    R.godHost.hidden=true
+    R.godHost.style.cssText='position:absolute;right:8px;bottom:8px;width:160px;height:120px;z-index:4;pointer-events:none'
+    R.godLabel=el('span',{id:'godSliceLabel',role:'status',className:'roomMessage'})
+    R.godLabel.style.cssText='position:absolute;left:8px;top:8px;z-index:4;max-width:70%;pointer-events:none;color:#c8d8e8;background:#06050dcc;padding:.2em .45em'
     R.wide=button('← Full room',()=>setFocus('wide'),'roomWide')
     markers=block('roomAnchors')
     R.resolution=text('')
@@ -659,7 +684,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const strip=block('roomFilm',preview,block('roomFilmText',
       block('roomEyebrow',text('SCENE'),R.sceneNo),R.scene),previous,next)
     R.instructions=el('small',{id:'room-instructions'})
-    const theatre=block('roomTheatre',R.canvas,markers,R.wide)
+    const theatre=block('roomTheatre',R.canvas,markers,R.godHost,R.godLabel,R.wide)
     R.lensReadout=text('','roomLensReadout')
     R.lensReadout.setAttribute('role','status')
     R.glass=button('Lens',()=>R.lens.toggle())
@@ -726,6 +751,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     view=el('section',{id:'homeRoom','aria-label':'Pantheon'},
       nav,R.panel,strip,modal)
     stage=createStage(R.canvas,()=>model,report)
+    godMount=createGodMount({host:R.godHost,labelEl:R.godLabel,view,THREE,GLTFLoader})
     input=createInputStream({world:()=>model?.world??null,onOutput:applyInput})
     view.dataset.proposals='0'
     view.addEventListener('keydown',onInputKey)
