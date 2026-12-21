@@ -1,6 +1,8 @@
 // Every link leads to a view. These strings are closed Genesis panel IDs,
 // never names supplied by a pack. Destructive or unavailable operations have
 // no binding here. A separate, explicit user gesture opens the native panel.
+import {layoutWorld} from './tree-layout.mjs'
+import {sceneTree} from './tree-scene.mjs'
 export const HOME='slot:place:P01'
 export const MEMORY='slot:place:P05'
 const names=Object.freeze({
@@ -96,24 +98,44 @@ export function placeMarkers(items,width,height){
   return placed
 }
 
-// The four named roots have fixed angles. The stable numeric place ID sets
-// its angle within the region even if a restricted edition omits a sibling.
-const angles={above:-90,center:180,below:90,edge:0}
-export function branchLayout(world,region=null){
-  const nodes=world.regions.filter(r=>world.places.some(p=>p.region===r))
-  const pos=(a,r=1)=>{
-    const rad=a*Math.PI/180
-    return [.5+r*.33*Math.cos(rad),.496+r*.326*Math.sin(rad)]
+// Points and satellite order come from the deterministic World Tree layout
+// (tree-layout.mjs) through sceneTree; this file only adds the labels. Theme or
+// edition text cannot move a point. The result is cached per world object so no
+// layout work happens on a zoom frame (the first call is the warm-up pass).
+// The held layout is reused only while the world's records still serialise to
+// the key it was built from, so an in-place edit rebuilds the layout and the
+// charts (a new chart identity makes the chart cache dispose the old one).
+// ponytail: one JSON.stringify of ~50 small records per call (warmCharts makes 5
+// calls per home frame, measured in FIX-treescene-r1.md); add a revision counter
+// on the world if that ever shows on a frame.
+const tree=new WeakMap()
+const worldKey=w=>JSON.stringify([w.regions,w.places,w.domains,w.positions??[]])
+function chartFor(world,region){
+  const key=worldKey(world)
+  let held=tree.get(world)
+  if(!held||held.key!==key){
+    const laid=layoutWorld(world)
+    held={key,layout:laid.ok?laid.layout:null,charts:new Map()}
+    tree.set(world,held)
   }
-  if(region===null)return nodes.map(r=>({id:r,title:labelFor(r),hint:regionNote(r),
-    slots:world.places.filter(p=>p.region===r),point:pos(angles[r])}))
-  return world.places.filter(p=>p.region===region).map(p=>{
-    const index=Number(keyOf(p.id).slice(1))
-    // Every stop has a durable bearing. Theme or edition cannot rotate it.
-    const angle=[0,-151,-90,-21,40,135,29,-148,-71,-12,-160,20,71,147,201][index]
-    return {id:p.id,title:p.title,hint:keyOf(p.id),slots:world.domains.filter(d=>d.parent===p.id),point:pos(angle)}
+  if(held.charts.has(region))return held.charts.get(region)
+  const scene=held.layout?sceneTree(held.layout,region):{ok:false}
+  const at=new Map(scene.ok?scene.nodes.map(n=>[n.id,n]):[])
+  const rows=[...world.places,...world.domains,...(world.positions??[])]
+  const record=id=>rows.find(r=>r.id===id)
+  const kids=n=>(at.get(n)?.children??[]).flatMap(c=>{
+    const r=record(c.id)??{id:c.id,title:'',parent:n}
+    return [{...r,ring:c.ring,ringIndex:c.index,ringSize:c.size}]
   })
+  const nodes=region===null
+    ?world.regions.filter(r=>world.places.some(p=>p.region===r)&&at.has(r)).map(r=>({id:r,title:labelFor(r),hint:regionNote(r),
+      slots:kids(r),point:at.get(r).point}))
+    :world.places.filter(p=>p.region===region&&at.has(p.id)).map(p=>({id:p.id,title:p.title,hint:keyOf(p.id),
+      slots:kids(p.id),point:at.get(p.id).point,fan:at.get(p.id).fan}))
+  held.charts.set(region,nodes)
+  return nodes
 }
+export const branchLayout=(world,region=null)=>chartFor(world,region)
 
 export function drawLinks(c,nodes,tilt){
   const points={}

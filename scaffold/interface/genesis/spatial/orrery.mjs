@@ -4,6 +4,8 @@ const TAU = Math.PI * 2
 const DISTANCE = 10.5
 const CHART_ASPECT = 1.70
 const HALF_FOV_TANGENT = Math.tan(Math.PI / 12)
+// Half-extents of the unit chart square at the canonical camera, in world units.
+export const CHART_HALF = Object.freeze({x: DISTANCE * HALF_FOV_TANGENT * CHART_ASPECT, y: DISTANCE * HALF_FOV_TANGENT})
 const PALETTE = [0x66e7da, 0xf19493, 0xa99cf9, 0xf4be70, 0x90c4fa, 0xeab5f2]
 const BRASS = 0xd0965a
 const GOLD = 0xffce86
@@ -66,7 +68,7 @@ export function createOrrery(THREE, nodes) {
     ornament(point, i % 3 === 0 ? 0.051 : 0.027, i % 3 === 0 ? CREAM : 0xc39882, angle, 1.18)
   }
 
-  for (const {id, point: [x, y], slots} of nodes) {
+  for (const {id, point: [x, y], slots, fan = 1} of nodes) {
     const seed = phases(id)
     const tint = PALETTE[seed % PALETTE.length]
     // Compensate for each gem's depth so the canonical camera recovers the
@@ -117,9 +119,13 @@ export function createOrrery(THREE, nodes) {
     // A visible satellite for each subdestination. The curved fan opens toward
     // the outside where it has clear space away from the central routes.
     for (let i = 0; i < slots.length; i++) {
-      const offset = i - (slots.length - 1) / 2
-      const spread = slots.length === 1 ? 0 : offset * Math.min(0.28, 0.95 / (slots.length - 1))
-      const lift = 0.52 + 0.18 * Math.cos(offset * 0.74)
+      // The layout's overflow rule: children past the ring cap form a second,
+      // outer ring. Without ring fields every slot is one fan, as before.
+      const ring = slots[i].ring ?? 0, size = slots[i].ringSize ?? slots.length, k = slots[i].ringIndex ?? i
+      const offset = k - (size - 1) / 2
+      // `fan` (<1 in a crowded region view) pulls the fan in toward its node (lift only).
+      const spread = size === 1 ? 0 : offset * Math.min(0.28, 0.95 / (size - 1))
+      const lift = 0.3 + (0.22 + 0.18 * Math.cos(offset * 0.74) + ring * 0.34) * fan
       const tip = at.clone().addScaledVector(outward, lift).addScaledVector(tangent, spread)
       tip.z += (i % 2 ? 0.20 : -0.11) + offset * 0.095
       const contact = at.clone().addScaledVector(outward, 0.17).addScaledVector(tangent, spread * 0.30)

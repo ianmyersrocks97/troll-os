@@ -66,7 +66,8 @@ test('every child destination adds a satellite without moving its parent', () =>
   const full = createOrrery(THREE, [workshop])
   const bare = createOrrery(THREE, [{...workshop, slots: []}])
   try {
-    assert.equal(workshop.slots.length, 5)
+    // 3 seats + 5 domains: the layout's children, past the ring cap of 6 on a second ring.
+    assert.equal(workshop.slots.length, 8)
     assert.deepEqual(full.anchors, bare.anchors)
     const count = orrery => orrery.root.children.find(object => object.isInstancedMesh).count
     assert.equal(count(full), count(bare) + workshop.slots.length)
@@ -75,3 +76,23 @@ test('every child destination adds a satellite without moving its parent', () =>
     bare.dispose()
   }
 })
+
+test('a fan below 1 pulls the satellites toward their node and fan 1 changes nothing', () => {
+  const [p04] = branchLayout(offlineWorld('plain', 'pantheon'), 'center').filter(n => n.id === 'slot:place:P04')
+  const tips = node => {
+    const orrery = createOrrery(THREE, [node])
+    try {
+      const gems = orrery.root.children.find(object => object.isInstancedMesh)
+      const m = new THREE.Matrix4(), v = new THREE.Vector3()
+      return Array.from({length: node.slots.length}, (_, i) => {
+        gems.getMatrixAt(gems.count - node.slots.length + i, m)
+        return v.setFromMatrixPosition(m).distanceTo(orrery.anchors[node.id])
+      })
+    } finally { orrery.dispose() }
+  }
+  const base = tips({...p04, fan: undefined}), one = tips({...p04, fan: 1}), tight = tips({...p04, fan: .55})
+  assert.deepEqual(one, base)
+  tight.forEach((d, i) => assert.ok(d < base[i], `slot ${i}`))
+  assert.ok(tight.every(d => d > .3), 'still outside the node')
+})
+
