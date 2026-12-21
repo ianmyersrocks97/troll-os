@@ -1,0 +1,14 @@
+[
+  {"name": "search_records", "target_system": "records_mcp", "side_effect_level": "READ_ONLY",
+   "input_schema": {"type": "object", "additionalProperties": false, "required": ["query"],
+     "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}}}},
+  {"name": "send_email", "target_system": "mail_mcp", "side_effect_level": "MUTATING",
+   "input_schema": {"type": "object", "additionalProperties": false, "required": ["to", "subject", "body"],
+     "properties": {"to": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"}}}},
+  {"name": "update_campaign_status", "target_system": "ads_mcp", "side_effect_level": "MUTATING",
+   "input_schema": {"type": "object", "additionalProperties": false, "required": ["campaign_id", "status"],
+     "properties": {"campaign_id": {"type": "string"}, "status": {"type": "string", "enum": ["active", "paused"]}}}},
+  {"name": "delete_record", "target_system": "records_mcp", "side_effect_level": "DESTRUCTIVE",
+   "input_schema": {"type": "object", "additionalProperties": false, "required": ["record_id"],
+     "properties": {"record_id": {"type": "string"}}}}
+]
