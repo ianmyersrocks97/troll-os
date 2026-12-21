@@ -174,6 +174,30 @@ def kiosk():
     return {"pass": False, "raw": r}
 
 
+def h1a():
+    """H1a kiosk gates against the LIVE kiosk (the one Sway started, not --self-check). They must run before
+    kiosk(): a --self-check instance rebinds the test gate socket and would orphan the live kiosk's."""
+    r = sh(["/usr/bin/python3", "-IB", f"{TEST}/h1a_kiosk_gates.py", "all"], timeout=900, max_out=0)
+    rows, summary = {}, None
+    text = r["out"]
+    if not text:  # a killed or timed-out run: the gate script also appends every row to a tmpfs log as it goes
+        try:
+            text = open("/run/hx-h1a-rows.ndjson", encoding="utf-8").read()
+        except OSError:
+            text = ""
+    for line in text.splitlines():
+        line = line[line.find("HX_H1A"):] if "HX_H1A" in line else ""
+        if line.startswith("HX_H1A:"):
+            try:
+                row = json.loads(line.split(":", 1)[1])
+                rows[row["gate"]] = row
+            except (ValueError, KeyError):
+                pass
+        elif line.startswith("HX_H1A_SUMMARY:"):
+            summary = json.loads(line.split(":", 1)[1])
+    return {"rows": rows, "summary": summary, "rc": r["rc"], "stderr": r["err"][-600:]}
+
+
 def file_hash(path):
     with open(path, "rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -268,6 +292,10 @@ def boot1():
         res["hosting"] = {"pass": False, "error": f"{type(exc).__name__}: {exc}"[:320]}
     res["journeys"] = journeys("full")
     res["sway"] = sway_and_stop()
+    try:
+        res["h1a"] = h1a()
+    except Exception as exc:
+        res["h1a"] = {"rows": {}, "summary": None, "error": f"{type(exc).__name__}: {exc}"[:320]}
     res["kiosk"] = kiosk()
     try:
         res["dbos_recovery"] = dbos_recovery()

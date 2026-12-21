@@ -227,5 +227,80 @@ def test_i4_gate_aggregation_and_not_in_guest_detection(capsys):
     assert out.count("NOT_RUN") >= len(gates.GATES)
 
 
+def test_h1a_page_scripts_fit_the_gate_socket_eval_limit_and_use_no_fetch():
+    g = _load_gates()
+    sources = [g.HELPER, g.LOOP % 210, g.OFFLINE_PROBE, g.PLACE_PROBE,
+               "(function(){var g=window.__hgGate;g.sf=null;g.csp=[];var f=document.createElement('iframe');f.id='hg-sf';"
+               "f.srcdoc=%s;document.body.appendChild(f);return 'created'})()" % json.dumps(g.SUBFRAME_DOC)]
+    for src in sources:
+        assert len(src) <= 4096  # kiosk gate socket refuses eval sources over 4096 chars
+        assert "fetch(" not in src and "XMLHttpRequest" not in src
+    assert "frame-src 'none'" in (HERE.parent.parent / "scaffold/interface/genesis/HexGenieOS.html").read_text("utf-8")
+
+
+def test_h1a_gate_set_and_order_match_the_plan_row():
+    g = _load_gates()
+    assert g.GATES.index("renderer_wedge") < g.GATES.index("stop_latch") < g.GATES.index("escape_home")
+    assert set(g.GATES) == set(g.HANDLERS) and len(g.GATES) == 13
+    assert g.COMMITTED_URI == COMMITTED_URI
+
+
+def test_h1a_p95_is_nearest_rank_and_needs_200_clean_samples():
+    g = _load_gates()
+    assert g.percentile(list(range(1, 101)), 0.95) == 95
+    assert g.percentile([], 0.95) is None
+    ok, m = g.p95_verdict([10.0] * 200, 0)
+    assert ok and m["n"] == 200 and m["p95_ms"] == 10.0 and "NOT in the number" in m["excluded"]
+    assert g.p95_verdict([10.0] * 199, 0)[0] is False          # too few samples
+    assert g.p95_verdict([10.0] * 200, 1)[0] is False          # a failed request
+    assert g.p95_verdict([10.0] * 180 + [80.0] * 20, 0)[0] is False   # slow tail: p95 = 80 ms
+    assert g.p95_verdict([10.0] * 191 + [80.0] * 9, 0)[0] is True     # 4.5% slow: p95 still fast
+
+
+def test_h1a_subframe_verdict_blocked_or_unreachable_passes_reachable_fails():
+    g = _load_gates()
+    assert g.subframe_verdict({"srcdoc_ran": False, "csp_blocked": True})[0] is True
+    assert g.subframe_verdict({"srcdoc_ran": False, "csp_blocked": False})[0] is False     # inconclusive is not a pass
+    quiet = {"handler_visible": False, "attr": None, "own_reply": None, "top_reply": False}
+    assert g.subframe_verdict({"srcdoc_ran": True, "srcdoc": quiet})[0] is True
+    for leak in ({"handler_visible": True}, {"attr": "1"}, {"own_reply": "{}"}, {"top_reply": True}):
+        assert g.subframe_verdict({"srcdoc_ran": True, "srcdoc": dict(quiet, **leak)})[0] is False
+
+
+def test_h1a_wrong_document_verdict_needs_pinned_uri_same_generation_and_host_refusal():
+    g = _load_gates()
+    held = [{"url": "about:blank", "uri_after": URI, "generation_before": 3, "generation_after": 3}]
+    live = {"live": True, "uri": URI}
+    assert g.wrong_document_verdict(held, live, True, "wrong_document") is True
+    assert g.wrong_document_verdict([], live, True, "wrong_document") is False
+    assert g.wrong_document_verdict([dict(held[0], uri_after="about:blank")], live, True, "wrong_document") is False
+    assert g.wrong_document_verdict([dict(held[0], generation_after=4)], live, True, "wrong_document") is False
+    assert g.wrong_document_verdict(held, {"live": False, "uri": URI}, True, "wrong_document") is False
+    assert g.wrong_document_verdict(held, live, False, "stale_capability") is False
+
+
+def test_h1a_wayland_virtual_keyboard_wire_format_and_chords():
+    import struct
+    g = _load_gates()
+    assert g.wl_string("wl_seat") == struct.pack("<I", 8) + b"wl_seat\x00"
+    assert len(g.wl_string("abc")) % 4 == 0 and g.wl_string("abc")[:4] == struct.pack("<I", 4)
+    msg = g.wl_msg(5, 0, struct.pack("<II", 4, 6))
+    events, rest = g.wl_events(msg + msg[:5])
+    assert events == [(5, 0, struct.pack("<II", 4, 6))] and rest == msg[:5]
+    glob = struct.pack("<I", 7) + g.wl_string("wl_seat") + struct.pack("<I", 7)
+    assert g.wl_global(glob) == (7, "wl_seat", 7)
+    plan = g.chord_plan(["super", "esc"])
+    assert [(c, s) for _t, c, s in plan] == [(125, 1), (1, 1), (1, 0), (125, 0)]
+    assert [t for t, _c, _s in plan] == sorted(t for t, _c, _s in plan)
+    assert g.chord_plan(["stop"]) == [(0, 128, 1), (68, 128, 0)]
+    # every key the sway bindings and the page need exists in the keymap, with the right keysym and Mod4
+    km = g.KEYMAP
+    for sym in ("Escape", "XF86Stop", "Super_L", " z ", "F2"):
+        assert sym in km
+    assert "modifier_map Mod4 { <LWIN> }" in km and "<STOP> = 136" in km and "<LWIN> = 133" in km and "<ESC> = 9" in km
+    sway = (HERE / "rootfs_overlay/etc/hexgenie/sway/config").read_text("utf-8")
+    assert "$mod+Escape exec /usr/libexec/hexgenie/hardware-stop.sh" in sway and "XF86Stop exec" in sway and "$mod+z exec" in sway
+
+
 def test_zero_collected_guard_is_this_file():
     assert Path(__file__).name == "test_kiosk_fixes.py"

@@ -17,7 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import DEBS, EVIDENCE, RUNTIME, WORK, canonical, need, sha256_bytes, sha256_file
 from disk_builder import ART, RAW, QENV, QROOT, c_free_gb, guard, marker, qemu_base, run_qemu
 
-BOOT_TIMEOUT = 1500
+BOOT_TIMEOUT = 2400  # boot 1 now also runs the H1a kiosk gates (proof only)
+H1A_GATES = ("roundtrip", "subframe", "wrong_document", "stale_capability", "token_refresh", "forbidden", "effects",
+             "restart_resync", "disconnect_offline", "p95", "renderer_wedge", "stop_latch", "escape_home")
 
 
 OVMF_DEB = "ovmf_2025.02-8+deb13u1_all.deb"
@@ -91,6 +93,26 @@ def valid_hosting(boot):
     return True
 
 
+def _hex(value, n=64):
+    return isinstance(value, str) and len(value) == n and all(c in "0123456789abcdef" for c in value)
+
+
+def valid_provenance(p, firmware) -> bool:
+    """A report is only as good as its label: source commit, dirty-tree state with the hash of the changes and of
+    the carried patch, payload and image hashes, firmware and a variant string. Missing anything fails."""
+    try:
+        if not (isinstance(p, dict) and _hex(p.get("source_commit"), 40) and isinstance(p.get("tree_dirty"), bool)
+                and _hex(p.get("payload_tar_sha256")) and _hex(p.get("image_raw_sha256"))
+                and p.get("firmware") in ("bios", "uefi") and p.get("firmware") == firmware
+                and isinstance(p.get("variant"), str) and p["variant"].strip()):
+            return False
+        if p["tree_dirty"]:
+            return _hex(p.get("tree_diff_sha256")) and _hex(p.get("carried_patch_sha256"))
+        return p.get("tree_diff_sha256") is None
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
 def create_trial(path: Path) -> dict:
     """One private overlay spans all three boots. The pristine RAW backing opens read-only."""
     img = QROOT / "usr/bin/qemu-img"
@@ -122,7 +144,7 @@ def grub_lines(console: str):
     return [l[l.index("HX_GRUB:"):].strip() for l in console.splitlines() if "HX_GRUB:" in l]
 
 
-def judge(b1, b2, b3, firmware=None) -> dict:
+def judge(b1, b2, b3, firmware=None, provenance=None) -> dict:
     """Pure verdict over the three markers (unit-tested)."""
     v = {}
 
@@ -141,6 +163,8 @@ def judge(b1, b2, b3, firmware=None) -> dict:
     v["boot1_sway_stop"] = ok(lambda: b1 and b1["sway"]["bound_mod4_escape"] and b1["sway"]["bound_xf86stop"]
                                 and b1["sway"]["stop_file"] and b1["sway"]["stop_latched"])
     v["boot1_kiosk"] = ok(lambda: b1 and b1["kiosk"].get("pass"))
+    for gate in H1A_GATES:  # one required verdict key per H1a gate; NOT_RUN, FAIL or a missing row all fail
+        v["h1a_" + gate] = ok(lambda: b1["h1a"]["rows"][gate]["status"] == "PASS" and b1["h1a"]["rows"][gate]["gate"] == gate)
     v["boot1_rauc_refuses_wrong_key"] = ok(lambda: b1 and b1["install_wrong_key"]["rc"] != 0)
     v["boot1_rauc_installs_faulty_b"] = ok(lambda: b1 and b1["install_faulty_b"]["rc"] == 0)
     ga = (b1 or {}).get("grubenv_after", {})
@@ -160,6 +184,7 @@ def judge(b1, b2, b3, firmware=None) -> dict:
         v["hosting"] = ok(lambda: valid_hosting(b1))
         v["dbos"] = ok(lambda: b1["journeys"]["health"]["dbos"] is True
                        and b3["journeys"]["health"]["dbos"] is True and valid_recovery(b1))
+        v["provenance"] = valid_provenance(provenance, firmware)  # a report without its label never passes
     v["pass"] = all(v.values())
     return v
 
@@ -205,18 +230,37 @@ def run_boots(trial, prefix, uefi, firmware):
     return boots, markers
 
 
+def provenance_block(build, firmware, raw_before):
+    pay = build.get("payload") or {}
+    prov = dict(pay.get("provenance") or {})
+    prov.update({"firmware": firmware, "image_raw_sha256": raw_before, "payload_tar_sha256": pay.get("tar_sha256"),
+                 "payload_manifest_sha256": pay.get("manifest_sha256"), "build_mode": build.get("build_mode"),
+                 "include_test_overlay": build.get("include_test_overlay"),
+                 "source_commits": pay.get("source_commits")})
+    return prov
+
+
+def h1a_warnings(b1):
+    rows = ((b1 or {}).get("h1a") or {}).get("rows") or {}
+    return [{"gate": g, "status": r.get("status"), "detail": r.get("detail")} for g, r in rows.items()
+            if isinstance(r, dict) and r.get("status") == "WARN"]
+
+
 def report(target, firmware, firmware_inputs, backing, build, raw_before, raw_after, boots, markers):
-    verdict = judge(markers.get(1), markers.get(2), markers.get(3), firmware)
+    provenance = provenance_block(build, firmware, raw_before)
+    verdict = judge(markers.get(1), markers.get(2), markers.get(3), firmware, provenance)
     evidence = {"schema": "hexgenie.focus6.kvm-evidence.v1", "checked": datetime.now(timezone.utc).isoformat(),
                 "firmware": firmware, "firmware_inputs": firmware_inputs, "backing": backing,
                 "raw": str(RAW), "raw_sha256_before_boot1": raw_before, "raw_sha256_after_trial": raw_after,
                 "build": {k: build[k] for k in
                 ("guest", "payload", "lock_sha256", "vendor_lock_sha256", "console_sha256", "wall_s")},
+                "provenance": provenance, "warnings": h1a_warnings(markers.get(1)),
                 "boots": boots, "markers": {f"boot{n}": m for n, m in markers.items()}, "verdict": verdict,
                 "c_free_gb": round(c_free_gb(), 1)}
     evidence["evidence_body_sha256"] = sha256_bytes(canonical(evidence))
     target.write_text(json.dumps(evidence, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({"verdict": verdict, "evidence": str(target), "sha256": sha256_file(target),
+    print(json.dumps({"verdict": verdict, "warnings": evidence["warnings"], "provenance": provenance,
+                      "evidence": str(target), "sha256": sha256_file(target),
                       "boots": [{k: b[k] for k in ("boot", "qemu_rc", "wall_s", "marker_found", "grub")} for b in boots]}))
     return 0 if verdict["pass"] else 1
 

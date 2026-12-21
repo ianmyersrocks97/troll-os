@@ -38,7 +38,7 @@ ROOT_MIB = 6144
 ESP_MIB = 256
 STATE_MIB = 2048
 DISK_MIB = 1 + 2 + 256 + 2 * ROOT_MIB + STATE_MIB + ESP_MIB + 3  # GPT, BIOS, BOOT, A/B, state, ESP, slack
-C_FLOOR_GB = 50
+C_FLOOR_GB = 15  # owner ruling 2026-12-21 (Ian): C: free-space floor for the OS image build is 15 GB, was 50
 
 
 def c_free_gb() -> float:

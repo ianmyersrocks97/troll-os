@@ -28,6 +28,8 @@ SKIP_DIRS = {"__pycache__", "node_modules", ".git", ".pytest_cache", ".mypy_cach
 SKIP_SUFFIX = (".pyc", ".pyo")
 EXEC_DIRS = ("usr/libexec/hexgenie/",)
 REPO_FILES = ("tools/telemetry.py",)
+# Proof-only guest scripts (entries(test=True)); the product payload never carries them.
+PROOF_GUEST_FILES = ("focus6_journeys.py", "focus6_proof.py", "h1a_kiosk_gates.py")
 VLOCK = Path(__file__).resolve().parent / "vendor-wheels.lock.json"
 
 
@@ -70,6 +72,29 @@ def git_head(root: Path) -> str:
     return git(root, "rev-parse", "HEAD").decode().strip()
 
 
+def tree_provenance(root: Path, env=None) -> dict:
+    """Which source built this payload: commit, whether the tree had uncommitted changes (and a hash of exactly
+    those changes, untracked files included), the patch the operator says was carried in (HX_PATCH_FILE) and a
+    free-text variant label (HX_VARIANT). Computed from the tree itself, never trusted from the label."""
+    import hashlib
+    env = os.environ if env is None else env
+    status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").decode("utf-8", "replace")
+    rows = sorted(e for e in status.split("\0") if e)
+    paths = sorted(e[3:] for e in rows)
+    dirty = bool(rows)
+    h = hashlib.sha256()
+    h.update(git(root, "diff", "HEAD", "--binary"))
+    for e in rows:
+        if e.startswith("?? "):
+            h.update(b"\0untracked:" + e[3:].encode() + b"\0")
+            h.update((root / e[3:]).read_bytes())
+    patch = env.get("HX_PATCH_FILE")
+    return {"source_commit": git_head(root), "tree_dirty": dirty, "dirty_paths": paths[:80],
+            "dirty_path_count": len(paths), "tree_diff_sha256": h.hexdigest() if dirty else None,
+            "carried_patch_sha256": hashlib.sha256(Path(patch).read_bytes()).hexdigest() if patch else None,
+            "variant": (env.get("HX_VARIANT") or "").strip() or None}
+
+
 def wheel_members(lock: dict, wheels: Path):
     for w in lock["wheels"]:
         blob = (wheels / w["filename"]).read_bytes()
@@ -108,7 +133,7 @@ def entries(scaffold=SCAFFOLD, hive=HIVE_SRC, html=GENESIS_HTML, overlay=OVERLAY
     if test:  # three-boot proof harness; default (product) is test=False, proof builds opt in
         for path, blob in walk(HERE / "test_overlay", ""):
             put(path, blob, "test-overlay")
-        for f in ("focus6_journeys.py", "focus6_proof.py"):
+        for f in PROOF_GUEST_FILES:
             put("usr/libexec/hexgenie/test/" + f, (GUEST / f).read_bytes(), "test-overlay")
     if vlock and vlock.exists():
         for path, blob in wheel_members(json.loads(vlock.read_text("utf-8")), wheels):
@@ -141,7 +166,8 @@ def write_tar(rows: dict, out: Path) -> dict:
         sources[s] = sources.get(s, 0) + 1
     summary = dict(tar=str(out), tar_sha256=sha256_bytes(data), files=len(rows), bytes=len(data), sources=sources,
                    manifest_sha256=sha256_bytes(canonical(manifest)),
-                   source_commits={"unified-v3": git_head(SCAFFOLD.parent), "hive-ai": git_head(HIVE_SRC.parents[1])})
+                   source_commits={"unified-v3": git_head(SCAFFOLD.parent), "hive-ai": git_head(HIVE_SRC.parents[1])},
+                   provenance=tree_provenance(SCAFFOLD.parent))
     out.with_suffix(".manifest.json").write_text(json.dumps(dict(summary=summary, files=manifest), indent=0,
                                                             sort_keys=True), encoding="utf-8")
     return summary

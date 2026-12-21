@@ -331,7 +331,9 @@ def _good_markers():
     sway = {"bound_mod4_escape": True, "bound_xf86stop": True, "stop_file": True, "stop_latched": True}
     os_ = {"codename": "trixie", "root_mount": "ro", "state_mount": "rw"}
     aa = {"coordinator_label": "hexgenie-coordinator (enforce)", "tcp_listen_host_ns": 0, "tcp_listen_coordinator_ns": 0}
-    b1 = {"pass": True, "slot": "A", "os": os_, "apparmor": aa, "journeys": {"pass": True}, "sway": sway,
+    h1a = {"rows": {g: {"gate": g, "status": "PASS", "detail": None, "measured": {}} for g in kvm_runner.H1A_GATES},
+           "summary": {"pass": len(kvm_runner.H1A_GATES), "fail": 0, "not_run": 0, "ok": True, "exit": 0}}
+    b1 = {"pass": True, "slot": "A", "os": os_, "apparmor": aa, "journeys": {"pass": True}, "sway": sway, "h1a": h1a,
           "kiosk": {"pass": True}, "install_wrong_key": {"rc": 1}, "install_faulty_b": {"rc": 0},
           "grubenv_after": {"ORDER": "B A", "B_OK": "1", "B_TRY": "0"}}
     b2 = {"pass": True, "slot": "B", "grubenv": {"B_TRY": "1"}}
@@ -356,6 +358,41 @@ def test_judge_negative(mutate):
     assert kvm_runner.judge(b1, b2, b3)["pass"] is False
 
 
+@pytest.mark.parametrize("gate", kvm_runner.H1A_GATES)
+@pytest.mark.parametrize("how", ["FAIL", "NOT_RUN", "missing_row", "wrong_gate_name", "no_h1a_block"])
+def test_judge_requires_every_h1a_gate_to_pass(gate, how):
+    b1, b2, b3 = _good_markers()
+    rows = b1["h1a"]["rows"]
+    if how in ("FAIL", "NOT_RUN"):
+        rows[gate]["status"] = how
+    elif how == "missing_row":
+        del rows[gate]
+    elif how == "wrong_gate_name":
+        rows[gate]["gate"] = "someone_else"
+    else:
+        del b1["h1a"]
+    v = kvm_runner.judge(b1, b2, b3)
+    assert v["h1a_" + gate] is False and v["pass"] is False
+    others = [v["h1a_" + g] for g in kvm_runner.H1A_GATES if g != gate]
+    assert (not any(others)) if how == "no_h1a_block" else all(others)   # only the broken gate's key flips
+
+
+def test_judge_h1a_gate_keys_match_guest_script_and_focus19_keys_stay_required():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("h1a_gates_for_judge", HERE / "guest/h1a_kiosk_gates.py")
+    gates = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gates)
+    assert tuple(gates.GATES) == tuple(kvm_runner.H1A_GATES) and len(set(gates.GATES)) == 13
+    v = kvm_runner.judge(*_good_markers())
+    assert v["pass"] is True and {"h1a_" + g for g in gates.GATES} <= set(v)
+    for legacy in ("boot1_kiosk", "boot1_sway_stop", "boot1_journeys", "boot3_pass"):  # Focus 19 checks still required
+        assert legacy in v
+        b1, b2, b3 = _good_markers()
+        b1["kiosk"] = {"pass": False}
+        b1["sway"]["stop_latched"] = False
+        assert kvm_runner.judge(b1, b2, b3)[legacy] is (legacy not in ("boot1_kiosk", "boot1_sway_stop"))
+
+
 def test_judge_missing_boot_fails():
     b1, b2, _ = _good_markers()
     assert kvm_runner.judge(b1, b2, None)["pass"] is False
@@ -373,7 +410,14 @@ def test_evidence_file_verifies():
     body = {k: v for k, v in ev.items() if k != "evidence_body_sha256"}
     assert sha256_bytes(canonical(body)) == ev["evidence_body_sha256"]
     m = ev["markers"]
-    assert kvm_runner.judge(m.get("boot1"), m.get("boot2"), m.get("boot3"), ev["firmware"]) == ev["verdict"]
+    now = kvm_runner.judge(m.get("boot1"), m.get("boot2"), m.get("boot3"), ev["firmware"], ev.get("provenance"))
+    if any(k.startswith("h1a_") for k in ev["verdict"]) and "provenance" in ev["verdict"]:
+        assert now == ev["verdict"]
+    else:  # evidence written before H1a gates or provenance existed: legacy keys verify, and it can never pass now
+        new_keys = lambda k: k.startswith("h1a_") or k == "provenance" or k == "pass"  # noqa: E731
+        legacy = {k: v for k, v in now.items() if not new_keys(k)}
+        assert legacy == {k: v for k, v in ev["verdict"].items() if not new_keys(k)}
+        assert now["pass"] is False
 
 
 def test_audit_policy_mentions_mpl_and_mellow():
@@ -458,6 +502,22 @@ def test_payload_entries_default_is_product_build():
     assert "usr/libexec/hexgenie/test/focus6_journeys.py" not in rows
     proof = payload_packager.entries(vlock=None, test=True)
     assert "usr/libexec/hexgenie/test/focus6_journeys.py" in proof and "usr/libexec/hexgenie/test/focus6_proof.py" in proof
+    # H1a gate script: proof-only. It is in the proof file list and absent from the product payload and from every overlay.
+    gate = "usr/libexec/hexgenie/test/h1a_kiosk_gates.py"
+    assert gate in proof and proof[gate][1] == "test-overlay"
+    assert proof[gate][0] == (HERE / "guest/h1a_kiosk_gates.py").read_bytes()
+    assert gate not in rows and not [p for p in rows if "h1a_kiosk_gates" in p]
+    assert set(payload_packager.PROOF_GUEST_FILES) == {"focus6_journeys.py", "focus6_proof.py", "h1a_kiosk_gates.py"}
+    assert set(proof) - set(rows) == {p for p, (_b, src) in proof.items() if src == "test-overlay"}
+    assert not [p for p, (_b, src) in rows.items() if src == "test-overlay"]
+
+
+def test_proof_flow_runs_h1a_gates_on_the_live_kiosk_before_the_self_check():
+    src = (HERE / "guest/focus6_proof.py").read_text("utf-8")
+    assert "h1a_kiosk_gates.py" in src and '"all"' in src
+    assert src.index('res["h1a"] = h1a()') < src.index('res["kiosk"] = kiosk()')  # self-check rebinds the gate socket
+    runner = (HERE / "kvm_runner.py").read_text("utf-8")
+    assert '"h1a_" + gate' in runner and "--self-check" not in runner
 
 
 def test_journeys_cover_focus78_routes():

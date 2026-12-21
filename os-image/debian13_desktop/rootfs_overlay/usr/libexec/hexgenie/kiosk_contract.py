@@ -158,6 +158,10 @@ READ_GET_QUERY = {
 # Constant isolated-world reply body. Payload never enters this string.
 REPLY_JS_BODY = "const reply = JSON.parse(replyJson); window.__hgKioskReply(reply);"
 MAX_JSON_DEPTH = 32
+# Constant isolated-world body that hands the per-document capability to the already-present adapter.
+# The capability and generation travel as call arguments (variables `cap`, `generation`), never in this text.
+INSTALL_JS_BODY = ("return (typeof window.__hgKioskInstall === 'function') "
+                   "? window.__hgKioskInstall(cap, generation) : false;")
 
 # Effects and any non-GET stay closed until H4.
 EFFECT_PATH_MARKERS = (

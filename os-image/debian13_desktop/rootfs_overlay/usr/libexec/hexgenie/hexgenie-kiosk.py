@@ -5,6 +5,9 @@ Clean-room; PyGObject, GTK and WebKitGTK are LGPL. Loads the local file only.
 Kiosk engine is WebKitGTK 2.52.6. Navigation is pinned to the exact committed URI.
 Typed native messages use window.webkit.messageHandlers.hg (and hgSway); replies
 go through the isolated-world callback. No fetch; CSP is unchanged.
+One inert adapter user script is registered before the first load (top frame, isolated world, document
+start, allow-listed to the exact page URI). kiosk_lifecycle mints a capability only at COMMITTED and hands it
+to that adapter; STARTED, load failure, process end and Super+Z recovery revoke it.
 
   hexgenie-kiosk.py               run the kiosk (Wayland, inside Sway)
   hexgenie-kiosk.py --self-check  headless-capable proof: import, build window, load page, print JSON
@@ -27,9 +30,11 @@ from kiosk_contract import (  # noqa: E402
 )
 from kiosk_gate_ipc import start_gate_socket  # noqa: E402
 from kiosk_host import CoordinatorNative, dispatch_coord, dispatch_sway, sway_ipc  # noqa: E402
+from kiosk_lifecycle import KioskLifecycle  # noqa: E402
 from kiosk_protocol import (  # noqa: E402
     DocumentSession,
     TokenStore,
+    install_call_spec,
     isolated_world_missing,
     navigation_allowed,
     reply_call_spec,
@@ -43,18 +48,11 @@ INJECT = os.path.join(HERE, "kiosk_inject.js")
 STATE_FILE = "/run/hexgenie/kiosk-state.json"
 
 
-def _read_inject(cap):
-    src = open(INJECT, encoding="utf-8").read()
-    return src.replace("__HG_CAP__", cap)
+def _read_inject():
+    return open(INJECT, encoding="utf-8").read()
 
 
-def _write_state(session, uri, loaded):
-    row = {
-        "generation": session.generation,
-        "uri": uri or "",
-        "live": bool(session.capability),
-        "loaded": bool(loaded),
-    }
+def _write_state(row):
     try:
         tmp = STATE_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
@@ -62,6 +60,11 @@ def _write_state(session, uri, loaded):
         os.replace(tmp, STATE_FILE)
     except OSError:
         pass
+
+
+def _log(text):
+    sys.stderr.write(text + "\n")
+    sys.stderr.flush()
 
 
 def _arguments_variant(GLib, arguments):
@@ -87,28 +90,77 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
     if bridge_on:
         register(BRIDGE_HANDLER)
         register(SWAY_HANDLER)
-
-    def inject_adapter(cap):
-        manager.remove_all_scripts()
-        source = _read_inject(cap)
-        frames = WebKit2.UserContentInjectedFrames.TOP_FRAME
-        when = WebKit2.UserScriptInjectionTime.START
-        script = WebKit2.UserScript.new_for_world(source, frames, when, SCRIPT_WORLD, None, None)
-        manager.add_script(script)
+        # One persistent adapter, registered BEFORE the first load_uri so it runs at document start of every
+        # load. Top frame only, isolated world, allow-listed to the exact page URI. It carries no capability.
+        manager.add_script(WebKit2.UserScript.new_for_world(
+            _read_inject(), WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START,
+            SCRIPT_WORLD, [URI], None))
 
     def reply(payload):
-        if not bridge_on:
+        if not bridge_on or payload is None:
             return
         try:
             body, arguments = reply_call_spec(payload)
             variant = _arguments_variant(GLib, arguments)
             view.call_async_javascript_function(body, -1, variant, SCRIPT_WORLD, None, None, None, None)
         except Exception as exc:
-            sys.stderr.write("kiosk reply failed: " + type(exc).__name__ + "\n")
-            sys.stderr.flush()
+            _log("kiosk reply failed: " + type(exc).__name__)
 
     def current_uri():
         return view.get_uri() or ""
+
+    class Ops:
+        """What the lifecycle needs from WebKit and the disk."""
+
+        def deliver(self, cap, generation, done):
+            body, arguments = install_call_spec(cap, generation)
+            variant = _arguments_variant(GLib, arguments)
+
+            def _finished(v, result, _data):
+                try:
+                    value = v.call_async_javascript_function_finish(result)
+                    ok = bool(value.to_boolean()) if hasattr(value, "to_boolean") else bool(value)
+                    done(ok, "" if ok else "adapter_missing")
+                except Exception as exc:
+                    done(False, type(exc).__name__)
+
+            view.call_async_javascript_function(body, -1, variant, SCRIPT_WORLD, None, None, _finished, None)
+
+        def terminate(self):
+            view.terminate_web_process()
+
+        def load(self):
+            view.load_uri(URI)
+
+        def write_state(self, row):
+            row = dict(row)
+            row["uri"] = current_uri()
+            _write_state(row)
+
+        def log(self, text):
+            _log(text)
+
+    life = KioskLifecycle(session, URI, Ops(), bridge_on=bridge_on)
+
+    def handle(handler_name, raw, uri, top_frame, coord_call):
+        """Every host message: committed/live state, exact URI, capability, generation; reply re-checked."""
+        ticket = life.ticket()
+        code = life.gate(uri, top_frame)
+        if code:
+            out = life.refuse(raw, code)
+        elif handler_name == SWAY_HANDLER:
+            out = dispatch_sway(session, raw, sway_ipc, uri=uri, top_frame=top_frame)
+        else:
+            out = dispatch_coord(session, raw, coord_call, uri=uri, top_frame=top_frame)
+        if not life.ticket_current(ticket):
+            _log("kiosk reply dropped: document changed while the request was in flight")
+            return None
+        return out
+
+    def coord_request(method, path, body):
+        if method == "RESYNC":
+            return coord.resync()
+        return coord.request(method, path, body)
 
     def on_script(handler_name):
         def _got(_manager, js_result):
@@ -119,20 +171,9 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
                     raw = val.to_json(0) if hasattr(val, "to_json") else str(val)
                 except Exception:
                     raw = None
-                uri = current_uri()
-                top = True
-                if handler_name == SWAY_HANDLER:
-                    out = dispatch_sway(session, raw, sway_ipc, uri=uri, top_frame=top)
-                else:
-                    def coord_request(method, path, body):
-                        if method == "RESYNC":
-                            return coord.resync()
-                        return coord.request(method, path, body)
-                    out = dispatch_coord(session, raw, coord_request, uri=uri, top_frame=top)
-                reply(out)
+                reply(handle(handler_name, raw, current_uri(), True, coord_request))
             except Exception as exc:
-                sys.stderr.write("kiosk callback contained: " + type(exc).__name__ + "\n")
-                sys.stderr.flush()
+                _log("kiosk callback contained: " + type(exc).__name__)
         return _got
 
     if bridge_on:
@@ -147,41 +188,39 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
                 return True
         return False
 
-    loaded = {"ok": False}
-
     def on_load(_view, event):
+        uri = current_uri()
         if event == WebKit2.LoadEvent.STARTED:
-            session.revoke()
-            manager.remove_all_scripts()
-            loaded["ok"] = False
-            _write_state(session, current_uri(), False)
+            life.on_started(uri)
+        elif event == WebKit2.LoadEvent.REDIRECTED:
+            life.on_redirected(uri)
         elif event == WebKit2.LoadEvent.COMMITTED:
-            uri = current_uri()
-            if bridge_on and navigation_allowed(uri, URI):
-                cap = session.mint(uri, top_frame=True)
-                inject_adapter(cap)
-            else:
-                session.revoke()
-            _write_state(session, uri, loaded["ok"])
+            life.on_committed(uri)
         elif event == WebKit2.LoadEvent.FINISHED:
-            loaded["ok"] = True
-            _write_state(session, current_uri(), True)
+            life.on_finished(uri)
+
+    def on_load_failed(_view, _event, failing_uri, error):
+        life.on_load_failed(failing_uri or "", getattr(error, "message", "") or "")
+        return False
+
+    def on_terminated(_view, reason):
+        life.on_process_terminated(getattr(reason, "value_nick", None) or str(reason))
 
     view.connect("decide-policy", policy)
     view.connect("load-changed", on_load)
+    view.connect("load-failed", on_load_failed)
+    view.connect("web-process-terminated", on_terminated)
     win.add(view)
     win.connect("destroy", Gtk.main_quit)
 
     def poll_reload():
+        life.tick()
         if os.path.exists(RELOAD_FLAG):
             try:
                 os.remove(RELOAD_FLAG)
             except OSError:
                 pass
-            session.recover()
-            manager.remove_all_scripts()
-            view.load_uri(URI)
-            _write_state(session, current_uri(), False)
+            life.recover()
         return True
 
     GLib.timeout_add(250, poll_reload)
@@ -193,19 +232,19 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
     def on_gate(req):
         op = req.get("op")
         if op == "ping":
-            return {"ok": True, "bridge": bridge_on, "generation": session.generation, "live": bool(session.capability)}
+            snap = life.snapshot(current_uri())
+            return {"ok": True, "bridge": bridge_on, "generation": snap["generation"], "live": snap["live"],
+                    "phase": snap["phase"], "recovering": snap["recovering"], "failure": snap["failure"],
+                    "terminate_error": snap["terminate_error"], "termination_reason": snap["termination_reason"],
+                    "overlaps_refused": snap["overlaps_refused"]}
         if op == "dispatch":
             raw = req.get("message")
             handler = req.get("handler") or BRIDGE_HANDLER
             if handler == SWAY_HANDLER:
-                out = dispatch_sway(session, raw, sway_ipc, uri=current_uri(), top_frame=True)
+                out = handle(SWAY_HANDLER, raw, current_uri(), True, None)
             else:
-                def coord_request(method, path, body):
-                    if method == "RESYNC":
-                        return coord.resync()
-                    return coord.request(method, path, body)
                 uri = req.get("uri") if isinstance(req.get("uri"), str) else current_uri()
-                out = dispatch_coord(session, raw, coord_request, uri=uri, top_frame=bool(req.get("top_frame", True)))
+                out = handle(BRIDGE_HANDLER, raw, uri, bool(req.get("top_frame", True)), coord_request)
             reply(out)
             return {"ok": True, "reply": out}
         if op == "eval":

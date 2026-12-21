@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, unquote
 
 from kiosk_contract import (
     COMMITTED_URI,
+    INSTALL_JS_BODY,
     MAX_JSON_DEPTH,
     PROTOCOL_VERSION,
     READ_GET_EXACT,
@@ -332,6 +333,13 @@ def reply_call_spec(payload: Any) -> tuple[str, dict[str, str]]:
         raise ProtocolError("malformed", "reply must be an object")
     blob = json.dumps(payload, separators=(",", ":"), ensure_ascii=True)
     return REPLY_JS_BODY, {"replyJson": blob}
+
+
+def install_call_spec(cap: str, generation: int) -> tuple[str, dict[str, str]]:
+    """Constant JS body plus arguments for delivering a fresh capability to the adapter."""
+    if not isinstance(cap, str) or not cap or type(generation) is not int or generation < 1:
+        raise ProtocolError("malformed", "install needs a capability and a positive generation")
+    return INSTALL_JS_BODY, {"cap": cap, "generation": str(generation)}
 
 
 def isolated_world_missing(manager: Any, user_script: Any, view: Any) -> list[str]:
