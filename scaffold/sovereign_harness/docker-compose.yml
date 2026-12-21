@@ -1,0 +1,29 @@
+# Optional containers for the observability pipeline and local fallback model.
+# Rules: pinned tags only (never :latest); ports published on 127.0.0.1 only.
+# Before production use, verify each tag exists and pin by digest (image@sha256:...).
+# HIVE: every service is behind the "adhoc-not-for-hive" profile, so a plain `docker compose up` starts nothing.
+# llama-server here would take :8081 (Strata's seat). Run only with `--profile adhoc-not-for-hive` and intent.
+services:
+  otel-collector:
+    profiles: ["adhoc-not-for-hive"]
+    image: otel/opentelemetry-collector-contrib:0.116.1
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./observability/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+      - ./logs/otel:/var/log/otel
+    network_mode: host  # collector itself binds 127.0.0.1 only (see config)
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+
+  llama-server:
+    profiles: ["adhoc-not-for-hive"]
+    image: ghcr.io/ggml-org/llama.cpp:server-b4719
+    command: ["-m", "/models/model.gguf", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "8192"]
+    # Container-internal bind; the only published port is loopback 8081.
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./local-llm/models:/models:ro
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]

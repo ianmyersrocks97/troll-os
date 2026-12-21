@@ -427,6 +427,7 @@ export function createCoordinatorClient({doc = globalThis.document, loc = global
     f17TeachCardsDue: deck => req(`/api/f17/teach/cards/due?deck=${encodeURIComponent(String(deck))}`),
     f17TeachCardsExport: (body = {}) => req('/api/f17/teach/cards/export', {method: 'POST', body}),
     f17TeachLessonPackage: (body = {}) => req('/api/f17/teach/lesson/package', {method: 'POST', body}),
+    sovereignHarnessStatus: () => req('/api/sovereign-harness/status'),
     appsList: () => req('/api/apps'),
     aguiSnapshot: () => req('/api/agui/snapshot'),
 

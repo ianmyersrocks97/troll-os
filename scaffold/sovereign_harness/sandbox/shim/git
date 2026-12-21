@@ -1,0 +1,3 @@
+#!/bin/sh
+# git shim used inside the agent sandbox: routes every git call through git_guard.py.
+exec python3 /harness/sandbox/git_guard.py "$@"

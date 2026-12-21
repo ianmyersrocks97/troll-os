@@ -1,0 +1,17 @@
+{
+  "name": "openai_content_filter_and_mismatch",
+  "description": "OpenAI-compatible endpoint: content_filter finish reason plus a silently swapped model.",
+  "provider": "openai",
+  "request": {
+    "model": "gpt-5.2",
+    "messages": [{"role": "user", "content": "[canary prompt redacted]"}]
+  },
+  "response": {
+    "id": "chatcmpl-fixture",
+    "object": "chat.completion",
+    "model": "gpt-5.2-mini-2026-01-10",
+    "choices": [{"index": 0, "message": {"role": "assistant", "content": null, "refusal": "I can't help with that."}, "finish_reason": "content_filter"}],
+    "usage": {"prompt_tokens": 20, "completion_tokens": 0}
+  },
+  "expect": {"must_include": ["refusal", "model_mismatch"]}
+}

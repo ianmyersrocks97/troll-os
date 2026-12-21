@@ -1,0 +1,44 @@
+# OpenTelemetry Collector config for the sovereign gateway.
+# Loopback-only receivers; tags model mismatches and refusal finish reasons.
+# Run via docker-compose.yml (pinned image tag) or a pinned otelcol-contrib binary.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4317
+      http:
+        endpoint: 127.0.0.1:4318
+
+processors:
+  batch: {}
+  transform/safeguards:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - set(attributes["sovereign.model_mismatch"], true) where attributes["gen_ai.request.model"] != nil and attributes["gen_ai.response.model"] != nil and attributes["gen_ai.request.model"] != attributes["gen_ai.response.model"]
+          - set(attributes["sovereign.refusal"], true) where IsMatch(String(attributes["gen_ai.response.finish_reasons"]), "refusal|content_filter")
+
+connectors:
+  spanmetrics:
+    dimensions:
+      - name: gen_ai.request.model
+      - name: gen_ai.response.model
+      - name: sovereign.model_mismatch
+      - name: sovereign.refusal
+
+exporters:
+  file:
+    path: /var/log/otel/spans.jsonl
+  prometheus:
+    endpoint: 127.0.0.1:8889
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/safeguards, batch]
+      exporters: [file, spanmetrics]
+    metrics:
+      receivers: [spanmetrics]
+      exporters: [prometheus]

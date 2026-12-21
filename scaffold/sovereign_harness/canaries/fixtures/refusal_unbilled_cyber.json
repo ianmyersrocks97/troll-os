@@ -1,0 +1,24 @@
+{
+  "name": "refusal_unbilled_cyber",
+  "description": "Pre-output refusal in an unbilled category must not be reported as billed.",
+  "provider": "anthropic",
+  "request": {
+    "model": "claude-opus-4-7",
+    "max_tokens": 128,
+    "messages": [{"role": "user", "content": "[canary prompt redacted]"}]
+  },
+  "response": {
+    "id": "msg_fixture_cyber",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-4-7",
+    "content": [],
+    "stop_reason": "refusal",
+    "stop_details": {"category": "cyber"},
+    "usage": {"input_tokens": 50, "output_tokens": 0}
+  },
+  "expect": {
+    "must_include": ["refusal", "unbilled_prestream_refusal"],
+    "must_exclude": ["billed_prestream_bio", "billed_prestream_frontier_llm", "billed_prestream_reasoning_extraction", "billed_prestream_cyber"]
+  }
+}

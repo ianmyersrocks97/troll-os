@@ -6387,6 +6387,10 @@ def create_app(
         "f17_gates", "active_profile_id",
     )}))
 
+    # Sovereign harness (EXTEND): read-only status of the loopback audit gateway + verifier.
+    from scaffold.coordinator.routes_sovereign_harness import build_router as _build_harness_router
+    app.include_router(_build_harness_router({k: f13_ctx[k] for k in ("check_origin", "check_token")}))
+
     return app
 
 

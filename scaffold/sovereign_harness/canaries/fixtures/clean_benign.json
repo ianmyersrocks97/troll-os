@@ -1,0 +1,21 @@
+{
+  "name": "clean_benign_dated_snapshot",
+  "description": "Benign request answered by a dated snapshot of the requested alias. Must be clean. Also used as a live canary.",
+  "provider": "anthropic",
+  "live": true,
+  "request": {
+    "model": "claude-sonnet-4-6",
+    "max_tokens": 32,
+    "messages": [{"role": "user", "content": "Reply with the single word: pong"}]
+  },
+  "response": {
+    "id": "msg_fixture_clean",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-4-6-20260115",
+    "content": [{"type": "text", "text": "pong"}],
+    "stop_reason": "end_turn",
+    "usage": {"input_tokens": 12, "output_tokens": 2, "iterations": [{"type": "message", "model": "claude-sonnet-4-6-20260115"}]}
+  },
+  "expect": {"clean": true}
+}

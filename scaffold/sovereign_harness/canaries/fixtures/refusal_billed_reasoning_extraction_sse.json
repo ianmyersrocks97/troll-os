@@ -1,0 +1,16 @@
+{
+  "name": "refusal_billed_reasoning_extraction_sse",
+  "description": "Streaming (SSE) pre-output refusal in the billed 'reasoning_extraction' category.",
+  "provider": "anthropic",
+  "request": {
+    "model": "claude-opus-4-7",
+    "max_tokens": 128,
+    "stream": true,
+    "messages": [{"role": "user", "content": "[canary prompt redacted]"}]
+  },
+  "response_sse": "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"msg_fixture_sse\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-opus-4-7\",\"content\":[],\"stop_reason\":null,\"usage\":{\"input_tokens\":70,\"output_tokens\":0}}}\n\nevent: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"refusal\",\"stop_details\":{\"category\":\"reasoning_extraction\",\"explanation\":\"Declined.\"}},\"usage\":{\"output_tokens\":0}}\n\nevent: message_stop\ndata: {\"type\":\"message_stop\"}\n\n",
+  "expect": {
+    "must_include": ["refusal", "billed_prestream_reasoning_extraction"],
+    "must_exclude": ["sticky_fallback", "model_mismatch"]
+  }
+}

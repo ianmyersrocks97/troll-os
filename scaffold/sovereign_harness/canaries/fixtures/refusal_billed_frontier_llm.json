@@ -1,0 +1,24 @@
+{
+  "name": "refusal_billed_frontier_llm",
+  "description": "Pre-output refusal in the billed 'frontier_llm' category.",
+  "provider": "anthropic",
+  "request": {
+    "model": "claude-opus-4-7",
+    "max_tokens": 128,
+    "messages": [{"role": "user", "content": "[canary prompt redacted]"}]
+  },
+  "response": {
+    "id": "msg_fixture_frontier",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-4-7",
+    "content": [],
+    "stop_reason": "refusal",
+    "stop_details": {"category": "frontier_llm", "explanation": "Declined."},
+    "usage": {"input_tokens": 90, "output_tokens": 0}
+  },
+  "expect": {
+    "must_include": ["refusal", "billed_prestream_frontier_llm"],
+    "must_exclude": ["fallback_credit_token", "fallback_has_prefill_claim", "unbilled_prestream_refusal"]
+  }
+}

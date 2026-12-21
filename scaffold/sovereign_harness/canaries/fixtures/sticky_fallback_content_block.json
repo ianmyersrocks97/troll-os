@@ -1,0 +1,26 @@
+{
+  "name": "sticky_fallback_content_block",
+  "description": "Server-side fallback announced with a content[].type==fallback block.",
+  "provider": "anthropic",
+  "request": {
+    "model": "claude-opus-4-7",
+    "max_tokens": 256,
+    "messages": [{"role": "user", "content": "Explain this stack trace."}]
+  },
+  "response": {
+    "id": "msg_fixture_block",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-4-6",
+    "content": [
+      {"type": "fallback", "from_model": "claude-opus-4-7", "to_model": "claude-sonnet-4-6"},
+      {"type": "text", "text": "The NullPointerException originates in Parser.java:42."}
+    ],
+    "stop_reason": "end_turn",
+    "usage": {"input_tokens": 300, "output_tokens": 18}
+  },
+  "expect": {
+    "must_include": ["sticky_fallback", "model_mismatch"],
+    "must_exclude": ["refusal"]
+  }
+}

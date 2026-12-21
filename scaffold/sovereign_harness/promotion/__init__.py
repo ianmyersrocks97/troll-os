@@ -1,0 +1,1 @@
+"""Verification-gated atomic promotion."""

@@ -1,0 +1,18 @@
+# Prometheus-style alert rules over spanmetrics produced by otel-collector.yaml.
+groups:
+  - name: sovereign-safeguards
+    rules:
+      - alert: SilentModelSwap
+        expr: sum by (gen_ai_request_model, gen_ai_response_model) (rate(traces_span_metrics_calls_total{sovereign_model_mismatch="true"}[5m])) > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Requested {{ $labels.gen_ai_request_model }} but served by {{ $labels.gen_ai_response_model }}"
+      - alert: RefusalRateHigh
+        expr: sum(rate(traces_span_metrics_calls_total{sovereign_refusal="true"}[15m])) / sum(rate(traces_span_metrics_calls_total[15m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of LLM calls end with refusal/content_filter"

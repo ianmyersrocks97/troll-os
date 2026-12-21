@@ -1,0 +1,40 @@
+{
+  "_comment": "Loopback-only gateway. Secrets come from environment variables named by api_key_env, or from the gitignored ../secrets/keys.json. Never put keys in this file.",
+  "listen": {"host": "127.0.0.1", "port": 8787},
+  "upstreams": {
+    "anthropic": {
+      "kind": "anthropic",
+      "base_url": "https://api.anthropic.com",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "anthropic_version": "2023-06-01",
+      "timeout_s": 120
+    },
+    "openai": {
+      "kind": "openai",
+      "base_url": "https://api.openai.com",
+      "api_key_env": "OPENAI_API_KEY",
+      "timeout_s": 120
+    },
+    "local": {
+      "kind": "openai",
+      "base_url": "http://127.0.0.1:8081",
+      "api_key_env": null,
+      "model": "local-fallback",
+      "timeout_s": 300
+    }
+  },
+  "routes": {
+    "/v1/messages": "anthropic",
+    "/v1/chat/completions": "openai"
+  },
+  "fallback": {
+    "enabled": true,
+    "upstream": "local",
+    "on": ["refusal", "upstream_error"]
+  },
+  "model_aliases": {},
+  "telemetry": {"path": "../logs/telemetry.jsonl", "log_bodies": false},
+  "secrets_file": "../secrets/keys.json",
+  "auth": {"token_env": "SOVEREIGN_GATEWAY_TOKEN", "required": false},
+  "max_request_bytes": 8388608
+}

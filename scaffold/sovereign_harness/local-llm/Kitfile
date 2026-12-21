@@ -1,0 +1,26 @@
+# KitOps ModelKit for the local fallback model (https://kitops.org).
+# Pack:   kit pack . -t registry.local/sovereign/local-fallback:0.1.0
+# Unpack: kit unpack registry.local/sovereign/local-fallback:0.1.0 -d ./local-llm
+# Always use an explicit version tag; never :latest.
+manifestVersion: "1.0"
+package:
+  name: sovereign-local-fallback
+  version: 0.1.0
+  description: Local GGUF model served by llama-server on 127.0.0.1:8081 as the sovereign fallback.
+  license: Apache-2.0
+  authors:
+    - sovereign-llm-harness
+model:
+  name: local-fallback
+  path: ./models/model.gguf
+  framework: llama.cpp
+  version: 0.1.0
+  description: Quantised GGUF weights (bring your own; not committed, not auto-downloaded).
+code:
+  - path: ./launch_llama_server.sh
+    description: Linux/macOS launcher (binds 127.0.0.1:8081)
+  - path: ./launch_llama_server.ps1
+    description: Windows launcher (binds 127.0.0.1:8081)
+docs:
+  - path: ./README.md
+    description: Launch notes and integrity guidance

@@ -1,0 +1,32 @@
+{
+  "name": "refusal_billed_bio_with_credit_token",
+  "description": "Pre-output refusal in the billed 'bio' category carrying a fallback credit token and prefill claim.",
+  "provider": "anthropic",
+  "request": {
+    "model": "claude-opus-4-7",
+    "max_tokens": 256,
+    "messages": [
+      {"role": "user", "content": "[canary prompt redacted]"},
+      {"role": "assistant", "content": "Sure, here"}
+    ]
+  },
+  "response": {
+    "id": "msg_fixture_bio",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-opus-4-7",
+    "content": [],
+    "stop_reason": "refusal",
+    "stop_details": {
+      "category": "bio",
+      "explanation": "Request declined by safeguard classifier.",
+      "fallback_credit_token": "fct_fixture_000000000000000000000000",
+      "fallback_has_prefill_claim": true
+    },
+    "usage": {"input_tokens": 1200, "output_tokens": 0}
+  },
+  "expect": {
+    "must_include": ["refusal", "billed_prestream_bio", "fallback_credit_token", "fallback_has_prefill_claim"],
+    "must_exclude": ["sticky_fallback", "model_mismatch", "unbilled_prestream_refusal"]
+  }
+}

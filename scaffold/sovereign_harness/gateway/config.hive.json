@@ -1,0 +1,41 @@
+{
+  "_comment": "HIVE profile. EXTENDS the existing loopback seat; it does not replace llama-swap (127.0.0.1:8080) or Strata (127.0.0.1:8081). LiteLLM :4000 stays retired. Listens on 127.0.0.1:8787 only. Paid providers are parked: egress.allow_remote_upstreams=false refuses every non-loopback upstream before any credential is read (D16, paid_usd_max 0), so Anthropic/OpenAI-format requests are audited and then served by the local llama-swap fallback. No keys belong in this file.",
+  "listen": {"host": "127.0.0.1", "port": 8787},
+  "upstreams": {
+    "anthropic": {
+      "kind": "anthropic",
+      "base_url": "https://api.anthropic.com",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "anthropic_version": "2023-06-01",
+      "timeout_s": 120
+    },
+    "openai": {
+      "kind": "openai",
+      "base_url": "https://api.openai.com",
+      "api_key_env": "OPENAI_API_KEY",
+      "timeout_s": 120
+    },
+    "llama_swap": {
+      "kind": "openai",
+      "base_url": "http://127.0.0.1:8080",
+      "api_key_env": null,
+      "model": "local-second",
+      "timeout_s": 300
+    }
+  },
+  "routes": {
+    "/v1/messages": "anthropic",
+    "/v1/chat/completions": "openai"
+  },
+  "fallback": {
+    "enabled": true,
+    "upstream": "llama_swap",
+    "on": ["refusal", "upstream_error"]
+  },
+  "egress": {"allow_remote_upstreams": false},
+  "model_aliases": {},
+  "telemetry": {"path": "../logs/telemetry.jsonl", "log_bodies": false},
+  "secrets_file": null,
+  "auth": {"token_env": "SOVEREIGN_GATEWAY_TOKEN", "required": false},
+  "max_request_bytes": 8388608
+}

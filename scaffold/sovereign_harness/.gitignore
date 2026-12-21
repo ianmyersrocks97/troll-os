@@ -1,0 +1,45 @@
+# Secrets: never commit
+secrets/*
+!secrets/keys.example.json
+.env
+.env.*
+*.pem
+*.key
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Python caches / tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Runtime output
+logs/
+reports/
+*.jsonl
+
+# Model weights (multi-GB; bring your own)
+local-llm/models/*
+!local-llm/models/.gitkeep
+*.gguf
+*.safetensors
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# HIVE vendoring: never commit verifier/test output
+junit*.xml
+verify_receipt.json
