@@ -1,0 +1,25 @@
+{
+  "f": "S1",
+  "t": "C2",
+  "op": "ED",
+  "m": "ec",
+  "s": "ok",
+  "g": "fix router context overflow",
+  "p": [
+    "IN «0» «1»",
+    "LK «2»",
+    "NO edit signer",
+    "LM 32K",
+    "ED «0» fix overflow",
+    "TS «3»",
+    "RQ all tests pass",
+    "PF paste exit code and hash",
+    "UN→CL E3"
+  ],
+  "d": [
+    {"k": "path", "v": "src/router.ts"},
+    {"k": "span", "v": "L42-L98"},
+    {"k": "path", "v": "src/signer.ts"},
+    {"k": "cmd", "v": "pnpm test"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "f": "S1",
+  "t": "C2",
+  "op": "改",
+  "m": "zc",
+  "s": "ok",
+  "g": "UNUSED Hanzi-mode fixture: parses, never enabled",
+  "p": [
+    "查 «0»",
+    "改 «0» 修溢出",
+    "疑→唤 E3"
+  ],
+  "d": [
+    {"k": "path", "v": "src/router.ts"}
+  ]
+}

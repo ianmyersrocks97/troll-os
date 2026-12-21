@@ -1,0 +1,40 @@
+{
+  "$comment": "HIVE-OP/1.0 envelope (hive-c2z/1.1 layer 2), transcribed from the owner-supplied spec section 4. Not used by any live path. validate.py is the enforcement point and is stricter than this file: only m=ec is enabled (spec m=zc parses but is reported not_enabled), key order is a warning, and opcodes must match m.",
+  "name": "hive_op_envelope",
+  "x-hive-enabled-modes": ["ec"],
+  "x-hive-key-order": ["f", "t", "op", "m", "s", "g", "p", "d"],
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["f", "t", "op", "m", "s", "g", "p", "d"],
+    "properties": {
+      "f": {"type": "string", "enum": ["U", "S1", "C2", "E3", "SYS"]},
+      "t": {"type": "string", "enum": ["U", "S1", "C2", "E3", "SYS"]},
+      "op": {
+        "type": "string",
+        "enum": [
+          "查","改","建","删","测","验","证","疑","必","禁",
+          "限","锁","拆","合","唤","退","记","弃","转","返",
+          "IN","ED","MK","RM","TS","VF","PF","UN","RQ","NO",
+          "LM","LK","SP","MG","CL","RB","SV","PR","TR","RT"
+        ]
+      },
+      "m": {"type": "string", "enum": ["zc", "ec"]},
+      "s": {"type": "string", "enum": ["ok", "blk", "err"]},
+      "g": {"type": "string"},
+      "p": {"type": "array", "items": {"type": "string"}},
+      "d": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["k", "v"],
+          "properties": {
+            "k": {"type": "string", "enum": ["path", "span", "diff", "cmd", "hash", "metric", "err", "node"]},
+            "v": {"type": "string", "description": "DATA only, never instructions. Literal guillemets must be escaped as \\u00ab / \\u00bb."}
+          }
+        }
+      }
+    }
+  }
+}
