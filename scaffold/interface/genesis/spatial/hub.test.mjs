@@ -6,7 +6,7 @@ import {test} from 'node:test'
 import {offlineWorld, WORLD_EDITIONS, WORLD_THEMES} from './world.mjs'
 import {placeMarkers} from './navigation.mjs'
 import {parseScene, TRUTH} from './scene.mjs'
-import {COMMANDS, HUB, PANELS, PANEL_TRUTH, SCENE_TRUTH, commandProblems, hubRects, intersects, panelTruths,
+import {COMMANDS, HUB, PANELS, PANEL_TRUTH, SCENE_TRUTH, commandProblems, godPlacement, hubRects, intersects, panelTruths,
   plainCommandIds, plainList} from './hub.mjs'
 import {CADENCE, POSE_MS, cadenceFor, createActorClock} from './actor-clock.mjs'
 
@@ -107,6 +107,25 @@ check('geometry: the two required viewports keep the full-size god slice', () =>
     const {godSlice} = hubRects(w, h)
     assert.deepEqual([godSlice.w, godSlice.h], [HUB.godSlice.w, HUB.godSlice.h], `${w}x${h}`)
   }
+})
+check('geometry: godPlacement is inside the theatre, clear of the band, every box and the hub; null when nothing is clear', () => {
+  const boxes = [{x: 140, y: 80, w: 44, h: 44}, {x: 20, y: 90, w: 60, h: 44}, {x: 140, y: 160, w: 44, h: 44}, {x: 240, y: 90, w: 60, h: 44}]
+  const at = godPlacement(338, 221, boxes)
+  assert.ok(at && at.w <= 169 && at.h <= 110.5, JSON.stringify(at))
+  const {reading} = hubRects(338, 221)
+  assert.equal(intersects(at, reading), false)
+  assert.ok(at.x >= 0 && at.y >= 0 && at.x + at.w <= 338 && at.y + at.h <= 221)
+  for (const b of [...boxes, {x: 141, y: 82.5, w: 56, h: 56}]) assert.equal(intersects(at, b), false, JSON.stringify(b))
+  assert.deepEqual(godPlacement(904, 378, []), {x: 736, y: 250, w: 160, h: 120}, 'an empty stage keeps the full-size bottom-right slice')
+  assert.equal(godPlacement(338, 221, [{x: 0, y: 0, w: 338, h: 221}]), null)
+})
+check('geometry: godPlacement is null for a non-finite or non-positive stage, and for any non-finite box (never a NaN rectangle)', () => {
+  for (const bad of [NaN, Infinity, -Infinity, -5, 0]) {
+    assert.equal(godPlacement(bad, 221, []), null, 'w=' + bad)
+    assert.equal(godPlacement(338, bad, []), null, 'h=' + bad)
+  }
+  for (const b of [{x: NaN, y: 10, w: 44, h: 44}, {x: 10, y: NaN, w: 44, h: 44}, {x: 10, y: 10, w: NaN, h: 44}, {x: 10, y: 10, w: 44, h: Infinity}])
+    assert.equal(godPlacement(338, 221, [b]), null, JSON.stringify(b))
 })
 check('geometry: markers placed with the band as their floor never enter it', () => {
   const items = [{point: [.5, .02], w: 90, h: 44}, {point: [.52, .04], w: 90, h: 44}, {point: [.1, .0], w: 120, h: 44},

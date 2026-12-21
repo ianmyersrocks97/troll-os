@@ -15,7 +15,7 @@ import {createInputStream} from './input.mjs'
 import * as THREE from 'spatial-three'
 import {GLTFLoader} from 'spatial-loader'
 import {createGodMount,packTemplateId,templatePackBytes} from './god-mount.mjs'
-import {plainList,panelTruths,hubRects,HUB,PANEL_TRUTH} from './hub.mjs'
+import {plainList,panelTruths,hubRects,godPlacement,nodeBox,HUB,PANEL_TRUTH} from './hub.mjs'
 
 const pad=i=>String(i).padStart(2,'0')
 const text=(s,cls='')=>el('span',{className:cls},s)
@@ -795,7 +795,11 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     uiDirty=false;uiKey=key;uiPasses++
     const measured=labels.map(b=>({point:anchors[b.dataset.anchor]||[.5,.5],w:b.offsetWidth,h:b.offsetHeight}))
     const layout=placeMarkers(measured,w,h,hubRects(w,h).reading.h)
-    labels.forEach((b,i)=>{b.style.left=layout[i].x+'px';b.style.top=layout[i].y+'px'})
+    labels.forEach((b,i)=>{b.style.left=layout[i].x+'px';b.style.top=layout[i].y+'px';b.dataset.at=measured[i].point.map(n=>n.toFixed(4))})
+    // The god slice takes the first corner no marker needs (hub.mjs godPlacement); none free: it is hidden, its label stays.
+    const at=godPlacement(w,h,[...layout.map(p=>({x:p.x-p.hw,y:p.y-p.hh,w:2*p.hw,h:2*p.hh})),...measured.map(m=>nodeBox(m.point,w,h))])
+    R.godHost.dataset.fit=at?'yes':'no'
+    if(at)Object.assign(R.godHost.style,{right:'auto',bottom:'auto',left:at.x+'px',top:at.y+'px',width:at.w+'px',height:at.h+'px'})
   }
   return {open,close,reset,refresh,style,overview,jump,
     input:(source,kind,value,confidence)=>input?.push(source,kind,value,confidence)??null,

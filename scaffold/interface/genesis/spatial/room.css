@@ -344,3 +344,8 @@ html[data-hg-contrast=high] #homeRoom .roomBeacon span:last-child {color:#fff;ba
 #homeRoom .roomTruth {font-size:.73em;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
 #homeRoom .roomTruth[data-panel-truth=live] {color:#9fe3b0}
 #homeRoom .roomTruth[data-panel-truth=unavailable] {color:#ffae8d}
+
+/* H1c polish: no clear corner for the slice at this size: hide the picture, keep its label. */
+#homeRoom #godSlice[data-fit=no] {display:none}
+/* The scene name is a button; its truth word follows it inline and needs a gap. */
+#homeRoom .roomFilmText .roomTruth {margin-inline-start:.9em;display:inline-block}

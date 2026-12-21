@@ -83,6 +83,7 @@ export const HUB = freeze({
   labelMaxWidth,                              // god label, fraction of the theatre width
   // The two overlay boxes are styled from this spec, so the CSS cannot drift from it.
   css: freeze({
+    // left/top/width/height are set per layout by the room (godPlacement); these are the first-paint defaults.
     godHost: `position:absolute;right:${inset}px;bottom:${inset}px;width:${godSlice.w}px;height:${godSlice.h}px;` +
       `max-width:calc(100% - ${2 * inset}px);z-index:4;pointer-events:none`,
     godLabel: `position:absolute;left:${inset}px;top:${inset}px;z-index:4;max-width:${labelMaxWidth * 100}%;` +
@@ -102,6 +103,39 @@ export function hubRects(w, h) {
     ? {x: w - HUB.inset - gw, y: h - HUB.inset - gh, w: gw, h: gh}
     : null
   return {reading, godSlice, label: {x: HUB.inset, y: HUB.inset, w: Math.min(w - 2 * HUB.inset, Math.round(w * HUB.labelMaxWidth)), h: band - HUB.inset}}
+}
+
+/**
+ * Where the god slice goes in a theatre of w x h, given the marker boxes ({x,y,w,h})
+ * the room has already laid out (markers and node boxes); the stage-centre hub is added here. Largest of the full 160x120, then 3/4 and 1/2 of it
+ * (never over half the theatre's width or height), in the first corner that is clear:
+ * bottom-right, bottom-left, top-right, top-left below the reading band, each `inset`
+ * from the edge and `gap` from every marker. Null when no corner is clear: the room then
+ * collapses the slice to its labelled chip.
+ */
+const godScales = freeze([1, .75, .5]), godGap = 4
+/** The 44px touch box of a tree node at point [fx, fy] (fractions of the theatre). */
+export const nodeBox = ([fx, fy], w, h) => ({x: fx * w - 22, y: fy * h - 22, w: 44, h: 44})
+export function godPlacement(w, h, boxes) {
+  // A stage that is not finite and positive has no placement. A box with any non-finite field
+  // cannot be tested (NaN compares false, so it would never collide): it blocks the slice, so null.
+  if (!(Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0)) return null
+  if (boxes.some(b => !(Number.isFinite(b.x) && Number.isFinite(b.y) && Number.isFinite(b.w) && Number.isFinite(b.h)))) return null
+  const {reading} = hubRects(w, h)
+  boxes = [...boxes, {x: w / 2 - 28, y: h / 2 - 28, w: 56, h: 56}]    // the hub: stage centre
+  const top = reading.y + reading.h + HUB.inset
+  for (const s of godScales) {
+    const gw = Math.round(HUB.godSlice.w * s), gh = Math.round(HUB.godSlice.h * s)
+    if (gw > w / 2 || gh > h / 2) continue
+    const right = w - HUB.inset - gw, bottom = h - HUB.inset - gh
+    for (const [x, y] of [[right, bottom], [HUB.inset, bottom], [right, top], [HUB.inset, top]]) {
+      const r = {x, y, w: gw, h: gh}
+      if (y < top || y > bottom) continue
+      const grown = {x: x - godGap, y: y - godGap, w: gw + 2 * godGap, h: gh + 2 * godGap}
+      if (!boxes.some(b => intersects(grown, b))) return r
+    }
+  }
+  return null
 }
 
 // ---- Command equivalence ----------------------------------------------------------------

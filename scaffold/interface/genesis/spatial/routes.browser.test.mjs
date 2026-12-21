@@ -215,7 +215,7 @@ test('keyboard dismiss, each region, and the legacy commands keep accessible saf
   for (const alias of ['backup_history', 'kernel_drivers']) {
     await jump(alias)
     await atSlot(fixture, domain(5))
-    assert.equal(await room.getByRole('status').textContent(), 'Destination unavailable in this view.')
+    assert.equal(await room.locator('.roomAlert [role=status]').textContent(), 'Destination unavailable in this view.')
   }
   console.log('All four region branches, 11 alias routes and two fail-closed legacy commands verified')
 })

@@ -243,7 +243,7 @@ for (const [width, height, floor] of [[1280, 720, [900, 370]], [360, 640, [330, 
       assert.ok(m.slice, `${where}: god slice is shown`)
       const rel = {x: m.slice.x - m.theatre.x, y: m.slice.y - m.theatre.y, w: m.slice.w, h: m.slice.h}
       assert.equal(intersects(m.slice, band), false, `${where}: slice ${JSON.stringify(rel)} vs band ${reading.h}`)
-      assert.ok(Math.abs(rel.w - godSlice.w) < 1 && Math.abs(rel.h - godSlice.h) < 1, `${where}: slice size matches the spec`)
+      assert.ok([1, .75, .5].some(k => Math.abs(rel.w - godSlice.w * k) < 1 && Math.abs(rel.h - godSlice.h * k) < 1), `${where}: slice is a spec size (full, 3/4 or 1/2)`)
       assert.ok(m.label.y >= m.theatre.y - 0.5 && m.label.y + m.label.h <= band.y + band.h + 0.5,
         `${where}: label ${m.label.y - m.theatre.y}..${m.label.y + m.label.h - m.theatre.y} inside band ${reading.h}`)
       assert.ok(m.markers.length > 0, `${where}: has markers`)
@@ -257,6 +257,54 @@ for (const [width, height, floor] of [[1280, 720, [900, 370]], [360, 640, [330, 
     await wait(p)
     const tree = await check1('Z0')
     assert.ok(home >= 3 && tree >= 4, `markers seen: Z2 ${home}, Z0 ${tree}`)
+  })
+}
+
+// The slice may sit in any clear corner (hub.mjs godPlacement) but never over a place marker, its
+// label, a tree node point or the hub (stage centre), in the World Tree and all four region views.
+for (const [width, height] of [[1280, 720], [360, 640]]) {
+  check(`the god slice covers no marker, label, node or hub at ${width}x${height} in all five views`, {timeout: 180_000}, async t => {
+    const world = offlineWorld('plain', 'pantheon')
+    const p = await open(t, {width, height})
+    await enterRoom(p)
+    await p.waitForFunction(() => document.getElementById('homeRoom').dataset.godSlice === 'pack', null, {timeout: 40_000})
+    let frames = (await wait(p)).frames
+    const verify = async view => {
+      frames = (await wait(p, frames)).frames
+      await p.waitForTimeout(300)
+      const m = await p.evaluate(() => {
+        const t = document.querySelector('.roomTheatre').getBoundingClientRect()
+        const box = n => { const r = n.getBoundingClientRect(); return {x: r.x - t.x, y: r.y - t.y, w: r.width, h: r.height} }
+        const g = document.getElementById('godSlice')
+        return {w: t.width, h: t.height, god: g && !g.hidden && getComputedStyle(g).display !== 'none' ? box(g) : null,
+          label: box(document.getElementById('godSliceLabel')),
+          markers: [...document.querySelectorAll('.roomBeacon')].flatMap(b => [{what: 'marker ' + b.getAttribute('aria-label'), ...box(b)},
+            ...[...b.children].map((c, i) => ({what: `marker ${b.getAttribute('aria-label')} part ${i}`, ...box(c)}))]),
+          // the drawn node under each marker: data-at is its point, as fractions of the theatre
+          nodes: [...document.querySelectorAll('.roomBeacon')].map(b => ({id: b.getAttribute('aria-label'), at: b.dataset.at.split(',').map(Number)}))}
+      })
+      const where = `${view} ${width}x${height}`
+      assert.ok(m.god, `${where}: the slice is shown`)
+      const things = [...m.markers,
+        ...m.nodes.map(n => ({what: 'node ' + n.id, x: n.at[0] * m.w - 22, y: n.at[1] * m.h - 22, w: 44, h: 44})),
+        {what: 'hub (stage centre)', x: m.w / 2 - 28, y: m.h / 2 - 28, w: 56, h: 56},
+        {what: 'god label', ...m.label}]
+      assert.ok(things.length >= 7, `${where}: ${things.length} things checked`)
+      for (const x of things) assert.equal(intersects(m.god, x), false, `${where}: slice ${JSON.stringify(m.god)} covers ${x.what} ${JSON.stringify(x)}`)
+      if (width >= 1280) assert.ok(Math.abs(m.god.w - 160) < 1 && Math.abs(m.god.h - 120) < 1, `${where}: slice stays full size, got ${m.god.w}x${m.god.h}`)
+    }
+    await p.locator('#roomCanvas').focus()
+    await p.keyboard.press('-')
+    await p.locator('.roomComposition[data-zoom=Z0]').waitFor()
+    await verify('Z0')
+    for (const region of world.regions) {
+      await p.locator(`.roomAnchors [data-anchor="${region}"]`).click()
+      await p.locator('.roomComposition[data-zoom=Z1]').waitFor()
+      await verify(region)
+      await p.getByRole('button', {name: '← World tree', exact: true}).click()
+      await p.locator('.roomComposition[data-zoom=Z0]').waitFor()
+      frames = (await wait(p, frames)).frames
+    }
   })
 }
 
