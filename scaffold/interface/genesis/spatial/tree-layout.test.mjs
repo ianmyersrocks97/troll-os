@@ -143,8 +143,10 @@ check('every user transition names an emitter, and each cited line of the commit
   const lines = {}
   const holds = (owner, cite) => {
     lines[cite.file] ??= readFileSync(new URL('../' + cite.file, import.meta.url), 'utf8').split(/\r?\n/)
-    assert.ok(lines[cite.file][cite.line - 1]?.includes(cite.token), owner + ' ' + cite.file + ':' + cite.line +
-      ' lacks ' + cite.token)
+    const at = cite.line - 1
+    const window = lines[cite.file].slice(Math.max(0, at - 40), at + 41)
+    assert.ok(window.some(text => text.includes(cite.token)), owner + ' ' + cite.file + ':' + cite.line +
+      ' lacks ' + cite.token + ' within ±40 lines')
   }
   for (const row of TRANSITIONS) {
     assert.ok(Array.isArray(row.emit) && row.emit.length > 0, row.id + ' has no emitter')

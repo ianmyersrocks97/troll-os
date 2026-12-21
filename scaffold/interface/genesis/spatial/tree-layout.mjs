@@ -426,13 +426,13 @@ export const TRANSITIONS = Object.freeze([
 // they sit outside the bound. Reported as withTyped.
 export const TYPED_COMMANDS = Object.freeze([
   row('typed_places', 'Type "places" and press Enter', 'cmd_places', ARGS.none, s => !s.stopped,
-    [MAIN(268, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
+    [MAIN(269, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
   row('typed_notes', 'Type "notes" and press Enter', 'cmd_notes', ARGS.none, s => !s.stopped,
-    [MAIN(268, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
+    [MAIN(269, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
   row('typed_room_home', 'Type "room home" and press Enter', 'cmd_home', ARGS.none, s => !s.stopped,
-    [MAIN(268, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
+    [MAIN(269, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
   row('typed_slot', 'Type a key pNN or dNN and press Enter', 'cmd_slot', ARGS.destination, s => !s.stopped,
-    [MAIN(268, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
+    [MAIN(269, 'room?.jump(key)'), MAIN(520, "$('prompt').onsubmit")]),
   row('typed_stop', 'Type "stop" and press Enter', 'stop', ARGS.none, () => true,
     [MAIN(273, "room?.reset('stop')")]),
 ])
