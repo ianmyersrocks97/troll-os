@@ -340,3 +340,7 @@ html[data-hg-contrast=high] #homeRoom .roomBeacon span:last-child {color:#fff;ba
   #surface #homeRoom .roomFilm .roomPreview {display:none}
   #homeRoom .roomKnobs .line {flex-wrap:wrap}
 }
+/* H1c: every panel states whether it shows live, fixture or unavailable content. */
+#homeRoom .roomTruth {font-size:.73em;letter-spacing:.08em;color:var(--muted);white-space:nowrap}
+#homeRoom .roomTruth[data-panel-truth=live] {color:#9fe3b0}
+#homeRoom .roomTruth[data-panel-truth=unavailable] {color:#ffae8d}

@@ -40,7 +40,7 @@ function labelFor(reason) {
 
 export function createGodMount({
   host, labelEl, view, THREE, GLTFLoader,
-  createSlice = createGodSlice, log = () => {},
+  createSlice = createGodSlice, log = () => {}, onState = () => {},
 } = {}) {
   let current = null, token = 0
   const state = {path: 'fallback', source: 'none', reason: '', label: FALLBACK_LABEL}
@@ -52,6 +52,7 @@ export function createGodMount({
       labelEl.textContent = text
     }
     if (view) view.dataset.godSlice = mode
+    onState(state)
   }
 
   function dropSlice() {

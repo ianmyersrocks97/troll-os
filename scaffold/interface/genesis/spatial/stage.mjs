@@ -5,6 +5,7 @@ import {drawRelief} from './relief.mjs'
 import {drawReel} from './scene-reel.mjs'
 import {drawLinks} from './navigation.mjs'
 import {createSpace} from './space.mjs'
+import {createActorClock,cadenceFor,POSE_MS} from './actor-clock.mjs'
 
 const clamp=x=>Math.max(-1,Math.min(1,x))
 // Leave time for the last glyph pass and display scheduling within the
@@ -13,7 +14,8 @@ const travelMs=265
 export function createStage(canvas,read,report){
   const press=createPress(canvas)
   let space=null, raf=0, frames=0, dead=false, lost=false, failed=false
-  let drag=null, reset=null, suspended=false, epoch=0, entering=0, poseUntil=0
+  let drag=null, reset=null, suspended=false, entering=0
+  const actor=createActorClock()
   let previous=0,beatTimer=0,spin=null
   const tilt={x:0,y:0}
   let display=null,dragged=false
@@ -38,7 +40,7 @@ export function createStage(canvas,read,report){
     const box=canvas.getBoundingClientRect()
     if(box.width<1||box.height<1)return
     const start=performance.now(),s=read(),graph=s.nodes
-    if(s.reduced||s.calm||s.stopped){entering=0;reset=null;poseUntil=0;spin=null}
+    if(s.reduced||s.calm||s.stopped){entering=0;reset=null;actor.stop();spin=null}
     clearTimeout(beatTimer);beatTimer=0
     const entrance=entering?Math.pow(Math.max(0,1-Math.max(0,now-entering)/travelMs),2):0
     if(entrance>0)invalidate()
@@ -73,13 +75,14 @@ export function createStage(canvas,read,report){
       else spin=null
     }
     const view={...s,turn,entrance,style:actual,aspect:box.width/box.height}
-    const elapsed=Math.max(0,now-epoch)
-    const cadence=actual==='3D'?12:10
-    const beat=Math.floor(elapsed*cadence/1000)
-    if((actual==='3D'||actual==='2.5D')&&now<poseUntil){
+    const cadence=cadenceFor(actual)
+    const beat=actor.beat(now,cadence)
+    if((actual==='3D'||actual==='2.5D')&&actor.active(now)){
       // Wake only for a new actor exposure. Camera and buttons are never
-      // quantized to this clock and may invalidate us at any time.
-      beatTimer=setTimeout(()=>{beatTimer=0;invalidate()},Math.max(4,epoch+(beat+1)*1000/cadence-performance.now()))
+      // quantized to this clock and may invalidate us at any time. Past the
+      // pose window the clock returns no delay and nothing is scheduled.
+      const wait=actor.delay(performance.now(),cadence)
+      if(wait!==null)beatTimer=setTimeout(()=>{beatTimer=0;invalidate()},wait)
       if(actual==='2.5D'){
         view.heldPose=beat===0?previous:beat===1&&s.emotion!==0?0:s.emotion
         view.lift=[3,6,-9,-4,1,0][beat]??0
@@ -94,7 +97,7 @@ export function createStage(canvas,read,report){
     let anchors,source='illustration',triangles=0,drawCalls=0
     if(actual==='3D'){
       try{
-        const poseSeconds=s.reduced||s.calm||s.stopped?0:Math.floor(Math.min(elapsed,750)*.012)/12
+        const poseSeconds=s.reduced||s.calm||s.stopped?0:actor.seconds(now)
         const result=space.render(c,view,angle,graph,poseSeconds)
         ;({anchors,source,triangles,drawCalls}=result)
         if(source==='local-fallback')reason='Local sculpture · pack unavailable'
@@ -140,7 +143,7 @@ export function createStage(canvas,read,report){
     suspended=true
     if(raf)cancelAnimationFrame(raf)
     clearTimeout(beatTimer);beatTimer=0
-    raf=0;drag=null;reset=spin=null;entering=poseUntil=0
+    raf=0;drag=null;reset=spin=null;entering=0;actor.stop()
   }
   function resume(){suspended=false;invalidate()}
   function canMove(){
@@ -229,8 +232,8 @@ export function createStage(canvas,read,report){
     beginPose(from){
       const s=read()
       previous=from
-      epoch=performance.now()
-      poseUntil=s.reduced||s.calm||s.stopped?0:epoch+(s.style==='3D'?750:500)
+      if(s.reduced||s.calm||s.stopped)actor.stop()
+      else actor.begin(performance.now(),s.style==='3D'?POSE_MS['3D']:POSE_MS.other)
       invalidate()
     },
     retry(){

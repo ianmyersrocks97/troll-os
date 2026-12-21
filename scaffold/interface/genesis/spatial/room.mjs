@@ -15,6 +15,7 @@ import {createInputStream} from './input.mjs'
 import * as THREE from 'spatial-three'
 import {GLTFLoader} from 'spatial-loader'
 import {createGodMount,packTemplateId,templatePackBytes} from './god-mount.mjs'
+import {plainList,panelTruths,hubRects,HUB,PANEL_TRUTH} from './hub.mjs'
 
 const pad=i=>String(i).padStart(2,'0')
 const text=(s,cls='')=>el('span',{className:cls},s)
@@ -77,7 +78,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     if(raw)options=readOptions(raw)
   }catch{}
   let model,view,stage,modal,markers,portrait,liveTimer,input,artToken=0,worldToken=0
-  let godMount=null,godKey=''
+  let godMount=null,godKey='',uiKey='',uiDirty=true,uiPasses=0,lastWheel=0 // marker pass state, see layoutMarkers
   let selection=HOME,region=null,zone='Z2',lastFrame=null
   let playing=false,playTimer=0,stopped=false,pendingTree=false
   // The local view latch contains no identity, task or dialogue. Reopening the
@@ -133,13 +134,8 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     if(R.status.textContent!==status)R.status.textContent=status
     R.retry.hidden=!info.reason||model.stopped
     R.lens.paint()
-    const labels=Array.from(markers.children)
-    const measured=labels.map(b=>({point:anchors[b.dataset.anchor]||[.5,.5],w:b.offsetWidth,h:b.offsetHeight}))
-    const layout=placeMarkers(measured,markers.clientWidth,markers.clientHeight)
-    labels.forEach((b,i)=>{
-      b.style.left=layout[i].x+'px'
-      b.style.top=layout[i].y+'px'
-    })
+    layoutMarkers(anchors)
+    syncTruth()
   }
   function beacon(id,title,fn,accessible=title){
     const b=label(button('',fn,'roomBeacon'),accessible)
@@ -147,7 +143,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     b.append(el('span',{'aria-hidden':'true'},'◇'),text(title))
     return b
   }
-  function syncBeacons(){
+  function syncBeacons(){uiDirty=true
     if(model.nodes){
       markers.replaceChildren(...model.nodes.map(n=>beacon(n.id,n.title,
         ()=>zone==='Z0'?branch(n.id):select(n.id),n.id.startsWith('slot:')?n.title:n.title+' · '+n.hint)))
@@ -211,6 +207,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
       if(images)drawFrame(R.preview,images.prints,guide.frames[scene-1],palette,contrast)
       else R.preview.width=1
     }
+    syncTruth()
   }
 
   function updatePerformance(){
@@ -281,7 +278,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const bytes=templatePackBytes(packTemplateId(model.guide.id,model.detail))
     godMount.offer(bytes).then(state=>{
       if(!view||godKey!==key)return
-      if(state.path==='webgl2')stage?.rebind()
+      if(state.path==='webgl2')stage?.rebind();syncTruth()
     })
   }
   function style(name){
@@ -342,24 +339,22 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
   }
   function showPlaces(){
     if(R.places.disabled)return
-    const w=model.world
+    // The list is data (hub.mjs plainList); this only draws it.
+    const plain=plainList(model.world)
     const list=block('roomPlaceList')
-    for(const group of w.regions){
-      const section=el('section',{},el('h4',{},labelFor(group)))
-      for(const p of w.places.filter(p=>p.region===group)){
-        const flat=[p,...w.domains.filter(d=>d.parent===p.id)]
-        for(const r of flat){
-          const b=button('',()=>select(r.id),r.parent?'roomChild':'')
-          b.dataset.slot=r.id
-          b.append(text(keyOf(r.id)),text(r.title))
-          if(r.plain!==r.title)b.append(text(r.plain,'roomPlain'))
-          section.append(b)
-        }
+    for(const group of plain.sections){
+      const section=el('section',{},el('h4',{},group.label))
+      for(const r of group.items){
+        const b=button('',()=>select(r.id),r.child?'roomChild':'')
+        b.dataset.slot=r.id
+        b.append(text(keyOf(r.id)),text(r.title))
+        if(r.plain!==r.title)b.append(text(r.plain,'roomPlain'))
+        section.append(b)
       }
-      if(section.children.length>1)list.append(section)
+      list.append(section)
     }
     const controls=block('roomRoutes')
-    for(const c of Object.values(w.controls)){
+    for(const c of plain.controls){
       const b=button(c.label,c.id==='stop'?()=>{dismiss();stop()}:()=>select(c.placeId))
       b.dataset.control=c.id
       controls.append(b)
@@ -459,6 +454,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
       listSeats(side,parent)
       side.append(button('← '+labelFor(parent.region),()=>branch(parent.region)))
     }
+    side.append(R.workTruth)
     document.getElementById('place').textContent=R.trail.textContent.toUpperCase()
     R.panel.dataset.zoom=zone
     R.panel.dataset.slot=zone==='Z3'||zone==='Z2'?selection:''
@@ -508,7 +504,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
   function status(s){
     R.connection.textContent=s
     R.connection.setAttribute('aria-label',s)
-    R.connection.dataset.truth=s
+    R.connection.dataset.truth=s;syncTruth()
   }
   async function refreshWorld(theme){
     const request=++worldToken
@@ -657,14 +653,15 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     R.canvas=el('canvas',{id:'roomCanvas',tabIndex:0,role:'img','aria-describedby':'room-instructions'})
     R.godHost=el('div',{id:'godSlice'})
     R.godHost.hidden=true
-    R.godHost.style.cssText='position:absolute;right:8px;bottom:8px;width:160px;height:120px;z-index:4;pointer-events:none'
+    R.godHost.style.cssText=HUB.css.godHost
     R.godLabel=el('span',{id:'godSliceLabel',role:'status',className:'roomMessage'})
-    R.godLabel.style.cssText='position:absolute;left:8px;top:8px;z-index:4;max-width:70%;pointer-events:none;color:#c8d8e8;background:#06050dcc;padding:.2em .45em'
+    R.godLabel.style.cssText=HUB.css.godLabel
     R.wide=button('← Full room',()=>setFocus('wide'),'roomWide')
     markers=block('roomAnchors')
     R.resolution=text('')
     R.density=text('','roomDensity')
     R.grid=el('span',{className:'roomGrid'},R.resolution,R.density)
+    for(const k of ['stage','guide','scene','work'])R[k+'Truth']=text('','roomTruth')
     R.status=el('span',{role:'status',className:'roomMessage'})
     R.retry=button('Retry 3D',()=>style('3D'))
     R.motion=button('Resume view',resumeView,'roomResume')
@@ -682,7 +679,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     const previous=label(button('‹',()=>setScene(move(model.scene-1,-1,10)+1)),'Previous scene')
     const next=label(button('›',()=>setScene(move(model.scene-1,1,10)+1)),'Next scene')
     const strip=block('roomFilm',preview,block('roomFilmText',
-      block('roomEyebrow',text('SCENE'),R.sceneNo),R.scene),previous,next)
+      block('roomEyebrow',text('SCENE'),R.sceneNo),R.scene,R.sceneTruth),previous,next)
     R.instructions=el('small',{id:'room-instructions'})
     const theatre=block('roomTheatre',R.canvas,markers,R.godHost,R.godLabel,R.wide)
     R.lensReadout=text('','roomLensReadout')
@@ -711,7 +708,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     R.symbols.setAttribute('role','group')
     R.symbols.setAttribute('aria-label','Extreme ASCII tools')
     const screen=block('roomScreen',theatre,
-      block('roomInstrument',R.grid,R.instructions,R.inspectScene,R.center,R.symbol),
+      block('roomInstrument',R.grid,R.stageTruth,R.instructions,R.inspectScene,R.center,R.symbol),
       R.symbols,
       block('roomAlert',R.status,R.retry))
     R.portrait=el('canvas',{role:'img'})
@@ -731,7 +728,7 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     R.play=button('Play poses',previewPoses,'roomPlay')
     R.guideLink=button('',()=>navigate(routes[model.guide.role][0]),'roomOpen')
     R.guidePanel=block('roomProfile',portraitButton,who,block('roomMood',
-      el('label',{},text('EXPRESSION','roomEyebrow'),R.emotion),block('poseLine',R.poseNote,R.play)),R.guideLink)
+      el('label',{},text('EXPRESSION','roomEyebrow'),R.emotion),block('poseLine',R.poseNote,R.play)),R.guideLink,R.guideTruth)
     R.location=block('roomLocation')
     const aside=el('aside',{className:'roomRail','aria-label':'Guide and workspace'},R.guidePanel,R.location)
     R.panel=block('roomComposition',screen,aside)
@@ -751,17 +748,56 @@ export function createHomeRoom({state,coordinator,navigate,home,stop,pageTitle})
     view=el('section',{id:'homeRoom','aria-label':'Pantheon'},
       nav,R.panel,strip,modal)
     stage=createStage(R.canvas,()=>model,report)
-    godMount=createGodMount({host:R.godHost,labelEl:R.godLabel,view,THREE,GLTFLoader})
+    godMount=createGodMount({host:R.godHost,labelEl:R.godLabel,view,THREE,GLTFLoader,onState:()=>syncTruth()})
     input=createInputStream({world:()=>model?.world??null,onOutput:applyInput})
     view.dataset.proposals='0'
-    view.addEventListener('keydown',onInputKey)
+    view.addEventListener('keydown',onInputKey);R.canvas.addEventListener('wheel',onWheel,{passive:false})
     document.addEventListener('visibilitychange',onVisibility)
     sync();loadArtwork()
     if(!stopped)refreshWorld(live?undefined:options.theme)
-    document.fonts.ready.then(()=>stage?.invalidate())
+    document.fonts.ready.then(()=>{uiDirty=true;stage?.invalidate()})
     return view
+  }
+  // Every panel says what its content is: live, fixture or unavailable. Panels
+  // that already show their own words (the map status, the god slice label) only
+  // get the machine-readable pair. Text is written only when it changes.
+  function syncTruth(){
+    if(!view||!R.stageTruth)return
+    const t=panelTruths({map:R.connection.dataset.truth,art:view.dataset.art,frame:lastFrame,god:view.dataset.godSlice,zone})
+    const hosts={map:R.connection,stage:R.stageTruth,guide:R.guideTruth,scene:R.sceneTruth,workspace:R.workTruth,godslice:R.godLabel}
+    for(const [panel,host] of Object.entries(hosts)){
+      const {truth,note}=t[panel]
+      if(host.dataset.panelTruth!==truth)host.dataset.panelTruth=truth
+      host.dataset.panel=panel
+      if(host.classList.contains('roomTruth')){
+        const words=PANEL_TRUTH[truth]+' · '+note
+        if(host.textContent!==words)host.textContent=words
+      }
+    }
+  }
+  // The pointer twin of + and -: the wheel zooms one level, only while the stage
+  // has focus so page scrolling is never taken, and at most 3 times a second.
+  function onWheel(e){
+    if(!input||stopped||document.activeElement!==R.canvas||e.ctrlKey||!e.deltaY)return
+    e.preventDefault()
+    const t=performance.now()
+    if(t-lastWheel<300)return
+    lastWheel=t
+    input.push('pointer','wheel',{dy:Math.sign(e.deltaY)})
+  }
+  // The marker pass reads layout, so it runs only when something it depends on
+  // changed. An actor-only frame repaints the picture and skips it. The floor is
+  // the bottom of the reading band (hub.mjs), which a marker may not enter.
+  function layoutMarkers(anchors){
+    const labels=Array.from(markers.children),w=markers.clientWidth,h=markers.clientHeight
+    const key=w+'x'+h+'|'+labels.map(b=>b.dataset.anchor+'='+b.textContent+'@'+(anchors[b.dataset.anchor]||[.5,.5]).map(n=>Math.round(n*1e3)).join(',')).join(';')
+    if(!uiDirty&&key===uiKey)return
+    uiDirty=false;uiKey=key;uiPasses++
+    const measured=labels.map(b=>({point:anchors[b.dataset.anchor]||[.5,.5],w:b.offsetWidth,h:b.offsetHeight}))
+    const layout=placeMarkers(measured,w,h,hubRects(w,h).reading.h)
+    labels.forEach((b,i)=>{b.style.left=layout[i].x+'px';b.style.top=layout[i].y+'px'})
   }
   return {open,close,reset,refresh,style,overview,jump,
     input:(source,kind,value,confidence)=>input?.push(source,kind,value,confidence)??null,
-    get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing}:null}}
+    get stats(){return lastFrame?{...lastFrame,idle:stage.idle&&!playing,uiPasses}:null}}
 }

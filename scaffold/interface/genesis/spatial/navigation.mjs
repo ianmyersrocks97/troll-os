@@ -71,9 +71,10 @@ export function workspaceShot(id){
 
 // Keep a touch target inside the stage as the camera moves. Only displace
 // a label when its measured box would obscure another touch target.
-export function placeMarkers(items,width,height){
+// `top` is a band along the top edge a marker may not enter (the reading area).
+export function placeMarkers(items,width,height,top=0){
   const placed=[]
-  const within=(n,h,edge)=>Math.max(h+2,Math.min(edge-h-2,n))
+  const within=(n,h,edge,low=0)=>Math.max(low+h+2,Math.min(edge-h-2,n))
   for(const {point,w,h} of items){
     const tx=point[0]*width,ty=point[1]*height+h/2-11
     const halfW=w/2,halfH=h/2
@@ -84,7 +85,7 @@ export function placeMarkers(items,width,height){
     }
     let cost=Infinity,best
     for(const cx of xs)for(const cy of ys){
-      const x=within(cx,halfW,width),y=within(cy,halfH,height)
+      const x=within(cx,halfW,width),y=within(cy,halfH,height,top)
       let value=(x-tx)**2+(y-ty)**2
       for(const p of placed){
         const dx=Math.max(0,halfW+p.hw+3-Math.abs(x-p.x))
