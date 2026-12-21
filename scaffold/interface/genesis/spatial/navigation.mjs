@@ -2,6 +2,8 @@
 // never names supplied by a pack. Destructive or unavailable operations have
 // no binding here. A separate, explicit user gesture opens the native panel.
 import {layoutWorld} from './tree-layout.mjs'
+import {fxOf} from './tree-fx.mjs'
+import {chartIdentity} from './chart-cache.mjs'
 import {sceneTree} from './tree-scene.mjs'
 export const HOME='slot:place:P01'
 export const MEMORY='slot:place:P05'
@@ -110,13 +112,19 @@ export function placeMarkers(items,width,height,top=0){
 // calls per home frame, measured in FIX-treescene-r1.md); add a revision counter
 // on the world if that ever shows on a frame.
 const tree=new WeakMap()
+// The layout's shown/dissolve answer per chart, keyed by chart identity (the
+// same key the chart cache uses), so a copied node list still finds it.
+// ponytail: entries of a dead world linger until that world is rebuilt in place.
+const fxById=new Map()
+export const chartFx=id=>fxById.get(id)??null
 const worldKey=w=>JSON.stringify([w.regions,w.places,w.domains,w.positions??[]])
 function chartFor(world,region){
   const key=worldKey(world)
   let held=tree.get(world)
   if(!held||held.key!==key){
     const laid=layoutWorld(world)
-    held={key,layout:laid.ok?laid.layout:null,charts:new Map()}
+    for(const [id,fx] of held?.fxs??[])if(fxById.get(id)===fx)fxById.delete(id)   // only this world's own entries
+    held={key,layout:laid.ok?laid.layout:null,charts:new Map(),fxs:new Map()}
     tree.set(world,held)
   }
   if(held.charts.has(region))return held.charts.get(region)
@@ -133,6 +141,11 @@ function chartFor(world,region){
       slots:kids(r),point:at.get(r).point}))
     :world.places.filter(p=>p.region===region&&at.has(p.id)).map(p=>({id:p.id,title:p.title,hint:keyOf(p.id),
       slots:kids(p.id),point:at.get(p.id).point,fan:at.get(p.id).fan}))
+  // The layout's own shown/dissolve answer for this view's focus, computed at
+  // warm-up (never on a zoom frame) and found again by chart identity.
+  const id=chartIdentity(nodes)
+  const fx=held.layout?fxOf(held.layout,region??'Z0'):null
+  held.fxs.set(id,fx);fxById.set(id,fx)
   held.charts.set(region,nodes)
   return nodes
 }

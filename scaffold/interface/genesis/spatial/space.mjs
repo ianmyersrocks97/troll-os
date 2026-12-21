@@ -6,8 +6,9 @@ import {bindContextRecovery} from '../powervr-agui-adapter.mjs'
 import {createTemple} from './temple.mjs'
 import {createGuide} from './guide.mjs'
 import {createOrrery} from './orrery.mjs'
-import {branchLayout} from './navigation.mjs'
+import {branchLayout,chartFx} from './navigation.mjs'
 import {chartIdentity, pruneCharts} from './chart-cache.mjs'
+import {progressOf, createFlow, applyStep, glyphAmount} from './tree-fx.mjs'
 import {createReel} from './scene-reel.mjs'
 import {loadGuidePack} from './pack.mjs'
 import {drawHorizon} from './relief.mjs'
@@ -42,16 +43,22 @@ export function createSpace({invalidate,onLost,onRestored}){
   const chartCamera=new THREE.PerspectiveCamera(30,1.7,.12,40)
   let chart=null,chartKey='',reel=null,viewingReel=false
   const charts=new Map()
-  function bindChart(nodes){
-    const id=chartIdentity(nodes)
+  let glyphNow,frame=0,chartFrame=-1   // chartFrame: last render() that drew a chart
+  const flow=createFlow()   // which charts a dolly is pruning/growing, and from what level
+  function obtain(nodes,id){
+    let item=charts.get(id)
+    if(!item){
+      item=createOrrery(THREE,nodes)
+      item.root.visible=false
+      charts.set(id,item)
+      chartScene.add(item.root)
+    }
+    return item
+  }
+  function bindChart(nodes,id=chartIdentity(nodes)){
     if(chart&&chartKey===id)return
     if(chart)chart.root.visible=false
-    let next=charts.get(id)
-    if(!next){
-      next=createOrrery(THREE,nodes)
-      charts.set(id,next)
-      chartScene.add(next.root)
-    }
+    const next=obtain(nodes,id)
     next.root.visible=true
     chart=next
     chartKey=id
@@ -89,14 +96,27 @@ export function createSpace({invalidate,onLost,onRestored}){
       chartKey=''
     }
   }
+  // Prune/grow while a dolly runs: the chart being left shrinks into the hub
+  // (layout-dissolved branches first), the one entered grows out of it. A dolly
+  // started mid-way continues from each chart's current levels (see createFlow).
+  // At rest (entrance 0, which reduced motion and effects off force) every other
+  // chart is reset and hidden. Factors are only written during a dolly.
+  const levelOf=key=>{const item=charts.get(key);return item?.root.visible?item.levels():null}
   // Draw the branches at arm's length, in front of a dimmed view of the
   // temple. Projection uses the same camera as the visible filigree.
   function drawChart(c,nodes,tilt,aspect,entrance){
-    bindChart(nodes)
+    const id=chartIdentity(nodes),returning=chartFrame===frame-1   // a view left via Home has no chart to prune
+    chartFrame=frame
+    const fx=chartFx(id),next=obtain(nodes,id)
+    // Before bindChart hides the chart being left, so its levels are still readable.
+    const step=flow.frame({key:id,ids:next.ids,progress:progressOf(entrance),fx,returning,levelOf})
+    bindChart(nodes,id)
+    applyStep(step,key=>charts.get(key),id)
     aimChart(tilt,aspect,entrance)
     renderer.render(chartScene,chartCamera)
     c.fillStyle='#080410bc';c.fillRect(0,0,1200,675)
     c.drawImage(canvas,0,0,1200,675)
+    glyphNow=glyphAmount(entrance,fx)
     return Object.fromEntries(Object.entries(chart.anchors).map(([id,p])=>[id,projected(p,chartCamera)]))
   }
   const detach=bindContextRecovery(canvas,{onLost,onRestored})
@@ -136,6 +156,7 @@ export function createSpace({invalidate,onLost,onRestored}){
   }
 
   function render(c,s,tilt,graph,poseSeconds){
+    frame++
     if(closed||gl.isContextLost())throw Error('Renderer offline')
     prepare(s)
     const targetW=c.canvas.width,targetH=c.canvas.height
@@ -190,7 +211,7 @@ export function createSpace({invalidate,onLost,onRestored}){
       triangles+=renderer.info.render.triangles
       drawCalls+=renderer.info.render.calls
     }
-    return {anchors,source,triangles,drawCalls}
+    return {anchors,source,triangles,drawCalls,glyph:graph?glyphNow:undefined}
   }
 
   const ray=new THREE.Raycaster()

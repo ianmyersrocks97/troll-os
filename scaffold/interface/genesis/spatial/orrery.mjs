@@ -68,7 +68,9 @@ export function createOrrery(THREE, nodes) {
     ornament(point, i % 3 === 0 ? 0.051 : 0.027, i % 3 === 0 ? CREAM : 0xc39882, angle, 1.18)
   }
 
+  const vertexRange = [], jewelRange = []   // per node, for prune/grow
   for (const {id, point: [x, y], slots, fan = 1} of nodes) {
+    const v0 = positions.length / 3, j0 = jewels.length
     const seed = phases(id)
     const tint = PALETTE[seed % PALETTE.length]
     // Compensate for each gem's depth so the canonical camera recovers the
@@ -134,10 +136,14 @@ export function createOrrery(THREE, nodes) {
       pipe(new THREE.QuadraticBezierCurve3(contact, curl, tip), 0.013, i % 2 ? VIOLET : BRASS, 12, 5)
       ornament(tip, 0.055 + (i % 3) * 0.007, i % 2 ? tint : CREAM, azimuth + offset * 0.17, 1.30)
     }
+    vertexRange.push([v0, positions.length / 3]); jewelRange.push([j0, jewels.length])
   }
 
   const metalGeometry = new THREE.BufferGeometry()
-  metalGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  const positionAttr = new THREE.Float32BufferAttribute(positions, 3)
+  positionAttr.setUsage(THREE.DynamicDrawUsage)
+  const basePositions = Float32Array.from(positions)
+  metalGeometry.setAttribute('position', positionAttr)
   metalGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   metalGeometry.setIndex(indices)
   const metal = new THREE.Mesh(metalGeometry, new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false}))
@@ -159,20 +165,56 @@ export function createOrrery(THREE, nodes) {
   geom.setAttribute('color', new THREE.Float32BufferAttribute(facets, 3))
   gems.material.vertexColors = true
   const stamp = new THREE.Object3D()
-  for (const [i, {at, size, tint, tilt, stretch}] of jewels.entries()) {
-    stamp.position.copy(at)
+  // Jewel i at factor f: its position and size shrink toward the hub.
+  function stampJewel(i, f) {
+    const {at, size, tilt, stretch} = jewels[i]
+    stamp.position.copy(at).sub(hub).multiplyScalar(f).add(hub)
     stamp.rotation.set(0.31, 0.41, tilt)
-    stamp.scale.set(size, size * stretch, size)
+    stamp.scale.set(size * f, size * stretch * f, size * f)
     stamp.updateMatrix()
     gems.setMatrixAt(i, stamp.matrix)
+  }
+  gems.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+  for (const [i, {tint}] of jewels.entries()) {
+    stampJewel(i, 1)
     gems.setColorAt(i, color.set(tint))
   }
   gems.computeBoundingSphere()
   root.add(gems)
 
+  // Prune/grow: factors[id] in [0,1] pulls that node's whole branch (route,
+  // threads, orbitals, satellites, gems) toward the hub; 1 or no map is rest.
+  // Only a node whose factor changed is rewritten. Returns the largest factor
+  // (0 means the chart is empty and the caller may skip drawing it).
+  const level = nodes.map(() => 1)
+  function setFactors(factors) {
+    const pos = positionAttr.array
+    let metalDirty = false, gemDirty = false, top = 0
+    for (const [n, {id}] of nodes.entries()) {
+      const f = factors ? (factors[id] ?? 1) : 1
+      top = Math.max(top, f)
+      if (f === level[n]) continue
+      level[n] = f
+      const [a, b] = vertexRange[n]
+      for (let v = a * 3, end = b * 3; v < end; v += 3) {
+        pos[v] = hub.x + (basePositions[v] - hub.x) * f
+        pos[v + 1] = hub.y + (basePositions[v + 1] - hub.y) * f
+        pos[v + 2] = hub.z + (basePositions[v + 2] - hub.z) * f
+      }
+      metalDirty = true
+      const [c, d] = jewelRange[n]
+      for (let j = c; j < d; j++) stampJewel(j, f)
+      if (d > c) gemDirty = true
+    }
+    if (metalDirty) positionAttr.needsUpdate = true
+    if (gemDirty) gems.instanceMatrix.needsUpdate = true
+    return nodes.length ? top : 1
+  }
+
   let disposed = false
   return {
-    root, anchors,
+    root, anchors, setFactors, ids: nodes.map(n => n.id),
+    levels: () => Object.fromEntries(nodes.map(({id}, n) => [id, level[n]])),   // what setFactors last applied
     dispose() {
       if (disposed) return
       disposed = true

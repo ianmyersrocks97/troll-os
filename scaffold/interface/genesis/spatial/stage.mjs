@@ -6,11 +6,9 @@ import {drawReel} from './scene-reel.mjs'
 import {drawLinks} from './navigation.mjs'
 import {createSpace} from './space.mjs'
 import {createActorClock,cadenceFor,POSE_MS} from './actor-clock.mjs'
+import {DOLLY_MS} from './tree-fx.mjs'
 
 const clamp=x=>Math.max(-1,Math.min(1,x))
-// Leave time for the last glyph pass and display scheduling within the
-// 350 ms ready-to-ready target. The camera itself uses the shorter interval.
-const travelMs=265
 export function createStage(canvas,read,report){
   const press=createPress(canvas)
   let space=null, raf=0, frames=0, dead=false, lost=false, failed=false
@@ -42,7 +40,7 @@ export function createStage(canvas,read,report){
     const start=performance.now(),s=read(),graph=s.nodes
     if(s.reduced||s.calm||s.stopped){entering=0;reset=null;actor.stop();spin=null}
     clearTimeout(beatTimer);beatTimer=0
-    const entrance=entering?Math.pow(Math.max(0,1-Math.max(0,now-entering)/travelMs),2):0
+    const entrance=entering?Math.pow(Math.max(0,1-Math.max(0,now-entering)/DOLLY_MS),2):0
     if(entrance>0)invalidate()
     else entering=0
     let actual=s.style,reason=''
@@ -94,12 +92,12 @@ export function createStage(canvas,read,report){
     const c=press.ctx
     c.setTransform(c.canvas.width/1200,0,0,c.canvas.height/675,0,0)
     c.fillStyle='#060411';c.fillRect(0,0,1200,675)
-    let anchors,source='illustration',triangles=0,drawCalls=0
+    let anchors,source='illustration',triangles=0,drawCalls=0,glyph
     if(actual==='3D'){
       try{
         const poseSeconds=s.reduced||s.calm||s.stopped?0:actor.seconds(now)
         const result=space.render(c,view,angle,graph,poseSeconds)
-        ;({anchors,source,triangles,drawCalls}=result)
+        ;({anchors,source,triangles,drawCalls,glyph}=result)
         if(source==='local-fallback')reason='Local sculpture · pack unavailable'
       }catch{
         reason=fallback('3D interrupted')
@@ -125,7 +123,7 @@ export function createStage(canvas,read,report){
       c.restore()
     }
     if(graph&&actual!=='3D')anchors=drawLinks(c,graph,angle)
-    const info=press.print({palette:s.palette,contrast:s.contrast,entrance,reuse:stable,extreme:actual==='Extreme ASCII',
+    const info=press.print({palette:s.palette,contrast:s.contrast,entrance:glyph??entrance,reuse:stable,extreme:actual==='Extreme ASCII',
       exposure:reel?1.46:actual==='3D'?1:1.12})
     display={actual,anchors,graph,reel}
     report({actual,reason,source,frames:++frames,...info,triangles,drawCalls,
