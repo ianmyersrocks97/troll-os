@@ -6,6 +6,8 @@ import {bindContextRecovery} from '../powervr-agui-adapter.mjs'
 import {createTemple} from './temple.mjs'
 import {createGuide} from './guide.mjs'
 import {createOrrery} from './orrery.mjs'
+import {branchLayout} from './navigation.mjs'
+import {chartIdentity, pruneCharts} from './chart-cache.mjs'
 import {createReel} from './scene-reel.mjs'
 import {loadGuidePack} from './pack.mjs'
 import {drawHorizon} from './relief.mjs'
@@ -39,22 +41,59 @@ export function createSpace({invalidate,onLost,onRestored}){
   const chartScene=new THREE.Scene()
   const chartCamera=new THREE.PerspectiveCamera(30,1.7,.12,40)
   let chart=null,chartKey='',reel=null,viewingReel=false
-  // Draw the branches at arm's length, in front of a dimmed view of the
-  // temple. Projection uses the same camera as the visible filigree.
-  function drawChart(c,nodes,tilt,aspect,entrance){
-    const key=nodes.map(n=>n.id+' '+n.slots.length).join('|')
-    if(key!==chartKey){
-      chart?.dispose()
-      chart=createOrrery(THREE,nodes)
-      chartKey=key
-      chartScene.add(chart.root)
+  const charts=new Map()
+  function bindChart(nodes){
+    const id=chartIdentity(nodes)
+    if(chart&&chartKey===id)return
+    if(chart)chart.root.visible=false
+    let next=charts.get(id)
+    if(!next){
+      next=createOrrery(THREE,nodes)
+      charts.set(id,next)
+      chartScene.add(next.root)
     }
+    next.root.visible=true
+    chart=next
+    chartKey=id
+  }
+  function aimChart(tilt,aspect,entrance){
     chartCamera.aspect=aspect
     chartCamera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(Math.PI/12)*Math.max(1,1.62/aspect)))
     const yaw=tilt.x*.39,d=10.5+entrance*2.5
     chartCamera.position.set(Math.sin(yaw)*d,-tilt.y*2.9,Math.cos(yaw)*d)
     chartCamera.lookAt(0,0,0)
     chartCamera.updateProjectionMatrix();chartCamera.updateMatrixWorld()
+  }
+  // Build, compile and upload the World tree charts on a home frame so the
+  // later zoom-out does not create geometry on the transition.
+  function warmCharts(world,aspect){
+    const layouts=world?.regions?.length?[branchLayout(world),...world.regions.map(region=>branchLayout(world,region))]:[]
+    // Drop charts from older world data (and their GPU buffers) so the cache stays bounded.
+    pruneCharts(charts,new Set(layouts.map(chartIdentity)),chartKey,item=>{chartScene.remove(item.root);item.dispose()})
+    const missing=layouts.filter(nodes=>!charts.has(chartIdentity(nodes)))
+    if(!missing.length)return
+    const keep=chartKey
+    for(const nodes of missing){
+      bindChart(nodes)
+      aimChart({x:0,y:0},aspect,0)
+      renderer.compile(chartScene,chartCamera)
+      renderer.render(chartScene,chartCamera)
+    }
+    if(keep&&charts.has(keep)){
+      chart=charts.get(keep)
+      chartKey=keep
+      for(const item of charts.values())item.root.visible=item===chart
+    }else{
+      if(chart)chart.root.visible=false
+      chart=null
+      chartKey=''
+    }
+  }
+  // Draw the branches at arm's length, in front of a dimmed view of the
+  // temple. Projection uses the same camera as the visible filigree.
+  function drawChart(c,nodes,tilt,aspect,entrance){
+    bindChart(nodes)
+    aimChart(tilt,aspect,entrance)
     renderer.render(chartScene,chartCamera)
     c.fillStyle='#080410bc';c.fillRect(0,0,1200,675)
     c.drawImage(canvas,0,0,1200,675)
@@ -104,6 +143,7 @@ export function createSpace({invalidate,onLost,onRestored}){
       renderer.setSize(w=targetW,h=targetH,false)
     }
     const aspect=s.aspect
+    warmCharts(s.world,aspect)
     const view=s.focus
     viewingReel=view==='scenes'&&!!s.images
     if(reel&&reel.image!==s.images?.prints){reel.dispose();reel=null}
@@ -180,7 +220,9 @@ export function createSpace({invalidate,onLost,onRestored}){
     detach()
     actor?.dispose()
     room?.dispose()
-    chart?.dispose()
+    for(const item of charts.values())item.dispose()
+    charts.clear()
+    chart=null
     reel?.dispose()
     scene.clear()
     renderer.dispose()

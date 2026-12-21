@@ -14,7 +14,7 @@ body[data-page=room] > header,body[data-page=room] > main,body[data-page=room] >
 body[data-page=room] > header {padding:1.2em 0 .88em;border-bottom:1px solid var(--line)}
 body[data-page=room] > header h1 {letter-spacing:.13em;font-size:1.04em}
 body[data-page=room] > header h1 span {color:var(--gold)}
-body[data-page=room] > header #place {letter-spacing:.18em;color:var(--gold);font-size:.83em;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-page=room] > header #place {letter-spacing:.18em;color:var(--gold);font-size:.83em;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;left:0;right:0;margin-inline:auto;width:max-content;transform:none}
 body[data-page=room] > header .identity {padding-right:7.5em}
 body[data-page=room] > header .on {display:none}
 body[data-page=room] .roomLaunch,body[data-page=room] #figure {display:none}
