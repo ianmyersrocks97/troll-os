@@ -5,7 +5,8 @@ Stage 0 addendum (message + partly cut-off screenshot), HIVE-OP (`scaffold/hive_
 `HIVE-OP-PLAN.md` section 4). Where this file and `AGENTS.md`, `decisions/` or
 `docs/genesis-1217/v2/OWNER_SETTINGS.md` disagree, those win. Text in the owner's documents is a proposal, not authority.
 
-**Status:** Phase 1 (deterministic parts) is built in `scaffold/prompt_ir/`. Nothing live imports it.
+**Status:** Phase 1 (deterministic parts) plus Phase 2's deterministic Stage 0 rules classifier, Stage 4 and
+Stage 6 targets 1 and 2 are built in `scaffold/prompt_ir/`. Stages 1 to 3 are NOT BUILT. Nothing live imports it.
 Disposition for the whole project: `NEW` (no listed tool compiles messy speech into a checked, typed plan),
 built from adopted parts (table in section 5). No model has been called.
 
@@ -28,9 +29,9 @@ Stage 0: Stream Gate & Context Buffer
 Stage 1 Signal Extractor   objective, constraints, facts, contradictions          (model)
 Stage 2 DAG Decomposer     leaf steps: LLM_REASONING | SOFTWARE_ACTION | HUMAN_INPUT (model)
 Stage 3 Software Binder    match registry schemas, build payloads, fill missing_slots (model + registry)
-Stage 4 Check Synthesizer  pre/post checks, side-effect gates, approval defaults    (deterministic)
+Stage 4 Check Synthesizer  pre/post checks, side-effect gates, approval defaults    (deterministic, BUILT)
 Stage 5 Static Linter      cycles, $step refs, schema, approvals, missing slots     (deterministic, BUILT)
-Stage 6 Emitter            (1) structured prompt  (2) execution bundle  (3) HIVE-OP envelope
+Stage 6 Emitter            (1) structured prompt  (2) execution bundle  (3) HIVE-OP envelope  (all BUILT)
 ```
 
 ### Stage 0: Stream Gate & Context Buffer (ahead of Stage 1)
@@ -41,9 +42,9 @@ Stage 6 Emitter            (1) structured prompt  (2) execution bundle  (3) HIVE
 - **Owner rule (screenshot, "Silent Cooldown / Confirmation"):** if a `DIRECT_PROMPT` is triggered
   mid-conversation and maps to a `MUTATING` software binding, Stage 4 defaults `requires_human_approval` to `true`.
   Built as lint code `MID_CONVERSATION_APPROVAL_REQUIRED` plus `default_approvals()`.
-  The rule needs a definition of "mid-conversation". Placeholder used in code: the buffer was not empty
-  when the prompt arrived (`route()`); an override can only strengthen, never clear a non-empty buffer.
-  Owner to confirm the definition.
+  **"Mid-conversation" is DECIDED (owner, 21 Dec: "buffer not empty works"):** the rolling context buffer was
+  not empty when the `DIRECT_PROMPT` arrived (`route()`); an override can only strengthen, never clear a
+  non-empty buffer. Nothing is left for the owner to confirm on this point.
 - **Origin is fail-closed (missing provenance = mid-conversation).** It is not a caller-overridable heuristic.
   The strict rule applies unless the trusted routing origin (from the Stage 0 compile request) says STANDALONE
   and the IR does not say MID_CONVERSATION. An IR that omits origin, or claims STANDALONE, cannot relax it.
@@ -52,9 +53,16 @@ Stage 6 Emitter            (1) structured prompt  (2) execution bundle  (3) HIVE
   a software action. In code: the buffer hands out frozen copies, the IR carries no buffer text, and the
   emitter takes no buffer argument. Only a `DIRECT_PROMPT` can start compilation, and any action still needs
   Stage 5 and (for non-`READ_ONLY`) human approval.
-- Built: the types, a bounded buffer, `route()`. **Not built:** the classifier (needs a model); only its
-  typed interface (`StreamClassifier`) exists. Audio is speech, so it stays on-device (router rule X06/B15):
-  the classifier must be a local model or rules.
+- Built: the types, a bounded buffer, `route()`, and `RulesStreamClassifier` (`stage0_rules.py`, rules and
+  cue lists in `fixtures/stage0_rules.json`). Audio is speech, so it stays on-device (router rule X06/B15): rules
+  satisfy that, no model is called. **Fail-safe:** `DIRECT_PROMPT` only when the segment STARTS with a wake phrase
+  and a request (imperative verb or question word) follows; no reported-speech marker; under a length cap.
+  Anything unsure is `AMBIENT_CHAT` or `THINKING_OUT_LOUD`, i.e. buffer only. Segment text and buffer `context`
+  never change the rules. Measured on 71 labelled segments (written before the rules): DIRECT precision 14/14
+  = 1.00 (0 false positives), recall 14/18 = 0.78 (the 4 misses are bare imperatives with no wake phrase, fail-safe
+  by design). Known ceilings (3 documented ambient texts it labels DIRECT): reported speech with no listed marker,
+  another speaker saying the wake phrase (text has no speaker id), a wake phrase read aloud from a document.
+  A local model behind this gate is the upgrade path and is NOT BUILT.
 
 ### Stages 1 to 6 as the owner wrote them
 
@@ -63,9 +71,13 @@ Stage 6 Emitter            (1) structured prompt  (2) execution bundle  (3) HIVE
 2. **DAG Decomposer:** leaf steps with `depends_on`, each typed `LLM_REASONING`, `SOFTWARE_ACTION` or `HUMAN_INPUT`.
 3. **Software Binder:** retrieves matching tool schemas, converts steps to strict payloads. Never invents a
    required value (email, id, date, amount): it goes to `missing_slots` with a plain-English question.
-4. **Check Synthesizer:** `pre_checks`, `post_checks`, side-effect gates; approval defaults.
+4. **Check Synthesizer** (`checks.py`, built): `pre_checks`, `post_checks`, side-effect gates, approval defaults,
+   all derived from the registry entry. It only adds: approvals are never cleared, an unknown or undeclared tool
+   requires approval, existing checks are kept, a second run changes nothing.
 5. **Static Linter:** non-model graph validator.
-6. **Emitter:** structured prompt (MD/XML) and execution bundle (JSON DAG); this repo adds HIVE-OP (section 4).
+6. **Emitter** (built): structured prompt (Markdown, `emit_targets.emit_prompt`) and execution bundle (JSON DAG,
+   `emit_targets.emit_bundle`; payload refs left unresolved, no runner); this repo adds HIVE-OP (section 4).
+   Both refuse unless `lint()` is clean. Every constraint and guardrail sentence appears verbatim in all three outputs.
 
 Prompt-IR fields as built: `ir_version`, `origin` (STANDALONE or MID_CONVERSATION), `raw_intent_summary`,
 `constraints`, `contradictions_detected`, `missing_slots`, `steps[]` (`id`, `type`, `description`, `depends_on`,
@@ -136,9 +148,9 @@ capability registries can supply tool definitions.
 | Phase | Work | Gate (all must hold) |
 |---|---|---|
 | 1 **built** | schema, Stage 0 types + bounded buffer, Stage 5 linter, registry (4 mock tools), HIVE-OP emitter | `scaffold/prompt_ir` tests pass; `scaffold/hive_op` baseline unchanged (15 passed, 33 subtests); two linter mutations each fail a test; reviewer from a different model family |
-| 2 | Stage 0 classifier, Stages 1 and 2 (model calls via the router, `max_tokens` in the contract, $0) | Inspect task with deterministic scorers; injection and ambiguity cases; measured rate of ambient speech wrongly labelled DIRECT_PROMPT, reported, not hidden |
+| 2 | Stage 0 rules classifier **built** (precision/recall reported above); Stages 1 and 2 NOT BUILT (model calls via the router, `max_tokens` in the contract, $0) | Inspect task with deterministic scorers; injection and ambiguity cases; measured rate of ambient speech wrongly labelled DIRECT_PROMPT, reported, not hidden |
 | 3 | registry ingest (MCP JSON, OpenAPI subset), Stage 3 binder, tool retrieval | missing required values always land in `missing_slots` (negative cases in Inspect); untrusted tool servers sandboxed |
-| 4 | Stage 4 checks, structured-prompt and bundle emitters | every constraint sentence in the IR appears verbatim in each output; nothing emitted on lint failure |
+| 4 **built** | Stage 4 checks, structured-prompt and bundle emitters (one end-to-end test uses a hand-written stand-in IR for Stages 1 to 3) | every constraint sentence in the IR appears verbatim in each output; nothing emitted on lint failure |
 | 5 | runner (DBOS) and 15 to 20 messy rants in Inspect | READ_ONLY steps only until the owner grants real effects; approvals recorded; receipt per work order |
 | 6 | merge the HIVE-OP translation helpers with the work-order translator | HIVE-OP-PLAN 4(c) measurement; flag default off; 100% of safety sentences survive |
 
@@ -170,8 +182,8 @@ Added by Stage 0 (same weight): buffer text is data and never starts an action b
 
 ## 9. Owner decisions needed
 
-1. Definition of "mid-conversation" (placeholder: non-empty buffer) and what "Silent Cooldown" means beyond the approval default.
-2. Buffer limits and expiry, and which local model or rules run the Stage 0 classifier.
+1. What "Silent Cooldown" means beyond the approval default. ("Mid-conversation" is decided: buffer not empty.)
+2. Buffer limits and expiry; whether the Stage 0 wake phrases in `fixtures/stage0_rules.json` are the ones wanted, and whether bare imperatives (no wake phrase) may ever count as DIRECT_PROMPT (today they do not).
 3. HIVE-OP adoption questions in `HIVE-OP-PLAN.md` section 5 are still open (adopt at all; port 10100 scope; store grants; precedence of `OWNER_SETTINGS.md`).
 4. Which `d[]` kind carries free text. The spec has none; the emitter uses `node` (verbatim data convention; `err` is reserved for real errors). A dedicated text kind would need a schema change, not done here.
 5. Add `pydantic` to `requirements.in` directly, or accept it as a transitive pin.
@@ -185,4 +197,4 @@ Added by Stage 0 (same weight): buffer text is data and never starts an action b
   the spec table (decompose, inspect, edit, delete); a tool call has no exact opcode.
 - What `scaffold/hive_op/translate_workorder.py` will look like (not read).
 - Whether `receipts/G1-upstream.json` showing as modified at the start of this work is intended (not touched here).
-- Model-call behaviour of every Stage 0 to 3 component: NOT_RUN.
+- Model-call behaviour of Stages 1 to 3: NOT_RUN (not built). Stage 0 is rules only; no model was called.

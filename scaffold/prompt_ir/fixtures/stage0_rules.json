@@ -1,0 +1,10 @@
+{
+ "_note": "Stage 0 rules data. Text is matched against these lists; nothing in a segment can edit them. Fail-safe: DIRECT_PROMPT needs a wake phrase at the very start, then a request. Everything else goes to the read-only buffer.",
+ "wake_phrases": ["hey hive", "ok hive", "okay hive", "hey genie", "ok genie", "okay genie", "hey hexgenie", "ok hexgenie", "okay hexgenie", "hexgenie", "hive,", "hive:", "genie,", "genie:"],
+ "openers": ["please", "can you", "could you", "would you", "will you", "i need you to", "i want you to", "go ahead and"],
+ "imperative_verbs": ["pause", "resume", "start", "stop", "restart", "send", "show", "list", "find", "search", "open", "close", "check", "summarise", "summarize", "draft", "delete", "remove", "create", "update", "run", "tell", "give", "read", "write", "add", "cancel", "schedule", "set", "make", "build", "look", "get", "fetch", "compile", "export", "count", "compare", "email", "rename", "move", "copy"],
+ "question_words": ["what", "what's", "how", "when", "where", "who", "which", "why"],
+ "reported_markers": [" said", " says", " told ", " asked", "according to", "quote", "unquote", "wrote", "reads"],
+ "thinking_cues": ["hmm", "i wonder", "maybe", "let me think", "what if", "i could", "thinking about", "thinking out loud", "should i", "i guess", "not sure", "i might", "i should", "probably", "perhaps"],
+ "max_direct_chars": 400
+}

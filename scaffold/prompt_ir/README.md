@@ -11,7 +11,12 @@ Plan and stack dispositions: `docs/prompt-ir/BUILD_PLAN.md`.
   unknown tool / undeclared level) and `default_approvals()` from Stage 4.
 - `emit_hive_op.py`: IR to HIVE-OP envelope (`m:"ec"`), refuses unless the linter is clean, output checked by
   `scaffold/hive_op/validate.py`, constraints verbatim in `d[]`. Use `to_json()` to serialise.
-- Stage 0 **classifier is not built** (needs a model). Only the `StreamClassifier` protocol exists. Stages 1 to 3 are not built.
+- `stage0_rules.py` + `fixtures/stage0_rules.json`: `RulesStreamClassifier` (no model). Fail-safe: DIRECT_PROMPT only
+  after a wake phrase at the very start plus a request; unsure goes to the read-only buffer. Fixtures:
+  `fixtures/stage0_segments.json` (71 labelled + 3 known ceilings); `python -m scaffold.prompt_ir.test_stage0_rules` prints the numbers.
+- `checks.py`: Stage 4, derives pre/post checks and approvals from the registry; only strengthens.
+- `emit_targets.py`: Stage 6 structured prompt (Markdown) and execution bundle (JSON); lint-gated like the HIVE-OP emitter.
+- **Stages 1 to 3 are NOT BUILT** (they need models). `test_stage4_6.py` runs one end-to-end test with a hand-written stand-in IR.
 
 Buffer text is context data. It can never create a step, binding or action by itself.
 
@@ -25,5 +30,6 @@ trusted origin or a missing IR origin means MID_CONVERSATION. STANDALONE is hono
 Free-text `d[]` convention: constraints, guardrails and check text use kind `node` (verbatim data, not a
 diagnostic). Kind `err` is reserved for real errors, so consumers must not read these entries as failures.
 
-Open questions (owner): meaning of "mid-conversation" (placeholder: buffer non-empty), default tiers `f=U t=C2`.
+"Mid-conversation" is decided (owner, 21 Dec): the context buffer was not empty when the DIRECT_PROMPT arrived.
+Open questions (owner): default tiers `f=U t=C2`, bare imperatives without a wake phrase.
 See BUILD_PLAN sections 9 and 10.
