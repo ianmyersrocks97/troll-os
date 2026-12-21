@@ -143,6 +143,33 @@ for (const name of ['poseidon-lean.glb', 'poseidon.glb']) {
   })
 }
 
+check('dispose force-loses the WebGL context exactly once, is safe twice, and replacements do not grow the live-context count', async t => {
+  const page = await openPage(t)
+  const cs = await chunks(bytesOf('poseidon-lean.glb'))
+  const r = await page.evaluate(async c => {
+    const h = window.h1b, ctxs = [], losses = []
+    for (let i = 0; i < 6; i++) {
+      if (h.slice) h.slice.dispose()                                    // replacement: the previous slice goes first
+      await h.start(c, [320, 240])
+      const gl = h.slice.renderer.getContext(), ext = gl.getExtension('WEBGL_lose_context'), n = losses.length
+      losses.push(0); const real = ext.loseContext.bind(ext); ext.loseContext = () => { losses[n]++; return real() }
+      ctxs.push(gl)
+    }
+    const live = () => ctxs.filter(g => !g.isContextLost()).length
+    const liveAfterCycles = live(), last = h.slice
+    const logsBefore = h.logs.length
+    last.dispose(); last.dispose()                                      // second call must be a no-op
+    await new Promise(r => setTimeout(r, 100))                           // let any async contextlost event fire
+    return {liveAfterCycles, liveAfterDispose: live(), losses, renderer: last.renderer, hosted: document.querySelectorAll('#host canvas').length,
+      newLogs: h.logs.slice(logsBefore).filter(l => /context (lost|restored)/.test(l)), renderNoop: (last.render(), document.querySelectorAll('#host canvas').length)}
+  }, cs)
+  assert.equal(r.liveAfterCycles, 1, 'only the newest slice holds a live context after 6 offer/replace cycles')
+  assert.equal(r.liveAfterDispose, 0, 'dispose loses the last context')
+  assert.deepEqual(r.losses, [1, 1, 1, 1, 1, 1], 'forceContextLoss exactly once per slice, even with dispose called twice')
+  assert.equal(r.renderer, null, 'renderer reference dropped')
+  assert.deepEqual([r.hosted, r.renderNoop, r.newLogs], [0, 0, []], 'no canvas left in the host, render after dispose is a no-op, no spurious fallback log')
+})
+
 check('a missing, corrupt, incomplete or oversize pack falls back to the single canvas2d path', async t => {
   const lean = bytesOf('poseidon-lean.glb')
   const png = (() => { const v = new DataView(lean), n = v.getUint32(12, true), bin = 20 + n, spec = JSON.parse(new TextDecoder().decode(new Uint8Array(lean, 20, n))); return bin + 8 + spec.bufferViews[spec.images[0].bufferView].byteOffset })()

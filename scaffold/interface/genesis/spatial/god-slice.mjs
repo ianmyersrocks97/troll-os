@@ -23,7 +23,7 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
     () => null)
   const actor = loaded.asset
   const face = actor?.root.getObjectByName(GUIDE_FACE_NAME) ?? null
-  let renderer = null, active = null, lost = false, frames = 0
+  let renderer = null, active = null, lost = false, frames = 0, disposed = false
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(22, W / H, 0.1, 100)
   if (actor) {
@@ -71,6 +71,7 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
     }
   }
   function render() {
+    if (disposed) return
     frames++
     if (actor && renderer && !lost && !renderer.getContext().isContextLost()) {
       activate('webgl2')
@@ -125,6 +126,14 @@ export async function createGodSlice({THREE, GLTFLoader, source, host, size = [3
     get face() { return face },
     get glCanvas() { return glCanvas },
     get renderer() { return renderer },
-    dispose() { unbind(); actor?.dispose(); renderer?.dispose(); glCanvas.remove(); flat.remove() },
+    dispose() {
+      if (disposed) return
+      disposed = true
+      unbind(); actor?.dispose()
+      // dispose() frees three's resources but leaves the WebGL context alive until GC; lose it now so replacements cannot pile up.
+      try { renderer?.dispose(); if (!renderer?.getContext().isContextLost()) renderer?.forceContextLoss() } catch {}
+      renderer = null
+      glCanvas.remove(); flat.remove()
+    },
   }
 }

@@ -284,16 +284,24 @@ test(reg('profile matcher selects only this run\'s Chrome'),()=>{
 })
 
 gated('renderer is the hardware GPU, not a software rasterizer',async()=>{
+  // Contexts are recorded in creation order and the room disposes (and loses) its first renderer when the
+  // god slice mounts, so index 0 is not the live one. Judge every live context; report the first connected one.
   const r=await page.evaluate(()=>{
-    const gl=window.stageGL[0]
-    const e=gl?.getExtension('WEBGL_debug_renderer_info')
-    return {renderer:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null,vendor:e?gl.getParameter(e.UNMASKED_VENDOR_WEBGL):null,
-      version:gl?.getParameter(gl.VERSION)}
+    const info=gl=>{
+      const e=gl.getExtension('WEBGL_debug_renderer_info')
+      return {renderer:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null,vendor:e?gl.getParameter(e.UNMASKED_VENDOR_WEBGL):null,
+        version:gl.getParameter(gl.VERSION),connected:gl.canvas.isConnected}
+    }
+    const live=window.stageGL.filter(gl=>!gl.isContextLost()).map(info)
+    return {recorded:window.stageGL.length,live,...(live.find(c=>c.connected)??live[0]??{renderer:null,vendor:null,version:null})}
   })
   evidence.renderer=r
   console.log('RENDERER',r.renderer)
+  assert.ok(r.live.length,'no live WebGL2 context ('+r.recorded+' recorded, all lost)')
   assert.ok(r.renderer,'no WEBGL_debug_renderer_info')
-  assert.doesNotMatch(r.renderer,/swiftshader|llvmpipe|basic render|software/i,'software renderer: '+r.renderer)
+  // Every live context must be classifiable: a null/empty renderer string cannot pass as "not software".
+  r.live.forEach((c,i)=>assert.ok(typeof c.renderer==='string'&&c.renderer.trim().length>0,'live context #'+i+' (connected='+c.connected+') exposes no renderer string; cannot classify it'))
+  r.live.forEach((c,i)=>assert.doesNotMatch(c.renderer,/swiftshader|llvmpipe|basic render|software/i,'software renderer on live context #'+i+': '+c.renderer))
   evidence.chromeGpuProcess=await ownGpuPids()
   evidence.computeAppsDuring=await computeApps()
   evidence.chromeGpuPidListedInComputeApps=evidence.chromeGpuProcess.some(pid=>evidence.computeAppsDuring.some(l=>l.split(',')[0].trim()===pid))
