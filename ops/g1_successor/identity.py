@@ -27,7 +27,7 @@ FROZEN = {
     "tools/g1_token_candidates.py": "45a84278e65883d30e99d116be2e690951a3aa513ccc2281d1f8981692e27bc2",
     "tools/g1_token_framed.py": "ef19f0dc4ed36eb2bf1c4583523b3b462019f09ace4b6ae75e054fa4c41960c4",
     "tools/windows_isolation.py": "4c5b91ce2e0391b77cc2d3a5115b057f18f4811a7a55a78c6682d3d73ed18943",
-    "tools/admit_model.py": "17b2f54d32f6455cd39e33eb2dd9a29a5b43eafee8377dea2d55521b7ae54fff",
+    "tools/admit_model.py": "c59327e42fb02035f1fab986c76533428681a010e54235cb4300019b59981868",
     "scaffold/gateway/gwenv.py": "e4fb9b6e0cf0c912fd205409e7fa70508203d470242123b4d6235e78036ad48b",
     "scaffold/runner/genie_notes.py": "2c22e72ecbf93bee8b085931b10f04ab26d09510adcdf91ae8ca92e52620668c",
     "ops/g1_publication_trial/adapter.py": "9c74d153057f35dc68efde382f6bd74915f2494febfad08a193c71c25426f641",
