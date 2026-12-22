@@ -440,6 +440,13 @@ def test_stop_without_start_touches_nothing(lane_env):
     assert lane_env.calls == []
 
 
+def test_lms_progress_glyphs_do_not_break_the_restore(monkeypatch):
+    """Real `lms load` output holds bytes that cp1252 cannot decode (found on the first real stop)."""
+    monkeypatch.setattr(vram_swap, "_lms_or_raise", lambda: sys.executable)
+    script = "import sys; sys.stdout.buffer.write('\u280f loading \u2588 done'.encode('utf-8') + bytes([0x8f]))"
+    assert "done" in vram_swap._run_lms("-c", script)
+
+
 def test_reused_pid_is_not_killed():
     me = psutil.Process()
     assert big_model._tree([[me.pid, me.create_time() - 100]]) == []

@@ -7,6 +7,13 @@ from __future__ import annotations
 import argparse,hashlib,json,os,pathlib,re,shutil,struct,sys
 
 class Rejection(ValueError): pass
+
+# `.basalt` is not a general format here: only these exactly named pins, and only these sections. A pack may also
+# carry tokenizer/chat_template.jinja, which the server renders (executes), so that section is deliberately absent.
+BASALT_MODELS=frozenset({'qwen4-35b-a3b-nvfp4-basalt'})
+BASALT_SECTIONS=frozenset(['meta','tokenizer/merges.txt','tokenizer/token_type.json','tokenizer/tokenizer.json',
+  'tokenizer/vocab.json','dense','dense.index','experts','experts.layout','gguf','mtp/dense','mtp/dense.index',
+  'mtp/experts','mtp/draft_vocab','vision/mmproj','vision/text_vocab','dense_i8','dflash2','head_i8','hc_fp8'])
 def require(ok,reason):
     if not ok: raise Rejection(reason)
 
@@ -48,8 +55,33 @@ def total_regular_bytes(root):
         total+=sum((pathlib.Path(directory)/name).stat().st_size for name in files)
     return total
 
+def inspect_basalt(stream,size):
+    """64 KiB header of a one-file version 2 pack (Basalt include/basalt/core/model_format.hpp)."""
+    head=stream.read(65536)
+    require(len(head)==65536 and head[:8]==b'BASALTMF','invalid basalt magic/header')
+    _,version,count,file_bytes,part,extra,reserved,pack_id=struct.unpack_from('<8sIIQBB6s32s',head)
+    require(version==2 and part==0 and extra==0 and reserved==bytes(6) and pack_id==bytes(32),'only one-file version 2 basalt packs')
+    require(1<=count<=(65536-64)//128,'invalid basalt section count')
+    require(file_bytes==size,'basalt header length differs from file size')
+    names=set();spans=[]
+    for index in range(count):
+        raw,offset,length,_,held,pad=struct.unpack_from('<64sQQ32sB15s',head,64+128*index)
+        name,_,rest=raw.partition(b'\0')
+        require(rest==bytes(len(rest)) and held==0 and pad==bytes(15),'invalid basalt section entry')
+        name=name.decode('ascii','replace')
+        require(name in BASALT_SECTIONS,'basalt section not allowed: '+repr(name))
+        require(name not in names,'duplicate basalt section');names.add(name)
+        require(offset%(2<<20)==0 and offset>=65536 and offset+length<=size,'basalt section out of bounds')
+        spans.append((offset,offset+length))
+    spans.sort()
+    require(all(a[1]<=b[0] for a,b in zip(spans,spans[1:])),'overlapping basalt sections')
+    require({'meta','tokenizer/vocab.json'}<=names,'basalt pack lacks required sections')
+
+def on_d(path):return path.resolve().drive.upper()=='D:'
+
 def inspect_format(stream,size,suffix):
-    if suffix=='.gguf':
+    if suffix=='.basalt':inspect_basalt(stream,size)
+    elif suffix=='.gguf':
         header=stream.read(24)
         require(len(header)==24 and header[:4]==b'GGUF','invalid GGUF magic/header')
         require(struct.unpack('<I',header[4:8])[0] in (2,3),'unsupported GGUF version')
@@ -83,13 +115,15 @@ def inspect_format(stream,size,suffix):
 def admit(path,pins_path,budget_override=None,model_id=None):
     path=path.absolute();check_no_links(path)
     require(path.is_file(),'model is not a regular file')
-    require(path.suffix.lower() in ('.gguf','.safetensors'),'only GGUF/safetensors allowed; pickle/checkpoint formats rejected')
+    require(path.suffix.lower() in ('.gguf','.safetensors','.basalt'),'only GGUF/safetensors allowed; pickle/checkpoint formats rejected')
     pins=load_document(pins_path)
     require(isinstance(pins,dict) and isinstance(pins.get('models'),dict),'invalid pins model mapping')
     candidates=[(name,pin) for name,pin in pins['models'].items() if isinstance(pin,dict) and
       (name==model_id if model_id else pin.get('filename',pathlib.Path(pin.get('path','')).name)==path.name)]
     require(len(candidates)==1,'model must match exactly one recorded pin')
     name,pin=candidates[0]
+    basalt=path.suffix.lower()=='.basalt'
+    require(not basalt or name in BASALT_MODELS,'.basalt is accepted only for an exactly pinned model id')
     require(isinstance(pin.get('license'),str) and pin['license'].strip().lower() not in ('','unknown','none','null','hold'),'recorded license required')
     require(not pin.get('trust_remote_code') and not pin.get('custom_code') and pin.get('status')!='HOLD','custom model code is HOLD')
     require(isinstance(pin.get('sha256'),str) and re.fullmatch('[0-9a-fA-F]{64}',pin['sha256']) is not None,'valid SHA-256 pin required')
@@ -100,12 +134,16 @@ def admit(path,pins_path,budget_override=None,model_id=None):
     budget=budget_document(budget_path)
     size=path.stat().st_size
     require(type(pin.get('size_bytes')) is int and pin['size_bytes']==size,'size differs from pinned size')
-    require(size>0 and size<=pin.get('max_size_bytes',budget['max_total_bytes']),'file exceeds storage budget')
+    # The hot set and its cap are a C: budget (D23); an admitted basalt pack that lives on D: is not part of it.
+    uncharged=basalt and on_d(path)
+    require(size>0 and (uncharged or size<=pin.get('max_size_bytes',budget['max_total_bytes'])),'file exceeds storage budget')
     root=pathlib.Path(budget['hotset_root']).absolute()
     incumbent=pathlib.Path(budget['incumbent_root']).absolute()
     intended=pathlib.Path(pin.get('path',str(path))).absolute()
     if path.is_relative_to(incumbent) and budget.get('incumbent_excluded_from_hotset'):
         require(intended==path,'incumbent path differs from pinned path')
+    elif uncharged:
+        require(intended==path,'basalt path differs from pinned path')
     else:
         # Fixture paths may differ, but count the complete live hot set plus any proposed copy.
         total=total_regular_bytes(root)

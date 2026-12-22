@@ -132,7 +132,7 @@ class LmsCommands(unittest.TestCase):
             vram_swap.restore_lmstudio()
         run.assert_called_once_with(
             [str(Path("lms.exe")), "load", "openai/gpt-oss-20b", "-c", "8192", "--parallel", "4", "-y"],
-            capture_output=True, text=True, check=False)
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
 
     def test_lms_failure_raises(self):
         proc = SimpleNamespace(returncode=1, stdout="", stderr="boom")

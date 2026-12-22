@@ -125,7 +125,9 @@ def _lms_or_raise():
 
 
 def _run_lms(*args):
-    proc = subprocess.run([str(_lms_or_raise()), *args], capture_output=True, text=True, check=False)
+    # lms prints UTF-8 progress glyphs; the Windows ANSI default cannot decode them and leaves stdout None.
+    proc = subprocess.run([str(_lms_or_raise()), *args], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", check=False)
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         raise RuntimeError(f"lms {' '.join(args)} failed ({proc.returncode}): {detail}")
@@ -474,7 +476,7 @@ def status():
     lms = find_lms()
     out["lmstudio"]["lms"] = str(lms) if lms else None
     if lms is not None:
-        proc = subprocess.run([str(lms), "ps", "--json"], capture_output=True, text=True, check=False)
+        proc = subprocess.run([str(lms), "ps", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         if proc.returncode == 0:
             try:
                 out["lmstudio"]["ps"] = json.loads(proc.stdout)

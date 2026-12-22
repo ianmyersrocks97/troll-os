@@ -53,9 +53,9 @@
       "aq": "AQ-03",
       "requested": "TRIAL",
       "condition": "Night window or OBS closed",
-      "disposition": "No new acquisition",
-      "bytes_installed": 0,
-      "admitted": false
+      "disposition": "Admitted 2026-12-22 (decisions/OWNER_2026-12-22_big_model.md)",
+      "bytes_installed": 34384266513,
+      "admitted": true
     },
     {
       "id": 4,

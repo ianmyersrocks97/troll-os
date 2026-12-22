@@ -6,4 +6,10 @@ Ian said: "Take over as overseer I give two yeses. How ever I would like to keep
 2. NO: C:/Models/qwen4 stays. Nobody deletes, moves or edits it (nor D:/Models/qwen4). It is a retained owner copy, not an admitted or served model.
 3. YES: Basalt may run as its own loopback server, outside llama-swap. Exception covers Basalt only.
 
-Not ruled on, do not assume: accepting the `.basalt` file format (AGENTS.md says GGUF or safetensors only); deleting any Magnitude files; changing D23's limits.
+Later the same day Ian was asked: "can HexGenieOS accept Basalt's file format, for this one exact file?" with the note that on a yes the file would be approved and one real start/stop run.
+
+Ian said: "Yes to all please help me understand why we are not using qwen 4"
+
+4. YES: the one pinned pack `qwen4-35b-a3b-nvfp4-basalt` (SHA-256 in pins.yaml) may be admitted although it is a `.basalt` file. No other `.basalt` file is covered.
+
+Not ruled on, do not assume: deleting any Magnitude files; changing D23's limits.

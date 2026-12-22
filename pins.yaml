@@ -5584,7 +5584,7 @@
       "size_bytes": 34384266513,
       "license": "apache-2.0",
       "checked_at": "2026-12-22T00:00:00+00:00",
-      "status": "HASH_VERIFIED_NOT_ADMITTED"
+      "status": "ADMITTED"
     }
   },
   "storage_budget": "docs/STORAGE_BUDGET.md",
