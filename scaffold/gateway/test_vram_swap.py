@@ -350,7 +350,7 @@ class Status(unittest.TestCase):
         self.assertEqual(out["vram"], smi(1200, 16376, 15176))
         self.assertEqual(out["lmstudio"]["ps"], [{"model": "openai/gpt-oss-20b"}])
         run.assert_called_once_with([str(Path("lms.exe")), "ps", "--json"],
-                                    capture_output=True, text=True, check=False)
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
         unload.assert_not_called()
         restore.assert_not_called()
 
