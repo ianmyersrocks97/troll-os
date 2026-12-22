@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import tempfile
 import zipfile
 
 from PIL import Image, ImageDraw, ImageFont
@@ -511,6 +512,18 @@ def test_full_a2_journey_arbitrary_docs_conflict_undo_and_5_slide_deck(tmp_path:
     assert gn_cmp["schema"] == "genie-notes-general-v1"
     assert len(gn_cmp["claims"]) == 3
     assert gn_cmp["model_summary"] is None
+
+    # workspace_root is mandatory, and a file outside it is refused on either side
+    with pytest.raises(TypeError):
+        genie_notes.compare_arbitrary_docs(doc_v1, doc_v2)
+    with pytest.raises(ValueError, match="workspace_root required"):
+        genie_notes.compare_arbitrary_docs(doc_v1, doc_v2, workspace_root=None)
+    with tempfile.TemporaryDirectory() as other:
+        outside = Path(other) / "outside.md"
+        outside.write_text("Permit deadline: 2027-07-01\n", encoding="utf-8")
+        for pair in ((outside, doc_v2), (doc_v1, outside)):
+            with pytest.raises(ValueError, match="escapes workspace_root"):
+                genie_notes.compare_arbitrary_docs(*pair, workspace_root=tmp_path)
 
     # Step 2: Run full GeneralProject journey in SQLite
     db_path = tmp_path / "general_project.sqlite3"

@@ -81,10 +81,18 @@ class ModelPins:
     def read_text(self, *, encoding):
         path = ROOT / "pins.yaml"
         require(path.resolve(strict=True) == path, "wrong model pin source")
-        data = path.read_bytes()
-        require(sha256(data).hexdigest() == "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef",
+        text = path.read_bytes().decode(encoding)
+        # What admit_model reads for the two approved names: their entries and the budget path.
+        try:
+            pins = json.loads(text)
+            used = {"models": {n: pins["models"][n] for n in routes.ALIASES},
+                    "storage_budget": pins["storage_budget"]}
+        except (ValueError, KeyError, TypeError):
+            raise ValueError("model pins changed") from None
+        used = json.dumps(used, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        require(sha256(used).hexdigest() == "d7c72abb7976c8da2d2d94ca535c0d2ed328e89e8ad7bb6a3f7d38b1a48ce6bf",
                 "model pins changed")
-        return data.decode(encoding)
+        return text
 
 
 def admit(name):

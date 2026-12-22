@@ -2871,7 +2871,23 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe python-dateutil"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe python-dateutil",
+      "sha256_manifest": "requirements-focus3.lock",
+      "sha256_manifest_digest": "bc967749bb3001f75ab38715b975ebed85ce6d2040666c7823022bfb3faadb6a",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "python-dateutil",
+            "ecosystem": "PyPI"
+          },
+          "version": "4.0.0"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "python-dotenv": {
       "version": "1.2.4",
@@ -3399,6 +3415,10 @@
         "source": "https://api.osv.dev/v1/querybatch",
         "evidence": "evidence/s0-02/lock-osv.json",
         "status": "NO_MATCH"
+      },
+      "additional_sha256_manifest": {
+        "path": "requirements-focus3.lock",
+        "sha256": "bc967749bb3001f75ab38715b975ebed85ce6d2040666c7823022bfb3faadb6a"
       }
     },
     "tzlocal": {
@@ -4411,7 +4431,21 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe sqlcipher3-wheels"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe sqlcipher3-wheels",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "sqlcipher3-wheels",
+            "ecosystem": "PyPI"
+          },
+          "version": "0.5.7"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "sqlite-vec": {
       "version": "0.1.9",
@@ -4453,7 +4487,21 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe sqlite-vec"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe sqlite-vec",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "sqlite-vec",
+            "ecosystem": "PyPI"
+          },
+          "version": "0.1.9"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "duckdb": {
       "version": "2.0.1",
@@ -4555,7 +4603,21 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe duckdb"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe duckdb",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "duckdb",
+            "ecosystem": "PyPI"
+          },
+          "version": "2.0.1"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "pandas": {
       "version": "3.0.5",
@@ -4819,31 +4881,59 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pandas"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pandas",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "pandas",
+            "ecosystem": "PyPI"
+          },
+          "version": "3.0.5"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "pypdf": {
-      "version": "6.20.0",
-      "source_url": "https://pypi.org/project/pypdf/6.20.0/",
+      "version": "7.4.2",
+      "source_url": "https://pypi.org/project/pypdf/7.4.2/",
       "artifacts": [
         {
-          "filename": "pypdf-6.20.0-py3-none-any.whl",
-          "url": "https://files.pythonhosted.org/packages/18/42/a945f65cc61c739ec80f4112c4b78ed1791f25d33f45f19389c9c9e247e2/pypdf-6.20.0-py3-none-any.whl",
-          "sha256": "f003fc2014814d264fe7dd3f9d435c158e23e1a85a2233f87a0a2d6d21c914ad",
-          "size_bytes": 401710
+          "filename": "pypdf-7.4.2-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl",
+          "sha256": "50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7",
+          "size_bytes": 441183
         },
         {
-          "filename": "pypdf-6.20.0.tar.gz",
-          "url": "https://files.pythonhosted.org/packages/45/7e/d08c72b29e89b1ad14acaae817685ca06bac93691bddfd4fac08a703e5b0/pypdf-6.20.0.tar.gz",
-          "sha256": "72b1e897fef7f5bbed7f2a93881a4861d98dbf25ae39981c8a023583239edbda",
-          "size_bytes": 7072602
+          "filename": "pypdf-7.4.2.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/34/eb/29d0fc2724ebf0d78be78e6d3f48b2eb3bb44440136b666a0becc2ce99b9/pypdf-7.4.2.tar.gz",
+          "sha256": "f1051628b0743fbbb547b7d2a2cfac8a66dafd038605502b8a0f5fd815ce9f59",
+          "size_bytes": 7301874
         }
       ],
       "license": "BSD-3-Clause",
-      "checked_at": "2026-12-18T07:39:49.820336+00:00",
+      "checked_at": "2026-12-22T21:13:31.159286+00:00",
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pypdf"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pypdf",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "pypdf",
+            "ecosystem": "PyPI"
+          },
+          "version": "7.4.2"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "pillow": {
       "version": "12.3.0",
@@ -5377,7 +5467,86 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock; cp311 win_amd64 wheel installed with uv pip install --require-hashes --no-build --no-deps",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pillow"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pillow",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "pillow",
+            "ecosystem": "PyPI"
+          },
+          "version": "12.3.0"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "REVIEW_REQUIRED",
+        "ids": [
+          "GHSA-22hg-r758-rrw9",
+          "GHSA-24rc-8hj2-v98c",
+          "GHSA-254f-3936-288h",
+          "GHSA-27h8-gf7j-v5hc",
+          "GHSA-332p-7hrc-92wf",
+          "GHSA-3j72-p6qg-6xp7",
+          "GHSA-4558-3h8r-v8xp",
+          "GHSA-462x-pgg6-55fp",
+          "GHSA-4rm8-3hmm-39fg",
+          "GHSA-4rr5-89j8-mwwm",
+          "GHSA-58r4-6rv3-gfh8",
+          "GHSA-5x8w-8jj5-q52h",
+          "GHSA-5xm2-6676-qcp9",
+          "GHSA-654x-cwwv-5j9c",
+          "GHSA-65qm-jvmh-6pqg",
+          "GHSA-74r2-7ff9-mjj2",
+          "GHSA-78g4-xqwv-q3g8",
+          "GHSA-7mwm-ghpf-9vrm",
+          "GHSA-8g5g-8vmr-9782",
+          "GHSA-9v9v-9qvf-h2hj",
+          "GHSA-c6hw-5grf-ff96",
+          "GHSA-cp9v-662q-vvx9",
+          "GHSA-f2g6-542v-9j58",
+          "GHSA-fc9g-5qg7-mf45",
+          "GHSA-g4qv-2jxx-769h",
+          "GHSA-g7cr-3p24-7wf7",
+          "GHSA-g842-9rc4-69pw",
+          "GHSA-gg2r-wvfm-q9rx",
+          "GHSA-j4m9-6w36-pw47",
+          "GHSA-jg86-v3jv-hrpm",
+          "GHSA-mrfp-p49p-3hf2",
+          "GHSA-p4wg-p73j-c528",
+          "GHSA-p8hx-v2p6-rp84",
+          "GHSA-pchr-8j38-3x4p",
+          "GHSA-q45j-58j2-45rg",
+          "GHSA-rfgq-q3w2-pmv2",
+          "GHSA-rr9w-vmjp-9cg9",
+          "GHSA-v9pv-5gc8-w2m6",
+          "GHSA-vx6w-vv9f-6gvg",
+          "GHSA-w889-685w-c8fh",
+          "GHSA-wqgw-9xfh-qf2g",
+          "GHSA-xcvg-w56q-r89m",
+          "GHSA-xgh8-jp6q-p5x8",
+          "GHSA-xvh5-g6gv-559v",
+          "PYSEC-2026-4326",
+          "PYSEC-2026-4327",
+          "PYSEC-2026-4328",
+          "PYSEC-2026-4329",
+          "PYSEC-2026-4330",
+          "PYSEC-2026-4331",
+          "PYSEC-2026-4332",
+          "PYSEC-2026-4333",
+          "PYSEC-2026-4334",
+          "PYSEC-2026-4335",
+          "PYSEC-2026-4336",
+          "PYSEC-2026-4337",
+          "PYSEC-2026-4338",
+          "PYSEC-2026-4339",
+          "PYSEC-2026-4340",
+          "PYSEC-2026-4341",
+          "PYSEC-2026-4342",
+          "PYSEC-2026-4343",
+          "PYSEC-2026-4363"
+        ]
+      }
     },
     "pytest": {
       "version": "9.1.1",
@@ -5401,7 +5570,21 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pytest"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pytest",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "pytest",
+            "ecosystem": "PyPI"
+          },
+          "version": "9.1.1"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "pluggy": {
       "version": "1.7.0",
@@ -5425,7 +5608,21 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pluggy"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe pluggy",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "pluggy",
+            "ecosystem": "PyPI"
+          },
+          "version": "1.7.0"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "iniconfig": {
       "version": "2.3.1",
@@ -5449,7 +5646,21 @@
       "verification": "Official PyPI JSON SHA-256 verified against requirements-focus3.lock and uv pip install --require-hashes --no-build",
       "status": "HASH_VERIFIED_INSTALLED",
       "runtime_path": "D:\\Plans\\hexGenieOS\\runtime\\python",
-      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe iniconfig"
+      "removal": "D:\\Plans\\hexGenieOS\\runtime\\tools\\uv\\0.13.15\\uv.exe pip uninstall --python D:\\Plans\\hexGenieOS\\runtime\\python\\Scripts\\python.exe iniconfig",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "package": {
+            "name": "iniconfig",
+            "ecosystem": "PyPI"
+          },
+          "version": "2.3.1"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "anydoc": {
       "version": "0.2.4",
@@ -5461,7 +5672,17 @@
       "checked_at": "2026-12-18T07:40:01.763885+00:00",
       "runtime_path": "D:\\External Tools\\anydoc\\target\\release\\anydoc.exe",
       "status": "HASH_VERIFIED_INSTALLED",
-      "removal": "Remove-Item 'D:\\External Tools\\anydoc\\target\\release\\anydoc.exe'"
+      "removal": "Remove-Item 'D:\\External Tools\\anydoc\\target\\release\\anydoc.exe'",
+      "license_evidence": "receipts/focus3-advisories-20261222.json",
+      "advisories": {
+        "source": "https://api.osv.dev/v1/query",
+        "query": {
+          "commit": "261fc257d17c3eab0f673be31c408fd9fdc2171a"
+        },
+        "evidence": "receipts/focus3-advisories-20261222.json",
+        "checked_at": "2026-12-22T21:13:13.134106+00:00",
+        "status": "NO_MATCH"
+      }
     },
     "basalt": {
       "version": "v0.10.0",
@@ -5758,7 +5979,7 @@
   },
   "python_focus3_lock": {
     "path": "requirements-focus3.lock",
-    "sha256": "c7b7da8be261c65f2222e55e0a602ddded584b74c02b6d1f9e428b0f1e907200",
+    "sha256": "bc967749bb3001f75ab38715b975ebed85ce6d2040666c7823022bfb3faadb6a",
     "packages": [
       "sqlcipher3-wheels",
       "sqlite-vec",

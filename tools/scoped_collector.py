@@ -27,7 +27,7 @@ _PINS = Path(__file__).absolute().parents[1] / "pins.yaml"
 _RUNTIME = Path("D:/Plans/hexGenieOS/runtime")
 _ARCHIVE = _RUNTIME / "downloads/otelcol-contrib_0.167.0_windows_amd64.tar.gz"
 _BINARY = _RUNTIME / "tools/otel-collector/0.167.0/otelcol-contrib.exe"
-_PINS_SHA = "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef"
+_PINS_SHA = "9dede5ce54992b4e5450cda472cfaab8b8880c977c21007f8db8a23ca8b58049"  # canonical JSON of tools.otel-collector
 _ARCHIVE_SHA = "ef35fd842f49c3627c3b252a4ff59842114753160fd97fdac877b3dc218dd51a"
 _BINARY_SHA = "fef1495514d972638687635813a3c0a624decb2ef8044c716363713271ad2826"
 _TEMPLATE_SHA = "1a7b3dddf80b9b5eda05f37de483d68fd81b8be5508ca52fd43c6afe6f0e2628"
@@ -92,10 +92,13 @@ def _locked(path):
 
 
 def _verify(pins, archive, binary):
-    raw = pins.read()
-    if hashlib.sha256(raw).hexdigest() != _PINS_SHA:
+    try:
+        pin = json.loads(pins.read())["tools"]["otel-collector"]
+    except (ValueError, KeyError, TypeError):
+        raise ValueError("collector pins changed") from None
+    used = json.dumps({"tools": {"otel-collector": pin}}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    if hashlib.sha256(used).hexdigest() != _PINS_SHA:
         raise ValueError("collector pins changed")
-    pin = json.loads(raw)["tools"]["otel-collector"]
     if (pin["version"] != "0.167.0" or pin["sha256"] != _ARCHIVE_SHA
             or pin["url"].rsplit("/", 1)[-1] != _ARCHIVE.name
             or Path(pin["runtime_path"]) != _BINARY.parent):

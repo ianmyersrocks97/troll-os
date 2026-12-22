@@ -9,19 +9,18 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-_ENV_RT = os.environ.get("HEXGENIE_RUNTIME_ROOT", "").strip()
 # Pinned tools (python runtime, llama.cpp, llama-swap, tiktoken cache) live in a runtime tree.
-# Order: explicit HEXGENIE_RUNTIME_ROOT, then this checkout's runtime/ when its tools/ exist,
-# then the shared hexGenieOS runtime. GW stays under ROOT either way, so unified-v3's pids.json,
-# logs/, home/, tmp/ and cwd/ never collide with D:/Plans/hexGenieOS/runtime/gateway.
-RT = (Path(_ENV_RT) if _ENV_RT
-      else ROOT / "runtime" if (ROOT / "runtime" / "tools").exists()
-      else Path("D:/Plans/hexGenieOS/runtime"))
+# Order: this checkout's runtime/ when it holds the pinned llama-swap, then the shared hexGenieOS
+# runtime. No environment override: this tree decides which executables are started. GW stays under
+# ROOT either way, so unified-v3's pids.json, logs/, home/, tmp/ and cwd/
+# never collide with D:/Plans/hexGenieOS/runtime/gateway.
+_SWAP_REL = Path("tools/llama-swap/282/llama-swap.exe")
+RT = ROOT / "runtime" if (ROOT / "runtime" / _SWAP_REL).is_file() else Path("D:/Plans/hexGenieOS/runtime")
 GW = ROOT / "runtime" / "gateway"
 PY = RT / "python-no-build-s0-02-fix" / "Scripts"
 LLAMA = RT / "tools" / "llama.cpp" / "b12977"
 CUDART = RT / "tools" / "llama.cpp-cudart" / "b12977"
-SWAP = RT / "tools" / "llama-swap" / "282" / "llama-swap.exe"
+SWAP = RT / _SWAP_REL
 CRED_TARGET = "hexGenieOS/litellm/2026-12-12"
 sys.path.insert(0, str(ROOT / "tools"))
 import telemetry

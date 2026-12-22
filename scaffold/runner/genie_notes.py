@@ -363,7 +363,7 @@ def compare_arbitrary_docs(
     path_a,
     path_b,
     *,
-    workspace_root=None,
+    workspace_root,
     chunk_bytes=LIMIT,
     selected=None,
     ocr=True,
@@ -374,6 +374,7 @@ def compare_arbitrary_docs(
     """
     from scaffold.docs_pipeline.compare import compare_documents
 
+    require(workspace_root is not None, "workspace_root required")
     comparison = compare_documents(
         path_a,
         path_b,

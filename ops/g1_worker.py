@@ -113,8 +113,16 @@ def verify():
             "completion source pin")
     admission = pinned_json(BASE, "97c0e9751291a5a060d283e93a54716ad94a7cd6c9b234c2c9fc0c86bab82d71")
     evidence = admission["tools"]["llama.cpp"]
-    pins = pinned_json(ROOT / "pins.yaml",
-                       "5edd01af540d26e6cbff3d8439cc0d18ba57c015385936f8606a6b8d44e5f6ef")["tools"]["llama.cpp"]
+    path = ROOT / "pins.yaml"
+    require(path.resolve(strict=True) == path, "indirect admission record")
+    try:
+        pins = json.loads(path.read_bytes())["tools"]["llama.cpp"]
+    except (ValueError, KeyError, TypeError):
+        raise RuntimeError("tool or evidence pin") from None
+    # Only the entry used here, canonical JSON; unrelated pins.yaml edits do not matter.
+    used = json.dumps({"tools": {"llama.cpp": pins}}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    require(hashlib.sha256(used).hexdigest() ==
+            "69d8ce115a84a1758e49a9cdbee43d6bc3c7648bf29974d2f4616400e0ec8539", "tool or evidence pin")
     require(pins["status"] == "HASH_VERIFIED_INSTALLED" and
             pins["version"] == evidence["version"] == "b12977" and
             pins["sha256"] == PUBLISHER and evidence["publisher_digest"] == "sha256:" + PUBLISHER,

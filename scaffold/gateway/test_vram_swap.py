@@ -42,23 +42,18 @@ class GwenvRuntimeRoot(unittest.TestCase):
             self.assertEqual(g.GW, g.ROOT / "runtime" / "gateway")
             self.assertNotEqual(g.GW, Path("D:/Plans/hexGenieOS/runtime/gateway"))
 
-    def test_env_override_wins(self):
+    def test_env_override_is_ignored(self):
         with gwenv_with(r"D:\custom\hexgenie-runtime") as g:
-            self.assertEqual(g.RT, Path(r"D:\custom\hexgenie-runtime"))
+            self.assertIn(g.RT, (g.ROOT / "runtime", Path("D:/Plans/hexGenieOS/runtime")))
             self.assertEqual(g.LLAMA, g.RT / "tools" / "llama.cpp" / "b12977")
             self.assertEqual(g.GW, g.ROOT / "runtime" / "gateway")
 
-    def test_blank_env_is_ignored(self):
-        with gwenv_with("   ") as g:
-            expected = (g.ROOT / "runtime" if (g.ROOT / "runtime" / "tools").exists()
-                        else Path("D:/Plans/hexGenieOS/runtime"))
-            self.assertEqual(g.RT, expected)
-
-    def test_default_is_local_runtime_when_tools_exist_else_shared(self):
-        with gwenv_with(None) as g:
-            expected = (g.ROOT / "runtime" if (g.ROOT / "runtime" / "tools").exists()
-                        else Path("D:/Plans/hexGenieOS/runtime"))
-            self.assertEqual(g.RT, expected)
+    def test_checkout_runtime_only_with_the_pinned_llama_swap(self):
+        for present in (True, False):
+            with mock.patch.object(Path, "is_file", return_value=present), gwenv_with(None) as g:
+                expected = g.ROOT / "runtime" if present else Path("D:/Plans/hexGenieOS/runtime")
+                self.assertEqual(g.RT, expected)
+                self.assertEqual(g.SWAP, expected / "tools" / "llama-swap" / "282" / "llama-swap.exe")
 
 
 class SampleVram(unittest.TestCase):

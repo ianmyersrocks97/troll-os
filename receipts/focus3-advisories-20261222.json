@@ -1,0 +1,1069 @@
+{
+ "checked_at": "2026-12-22T21:13:13.134106+00:00",
+ "osv": "https://api.osv.dev/v1/query",
+ "entries": {
+  "duckdb": {
+   "version": "2.0.1",
+   "query": {
+    "package": {
+     "name": "duckdb",
+     "ecosystem": "PyPI"
+    },
+    "version": "2.0.1"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/duckdb/2.0.1/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "MIT",
+    "pypi_license_expression": null,
+    "pypi_license": "",
+    "pypi_classifiers": [
+     "License :: OSI Approved :: MIT License"
+    ],
+    "installed_version": "2.0.1",
+    "installed_license_expression": null,
+    "installed_license": ""
+   }
+  },
+  "pandas": {
+   "version": "3.0.5",
+   "query": {
+    "package": {
+     "name": "pandas",
+     "ecosystem": "PyPI"
+    },
+    "version": "3.0.5"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/pandas/3.0.5/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "BSD-3-Clause",
+    "pypi_license_expression": null,
+    "pypi_license": "BSD 3-Clause License\n         \n         Copyright (c) 2008-2011, AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData Development Team\n         All rights reserved.\n         \n         Copyrigh",
+    "pypi_classifiers": [
+     "License :: OSI Approved :: BSD License"
+    ],
+    "installed_version": "3.0.5",
+    "installed_license_expression": null,
+    "installed_license": "BSD 3-Clause License\n\n Copyright (c) 2008-2011, AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData Development Team\n All rights reserved.\n\n Copyright (c) 2011-2026, Open source contributors."
+   }
+  },
+  "pypdf": {
+   "version": "7.4.2",
+   "query": {
+    "package": {
+     "name": "pypdf",
+     "ecosystem": "PyPI"
+    },
+    "version": "7.4.2"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/pypdf/7.4.2/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "BSD-3-Clause",
+    "pypi_license_expression": "BSD-3-Clause",
+    "pypi_license": "",
+    "pypi_classifiers": [],
+    "installed_version": "7.4.2",
+    "installed_license_expression": "BSD-3-Clause",
+    "installed_license": ""
+   }
+  },
+  "pillow": {
+   "version": "12.3.0",
+   "query": {
+    "package": {
+     "name": "pillow",
+     "ecosystem": "PyPI"
+    },
+    "version": "12.3.0"
+   },
+   "response": {
+    "vulns": [
+     {
+      "id": "GHSA-22hg-r758-rrw9",
+      "aliases": [
+       "BIT-pillow-2026-112390",
+       "CVE-2026-112390"
+      ],
+      "summary": "Pillow: Infinite loop in MIC n_frames when the embedded TIFF",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-24rc-8hj2-v98c",
+      "aliases": [
+       "BIT-pillow-2026-96638",
+       "CVE-2026-96638"
+      ],
+      "summary": "Pillow: BMP RLE decoder memory-amplification DoS via unbounded delta escape / absolute mode",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-254f-3936-288h",
+      "aliases": [
+       "BIT-pillow-2026-112391",
+       "CVE-2026-112391"
+      ],
+      "summary": "Pillow: PdfParser can recurse without limit in get_value() and linearize_page_tree()",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-27h8-gf7j-v5hc",
+      "aliases": [
+       "BIT-pillow-2026-112392",
+       "CVE-2026-112392",
+       "PYSEC-2026-4326"
+      ],
+      "summary": "Pillow: NULL dereference in ImagingExpand via rank filters on zero-size images",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-332p-7hrc-92wf",
+      "aliases": [
+       "BIT-pillow-2026-112393",
+       "CVE-2026-112393"
+      ],
+      "summary": "Pillow: Heap buffer overflow in _tiffWriteProc when saving TIFF to BytesIO",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-3j72-p6qg-6xp7",
+      "aliases": [
+       "BIT-pillow-2026-96642",
+       "CVE-2026-96642",
+       "PYSEC-2026-4341"
+      ],
+      "summary": "Pillow: TarIO negative size field causes infinite CPU-spin loop",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-4558-3h8r-v8xp",
+      "aliases": [
+       "BIT-pillow-2026-112394",
+       "CVE-2026-112394",
+       "PYSEC-2026-4327"
+      ],
+      "summary": "Pillow: P;2L and P;4L decoders may read 1 to 3 bytes past the passed buffer size",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-462x-pgg6-55fp",
+      "aliases": [
+       "BIT-pillow-2026-112395",
+       "CVE-2026-112395"
+      ],
+      "summary": "Pillow tiled-TIFF decoder reads past tile buffer in copy4 (Unpack.c:1290)",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-4rm8-3hmm-39fg",
+      "aliases": [
+       "BIT-pillow-2026-96641",
+       "CVE-2026-96641",
+       "PYSEC-2026-4340"
+      ],
+      "summary": "Pillow: Reachable undefined behavior in native integer operations, potentially leading to denial of service or logic integrity compromise",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-4rr5-89j8-mwwm",
+      "aliases": [
+       "BIT-pillow-2026-112396",
+       "CVE-2026-112396",
+       "PYSEC-2026-4328"
+      ],
+      "summary": "Pillow: Heap use-after-free when encoding TIFF to an in-memory buffer",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-58r4-6rv3-gfh8",
+      "aliases": [
+       "BIT-pillow-2026-112397",
+       "CVE-2026-112397",
+       "PYSEC-2026-4329"
+      ],
+      "summary": "Pillow: Out-of-bounds access in _imagingmorph on a zero-width image",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-5x8w-8jj5-q52h",
+      "aliases": [
+       "BIT-pillow-2026-112398",
+       "CVE-2026-112398",
+       "PYSEC-2026-4330"
+      ],
+      "summary": "Pillow: Heap buffer overflow in FlashPix (FPX) JPEG decoding leads to code execution",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-5xm2-6676-qcp9",
+      "aliases": [
+       "BIT-pillow-2026-112399",
+       "CVE-2026-112399"
+      ],
+      "summary": "Pillow: APNG background disposal allocates full canvas before decompression bomb check",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-654x-cwwv-5j9c",
+      "aliases": [
+       "BIT-pillow-2026-114501",
+       "CVE-2026-114501",
+       "PYSEC-2026-4336"
+      ],
+      "summary": "Pillow: Arrow export leaks stale heap memory when PILLOW_ALIGNMENT > 1",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-65qm-jvmh-6pqg",
+      "aliases": [
+       "BIT-pillow-2026-112400",
+       "CVE-2026-112400"
+      ],
+      "summary": "Pillow: GIF seek keeps rejected size after DecompressionBombError, allowing DoS",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-74r2-7ff9-mjj2",
+      "aliases": [
+       "BIT-pillow-2026-112401",
+       "CVE-2026-112401"
+      ],
+      "summary": "Pillow: Quadratic GIF comment concatenation allows DoS in Image.open()",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-78g4-xqwv-q3g8",
+      "aliases": [],
+      "summary": "Pillow: Bundled libopenjp2 2.5.4 in all wheels since 11.1.0 carries OSV-2025-219 heap-buffer-overflow write reachable from Image.open().load()",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-7mwm-ghpf-9vrm",
+      "aliases": [
+       "BIT-pillow-2026-112402",
+       "CVE-2026-112402",
+       "PYSEC-2026-4331"
+      ],
+      "summary": "Pillow: Double free in ImagingScaleAffine on calloc failure via Image.transform",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-8g5g-8vmr-9782",
+      "aliases": [
+       "BIT-pillow-2026-112403",
+       "CVE-2026-112403",
+       "PYSEC-2026-4332"
+      ],
+      "summary": "Pillow: Heap buffer overflow in ImagingJpegDecode",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-9v9v-9qvf-h2hj",
+      "aliases": [
+       "BIT-pillow-2026-96644",
+       "CVE-2026-96644",
+       "PYSEC-2026-4343"
+      ],
+      "summary": "Pillow: Heap over-read in WMF/EMF rendering via 16-bit dimension truncation (Windows builds)",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-c6hw-5grf-ff96",
+      "aliases": [
+       "BIT-pillow-2026-112404",
+       "CVE-2026-112404"
+      ],
+      "summary": "Pillow: OOB read in TiffDecode.c tile and RGBA paths leaks heap memory into pixels",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-cp9v-662q-vvx9",
+      "aliases": [
+       "BIT-pillow-2026-112405",
+       "CVE-2026-112405",
+       "PYSEC-2026-4333"
+      ],
+      "summary": "Pillow: NULL pointer dereference in Image.merge via an unvalidated band 0",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-f2g6-542v-9j58",
+      "aliases": [
+       "BIT-pillow-2026-112406",
+       "CVE-2026-112406"
+      ],
+      "summary": "Pillow: Infinite loop in PdfParser.rewrite_pages on page tree Parent cycle",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-fc9g-5qg7-mf45",
+      "aliases": [
+       "BIT-pillow-2026-112891",
+       "CVE-2026-112891"
+      ],
+      "summary": "Pillow: Quadratic GIF comment copying during save",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-g4qv-2jxx-769h",
+      "aliases": [
+       "BIT-pillow-2026-96643",
+       "CVE-2026-96643",
+       "PYSEC-2026-4342"
+      ],
+      "summary": "Pillow: PNG eXIf chunk makes EXIF parsing run in quadratic time",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-g7cr-3p24-7wf7",
+      "aliases": [
+       "BIT-pillow-2026-96778",
+       "CVE-2026-96778"
+      ],
+      "summary": "Pillow: Heap buffer overflow writing JPEG comment after ICC profile fills buffer",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-g842-9rc4-69pw",
+      "aliases": [
+       "BIT-pillow-2026-96637",
+       "CVE-2026-96637",
+       "PYSEC-2026-4338"
+      ],
+      "summary": "Pillow: Decompression bomb check bypass in SpiderImagePlugin.seek() leads to unbounded allocation DoS",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-gg2r-wvfm-q9rx",
+      "aliases": [
+       "BIT-pillow-2026-112892",
+       "CVE-2026-112892"
+      ],
+      "summary": "Pillow: MSP RLE decoder expands a tiny file into unbounded memory",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-j4m9-6w36-pw47",
+      "aliases": [
+       "BIT-pillow-2026-112893",
+       "CVE-2026-112893"
+      ],
+      "summary": "Pillow: Invalid free in FreeType glyph rendering when a stroker is active",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-jg86-v3jv-hrpm",
+      "aliases": [
+       "BIT-pillow-2026-112894",
+       "CVE-2026-112894"
+      ],
+      "summary": "Pillow: Quadratic-time DoS in PDF save_all (PdfParser.next_object_id)",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-mrfp-p49p-3hf2",
+      "aliases": [
+       "BIT-pillow-2026-96640",
+       "CVE-2026-96640"
+      ],
+      "summary": "Pillow PDF append accepts malformed shared page-tree DAG causing resource exhaustion",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-p4wg-p73j-c528",
+      "aliases": [
+       "BIT-pillow-2026-112895",
+       "CVE-2026-112895"
+      ],
+      "summary": "Pillow: Unbounded recursion parsing a PDF page tree or trailer chain (incomplete fix for CVE-2026-42310)",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-p8hx-v2p6-rp84",
+      "aliases": [
+       "BIT-pillow-2026-96636",
+       "CVE-2026-96636",
+       "PYSEC-2026-4337"
+      ],
+      "summary": "Pillow: Decompression-bomb protection bypass via multi-frame seek() in MPO and DCX (MpoImageFile.seek / DcxImageFile.seek)",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-pchr-8j38-3x4p",
+      "aliases": [
+       "BIT-pillow-2026-112896",
+       "CVE-2026-112896",
+       "PYSEC-2026-4334"
+      ],
+      "summary": "Pillow: TIFF encoder ColorMap plane-size mismatch causes a heap out-of-bounds read",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-q45j-58j2-45rg",
+      "aliases": [
+       "BIT-pillow-2026-112897",
+       "CVE-2026-112897"
+      ],
+      "summary": "Pillow: TiffDecode returns uninitialized memory as pixels for short JPEG strips",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-rfgq-q3w2-pmv2",
+      "aliases": [
+       "BIT-pillow-2026-112898",
+       "CVE-2026-112898"
+      ],
+      "summary": "Pillow: Image.quantize() with empty palette leaks uninitialized stack memory",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-rr9w-vmjp-9cg9",
+      "aliases": [
+       "CVE-2026-137940"
+      ],
+      "summary": "Pillow: ImageMath integer division and modulo can trigger a hardware exception",
+      "fixed": []
+     },
+     {
+      "id": "GHSA-v9pv-5gc8-w2m6",
+      "aliases": [
+       "BIT-pillow-2026-96639",
+       "CVE-2026-96639",
+       "PYSEC-2026-4339"
+      ],
+      "summary": "Pillow multi-frame loaders can reuse stale native image storage after mode transitions",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-vx6w-vv9f-6gvg",
+      "aliases": [
+       "BIT-pillow-2026-112899",
+       "CVE-2026-112899"
+      ],
+      "summary": "Pillow: EPS load(scale) lets Ghostscript render past the decompression bomb limit",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-w889-685w-c8fh",
+      "aliases": [
+       "BIT-pillow-2026-112900",
+       "CVE-2026-112900"
+      ],
+      "summary": "Pillow: Argument Injection in Ghostscript call, potentially leading into RCE",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-wqgw-9xfh-qf2g",
+      "aliases": [
+       "BIT-pillow-2026-128066",
+       "CVE-2026-128066"
+      ],
+      "summary": "Pillow: Memory DoS in TIFF and EXIF IFD parsing via overlapping tag data",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-xcvg-w56q-r89m",
+      "aliases": [
+       "BIT-pillow-2026-128067",
+       "CVE-2026-128067"
+      ],
+      "summary": "Pillow: Heap buffer overflow saving TIFF with libtiff when tags override image size",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-xgh8-jp6q-p5x8",
+      "aliases": [
+       "BIT-pillow-2026-112901",
+       "CVE-2026-112901",
+       "PYSEC-2026-4335"
+      ],
+      "summary": "Pillow: ReDoS in XbmImagePlugin: 512-byte file stalls Image.open() for minutes",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "GHSA-xvh5-g6gv-559v",
+      "aliases": [
+       "BIT-pillow-2026-112902",
+       "CVE-2026-112902",
+       "PYSEC-2026-4363"
+      ],
+      "summary": "Pillow: Memory disclosure and segfault in libtiff encoder via crafted TIFF tags",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4326",
+      "aliases": [
+       "BIT-pillow-2026-112392",
+       "CVE-2026-112392",
+       "GHSA-27h8-gf7j-v5hc"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow's rank-based filters can dereference invalid image storage for a zero-size image. ImagingExpand() al",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4327",
+      "aliases": [
+       "BIT-pillow-2026-112394",
+       "CVE-2026-112394",
+       "GHSA-4558-3h8r-v8xp"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow's P;2L and P;4L raw decoders can read past the end of an input buffer. ImagingRawDecode calculates a",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4328",
+      "aliases": [
+       "BIT-pillow-2026-112396",
+       "CVE-2026-112396",
+       "GHSA-4rr5-89j8-mwwm"
+      ],
+      "summary": "Pillow is a Python imaging library. From 11.3.0 until 13.0.0, Pillow has a heap use-after-free when libtiff rejects a tag while encoding TIFF data to an in-memo",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4329",
+      "aliases": [
+       "BIT-pillow-2026-112397",
+       "CVE-2026-112397",
+       "GHSA-58r4-6rv3-gfh8"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow's ImageMorph.MorphOp.apply() can access memory before a row buffer for a zero-width image. PPM and P",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4330",
+      "aliases": [
+       "BIT-pillow-2026-112398",
+       "CVE-2026-112398",
+       "GHSA-5x8w-8jj5-q52h"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow's FlashPix JPEG-tile decoder can write decoded scanlines beyond the allocated tile buffer. FlashPix ",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4331",
+      "aliases": [
+       "BIT-pillow-2026-112402",
+       "CVE-2026-112402",
+       "GHSA-7mwm-ghpf-9vrm"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow can double free image memory when ImagingScaleAffine encounters a selective allocation failure. The ",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4332",
+      "aliases": [
+       "BIT-pillow-2026-112403",
+       "CVE-2026-112403",
+       "GHSA-8g5g-8vmr-9782"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow's JPEG decoder can write a full-width scanline into a buffer sized for a requested draft scale. Imag",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4333",
+      "aliases": [
+       "BIT-pillow-2026-112405",
+       "CVE-2026-112405",
+       "GHSA-cp9v-662q-vvx9"
+      ],
+      "summary": "Pillow is a Python imaging library. From 12.0.0 until 13.0.0, Pillow's Image.merge() can dereference a null image8 plane. Validation skips the first input band,",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4334",
+      "aliases": [
+       "BIT-pillow-2026-112896",
+       "CVE-2026-112896",
+       "GHSA-pchr-8j38-3x4p"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow's TIFF encoder can read beyond a ColorMap buffer when retained TIFF metadata has a plane size incons",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4335",
+      "aliases": [
+       "BIT-pillow-2026-112901",
+       "CVE-2026-112901",
+       "GHSA-xgh8-jp6q-p5x8"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, Pillow's XBM header parser is vulnerable to regular-expression denial of service. In XbmImageFile._open, wh",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4336",
+      "aliases": [
+       "BIT-pillow-2026-114501",
+       "CVE-2026-114501",
+       "GHSA-654x-cwwv-5j9c"
+      ],
+      "summary": "Pillow is a Python imaging library. From 11.2.1 until 13.0.0, Arrow export assumes that an image's rows are tightly contiguous and exports from im->blocks[0].pt",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4337",
+      "aliases": [
+       "BIT-pillow-2026-96636",
+       "CVE-2026-96636",
+       "GHSA-p8hx-v2p6-rp84"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, MpoImageFile.seek() and DcxImageFile.seek() reparse later MPO or DCX frames and replace self._size without ",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4338",
+      "aliases": [
+       "BIT-pillow-2026-96637",
+       "CVE-2026-96637",
+       "GHSA-g842-9rc4-69pw"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, SpiderImageFile.seek() in src/PIL/SpiderImagePlugin.py reparses a later SPIDER stack frame and replaces sel",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4339",
+      "aliases": [
+       "BIT-pillow-2026-96639",
+       "CVE-2026-96639",
+       "GHSA-v9pv-5gc8-w2m6"
+      ],
+      "summary": "Pillow is a Python imaging library. From 11.0.0 until 13.0.0, multi-frame loaders can retain an ImagingCore allocation created for a narrow frame mode while a l",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4340",
+      "aliases": [
+       "BIT-pillow-2026-96641",
+       "CVE-2026-96641",
+       "GHSA-4rm8-3hmm-39fg"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, PILfont text-width accumulation in src/_imaging.c checks positive glyph advances against INT_MAX but does n",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4341",
+      "aliases": [
+       "BIT-pillow-2026-96642",
+       "CVE-2026-96642",
+       "GHSA-3j72-p6qg-6xp7"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0, the TarIO initializer in src/PIL/TarIO.py accepts a negative octal member size and computes a backward seek",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4342",
+      "aliases": [
+       "BIT-pillow-2026-96643",
+       "CVE-2026-96643",
+       "GHSA-g4qv-2jxx-769h"
+      ],
+      "summary": "Pillow is a Python imaging library. From 11.0.0 until 13.0.0, Exif.load() in src/PIL/Image.py repeatedly slices the remaining EXIF data while it begins with the",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4343",
+      "aliases": [
+       "BIT-pillow-2026-96644",
+       "CVE-2026-96644",
+       "GHSA-9v9v-9qvf-h2hj"
+      ],
+      "summary": "Pillow is a Python imaging library. Prior to 13.0.0 on Windows, src/PIL/WmfImagePlugin.py passes unchecked 32-bit WMF or EMF dimensions to the native drawwmf ha",
+      "fixed": [
+       "13.0.0"
+      ]
+     },
+     {
+      "id": "PYSEC-2026-4363",
+      "aliases": [
+       "BIT-pillow-2026-112902",
+       "CVE-2026-112902",
+       "GHSA-xvh5-g6gv-559v"
+      ],
+      "summary": "Pillow is a Python imaging library. In versions through 12.3.0, the libtiff TIFF encoder can pass arguments to \u00a0TIFFSetField()\u00a0 that do not match libtiff\u2019s defi",
+      "fixed": [
+       "13.0.0"
+      ]
+     }
+    ],
+    "trimmed": "id, aliases, first summary line, fixed versions"
+   },
+   "pypi": {
+    "url": "https://pypi.org/pypi/pillow/12.3.0/json",
+    "vulnerabilities": [
+     "GHSA-p4wg-p73j-c528",
+     "GHSA-65qm-jvmh-6pqg",
+     "GHSA-58r4-6rv3-gfh8",
+     "GHSA-pchr-8j38-3x4p",
+     "GHSA-q45j-58j2-45rg",
+     "GHSA-462x-pgg6-55fp",
+     "GHSA-c6hw-5grf-ff96",
+     "GHSA-vx6w-vv9f-6gvg",
+     "GHSA-7mwm-ghpf-9vrm",
+     "GHSA-w889-685w-c8fh",
+     "GHSA-j4m9-6w36-pw47",
+     "GHSA-27h8-gf7j-v5hc",
+     "GHSA-fc9g-5qg7-mf45",
+     "GHSA-cp9v-662q-vvx9",
+     "GHSA-22hg-r758-rrw9",
+     "GHSA-74r2-7ff9-mjj2",
+     "GHSA-xgh8-jp6q-p5x8",
+     "GHSA-254f-3936-288h",
+     "GHSA-jg86-v3jv-hrpm",
+     "GHSA-f2g6-542v-9j58",
+     "GHSA-5xm2-6676-qcp9",
+     "GHSA-gg2r-wvfm-q9rx",
+     "GHSA-332p-7hrc-92wf",
+     "GHSA-4rr5-89j8-mwwm",
+     "GHSA-24rc-8hj2-v98c",
+     "GHSA-4rm8-3hmm-39fg",
+     "GHSA-mrfp-p49p-3hf2",
+     "GHSA-3j72-p6qg-6xp7",
+     "GHSA-v9pv-5gc8-w2m6",
+     "GHSA-g4qv-2jxx-769h",
+     "GHSA-g842-9rc4-69pw",
+     "GHSA-9v9v-9qvf-h2hj",
+     "GHSA-g7cr-3p24-7wf7",
+     "GHSA-p8hx-v2p6-rp84",
+     "GHSA-78g4-xqwv-q3g8",
+     "GHSA-654x-cwwv-5j9c",
+     "GHSA-5x8w-8jj5-q52h",
+     "PYSEC-2026-4327",
+     "PYSEC-2026-4328",
+     "PYSEC-2026-4326",
+     "PYSEC-2026-4339",
+     "PYSEC-2026-4340",
+     "PYSEC-2026-4343",
+     "PYSEC-2026-4334",
+     "PYSEC-2026-4337",
+     "PYSEC-2026-4341",
+     "PYSEC-2026-4330",
+     "PYSEC-2026-4338",
+     "PYSEC-2026-4335",
+     "PYSEC-2026-4336",
+     "PYSEC-2026-4331",
+     "PYSEC-2026-4332",
+     "PYSEC-2026-4329",
+     "PYSEC-2026-4333",
+     "PYSEC-2026-4342",
+     "PYSEC-2026-4363",
+     "GHSA-xcvg-w56q-r89m",
+     "GHSA-wqgw-9xfh-qf2g",
+     "GHSA-rr9w-vmjp-9cg9"
+    ],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "MIT-CMU",
+    "pypi_license_expression": "MIT-CMU",
+    "pypi_license": "",
+    "pypi_classifiers": [],
+    "installed_version": "12.3.0",
+    "installed_license_expression": "MIT-CMU",
+    "installed_license": ""
+   }
+  },
+  "sqlcipher3-wheels": {
+   "version": "0.5.7",
+   "query": {
+    "package": {
+     "name": "sqlcipher3-wheels",
+     "ecosystem": "PyPI"
+    },
+    "version": "0.5.7"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/sqlcipher3-wheels/0.5.7/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "zlib/libpng",
+    "pypi_license_expression": null,
+    "pypi_license": "zlib/libpng",
+    "pypi_classifiers": [],
+    "installed_version": "0.5.7",
+    "installed_license_expression": null,
+    "installed_license": "zlib/libpng"
+   }
+  },
+  "sqlite-vec": {
+   "version": "0.1.9",
+   "query": {
+    "package": {
+     "name": "sqlite-vec",
+     "ecosystem": "PyPI"
+    },
+    "version": "0.1.9"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/sqlite-vec/0.1.9/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "MIT License, Apache License, Version 2.0",
+    "pypi_license_expression": null,
+    "pypi_license": "MIT License, Apache License, Version 2.0",
+    "pypi_classifiers": [],
+    "installed_version": "0.1.9",
+    "installed_license_expression": null,
+    "installed_license": "MIT License, Apache License, Version 2.0"
+   }
+  },
+  "pytest": {
+   "version": "9.1.1",
+   "query": {
+    "package": {
+     "name": "pytest",
+     "ecosystem": "PyPI"
+    },
+    "version": "9.1.1"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/pytest/9.1.1/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "MIT",
+    "pypi_license_expression": "MIT",
+    "pypi_license": "",
+    "pypi_classifiers": [],
+    "installed_version": "9.1.1",
+    "installed_license_expression": "MIT",
+    "installed_license": ""
+   }
+  },
+  "pluggy": {
+   "version": "1.7.0",
+   "query": {
+    "package": {
+     "name": "pluggy",
+     "ecosystem": "PyPI"
+    },
+    "version": "1.7.0"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/pluggy/1.7.0/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "MIT",
+    "pypi_license_expression": null,
+    "pypi_license": "MIT",
+    "pypi_classifiers": [
+     "License :: OSI Approved :: MIT License"
+    ],
+    "installed_version": "1.7.0",
+    "installed_license_expression": null,
+    "installed_license": "MIT"
+   }
+  },
+  "iniconfig": {
+   "version": "2.3.1",
+   "query": {
+    "package": {
+     "name": "iniconfig",
+     "ecosystem": "PyPI"
+    },
+    "version": "2.3.1"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/iniconfig/2.3.1/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "MIT",
+    "pypi_license_expression": "MIT",
+    "pypi_license": "",
+    "pypi_classifiers": [],
+    "installed_version": "2.3.1",
+    "installed_license_expression": "MIT",
+    "installed_license": ""
+   }
+  },
+  "python-dateutil": {
+   "version": "4.0.0",
+   "query": {
+    "package": {
+     "name": "python-dateutil",
+     "ecosystem": "PyPI"
+    },
+    "version": "4.0.0"
+   },
+   "response": {},
+   "pypi": {
+    "url": "https://pypi.org/pypi/python-dateutil/4.0.0/json",
+    "vulnerabilities": [],
+    "yanked": false
+   },
+   "license": {
+    "pinned": "BSD-3-Clause",
+    "pypi_license_expression": "BSD-3-Clause",
+    "pypi_license": "",
+    "pypi_classifiers": [],
+    "installed_version": "4.0.0",
+    "installed_license_expression": "BSD-3-Clause",
+    "installed_license": ""
+   }
+  },
+  "anydoc": {
+   "version": "0.2.4",
+   "query": {
+    "commit": "261fc257d17c3eab0f673be31c408fd9fdc2171a"
+   },
+   "response": {},
+   "license": {
+    "pinned": "MIT",
+    "files": [
+     {
+      "path": "D:\\External Tools\\anydoc\\LICENSE",
+      "sha256": "0e7d983a877e024012f780789d1f7347722d688d74e1c14b4eca18e84e8463e2",
+      "head": "MIT License\n\nCopyright (c) 2026 Sideguide Technologies Inc.\n\nPermission is hereb"
+     }
+    ]
+   }
+  }
+ },
+ "coverage_note": "Exact package/version or commit query. Bundled native libraries and anydoc's Cargo dependencies are not covered."
+}
