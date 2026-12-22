@@ -284,7 +284,7 @@ class Driver:
                 x["report"] not in query.REPORTS or x["policy"] != binding(self.p) or
                 not re.fullmatch("[a-z0-9-]{1,32}", x["name"]) or self.s.get("hx/policy") != self.p or
                 SHA(ROOT / "scaffold/config/litellm.config.yaml") !=
-                "5d5c24e5fec0395af696ce75e212bf461fd6f35c7667d296fa7d9509e9a64583"):
+                "7cf06e108a4c5308f9cf41bf51eba3aa7c60a8a794b4a71a85e96f7dafb850ce"):
             raise PermissionError("unauthorized task")
 
     def drive(self, j, sample):

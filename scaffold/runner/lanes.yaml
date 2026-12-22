@@ -3,7 +3,7 @@ executors:
     family: anthropic
     class: A
     stdin: true
-    sha256: 04bb534359956e47bd24441143fa86687b55054b6fc4ed7951ae7428589a655a
+    sha256: 133e0a0bcd1da2ce0184474e050d8976e76b8697e499b46b537adb4af905c9db
     cmd:
     - C:/Users/ianmy/.local/bin/claude.exe
     - -p
@@ -25,7 +25,7 @@ executors:
     family: openai
     class: A
     stdin: true
-    sha256: a7e945068d6eee4c2f6ffbaf0e7532fb1f2fbee787f87c967c0303d81a19b03b
+    sha256: 6eec5fe53d543a96e588e4c21810824b31154770dea9dac1ad2c1d9c8a177c42
     cmd:
     - C:/Users/ianmy/AppData/Roaming/npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe
     - --no-daemon

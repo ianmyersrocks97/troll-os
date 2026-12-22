@@ -18,7 +18,7 @@ FILES = ("evidence.json", "report.html", "report.md", "report.pdf")
 PINS = {
     PYTHON: "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
     ROOT / "ops/typed_genie/genie.py": "98f1dff88882e8038829f0c198b3048cb1f92c41185028408db92e5037545463",
-    ROOT / "ops/typed_genie/host.py": "fd51c597a5953e6775b1603d8559115025d00991c77a1df433b0faaaedbb8bb7",
+    ROOT / "ops/typed_genie/host.py": "f8943861c2914a8005d79b3f682c4cca20d5087a8688f05816d2bf4bb690025d",
     ROOT / "ops/typed_genie/proof.py": "c8ec899bb0afeff2779c5f07c4776fc88a17e45b1fcbc3e20e4bde8fddb08eec",
     ROOT / "ops/typed_genie/worker.py": "1034fb21ed787a3395a48e328a33966dc88fa4b8725d102423f66995bfe1d086",
     ROOT / "ops/g1_journey.py": "fe9b56afd04b16e4ac2876e2457ba700660a9d1865be93a3ba721778aed4ab00",

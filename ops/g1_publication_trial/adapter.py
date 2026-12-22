@@ -23,11 +23,11 @@ REVISIONS = {
 # The host also checks its *entire* reviewed release before loading any code.
 # Enforce the contract revisions used here even across a different driver.
 PINS = {
-    "ops/g1_dispatch.py": "a8515f3e96c025c090205cc33e7b8ef1fc4a609972706cc41add61790097a475",
+    "ops/g1_dispatch.py": "c3e712433cc0f26133dddcfb14cf20f636eb7ab43f89a67892e61fb258a5e1f6",
     "ops/g1_worker_completion.py": "7817e1e1eb83407f71ea7ef7a99bf7623f897b93ec9166bd01936ec583e3706c",
     "ops/g1_token_gate.py": "8be70d1a4b8ca35f2b13bb79954ae1dcaedd088f4e8857d66bd0849bab6d92ba",
     "ops/g1_journey.py": "fe9b56afd04b16e4ac2876e2457ba700660a9d1865be93a3ba721778aed4ab00",
-    "ops/g1_route_decision.py": "4909f3c0fc168bac6876c6c2cdd2983f1f5502faa159943d5c6decf088dbe3bf",
+    "ops/g1_route_decision.py": "af8bb95f5ba55d250be5fd71d4d62266c20da14d033e313dd8aa6e9dc743fe47",
     "ops/model_publication/contracts.py": "937a250cb81e26c355a46888b17359ba9d8491041a4c499752b6fa77ac928f91",
     "ops/model_publication/ledger.py": "9747668d148aedff7da5c39ff5e6b2cb35ed624c1e7bc9322c75adb9e4712d87",
     "scaffold/runner/genie_notes.py": "231c40783cc267943d9139c7cf708e28a5f7eb0ce64e29c83802a76ba0f92ff3",

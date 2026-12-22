@@ -27,10 +27,10 @@ PINS = {
     PYTHON: "21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082",
     RECORD: "92e62b968e39b0a53d69933ffc234208f2e69a8bc3a2c0032efbd0175edaba18",
     ROOT / "requirements.lock": "ee13041e3fe3907ba983ea052275b3200dfdb00166cfabc105d185b272f20ef1",
-    ROOT / "scaffold/runner/stage_receipt.py": "5071c495b43e23b6849554f25b36cd3fe783968fc9bfe1240ba0547fc6efb2e3",
+    ROOT / "scaffold/runner/stage_receipt.py": "bcb9e95119fa3ccad4828441ccea2f8ec18d60e02be45efc8ab9a672f56dd69e",
     ROOT / "scaffold/durable/receipt_effect.py": "bd6eb0425f2de148b1d4a194193fe6e898cfd603238df3469bcc4241d23676c8",
-    ROOT / "scaffold/durable/executor_bridge.py": "d90fea8b729e951f89e3b4bf8c368b252141d3e8d641c09ec5676c82fdecf277",
-    ROOT / "scaffold/durable/executor_dependencies.json": "80e92fcd3aae6adfce1bfa2877ea6433971639c79da1c72276bb3d96959861ce",
+    ROOT / "scaffold/durable/executor_bridge.py": "b1308767e78e1ad1e6a37464fc29c38796a509778ef7c4e92797309627bb052b",
+    ROOT / "scaffold/durable/executor_dependencies_20261222.json": "6f2e74603cb96815f2dd6227ad71c3ae5f5b8e83ea237115e35303ca3dd431a5",
 }
 
 

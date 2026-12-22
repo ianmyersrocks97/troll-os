@@ -37,7 +37,7 @@ PINS = {
     "receipts/g1_token_framed.json": "323f41336cc5bb99086e192e91a4161f879ac91b3aa9f1bb6a6f5cb3ae410e0e",
     "receipts/g1_token_probe.json": "3233b8001a5d32e06a3420035e87939de1925ad7f6e6b4760b384d3b940b6a93",
     "ops/g1_worker_framed.json": "fe5d91ca4305d2dd9eaf33d7cd5ea187e1c4d0bf3160f277e6e99e681319093d",
-    "ops/g1_route_decision.py": "4909f3c0fc168bac6876c6c2cdd2983f1f5502faa159943d5c6decf088dbe3bf",
+    "ops/g1_route_decision.py": "af8bb95f5ba55d250be5fd71d4d62266c20da14d033e313dd8aa6e9dc743fe47",
     "ops/g1_token_gate.py": "8be70d1a4b8ca35f2b13bb79954ae1dcaedd088f4e8857d66bd0849bab6d92ba",
     "ops/g1_journey.py": "fe9b56afd04b16e4ac2876e2457ba700660a9d1865be93a3ba721778aed4ab00",
 }

@@ -4,5 +4,5 @@ sqlite-vec==0.1.9
 duckdb==2.0.1
 pandas==3.0.5
 pypdf==6.20.0
-pillow==12.1.1
+pillow==12.3.0
 pytest==9.1.1

@@ -34,7 +34,7 @@ export function checkedBytes(path, hash, limit = 2 ** 20) {
 export function launcherPins() {
   requireSafe(process.platform === 'win32' && root === resolve('D:/hive-work/genesis-1217'))
   checkedBytes(python,'21bb438c0d4a6f1f164b9a646f6ee000340185e5871180aec06db8d3f07c0082')
-  checkedBytes(resolve(root,worker),'8b1f0c60fd4f2007d5cc0e96093b255f33c969e98bcde78654945fbb3f2c9c48')
+  checkedBytes(resolve(root,worker),'54f5ae7ae223c652309c2c89c59eb0f63f400c5de6567ffe751f9d6a399baf1b')
   checkedBytes(resolve(root,'ops/typed_bridge/contract.py'),'d1ec27a52aa9b3693aa487b6edc3743616ac7602239d6119dfe92e978ef0e7fd')
 }
 
