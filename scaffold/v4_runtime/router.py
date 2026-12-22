@@ -3,7 +3,7 @@
 Charter §12 / Owner Ruling 3.1 annotations:
 - Tier 0: registered zero-model skills always run first (model_calls == 0, cost_usd == 0.0).
 - Tier 1: OpenAI-compatible POST to a validated loopback endpoint (:8080 llama-swap, :8081 Strata,
-  :1234 LM Studio, :11434 Ollama) over httpx(trust_env=False, follow_redirects=False) with a tenacity
+  :1234 LM Studio, :11434 Ollama, and the opt-in :10102 Basalt big model) over httpx(trust_env=False, follow_redirects=False) with a tenacity
   one-retry policy. No LiteLLM: :4000 is retired and refused, as is any non-loopback host. httpx and
   tenacity are imported lazily; without them (offline Debian 13) stdlib urllib + a two-try loop is used.
 - Tier 2: an outsourced $0 Class A CLI (D-THINK-CLI / D16) runs only when standing rules,
@@ -34,9 +34,11 @@ LOCAL_ENDPOINTS = {
     "strata": "http://127.0.0.1:8081/v1",
     "lm_studio": "http://127.0.0.1:1234/v1",
     "ollama": "http://127.0.0.1:11434/v1",
+    # Opt-in big model (Basalt), by explicit name only: scaffold/gateway/big_model.py starts it.
+    "local-big": "http://127.0.0.1:10102/v1",
 }
 DEFAULT_ENDPOINT = LOCAL_ENDPOINTS["llama_swap"]
-LOCAL_PORTS = frozenset({8080, 8081, 1234, 11434})
+LOCAL_PORTS = frozenset({8080, 8081, 1234, 11434, 10102})
 RETIRED_LITELLM_PORT = 4000
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 NEVER_EGRESS_CLASSES = frozenset({"speech", "sensor-derived"})
@@ -47,7 +49,7 @@ Skill = Callable[[str], Any]  # returns a result, or None when it does not handl
 
 
 def validate_local_endpoint(endpoint: str) -> str:
-    """http + loopback + one of the four local ports. Raises PermissionError before any network."""
+    """http + loopback + one of the five local ports. Raises PermissionError before any network."""
     p = urllib.parse.urlparse(endpoint)
     if p.scheme != "http":
         raise PermissionError(f"router endpoints must be plain loopback http, got {p.scheme!r}")

@@ -5462,6 +5462,82 @@
       "runtime_path": "D:\\External Tools\\anydoc\\target\\release\\anydoc.exe",
       "status": "HASH_VERIFIED_INSTALLED",
       "removal": "Remove-Item 'D:\\External Tools\\anydoc\\target\\release\\anydoc.exe'"
+    },
+    "basalt": {
+      "version": "v0.10.0",
+      "source_url": "https://github.com/jesdga95/basalt/releases/tag/v0.10.0",
+      "revision": "a4cfc94f798402d9895a55a68fdd3fafcc6ec429",
+      "archive": "basalt-v0.10.0-windows-x64.zip",
+      "archive_sha256": "4b73a23ae413702caa71bf60c27fcbc089a5cdb1756b135b4dc9d1ab848a19b6",
+      "sha256": "b3b6e948514c869d5a371e83a6c89db24ffaf726bd81bbb004ce72ee990db614",
+      "license": "MIT",
+      "verification": "Zip hash equals the minisign-signed release.json (signing key from the same repo); exe and cuBLAS hashes observed locally (D:/hive-work/focus21-briefs/w4/BASALT-PREP.md)",
+      "status": "OWNER_APPROVED_RUNNER",
+      "runtime_path": "D:/Plans/hexGenieOS/runtime/tools/basalt/v0.10.0",
+      "data_path": "D:/Plans/hexGenieOS/runtime/basalt",
+      "engine": "bin/basalt.exe",
+      "wrapper": "serve_long.py",
+      "binaries": {
+        "bin/basalt.exe": "b3b6e948514c869d5a371e83a6c89db24ffaf726bd81bbb004ce72ee990db614",
+        "bin/cublas64_13.dll": "db5a1d5a0ed0ef126e005fc7449d3584353aaeb8739a18d716fe74be1254a3da",
+        "bin/cublasLt64_13.dll": "ca478e1ea932f883ef4fc284f8f33d910079df4e77f9a2ec38d9b4387795f96f",
+        "serve_long.py": "e0faa5dfb049cbba703991829a6298de7115a8192a7539fcbc405ee7a886ebff"
+      },
+      "python": {
+        "version": "3.12.10",
+        "path": "D:/envs/soup-p02-gpu/Scripts/python.exe",
+        "sha256": "0b471133e110cfb53a061cad528ce8e517d7b9ac41a0a396c39ad795a487fc14",
+        "base_path": "C:/Users/ianmy/AppData/Local/Programs/Python/Python312/python.exe",
+        "base_sha256": "4d6f5f81a4bca11191c4c7c6b43632694d0a4ce74e068619d8fdc161d469859a",
+        "note": "Borrowed from another project; its site-packages are not pinned"
+      },
+      "lane": {
+        "name": "local-big",
+        "opt_in": true,
+        "autostart": false,
+        "port": 10102,
+        "base_url": "http://127.0.0.1:10102/v1",
+        "model_id": "qwen4-35b-a3b-nvfp4",
+        "model_pin": "qwen4-35b-a3b-nvfp4-basalt",
+        "context_tokens": 32768,
+        "args": [
+          "--health-loading",
+          "503",
+          "--kv",
+          "fp16",
+          "--ple-io",
+          "ram",
+          "--spec",
+          "0"
+        ],
+        "load_timeout_s": 2700,
+        "owner_exception": "decisions/OWNER_2026-12-22_big_model.md (served outside llama-swap; Basalt only)",
+        "measured_2026_12_22": {
+          "load_seconds": 797,
+          "gen_tok_s": [
+            172,
+            187
+          ],
+          "prompt_tok_s_long": 13152,
+          "vram_total_peak_mib": 15185,
+          "engine_working_set_gib": 25.2,
+          "engine_private_gib": 27.8
+        },
+        "limits": [
+          "Cannot be resident with the everyday model (16 GB card); start unloads it, stop restores it",
+          "Runs only .basalt packs",
+          "Plain decode: no drafter",
+          "No API key: any local process can call the port while it is up (the server refuses other web origins; read in source, not tested)",
+          "A request to LM Studio while this lane runs may JIT-load gpt-oss; `status` reports that as unhealthy"
+        ],
+        "guards": {
+          "min_free_c_bytes": 15000000000,
+          "min_free_ram_bytes": 30064771072,
+          "min_free_commit_bytes": 34359738368,
+          "min_free_vram_mib": 14500
+        }
+      },
+      "checked_at": "2026-12-22T00:00:00+00:00"
     }
   },
   "models": {
@@ -5496,6 +5572,19 @@
       "checked_at": "2026-12-13T00:10:05.575169+00:00",
       "evidence": "evidence/s0-02/upstream/incumbent-hf.json",
       "status": "ADMITTED"
+    },
+    "qwen4-35b-a3b-nvfp4-basalt": {
+      "path": "D:/Models/basalt/Qwen4-35B-A3B-NVFP4.basalt",
+      "filename": "Qwen4-35B-A3B-NVFP4.basalt",
+      "source": "huggingface",
+      "repository": "jesdga/Qwen4-35B-A3B-Basalt",
+      "revision": "e986e975935d96b01f491dd9f9bf4ca9dce112d5",
+      "url": "https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt/resolve/e986e975935d96b01f491dd9f9bf4ca9dce112d5/Qwen4-35B-A3B-NVFP4.basalt",
+      "sha256": "09bc931b1a7b8e2544fcc2b9d8c567f72e778fd4b4cbad0d7c21f7a74e3d07c0",
+      "size_bytes": 34384266513,
+      "license": "apache-2.0",
+      "checked_at": "2026-12-22T00:00:00+00:00",
+      "status": "HASH_VERIFIED_NOT_ADMITTED"
     }
   },
   "storage_budget": "docs/STORAGE_BUDGET.md",
