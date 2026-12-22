@@ -41,7 +41,7 @@ from scaffold.hive_root import HIVE_EXECUTOR_SRC  # noqa: E402
 SRC = HIVE_EXECUTOR_SRC
 FROZEN_SHA256 = "94baaf9b1bb7c604055e42a89940963c9fd28d52ec5995a40ecc34756964d978"
 FROZEN_FROM = "C:/hive-work/cmp @ e0b88cd5a23fcb83edca30934b4fef0b2c393f94 (build/prototype)"
-MANIFEST = HERE / "executor_dependencies.json"
+MANIFEST = HERE / "executor_dependencies_20261222.json"  # re-pinned 22 Dec; executor_dependencies.json (18 Dec, hive-ai c199c54) is kept as history
 _WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 _FS_EVENTS = {"os.mkdir", "os.remove", "os.rename", "os.rmdir", "os.truncate", "os.chmod", "os.symlink", "os.link", "os.chown",
               "os.utime", "shutil.copyfile", "shutil.copymode", "shutil.copystat", "shutil.copytree", "shutil.rmtree", "shutil.move",

@@ -60,7 +60,7 @@ def dependencies():
     trusted.preflight()
     pins = w28.PACKETS / "W15/a1/s9-pantheon.json"
     w28.pin(pins, "b69231ce7a4957f9825e1a6bcbfcc6b117346c4c02cb92750dc6e641183bed99")
-    sources = json.loads((RELEASE / "scaffold/durable/executor_dependencies.json").read_bytes())["files"]
+    sources = json.loads((RELEASE / "scaffold/durable/executor_dependencies_20261222.json").read_bytes())["files"]
     sources.update(json.loads(pins.read_bytes())["source_pins"])
     for rel, pin in sources.items():
         w28.pin(w28.OWNER / rel, pin)

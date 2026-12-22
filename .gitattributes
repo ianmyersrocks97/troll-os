@@ -90,3 +90,6 @@ Containerfile* text eol=lf
 
 # Preserve the verifier's raw contract and case inventory across Windows checkouts.
 /evals/focus18_professions/** -text
+
+# Re-pinned executor manifest (22 Dec): committed bytes must equal the hashed bytes (CRLF as written by --write-manifest).
+/scaffold/durable/executor_dependencies_20261222.json -text

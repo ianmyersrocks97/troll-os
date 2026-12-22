@@ -39,7 +39,7 @@ def digest(value):
 
 
 def load_store():
-    pins = json.loads((ROOT / "scaffold/durable/executor_dependencies.json").read_bytes())["files"]
+    pins = json.loads((ROOT / "scaffold/durable/executor_dependencies_20261222.json").read_bytes())["files"]
     for name in ("hive/__init__.py", "hive/storage.py"):
         require(sha((SOURCE / name).read_bytes()) == pins["src/" + name], "Store pin changed")
     sys.path.insert(0, str(SOURCE))

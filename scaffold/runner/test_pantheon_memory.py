@@ -21,7 +21,7 @@ from scaffold.hive_root import HIVE_PKG  # noqa: E402
 
 def pinned_store():
     path = HIVE_PKG / "storage.py"
-    pins = json.loads((ROOT / "scaffold/durable/executor_dependencies.json").read_bytes())
+    pins = json.loads((ROOT / "scaffold/durable/executor_dependencies_20261222.json").read_bytes())
     source = path.read_bytes()
     m.require(sha256(source).hexdigest() == pins["files"]["src/hive/storage.py"])
     # Use the exact verified bytes, without importing site packages from the source checkout.

@@ -76,7 +76,7 @@ def boot(home, *, viewer=False, notes=False):
     sys.path[:0] = [str(ROOT), str(RUNNER)]
     pins = PACKETS / "W15/a1/s9-pantheon.json"
     pin(pins, "b69231ce7a4957f9825e1a6bcbfcc6b117346c4c02cb92750dc6e641183bed99")
-    sources = json.loads((ROOT / "scaffold/durable/executor_dependencies.json").read_bytes())["files"]
+    sources = json.loads((ROOT / "scaffold/durable/executor_dependencies_20261222.json").read_bytes())["files"]
     sources.update(json.loads(pins.read_bytes())["source_pins"])
     for rel, want in sources.items():
         pin(OWNER / rel, want)
