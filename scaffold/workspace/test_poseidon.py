@@ -129,6 +129,19 @@ class TestForge(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "digest"):
             app.step(job)
 
+    def test_saved_settings_survive_provider_upgrade(self):
+        app = self.open()
+        label = "Pillow 12.3.0 / LANCZOS / exif-transpose / v1"
+        first = dict(recipe(320, 200, "JPEG"), provider=label)
+        app.save(first)
+        second = dict(recipe(640, 400, "PNG", parent=first), provider=label)
+        app.save(second)
+        tile = app.tile()
+        self.assertEqual(tile, dict(second, provider=recipe()["provider"]))
+        restored = app.saved_recipe("artifacts/" + tile["parent"] + ".json")  # Desk.restore
+        self.assertEqual(restored, recipe(320, 200, "JPEG"))
+        app.start([self.src], restored)
+
     def test_restart_reuse(self):
         app = self.open()
         job = app.start([self.src], recipe())

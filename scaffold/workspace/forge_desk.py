@@ -266,7 +266,7 @@ class Desk:
 
     def restore(self):
         require(self.spec["parent"], "Already at the first version")
-        self.load(self.app.store.read_artifact("artifacts/" + self.spec["parent"] + ".json"))
+        self.load(self.app.saved_recipe("artifacts/" + self.spec["parent"] + ".json"))
         self.save()
 
     def idle(self):

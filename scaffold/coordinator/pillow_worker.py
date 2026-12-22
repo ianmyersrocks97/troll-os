@@ -1,4 +1,4 @@
-"""Isolated Pillow 12.3.0 still-image worker for Focus 2 photo batches.
+"""Isolated Pillow 13.0.0 still-image worker for Focus 2 photo batches.
 
 Enforces Charter §3B (offline local processing) and anti-ceremony rules (zero fixture
 allowlists; accepts arbitrary user PNG/JPEG/WebP files up to 16 MiB / 20 MP, strips

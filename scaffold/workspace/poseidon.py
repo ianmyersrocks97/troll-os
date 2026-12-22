@@ -21,7 +21,7 @@ from scaffold.hive_root import HIVE_SRC  # noqa: E402
 HOME = ROOT / "runtime/poseidon"
 SOURCE = HIVE_SRC
 LIMIT = 16 * 1024 * 1024
-PROVIDER = "Pillow 12.3.0 / LANCZOS / exif-transpose / v1"
+PROVIDER = "Pillow 13.0.0 / LANCZOS / exif-transpose / v1"
 SCOPE = "poseidon.selected-stills.local-review.v1"
 
 
@@ -51,8 +51,8 @@ Store = load_store()
 
 
 def available():
-    return (__version__ == "12.3.0" and sha(Path(_imaging.__file__).read_bytes()) ==
-            "16452bdc0cd84bbc8e034319e67f776ddc9d23767e6c589d89a5c973738d5fb4")
+    return (__version__ == "13.0.0" and sha(Path(_imaging.__file__).read_bytes()) ==
+            "1ead5ef5fb2b0b40d5a92c4baa5e4e111b187e9f9f4e895a1ab8cea8e12318f2")
 
 
 def recipe(width=800, height=800, fmt="PNG", parent=None):
@@ -71,7 +71,8 @@ def render(data, spec):
                 "Expected a still of at most 20 megapixels")
         image = ImageOps.exif_transpose(im).convert("RGBA")
     original = image.size
-    image.thumbnail((spec["width"], spec["height"]), Image.Resampling.LANCZOS)
+    # Pillow 13 pre-reduces RGBA by default; None keeps the pixels Pillow 12 produced.
+    image.thumbnail((spec["width"], spec["height"]), Image.Resampling.LANCZOS, reducing_gap=None)
     if spec["format"] == "JPEG":
         flat = Image.new("RGB", image.size, "white")
         flat.paste(image, mask=image.getchannel("A"))
@@ -178,7 +179,11 @@ class Forge:
 
     def tile(self):
         ref = self.store.get("poseidon/tile")
-        return self.store.read_artifact(ref) if ref else recipe()
+        return self.saved_recipe(ref) if ref else recipe()
+
+    def saved_recipe(self, ref):
+        """Saved settings outlive a Pillow upgrade: same recipe and history, current provider label."""
+        return dict(self.store.read_artifact(ref), provider=PROVIDER)
 
     def start(self, paths, spec):
         self.check_stop()

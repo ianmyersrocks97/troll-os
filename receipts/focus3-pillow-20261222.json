@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-12-22T22:28:18.997073+00:00",
+  "osv": "https://api.osv.dev/v1/query",
+  "query": {
+    "package": {
+      "name": "pillow",
+      "ecosystem": "PyPI"
+    },
+    "version": "13.0.0"
+  },
+  "osv_vulns": [
+    {
+      "id": "GHSA-rr9w-vmjp-9cg9",
+      "aliases": [
+        "CVE-2026-137940"
+      ],
+      "summary": "Pillow: ImageMath integer division and modulo can trigger a hardware exception",
+      "fixed": []
+    }
+  ],
+  "pypi": {
+    "url": "https://pypi.org/pypi/pillow/13.0.0/json",
+    "vulnerabilities": [
+      {
+        "id": "GHSA-rr9w-vmjp-9cg9",
+        "aliases": [
+          "CVE-2026-137940"
+        ],
+        "fixed_in": []
+      }
+    ],
+    "yanked": false
+  },
+  "license": {
+    "pypi_license_expression": "MIT-CMU"
+  },
+  "coverage_note": "Exact package/version query. Libraries bundled inside the wheel are not covered."
+}
