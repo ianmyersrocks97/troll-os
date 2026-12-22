@@ -47,9 +47,36 @@ import kvm_runner  # noqa: E402
 import payload_packager  # noqa: E402
 import trixie_pins  # noqa: E402
 import vendor_wheels  # noqa: E402
+import common  # noqa: E402
 from common import EVIDENCE, canonical, sha256_bytes  # noqa: E402
 
 OV = HERE / "rootfs_overlay"
+
+
+def _room_stand_in():
+    """entries() needs the Home Room build (git-ignored, pinned). On a checkout without it, use a tiny pinned
+    stand-in so these offline tests stay hermetic; test_real_room_build_matches_its_pin covers the real one."""
+    try:
+        payload_packager.room_html()
+        return
+    except ValueError:
+        pass
+    import tempfile
+    d = Path(tempfile.mkdtemp(prefix="hx-room-standin-"))
+    common.ROOM_HTML, common.ROOM_PIN = _room_fixture(d, b"<!doctype html><title>Home Room stand-in</title>")
+
+
+def _room_fixture(d, blob, source=b"export const room = 1\n"):
+    """A pinned room build in `d`, laid out like the genesis directory: sources beside spatial/<pin>."""
+    (d / "spatial").mkdir(parents=True, exist_ok=True)
+    (d / "main.mjs").write_bytes(source)
+    (d / "room.html").write_bytes(blob)
+    (d / "spatial/pin.json").write_text(json.dumps({"file": "room.html", "bytes": len(blob), "sha256": sha256_bytes(blob),
+                                                    "inputs": {"main.mjs": sha256_bytes(source)}}), "utf-8")
+    return d / "room.html", d / "spatial/pin.json"
+
+
+_room_stand_in()
 LOCK = json.loads((HERE / "trixie-desktop.lock.json").read_text("utf-8"))
 VLOCK = json.loads((HERE / "vendor-wheels.lock.json").read_text("utf-8"))
 
@@ -382,7 +409,8 @@ def test_judge_h1a_gate_keys_match_guest_script_and_focus19_keys_stay_required()
     spec = importlib.util.spec_from_file_location("h1a_gates_for_judge", HERE / "guest/h1a_kiosk_gates.py")
     gates = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gates)
-    assert tuple(gates.GATES) == tuple(kvm_runner.H1A_GATES) and len(set(gates.GATES)) == 13
+    assert tuple(gates.GATES) == tuple(kvm_runner.H1A_GATES) and len(set(gates.GATES)) == 21
+    assert tuple(gates.H1A_ROWS) == tuple(kvm_runner.H1A_ROWS) and len(kvm_runner.H1A_ROWS) == 13
     v = kvm_runner.judge(*_good_markers())
     assert v["pass"] is True and {"h1a_" + g for g in gates.GATES} <= set(v)
     for legacy in ("boot1_kiosk", "boot1_sway_stop", "boot1_journeys", "boot3_pass"):  # Focus 19 checks still required
@@ -411,12 +439,12 @@ def test_evidence_file_verifies():
     assert sha256_bytes(canonical(body)) == ev["evidence_body_sha256"]
     m = ev["markers"]
     now = kvm_runner.judge(m.get("boot1"), m.get("boot2"), m.get("boot3"), ev["firmware"], ev.get("provenance"))
-    if any(k.startswith("h1a_") for k in ev["verdict"]) and "provenance" in ev["verdict"]:
+    missing = [k for k in now if k not in ev["verdict"]]
+    if not missing:
         assert now == ev["verdict"]
-    else:  # evidence written before H1a gates or provenance existed: legacy keys verify, and it can never pass now
-        new_keys = lambda k: k.startswith("h1a_") or k == "provenance" or k == "pass"  # noqa: E731
-        legacy = {k: v for k, v in now.items() if not new_keys(k)}
-        assert legacy == {k: v for k, v in ev["verdict"].items() if not new_keys(k)}
+    else:  # evidence written before some gates (H1a, provenance, the Home Room rows) existed: the keys it has still
+        #     verify, and it can never pass now
+        assert all(now[k] == v for k, v in ev["verdict"].items() if k in now and k != "pass")
         assert now["pass"] is False
 
 
@@ -472,10 +500,12 @@ def test_no_copyright_can_never_pass(monkeypatch=None):
     fake_lock = {"packages": [], "lock_sha256": "x", "wheels": [], "components": LOCK["components"]}
     saved = (image_audit.audit_debs, image_audit.vendor_wheels.check, image_audit.payload_packager.entries,
              image_audit.owner_exceptions, image_audit.json.loads)
+    saved_room = image_audit.room_matches_pin
     try:
+        image_audit.room_matches_pin = lambda files: True  # the stand-in payload has no real room; pinned below
         image_audit.audit_debs = lambda lock, with_copyright=True: ([], [])
         image_audit.vendor_wheels.check = lambda v: None
-        image_audit.payload_packager.entries = lambda: {"usr/lib/hexgenie/interface/genesis/HexGenieOS.html": (b"<html>", "genesis")}
+        image_audit.payload_packager.entries = lambda: {p: (b"<html>", "genesis") for p in image_audit.PAGES}
         image_audit.owner_exceptions = lambda files: {}
         image_audit.json.loads = lambda text: fake_lock
         full, sbom = image_audit.run(None, with_copyright=True)
@@ -484,16 +514,23 @@ def test_no_copyright_can_never_pass(monkeypatch=None):
     finally:
         (image_audit.audit_debs, image_audit.vendor_wheels.check, image_audit.payload_packager.entries,
          image_audit.owner_exceptions, image_audit.json.loads) = saved
+        image_audit.room_matches_pin = saved_room
     assert full["pass"] is True and full["copyright_scanned"] is True
     assert skipped["pass"] is False and skipped["copyright_scanned"] is False
 
 
 def test_html_meta_is_case_insensitive():
-    key = "usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
+    key, room = image_audit.PAGES
     for tag in (b"<meta name=\"hg-coordinator\" content=x>", b"<META NAME='HG-COORDINATOR'>",
                 b"<  Meta\tcontent=1 name=hg-coordinator >"):
-        assert image_audit.html_meta({key: b"<html>" + tag}) == 1, tag
-    assert image_audit.html_meta({key: b"<html><meta name=\"viewport\">"}) == 0
+        assert image_audit.html_meta({key: b"<html>" + tag, room: b"<html>"}) == 1, tag
+        assert image_audit.html_meta({key: b"<html>", room: b"<html>" + tag}) == 1, tag  # the kiosk page counts too
+    assert image_audit.html_meta({key: b"<html><meta name=\"viewport\">", room: b"<html>"}) == 0
+    try:  # a payload without the Home Room fails closed
+        image_audit.html_meta({key: b"<html>"})
+        raise AssertionError("missing room page accepted")
+    except ValueError:
+        pass
 
 
 def test_payload_entries_default_is_product_build():
@@ -1373,7 +1410,10 @@ def test_payload_carries_no_home_room_art():
     blobs = {p: payload_packager.git(UNIFIED, "show", "HEAD:" + p) for p in art}
     art_sha = {hashlib.sha256(b).hexdigest() for b in blobs.values()}
     rows = payload_packager.entries(vlock=None)
+    # Owner decision 22 Dec: the kiosk shows the Home Room with placeholder art, so the ONE room build ships as
+    # HomeRoom.html. Nothing else changes: no spatial sources, no loose image or GLB, no flat-page copy of the art.
     assert not [p for p in rows if "/spatial/" in p or p.endswith(("Pantheon.local.html", ".glb"))]
+    assert "usr/lib/hexgenie/interface/genesis/Pantheon.local.html" not in rows
     assert not art_sha & {hashlib.sha256(blob).hexdigest() for blob, _ in rows.values()}
 
     def embeds(hay, b):  # same windows as genesis/desk-art.test.mjs found(): base64 of the file, or raw bytes
@@ -1381,8 +1421,102 @@ def test_payload_carries_no_home_room_art():
         return any(b64[at // 3 * 4:at // 3 * 4 + 128] in hay or (len(b) > 64 and b[at:at + 64] in hay)
                    for at in (0, len(b) // 6 * 3, max(0, (len(b) - 96) // 3 * 3)))
     # Grok W1A I1: the shipped desk HTML (and every other text member) carries no embedded copy either.
-    text = [blob for p, (blob, _) in rows.items() if p.endswith((".html", ".mjs", ".js", ".css", ".json", ".svg"))]
-    assert "usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in rows
+    text = [blob for p, (blob, _) in rows.items()
+            if p.endswith((".html", ".mjs", ".js", ".css", ".json", ".svg")) and p != common.ROOM_INSTALL]
+    assert "usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in rows and common.ROOM_INSTALL in rows
     assert not [p for p, b in blobs.items() if any(embeds(t, b) for t in text)]
     one = next(iter(blobs.values()))
     assert embeds(b"<img src='data:x;base64," + base64.b64encode(one) + b"'>", one)  # control: detector works
+
+
+# ---- Focus 21 H1b kiosk room: the kiosk page is the pinned Home Room build ----------------------------------
+
+def test_room_is_shipped_only_if_it_matches_the_pin(tmp_path):
+    blob = b"<!doctype html><title>room</title>"
+    room, pin = _room_fixture(tmp_path, blob)
+    room.unlink()
+    with pytest.raises(ValueError, match="missing"):
+        payload_packager.room_html(room, pin)  # no local build at all
+    room.write_bytes(blob + b"x")  # a stale local file: same name, different bytes
+    with pytest.raises(ValueError, match="stale"):
+        payload_packager.room_html(room, pin)
+    room.write_bytes(blob[::-1])  # same size, different content
+    with pytest.raises(ValueError, match="stale"):
+        payload_packager.room_html(room, pin)
+    room.write_bytes(blob)
+    assert payload_packager.room_html(room, pin) == blob
+    rows = payload_packager.entries(vlock=None, room=room, room_pin=pin)
+    assert rows[common.ROOM_INSTALL] == (blob, "genesis-room")
+    assert rows["usr/lib/hexgenie/interface/genesis/HexGenieOS.html"][1] == "genesis"  # the flat page still ships
+
+
+@pytest.mark.skipif(not (HERE.parents[1] / "scaffold/interface/genesis/Pantheon.local.html").exists(),
+                    reason="Pantheon.local.html not built (node build.mjs --spatial)")
+def test_real_room_build_matches_its_pin():
+    g = HERE.parents[1] / "scaffold/interface/genesis"
+    pin = json.loads((g / "spatial/kiosk-room.pin.json").read_text("utf-8"))
+    blob = payload_packager.room_html(g / "Pantheon.local.html", g / "spatial/kiosk-room.pin.json")
+    assert len(blob) == pin["bytes"] and sha256_bytes(blob) == pin["sha256"]
+    assert b'<meta name="hg-coordinator"' not in blob and b"Home Room" in blob
+    assert {"main.mjs", "spatial/room.mjs", "spatial/entry.mjs", "build.mjs", "shell.html", "spatial/room.css"} <= set(pin["inputs"])
+
+
+def test_room_build_from_older_sources_is_refused(tmp_path):
+    room, pin = _room_fixture(tmp_path, b"<!doctype html><title>room</title>", source=b"one\ntwo\n")
+    (tmp_path / "main.mjs").write_bytes(b"one\r\ntwo\r\n")  # a CRLF checkout of the same source
+    assert payload_packager.room_html(room, pin)
+    (tmp_path / "main.mjs").write_bytes(b"one\nchanged\n")  # the pin still matches the old HTML
+    with pytest.raises(ValueError, match="source main.mjs changed"):
+        payload_packager.room_html(room, pin)
+    (tmp_path / "main.mjs").write_bytes(b"one\ntwo\n")
+    (tmp_path / "shapes").mkdir()
+    (tmp_path / "shapes/new.json").write_text("{}", "utf-8")
+    with pytest.raises(ValueError, match="new source shapes/new.json"):
+        payload_packager.room_html(room, pin)
+    (tmp_path / "shapes/new.json").unlink()
+    (tmp_path / "main.mjs").unlink()
+    with pytest.raises(ValueError, match="source main.mjs"):
+        payload_packager.room_html(room, pin)
+
+
+@pytest.mark.parametrize("bad", ['{', '[]', '{}', '{"file":"x","bytes":"3","sha256":"%s","inputs":{"a":"%s"}}',
+                                 '{"file":"x","bytes":3,"sha256":"short","inputs":{"a":"%s"}}',
+                                 '{"file":"x","bytes":3,"sha256":"%s","inputs":{}}', '{"bytes":3,"sha256":"%s"}'])
+def test_damaged_pin_is_a_message_not_a_keyerror(tmp_path, bad):
+    room, pin = _room_fixture(tmp_path, b"abc")
+    pin.write_text(bad.replace("%s", "a" * 64), "utf-8")
+    with pytest.raises(ValueError, match="pin"):
+        payload_packager.room_html(room, pin)
+
+
+def test_image_audit_refuses_a_room_that_is_not_the_pinned_build(tmp_path):
+    blob = b"<!doctype html><title>room</title>"
+    _room, pin = _room_fixture(tmp_path, blob)
+    key = common.ROOM_INSTALL
+    assert image_audit.room_matches_pin({key: blob}, pin) is True
+    assert image_audit.room_matches_pin({key: blob[::-1]}, pin) is False
+    assert image_audit.room_matches_pin({key: blob + b"x"}, pin) is False
+    assert image_audit.room_matches_pin({}, pin) is False
+
+
+def test_kiosk_loads_the_room_and_the_coordinator_still_serves_the_flat_page():
+    libexec = OV / "usr/libexec/hexgenie"
+    kiosk = (libexec / "hexgenie-kiosk.py").read_text("utf-8")
+    contract = (libexec / "kiosk_contract.py").read_text("utf-8")
+    assert 'HTML = "/usr/lib/hexgenie/interface/genesis/HomeRoom.html"' in kiosk
+    assert 'COMMITTED_URI = "file:///usr/lib/hexgenie/interface/genesis/HomeRoom.html"' in contract
+    # the flat page is only the fallback (test_kiosk_fallback.py), never the start page
+    assert "HexGenieOS.html" not in contract.split("COMMITTED_URI = ")[1].splitlines()[0]
+    assert "session = DocumentSession(URI)" in kiosk and "KioskLifecycle(session, URI," in kiosk
+    assert common.ROOM_INSTALL == "usr/lib/hexgenie/interface/genesis/HomeRoom.html"
+    assert "--html /usr/lib/hexgenie/interface/genesis/HexGenieOS.html" in (OV / "etc/systemd/system/hexgenie-coordinator.service").read_text("utf-8")
+    # console messages reach the journal only when the proof overlay is present
+    assert "enable_write_console_messages_to_stdout=test_overlay_present()" in kiosk
+
+
+def test_webgl_off_op_exists_only_behind_the_proof_gate_socket():
+    kiosk = (OV / "usr/libexec/hexgenie/hexgenie-kiosk.py").read_text("utf-8")
+    ipc = (OV / "usr/libexec/hexgenie/kiosk_gate_ipc.py").read_text("utf-8")
+    assert 'if op == "webgl":' in kiosk and kiosk.index('if op == "webgl":') > kiosk.index("def on_gate(req):")
+    assert "if not test_overlay_present():\n        return None" in ipc      # no overlay, no socket, so no such op
+    assert "NO_WEBGL_JS" in kiosk and "/webgl/i.test" in kiosk

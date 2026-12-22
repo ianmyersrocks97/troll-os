@@ -26,7 +26,20 @@ async function staged(font){
   out.a=inkAreas(font,expand(out).cps)
   return out
 }
-export async function build({desktop=false,spatial=false}={}){
+const text=name=>sha(Buffer.from(readFileSync(join(here,name),'utf8').replaceAll('\r\n','\n')))
+// What the image packager (no Node in WSL) re-hashes to refuse a Home Room built from older sources: every local
+// module in the bundle, plus the files the build reads without importing them into it.
+function sourceDigests(moduleIds){
+  const local=moduleIds.map(id=>relative(here,id.split('?')[0]).replaceAll('\\','/'))
+    .filter((name,i)=>!moduleIds[i].startsWith('\0')&&!name.startsWith('..')&&!name.includes('node_modules')&&!name.includes(':'))
+  const listed=['build.mjs','shell.html','spatial/room.css','spatial/build-art.mjs','spatial/boards.mjs','spatial/relief-pack.mjs',
+    'spatial/guide.mjs','spatial/pack-lock.json','spatial/boards/inventory.json','spatial/relief-sprites/inventory.json',
+    'words.mjs','genie-core.mjs','heads.mjs','glyphs.mjs','font-ink.mjs',
+    ...readdirSync(here).filter(n=>n.endsWith('.css')),
+    ...['shapes','recordings'].flatMap(d=>readdirSync(here+'/'+d).filter(n=>n.endsWith('.json')).map(n=>d+'/'+n))]
+  return Object.fromEntries([...new Set([...local,...listed])].sort().map(name=>[name,text(name)]))
+}
+export async function build({desktop=false,spatial=false,inputs=null}={}){
   if(spatial&&desktop)throw Error('Choose one build variant')
   const art=spatial?await import('./spatial/build-art.mjs'):null
   const portal=here+'/vendor/coach-portal/three-headless.mjs'
@@ -59,7 +72,9 @@ export async function build({desktop=false,spatial=false}={}){
   // the City checkout and the local interface dir so `--check` works from any cwd.
   const cwd=process.cwd()
   const iface=resolve(here,'..').replaceAll('\\','/')
-  const code=[result].flat()[0].output.find(item=>item.type==='chunk').code.replace(/^\t\/\/ ([^\r\n]+)$/gm,(full,p)=>{
+  const chunk=[result].flat()[0].output.find(item=>item.type==='chunk')
+  if(inputs)Object.assign(inputs,sourceDigests(chunk.moduleIds))
+  const code=chunk.code.replace(/^\t\/\/ ([^\r\n]+)$/gm,(full,p)=>{
     if(p.startsWith('\0')||p.startsWith('city/'))return full
     const abs=resolve(cwd,p).replaceAll('\\','/')
     if(abs.startsWith(root+'/'))return '\t// city/'+abs.slice(root.length+1)
@@ -91,12 +106,18 @@ if(process.argv[1]===import.meta.filename){
   if(desktop&&process.argv.includes('--private-heads'))throw Error('Choose one build variant')
   const spatial=process.argv.includes('--spatial')
   if(spatial&&process.argv.includes('--private-heads'))throw Error('Choose one build variant')
-  const html=await build({desktop,spatial})
+  const inputs={}
+  const html=await build({desktop,spatial,inputs:spatial?inputs:null})
   if(spatial){
     const target=join(here,'Pantheon.local.html')
+    // The OS image ships this exact build as its kiosk page. The pin is the only tracked trace of it:
+    // the image packager refuses a Pantheon.local.html whose bytes differ from the pin (never a stale local file).
+    const pinPath=join(here,'spatial/kiosk-room.pin.json')
+    const pin=JSON.stringify({file:'Pantheon.local.html',bytes:Buffer.byteLength(html),sha256:sha(html),inputs},null,1)+'\n'
     if(process.argv.includes('--check')){
       if(readFileSync(target,'utf8').replaceAll('\r','')!==html.replaceAll('\r',''))throw Error('Rebuild with --spatial')
-    }else writeFileSync(target,html)
+      if(readFileSync(pinPath,'utf8').replaceAll('\r','')!==pin)throw Error('Kiosk room pin differs: rebuild with --spatial')
+    }else{writeFileSync(target,html);writeFileSync(pinPath,pin)}
     console.log('Local Home Room',target,Buffer.byteLength(html),'bytes',sha(html))
     process.exit(0)
   }

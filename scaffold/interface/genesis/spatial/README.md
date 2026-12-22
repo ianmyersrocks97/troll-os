@@ -1,6 +1,6 @@
 # Home Room
 
-Open `Pantheon.local.html` in a desktop browser from the Genesis directory. The room is an optional single-file build. The normal desk, desktop Notes build, Debian kiosk and website do not receive the boards or 3D packs. Keep the room and its embedded art local.
+Open `Pantheon.local.html` in a desktop browser from the Genesis directory. The room is an optional single-file build. The normal desk, desktop Notes build and website do not receive the boards or 3D packs. The Debian kiosk is the one exception (owner decision 22 Dec): the OS image ships this exact build, with its placeholder art (the Poseidon fixture), as `HomeRoom.html`, the page the kiosk loads. `node build.mjs --spatial` also writes `spatial/kiosk-room.pin.json`; the image packager refuses a `Pantheon.local.html` that differs from the pin, or a source file that differs from the hash the pin records for it, and `--spatial --check` verifies both. Otherwise keep the room and its embedded art local.
 
 ## Using the room
 
@@ -11,7 +11,7 @@ Open `Pantheon.local.html` in a desktop browser from the Genesis directory. The 
 - Extreme ASCII offers Engraved, ASCII, Braille and Mosaic. Tap a cell to read its actual code point and grid position. Use arrows to step through cells. Escape closes the lens first. Save .txt exports the same view as printable ASCII with line breaks. The mixed Unicode display stays in the app.
 - With the stage focused, `-` zooms out toward the World tree and `+` (or `=`) zooms back in. The mouse wheel does the same, one level at a time, only while the stage has focus. The Pause, BrowserStop and MediaStop keys press Stop. These keys go through the `spatial/input.mjs` stream, which can only move the view; anything with an effect becomes a counted Proposal and is sent nowhere. Camera sensors (`spatial/input-camera.mjs`) are not connected to the room.
 - Stop interrupts motion and the original Genesis Stop path. Resume view releases the local display latch. It cannot restart a job. The latch survives panel re-entry and a same-tab reload where session storage is available.
-- F2 opens the original menu. Escape returns to the desk. The Home Room button and `room`, `pantheon`, `world tree` or `ascii` commands enter the room. Inside it, use `places`, `notes`, `room home`, `P04` or `D05`. Open `Pantheon.local.html#desk` to start at the desk.
+- F2 opens the original menu. Escape returns to the desk (on the OS kiosk, where the adapter marks the document, Escape, F2 from the menu, the Home key and `home` return to the Home Room instead). The Home Room button and `room`, `pantheon`, `world tree` or `ascii` commands enter the room. Inside it, use `places`, `notes`, `room home`, `P04` or `D05`. Open `Pantheon.local.html#desk` to start at the desk.
 - The offline view keeps guide, pose, scene, label and display choices in tab session storage when available. A reload restores them at Home. Fresh independent tabs start with Poseidon. The connected room never reads or writes those choices to browser storage. Stop has a separate tab latch.
 
 ## The hub (H1c)

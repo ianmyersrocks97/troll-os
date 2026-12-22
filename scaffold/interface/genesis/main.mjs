@@ -157,7 +157,15 @@ function panelState(key){
   hold.sync()
   photo.sync()
 }
+// On the OS kiosk (its adapter marks the document) Home is the Home Room; elsewhere it is the desk.
+function kiosk(){return !!room&&document.documentElement.hasAttribute('data-hg-kiosk')}
 function home(){
+  if(kiosk()&&state.page==='room'&&room.jump('room home'))return
+  restart()
+}
+// Also the room's own profile reset: it must leave and rebuild, never keep the old room.
+function restart(){leave();if(kiosk())navigate('room')}
+function leave(){
   const origin=state.page?$('surface').getBoundingClientRect():null
   // A workspace heading may contain a household's custom map label. Never
   // copy it into the independent flight animation that outlives the panel.
@@ -435,6 +443,7 @@ function interact(){
       return
     }
     if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return
+    if(e.key==='Home'&&kiosk()){e.preventDefault();home();return}
     if(state.menu&&['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].includes(e.key)){
       e.preventDefault()
       buds.children[['ArrowUp','ArrowLeft','ArrowRight','ArrowDown'].indexOf(e.key)].focus()
@@ -458,7 +467,7 @@ async function start(createRoom){
   hold.bind({engine,state,refresh,navigate,signal,heart})
   photo.bind({engine,state,refresh,navigate,signal,hold,coordinator})
   if(createRoom){
-    room=createRoom({state,coordinator,navigate,home,pageTitle,
+    room=createRoom({state,coordinator,navigate,home:restart,pageTitle,
       stop(){cmd.value='stop';run()}})
     const launch=button('Home Room',()=>navigate('room'),'roomLaunch')
     $('place').before(launch)

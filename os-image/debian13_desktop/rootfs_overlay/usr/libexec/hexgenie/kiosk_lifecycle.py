@@ -7,7 +7,12 @@ is gated on the committed/live state, the exact URI and the capability; replies 
 generation they were received under, so a late reply from before a reload or a recovery never completes.
 
 `ops` (duck-typed) supplies: deliver(cap, generation, done) -> None, terminate() -> None, load() -> None,
-write_state(dict) -> None, log(str) -> None. Recovery never touches the STOP latch or any job.
+write_state(dict) -> None, log(str) -> None, pin(uri) -> None (only with a fallback_uri: re-register the adapter
+for that one exact URI). Recovery never touches the STOP latch or any job.
+
+The screen is never left blank: an unexpected web-process end reloads the pinned page; if the primary page fails to
+load, or its process ends CRASH_LIMIT times within CRASH_WINDOW_S, the pinned URI becomes `fallback_uri`. Super+Z on
+the fallback page tries the primary page again.
 """
 from __future__ import annotations
 
@@ -24,13 +29,20 @@ from kiosk_protocol import (
 
 RECOVERY_TIMEOUT_S = 20.0
 LIVE_PHASES = ("delivering", "live")
+CRASH_LIMIT = 3
+CRASH_WINDOW_S = 600.0
 
 
 class KioskLifecycle:
     def __init__(self, session: DocumentSession, uri: str, ops: Any, *, bridge_on: bool = True,
-                 clock: Callable[[], float] = time.monotonic, timeout: float = RECOVERY_TIMEOUT_S):
+                 clock: Callable[[], float] = time.monotonic, timeout: float = RECOVERY_TIMEOUT_S,
+                 fallback_uri: str | None = None):
         self.session = session
-        self.uri = uri
+        self.uri = uri  # the one pinned URI: the primary page, or fallback_uri after fall_back()
+        self.primary_uri = uri
+        self.fallback_uri = fallback_uri
+        self.fallback_reason: str | None = None
+        self.crashes: list[float] = []
         self.ops = ops
         self.bridge_on = bridge_on
         self.clock = clock
@@ -58,6 +70,8 @@ class KioskLifecycle:
             "terminate_error": self.terminate_error,
             "termination_reason": self.termination_reason,
             "overlaps_refused": self.overlaps_refused,
+            "fallback_reason": self.fallback_reason,
+            "crashes": len(self.crashes),
         }
 
     def _write(self, current_uri: str = "") -> None:
@@ -122,8 +136,10 @@ class KioskLifecycle:
         self.loaded = True
         self._write(current_uri)
 
-    def on_load_failed(self, failing_uri: str = "", error: str = "") -> None:
+    def on_load_failed(self, failing_uri: str = "", error: str = "", cancelled: bool = False) -> None:
         self._fail("load_failed:" + (error or "unknown")[:80], failing_uri)
+        if not cancelled and failing_uri == self.primary_uri and self.uri == self.primary_uri:
+            self.fall_back("load_failed")
 
     def on_process_terminated(self, reason: str) -> None:
         self.termination_reason = reason
@@ -139,11 +155,36 @@ class KioskLifecycle:
             self._write()
             return
         self.session.revoke()
-        if self.recovering:
+        if self.recovering and reason == "terminated-by-api":
             self.phase = "recovering"  # expected: recover() asked for it and is about to reload
             self._write()
+            return
+        self._fail("web_process_" + reason)
+        now = self.clock()
+        self.crashes = [t for t in self.crashes if now - t < CRASH_WINDOW_S] + [now]
+        if len(self.crashes) < CRASH_LIMIT:
+            self.ops.load()  # a dead web view is a blank screen: reload the pinned page
         else:
-            self._fail("web_process_" + reason)
+            self.fall_back("crash_loop")  # already on the fallback: stop reloading, the host notice stays up
+
+    # ---- fallback ----------------------------------------------------------------------------------------
+    def _pin(self, uri: str) -> None:
+        self.session.revoke()
+        self.uri = self.session.committed_uri = uri
+        self.ops.pin(uri)
+
+    def fall_back(self, why: str) -> bool:
+        """Re-pin to the fallback page and load it. False if there is none, or the kiosk is already on it."""
+        if not self.fallback_uri or self.uri == self.fallback_uri:
+            return False
+        self.fallback_reason = why
+        self.crashes = []
+        self.phase = "idle"
+        self.ops.log("kiosk: the Home Room failed (%s): loading the flat desk page" % why)
+        self._pin(self.fallback_uri)
+        self._write()
+        self.ops.load()
+        return True
 
     # ---- gates ------------------------------------------------------------------------------------------
     def gate(self, uri: str | None, top_frame: bool = True) -> str | None:
@@ -179,6 +220,10 @@ class KioskLifecycle:
             self.ops.log("kiosk recovery already in flight: second request refused")
             self._write()
             return "overlap_refused"
+        self.crashes = []
+        if self.uri != self.primary_uri:  # Super+Z on the flat desk: try the Home Room again
+            self.fallback_reason = None
+            self._pin(self.primary_uri)
         self.session.recover()  # revoke first; the Stop latch and jobs live elsewhere and are not touched
         self.recovering = True
         self.deadline = self.clock() + self.timeout

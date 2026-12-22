@@ -7,7 +7,7 @@ After=hexgenie-healthcheck.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/python3 -IB /usr/libexec/hexgenie/test/focus6_proof.py
-TimeoutStartSec=1800
+TimeoutStartSec=3300
 StandardOutput=journal+console
 
 [Install]

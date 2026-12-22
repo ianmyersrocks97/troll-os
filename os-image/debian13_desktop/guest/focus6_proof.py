@@ -177,7 +177,7 @@ def kiosk():
 def h1a():
     """H1a kiosk gates against the LIVE kiosk (the one Sway started, not --self-check). They must run before
     kiosk(): a --self-check instance rebinds the test gate socket and would orphan the live kiosk's."""
-    r = sh(["/usr/bin/python3", "-IB", f"{TEST}/h1a_kiosk_gates.py", "all"], timeout=900, max_out=0)
+    r = sh(["/usr/bin/python3", "-IB", f"{TEST}/h1a_kiosk_gates.py", "all"], timeout=1800, max_out=0)
     rows, summary = {}, None
     text = r["out"]
     if not text:  # a killed or timed-out run: the gate script also appends every row to a tmpfs log as it goes

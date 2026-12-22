@@ -17,9 +17,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import DEBS, EVIDENCE, RUNTIME, WORK, canonical, need, sha256_bytes, sha256_file
 from disk_builder import ART, RAW, QENV, QROOT, c_free_gb, guard, marker, qemu_base, run_qemu
 
-BOOT_TIMEOUT = 2400  # boot 1 now also runs the H1a kiosk gates (proof only)
-H1A_GATES = ("roundtrip", "subframe", "wrong_document", "stale_capability", "token_refresh", "forbidden", "effects",
-             "restart_resync", "disconnect_offline", "p95", "renderer_wedge", "stop_latch", "escape_home")
+BOOT_TIMEOUT = 3600  # boot 1 now also runs the H1a and Home Room kiosk gates (proof only)
+H1A_ROWS = ("roundtrip", "subframe", "wrong_document", "stale_capability", "token_refresh", "forbidden", "effects",
+            "restart_resync", "disconnect_offline", "p95", "renderer_wedge", "stop_latch", "escape_home")
+# the 13 H1a rows plus the Home Room kiosk rows (the kiosk page is the 3D room, see guest/h1a_kiosk_gates.py)
+H1A_GATES = ("room_document", "room_render", "room_csp", "room_fallback") + H1A_ROWS + (
+    "room_recovery", "room_home", "room_load_fallback", "room_crash_fallback")
 
 
 OVMF_DEB = "ovmf_2025.02-8+deb13u1_all.deb"
@@ -234,7 +237,8 @@ def provenance_block(build, firmware, raw_before):
     pay = build.get("payload") or {}
     prov = dict(pay.get("provenance") or {})
     prov.update({"firmware": firmware, "image_raw_sha256": raw_before, "payload_tar_sha256": pay.get("tar_sha256"),
-                 "payload_manifest_sha256": pay.get("manifest_sha256"), "build_mode": build.get("build_mode"),
+                 "payload_manifest_sha256": pay.get("manifest_sha256"), "room_html_sha256": pay.get("room_html_sha256"),
+                 "build_mode": build.get("build_mode"),
                  "include_test_overlay": build.get("include_test_overlay"),
                  "source_commits": pay.get("source_commits")})
     return prov

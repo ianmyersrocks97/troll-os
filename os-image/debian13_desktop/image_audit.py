@@ -18,10 +18,11 @@ import tarfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common
 import payload_packager
 import trixie_pins
 import vendor_wheels
-from common import DEBS, LOCK, RUNTIME, SCAFFOLD, canonical, need, sha256_bytes
+from common import DEBS, LOCK, ROOM_INSTALL, RUNTIME, SCAFFOLD, canonical, need, sha256_bytes
 
 Q_H_FILES = ("portal-board-jelly.mjs", "character-phone-sensor.mjs")
 
@@ -88,7 +89,9 @@ def owner_exceptions(files):
                          "sha256_matches_notice": sha256_bytes(blob) == sha,
                          "named_in_q_h": f in Q_H_FILES})
     return {"bundled_in": "usr/lib/hexgenie/interface/genesis/HexGenieOS.html",
-            "html_sha256": sha256_bytes(html), "rulings": ["Q-H", "D-LOCAL-ROOTS-ALL"],
+            "html_sha256": sha256_bytes(html),
+            "room_html_sha256": sha256_bytes(files.get("usr/lib/hexgenie/interface/genesis/HomeRoom.html", b"")),
+            "rulings": ["Q-H", "D-LOCAL-ROOTS-ALL"],
             "agpl_owner_modules": agpl,
             "caveat": "Q-H names only portal-board-jelly.mjs and character-phone-sensor.mjs; the broader "
                       "D-LOCAL-ROOTS-ALL text covers owner coach-app files generally. Not Mellow; owner to confirm."}
@@ -145,10 +148,25 @@ def audit_files(files: dict[str, bytes], policy: list | None = None, stats: dict
 HG_META = re.compile(rb"<\s*meta\b[^>]*\bname\s*=\s*['\"]?hg-coordinator['\"]?", re.I)
 
 
+PAGES = ("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", "usr/lib/hexgenie/interface/genesis/HomeRoom.html")
+
+
 def html_meta(files):
-    html = files.get("usr/lib/hexgenie/interface/genesis/HexGenieOS.html", b"")
-    need(html, "HexGenieOS.html missing from payload")
-    return len(HG_META.findall(html))
+    """hg-coordinator meta count over every shipped page (flat desk and the kiosk's Home Room)."""
+    total = 0
+    for page in PAGES:
+        need(files.get(page), page.rsplit("/", 1)[-1] + " missing from payload")
+        total += len(HG_META.findall(files[page]))
+    return total
+
+
+def room_matches_pin(files, pin=None) -> bool:
+    """The shipped HomeRoom.html is the pinned build (size and sha256), whatever put it in the payload."""
+    try:
+        payload_packager.room_blob_matches(files.get(ROOM_INSTALL, b""), Path(pin or common.ROOM_PIN))
+    except ValueError:
+        return False
+    return True
 
 
 def deb_copyright(deb: Path):
@@ -220,9 +238,11 @@ def run(payload: Path | None, with_copyright=True):
               "sbom_sha256": sbom["sbom_sha256"], "agpl_policy_mentions": policy,
               "mellow_hits": sum("mellow" in h["match"].lower() for h in agpl + deb_hits),
               "owner_agpl_exception": owner_exceptions(files),
-              "large_files_scanned": stats.get("large_files_scanned", 0)}
+              "large_files_scanned": stats.get("large_files_scanned", 0),
+              "room_matches_pin": room_matches_pin(files)}
     result["copyright_scanned"] = with_copyright  # --no-copyright can never certify a pass
-    result["pass"] = bool(with_copyright and not result["agpl_hits"] and not secrets and meta == 0)
+    result["pass"] = bool(with_copyright and not result["agpl_hits"] and not secrets and meta == 0
+                          and result["room_matches_pin"])
     return result, sbom
 
 

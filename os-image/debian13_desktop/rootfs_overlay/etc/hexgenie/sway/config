@@ -16,5 +16,5 @@ exec /usr/bin/pipewire
 exec /usr/bin/pipewire-pulse
 exec /usr/bin/wireplumber
 
-# Kiosk shell hosting HexGenieOS.html.
+# Kiosk shell hosting HomeRoom.html (the 3D Home Room), or the flat desk page if the room cannot be shown.
 exec /usr/libexec/hexgenie/hexgenie-kiosk.py

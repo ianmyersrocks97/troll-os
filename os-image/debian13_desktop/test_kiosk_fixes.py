@@ -130,7 +130,10 @@ def test_i1_isolated_world_selection_fails_closed_with_fakes():
     assert "call_async_javascript_function" in missing
     src = (LIBEXEC / "hexgenie-kiosk.py").read_text(encoding="utf-8")
     assert "register_script_message_handler(" not in src.replace("register_script_message_handler_in_world", "")
-    assert "UserScript.new(" not in src.replace("UserScript.new_for_world", "")
+    # The adapter is only ever an isolated-world script. The single main-world script is the proof image's "no WebGL"
+    # one: it lives inside the gate-socket op (test overlay only), carries no capability and is not the adapter.
+    assert src.count("UserScript.new(") == 1 and src.index("UserScript.new(") > src.index('if op == "webgl":')
+    assert "NO_WEBGL_JS" in src.split("UserScript.new(")[1][:80]
     assert "kiosk bridge refused" in src
 
 
@@ -229,20 +232,31 @@ def test_i4_gate_aggregation_and_not_in_guest_detection(capsys):
 
 def test_h1a_page_scripts_fit_the_gate_socket_eval_limit_and_use_no_fetch():
     g = _load_gates()
-    sources = [g.HELPER, g.LOOP % 210, g.OFFLINE_PROBE, g.PLACE_PROBE,
+    sources = [g.HELPER, g.LOOP % 210, g.OFFLINE_PROBE, g.PLACE_PROBE, g.ROOM_PROBE,
                "(function(){var g=window.__hgGate;g.sf=null;g.csp=[];var f=document.createElement('iframe');f.id='hg-sf';"
                "f.srcdoc=%s;document.body.appendChild(f);return 'created'})()" % json.dumps(g.SUBFRAME_DOC)]
     for src in sources:
         assert len(src) <= 4096  # kiosk gate socket refuses eval sources over 4096 chars
         assert "fetch(" not in src and "XMLHttpRequest" not in src
-    assert "frame-src 'none'" in (HERE.parent.parent / "scaffold/interface/genesis/HexGenieOS.html").read_text("utf-8")
+    import re
+    flat = (HERE.parent.parent / "scaffold/interface/genesis/HexGenieOS.html").read_text("utf-8")
+    assert "frame-src 'none'" in flat
+    # the kiosk page is the Home Room build: the very same CSP meta (checked on the pinned build when present)
+    room = HERE.parent.parent / "scaffold/interface/genesis/Pantheon.local.html"
+    if room.exists():
+        csp = lambda t: re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', t).group(1)  # noqa: E731
+        assert csp(room.read_text("utf-8")) == csp(flat)
 
 
 def test_h1a_gate_set_and_order_match_the_plan_row():
     g = _load_gates()
     assert g.GATES.index("renderer_wedge") < g.GATES.index("stop_latch") < g.GATES.index("escape_home")
-    assert set(g.GATES) == set(g.HANDLERS) and len(g.GATES) == 13
-    assert g.COMMITTED_URI == COMMITTED_URI
+    assert set(g.GATES) == set(g.HANDLERS) and len(g.GATES) == 21 and len(g.H1A_ROWS) == 13
+    # the 13 H1a rows keep their order; the room gates that read the load-time console run before the subframe
+    # gate (its iframes violate the CSP on purpose), the recovery, Home and flat-fallback gates run after the H1a rows
+    assert tuple(g.GATES[4:17]) == tuple(g.H1A_ROWS) and g.GATES[17:] == g.ROOM_AFTER == ("room_recovery", "room_home", "room_load_fallback", "room_crash_fallback")
+    assert g.GATES.index("room_csp") < g.GATES.index("subframe") and g.GATES[:4] == g.ROOM_BEFORE
+    assert g.COMMITTED_URI == COMMITTED_URI == "file:///usr/lib/hexgenie/interface/genesis/HomeRoom.html"
 
 
 def test_h1a_p95_is_nearest_rank_and_needs_200_clean_samples():

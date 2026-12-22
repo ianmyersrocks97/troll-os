@@ -1,8 +1,10 @@
 #!/usr/bin/python3
-"""HexGenie kiosk shell: one fullscreen GTK3 window with a WebKit2GTK view on HexGenieOS.html.
+"""HexGenie kiosk shell: one fullscreen GTK3 window with a WebKit2GTK view on HomeRoom.html (the 3D Home Room).
 
 Clean-room; PyGObject, GTK and WebKitGTK are LGPL. Loads the local file only.
 Kiosk engine is WebKitGTK 2.52.6. Navigation is pinned to the exact committed URI.
+If the Home Room cannot be shown (cut-off file, load-failed, crash loop) the host re-pins the same rules to the flat
+desk page HexGenieOS.html and says so in a native label above the view; Super+Z tries the room again.
 Typed native messages use window.webkit.messageHandlers.hg (and hgSway); replies
 go through the isolated-world callback. No fetch; CSP is unchanged.
 One inert adapter user script is registered before the first load (top frame, isolated world, document
@@ -23,12 +25,13 @@ if HERE not in sys.path:
 from kiosk_contract import (  # noqa: E402
     BRIDGE_HANDLER,
     COMMITTED_URI,
+    FALLBACK_URI,
     READY_FILE,
     RELOAD_FLAG,
     SCRIPT_WORLD,
     SWAY_HANDLER,
 )
-from kiosk_gate_ipc import start_gate_socket  # noqa: E402
+from kiosk_gate_ipc import start_gate_socket, test_overlay_present  # noqa: E402
 from kiosk_host import CoordinatorNative, dispatch_coord, dispatch_sway, sway_ipc  # noqa: E402
 from kiosk_lifecycle import KioskLifecycle  # noqa: E402
 from kiosk_protocol import (  # noqa: E402
@@ -40,12 +43,40 @@ from kiosk_protocol import (  # noqa: E402
     reply_call_spec,
 )
 
-HTML = "/usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
+HTML = "/usr/lib/hexgenie/interface/genesis/HomeRoom.html"
 URI = "file://" + HTML
-if URI != COMMITTED_URI:
+FLAT_HTML = "/usr/lib/hexgenie/interface/genesis/HexGenieOS.html"  # shown only if the Home Room cannot be
+if URI != COMMITTED_URI or "file://" + FLAT_HTML != FALLBACK_URI:
     raise SystemExit("committed URI drifted from the H1a contract")
+# load-failed codes that do not mean the page is broken: policy interrupted (102), load cancelled (302).
+BENIGN_LOAD_ERRORS = (102, 302)
 INJECT = os.path.join(HERE, "kiosk_inject.js")
 STATE_FILE = "/run/hexgenie/kiosk-state.json"
+# Proof image only: a document-start main-world script that makes every canvas refuse a WebGL context.
+NO_WEBGL_JS = ("(function(){var g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext="
+               "function(t){if(/webgl/i.test(String(t)))return null;return g.apply(this,arguments)}})()")
+
+
+def unusable(path):
+    """An empty or cut-off page loads "successfully" and shows nothing, so it is refused before loading. A missing
+    or unreadable file is left to WebKit's own load-failed."""
+    try:
+        with open(path, "rb") as fh:
+            head = fh.read(64).lstrip().lower()
+            fh.seek(max(0, fh.seek(0, 2) - 64))
+            tail = fh.read().rstrip().lower()
+    except OSError:
+        return None
+    return None if head.startswith(b"<!doctype html") and tail.endswith(b"</html>") else "truncated"
+
+
+def notice_text(row):
+    """The native label above the view; None while the Home Room is the pinned page."""
+    if not row.get("fallback_reason"):
+        return None
+    if row.get("phase") == "failed":
+        return "HexGenieOS cannot show the Home Room or the flat desk. Press Super+Z to retry."
+    return "Home Room unavailable: showing the flat desk. Press Super+Z to retry the room."
 
 
 def _read_inject():
@@ -72,9 +103,11 @@ def _arguments_variant(GLib, arguments):
     return GLib.Variant("a{sv}", packed)
 
 
-def build(Gtk, WebKit2, GLib, session, store, coord):
+def build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=FALLBACK_URI):
     win = Gtk.Window(title="HexGenieOS")
-    settings = WebKit2.Settings(enable_developer_extras=False, enable_write_console_messages_to_stdout=False,
+    # Console messages (CSP refusals included) go to the journal only on the proof image, so the guest gates can
+    # count them; the product image (no test overlay) keeps them off.
+    settings = WebKit2.Settings(enable_developer_extras=False, enable_write_console_messages_to_stdout=test_overlay_present(),
                                 allow_file_access_from_file_urls=False)
     view = WebKit2.WebView(settings=settings)
     manager = view.get_user_content_manager()
@@ -87,14 +120,20 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
     def register(name):
         manager.register_script_message_handler_in_world(name, SCRIPT_WORLD)
 
+    def add_adapter(uri):
+        # One persistent adapter, registered BEFORE the first load_uri so it runs at document start of every
+        # load. Top frame only, isolated world, allow-listed to the one pinned page URI. It carries no capability.
+        manager.add_script(WebKit2.UserScript.new_for_world(
+            _read_inject(), WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START,
+            SCRIPT_WORLD, [uri], None))
+
     if bridge_on:
         register(BRIDGE_HANDLER)
         register(SWAY_HANDLER)
-        # One persistent adapter, registered BEFORE the first load_uri so it runs at document start of every
-        # load. Top frame only, isolated world, allow-listed to the exact page URI. It carries no capability.
-        manager.add_script(WebKit2.UserScript.new_for_world(
-            _read_inject(), WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START,
-            SCRIPT_WORLD, [URI], None))
+        add_adapter(URI)
+
+    notice = Gtk.Label()
+    notice.set_no_show_all(True)  # hidden unless the Home Room failed
 
     def reply(payload):
         if not bridge_on or payload is None:
@@ -130,17 +169,32 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
             view.terminate_web_process()
 
         def load(self):
-            view.load_uri(URI)
+            why = unusable(HTML) if life.uri == URI else None
+            if why and life.fall_back(why):
+                return
+            view.load_uri(life.uri)
+
+        def pin(self, uri):
+            if bridge_on:
+                manager.remove_all_scripts()
+                add_adapter(uri)
 
         def write_state(self, row):
             row = dict(row)
             row["uri"] = current_uri()
+            row["notice"] = notice_text(row)
+            if row["notice"]:
+                notice.set_text(row["notice"])
+                notice.show()
+            else:
+                notice.hide()
             _write_state(row)
 
         def log(self, text):
             _log(text)
 
-    life = KioskLifecycle(session, URI, Ops(), bridge_on=bridge_on)
+    ops = Ops()
+    life = KioskLifecycle(session, URI, ops, bridge_on=bridge_on, fallback_uri=fallback_uri)
 
     def handle(handler_name, raw, uri, top_frame, coord_call):
         """Every host message: committed/live state, exact URI, capability, generation; reply re-checked."""
@@ -183,7 +237,7 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
     def policy(_view, decision, kind):
         if kind == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
             uri = decision.get_navigation_action().get_request().get_uri() or ""
-            if not navigation_allowed(uri, URI):
+            if not navigation_allowed(uri, life.uri):
                 decision.ignore()
                 return True
         return False
@@ -200,8 +254,11 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
             life.on_finished(uri)
 
     def on_load_failed(_view, _event, failing_uri, error):
-        life.on_load_failed(failing_uri or "", getattr(error, "message", "") or "")
-        return False
+        life.on_load_failed(failing_uri or "", getattr(error, "message", "") or "",
+                            cancelled=getattr(error, "code", None) in BENIGN_LOAD_ERRORS)
+        # With a fallback, never let WebKit draw its own error page: it commits under the pinned URI and would be
+        # handed a capability.
+        return fallback_uri is not None
 
     def on_terminated(_view, reason):
         life.on_process_terminated(getattr(reason, "value_nick", None) or str(reason))
@@ -210,7 +267,10 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
     view.connect("load-changed", on_load)
     view.connect("load-failed", on_load_failed)
     view.connect("web-process-terminated", on_terminated)
-    win.add(view)
+    layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    layout.pack_start(notice, False, False, 6)
+    layout.pack_start(view, True, True, 0)
+    win.add(layout)
     win.connect("destroy", Gtk.main_quit)
 
     def poll_reload():
@@ -236,7 +296,8 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
             return {"ok": True, "bridge": bridge_on, "generation": snap["generation"], "live": snap["live"],
                     "phase": snap["phase"], "recovering": snap["recovering"], "failure": snap["failure"],
                     "terminate_error": snap["terminate_error"], "termination_reason": snap["termination_reason"],
-                    "overlaps_refused": snap["overlaps_refused"]}
+                    "overlaps_refused": snap["overlaps_refused"], "fallback_reason": snap["fallback_reason"],
+                    "crashes": snap["crashes"]}
         if op == "dispatch":
             raw = req.get("message")
             handler = req.get("handler") or BRIDGE_HANDLER
@@ -247,6 +308,16 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
                 out = handle(BRIDGE_HANDLER, raw, uri, bool(req.get("top_frame", True)), coord_request)
             reply(out)
             return {"ok": True, "reply": out}
+        if op == "webgl":  # proof image only (this socket exists only with the test overlay): next load has no WebGL
+            manager.remove_all_scripts()
+            if bridge_on:
+                add_adapter(life.uri)
+            enabled = bool(req.get("enabled", True))
+            if not enabled:
+                manager.add_script(WebKit2.UserScript.new(
+                    NO_WEBGL_JS, WebKit2.UserContentInjectedFrames.TOP_FRAME, WebKit2.UserScriptInjectionTime.START,
+                    [life.uri], None))
+            return {"ok": True, "webgl": enabled}
         if op == "eval":
             source = req.get("source")
             if not isinstance(source, str) or len(source) > 4096:
@@ -267,7 +338,7 @@ def build(Gtk, WebKit2, GLib, session, store, coord):
         return {"ok": False, "error": "unknown_op"}
 
     start_gate_socket(GLib, view, session, on_gate)
-    return win, view
+    return win, view, ops.load
 
 
 def main(argv):
@@ -275,22 +346,27 @@ def main(argv):
     gi.require_version("Gtk", "3.0")
     gi.require_version("WebKit2", "4.1")
     from gi.repository import GLib, Gtk, WebKit2
-    html = open(HTML, "rb").read()
     session = DocumentSession(URI)
     store = TokenStore(READY_FILE)
     coord = CoordinatorNative(store)
     if "--self-check" not in argv:
-        win, view = build(Gtk, WebKit2, GLib, session, store, coord)
+        win, _view, start = build(Gtk, WebKit2, GLib, session, store, coord)
         win.fullscreen()
         win.show_all()
-        view.load_uri(URI)
+        start()
         Gtk.main()
         return 0
+    try:
+        with open(HTML, "rb") as fh:
+            html = fh.read()
+    except OSError:
+        html = b""
     result = {"gtk": f"{Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}",
               "webkit": f"{WebKit2.get_major_version()}.{WebKit2.get_minor_version()}.{WebKit2.get_micro_version()}",
               "html_bytes": len(html), "hg_coordinator_meta": html.count(b'<meta name="hg-coordinator"'),
               "display": os.environ.get("WAYLAND_DISPLAY"), "loaded": False, "title": None}
-    win, view = build(Gtk, WebKit2, GLib, session, store, coord)
+    # the self-check judges the Home Room itself: no fallback here
+    win, view, _start = build(Gtk, WebKit2, GLib, session, store, coord, fallback_uri=None)
     win.set_default_size(1280, 800)
     win.show_all()
 

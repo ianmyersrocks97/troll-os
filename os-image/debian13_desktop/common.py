@@ -29,6 +29,12 @@ BASE_PLAN = UNIFIED / "os-image/tests/builder8/package-plan.json"
 HIVE_SRC = host_path("D:/Repos/hive-ai/src/hive")
 SCAFFOLD = UNIFIED / "scaffold"
 GENESIS_HTML = SCAFFOLD / "interface/genesis/HexGenieOS.html"
+# The kiosk page: the 3D Home Room build (node build.mjs --spatial). It is a git-ignored local output, so the
+# packager only accepts it if it matches the tracked pin (never a stale file). HX_ROOM_HTML points a clean WSL
+# checkout at the host's build.
+ROOM_HTML = Path(os.environ.get("HX_ROOM_HTML") or SCAFFOLD / "interface/genesis/Pantheon.local.html")
+ROOM_PIN = SCAFFOLD / "interface/genesis/spatial/kiosk-room.pin.json"
+ROOM_INSTALL = "usr/lib/hexgenie/interface/genesis/HomeRoom.html"
 OVERLAY = HERE / "rootfs_overlay"
 GUEST = HERE / "guest"
 LOCK = HERE / "trixie-desktop.lock.json"

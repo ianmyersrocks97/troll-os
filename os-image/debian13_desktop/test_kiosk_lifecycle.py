@@ -58,17 +58,47 @@ class FakeGLib:
 
 class FakeWindow:
     def __init__(self, title=""):
-        pass
+        self.child = None
 
-    def add(self, _w):
-        pass
+    def add(self, w):
+        self.child = w
 
     def connect(self, *_a):
         pass
 
 
+class FakeLabel:
+    def __init__(self):
+        self.text, self.visible, self.no_show_all = "", False, False
+
+    def set_no_show_all(self, v):
+        self.no_show_all = v
+
+    def set_text(self, text):
+        self.text = text
+
+    def show(self):
+        self.visible = True
+
+    def hide(self):
+        self.visible = False
+
+
+class FakeBox:
+    def __init__(self, orientation=None):
+        self.children = []
+
+    def pack_start(self, child, *_a):
+        self.children.append(child)
+
+
 class FakeGtk:
     Window = FakeWindow
+    Box = FakeBox
+    Label = FakeLabel
+
+    class Orientation:
+        VERTICAL = "vertical"
 
     @staticmethod
     def main_quit():
@@ -283,7 +313,12 @@ def rig(tmp_path, monkeypatch):
     r = Rig()
     r.mod, r.glib, r.coord = mod, FakeGLib(), FakeCoord()
     r.session = DocumentSession(URI)
-    r.win, r.view = mod.build(FakeGtk, FakeWebKit2, r.glib, r.session, TokenStore(str(tmp_path / "none")), r.coord)
+    room = tmp_path / "room.html"  # the guest path does not exist here: a stand-in that passes the cut-off check
+    room.write_bytes(b"<!doctype html><title>room</title></html>\n")
+    monkeypatch.setattr(mod, "HTML", str(room))
+    r.room = room
+    r.win, r.view, r.start = mod.build(FakeGtk, FakeWebKit2, r.glib, r.session, TokenStore(str(tmp_path / "none")), r.coord)
+    r.notice, r.layout_view = r.win.child.children
     r.state = lambda: json.loads((tmp_path / "state.json").read_text("utf-8"))
     r.flag = tmp_path / "reload"
     r.poll = r.glib.timers[0]

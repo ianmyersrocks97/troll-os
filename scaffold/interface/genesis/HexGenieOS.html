@@ -38715,7 +38715,18 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 		hold.sync();
 		photo.sync();
 	}
+	function kiosk() {
+		return !!room && document.documentElement.hasAttribute("data-hg-kiosk");
+	}
 	function home() {
+		if (kiosk() && state.page === "room" && room.jump("room home")) return;
+		restart();
+	}
+	function restart() {
+		leave();
+		if (kiosk()) navigate("room");
+	}
+	function leave() {
 		const origin = state.page ? $("surface").getBoundingClientRect() : null;
 		const label = state.page === "room" ? "HOME ROOM" : $("place").textContent;
 		panelState("");
@@ -39122,6 +39133,11 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				"SELECT",
 				"TEXTAREA"
 			].includes(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+			if (e.key === "Home" && kiosk()) {
+				e.preventDefault();
+				home();
+				return;
+			}
 			if (state.menu && [
 				"ArrowUp",
 				"ArrowLeft",
@@ -39194,7 +39210,7 @@ void main(){float t=texture2D(uKoi,vUv).a,a=mix(t,smoothstep(.14,.42,t),vC)*vA*u
 				state,
 				coordinator,
 				navigate,
-				home,
+				home: restart,
 				pageTitle,
 				stop() {
 					cmd.value = "stop";

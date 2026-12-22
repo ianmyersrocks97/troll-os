@@ -15,6 +15,14 @@ Real paths used:
   * wrong document: real script navigations that the kiosk's exact-URI policy must refuse.
 
   python3 /usr/libexec/hexgenie/test/h1a_kiosk_gates.py <gate>|all
+
+The kiosk page is the 3D Home Room (HomeRoom.html). Eight room gates sit around the 13 H1a rows: room_document,
+room_render, room_csp and room_fallback run first (before any recovery and before the subframe gate, whose iframes violate
+the CSP on purpose; room_fallback only patches the page's WebGL for its own test and puts it back). After the H1a rows:
+room_recovery, room_home (every way Home lands in the Home Room), then room_load_fallback and room_crash_fallback (the
+flat desk page replaces a room that cannot be shown; each ends with Super+Z bringing the room back). Every Super+Z
+recovery also records the kiosk's own state (phase, termination_reason, failure, terminate_error, overlaps_refused,
+fallback_reason) and the elapsed time.
 """
 from __future__ import annotations
 
@@ -22,24 +30,37 @@ import array
 import json
 import math
 import os
+import shutil
 import socket
 import struct
 import subprocess
 import sys
 import time
 
-GATES = (
+H1A_ROWS = (
     "roundtrip", "subframe", "wrong_document", "stale_capability", "token_refresh", "forbidden", "effects",
     "restart_resync", "disconnect_offline", "p95", "renderer_wedge", "stop_latch", "escape_home",
 )
-HTML = "/usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
+ROOM_BEFORE = ("room_document", "room_render", "room_csp", "room_fallback")
+ROOM_AFTER = ("room_recovery", "room_home", "room_load_fallback", "room_crash_fallback")
+GATES = ROOM_BEFORE + H1A_ROWS + ROOM_AFTER
+HTML = "/usr/lib/hexgenie/interface/genesis/HomeRoom.html"
 COMMITTED_URI = "file://" + HTML
+FLAT_HTML = "/usr/lib/hexgenie/interface/genesis/HexGenieOS.html"  # the Coordinator's page and the kiosk fallback
+FLAT_URI = "file://" + FLAT_HTML
+HIDE_DIR = "/run/hx-gate-genesis"  # room_load_fallback binds this (flat page only) over the genesis directory
+CRASH_LIMIT = 3  # mirrors kiosk_lifecycle.CRASH_LIMIT
 READY = "/run/hexgenie/coordinator.json"
 GATE_SOCK = "/run/hexgenie/kiosk-gate.sock"
 KIOSK_STATE = "/run/hexgenie/kiosk-state.json"
 XDG = "/run/hexgenie/xdg"
 STOP = "/var/lib/hexgenie/STOP"
 ROWS_LOG = "/run/hx-h1a-rows.ndjson"
+SERIAL = "/dev/ttyS0"
+SHOT_LINE = 3000        # base64 characters per HX_SHOT serial line
+CONSOLE_UNIT = "hexgenie-sway.service"   # the kiosk inherits sway's stdout: its console messages land in this journal
+STATE_KEYS = ("phase", "termination_reason", "failure", "terminate_error", "overlaps_refused", "recovering",
+              "generation", "live", "fallback_reason")
 UNIT = "hexgenie-coordinator.service"
 P95_N = 200
 P95_WARMUP = 10
@@ -133,12 +154,71 @@ def diag():
         out["kiosk_state"] = repr(exc)
     out["kiosk_pid"] = kiosk_pid()
     out["gate_sock"] = os.path.exists(GATE_SOCK)
+    out["load"] = safe(load_facts)
     rc, o, _e = sh(["sh", "-c", "journalctl -b --no-pager -o cat -u hexgenie-sway 2>/dev/null | grep -iv "
                     "'libcamera\\|wireplumber\\|pipewire' | tail -n 6 | cut -c1-200"], 20)
     out["sway_journal"] = o[-700:]
     rc, o, _e = sh(["sh", "-c", "dmesg 2>/dev/null | grep -i 'DENIED' | grep -iE 'hexgenie-sway|bwrap|WebKit|kiosk' "
                     "| tail -n 5 | cut -c1-240"], 20)
     out["apparmor_denied_sway"] = o[-900:]
+    return out
+
+
+def safe(fn, *args):
+    """Instrumentation must never fail a gate: its error becomes a value in the evidence."""
+    try:
+        return fn(*args)
+    except Exception as exc:
+        return {"error": type(exc).__name__ + ": " + str(exc)[:120]}
+
+
+def load_facts():
+    """Guest CPU pressure at the moment of a failure: loadavg and the busiest processes."""
+    out = {}
+    try:
+        out["loadavg"] = open("/proc/loadavg", encoding="utf-8").read().strip()
+    except OSError:
+        pass
+    rc, o, _e = sh(["sh", "-c", "ps -eo pcpu,pid,comm --sort=-pcpu | head -n 6"], 10)
+    out["top"] = o.strip().splitlines()[:6]
+    return out
+
+
+def cpu_times():
+    f = open("/proc/stat", encoding="utf-8").readline().split()[1:]
+    v = [int(x) for x in f[:8]] + [0] * (8 - len(f[:8]))
+    return {"user": v[0] + v[1], "system": v[2], "idle": v[3], "iowait": v[4], "irq": v[5] + v[6], "steal": v[7]}
+
+
+def cpu_percent(a, b):
+    """Busy / iowait / steal percent between two cpu_times() samples. steal is time the host did not run the vCPU."""
+    d = {k: b[k] - a[k] for k in a}
+    total = sum(d.values()) or 1
+    return {"busy_pct": round(100.0 * (total - d["idle"] - d["iowait"] - d["steal"]) / total, 1),
+            "iowait_pct": round(100.0 * d["iowait"] / total, 1), "steal_pct": round(100.0 * d["steal"] / total, 1)}
+
+
+def cpu_sample(seconds=6.0):
+    """Guest-wide CPU over `seconds` plus the busiest processes. With the room idle this is the kiosk's idle CPU;
+    a high steal_pct means the HOST starved the guest (shared workstation), not the guest's own work."""
+    a = cpu_times()
+    time.sleep(seconds)
+    b = cpu_times()
+    out = cpu_percent(a, b)
+    out["seconds"] = seconds
+    out.update(load_facts())
+    return out
+
+
+def gpu_facts():
+    """Does the KVM guest have any GPU at all (QEMU runs with -nodefaults: no display adapter)."""
+    out = {}
+    try:
+        out["dev_dri"] = sorted(os.listdir("/dev/dri"))
+    except OSError as exc:
+        out["dev_dri"] = "absent: " + type(exc).__name__
+    rc, o, _e = sh(["sh", "-c", "lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -n 3; ls /sys/class/drm 2>/dev/null | head -n 5"], 10)
+    out["pci_display_and_drm"] = o.strip().splitlines()[:6]
     return out
 
 
@@ -479,12 +559,13 @@ def web_process(pid):
 # ---- Wayland virtual keyboard --------------------------------------------------------------------------------
 
 KEYMAP = """xkb_keymap {
-xkb_keycodes "hg" { minimum = 8; maximum = 255; <ESC> = 9; <FK02> = 68; <AB02> = 52; <STOP> = 136; <LWIN> = 133; };
+xkb_keycodes "hg" { minimum = 8; maximum = 255; <ESC> = 9; <FK02> = 68; <HOME> = 110; <AB02> = 52; <STOP> = 136; <LWIN> = 133; };
 xkb_types "hg" { virtual_modifiers NumLock; type "ONE_LEVEL" { modifiers = none; map[None] = Level1; level_name[Level1] = "Any"; }; };
 xkb_compat "hg" { interpret.useModMapMods = AnyLevel; interpret Any+AnyOf(all) { action = SetMods(modifiers = modMapMods, clearLocks); }; };
 xkb_symbols "hg" {
 key <ESC> { type = "ONE_LEVEL", symbols[Group1] = [ Escape ] };
 key <FK02> { type = "ONE_LEVEL", symbols[Group1] = [ F2 ] };
+key <HOME> { type = "ONE_LEVEL", symbols[Group1] = [ Home ] };
 key <AB02> { type = "ONE_LEVEL", symbols[Group1] = [ z ] };
 key <STOP> { type = "ONE_LEVEL", symbols[Group1] = [ XF86Stop ] };
 key <LWIN> { type = "ONE_LEVEL", symbols[Group1] = [ Super_L ] };
@@ -492,7 +573,7 @@ modifier_map Mod4 { <LWIN> };
 };
 };
 """
-EVDEV = {"esc": 1, "z": 44, "f2": 60, "stop": 128, "super": 125}
+EVDEV = {"esc": 1, "z": 44, "f2": 60, "home": 102, "stop": 128, "super": 125}
 MOD4_MASK = 0x40
 
 
@@ -658,16 +739,35 @@ def press(names):
         raise KeyInjectionError(type(exc).__name__ + ": " + str(exc)[:200])
 
 
+def state_record(snapshot=None):
+    """The kiosk's own state after a recovery: what H1a never recorded (phase, termination reason, failure,
+    terminate error, refused overlaps). `snapshot` is a ping() answer, or None for a fresh one."""
+    snap = ping() if snapshot is None else snapshot
+    return {k: snap.get(k) for k in STATE_KEYS} if snap else {"ping": "no_answer"}
+
+
+def recovery_record(t0, at_live):
+    """elapsed_s: from the key press (or wedge) to a live document of a newer generation. The retired process
+    reports its termination reason a little later, so the state is recorded again after a settle."""
+    elapsed = round(time.monotonic() - t0, 2)
+    at = state_record(at_live)
+    time.sleep(1.5)
+    return {"elapsed_s": elapsed, "at_live": at, "settled": state_record()}
+
+
 def reload_via_super_z():
-    """Real Mod4+z -> Sway bindsym -> kiosk-reload.sh -> host reload. Returns (ok, ping, trigger)."""
+    """Real Mod4+z -> Sway bindsym -> kiosk-reload.sh -> host reload. Returns (ok, ping, trigger); the ping dict
+    carries a 'recovery' record (elapsed time and kiosk state)."""
     before = ping().get("generation") or 0
     trigger = "super+z via wayland virtual keyboard"
+    t0 = time.monotonic()
     try:
         press(["super", "z"])
     except KeyInjectionError as exc:
         trigger = "FALLBACK reload flag (key injection unavailable: %s)" % exc
         sh(["sh", "-c", "date -u > /run/hexgenie/kiosk-reload"])
     ok, got = wait_reload(before)
+    got["recovery"] = recovery_record(t0, got)
     return ok, got, trigger
 
 
@@ -809,6 +909,7 @@ def gate_stale_capability():
           and stale_r.get("cap") == old_cap and fresh.get("ok") is True and fresh.get("cap") not in (None, old_cap)
           and (after.get("generation") or 0) > gen_before)
     measured = {"positive_control": ctl, "trigger": trigger, "old_cap_was_real": bool(old_cap), "gen_before": gen_before,
+                "recovery": after.get("recovery"),
                 "gen_after": after.get("generation"), "stale_error": stale_r.get("error"),
                 "stale_cap_echo_is_old": stale_r.get("cap") == old_cap and bool(old_cap),
                 "fresh_ok": fresh.get("ok"), "fresh_cap_differs": fresh.get("cap") not in (None, old_cap)}
@@ -885,9 +986,13 @@ def gate_disconnect_offline():
     """The page's own offline state: its footer #offline text flips from 'HIVE Coordinator' to 'Local tools'
     (refresh() runs on the page's own hexgenie-tier-change handler) after its own pollers meet a disconnect."""
     reloaded, _got, trigger = reload_via_super_z()  # a fresh document: earlier restarts may have parked its pollers
-    time.sleep(3.0)
-    base = page_json(OFFLINE_PROBE)
-    base_live = str(base.get("t", "")).startswith("HIVE Coordinator")
+    deadline = time.time() + 40  # the Home Room is a big page: wait for its own pollers instead of a fixed pause
+    while True:
+        base = page_json(OFFLINE_PROBE)
+        base_live = str(base.get("t", "")).startswith("HIVE Coordinator")
+        if base_live or time.time() > deadline:
+            break
+        time.sleep(1.0)
     rc, _o, err = systemctl("stop")
     ensure_helper()
     reply = page_call("off1", "/api/health")
@@ -902,7 +1007,7 @@ def gate_disconnect_offline():
     recovered = wait_coordinator()
     ok = (reloaded and base_live and rc == 0 and reply.get("ok") is False and reply.get("error") == "disconnect"
           and seen and recovered)
-    measured = {"reload_trigger": trigger, "page_text_before": base.get("t"), "page_text_during": (last or {}).get("t"),
+    measured = {"reload_trigger": trigger, "recovery": _got.get("recovery"), "page_text_before": base.get("t"), "page_text_during": (last or {}).get("t"),
                 "bridge_error": reply.get("error"), "stop_rc": rc, "recovered": recovered}
     return emit("disconnect_offline", "PASS" if ok else "FAIL", None if ok else {"err": err, "m": measured}, measured)
 
@@ -947,9 +1052,10 @@ def gate_renderer_wedge():
         return emit("renderer_wedge", "FAIL", {"why": "no WebKitWebProcess child to wedge", "children": kids})
     gen_before = ping().get("generation") or 0
     os.kill(web, 19)  # SIGSTOP this exact child pid, never by image name
+    t0 = time.monotonic()
     time.sleep(0.4)
     state_stopped = proc_state(web)
-    recovered, after_ping, trigger = False, {}, ""
+    recovered, after_ping, trigger, record = False, {}, "", None
     try:
         try:
             press(["super", "z"])
@@ -961,6 +1067,7 @@ def gate_renderer_wedge():
             after_ping = ping()
             if after_ping.get("live") and (after_ping.get("generation") or 0) > gen_before:
                 recovered = True
+                record = recovery_record(t0, after_ping)
                 break
             time.sleep(0.5)
     finally:
@@ -977,7 +1084,7 @@ def gate_renderer_wedge():
     same = snapshot_equal(before, after)
     ok = recovered and page_ok and fresh.get("ok") is True and same
     measured = {"web_pid": web, "state_when_stopped": state_stopped, "trigger": trigger, "gen_before": gen_before,
-                "gen_after": after_ping.get("generation"), "new_web_pid": new_web,
+                "gen_after": after_ping.get("generation"), "recovery": record, "new_web_pid": new_web,
                 "old_web_still_alive": proc_state(web) is not None, "bridge_ok_after": fresh.get("ok"),
                 "jobs_same": before.get("task_ids") == after.get("task_ids"),
                 "stop_same": before.get("stop_latched") == after.get("stop_latched") and before.get("stop_file") == after.get("stop_file")}
@@ -1026,40 +1133,585 @@ def gate_stop_latch():
 PLACE_PROBE = (
     "JSON.stringify({place:document.getElementById('place').textContent,"
     "open:document.getElementById('heart').getAttribute('aria-expanded'),"
-    "buds:document.getElementById('buds').hidden,focus:document.hasFocus()})"
+    "buds:document.getElementById('buds').hidden,focus:document.hasFocus(),"
+    "page:document.body.dataset.page||'',room:!!document.getElementById('homeRoom')})"
 )
+
+
+def at_home_room(p):
+    """The kiosk's rest state: the Home Room panel, menu closed."""
+    return bool(str(p.get("place", "")).upper() == "HOME ROOM" and p.get("page") == "room" and p.get("room") is True
+                and p.get("open") == "false" and p.get("buds") is True)
+
+
+def open_menu():
+    """F2 by the real key; a page event only if the key never reached the page, and then say so."""
+    press(["f2"])
+    time.sleep(0.5)
+    menu = page_json(PLACE_PROBE)
+    if menu.get("open") == "true":
+        return menu, "real key"
+    page_eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'F2',bubbles:true}))")
+    time.sleep(0.4)
+    return page_json(PLACE_PROBE), "synthetic F2 (real key had no effect)"
+
+
+def open_first_bud():
+    page_eval("(function(){var b=document.getElementById('buds').firstElementChild;if(b)b.click();return 1})()")
+    time.sleep(0.6)
+    return page_json(PLACE_PROBE)
 
 
 def gate_escape_home():
     ensure_helper()
     start = page_json(PLACE_PROBE)
     try:
-        press(["f2"])
+        menu, f2_source = open_menu()
+        page_open = open_first_bud()
+        press(["esc"])
     except KeyInjectionError as exc:
         return emit("escape_home", "NOT_RUN", "key injection unavailable: %s" % exc)
-    time.sleep(0.5)
-    menu = page_json(PLACE_PROBE)
-    f2_source = "real key"
-    if menu.get("open") != "true":  # keyboard focus did not reach the page: say so and use a page event instead
-        page_eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'F2',bubbles:true}))")
-        f2_source = "synthetic F2 (real key had no effect)"
-        time.sleep(0.4)
-        menu = page_json(PLACE_PROBE)
-    page_eval("(function(){var b=document.getElementById('buds').firstElementChild;if(b)b.click();return 1})()")
-    time.sleep(0.6)
-    page_open = page_json(PLACE_PROBE)
-    press(["esc"])
-    time.sleep(0.8)
+    time.sleep(1.5)
     home = page_json(PLACE_PROBE)
-    went_somewhere = str(page_open.get("place", "")).upper() != "HOME"
-    ok = (menu.get("open") == "true" and went_somewhere and str(home.get("place", "")).upper() == "HOME"
-          and home.get("open") == "false" and home.get("buds") is True)
+    went_somewhere = str(page_open.get("place", "")).upper() not in ("HOME", "HOME ROOM")
+    ok = menu.get("open") == "true" and went_somewhere and at_home_room(home)
     measured = {"f2_source": f2_source, "start": start, "menu": menu, "in_place": page_open, "after_escape": home,
-                "escape_source": "real key (wayland virtual keyboard)"}
+                "escape_source": "real key (wayland virtual keyboard)", "kiosk_state_after": state_record(),
+                "home_is": "the Home Room (the kiosk never rests on the flat desk)"}
     return emit("escape_home", "PASS" if ok else "FAIL", None if ok else measured, measured)
 
 
+# ---- Home Room gates -------------------------------------------------------------------------------------------
+
+# One main-world eval (< 4096 chars). Reads the page's own markers: window.genieRoom (frames, actual render style,
+# source, idle), #homeRoom data-*, #godSlice (path webgl2|fallback), the 2D room canvas pixels, and a fresh webgl2
+# context probe (so the render path can be compared with what the engine really offers).
+ROOM_PROBE = (
+    "JSON.stringify((function(){var o={},r=document.getElementById('homeRoom'),c=document.getElementById('roomCanvas'),"
+    "g=document.getElementById('godSlice'),s=window.genieRoom||null;"
+    "o.href=location.href;o.title=document.title;o.page=document.body&&document.body.dataset.page;"
+    "o.ready=document.body&&document.body.dataset.ready;o.room=!!r;"
+    "o.stats=s?{frames:s.frames,actual:s.actual,source:s.source,idle:s.idle,reason:s.reason||null}:null;"
+    "o.ds=r?{mode:r.dataset.mode,art:r.dataset.art,relief:r.dataset.relief,god:r.dataset.godSlice}:null;"
+    "o.god={path:g?g.dataset.path||null:null,hidden:g?g.hidden:null,"
+    "label:(document.getElementById('godSliceLabel')||{}).textContent||null};"
+    "if(c){var d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,lit=0,n=0,h=17;"
+    "for(var i=0;i<d.length;i+=28){n++;h=Math.imul(h^d[i]^d[i+2]<<8,16777619);if(d[i]+d[i+1]+d[i+2]>140)lit++}"
+    "o.px={w:c.width,h:c.height,samples:n,lit:lit,hash:h}}"
+    "try{var t=document.createElement('canvas'),gl=t.getContext('webgl2');o.webgl2=!!gl;if(gl){"
+    "var e=gl.getExtension('WEBGL_debug_renderer_info');o.gl_renderer=String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):"
+    "gl.getParameter(gl.RENDERER)).slice(0,80);var x=gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}}"
+    "catch(err){o.webgl2='err:'+err.name}"
+    "return o})())"
+)
+ROOM_READY_TIMEOUT = 90
+NON_BLANK_FRACTION = 0.01  # lit samples / samples on the 2D room canvas: the engraved room is ~30% lit; a blank one is 0
+
+
+def room_ready(p):
+    """The page's own room-ready marker: the Home Room panel is open, the app finished starting and the room
+    reported at least one rendered frame."""
+    st = p.get("stats") or {}
+    return bool(p.get("room") is True and p.get("page") == "room" and p.get("ready") == "true"
+                and isinstance(st.get("frames"), int) and st["frames"] >= 1)
+
+
+def non_blank(p):
+    px = p.get("px") or {}
+    n, lit = px.get("samples") or 0, px.get("lit") or 0
+    return bool(n > 0 and lit >= max(50, n * NON_BLANK_FRACTION))
+
+
+def render_path(p):
+    """'webgl2' when the page's 3D god slice runs on a WebGL2 context; otherwise 'fallback' (the room's 2.5D baked
+    poses on Canvas2D). A page that names no frame style at all is 'unknown'."""
+    god, st = p.get("god") or {}, p.get("stats") or {}
+    if god.get("path") == "webgl2":
+        return "webgl2"
+    return "fallback" if st.get("actual") else "unknown"
+
+
+def room_render_verdict(p):
+    """(ok, why). Ready + not blank + a named render path that agrees with what WebGL2 offered."""
+    if not room_ready(p):
+        return False, "room-ready marker absent"
+    if not non_blank(p):
+        return False, "room canvas is blank"
+    path = render_path(p)
+    if path == "unknown":
+        return False, "render path not reported by the page"
+    if path == "webgl2" and p.get("webgl2") is not True:
+        return False, "page claims webgl2 but a fresh webgl2 context is refused"
+    if path == "fallback" and p.get("webgl2") is True:
+        return False, "WebGL2 is offered but the room settled on its fallback: %s" % (p.get("god") or {}).get("label")
+    return True, "render path " + path
+
+
+def settled_room(ready, p, timeout=None):
+    """(probe, ok, why, path, seconds): the room-render verdict taken only on a settled render path."""
+    if not ready:
+        return p, False, "room not ready within %d s" % ROOM_READY_TIMEOUT, None, None
+    timeout = GOD_SETTLE_TIMEOUT if timeout is None else timeout
+    p, waited, settled = settle_render(p, timeout)
+    if not settled:
+        return p, False, "render path did not settle within %d s" % timeout, None, waited
+    ok, why = room_render_verdict(p)
+    return p, ok, why, render_path(p), waited
+
+
+def csp_verdict(control_seen, csp_lines):
+    """Zero CSP errors count only if the console capture is proven by a control message."""
+    if not control_seen:
+        return "NOT_RUN", "console capture not proven (control message not in the journal)"
+    return ("PASS", None) if not csp_lines else ("FAIL", "%d CSP console line(s)" % len(csp_lines))
+
+
+def room_probe():
+    return page_json(ROOM_PROBE)
+
+
+def wait_room(timeout=ROOM_READY_TIMEOUT):
+    deadline, last = time.time() + timeout, {}
+    while time.time() < deadline:
+        last = room_probe()
+        if room_ready(last):
+            return True, last
+        time.sleep(1.0)
+    return False, last
+
+
+GOD_SETTLE_TIMEOUT = 120
+GOD_FALLBACK_LABEL = "God slice unavailable \u00b7 showing existing room"  # god-mount.mjs FALLBACK_LABEL
+
+
+def render_settled(p):
+    """The god slice has reached its final answer: a mounted 3D slice, or a fallback that names its reason. Before
+    its pack is offered and while it loads, the page also reads 'fallback', which proves nothing."""
+    god, ds = p.get("god") or {}, p.get("ds") or {}
+    if god.get("path") == "webgl2":
+        return True
+    return bool(ds.get("god") == "fallback" and str(god.get("label") or "").startswith(GOD_FALLBACK_LABEL + " \u00b7 "))
+
+
+def settle_render(p, timeout=GOD_SETTLE_TIMEOUT):
+    """Poll until the render path is settled. Returns (probe, seconds_waited, settled); a timeout is never a path."""
+    t0, last = time.time(), p
+    while not render_settled(last) and time.time() - t0 < timeout:
+        time.sleep(2.0)
+        last = room_probe()
+    return last, round(time.time() - t0, 1), render_settled(last)
+
+
+def file_facts(path):
+    import hashlib
+    try:
+        data = open(path, "rb").read()
+    except OSError as exc:
+        return {"path": path, "error": repr(exc)}
+    return {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def png_chunks(data, size=SHOT_LINE):
+    import base64
+    text = base64.b64encode(data).decode("ascii")
+    return [text[i:i + size] for i in range(0, len(text), size)] or [""]
+
+
+SHOT_SETTLE_S = 3.0  # headless Sway can still hold the previous document's frame right after a load
+
+
+def capture_screenshot(tag):
+    """grim on the headless Sway output (the same pixels a monitor would show). The PNG goes to the serial console
+    as HX_SHOT lines, so the host can rebuild it from the console log. A screenshot never passes a gate."""
+    import hashlib
+    facts = {"tool": "grim", "captured": False}
+    try:
+        time.sleep(SHOT_SETTLE_S if IN_GUEST else 0)
+        socks = sorted(f for f in os.listdir(XDG) if f.startswith("wayland-") and not f.endswith(".lock"))
+        env = dict(os.environ, XDG_RUNTIME_DIR=XDG, WAYLAND_DISPLAY=socks[0] if socks else "")
+        r = subprocess.run(["grim", "-t", "png", "-l", "9", "-s", "0.75", "-"], capture_output=True, timeout=60, env=env)
+        data = r.stdout
+        facts["rc"] = r.returncode
+        if r.returncode != 0 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            facts["stderr"] = r.stderr.decode("utf-8", "replace")[-200:]
+            return facts
+    except Exception as exc:
+        facts["error"] = type(exc).__name__ + ": " + str(exc)[:160]
+        return facts
+    sha = hashlib.sha256(data).hexdigest()
+    facts.update({"captured": True, "bytes": len(data), "sha256": sha, "serial_lines": None})
+    if IN_GUEST:
+        chunks = png_chunks(data)
+        try:
+            with open(SERIAL, "a") as fh:
+                for i, part in enumerate(chunks):
+                    fh.write("\nHX_SHOT:%s:%s:%d/%d:%s\n" % (tag, sha[:16], i + 1, len(chunks), part))
+            facts["serial_lines"] = len(chunks)
+        except OSError as exc:
+            facts["serial_error"] = repr(exc)
+    return facts
+
+
+ROOM_FIRST = {}  # the render path seen by room_render, which room_recovery must come back to
+
+
+def rss_kb(pid):
+    for line in open("/proc/%d/status" % pid, encoding="utf-8"):
+        if line.startswith("VmRSS:"):
+            return int(line.split()[1])
+    return None
+
+
+def room_cost():
+    """What the room costs, recorded (never graded): page load timings, resident memory of the kiosk and its WebKit
+    processes, and what the guest has left."""
+    out = {"navigation_ms": page_json(
+        "JSON.stringify((function(){var n=performance.getEntriesByType('navigation')[0];return n?{response_end:"
+        "Math.round(n.responseEnd),dom_content_loaded:Math.round(n.domContentLoadedEventEnd),load:"
+        "Math.round(n.loadEventEnd)}:{}})())")}
+    pid = kiosk_pid()
+    if pid:
+        out["rss_kb"] = {"%s:%d" % (comm_of(k), k): safe(rss_kb, k) for k in [pid] + child_pids(pid)}
+    for line in open("/proc/meminfo", encoding="utf-8"):
+        if line.startswith(("MemTotal:", "MemAvailable:")):
+            out[line.split(":")[0]] = int(line.split()[1])
+    return out
+
+
+def gate_room_document():
+    """The kiosk page is the Home Room document, not the flat desk."""
+    ready, p = wait_room()
+    state = {}
+    try:
+        state = json.load(open(KIOSK_STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    png = ping()
+    checks = {"location_is_committed_uri": p.get("href") == COMMITTED_URI,
+              "kiosk_state_uri_is_committed": state.get("uri") == COMMITTED_URI,
+              "title_is_home_room": "Home Room" in str(p.get("title")),
+              "home_room_element_present": p.get("room") is True,
+              "room_panel_open": p.get("page") == "room",
+              "room_ready_marker": ready,
+              "bridge_live": bool(png.get("live"))}
+    ok = all(checks.values())
+    measured = {"checks": checks, "committed_uri": COMMITTED_URI, "installed_page": file_facts(HTML),
+                "flat_page_still_shipped_for_coordinator": file_facts(FLAT_HTML), "page_title": p.get("title"),
+                "ready_marker": "window.genieRoom.frames >= 1 with body[data-page=room][data-ready=true]"}
+    return emit("room_document", "PASS" if ok else "FAIL", None if ok else {"measured": measured, "probe": p, "diag": diag()},
+                measured)
+
+
+def gate_room_render():
+    """The room rendered a real frame. Reports which render path the guest settled on: webgl2 or fallback."""
+    ready, p = wait_room()
+    p, ok, why, path, waited = settled_room(ready, p)
+    ROOM_FIRST["path"] = path
+    st, god = p.get("stats") or {}, p.get("god") or {}
+    shot = capture_screenshot("room_render")
+    idle_cpu = safe(cpu_sample, 6.0)
+    measured = {"verdict": why, "render_path": path, "guest_took": path, "guest_gpu": safe(gpu_facts), "idle_cpu_6s": idle_cpu,
+                "webgl2_context_available": p.get("webgl2"), "gl_renderer": p.get("gl_renderer"),
+                "engine_style_shown": st.get("actual"), "engine_source": st.get("source"), "engine_reason": st.get("reason"),
+                "god_slice_path": god.get("path"), "god_slice_label": god.get("label"), "frames": st.get("frames"),
+                "idle": st.get("idle"), "canvas": p.get("px"), "dataset": p.get("ds"), "god_settle_s": waited,
+                "room_cost": safe(room_cost),
+                "webgl2_available_but_fallback": bool(p.get("webgl2") is True and path == "fallback"),
+                "screenshot": shot}
+    return emit("room_render", "PASS" if ok else "FAIL", None if ok else {"measured": measured, "probe": p, "diag": diag()},
+                measured)
+
+
+CONSOLE_GREP = (
+    "journalctl -b --no-pager -o cat -u " + CONSOLE_UNIT + " 2>/dev/null | grep -iE "
+    "'content security policy|refused to (load|execute|apply|connect|frame|create|run)|violates the following'"
+)
+
+
+def gate_room_csp():
+    """Zero CSP errors in the kiosk console since boot (the Home Room loads data:, blob: and inline script).
+    The kiosk logs console messages to the journal on the proof image; a control message proves the capture."""
+    page_eval("(function(){console.error('hx-console-probe');return 1})()")
+    time.sleep(1.5)
+    rc, out, _e = sh(["sh", "-c", CONSOLE_GREP + " | cut -c1-240 | head -n 20"], 60)
+    lines = [l for l in out.splitlines() if l.strip()]
+    rc2, ctl, _e2 = sh(["sh", "-c", "journalctl -b --no-pager -o cat -u %s 2>/dev/null | grep -c hx-console-probe" % CONSOLE_UNIT], 60)
+    rc3, total, _e3 = sh(["sh", "-c", "journalctl -b --no-pager -o cat -u %s 2>/dev/null | grep -ciE 'CONSOLE'" % CONSOLE_UNIT], 60)
+    ensure_helper()
+    in_page = page_json("JSON.stringify(window.__hgGate.csp)")
+    control_seen = ctl.strip().isdigit() and int(ctl.strip()) > 0
+    status, why = csp_verdict(control_seen, lines)
+    measured = {"csp_console_lines": len(lines), "console_capture_control_seen": control_seen,
+                "console_lines_total": int(total.strip()) if total.strip().isdigit() else None,
+                "in_page_securitypolicyviolation_events": in_page if isinstance(in_page, list) else None,
+                "source": "journalctl -u %s (kiosk stdout, WebKit console messages)" % CONSOLE_UNIT,
+                "first_lines": lines[:5], "grep_rc": rc, "control_rc": rc2}
+    return emit("room_csp", status, None if status == "PASS" else {"why": why, "measured": measured}, measured)
+
+
+# The room's own fallback, exercised in the real WebKit: the proof kiosk (gate socket, test overlay only) can put a
+# document-start script in front of the next load that makes every canvas refuse a WebGL context, so the room starts
+# with no WebGL at all.
+def room_fallback_verdict(p):
+    """(ok, why): WebGL refused -> the room shows its 2.5D Canvas2D view with a reason, is not blank, and the god
+    slice reports its fallback label instead of a 3D canvas."""
+    if not room_ready(p):
+        return False, "room not ready after WebGL was refused"
+    if not non_blank(p):
+        return False, "room canvas is blank without WebGL"
+    st, god = p.get("stats") or {}, p.get("god") or {}
+    if p.get("webgl2") is not False:
+        return False, "the WebGL refusal was not in effect"
+    if render_path(p) != "fallback" or god.get("path") == "webgl2":
+        return False, "room still reports a webgl2 path"
+    if st.get("actual") == "3D":
+        return False, "room still shows its 3D style"
+    return True, "fallback: %s (%s)" % (st.get("actual"), st.get("reason"))
+
+
+def set_webgl(enabled):
+    """Proof-only kiosk op: (de)register the 'no WebGL' document-start script; takes effect on the next load."""
+    try:
+        return gate_rpc({"op": "webgl", "enabled": bool(enabled)}, timeout=10)
+    except (OSError, ValueError) as exc:
+        return {"ok": False, "error": repr(exc)}
+
+
+def reload_page():
+    """Same-URI reload from inside the page (location.reload): a new document, so a new generation."""
+    before = ping().get("generation") or 0
+    page_eval("(function(){setTimeout(function(){location.reload()},50);return 1})()")
+    return wait_reload(before, 60)
+
+
+def gate_room_fallback():
+    """Requirement: without WebGL the kiosk still shows a usable room. Proven in the guest's WebKit: the next load
+    is made to refuse every WebGL context; the room must come up non-blank on its Canvas2D/2.5D path."""
+    ready, before = wait_room(60)
+    if not ready:
+        return emit("room_fallback", "FAIL", {"why": "room not ready before the test", "probe": before})
+    off = set_webgl(False)
+    reloaded, got = reload_page() if off.get("ok") else (False, {})
+    ready2, p = wait_room(90) if reloaded else (False, {})
+    p, _waited, settled2 = settle_render(p) if ready2 else (p, None, False)
+    ok, why = (room_fallback_verdict(p) if settled2 else
+               (False, "render path did not settle without WebGL" if ready2 else "room not ready after the no-WebGL load"))
+    shot = capture_screenshot("room_fallback")
+    on = set_webgl(True)
+    t0 = time.monotonic()
+    back_ok, _g = reload_page() if on.get("ok") else (False, {})
+    ready3, p3 = wait_room(90) if back_ok else (False, {})
+    ready_s = round(time.monotonic() - t0, 1)
+    p3, settle3, _settled3 = settle_render(p3) if ready3 else (p3, None, False)
+    st, god = p.get("stats") or {}, p.get("god") or {}
+    measured = {"verdict": why, "webgl_off_registered": off.get("ok"), "reloaded": reloaded,
+                "path_before": render_path(before), "engine_style_shown": st.get("actual"),
+                "engine_source": st.get("source"), "engine_reason": st.get("reason"),
+                "god_slice_path": god.get("path"), "god_slice_label": god.get("label"), "canvas": p.get("px"),
+                "webgl2_context_in_no_webgl_document": p.get("webgl2"), "screenshot": shot,
+                "webgl_restored": {"registered": on.get("ok"), "room_back": ready3, "render_path": render_path(p3) if ready3 else None,
+                                   "reload_to_ready_s": ready_s, "settle_s": settle3},
+                "method": "kiosk gate-socket op 'webgl' registers a main-world document-start script that makes "
+                          "HTMLCanvasElement.getContext return null for webgl*; the page is reloaded (location.reload), "
+                          "judged, then the script is removed and the page reloaded again"}
+    good = (ok and off.get("ok") is True and reloaded and on.get("ok") is True and ready3
+            and render_path(p3) == "webgl2")
+    return emit("room_fallback", "PASS" if good else "FAIL", None if good else {"measured": measured, "probe": p}, measured)
+
+
+def gate_room_recovery():
+    """After a real Super+Z recovery the room comes back: same document, room-ready marker, non-blank frame."""
+    gen_before = ping().get("generation") or 0
+    reloaded, got, trigger = reload_via_super_z()
+    ready, p = wait_room()
+    p, ok, why, path, settle = settled_room(ready, p)
+    shot = capture_screenshot("room_recovery")
+    first = ROOM_FIRST.get("path")
+    checks = {"recovered_new_generation": reloaded and (got.get("generation") or 0) > gen_before,
+              "document_is_home_room": p.get("href") == COMMITTED_URI and p.get("room") is True,
+              "room_rendered_non_blank": ok,
+              "same_render_path_as_first": (path == first) if first else True}
+    all_ok = all(checks.values())
+    st = p.get("stats") or {}
+    measured = {"checks": checks, "verdict": why, "trigger": trigger, "gen_before": gen_before,
+                "gen_after": got.get("generation"), "recovery": got.get("recovery"), "render_path": path,
+                "render_path_first_boot_of_gates": first, "god_settle_s": settle, "same_path_as_before": (path == first) if first else None,
+                "engine_style_shown": st.get("actual"), "frames": st.get("frames"), "canvas": p.get("px"),
+                "kiosk_state_after_room_back": state_record(), "screenshot": shot}
+    return emit("room_recovery", "PASS" if all_ok else "FAIL", None if all_ok else {"measured": measured, "probe": p, "diag": diag()},
+                measured)
+
+
+def gate_room_home():
+    """Kiosk Home is the Home Room: F2, Escape and the Home key, from the menu, from a desk page and in the room."""
+    ready, p0 = wait_room()
+    if not ready:
+        return emit("room_home", "FAIL", {"why": "room not ready before the test", "probe": p0})
+    ensure_helper()
+    gen = ping().get("generation")
+    steps = []
+    try:
+        for name, key, leave in (("f2_closes_menu", "f2", "menu"), ("escape_closes_menu", "esc", "menu"),
+                                 ("escape_from_page", "esc", "page"), ("home_key_from_page", "home", "page"),
+                                 ("escape_in_room", "esc", None), ("home_key_in_room", "home", None)):
+            step = {"step": name, "key": key}
+            left = True
+            if leave:
+                menu, step["f2_source"] = open_menu()
+                left = menu.get("open") == "true"
+                if leave == "page":
+                    there = open_first_bud()
+                    step["left_to"] = there.get("place")
+                    left = left and there.get("page") not in (None, "", "room")
+            press([key])
+            time.sleep(1.5)
+            after = page_json(PLACE_PROBE)
+            step.update({"after": after, "ok": left and at_home_room(after)})
+            steps.append(step)
+    except KeyInjectionError as exc:
+        return emit("room_home", "NOT_RUN", "key injection unavailable: %s" % exc, {"steps": steps})
+    ready2, p = wait_room(30)
+    checks = {"every_step_lands_in_the_room": all(s["ok"] for s in steps),
+              "same_document": ping().get("generation") == gen,
+              "room_non_blank_after": bool(ready2 and non_blank(p))}
+    measured = {"checks": checks, "steps": steps, "kiosk_state_after": state_record()}
+    return emit("room_home", "PASS" if all(checks.values()) else "FAIL",
+                None if all(checks.values()) else {"failed": [s for s in steps if not s["ok"]], "checks": checks},
+                measured)
+
+
+FLAT_PROBE = (
+    "JSON.stringify({href:location.href,title:document.title,ready:document.body&&document.body.dataset.ready,"
+    "place:(document.getElementById('place')||{}).textContent,room:!!document.getElementById('homeRoom'),"
+    "text:document.body?document.body.innerText.length:0})"
+)
+
+
+def kiosk_state():
+    try:
+        return json.load(open(KIOSK_STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def wait_flat(reason, timeout=90):
+    """Wait until the kiosk shows the flat desk page, live, for `reason`. Returns (ok, probe, state)."""
+    deadline, p, state = time.time() + timeout, {}, {}
+    while time.time() < deadline:
+        state = kiosk_state()
+        if ping().get("live") and state.get("fallback_reason") == reason:
+            p = page_json(FLAT_PROBE)
+            if p.get("ready") == "true":
+                return True, p, state
+        time.sleep(1.0)
+    return False, p, state
+
+
+def flat_checks(reason):
+    """The flat fallback: the right page, visibly labelled, not blank, under the same bridge rules."""
+    ok, p, state = wait_flat(reason)
+    ensure_helper()
+    ctl_ok, ctl, _r = positive_control("ff-" + reason)
+    refused = page_call("ffe-" + reason, "/api/stop", "POST", {}).get("error")
+    page_eval("(function(){location.href=%s;return 1})()" % json.dumps(COMMITTED_URI))  # the page cannot go back itself
+    time.sleep(1.5)
+    after = page_eval("location.href").get("value")
+    checks = {"flat_page_live": ok and p.get("href") == FLAT_URI and state.get("uri") == FLAT_URI,
+              "labelled": "flat desk" in str(state.get("notice")),
+              "not_blank": (p.get("text") or 0) > 20 and p.get("room") is False,
+              "bridge_answers": ctl_ok, "effects_refused": refused == "effects_refused",
+              "page_cannot_navigate_to_room": after == FLAT_URI}
+    return checks, {"page": p, "state": state, "positive_control": ctl}
+
+
+def retry_room():
+    """Super+Z on the flat page: the Home Room comes back."""
+    _ok, got, trigger = reload_via_super_z()
+    ready, p = wait_room()
+    state = kiosk_state()
+    ok = bool(ready and p.get("href") == COMMITTED_URI and non_blank(p) and state.get("fallback_reason") is None
+              and state.get("notice") is None)
+    return ok, {"trigger": trigger, "recovery": got.get("recovery"), "state": state, "href": p.get("href")}
+
+
+def gate_room_load_fallback():
+    """HomeRoom.html is really missing (the genesis directory is covered by one holding only the flat page): the real
+    WebKit load-failed must put up the labelled flat desk, never a blank screen; Super+Z then brings the room back."""
+    ready, p0 = wait_room()
+    if not ready:
+        return emit("room_load_fallback", "FAIL", {"why": "room not ready before the test", "probe": p0})
+    os.makedirs(HIDE_DIR, mode=0o755, exist_ok=True)
+    os.chmod(HIDE_DIR, 0o755)
+    target = os.path.join(HIDE_DIR, os.path.basename(FLAT_HTML))
+    shutil.copyfile(FLAT_HTML, target)
+    os.chmod(target, 0o644)
+    rc, _o, err = sh(["mount", "--bind", HIDE_DIR, os.path.dirname(HTML)])
+    if rc != 0:
+        return emit("room_load_fallback", "NOT_RUN", "could not hide HomeRoom.html: " + err[-200:])
+    checks, facts, shot = {}, {}, None
+    try:
+        if os.path.exists(HTML):
+            return emit("room_load_fallback", "NOT_RUN", "HomeRoom.html still present after the bind mount")
+        _ok, got, trigger = reload_via_super_z()
+        checks, facts = flat_checks("load_failed")
+        facts.update({"trigger": trigger, "recovery": got.get("recovery")})
+        shot = capture_screenshot("flat_fallback")
+    finally:
+        sh(["umount", os.path.dirname(HTML)])
+    back, retry = retry_room()
+    checks["super_z_brings_the_room_back"] = back
+    measured = {"checks": checks, "facts": facts, "retry": retry, "screenshot": shot}
+    ok = len(checks) > 1 and all(checks.values())
+    return emit("room_load_fallback", "PASS" if ok else "FAIL",
+                None if ok else {"checks": checks, "state": facts.get("state"), "diag": diag()}, measured)
+
+
+def web_processes(pid):
+    return [k for k in child_pids(pid) if comm_of(k).startswith("WebKitWebProc")]
+
+
+def gate_room_crash_fallback():
+    """A crash loop: the live room's web process is killed CRASH_LIMIT times (exact child PIDs). Each time but the
+    last the room reloads by itself; the last one must put up the labelled flat desk. Super+Z brings the room back."""
+    ready, p0 = wait_room()
+    pid = kiosk_pid()
+    if not ready or not pid:
+        return emit("room_crash_fallback", "FAIL", {"why": "room not ready before the test", "probe": p0})
+    kills = []
+    for n in range(1, CRASH_LIMIT + 1):
+        live, _last = wait_live(90)
+        victims = web_processes(pid)
+        if not live or not victims:
+            return emit("room_crash_fallback", "FAIL", {"why": "no live web process to kill", "kills": kills,
+                                                        "diag": diag()})
+        gen = ping().get("generation") or 0
+        t0 = time.monotonic()
+        for victim in victims:
+            os.kill(victim, 9)
+        reloaded, _got = wait_reload(gen, 90)
+        state = kiosk_state()
+        kills.append({"n": n, "pids": victims, "reloaded": reloaded, "elapsed_s": round(time.monotonic() - t0, 1),
+                      "uri": state.get("uri"), "fallback_reason": state.get("fallback_reason")})
+    checks, facts = flat_checks("crash_loop")
+    checks["room_reloaded_before_the_limit"] = all(k["reloaded"] and k["uri"] == COMMITTED_URI for k in kills[:-1])
+    shot = capture_screenshot("crash_fallback")
+    back, retry = retry_room()
+    checks["super_z_brings_the_room_back"] = back
+    measured = {"checks": checks, "kills": kills, "facts": facts, "retry": retry, "screenshot": shot}
+    ok = all(checks.values())
+    return emit("room_crash_fallback", "PASS" if ok else "FAIL",
+                None if ok else {"checks": checks, "kills": kills, "diag": diag()}, measured)
+
+
 HANDLERS = {
+    "room_home": gate_room_home,
+    "room_load_fallback": gate_room_load_fallback,
+    "room_crash_fallback": gate_room_crash_fallback,
+    "room_document": gate_room_document,
+    "room_render": gate_room_render,
+    "room_csp": gate_room_csp,
+    "room_fallback": gate_room_fallback,
+    "room_recovery": gate_room_recovery,
     "roundtrip": gate_roundtrip,
     "subframe": gate_subframe,
     "wrong_document": gate_wrong_document,

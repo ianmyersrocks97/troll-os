@@ -57,7 +57,12 @@ RESYNC_PATHS = {
     "authenticated_task_state": "/api/snapshot",
 }
 
-COMMITTED_URI = "file:///usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
+# The kiosk page is the 3D Home Room build (HomeRoom.html). The flat desk (HexGenieOS.html) is only served by the
+# Coordinator; the navigation policy and the per-document capability bind to this exact URI.
+COMMITTED_URI = "file:///usr/lib/hexgenie/interface/genesis/HomeRoom.html"
+# Only if the Home Room cannot be shown, the host (never the page) re-pins the kiosk to the flat desk page. Same
+# rules: one exact URI at a time, top frame, a capability per committed document, read-only.
+FALLBACK_URI = "file:///usr/lib/hexgenie/interface/genesis/HexGenieOS.html"
 READY_FILE = "/run/hexgenie/coordinator.json"
 COORD_SOCK = "/run/hexgenie/coordinator.sock"
 SWAY_SOCK_ENV = "SWAYSOCK"
