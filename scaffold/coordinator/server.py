@@ -3333,6 +3333,14 @@ def create_app(
         state = "off"
         if big_model._state_path(tool).exists():
             state = "ready" if big_model._live_problem(big_model._health(lane), lane) is None else "loading"
+        media, member = (big_model._state_path(tool).with_name(f"hexgenie-{n}-lane.json") for n in ("media", "lms"))
+        # The card is taken: no request may make LM Studio load a model beside it. A member HIVE started itself is in HIVE's own state.
+        try:
+            by_hand = member.exists() and not json.loads(member.read_text(encoding="utf-8")).get("owner")
+        except (OSError, ValueError, AttributeError):  # unreadable: assume it is held
+            by_hand = True
+        if media.exists() or by_hand:
+            state = "loading"
         return gpu_swap.interactive(state)
 
     def _v4_local_choice():

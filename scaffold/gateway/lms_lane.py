@@ -42,7 +42,8 @@ def _restore(model, path):
 def start(model, context):
     path = _state_path()
     with vram_swap.tenant_lock():
-        if path.exists() or big_model._state_path(big_model.declaration()[0]).exists():
+        if (path.exists() or big_model._state_path(big_model.declaration()[0]).exists()
+                or path.with_name("hexgenie-media-lane.json").exists()):
             raise big_model.Refused("another member holds the card or was not cleanly stopped; run `stop` first")
         if model == vram_swap.INCIDENT_MODEL:
             raise big_model.Refused("that is the everyday model")

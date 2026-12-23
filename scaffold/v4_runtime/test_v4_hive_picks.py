@@ -86,6 +86,20 @@ def test_server_request_uses_the_everyday_model_and_the_why_log_names_it(server,
     assert team[GPT]["state"] == "running" and team[BIG]["state"] == "not_ready" and "load check not passed" in team[BIG]["missing"]
 
 
+@pytest.mark.parametrize("name, owner, declined", [("media", None, True), ("media", "hive", True), ("lms", None, True), ("lms", "hive", False)])
+def test_server_request_never_loads_beside_a_lane_that_holds_the_card(server, sent, name, owner, declined):
+    tmp, _, ask = server
+    (tmp / f"hexgenie-{name}-lane.json").write_text(json.dumps({"model": "x", "owner": owner}), encoding="utf-8")
+    out, _ = ask()
+    assert (sent == [] and out["mode"] == "declined") if declined else sent
+
+
+def test_server_request_treats_an_unreadable_lane_file_as_held(server, sent):
+    tmp, _, ask = server
+    (tmp / "hexgenie-lms-lane.json").write_text("{", encoding="utf-8")
+    assert ask()[0]["mode"] == "declined" and sent == []
+
+
 def test_server_request_during_a_load_returns_at_once(server, sent):
     tmp, swap, ask = server
     (swap / "swap.json").write_text(json.dumps({"backend": BIG, "phase": "loading", "jobs": 0}), encoding="utf-8")

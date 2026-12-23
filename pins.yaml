@@ -5944,5 +5944,554 @@
     ],
     "verification": "uv pip compile --generate-hashes; uv pip install --require-hashes --no-build; sqlcipher3 + sqlite-vec ABI smoke verified",
     "checked_at": "2026-12-22T22:28:18.997073+00:00"
+  },
+  "media_models": {
+    "files": [
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "model.safetensors",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/model.safetensors",
+        "bytes": 1191588280,
+        "sha256": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "config.json",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/config.json",
+        "bytes": 727,
+        "sha256": "d479c427a9ca5295218063d4f9aca4f297ab4ac27487cca7af42c84643d51ef0",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "tokenizer.json",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/tokenizer.json",
+        "bytes": 11422654,
+        "sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "tokenizer_config.json",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/tokenizer_config.json",
+        "bytes": 9706,
+        "sha256": "253153d0738ceb4c668d2eff957714dd2bea0b56de772a9fdccd96cbf517e6a0",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "vocab.json",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/vocab.json",
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "merges.txt",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/merges.txt",
+        "bytes": 1671853,
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "generation_config.json",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/generation_config.json",
+        "bytes": 214,
+        "sha256": "81051cd3f6e77013827148d0b8a6ead93f8ac390d5ab805f849199f0af6a08db",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "reranker",
+        "repo": "Qwen/Qwen3-Reranker-0.6B",
+        "revision": "e61197ed45024b0ed8a2d74b80b4d909f1255473",
+        "file": "chat_template.jinja",
+        "path": "D:/Models/reranker/Qwen3-Reranker-0.6B/chat_template.jinja",
+        "bytes": 741,
+        "sha256": "6f682162495ec5b39fd9005c01b6aa2a74669379fe967039f1e2cbbe8752369d",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "vision",
+        "repo": "lmstudio-community/Qwen3.5-4B-GGUF",
+        "revision": "f9f88ac3e234be915e23811a6d28ea287bdb927e",
+        "file": "Qwen3.5-4B-Q4_K_M.gguf",
+        "path": "D:/LMStudio/models/lmstudio-community/Qwen3.5-4B-GGUF/Qwen3.5-4B-Q4_K_M.gguf",
+        "bytes": 2707513696,
+        "sha256": "25082a7dd3776cc3c741c6347d3bd04523f05796607b3fbc32fa3a25dfa1418c",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "vision",
+        "repo": "lmstudio-community/Qwen3.5-4B-GGUF",
+        "revision": "f9f88ac3e234be915e23811a6d28ea287bdb927e",
+        "file": "mmproj-Qwen3.5-4B-BF16.gguf",
+        "path": "D:/LMStudio/models/lmstudio-community/Qwen3.5-4B-GGUF/mmproj-Qwen3.5-4B-BF16.gguf",
+        "bytes": 675568768,
+        "sha256": "ae08d9d7eceb8f2d0672d61b5e6aa78b611f2942b55ed71d21414980cc454b91",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "ace_step_v1_5_transformer_quanto_bf16_int8.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ace_step_v1_5_transformer_quanto_bf16_int8.safetensors",
+        "bytes": 2397844186,
+        "sha256": "94d7567d10380bc25bd1d049c7c19937448475b2d15d6ba2017f39a1bfb7c905",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "ace_step15/ace_step_v1_5_audio_vae_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ace_step15/ace_step_v1_5_audio_vae_bf16.safetensors",
+        "bytes": 337431388,
+        "sha256": "da17edb604c40deaf09e9b24974e590d1ca83a374070e5d0884cfa4bed9a99b0",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "Qwen3-Embedding-0.6B/model.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/Qwen3-Embedding-0.6B/model.safetensors",
+        "bytes": 1191586416,
+        "sha256": "0437e45c94563b09e13cb7a64478fc406947a93cb34a7e05870fc8dcd48e23fd",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "Qwen3-Embedding-0.6B/config.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/Qwen3-Embedding-0.6B/config.json",
+        "bytes": 1359,
+        "sha256": "bb23c1607cfe059a58d8f0196cf1cebb52082b1056b8e358a579da80a5759420",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "Qwen3-Embedding-0.6B/tokenizer.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/Qwen3-Embedding-0.6B/tokenizer.json",
+        "bytes": 11423705,
+        "sha256": "def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "Qwen3-Embedding-0.6B/tokenizer_config.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/Qwen3-Embedding-0.6B/tokenizer_config.json",
+        "bytes": 5404,
+        "sha256": "443bfa629eb16387a12edbf92a76f6a6f10b2af3b53d87ba1550adfcf45f7fa0",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "Qwen3-Embedding-0.6B/special_tokens_map.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/Qwen3-Embedding-0.6B/special_tokens_map.json",
+        "bytes": 613,
+        "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/acestep-5Hz-lm-1.7B_quanto_bf16_int8.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/acestep-5Hz-lm-1.7B_quanto_bf16_int8.safetensors",
+        "bytes": 2300473072,
+        "sha256": "13de21261156d5e16417418332984fb6fab661b41fbe255ce57af90009093916",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/config.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/config.json",
+        "bytes": 1385,
+        "sha256": "73515ca4bfd86a5b56f28bf680311d1911e159c85d7f7ceb2188e310007c9010",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/tokenizer.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/tokenizer.json",
+        "bytes": 24321939,
+        "sha256": "35af56c3f5cb3ea2cc578aa28a8937770981d504f183ac5c8c38baf4bbd4af4d",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/tokenizer_config.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/tokenizer_config.json",
+        "bytes": 14072925,
+        "sha256": "6cd70cdd89425971794f5235562edcc608b0629a6c4686ae51a8b8c8b8ba5e95",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/special_tokens_map.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/special_tokens_map.json",
+        "bytes": 1824199,
+        "sha256": "76e233bfc357b0b03d7b6e6ba8e799244f358552575a7cdadb78d3d19106b298",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/added_tokens.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/added_tokens.json",
+        "bytes": 2217787,
+        "sha256": "db08b66a515fb5d6acca0b3492d25bb44e0deda6241fc1113ac0679d40558c48",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/merges.txt",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/merges.txt",
+        "bytes": 1671853,
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/vocab.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/vocab.json",
+        "bytes": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "music",
+        "repo": "DeepBeepMeep/TTS",
+        "revision": "ce3f59ee2829b68ebe4261f1b132fed223cc369f",
+        "file": "acestep-5Hz-lm-1.7B/chat_template.jinja",
+        "path": "D:/External Tools/Wan2GP/ckpts/acestep-5Hz-lm-1.7B/chat_template.jinja",
+        "bytes": 4168,
+        "sha256": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b-dev_diffusion_model_int8_convrot.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b-dev_diffusion_model_int8_convrot.safetensors",
+        "bytes": 19483116168,
+        "sha256": "f7f0773a89f081be86b8fff2d25178b42334659e2f49db4dba4fe6c7b01e24af",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "gemma4-12b-ltx-v1/gemma4-12b-ltx-v1_int8_convrot.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/gemma4-12b-ltx-v1/gemma4-12b-ltx-v1_int8_convrot.safetensors",
+        "bytes": 12923893296,
+        "sha256": "b133236860881c24fdd21aa98662cace90ee1c2d4b0d3e50918f764c34cc0f08",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "gemma4-12b-ltx-v1/config.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/gemma4-12b-ltx-v1/config.json",
+        "bytes": 2498,
+        "sha256": "82ec29063791629eac6a023c662f4edc2a811e479343ae79f21b8453357caeb0",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "gemma4-12b-ltx-v1/chat_template.jinja",
+        "path": "D:/External Tools/Wan2GP/ckpts/gemma4-12b-ltx-v1/chat_template.jinja",
+        "bytes": 18683,
+        "sha256": "ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "gemma4-12b-ltx-v1/tokenizer.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/gemma4-12b-ltx-v1/tokenizer.json",
+        "bytes": 32169626,
+        "sha256": "cc8d3a0ce36466ccc1278bf987df5f71db1719b9ca6b4118264f45cb627bfe0f",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "gemma4-12b-ltx-v1/tokenizer_config.json",
+        "path": "D:/External Tools/Wan2GP/ckpts/gemma4-12b-ltx-v1/tokenizer_config.json",
+        "bytes": 3736,
+        "sha256": "794a39f8330ce05020774c70c091225bc5f031b9cacf41fc20e52eb54b4b52d8",
+        "verified": "HF git blob sha1"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors",
+        "bytes": 1615737624,
+        "sha256": "777ee157f34603232554ebf94c42eb2b6676de3db3858823742289e5b33949ad",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors",
+        "bytes": 405254728,
+        "sha256": "32748d125922c40a4bcf85e45605f0ff50291ab36966701f0b724c0b014e7560",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b_text_embedding_projection_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b_text_embedding_projection_bf16.safetensors",
+        "bytes": 2312126712,
+        "sha256": "06b7017692b2d0d42a863d609cf40e7672243eb3d13ae7a19650a7a8294ac494",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b_video_vae_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b_video_vae_bf16.safetensors",
+        "bytes": 1452269922,
+        "sha256": "685b06ee3d9b2039647698fc4ea33175112462fc374e2777312c907897dfce8d",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b_diffusion_video_vae_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors",
+        "bytes": 1472223346,
+        "sha256": "847e14ca7f3355debca0cea4eaa24ac0fbcdf0061da054ac89ca638a869ddba3",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b_audio_vae_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b_audio_vae_bf16.safetensors",
+        "bytes": 106546028,
+        "sha256": "43ed048b9a5aa7eac181cf1b5bf68382aa4fb9d98627575d01d9b187d3462028",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-22b_vocoder_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-22b_vocoder_bf16.safetensors",
+        "bytes": 258355696,
+        "sha256": "a865b27a492fea788dc35bed29b333103ca1fb9c280f4fd77976ad19a3b13435",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-spatial-upscaler-x2-1.0_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-spatial-upscaler-x2-1.0_bf16.safetensors",
+        "bytes": 995778752,
+        "sha256": "eb5a71fe4068ee87ccdb1c3aa635e547ca76bd2d30ae20ae889f2c325c0677e8",
+        "verified": "HF LFS sha256"
+      },
+      {
+        "group": "video",
+        "repo": "DeepBeepMeep/LTX-2",
+        "revision": "1798f80b3340d2f87cffae42f9fa5367d0963d0c",
+        "file": "ltx-2.5-temporal-upscaler-x2-1.0_bf16.safetensors",
+        "path": "D:/External Tools/Wan2GP/ckpts/ltx-2.5-temporal-upscaler-x2-1.0_bf16.safetensors",
+        "bytes": 261944000,
+        "sha256": "2bc3300f2b3c3c1834d72164fbf13a3b9fd73e5a741e8a2c3f4035f89a75c3fe",
+        "verified": "HF LFS sha256"
+      }
+    ],
+    "local": {
+      "sdxl-base-1.0": {
+        "source": "already on this PC (not downloaded)",
+        "license": "CreativeML Open RAIL++-M (recalled, not re-checked)",
+        "file": "D:/External Tools/ComfyUI/models/checkpoints/sd_xl_base_1.0.safetensors",
+        "bytes": 6938078334,
+        "sha256": "31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b"
+      },
+      "juggernaut-xl": {
+        "source": "already on this PC (not downloaded)",
+        "license": "creativeml-openrail-m per the v9 card; local file version unknown",
+        "file": "D:/External Tools/ComfyUI/models/checkpoints/juggernautXL.safetensors",
+        "bytes": 7105348188,
+        "sha256": "c9e3e68f89b8e38689e1097d4be4573cf308de4e3fd044c64ca697bdb4aa8bca"
+      },
+      "voicebox-kokoro-82m": {
+        "source": "already on this PC (not downloaded)",
+        "license": "Apache-2.0 (recalled); Voicebox MIT",
+        "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/kokoro-v1_0.pth",
+        "bytes": 327212226,
+        "sha256": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
+        "extra_files": [
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/refs/main",
+            "bytes": 40,
+            "sha256": "dc2759f2664ff984b4dc8f6d783ef61ce0b6a0c4c3b7da2ba6c9fa7b59cbc097"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/config.json",
+            "bytes": 2351,
+            "sha256": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/af_bella.pt",
+            "bytes": 523425,
+            "sha256": "8cb64e02fcc8de0327a8e13817e49c76c945ecf0052ceac97d3081480e8e48d6"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/af_heart.pt",
+            "bytes": 523425,
+            "sha256": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/af_nicole.pt",
+            "bytes": 523430,
+            "sha256": "c5561808bcf5250fe8c5f5de32caf2d94f27e57e95befdb098c5c85991d4c5da"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/af_sarah.pt",
+            "bytes": 523425,
+            "sha256": "49bd364ea3be9eb3e9685e8f9a15448c4883112a7c0ff7ab139fa4088b08cef9"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/af_sky.pt",
+            "bytes": 523351,
+            "sha256": "c799548aed06e0cb0d655a85a01b48e7f10484d71663f9a3045a5b9362e8512c"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/am_michael.pt",
+            "bytes": 523435,
+            "sha256": "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/am_puck.pt",
+            "bytes": 523420,
+            "sha256": "dd1d8973f4ce4b7d8ae407c77a435f485dabc052081b80ea75c4f30b84f36223"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/bf_emma.pt",
+            "bytes": 523420,
+            "sha256": "d0a423deabf4a52b4f49318c51742c54e21bb89bbbe9a12141e7758ddb5da701"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/bf_isabella.pt",
+            "bytes": 523440,
+            "sha256": "cdd4c37003805104d1d08fb1e05855c8fb2c68de24ca6e71f264a30aaa59eefd"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/bm_george.pt",
+            "bytes": 523430,
+            "sha256": "f1bc812213dc59774769e5c80004b13eeb79bd78130b11b2d7f934542dab811b"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/bm_lewis.pt",
+            "bytes": 523425,
+            "sha256": "b5204750dcba01029d2ac9cec17aec3b20a6d64073c579d694a23cb40effbd0e"
+          },
+          {
+            "file": "D:/hf-cache/hub/models--hexgrad--Kokoro-82M/snapshots/f3ff3571791e39611d31c381e3a41a3af07b4987/voices/zf_xiaoxiao.pt",
+            "bytes": 523440,
+            "sha256": "cfaf6f2ded1ee56f1ff94fcd2b0e6cdf32e5b794bdc05b44e7439d44aef5887c"
+          }
+        ]
+      },
+      "tesseract-5.4-eng": {
+        "source": "already on this PC (not downloaded)",
+        "license": "Apache-2.0 (recalled)",
+        "file": "C:/Program Files/Tesseract-OCR/tessdata/eng.traineddata",
+        "bytes": 4113088,
+        "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+      },
+      "triposr": {
+        "source": "already on this PC (not downloaded)",
+        "license": "MIT (code and weights)",
+        "file": "D:/hf-cache/hub/models--stabilityai--TripoSR/snapshots/5b521936b01fbe1890f6f9baed0254ab6351c04a/model.ckpt",
+        "bytes": 1677246742,
+        "sha256": "429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee",
+        "extra_files": [
+          {
+            "file": "D:/hf-cache/hub/models--stabilityai--TripoSR/snapshots/5b521936b01fbe1890f6f9baed0254ab6351c04a/config.yaml",
+            "bytes": 987,
+            "sha256": "74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62"
+          }
+        ]
+      }
+    },
+    "checked_at": "2026-12-23T07:18:21+00:00",
+    "generated": [
+      {
+        "path": "D:/External Tools/Wan2GP/ckpts/ace_step15/silence_latent.pt",
+        "engines": ["ace-step-1.5-turbo"],
+        "note": "written locally with torch.save from ComfyUI's built-in get_silence_latent(750) so Wan2GP never downloads the repo's pickle",
+        "bytes": 193626,
+        "sha256": "60a8667e0138499ef4dc4e529e8d24f5d6b12b803a2c6006959239f4edb0e534"
+      }
+    ],
+    "licences": {
+      "Qwen/Qwen3-Reranker-0.6B": "Apache-2.0",
+      "lmstudio-community/Qwen3.5-4B-GGUF": "Apache-2.0",
+      "DeepBeepMeep/TTS": "DeepBeepMeep/TTS declares none; upstream ACE-Step/Ace-Step1.5 is MIT (embedding, VAE files byte-identical; int8 files are that repo's quantisation)",
+      "DeepBeepMeep/LTX-2": "LTX-2 community licence (overseer read it 2026-12-22: worldwide, free under USD 10M yearly revenue, output must be disclosed as AI-generated); Gemma4 encoder terms not re-checked"
+    },
+    "ai_disclosure_required": [
+      "ltx-2.5-22b-dev-int8"
+    ]
   }
 }

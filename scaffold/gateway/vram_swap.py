@@ -275,6 +275,18 @@ def tenant_lock():
             os.close(fd)
 
 
+LANE_STATES = ("hexgenie-local-big.json", "hexgenie-lms-lane.json", "hexgenie-media-lane.json")
+
+
+def _check_lanes():
+    """A lane keeps its engine on the card after its helper released the lease; its state file is the lease from then on."""
+    from scaffold.gateway import big_model
+    data = Path(big_model.declaration()[0]["data_path"])
+    held = [name for name in LANE_STATES if (data / name).exists()]
+    if held:
+        raise GpuBusy(f"an engine holds the card or was not cleanly stopped ({', '.join(held)}); run that lane's `stop` first")
+
+
 def _foreground_busy():
     from scaffold.v4_governance.vram_broker import foreground_fullscreen
     return foreground_fullscreen() is not False
@@ -308,6 +320,7 @@ def _exclusive(session):
     @contextlib.contextmanager
     def guarded(*args, **kwargs):
         with tenant_lock():
+            _check_lanes()
             with session(*args, **kwargs) as state:
                 _batch.target = state["target_model"]
                 try:
@@ -495,6 +508,7 @@ def main(argv=None):
         return 0
     if command in ("unload", "restore"):
         with tenant_lock():
+            _check_lanes()
             if command == "unload":
                 result = {"lmstudio": unload_lmstudio(), "llama_swap": unload_llama_swap().decode("utf-8", "replace")}
             else:
