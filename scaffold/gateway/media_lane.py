@@ -118,6 +118,8 @@ def validate(engine, job):
     out = {name: check(job.get(name)) for name, check in schema.items()}
     if kind == "speech" and not out["voice"].replace("_", "").isalnum():
         raise big_model.Refused("voice must be a preset voice id such as af_heart")
+    if kind == "speech" and not any(p["path"].endswith(f"/voices/{out['voice']}.pt") for p in _pins(engine)):
+        raise big_model.Refused(f"voice {out['voice']} has no pinned file")
     return out
 
 
@@ -177,13 +179,15 @@ def _tie(process):
     """Put a suspended child in a job object that Windows empties when this process ends, however it ends; then let it run."""
     global _job
     from scaffold.sandbox import runner
-    if _job is None:
-        _job = runner._create_job(1 << 20, 512)      # limits far above any engine: only kill-on-close matters here
-    handle = int(process._handle)
-    if not runner._k32().AssignProcessToJobObject(_job, handle):
-        process.kill()
-        raise RuntimeError("could not tie the engine to this process; it was not started")
-    ctypes.windll.ntdll.NtResumeProcess(ctypes.c_void_p(handle))
+    try:
+        if _job is None:
+            _job = runner._create_job(1 << 20, 512)      # limits far above any engine: only kill-on-close matters here
+        handle = int(process._handle)
+        if not runner._k32().AssignProcessToJobObject(_job, handle) or ctypes.windll.ntdll.NtResumeProcess(ctypes.c_void_p(handle)):
+            raise RuntimeError("could not tie the engine to this process; it was not started")
+    except BaseException:
+        process.kill()       # never leave a suspended orphan
+        raise
 
 
 def _spawn(command, cwd, env, log, tied=False):

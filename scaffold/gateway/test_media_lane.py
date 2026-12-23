@@ -145,6 +145,7 @@ def test_cpu_speech_never_touches_the_card(card):
     ("ltx-2.5-22b-dev-int8", {"prompt": "x", "frames": 50}),
     ("ace-step-1.5-turbo", {"caption": "x", "seconds": 100000}),
     ("voicebox-kokoro-82m", {"text": "hi", "voice": "../x"}),
+    ("voicebox-kokoro-82m", {"text": "hi", "voice": "af_unpinned"}),
     ("tesseract-5.4-eng", {"image": "C:/Windows/win.ini"}),
     ("tesseract-5.4-eng", {"image": "D:/nowhere.png"}),
     ("qwen3-reranker-0.6b", {"query": "q", "documents": []}),
@@ -204,6 +205,24 @@ def test_changed_or_unpinned_weights_are_refused(tmp_path, monkeypatch):
         m._verify("qwen3-reranker-0.6b")
     with pytest.raises(big_model.Refused, match="no pinned files"):
         m._verify("sdxl-base-1.0")
+
+
+def test_speech_pins_the_cache_pointer_config_and_voices():
+    names = [p["path"].split("models--hexgrad--Kokoro-82M/")[1] for p in m._pins("voicebox-kokoro-82m")]
+    assert "refs/main" in names and any(n.endswith("/config.json") for n in names) and any(n.endswith("/voices/af_heart.pt") for n in names)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="job objects are Win32")
+def test_an_engine_that_cannot_be_tied_is_killed(tmp_path, monkeypatch):
+    from scaffold.sandbox import runner
+    seen = []
+    real = subprocess.Popen
+    monkeypatch.setattr(m.subprocess, "Popen", lambda *a, **k: seen.append(real(*a, **k)) or seen[-1])
+    monkeypatch.setattr(m, "_job", None)
+    monkeypatch.setattr(runner, "_create_job", lambda *a: (_ for _ in ()).throw(OSError("no job")))
+    with pytest.raises(OSError):
+        m._spawn([sys.executable, "-c", "pass"], None, None, tmp_path / "log", tied=True)
+    assert seen[0].wait(15) is not None
 
 
 def test_every_engine_has_pins():
