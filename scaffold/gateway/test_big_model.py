@@ -450,3 +450,16 @@ def test_lms_progress_glyphs_do_not_break_the_restore(monkeypatch):
 def test_reused_pid_is_not_killed():
     me = psutil.Process()
     assert big_model._tree([[me.pid, me.create_time() - 100]]) == []
+
+
+@pytest.mark.parametrize("owner", ["hive-token", None])
+def test_status_reports_who_started_the_instance(lane_env, monkeypatch, owner):
+    monkeypatch.delenv("HIVE_SWAP_OWNER", raising=False)
+    if owner:
+        monkeypatch.setenv("HIVE_SWAP_OWNER", owner)
+    assert big_model.status()["owner"] is None
+    big_model.start()
+    report = big_model.status()
+    assert report["owner"] == owner and report["procs"] == json.loads(lane_env.state.read_text())["procs"]
+    big_model.stop()
+    assert big_model.status()["owner"] is None

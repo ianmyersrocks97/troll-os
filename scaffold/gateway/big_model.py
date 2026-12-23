@@ -9,6 +9,9 @@ The declaration is in pins.yaml: tools.basalt and models.qwen4-35b-a3b-nvfp4-bas
 
   python -m scaffold.gateway.big_model start|stop|status    (use the pinned runtime python: psutil)
 
+`stop` is the way to stop any server this helper started, including one a dead HIVE run left behind (HIVE itself only stops the instance whose
+HIVE_SWAP_OWNER token it can match). A server started without this helper is left alone: close it yourself.
+
 Select it in code with `big_model.router()`; `DirectRouter()` alone never does.
 """
 import ctypes
@@ -378,7 +381,7 @@ def start():
             raise Refused(f"already started or not cleanly stopped ({path}); run `stop` first")
         vram_swap._check_priority()
         preflight(tool, lane, pack)
-        state = {"procs": []}
+        state = {"procs": [], "owner": os.environ.get("HIVE_SWAP_OWNER")}   # who asked for this instance; None = by hand
         _save(path, state)   # from here on `stop` can restore, even if this process dies
         untouched = False
         try:
@@ -430,7 +433,8 @@ def status():
     """Read-only. `healthy` is None when the lane is simply off."""
     tool, lane, _ = declaration()
     path = _state_path(tool)
-    recorded = json.loads(path.read_text(encoding="utf-8"))["procs"] if path.exists() else []
+    saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    recorded = saved.get("procs", [])
     pids = [p.pid for p in _tree(recorded)]
     listening = port_open(lane["port"])
     problems, loaded = [], None
@@ -447,7 +451,8 @@ def status():
             problems.append(problem)
         if not path.exists():
             problems.append(f"port {lane['port']} is open but this helper did not start it")
-    return {"lane": lane["name"], "started": path.exists(), "pids": pids, "port_open": listening,
+    return {"lane": lane["name"], "started": path.exists(), "pids": pids,
+            "procs": recorded, "owner": saved.get("owner"), "port_open": listening,
             "lm_studio": loaded, "healthy": not problems if active else None, "problems": problems,
             "gpu": vram_swap.status()["vram"]}
 

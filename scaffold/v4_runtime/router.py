@@ -17,6 +17,7 @@ Charter §12 / Owner Ruling 3.1 annotations:
 from __future__ import annotations
 
 import hashlib
+import contextlib
 import json
 import re
 import urllib.parse
@@ -101,9 +102,13 @@ class DirectRouter:
         timeout_s: float = 120.0,
         shadow_artifact: Any = None,
         user_overrides: dict[str, str] | None = None,
+        resolve_local: Callable[[], Any] | None = None,
     ):
         self.endpoint = validate_local_endpoint(endpoint)
         self.model = model
+        # optional: () -> context manager of {"endpoint","model","reason","preferred",("role"),("request_extra")}; model None = call nothing now.
+        # Held open for the whole request, so the chosen model cannot be swapped out under it (hive.gpu_swap.interactive).
+        self.resolve_local = resolve_local
         self.skills: dict[str, Skill] = dict(skills or {})
         self.confidence_threshold = float(confidence_threshold)
         self.hosted_cli = hosted_cli
@@ -372,36 +377,8 @@ class DirectRouter:
                     "You can say think hosted, teach me, or skip.",
                     "below_confidence",
                 )
-            try:
-                reply = self._local_chat(text)
-            except PermissionError:
-                raise
-            except Exception as exc:  # noqa: BLE001 - unreachable local model is a graceful decline
-                return self._decline(
-                    action_id,
-                    confidence,
-                    pc,
-                    "The local model didn't answer, so I stopped rather than send this anywhere else. "
-                    "You can say think hosted, teach me, or skip.",
-                    f"local_unavailable:{type(exc).__name__}",
-                    override_applied=True,
-                    override_key=matched_key,
-                    override_mode=override_mode,
-                )
-            content = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content")
-            e = self._why(
-                action_id,
-                self.model,
-                "local-model",
-                confidence,
-                pc,
-                self.endpoint,
-                f"Your override asked the local model {self.model} on this machine; nothing left the device and it cost $0.",
-                override_applied=True,
-                override_key=matched_key,
-                override_mode=override_mode,
-            )
-            return {**e, "result": content, "model_calls": 1}
+            return self._ask_local(text, action_id, confidence, pc, "Your override asked", override_applied=True,
+                                   override_key=matched_key, override_mode=override_mode)
 
         if hosted_approved:
             pb = self.profile_boundaries if profile_boundaries is None else profile_boundaries
@@ -415,20 +392,46 @@ class DirectRouter:
                 "below_confidence",
             )
 
-        try:
-            reply = self._local_chat(text)
-        except PermissionError:
-            raise
-        except Exception as exc:  # noqa: BLE001 - an unreachable local model is a graceful decline
-            return self._decline(
-                action_id, confidence, pc,
-                "The local model didn't answer, so I stopped rather than send this anywhere else. "
-                "You can say think hosted, teach me, or skip.",
-                f"local_unavailable:{type(exc).__name__}",
-            )
+        return self._ask_local(text, action_id, confidence, pc, "I asked")
+
+    @contextlib.contextmanager
+    def _local_choice(self):
+        if self.resolve_local is None:
+            yield {"endpoint": self.endpoint, "model": self.model}
+        else:
+            with self.resolve_local() as choice:
+                yield choice
+
+    def _ask_local(self, text, action_id, confidence, pc, lead, **extra) -> dict:
+        with self._local_choice() as choice:
+            model, why = choice.get("model"), choice.get("reason")
+            if why:
+                extra = {**extra, "model_choice_reason": why, "preferred_model": choice.get("preferred")}
+            role = choice.get("role")
+            if role:
+                extra = {**extra, "model_role": role}
+            if model is None:
+                held = ("the graphics card holds a model the hive has not approved" if why == "gpu_held_by_unapproved_model"
+                        else "the local models are being swapped")
+                return self._decline(action_id, confidence, pc,
+                                     f"No local model is free because {held}, so I stopped rather than make you wait. "
+                                     "You can say think hosted, teach me, or skip.", f"local_switching:{why}", **extra)
+            endpoint = validate_local_endpoint(choice["endpoint"])
+            try:
+                reply = self._local_chat(text, endpoint, model, choice.get("request_extra"))
+            except PermissionError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - an unreachable local model is a graceful decline
+                return self._decline(action_id, confidence, pc,
+                                     "The local model didn't answer, so I stopped rather than send this anywhere else. "
+                                     "You can say think hosted, teach me, or skip.", f"local_unavailable:{type(exc).__name__}", **extra)
         content = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content")
-        e = self._why(action_id, self.model, "local-model", confidence, pc, self.endpoint,
-                      f"I asked the local model {self.model} on this machine; nothing left the device and it cost $0.")
+        note = {None: "", "preferred_is_running": " It is the hive's pick.",
+                "running_model_used_no_swap_for_interactive":
+                    f" The hive prefers {choice.get('preferred')}, but I do not make you wait for a model swap.",
+                "hive_choice_unavailable": " The hive's choice was unavailable, so this is the built-in default."}.get(why, "")
+        e = self._why(action_id, model, "local-model", confidence, pc, endpoint,
+                      f"{lead} the local model {model}{f' (role: {role})' if role else ''} on this machine; nothing left the device and it cost $0.{note}", **extra)
         return {**e, "result": content, "model_calls": 1}
 
     # ---- Tier 1: loopback model ------------------------------------------------------------------
@@ -451,9 +454,11 @@ class DirectRouter:
         with opener.open(req, timeout=self.timeout_s) as resp:
             return json.loads(resp.read())
 
-    def _local_chat(self, text: str) -> dict:
-        url = self.endpoint + "/chat/completions"
-        body = {"model": self.model, "messages": [{"role": "user", "content": text}]}
+    def _local_chat(self, text: str, endpoint: str | None = None, model: str | None = None,
+                    request_extra: dict | None = None) -> dict:
+        endpoint, model = endpoint or self.endpoint, model or self.model
+        url = endpoint + "/chat/completions"
+        body = {**(request_extra or {}), "model": model, "messages": [{"role": "user", "content": text}]}
         try:
             from tenacity import Retrying, retry_if_exception, stop_after_attempt, wait_none
         except ImportError:

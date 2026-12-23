@@ -163,11 +163,11 @@ class AuditedRouter(DirectRouter):
         self.audit_log: list[dict[str, Any]] = []
         self._pending_audit: dict[str, Any] | None = None
 
-    def _audit_reply(self, reply: Any) -> dict[str, Any]:
+    def _audit_reply(self, reply: Any, endpoint: str, model: str) -> dict[str, Any]:
         try:
-            report = audit_openai(reply, {"model": self.model}, model_aliases=self.model_aliases)
+            report = audit_openai(reply, {"model": model}, model_aliases=self.model_aliases)
         except ValueError as exc:  # AuditInputError subclasses ValueError
-            report = {"provider": "openai", "gen_ai.request.model": self.model, "gen_ai.response.model": None,
+            report = {"provider": "openai", "gen_ai.request.model": model, "gen_ai.response.model": None,
                       "gen_ai.response.finish_reasons": [], "clean": False, "categories": ["api_error"],
                       "findings": [{"category": "api_error", "severity": "warn",
                                     "detail": f"unauditable local reply: {type(exc).__name__}", "evidence": {}}],
@@ -177,12 +177,13 @@ class AuditedRouter(DirectRouter):
             del self.audit_log[:-AUDIT_LOG_MAX]
         if self.telemetry_path is not None:
             append_telemetry(self.telemetry_path,
-                             telemetry_record(report, route="hive-router", upstream=self.endpoint))
+                             telemetry_record(report, route="hive-router", upstream=endpoint))
         return report
 
-    def _local_chat(self, text: str) -> dict:
-        reply = super()._local_chat(text)
-        report = self._audit_reply(reply)
+    def _local_chat(self, text: str, endpoint: str | None = None, model: str | None = None,
+                    request_extra: dict | None = None) -> dict:
+        reply = super()._local_chat(text, endpoint, model, request_extra)
+        report = self._audit_reply(reply, endpoint or self.endpoint, model or self.model)
         hit = self.decline_on & set(report["categories"])
         if hit:
             self._pending_audit = None

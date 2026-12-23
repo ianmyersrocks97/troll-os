@@ -13,11 +13,13 @@ import argparse
 import asyncio
 import base64
 import binascii
+import contextlib
 import hashlib
 import hmac
 import importlib
 import html as html_lib
 import json
+import logging
 import math
 import os
 import re
@@ -3314,6 +3316,24 @@ def create_app(
                 return dict(active.get("boundaries") or {"data_class_max": "P1"})
             return {"data_class_max": "P1"}
 
+    def _v4_local_choice():
+        """The hive picks the local model; a request uses what is running now and never causes or waits for a swap."""
+        try:
+            from hive import gpu_swap
+
+            from scaffold.gateway import big_model
+
+            tool, lane, _ = big_model.declaration()
+            state = "off"
+            if big_model._state_path(tool).exists():
+                state = "ready" if big_model._live_problem(big_model._health(lane), lane) is None else "loading"
+            return gpu_swap.interactive(state)
+        except Exception as exc:  # noqa: BLE001 - an older or broken HIVE checkout must not take the router down
+            logging.getLogger(__name__).warning("hive model choice unavailable: %s: %s", type(exc).__name__, exc)
+            router = _lazy["router"]
+            return contextlib.nullcontext({"endpoint": router.endpoint, "model": router.model,
+                                           "reason": "hive_choice_unavailable", "preferred": None})
+
     def _get_v4_router():
         with _forge_lock:
             if _lazy["router"] is None:
@@ -3321,6 +3341,7 @@ def create_app(
                 _lazy["router"] = DirectRouter(
                     ledger=_get_v4_ledger(),
                     profile_boundaries=_active_profile_boundaries(),
+                    resolve_local=_v4_local_choice,
                     skills={
                         "echo_status": lambda txt: (
                             {"status": "ready", "mode": "zero-model"}
@@ -4370,6 +4391,16 @@ def create_app(
         except (TypeError, ValueError) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    def _v4_roster():
+        """Read-only status of the local model team; None when this HIVE has no roster."""
+        try:
+            from hive import roster
+
+            return roster.status()
+        except Exception as exc:  # noqa: BLE001 - status must never take the why panel down
+            logging.getLogger(__name__).warning("hive roster unavailable: %s: %s", type(exc).__name__, exc)
+            return None
+
     @app.get("/api/v4/route/why")
     def v4_route_why(request: Request):
         _require_user_actor(request, "M3: HIVE cannot read user route why/override history")
@@ -4379,6 +4410,7 @@ def create_app(
             "why_spoken": router.last_why_spoken(),
             "last_entry": (router.why_log[-1] if router.why_log else None),
             "count": len(router.why_log),
+            "roster": _v4_roster(),
         }
 
     # --- Focus 9 Phase 4/5 governance, learning, skills, retention & fit-trial routes ---

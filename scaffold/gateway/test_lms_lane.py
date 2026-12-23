@@ -1,0 +1,80 @@
+"""lms_lane with a fake `lms`: STUBBED, no model is loaded and no GPU is touched."""
+import pytest
+
+from scaffold.gateway import big_model, lms_lane, vram_swap
+
+GPT, SMALL, EMB = vram_swap.INCIDENT_MODEL, "ornith-1.0-9b", "text-embedding-x"
+
+
+@pytest.fixture
+def lms(tmp_path, monkeypatch):
+    rows = {GPT: {"identifier": GPT, "type": "llm"}}
+    fail = set()
+
+    def run(*args):
+        if args[0] == "load":
+            if args[1] in fail:
+                raise RuntimeError("load failed")
+            rows[args[1]] = {"identifier": args[1], "type": "llm"}
+        elif args[0] == "unload":
+            rows.pop(args[1])
+        return ""
+
+    def unload_everyday():
+        if set(rows) - {GPT}:
+            raise vram_swap.GpuBusy("LM Studio has a different tenant or configuration")
+        rows.pop(GPT, None)
+
+    monkeypatch.setattr(vram_swap, "_run_lms", run)
+    monkeypatch.setattr(vram_swap, "unload_lmstudio", unload_everyday)
+    monkeypatch.setattr(vram_swap, "_check_priority", lambda: None)
+    monkeypatch.setattr(vram_swap, "tenant_lock", __import__("contextlib").nullcontext)
+    monkeypatch.setattr(big_model, "lms_loaded", lambda: list(rows.values()))
+    monkeypatch.setattr(big_model, "restore_everyday", lambda: rows.setdefault(GPT, {"identifier": GPT, "type": "llm"}))
+    monkeypatch.setattr(big_model, "_complete", lambda *a, **k: {"message": {"content": "ready"}})
+    monkeypatch.setattr(big_model, "_state_path", lambda tool: tmp_path / "big.json")
+    monkeypatch.setattr(lms_lane, "_state_path", lambda: tmp_path / "lms.json")
+    monkeypatch.setenv("HIVE_SWAP_OWNER", "token")
+    return rows, fail
+
+
+def test_start_swaps_and_stop_restores(lms):
+    rows, _ = lms
+    lms_lane.start(SMALL, "4096")
+    assert set(rows) == {SMALL} and lms_lane.status(SMALL)["owner"] == "token" and lms_lane.status(SMALL)["healthy"] is True
+    lms_lane.stop()
+    assert set(rows) == {GPT} and lms_lane.status()["started"] is False
+
+
+def test_status_for_another_member_is_not_healthy(lms):
+    lms_lane.start(SMALL, "4096")
+    other = lms_lane.status("qwen35-9b-antidoom")
+    assert other["started"] and other["loaded"] is False and other["healthy"] is False and lms_lane.status()["healthy"] is True
+
+
+def test_failed_load_restores_the_everyday_model(lms):
+    rows, fail = lms
+    fail.add(SMALL)
+    with pytest.raises(RuntimeError, match="load failed"):
+        lms_lane.start(SMALL, "4096")
+    assert set(rows) == {GPT} and not lms_lane._state_path().exists()
+
+
+def test_a_model_loaded_by_hand_is_never_unloaded(lms):
+    rows, _ = lms
+    rows.clear()
+    rows[SMALL] = {"identifier": SMALL, "type": "llm"}
+    assert lms_lane.status(SMALL)["port_open"] is True and lms_lane.status()["port_open"] is True
+    lms_lane.stop()
+    with pytest.raises(vram_swap.GpuBusy):
+        lms_lane.start("qwen35-9b-antidoom", "4096")
+    assert set(rows) == {SMALL} and not lms_lane._state_path().exists()
+
+
+def test_drop_only_unloads_the_named_member(lms):
+    rows, _ = lms
+    rows[EMB] = {"identifier": EMB, "type": "embedding"}
+    lms_lane.drop(EMB)
+    assert set(rows) == {GPT}
+    with pytest.raises(big_model.Refused):
+        lms_lane.drop(GPT)
