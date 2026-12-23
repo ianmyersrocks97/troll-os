@@ -14,6 +14,7 @@ from pathlib import Path
 from scaffold.gateway import big_model, vram_swap
 
 STATE_NAME = "hexgenie-lms-lane.json"
+COMMIT_FLOOR = 5 * 2**30    # left over after the load; card memory counts as commit too, so the whole file size is the need
 
 
 def _state_path():
@@ -23,6 +24,16 @@ def _state_path():
 def _loaded():
     """{identifier: row} of what LM Studio holds right now (read-only)."""
     return {r.get("identifier"): r for r in big_model.lms_loaded()}
+
+
+def _check_commit(model):
+    """Run after the everyday model is out. Running out of commit memory takes other programs down, so refuse instead."""
+    size = next((r["sizeBytes"] for r in json.loads(vram_swap._run_lms("ls", "--json")) if r.get("modelKey") == model), None)
+    if size is None:
+        raise big_model.Refused(f"LM Studio does not have {model}")
+    free = big_model.available_commit()
+    if free < size + COMMIT_FLOOR:
+        raise big_model.Refused(f"{free / 2**30:.1f} GiB commit free, {model} needs {(size + COMMIT_FLOOR) / 2**30:.1f} GiB")
 
 
 def _answer(model):
@@ -56,6 +67,7 @@ def start(model, context):
             path.unlink()   # someone else's tenant: nothing was unloaded
             raise
         try:
+            _check_commit(model)
             vram_swap._run_lms("load", model, "-c", str(int(context)), "--parallel", "1", "-y")
             _answer(model)
         except BaseException:

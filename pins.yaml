@@ -6329,6 +6329,42 @@
       }
     ],
     "local": {
+      "gemma-4-e4b-it-qat": {
+        "source": "hard link to the hash-checked download in D:/Models",
+        "license": "Apache-2.0",
+        "file": "D:/LMStudio/models/google/gemma-4-E4B-it-qat-q4_0-gguf/gemma-4-E4B_q4_0-it.gguf",
+        "bytes": 5154941280,
+        "sha256": "676c35070db6dbe52f93e9c864ee0fba4eddea94b9c875d9cb10daff453fbaee",
+        "repo": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+        "revision": "4b4a2c1d584be7264f87aac328a1bc739ce81b6c",
+        "extra_files": [
+          {
+            "file": "D:/LMStudio/models/google/gemma-4-E4B-it-qat-q4_0-gguf/mmproj-gemma-4-E4B-it.gguf",
+            "bytes": 991552256,
+            "sha256": "7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578",
+            "repo": "google/gemma-4-E4B-it-qat-q4_0-gguf",
+            "revision": "4b4a2c1d584be7264f87aac328a1bc739ce81b6c"
+          }
+        ]
+      },
+      "gemma-4-26b-a4b-it-qat": {
+        "source": "hard link to the hash-checked download in D:/Models",
+        "license": "Apache-2.0",
+        "file": "D:/LMStudio/models/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/gemma-4-26B_q4_0-it.gguf",
+        "bytes": 14439363584,
+        "sha256": "3eca3b8f6d7baf218a7dd6bba5fb59a56ee25fe2d567b6f5f589b4f697eca51d",
+        "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+        "revision": "d1c082be9cf3c8a514acf63b8761f4b41935842e",
+        "extra_files": [
+          {
+            "file": "D:/LMStudio/models/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/mmproj-gemma-4-26B-it.gguf",
+            "bytes": 1194828160,
+            "sha256": "a359953a076b877db30c31dbbb4c6d93b4a6e017ee5db5784247e4d4c0dd4f3b",
+            "repo": "google/gemma-4-26B-A4B-it-qat-q4_0-gguf",
+            "revision": "d1c082be9cf3c8a514acf63b8761f4b41935842e"
+          }
+        ]
+      },
       "sdxl-base-1.0": {
         "source": "already on this PC (not downloaded)",
         "license": "CreativeML Open RAIL++-M (recalled, not re-checked)",

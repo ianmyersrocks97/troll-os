@@ -1,4 +1,6 @@
 """lms_lane with a fake `lms`: STUBBED, no model is loaded and no GPU is touched."""
+import json
+
 import pytest
 
 from scaffold.gateway import big_model, lms_lane, vram_swap
@@ -12,6 +14,8 @@ def lms(tmp_path, monkeypatch):
     fail = set()
 
     def run(*args):
+        if args[0] == "ls":
+            return json.dumps([{"modelKey": m, "sizeBytes": 6 * 2**30} for m in (SMALL, "qwen35-9b-antidoom")])
         if args[0] == "load":
             if args[1] in fail:
                 raise RuntimeError("load failed")
@@ -29,6 +33,7 @@ def lms(tmp_path, monkeypatch):
     monkeypatch.setattr(vram_swap, "unload_lmstudio", unload_everyday)
     monkeypatch.setattr(vram_swap, "_check_priority", lambda: None)
     monkeypatch.setattr(vram_swap, "tenant_lock", __import__("contextlib").nullcontext)
+    monkeypatch.setattr(big_model, "available_commit", lambda: 11 * 2**30)
     monkeypatch.setattr(big_model, "lms_loaded", lambda: list(rows.values()))
     monkeypatch.setattr(big_model, "restore_everyday", lambda: rows.setdefault(GPT, {"identifier": GPT, "type": "llm"}))
     monkeypatch.setattr(big_model, "_complete", lambda *a, **k: {"message": {"content": "ready"}})
@@ -57,6 +62,15 @@ def test_failed_load_restores_the_everyday_model(lms):
     fail.add(SMALL)
     with pytest.raises(RuntimeError, match="load failed"):
         lms_lane.start(SMALL, "4096")
+    assert set(rows) == {GPT} and not lms_lane._state_path().exists()
+
+
+@pytest.mark.parametrize("model,free,why", [(SMALL, 11 * 2**30 - 1, "commit free"), ("not-here", 2**40, "does not have")])
+def test_too_little_memory_or_an_unknown_model_is_refused_and_the_everyday_model_returns(lms, monkeypatch, model, free, why):
+    rows, _ = lms
+    monkeypatch.setattr(big_model, "available_commit", lambda: free)
+    with pytest.raises(big_model.Refused, match=why):
+        lms_lane.start(model, "4096")
     assert set(rows) == {GPT} and not lms_lane._state_path().exists()
 
 

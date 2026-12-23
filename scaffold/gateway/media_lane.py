@@ -53,6 +53,8 @@ ENGINES = {
     "voicebox-kokoro-82m": ("speech", False, True),
     "tesseract-5.4-eng": ("ocr", False, False),
     "qwen3.5-4b": ("vision", True, True),
+    "gemma-4-e4b-it-qat": ("vision", True, True),
+    "gemma-4-26b-a4b-it-qat": ("vision", True, True),
     "qwen3-reranker-0.6b": ("rerank", False, False),
 }
 CHECKPOINTS = {"sdxl-base-1.0": "sd_xl_base_1.0.safetensors", "juggernaut-xl": "juggernautXL.safetensors"}
