@@ -8,7 +8,6 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -268,36 +267,22 @@ def test_import_refuses_bad_harness_name(tmp_path):
 
 
 # ---- RufloAdapter ---------------------------------------------------------------------------------
-class _Runner:
-    def __init__(self, stdout="{\"ok\": true}", returncode=0, refused=False):
-        self.calls = []
-        self.res = SimpleNamespace(stdout=stdout, stderr="", returncode=returncode, refused=refused, rule_id="sandbox.ran", timed_out=False)
-
-    def __call__(self, argv, policy):
-        self.calls.append((argv, policy))
-        return self.res
-
-
 def test_unlisted_tool_refused_before_anything_spawns(tmp_path):
-    runner = _Runner()
-    binary = tmp_path / "ruflo.exe"
-    binary.write_bytes(b"x")
-    a = RufloAdapter(tmp_path / "st", allowed_tools=["memory_store"], binary_path=binary, runner=runner)
+    a = RufloAdapter(tmp_path / "st", allowed_tools=["memory_store"], command=["never-run"])
     with pytest.raises(PermissionError, match="ruflo_tool_not_in_allowlist"):
-        a.call("memory_delete")
-    assert runner.calls == []
+        a.check("memory_delete")
 
 
 def test_no_allowlist_means_deny_all(tmp_path):
     with pytest.raises(PermissionError, match="ruflo_tool_not_in_allowlist"):
-        RufloAdapter(tmp_path / "st").call("anything")
+        RufloAdapter(tmp_path / "st").check("anything")
 
 
 def test_allowlist_from_apps_yaml(tmp_path):
     a = RufloAdapter(tmp_path / "st", app_id="research")
     assert "file_list" in a.allowed_tools and "git_diff" not in a.allowed_tools
     with pytest.raises(PermissionError):
-        a.call("git_diff")
+        a.check("git_diff")
     with pytest.raises(ValueError, match="ruflo_app_not_found"):
         RufloAdapter(tmp_path / "st", app_id="no-such-app")
     both = RufloAdapter(tmp_path / "st", app_id="research", allowed_tools=["file_list", "zzz"])
@@ -309,7 +294,7 @@ def test_live_swarm_memory_refused(tmp_path):
     for bad in [tmp_path / ".swarm" / "memory.db", ".swarm/memory.db", tmp_path / "st" / ".swarm" / "memory.db",
                 "x/../.swarm/memory.db"]:
         with pytest.raises(PermissionError, match="ruflo_live_memory_refused"):
-            a.call("t", memory_db_path=bad)
+            a.check("t", memory_db_path=bad)
     with pytest.raises(PermissionError, match="ruflo_live_memory_refused"):
         RufloAdapter(tmp_path / ".swarm" / "staging", allowed_tools=["t"])
 
@@ -317,9 +302,9 @@ def test_live_swarm_memory_refused(tmp_path):
 def test_memory_outside_staging_refused_and_default_is_staging(tmp_path):
     a = RufloAdapter(tmp_path / "st", allowed_tools=["t"])
     with pytest.raises(PermissionError, match="ruflo_memory_outside_staging"):
-        a.call("t", memory_db_path=tmp_path / "other.db")
+        a.check("t", memory_db_path=tmp_path / "other.db")
     with pytest.raises(PermissionError, match="ruflo_memory_outside_staging"):
-        a.call("t", memory_db_path="../escape.db")
+        a.check("t", memory_db_path="../escape.db")
     assert a.validate_memory_path() == (tmp_path / "st").resolve() / "ruflo_staging_memory.db"
     assert a.validate_memory_path("sub/m.db") == (tmp_path / "st").resolve() / "sub" / "m.db"
 
@@ -350,38 +335,10 @@ def test_default_memory_path_refuses_junction_inside_staging(tmp_path):
 
 
 def test_offline_binary_missing_is_honest(tmp_path):
-    runner = _Runner()
-    for binary in (None, tmp_path / "missing.exe"):
-        r = RufloAdapter(tmp_path / "st", allowed_tools=["t"], binary_path=binary, runner=runner).call("t")
+    for install in (None, tmp_path / "missing"):
+        r = RufloAdapter(tmp_path / "st", allowed_tools=["t"], install_dir=install).check("t")
         assert r["ok"] is False and r["binary_present"] is False and r["reason"] == "ruflo_binary_not_installed"
         assert r["allowlist_checked"] is True and r["memory_isolated"] is True
-    assert runner.calls == []
-
-
-def test_mocked_sandbox_execution(tmp_path):
-    binary = tmp_path / "ruflo.exe"
-    binary.write_bytes(b"x")
-    runner = _Runner(stdout='{"stored": 1}')
-    a = RufloAdapter(tmp_path / "st", allowed_tools=["memory_store"], binary_path=binary, runner=runner, timeout_s=999)
-    r = a.call("memory_store", {"key": "k"})
-    assert r["ok"] and r["binary_present"] and r["result"] == {"stored": 1}
-    argv, policy = runner.calls[0]
-    assert argv[0] == str(binary) and "memory_store" in argv
-    assert argv[argv.index("--memory-db") + 1] == str((tmp_path / "st").resolve() / "ruflo_staging_memory.db")
-    assert policy.workspace == (tmp_path / "st").resolve() and policy.timeout_s == 60.0
-    runner.res = SimpleNamespace(stdout="", stderr="boom", returncode=1, refused=False, rule_id="sandbox.ran", timed_out=False)
-    assert a.call("memory_store")["ok"] is False
-    runner.res = SimpleNamespace(stdout="", stderr="", returncode=None, refused=True, rule_id="sandbox.egress_tool", timed_out=False)
-    r = a.call("memory_store")
-    assert r["ok"] is False and r["refused"] is True
-
-
-@pytest.mark.skipif(sys.platform != "win32", reason="sandbox runner needs Win32 job objects")
-def test_default_runner_really_sandboxes_a_python_binary(tmp_path):
-    # python.exe stands in for the binary: it gets argv ["tool", ...] and fails, but only inside the sandbox.
-    a = RufloAdapter(tmp_path / "st", allowed_tools=["t"], binary_path=Path(sys.executable), timeout_s=20)
-    r = a.call("t")
-    assert r["binary_present"] is True and r["memory_isolated"] is True and "returncode" in r
 
 
 # ---- JevAdvisor -----------------------------------------------------------------------------------

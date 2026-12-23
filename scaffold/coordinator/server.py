@@ -28,6 +28,7 @@ import sqlite3
 import sys
 import threading
 import urllib.parse
+import uuid
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
@@ -468,6 +469,8 @@ def create_app(
 
     from scaffold.coordinator import host_policy
     hosted = host_policy.Mirror(open_membrane, hub.publish_threadsafe)
+    _ruflo_runs: dict[str, tuple[dict, threading.Event, threading.Thread]] = {}
+    _ruflo_lock = threading.Lock()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -496,6 +499,10 @@ def create_app(
             yield
         finally:
             _f17_gates.close_motion("shutdown")  # F17 B17: first, never raises, no I/O
+            for _, cancel, _thread in list(_ruflo_runs.values()):  # end any swarm before the coordinator exits
+                cancel.set()
+            for _, _cancel, thread in list(_ruflo_runs.values()):
+                await asyncio.to_thread(thread.join, 20)
             # Startup now opens the profile DB eagerly (F17 r3 I18); close it so the state dir can be removed.
             with _stage6_lock:
                 _pm, _lazy["profiles"] = _lazy["profiles"], None
@@ -3316,18 +3323,22 @@ def create_app(
                 return dict(active.get("boundaries") or {"data_class_max": "P1"})
             return {"data_class_max": "P1"}
 
+    def _hive_interactive():
+        """hive.gpu_swap.interactive with the Basalt lane state this machine reports. Raises without that HIVE."""
+        from hive import gpu_swap
+
+        from scaffold.gateway import big_model
+
+        tool, lane, _ = big_model.declaration()
+        state = "off"
+        if big_model._state_path(tool).exists():
+            state = "ready" if big_model._live_problem(big_model._health(lane), lane) is None else "loading"
+        return gpu_swap.interactive(state)
+
     def _v4_local_choice():
         """The hive picks the local model; a request uses what is running now and never causes or waits for a swap."""
         try:
-            from hive import gpu_swap
-
-            from scaffold.gateway import big_model
-
-            tool, lane, _ = big_model.declaration()
-            state = "off"
-            if big_model._state_path(tool).exists():
-                state = "ready" if big_model._live_problem(big_model._health(lane), lane) is None else "loading"
-            return gpu_swap.interactive(state)
+            return _hive_interactive()
         except Exception as exc:  # noqa: BLE001 - an older or broken HIVE checkout must not take the router down
             logging.getLogger(__name__).warning("hive model choice unavailable: %s: %s", type(exc).__name__, exc)
             router = _lazy["router"]
@@ -4776,7 +4787,7 @@ def create_app(
     async def v4_ruflo_check(request: Request):
         _require_user_actor(request, "M3: HIVE cannot invoke ruflo check")
         body = await _read_json_dict(request, max_bytes=65_536)
-        from scaffold.v4_forge.ruflo_adapter import JevAdvisor, RufloAdapter
+        from scaffold.v4_forge import ruflo_adapter as ruflo
         staging = (state_root / "v4_ruflo_staging").resolve()
         staging.mkdir(parents=True, exist_ok=True)
         # Allowlist comes strictly from config (apps.yaml via app_id), never from the caller body.
@@ -4787,18 +4798,15 @@ def create_app(
             raise HTTPException(status_code=400, detail="memory_db_path must be a string")
         try:
             if isinstance(app_id, str) and app_id.strip():
-                adapter = RufloAdapter(
+                adapter = ruflo.RufloAdapter(
                     staging,
                     apps_yaml_path=_REPO_ROOT / "scaffold" / "config" / "apps.yaml",
                     app_id=app_id.strip(),
+                    install_dir=ruflo.DEFAULT_INSTALL_DIR,
                 )
             else:
-                adapter = RufloAdapter(staging, allowed_tools=frozenset({"status"}))
-            call_res = adapter.call(
-                tool_name,
-                args=body.get("args") if isinstance(body.get("args"), dict) else None,
-                memory_db_path=raw_mem,
-            )
+                adapter = ruflo.RufloAdapter(staging, allowed_tools=frozenset({"status"}), install_dir=ruflo.DEFAULT_INSTALL_DIR)
+            call_res = adapter.check(tool_name, memory_db_path=raw_mem)
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
         except (TypeError, ValueError) as exc:
@@ -4819,9 +4827,9 @@ def create_app(
             server_verdict = fw_dec.verdict
         finally:
             m.close()
-        advisor = JevAdvisor(timeout_s=0.5)
+        advisor = ruflo.JevAdvisor(timeout_s=0.5)
         advice = advisor.advise({"tool": tool_name})
-        verdict = JevAdvisor.apply_advisory(server_verdict, advice)
+        verdict = ruflo.JevAdvisor.apply_advisory(server_verdict, advice)
         return {
             "ok": True,
             "ruflo": call_res,
@@ -4829,6 +4837,91 @@ def create_app(
             "jev_advice": advice,
             "effective_verdict": verdict,
         }
+
+    @app.post("/api/v4/ruflo/run")
+    async def v4_ruflo_run(request: Request):
+        """Start one bounded swarm (lead + 1-3 workers, local gpt-oss, text only). User-started, one at a time."""
+        _require_user_actor(request, "M3: HIVE cannot invoke a ruflo swarm")
+        if _active_profile_boundaries().get("data_class_max") == "P0":
+            raise HTTPException(status_code=403, detail="guest session active: swarm runs are sealed")
+        body = await _read_json_dict(request, max_bytes=65_536)
+        from scaffold.v4_forge import ruflo_adapter as ruflo
+
+        goal, roles, wall_s = body.get("goal"), body.get("roles"), body.get("wall_s", ruflo.DEFAULT_WALL_S)
+        try:
+            ruflo.validate_swarm_request(goal, roles)
+            if isinstance(wall_s, bool) or not isinstance(wall_s, (int, float)) or not 1 <= wall_s <= ruflo.MAX_WALL_S:
+                raise ValueError(f"wall_s must be 1-{int(ruflo.MAX_WALL_S)}")
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        run_id = f"swarm-{uuid.uuid4().hex[:12]}"
+        staging = (state_root / "v4_ruflo_staging" / run_id).resolve()
+        try:
+            adapter = ruflo.RufloAdapter(staging, allowed_tools=ruflo.SWARM_TOOLS, install_dir=ruflo.DEFAULT_INSTALL_DIR)
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+        m = open_membrane()
+        try:
+            server_verdict = _firewall_check(
+                m,
+                actor="user",
+                tool_id="ruflo.swarm_run",
+                effect_kind="local_write",
+                targets=[str(adapter.validate_memory_path(ruflo.SWARM_DB_NAME))],
+                risk_tier=1,
+                data_class="P1",
+                preview_plain=f"Run a local ruflo swarm of {len(roles) + 1} text-only agents.",
+            ).verdict
+        finally:
+            m.close()
+        advisor = ruflo.JevAdvisor(timeout_s=0.5)
+        verdict = advisor.apply_advisory(server_verdict, advisor.advise({"tool": "swarm_run"}))
+        if verdict != "ALLOW":
+            raise HTTPException(status_code=403, detail=f"ruflo swarm not allowed: firewall verdict {verdict}")
+
+        def gpu_guard():
+            try:
+                return _hive_interactive()
+            except Exception as exc:  # noqa: BLE001 - no guard, no model call
+                logging.getLogger(__name__).warning("ruflo gpu guard unavailable: %s: %s", type(exc).__name__, exc)
+                return contextlib.nullcontext({"model": None, "reason": "hive_gpu_guard_unavailable"})
+
+        record: dict[str, Any] = {"state": "running"}
+        cancel = threading.Event()
+
+        def work() -> None:
+            try:
+                adapter.run_swarm(goal, roles, gpu_guard=gpu_guard, cancel=cancel, wall_s=wall_s, record=record)
+            except Exception as exc:  # noqa: BLE001 - a run must never stay "running" forever
+                logging.getLogger(__name__).warning("ruflo run failed", exc_info=True)
+                record.update(state="failed", reason=f"ruflo_internal_error: {type(exc).__name__}")
+            (adapter.staging_dir / "result.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+
+        with _ruflo_lock:
+            if any(t.is_alive() for _, _, t in _ruflo_runs.values()):
+                raise HTTPException(status_code=409, detail="a ruflo swarm is already running")
+            thread = threading.Thread(target=work, name=run_id, daemon=True)
+            _ruflo_runs[run_id] = (record, cancel, thread)
+            thread.start()
+        return {"ok": True, "run_id": run_id, "firewall_verdict": server_verdict, "effective_verdict": verdict}
+
+    def _ruflo_run_or_404(run_id: str):
+        run = _ruflo_runs.get(run_id)
+        if run is None:
+            raise HTTPException(status_code=404, detail="unknown ruflo run")
+        return run
+
+    @app.get("/api/v4/ruflo/runs/{run_id}")
+    def v4_ruflo_status(run_id: str, request: Request):
+        _require_user_actor(request, "M3: HIVE cannot read ruflo swarm runs")
+        record = _ruflo_run_or_404(run_id)[0]
+        return {"ok": True, "run_id": run_id, "run": dict(record, calls=[dict(c) for c in list(record.get("calls") or [])])}
+
+    @app.post("/api/v4/ruflo/runs/{run_id}/cancel")
+    def v4_ruflo_cancel(run_id: str, request: Request):
+        _require_user_actor(request, "M3: HIVE cannot cancel ruflo swarm runs")
+        _ruflo_run_or_404(run_id)[1].set()
+        return {"ok": True, "run_id": run_id, "cancel_requested": True}
 
     # --- Focus 10 Pantheon Projection, Calibration, Trial Comparator, Onboarding, Needs-You & Sensors ---
     @app.get("/api/v4/projection")

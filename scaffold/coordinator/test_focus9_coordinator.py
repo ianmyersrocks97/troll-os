@@ -228,7 +228,7 @@ def test_focus9_router_override_evaluate_and_d10_refusal(tmp_path: Path):
     assert 0.0 <= r_eval_nogrant.json()["baseline_wrong_apply_rate"] <= 1.0
 
 
-def test_focus9_retention_skills_composition_ruflo_and_seats(tmp_path: Path):
+def test_focus9_retention_skills_composition_ruflo_and_seats(tmp_path: Path, monkeypatch):
     client = _make_client(tmp_path)
 
     import sqlite3
@@ -419,6 +419,8 @@ def test_focus9_retention_skills_composition_ruflo_and_seats(tmp_path: Path):
     assert r_ver_ok.json()["members"][0]["marker"] == "VER"
 
     # Ruflo check: M3 enforced; body allowed_tools & firewall_verdict ignored; apps.yaml allowlist used.
+    from scaffold.v4_forge import ruflo_adapter
+    monkeypatch.setattr(ruflo_adapter, "DEFAULT_INSTALL_DIR", tmp_path / "no_ruflo")
     assert client.post("/api/v4/ruflo/check", json={"tool": "status"}, headers=HIVE_HDR).status_code == 403
     assert client.post("/api/v4/ruflo/check", json={"tool": "any_tool", "allowed_tools": ["any_tool"]}, headers=USER_HDR).status_code == 403
     assert client.post("/api/v4/ruflo/check", json={"tool": "status", "memory_db_path": "D:/.swarm/memory.db"}, headers=USER_HDR).status_code == 403
