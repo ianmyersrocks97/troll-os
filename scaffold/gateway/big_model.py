@@ -379,6 +379,8 @@ def start():
     with vram_swap.tenant_lock():
         if path.exists():
             raise Refused(f"already started or not cleanly stopped ({path}); run `stop` first")
+        if path.with_name("hexgenie-media-lane.json").exists():
+            raise Refused("a media engine holds the card or was not cleanly stopped")
         vram_swap._check_priority()
         preflight(tool, lane, pack)
         state = {"procs": [], "owner": os.environ.get("HIVE_SWAP_OWNER")}   # who asked for this instance; None = by hand

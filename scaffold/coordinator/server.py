@@ -3327,6 +3327,8 @@ def create_app(
             state = "off"
             if big_model._state_path(tool).exists():
                 state = "ready" if big_model._live_problem(big_model._health(lane), lane) is None else "loading"
+            elif big_model._state_path(tool).with_name("hexgenie-media-lane.json").exists():
+                state = "loading"  # a media engine has the card: no request may make LM Studio load a model beside it
             return gpu_swap.interactive(state)
         except Exception as exc:  # noqa: BLE001 - an older or broken HIVE checkout must not take the router down
             logging.getLogger(__name__).warning("hive model choice unavailable: %s: %s", type(exc).__name__, exc)
