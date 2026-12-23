@@ -3331,7 +3331,8 @@ def create_app(
             # The card is taken: no request may make LM Studio load a model beside it. A member HIVE started itself is in HIVE's own state.
             if media.exists() or (member.exists() and not json.loads(member.read_text(encoding="utf-8")).get("owner")):
                 state = "loading"
-            return gpu_swap.interactive(state)
+            from scaffold.v4_runtime.router import LOCAL_JOB
+            return gpu_swap.interactive(state, job=LOCAL_JOB.get())
         except Exception as exc:  # noqa: BLE001 - an older or broken HIVE checkout must not take the router down
             logging.getLogger(__name__).warning("hive model choice unavailable: %s: %s", type(exc).__name__, exc)
             router = _lazy["router"]

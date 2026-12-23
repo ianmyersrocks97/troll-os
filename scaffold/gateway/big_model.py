@@ -459,6 +459,12 @@ def status():
             "gpu": vram_swap.status()["vram"]}
 
 
+def _asked_problem(asked, lane):
+    """HIVE calls `start <model id> <context>`. A different pin on its side is refused here, before anything is unloaded, not after a long load."""
+    want = [lane["model_id"], str(lane["context_tokens"])]
+    return None if asked in ([], want) else f"asked for {' '.join(asked)}, this lane serves {' '.join(want)}: align the HIVE roster and pins.yaml"
+
+
 def main(argv=None):
     command = (argv if argv is not None else sys.argv[1:]) or ["status"]
     if command[0] not in ("start", "stop", "status"):
@@ -469,6 +475,8 @@ def main(argv=None):
             report = status()
             print(json.dumps(report, indent=2))
             return 1 if report["healthy"] is False else 0
+        if command[0] == "start" and (problem := _asked_problem(command[1:], declaration()[1])):
+            raise Refused(problem)
         {"start": start, "stop": stop}[command[0]]()
     except (RuntimeError, OSError) as exc:      # Refused and GpuBusy are RuntimeErrors
         say(f"failed: {exc}")

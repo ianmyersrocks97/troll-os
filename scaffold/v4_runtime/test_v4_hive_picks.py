@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from scaffold import hive_root
-from scaffold.v4_runtime.router import DirectRouter
+from scaffold.v4_runtime.router import LOCAL_JOB, DirectRouter, job_of
 
 if str(hive_root.HIVE_SRC) not in sys.path:
     sys.path.insert(0, str(hive_root.HIVE_SRC))
@@ -54,6 +54,31 @@ def test_router_still_refuses_a_non_loopback_choice(sent):
     assert sent == []
 
 
+@pytest.mark.parametrize("text, task_type", [
+    ("tell me something", None),
+    ("what should I cook tonight?", None),
+    ("I need to classify this feeling somehow, any thoughts?", None),        # not a request to classify
+    ("Classify this message as spam or not: you won a prize", "classify"),
+    ("tag these ideas: garden, taxes, gym", "tag"),
+    ("please extract the date from: see you on 4 May", "extract-short"),
+    ("Summarise this: the meeting moved to Friday", "summarise-short"),
+    ("summarise this: " + "word " * 1000, None),                             # too long for the quick role
+    ("fix the function that parses dates in utils.py", "small-code"),
+    ("fix my dinner plan", None),
+    ("think hard about whether I should move house", "hard-reasoning"),
+])
+def test_cheap_rules_label_a_desktop_request_and_unsure_has_no_task_type(text, task_type):
+    assert job_of(text).get("task_type") == task_type and job_of(text)["input_tokens"] > 0
+
+
+def test_the_resolver_sees_the_label_only_during_its_request(sent):
+    seen = []
+    r = DirectRouter(resolve_local=lambda: seen.append(dict(LOCAL_JOB.get())) or contextlib.nullcontext(
+        {"endpoint": "http://127.0.0.1:1234/v1", "model": GPT, "reason": None, "preferred": GPT}))
+    r.route("Classify this message: hello")
+    assert seen[0]["task_type"] == "classify" and LOCAL_JOB.get() == {}
+
+
 @pytest.fixture
 def server(tmp_path, monkeypatch, sent):
     gpu_swap = pytest.importorskip("hive.gpu_swap", reason="this HIVE checkout has no gpu_swap")
@@ -69,8 +94,8 @@ def server(tmp_path, monkeypatch, sent):
     client = TestClient(create_app(tmp_path / "state", token=USER, hive_token=HIVE, use_dbos=False))
     hdr = {"Authorization": f"Bearer {USER}"}
 
-    def ask():
-        out = client.post("/api/v4/route", json={"text": "tell me something", "confidence": 0.99}, headers=hdr)
+    def ask(text="tell me something"):
+        out = client.post("/api/v4/route", json={"text": text, "confidence": 0.99}, headers=hdr)
         assert out.status_code == 200, out.text
         return out.json(), client.get("/api/v4/route/why", headers=hdr).json()
     return tmp_path, swap, ask
@@ -92,6 +117,15 @@ def test_server_request_never_loads_beside_a_lane_that_holds_the_card(server, se
     (tmp / f"hexgenie-{name}-lane.json").write_text(json.dumps({"model": "x", "owner": owner}), encoding="utf-8")
     out, _ = ask()
     assert (sent == [] and out["mode"] == "declined") if declined else sent
+
+
+def test_server_passes_the_label_to_the_hive_and_still_never_swaps(server, sent, monkeypatch):
+    from hive import gpu_swap
+    real, jobs = gpu_swap.interactive, []
+    monkeypatch.setattr(gpu_swap, "interactive", lambda state, job=None: jobs.append(job) or real(state, job=job))
+    _, _, ask = server
+    out, _ = ask("think hard about whether I should move house")
+    assert jobs[0]["task_type"] == "hard-reasoning" and out["mode"] == "local-model" and sent[0][1]["model"] == GPT
 
 
 def test_server_request_during_a_load_returns_at_once(server, sent):

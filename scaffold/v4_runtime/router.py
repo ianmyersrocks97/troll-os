@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import contextlib
+import contextvars
 import json
 import re
 import urllib.parse
@@ -45,6 +46,25 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 NEVER_EGRESS_CLASSES = frozenset({"speech", "sensor-derived"})
 DECLINE_OPTIONS = ("think hosted", "teach me", "skip")
 DEFAULT_CONFIDENCE_THRESHOLD = 0.6
+
+# The job of the request being routed, for `resolve_local` (the hive's roster reads it). Plain word rules, no model call; {} = unsure = the everyday role.
+LOCAL_JOB: contextvars.ContextVar[dict] = contextvars.ContextVar("v4_local_job", default={})
+_JOB_RULES = (   # first match wins; each is anchored on what the user literally asks for
+    ("hard-reasoning", 0, re.compile(r"\b(think (really |very )?(hard|deeply)|reason (carefully|deeply)|deep analysis)\b", re.I)),
+    ("small-code", 1000, re.compile(r"\b(fix|refactor|rename|edit|debug|rewrite)\b[^\n]*\b(function|method|class|script|code|regex|bug|\w+\.(py|js|ts|tsx|jsx|css|html|c|cpp|cs|rs|go|sh|ps1|sql))\b", re.I)),
+    ("classify", 500, re.compile(r"^\s*(please\s+)?(classify|categori[sz]e)\b", re.I)),
+    ("tag", 500, re.compile(r"^\s*(please\s+)?(tag|label)\s+(this|these|the)\b", re.I)),
+    ("extract-short", 500, re.compile(r"^\s*(please\s+)?extract\b", re.I)),
+    ("summarise-short", 500, re.compile(r"^\s*(please\s+)?summari[sz]e\b", re.I)),
+)
+
+
+def job_of(text: str) -> dict[str, Any]:
+    """{"input_tokens", "task_type"?}. A rule with a size limit does not apply to a longer text; the roster itself sends a long input to its long-document role."""
+    tokens = len(text.encode("utf-8")) // 3 + 1
+    kind = next((name for name, limit, rule in _JOB_RULES if (not limit or tokens <= limit) and rule.search(text)), None)
+    return {"input_tokens": tokens, **({"task_type": kind} if kind else {})}
+
 
 Skill = Callable[[str], Any]  # returns a result, or None when it does not handle the request
 
@@ -403,6 +423,13 @@ class DirectRouter:
                 yield choice
 
     def _ask_local(self, text, action_id, confidence, pc, lead, **extra) -> dict:
+        job = LOCAL_JOB.set(job_of(text))
+        try:
+            return self._ask_chosen(text, action_id, confidence, pc, lead, **extra)
+        finally:
+            LOCAL_JOB.reset(job)
+
+    def _ask_chosen(self, text, action_id, confidence, pc, lead, **extra) -> dict:
         with self._local_choice() as choice:
             model, why = choice.get("model"), choice.get("reason")
             if why:

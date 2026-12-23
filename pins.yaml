@@ -5634,29 +5634,35 @@
         "base_url": "http://127.0.0.1:10102/v1",
         "model_id": "qwen4-35b-a3b-nvfp4",
         "model_pin": "qwen4-35b-a3b-nvfp4-basalt",
-        "context_tokens": 32768,
+        "context_tokens": 1048576,
         "args": [
           "--health-loading",
           "503",
           "--kv",
-          "fp16",
+          "nvfp4",
           "--ple-io",
           "ram",
           "--spec",
-          "0"
+          "0",
+          "--vram-reserve-mib",
+          "2816",
+          "--conversation-cache-min-free-mib",
+          "65536"
         ],
         "load_timeout_s": 2700,
         "owner_exception": "decisions/OWNER_2026-12-22_big_model.md (served outside llama-swap; Basalt only)",
         "measured_2026_12_22": {
-          "load_seconds": 797,
+          "load_seconds": 1480,
           "gen_tok_s": [
             172,
             187
           ],
-          "prompt_tok_s_long": 13152,
-          "vram_total_peak_mib": 15185,
-          "engine_working_set_gib": 25.2,
-          "engine_private_gib": 27.8
+          "prompt_tok_s_long": 9936,
+          "vram_total_peak_mib": 13068,
+          "engine_working_set_gib": 32.9,
+          "engine_private_gib": 27.9,
+          "near_full_prompt_tokens": 1008261,
+          "commit_drop_gib": 42
         },
         "limits": [
           "Cannot be resident with the everyday model (16 GB card); start unloads it, stop restores it",
@@ -5667,8 +5673,8 @@
         ],
         "guards": {
           "min_free_c_bytes": 15000000000,
-          "min_free_ram_bytes": 30064771072,
-          "min_free_commit_bytes": 34359738368,
+          "min_free_ram_bytes": 35433480192,
+          "min_free_commit_bytes": 50465865728,
           "min_free_vram_mib": 14500
         }
       },

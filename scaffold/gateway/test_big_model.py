@@ -33,7 +33,7 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(data)
     def do_GET(self):
         if mode == "loading": return self.reply({"loaded": False}, 503)
-        self.reply({"loaded": True, "model": model, "max_context": 4096 if mode == "small" else 32768})
+        self.reply({"loaded": True, "model": model, "max_context": 4096 if mode == "small" else 1048576})
     def do_POST(self):
         self.rfile.read(int(self.headers["Content-Length"]))
         self.reply({} if mode == "broken" else {"choices": [{"message": {"content": "ready"}}]})
@@ -148,8 +148,10 @@ def test_declaration_is_pinned():
     assert re.fullmatch("[0-9a-f]{40}", pack["revision"]) and pack["license"] == "apache-2.0"
     assert pack["size_bytes"] == 34_384_266_513 and pack["path"].startswith("D:/Models/basalt/")
     assert (lane["name"], lane["port"], lane["context_tokens"], lane["load_timeout_s"]) == \
-           ("local-big", 10102, 32768, 2700)
-    assert lane["args"] == ["--health-loading", "503", "--kv", "fp16", "--ple-io", "ram", "--spec", "0"]
+           ("local-big", 10102, 1048576, 2700)
+    assert lane["args"] == ["--health-loading", "503", "--kv", "nvfp4", "--ple-io", "ram", "--spec", "0",
+                            "--vram-reserve-mib", "2816", "--conversation-cache-min-free-mib", "65536"]
+    assert lane["guards"]["min_free_ram_bytes"] >= 33 * 2**30 and lane["guards"]["min_free_commit_bytes"] >= 47 * 2**30  # host copy + pinned + GPU allocations all count as commit
     assert lane["opt_in"] is True and lane["autostart"] is False
     assert router_mod.LOCAL_ENDPOINTS[lane["name"]] == lane["base_url"]
 
@@ -162,6 +164,18 @@ def test_default_routing_unchanged_and_big_model_only_by_name():
         "lm_studio": "http://127.0.0.1:1234/v1", "ollama": "http://127.0.0.1:11434/v1"}
     big = big_model.router()
     assert (big.endpoint, big.model) == (REAL[1]["base_url"], REAL[1]["model_id"])
+
+
+@pytest.mark.parametrize("asked", [["qwen4-35b-a3b-nvfp4", "32768"], ["another/model", "1048576"], ["qwen4-35b-a3b-nvfp4"]])
+def test_start_for_a_different_pin_is_refused_before_anything_is_unloaded(lane_env, capsys, asked):
+    assert big_model.main(["start", *asked]) == 1
+    assert lane_env.calls == [] and lane_env.spawned == [] and not lane_env.state.exists()
+    assert "align the HIVE roster and pins.yaml" in "".join(capsys.readouterr())
+
+
+def test_start_with_the_pinned_id_and_context_starts(lane_env):
+    assert big_model.main(["start", REAL[1]["model_id"], str(REAL[1]["context_tokens"])]) == 0
+    assert big_model.main(["stop"]) == 0
 
 
 def test_start_then_stop_restores_everyday_model(lane_env):
@@ -415,8 +429,7 @@ def test_spawn_command_and_environment(tmp_path, monkeypatch):
     argv, env, cwd = json.loads(out.read_text())
     assert argv == ["--model", str(big_model.Path(pack["path"])), "--engine-bin", str(runtime / "bin/basalt.exe"),
                     "--host", "127.0.0.1", "--port", "10102", "--alias", lane["model_id"],
-                    "--max-context", "32768", "--health-loading", "503", "--kv", "fp16",
-                    "--ple-io", "ram", "--spec", "0"]
+                    "--max-context", str(lane["context_tokens"]), *lane["args"]]
     env = {k.upper(): v for k, v in env.items()}
     for name in ("USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "HF_HOME", "CUDA_CACHE_PATH"):
         assert env[name].startswith(str(data)), name
