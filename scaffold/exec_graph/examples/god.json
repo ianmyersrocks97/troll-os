@@ -43,8 +43,8 @@
     },
     "item": {
       "type": "string",
-      "value": "moon_lantern",
-      "default": "moon_lantern",
+      "value": "moon_sceptre",
+      "default": "moon_sceptre",
       "label": "Item",
       "constraints": {
         "pattern": "[a-z][a-z_]{1,22}[a-z]"
@@ -57,8 +57,8 @@
     },
     "item_look": {
       "type": "string",
-      "value": "round silver lantern shaped like a full moon with a short upright handle on top and a pale glowing glass globe",
-      "default": "round silver lantern shaped like a full moon with a short upright handle on top and a pale glowing glass globe",
+      "value": "tall straight silver staff with a silver crescent moon at the top holding a small pale glowing glass globe, plain silver shaft down to a pointed foot",
+      "default": "tall straight silver staff with a silver crescent moon at the top holding a small pale glowing glass globe, plain silver shaft down to a pointed foot",
       "label": "What the item looks like",
       "constraints": {
         "pattern": "[^\\x00-\\x1f{}]{12,600}"
@@ -69,32 +69,66 @@
         "live_preview": false
       }
     },
-    "body": {
+    "kind": {
       "type": "enum",
-      "value": "brigid",
-      "default": "brigid",
-      "label": "Borrow pose, build and gestures from",
+      "value": "staff",
+      "default": "staff",
+      "label": "Kind of item, and who holds it: staff = 1.5 to 2.1 m, stands upright beside him, one end on the ground (athena, hera, sun_wukong); sceptre = about 1 m, held upright by its lower third (hermes, zeus); orb = about 40 cm, rests on the open palm, nothing below it (prometheus, atlas); pen = about 40 cm, a thin tool with its working point down (daedalus, brigid); hammer = about 85 cm, a heavy head on a handle (hephaestus); harp = about 55 cm, cradled in the left arm and played with the right hand (apollo); scroll = about 40 cm, held up in the left hand and read from (iris)",
       "constraints": {
         "options": [
-          "athena",
-          "apollo",
-          "hera",
-          "daedalus",
-          "hermes",
-          "hephaestus",
-          "zeus",
-          "brigid",
-          "odin",
-          "merlin",
-          "iris",
-          "sun_wukong",
-          "prometheus",
-          "atlas"
+          "staff",
+          "sceptre",
+          "orb",
+          "pen",
+          "hammer",
+          "harp",
+          "scroll"
         ]
       },
       "ui_binding": {
         "pinned": false,
         "widget_type": "dropdown",
+        "live_preview": false
+      }
+    },
+    "body": {
+      "type": "enum",
+      "value": "hera",
+      "default": "hera",
+      "label": "Borrow pose, build, gestures, grip and task from",
+      "constraints": {
+        "options": [
+          "athena",
+          "hera",
+          "sun_wukong",
+          "hermes",
+          "zeus",
+          "prometheus",
+          "atlas",
+          "daedalus",
+          "brigid",
+          "hephaestus",
+          "apollo",
+          "iris"
+        ]
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "dropdown",
+        "live_preview": false
+      }
+    },
+    "colour": {
+      "type": "color_hex",
+      "value": "#b9c4e8",
+      "default": "#b9c4e8",
+      "label": "Colour of its light",
+      "constraints": {
+        "pattern": "^#[0-9A-Fa-f]{6}$"
+      },
+      "ui_binding": {
+        "pinned": false,
+        "widget_type": "hue_wheel",
         "live_preview": false
       }
     },
@@ -139,13 +173,15 @@
         "look",
         "item",
         "item_look",
+        "kind",
         "body",
+        "colour",
         "seed"
       ],
       "layer3_execution": {
         "engine": "python_script",
         "tool_name": "pantheon.pictures",
-        "command_template": "paint_pictures(name={{name}}, look={{look}}, item={{item}}, item_look={{item_look}}, body={{body}}, seed={{seed}})",
+        "command_template": "paint_pictures(name={{name}}, look={{look}}, item={{item}}, item_look={{item_look}}, kind={{kind}}, body={{body}}, colour={{colour}}, seed={{seed}})",
         "deterministic": false
       }
     },

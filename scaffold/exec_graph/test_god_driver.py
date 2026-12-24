@@ -2,6 +2,8 @@
 import json
 import os
 import shutil
+import signal
+import subprocess
 import sys
 import zipfile
 from datetime import datetime, timedelta, timezone
@@ -13,17 +15,16 @@ from scaffold.adapters_factory.media_3d import sha256_file
 from scaffold.exec_graph import god_driver as D
 from scaffold.exec_graph import graph as G
 
-sys.path.insert(0, str(D.PIPELINE))
-import make_god  # noqa: E402
-
+make_god = D.make_god
 GOD = json.loads((Path(__file__).parent / "examples/god.json").read_text(encoding="utf-8"))
 DRIVERS = {"pantheon-3d": D.driver()}
+ORDER = {k: v["value"] for k, v in GOD["parameters"].items() if k != "seen"}
 
 
 @pytest.fixture
 def god(tmp_path, monkeypatch):
     """A graph in its own folder, with stages that only leave a file behind."""
-    art = tmp_path / "art/brigid"
+    art = tmp_path / "art" / ORDER["body"]
     art.mkdir(parents=True)
     (art / "front.png").write_bytes(b"front")
     monkeypatch.setattr(D, "ART", tmp_path / "art")
@@ -72,7 +73,7 @@ def test_an_old_yes_does_not_cover_new_pictures(god):
 
 
 @pytest.mark.parametrize("key,bad", [("name", "../zeus"), ("name", "con"), ("item", "a/b"), ("look", "short"), ("look", "a line\nand another line"), ("body", "golem"),
-                                     ("body", "poseidon"), ("seed", -1), ("seen", "yes")])
+                                     ("body", "poseidon"), ("body", "zeus"), ("kind", "scroll"), ("colour", "red"), ("seed", -1), ("seed", 2**31), ("seen", "yes")])
 def test_bad_words_are_refused(god, key, bad):
     g, ran, _ = god
     with pytest.raises(G.GraphError):
@@ -123,25 +124,216 @@ def test_busy_reads_both_ledger_styles(tmp_path):
     assert make_god.busy(ledger, now) == ["new style", "old style"]
 
 
-def test_the_graph_offers_exactly_the_bodies_that_can_be_borrowed():
+def test_busy_counts_servers_apart_from_jobs_and_survives_odd_times(tmp_path):
+    now = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+    at = lambda hours: (now - timedelta(hours=hours)).isoformat()
+    local = (now - timedelta(hours=1)).astimezone().replace(tzinfo=None).isoformat()
+    rows = [{"ts": at(2), "agent": "a", "event": "start"}, {"ts": at(1), "agent": "a", "event": "job-done"}, {"ts": local, "agent": "no zone", "event": "job-start"},
+            {"agent": "no time", "event": "job-start"}, {"ts": 5, "agent": "number", "event": "job-start"}]
+    ledger = tmp_path / "ledger.ndjson"
+    assert make_god.busy(ledger, now) == []
+    ledger.write_text("\n".join(map(json.dumps, rows)))
+    assert make_god.busy(ledger, now) == ["a", "no zone"]
+
+
+def test_every_kind_is_lent_only_by_gods_who_hold_it():
     gods = json.loads((D.PIPELINE / "gods.json").read_text("utf8"))
-    assert GOD["parameters"]["body"]["constraints"]["options"] == make_god.bodies(gods)
+    offered = GOD["parameters"]
+    assert offered["kind"]["constraints"]["options"] == list(make_god.HOLDS)
+    lenders = [b for _, bodies in make_god.HOLDS.values() for b in bodies]
+    assert offered["body"]["constraints"]["options"] == lenders and len(set(lenders)) == len(lenders)
+    plain = set(gods["brigid"]["joints"])
+    for body in lenders:
+        assert set(gods[body]["joints"]) == plain and not {"no_gold", "violet_skin"} & set(gods[body]), body
+    assert make_god.check(ORDER) == ORDER
+
+
+def zipped(path, files):
+    with zipfile.ZipFile(path, "w") as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    return path
+
+
+@pytest.mark.parametrize("change", [{"name": "../../out"}, {"item": "C:/out"}, {"name": "zeus"}, {"body": "zeus"}, {"extra": 1}])
+def test_a_later_step_checks_the_order_again(god, tmp_path, change):
+    _, ran, _ = god
+    source = zipped(tmp_path / "bad.zip", {"job.json": json.dumps({**ORDER, **change})})
+    (tmp_path / "step").mkdir()
+    for step in ("build_meshes", "rig_body", "pack_god"):
+        with pytest.raises(G.GraphError):
+            DRIVERS["pantheon-3d"][step].fn({}, [source], tmp_path / "step")
+    assert not ran
+
+
+def test_a_crafted_zip_stays_in_its_folder(god, tmp_path):
+    _, ran, _ = god
+    out = tmp_path / "deep/step"
+    out.mkdir(parents=True)
+    source = zipped(tmp_path / "bad.zip", {"job.json": json.dumps(ORDER), "../../escaped.txt": "x", "/escaped.txt": "x", "C:/escaped.txt": "x"})
+    DRIVERS["pantheon-3d"]["build_meshes"].fn({}, [source], out)
+    assert ran == ["meshes"]
+    assert not [p for p in tmp_path.rglob("escaped.txt") if out / "job" not in p.parents] and not Path("C:/escaped.txt").exists()
+
+
+def test_a_stage_refuses_a_bad_order_by_itself(tmp_path):
+    (tmp_path / "job.json").write_text(json.dumps({**ORDER, "name": "../out"}))
+    done = subprocess.run([sys.executable, "-B", str(D.PIPELINE / "make_god.py"), "meshes", str(tmp_path)], capture_output=True, text=True)
+    assert done.returncode == 1 and "name is not allowed" in done.stderr and [p.name for p in tmp_path.iterdir()] == ["job.json"]
+
+
+def test_a_failed_try_leaves_nothing_that_looks_new(god, tmp_path, monkeypatch):
+    out = tmp_path / "step"
+    out.mkdir()
+    for name in ("pictures.zip", "LOOK_AT_THIS.png"):
+        (out / name).write_bytes(b"old")
+    def fail(*_):
+        raise RuntimeError("no")
+    monkeypatch.setattr(D, "stage", fail)
+    with pytest.raises(RuntimeError):
+        D.pictures(ORDER, [], out)
+    assert [p.name for p in out.iterdir()] == ["job"]
+
+
+def test_ctrl_c_waits_for_the_stage_to_clean_up(tmp_path, monkeypatch):
+    waits = []
+
+    class Process:
+        def __init__(self, *_, **__): pass
+
+        def wait(self):
+            waits.append(1)
+            if len(waits) < 3:
+                raise KeyboardInterrupt
+            return 1
+    monkeypatch.setattr(D.subprocess, "Popen", Process)
+    (tmp_path / "job").mkdir()
+    with pytest.raises(KeyboardInterrupt):
+        D.stage("meshes", Path(sys.executable), tmp_path / "job")
+    assert len(waits) == 3
+
+
+@pytest.fixture
+def card(tmp_path, monkeypatch):
+    """generate_gods.main() with every touch of the card, LM Studio and the ledger written down instead of done."""
+    monkeypatch.syspath_prepend(str(D.PIPELINE))
+    import generate_gods as gg
+    did, trouble = [], {}
+
+    def step(name, result=None):
+        def run(*_, **__):
+            did.append(name)
+            if trouble.get(name):
+                raise trouble[name].pop(0) if isinstance(trouble[name], list) else trouble[name]
+            return result
+        return run
+    monkeypatch.setattr(gg.vram_swap, "_check_lanes", step("lanes"))
+    monkeypatch.setattr(gg.vram_swap, "_check_priority", step("priority"))
+    monkeypatch.setattr(gg.lane.big_model, "port_open", lambda _: False)
+    monkeypatch.setattr(gg.lane.big_model, "restore_everyday", step("restore"))
+    monkeypatch.setattr(gg, "drop_reloaded_model", step("drop", True))
+    monkeypatch.setattr(gg.lane, "_lock", lambda _: __import__("contextlib").nullcontext())
+    monkeypatch.setattr(gg.lane, "_start", step("start"))
+    monkeypatch.setattr(gg.lane, "stop", step("stop"))
+    monkeypatch.setattr(gg.lane, "ENGINES", dict(gg.lane.ENGINES))
+    monkeypatch.setattr(gg.lane, "_verify", gg.lane._verify)
+    monkeypatch.setattr(gg, "say", lambda event, detail: did.append((event, detail)))
+    monkeypatch.setattr(gg, "GODS", {"testa": {}})
+    monkeypatch.setattr(gg, "STAGES", {"meshes": step("work")})
+    monkeypatch.setattr(sys, "argv", ["generate_gods.py", "meshes", "--god", "testa"])
+    before = signal.getsignal(signal.SIGINT)
+    yield gg, did, trouble
+    signal.signal(signal.SIGINT, before)
+
+
+def test_a_refused_card_is_left_alone(card):
+    gg, did, trouble = card
+    trouble["lanes"] = RuntimeError("somebody is on it")
+    with pytest.raises(RuntimeError, match="somebody"):
+        gg.main()
+    assert did[1:-1] == ["lanes"] and did[-1] == ("job-done", "pantheon meshes finished; nothing was started")
+
+
+def test_a_failed_start_puts_the_model_back_and_stops_nothing(card):
+    gg, did, trouble = card
+    trouble["start"] = RuntimeError("no")
+    with pytest.raises(RuntimeError):
+        gg.main()
+    assert "stop" not in did and did[-2] == "restore" and did[-1][0] == "job-done"
+
+
+@pytest.mark.parametrize("trouble_at_work,code", [(None, 0), (RuntimeError("bad mesh"), 1), ([RuntimeError("memory commit")], 0)])
+def test_the_card_is_given_back_once_for_every_start(card, trouble_at_work, code):
+    gg, did, trouble = card
+    trouble["work"] = trouble_at_work
+    with pytest.raises(SystemExit) as end:
+        gg.main()
+    assert end.value.code == code and did.count("start") == did.count("stop") and did[-2] == "stop" and "restored" in did[-1][1]
+
+
+def test_a_failed_restart_does_not_stop_somebody_else(card):
+    gg, did, trouble = card
+    trouble["work"], trouble["start"] = [RuntimeError("memory commit")], None
+    real = gg.take_card
+    gg_starts = []
+
+    def take():
+        gg_starts.append(1)
+        if len(gg_starts) == 2:
+            raise KeyboardInterrupt
+        real()
+    gg.take_card = take
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            gg.main()
+    finally:
+        gg.take_card = real
+    assert did.count("stop") == 1 and did[-1][0] == "job-done"
+
+
+def test_ctrl_c_and_a_dead_lm_studio_still_give_the_card_back(card):
+    gg, did, trouble = card
+    trouble["work"] = KeyboardInterrupt()
+    real = gg.take_card
+    gg.take_card = lambda: (real(), trouble.update(drop=RuntimeError("lms is gone")))
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            gg.main()
+    finally:
+        gg.take_card = real
+    assert did[-2] == "stop" and did[-1][0] == "job-done"
+
+
+def test_a_card_that_could_not_be_given_back_is_not_called_clean(card):
+    gg, did, trouble = card
+    trouble["stop"] = RuntimeError("stuck")
+    with pytest.raises(RuntimeError, match="stuck"):
+        gg.main()
+    assert did[-1][0] == "job-done" and "NOT CLEAN" in did[-1][1]
+
+
+def test_on_card_starts_nothing_while_somebody_is_busy(card, tmp_path, monkeypatch):
+    gg, did, _ = card
+    monkeypatch.setattr(gg, "COORDINATION", tmp_path / "ledger.ndjson")
+    gg.COORDINATION.write_text(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "agent": "modly", "event": "job-start"}))
+    monkeypatch.setitem(sys.modules, "generate_gods", gg)
+    with pytest.raises(SystemExit, match="modly"):
+        make_god.on_card(ORDER, tmp_path, "meshes")
+    assert not did
 
 
 @pytest.mark.skipif(not os.environ.get("HIVE_GOD_REAL"), reason="set HIVE_GOD_REAL to a folder with work/<god> and assets: a real rig, face and pack, some minutes")
 def test_real_rig_face_and_pack_from_a_finished_mesh(tmp_path):
-    """Everything after the card, on Brigid's own mesh under another name."""
+    """Everything after the card, on Hera's own mesh and scepter under other names."""
     source, job = Path(os.environ["HIVE_GOD_REAL"]), tmp_path / "in/job"
-    art, work = source / "assets/pantheon_refs/brigid", source / "pipelines/pantheon_3d/work/brigid"
-    base = json.loads((D.PIPELINE / "gods.json").read_text("utf8"))["brigid"]
+    art, work = source / "assets/pantheon_refs/hera", source / "pipelines/pantheon_3d/work/hera"
+    order = {**ORDER, "name": "testa"}
     (job / "refs/testa").mkdir(parents=True)
     (job / "work/testa/items").mkdir(parents=True)
     shutil.copy(art / "front.png", job / "refs/testa/front.png")
     shutil.copy(work / "mesh.glb", job / "work/testa/mesh.glb")
-    shutil.copy(work / "items/quill.glb", job / "work/testa/items/moon_lantern.glb")
-    (job / "job.json").write_text(json.dumps({"name": "testa", "item": "moon_lantern", "body": "brigid", "seed": 7}))
-    (job / "gods.json").write_text(json.dumps({"testa": {"system": "test", "look": "x", "height": base["height"], "joints": base["joints"],
-                                                         "items": {"moon_lantern": {"look": "x", "length": .4}}}}))
+    shutil.copy(work / "items/scepter.glb", job / f"work/testa/items/{order['item']}.glb")
+    (job / "job.json").write_text(json.dumps(order))
     start, body, pack = D._zip(job, tmp_path / "in/approved.zip"), tmp_path / "body", tmp_path / "pack"
     body.mkdir(), pack.mkdir()
     done = DRIVERS["pantheon-3d"]["pack_god"].fn({}, [DRIVERS["pantheon-3d"]["rig_body"].fn({}, [start], body)], pack)

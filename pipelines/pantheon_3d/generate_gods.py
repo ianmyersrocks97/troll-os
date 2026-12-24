@@ -9,6 +9,7 @@ The GPU goes through HIVE's own swap lane (one owner at a time; the everyday mod
 import argparse
 import json
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -59,8 +60,36 @@ def http(path, body=None, timeout=60):
 def drop_reloaded_model():
     """A stray API call makes LM Studio reload the everyday model by itself, with an expiry the lane refuses. Unload only that idle copy."""
     rows = json.loads(vram_swap._run_lms("ps", "--json"))
-    if len(rows) == 1 and rows[0]["identifier"] == vram_swap.INCIDENT_MODEL and rows[0]["status"] == "idle" and not rows[0]["queued"] and rows[0]["ttlMs"]:
+    if len(rows) == 1 and rows[0]["identifier"] == vram_swap.INCIDENT_MODEL and rows[0]["status"] == "idle" and not rows[0]["queued"] and rows[0].get("ttlMs"):
         vram_swap._run_lms("unload", vram_swap.INCIDENT_MODEL)
+        return True
+    return False
+
+
+def take_card():
+    """Start our engine, or raise with the card and the everyday model as they were. It ends with this process, however that ends."""
+    vram_swap._check_lanes()                # before anything is unloaded: another lane may hold the card without a ledger entry
+    vram_swap._check_priority()
+    if lane.big_model.port_open(lane.COMFY_PORT):
+        raise lane.big_model.Refused(f"port {lane.COMFY_PORT} is already in use")
+    dropped = drop_reloaded_model()
+    try:
+        with lane._lock(ENGINE):
+            lane._start(ENGINE, tied=True)
+    except BaseException:
+        if dropped:
+            vram_swap._check_lanes()        # somebody else took it in between: then the model stays out of their way
+            lane.big_model.restore_everyday()
+        raise
+
+
+def leave_card():
+    """Only after take_card succeeded: lane.stop ends whichever engine the state file names."""
+    try:
+        drop_reloaded_model()
+    except Exception as e:                  # tidying up only; stopping our engine matters more
+        print(f"  could not check for a reloaded model: {e}", file=sys.stderr, flush=True)
+    lane.stop(ENGINE)
 
 
 def fix_mirrored_back(front, back):
@@ -141,6 +170,8 @@ def refs(god, spec, seed, force):
                          f"Remove every hand-held object. {spec.get('keep', 'Keep the same face, hair, outfit and colours as the reference images')}. {CLEAN}",
                          names, seed, 896, 1152), front)
     for view, turn in TURN.items():
+        if view not in spec.get("views", VIEWS):
+            continue
         path = folder / f"{view}.png"
         if force or not path.exists():
             print(god, view, flush=True)
@@ -306,11 +337,11 @@ def main():
     lane.ENGINES[ENGINE] = ("comfy", True, True)
     lane._verify = lambda engine: None      # setup_env.py checked every hash before the files got their final names
     gods = a.god or list(GODS)
-    failed = []
+    failed, held, end = [], False, "nothing was started"
     say("job-start", f"pantheon {a.stage} for {', '.join(gods)}; everyday model offline until job-done")
     try:
-        drop_reloaded_model()
-        lane.start(ENGINE)
+        take_card()
+        held, end = True, "everyday model restored"
         for god in gods:
             try:
                 try:
@@ -319,17 +350,24 @@ def main():
                     if "memory commit" not in str(e):
                         raise
                     print("  the engine had filled the memory: restarting it", flush=True)      # it keeps some after every mesh
-                    lane.stop(ENGINE)
-                    drop_reloaded_model()
-                    lane.start(ENGINE)
+                    leave_card()
+                    held = False
+                    take_card()
+                    held = True
                     STAGES[a.stage](god, GODS[god], a.seed, a.force)
             except RuntimeError as e:       # one bad god must not stop the batch
                 failed.append(god)
                 print(f"{god} FAILED: {e}", file=sys.stderr, flush=True)
     finally:
-        drop_reloaded_model()
-        lane.stop(ENGINE)
-        say("job-done", f"pantheon {a.stage} finished; everyday model restored")
+        signal.signal(signal.SIGINT, signal.SIG_IGN)      # a second Ctrl-C must not cut the clean-up short
+        try:
+            if held:
+                leave_card()
+        except BaseException as e:
+            end = f"NOT CLEAN, run media_lane stop: {e}"
+            raise
+        finally:
+            say("job-done", f"pantheon {a.stage} finished; {end}")
     sys.exit(bool(failed))
 
 

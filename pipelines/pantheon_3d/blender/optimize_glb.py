@@ -5,6 +5,7 @@ Writes <name>.glb and <name>_light.glb, previews (plus a posed one when rigged) 
 """
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -81,16 +82,18 @@ r, g, b = c[:, 0], c[:, 1], c[:, 2]
 # The generator calls dark cloth and skin metal, which renders them near black. Keep metal only where the colour is gold. ("no_gold": brown skin and lava look the same to this rule.)
 metal_before = float(m[:, 2].mean())
 gold = ("no_gold" not in me) & (r > .3) & (r >= g) & (g > .62 * r) & (b < .55 * g)
-m[:, 2] = np.where(gold, m[:, 2], 0)
+own = bool(os.environ.get("PANTHEON_OWN_COLOURS"))      # a god the hive makes keeps the colours that were asked for, and silver
+silver = own & (c[:, :3].min(1) > .35) & (c[:, :3].max(1) - c[:, :3].min(1) < .1)
+m[:, 2] = np.where(gold | silver, m[:, 2], 0)
 store(packed, m)
 # It also washes the boards' violet cloth out to slate blue: pull blue-violet texels back at the same brightness.
 top, bottom = c[:, :3].max(1), c[:, :3].min(1)
 # Bright texels are left alone: that is Hera's skin, not cloth.
-cloth = (g <= bottom + .02) & (b > .82 * r) & (b > 1.12 * g) & (top < .5)
+cloth = (g <= bottom + .02) & (b > .82 * r) & (b > 1.12 * g) & (top < .5) & (not own)
 c[cloth, :3] = np.stack([.68 * top, .4 * top, 1.08 * top], 1)[cloth].clip(0, 1) * .8 + c[cloth, :3] * .2
 
 # Hera's violet-blue skin bakes to sky blue (green above red): bring it back.
-sky = (b >= top - 1e-6) & (g > r) & (b - r > .12) & (top > .25)
+sky = (b >= top - 1e-6) & (g > r) & (b - r > .12) & (top > .25) & (not own)
 c[sky, :3] = (np.array([.62, .53, 1.0]) * top[:, None])[sky]
 
 if "violet_skin" in me:                     # [least brightness, least blue for its red]: lilac skin bakes to grey and sky patches, and the two rules above then split it: one even lilac instead, where those two hold

@@ -65,7 +65,10 @@ they test where each bone sits and what it moves, not only its name.
 `python -m scaffold.exec_graph run scaffold/exec_graph/examples/god.json --folder DIR --set name=... --set look=...` runs five steps with
 `scaffold/exec_graph/god_driver.py` and `make_god.py`: pictures, somebody looks, meshes, body, pack. It stops after the pictures and prints a code;
 look at `DIR/steps/n1_pictures/LOOK_AT_THIS.png`, then run `DIR/graph.json` again with `--set seen=CODE`. New words or a new seed need a new look.
-- The new god borrows the pose, build, joints, gestures and grip of one of the 24 (`body`). Bodies with marks of their own cannot be borrowed.
+- The new god borrows the pose, build, joints, gestures, grip and task of one of the 24 (`body`). So the item must be of the kind that god holds:
+  `HOLDS` in `make_god.py` lists the kinds and bodies, and any other pair is refused. It gets no role and no place in the room.
+- It keeps the colours that were asked for; the violet and gold rules in `optimize_glb.py` are for the 24.
+- Look at `DIR/steps/n5_pack/LOOK_AT_THIS.png` before anybody installs the result: checks measure a god, they do not see him.
 - It refuses to start while `modly-coordination.ndjson` shows somebody else on the graphics card, and writes its own start and end there.
 - Everything stays in DIR: the result is two packs and their pins, not a change to the Home Room. Putting a god in the room is a reviewed change.
 - `HIVE_PANTHEON_ART` is the folder with the 24 gods' pictures, `HIVE_PANTHEON_FACES` the Python of the face environment, with
