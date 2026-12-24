@@ -1,4 +1,4 @@
-"""python -m scaffold.exec_graph run GRAPH.json --folder DIR [--set petal_count=9] [--pin-skill skill.golem.rose --name "3D Rose" --say "make a rose"]
+"""python -m scaffold.exec_graph run GRAPH.json --folder DIR [--set petal_count=9] [--pin-skill skill.daedalus.rose --name "3D Rose" --say "make a rose"]
 python -m scaffold.exec_graph say "make a 3d rose" --folder DIR [--set petal_color=#2040C8]     (skill only, no model)"""
 from __future__ import annotations
 

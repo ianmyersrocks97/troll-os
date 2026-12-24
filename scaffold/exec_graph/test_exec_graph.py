@@ -69,7 +69,7 @@ def test_run_receipt_and_skills_agree_after_a_hand_edit(rose, tmp_path, edit, st
     r = G.receipt(rose)
     assert r["status"] == "draft" and [s["node_id"] for s in r["steps"] if s["status"] == "stale"] == stale
     with pytest.raises(G.GraphError):
-        G.Skills(tmp_path / "skills", DRIVERS).crystallize(rose, "skill.golem.rose", "3D Rose", ["make a 3D rose"])
+        G.Skills(tmp_path / "skills", DRIVERS).crystallize(rose, "skill.daedalus.rose", "3D Rose", ["make a 3D rose"])
     assert G.run(rose, DRIVERS)["ran"] == stale and G.receipt(rose)["status"] == "completed"
 
 
@@ -134,7 +134,7 @@ def test_bad_graphs_are_refused(rose):
 
 def test_skill_runs_from_a_sentence_and_a_changed_file_is_ignored(rose, tmp_path):
     skills = G.Skills(tmp_path / "skills", DRIVERS)
-    ask = ("skill.golem.rose", "3D Rose", ["make a 3D rose"])
+    ask = ("skill.daedalus.rose", "3D Rose", ["make a 3D rose"])
     with pytest.raises(G.GraphError):
         skills.crystallize(rose, *ask)  # never ran
     G.run(rose, DRIVERS)
@@ -143,7 +143,7 @@ def test_skill_runs_from_a_sentence_and_a_changed_file_is_ignored(rose, tmp_path
         G.Skills(tmp_path / "other", once).crystallize(rose, *ask)  # the driver decides, not the file
     skills.crystallize(rose, *ask)
     with pytest.raises(G.GraphError):
-        skills.crystallize(rose, "skill.golem.other", "Other", ["Make a 3d rose!"])
+        skills.crystallize(rose, "skill.daedalus.other", "Other", ["Make a 3d rose!"])
     assert skills.match("make a 3d rosette") is None
     folder = tmp_path / "next"
     folder.mkdir()
@@ -151,7 +151,7 @@ def test_skill_runs_from_a_sentence_and_a_changed_file_is_ignored(rose, tmp_path
     assert G.run(g, DRIVERS)["ran"] == [N1, N2, N3] and g["status"] == "crystallized" and "21 petals" in G.receipt(g)["summary"]
     g["nodes"][0]["layer3_execution"]["command_template"] = "create_rose_petals(count=9, golden_angle=1.0)"
     assert G.run(g, DRIVERS)["ran"] and g["status"] == "completed"  # edited, so no longer that skill
-    text = tmp_path / "skills" / "skill.golem.rose.json"
+    text = tmp_path / "skills" / "skill.daedalus.rose.json"
     assert rose["intent"]["raw_dialogue"] not in text.read_text(encoding="utf-8")
     text.write_text(text.read_text(encoding="utf-8").replace("137.5", "90.0"), encoding="utf-8")
     assert skills.match("make a 3d rose") is None

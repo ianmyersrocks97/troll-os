@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "status": "draft",
   "agent": {
-    "pantheon_id": "golem",
+    "pantheon_id": "daedalus",
     "mcp_server": "blender-headless-mcp",
     "sandbox_root": ""
   },
